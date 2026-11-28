@@ -115,6 +115,7 @@ Jeux-en-ligne/
 │  ├─ classes-jeu.mjs       classes de l'école des jeux éducatifs (pages école)
 │  ├─ indexnow.mjs          prévient Bing des nouveaux jeux (IndexNow)
 │  ├─ tester-poussiere-d-empire.mjs  test Node de la simulation de « Poussière d'Empire » (docs/cadrage-poussiere-d-empire.md)
+│  ├─ tester-casse-en-douce.mjs  critères de validation de « Casse en Douce » (docs/cadrage-casse-en-douce.md), sur la simulation du jeu publié
 │  └─ validate-games.mjs    contrôle qualité des jeux
 ├─ idees.json               idées à fabriquer (« en_attente », « en_cours »)
 ├─ idees-archive.json       idées réalisées (« faite », avec jeu_id)
@@ -710,6 +711,12 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - Dérogation `paysage` dans `scripts/derogations-jeux.mjs` (décision du propriétaire du 27 novembre 2026) : la scène et les cibles restent grandes pour un enfant de 4 ans ; téléphone tenu en portrait : affichage pivoté.
   - Clavier : Espace ou Entrée font le geste que montre le rond blanc ; Échap ou P pause ; M son.
   - Testé : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (navigateur), `regles-seo`, `verifier-seo`, `controle-taxonomie`, robot maison (20 niveaux, mini-jeux, achats, reprise). Reste : **fluidité non mesurée sur de vrais téléphones**, durée des niveaux et seuils des étoiles à juger avec un enfant (`DUREE_POSTE` et `NIVEAUX` en tête du code des niveaux).
+- « Casse en Douce », jeu de cambriolage coopératif en 3D — fait (branche `casse-en-douce`, 28 novembre 2026), cahier des charges du propriétaire (infiltration sans arme, vue à la première personne, seul ou à 2–4, page unique, plus complet que Le Dernier Sas, lieux grands et très détaillés ; les limites de niveaux du site ne s'appliquent pas). Tout est décrit dans `docs/cadrage-casse-en-douce.md` (choix de Claude en section 2, état et mesures en section 10).
+  - `games/casse-en-douce/` (658 Ko) : 6 lieux bâtis à partir de plans (pavillon, galerie de joailliers, villa, musée, yacht, banque ; 27 à 43 pièces meublées sur 3 ou 4 niveaux chacun), 3 contrats par lieu, 54 étoiles, 10 rangs achetés avec le butin (sac, crochetage, grappin, brouilleur, leurre, invisibilité…), gardes à cône de vision et ouïe, caméras, lasers, habitants, chien, états Calme, Soupçon, Alarme avec compte à rebours, cachettes, objets à porter à deux mains, extraction en camionnette ou en canot.
+  - Moteur de rendu WebGL2 écrit pour le jeu (lumière cuite par pièce, lampes torches avec ombres, matières calculées, aucune image) ; branché sur le moteur temps réel commun sans le changer (`"temps_reel": true`, `"places": 4`, partie rapide et partie privée par code). Les places libres restent vides : `essais.placesVides` dans `tester-temps-reel.mjs` (`docs/cadrage-temps-reel.md`, section 20).
+  - Sources dans `sources/casse-en-douce/` (simulation, rendu, jeu, textes, outils), assemblées par `node sources/casse-en-douce/assembler.mjs` ; `validate.yml` réassemble et compare : ne jamais retoucher `games/casse-en-douce/index.html` à la main.
+  - Testé : `tester-casse-en-douce.mjs` (critères de validation du cahier des charges, dans `validate.yml`), `tester-temps-reel.mjs casse-en-douce`, `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`, captures des 6 lieux dans le vrai jeu (téléphone droit et couché, ordinateur).
+  - Reste (propriétaire) : confirmer l'âge « 10+ » (ou « 13+ ») ; essai sur de vrais téléphones, seul puis à plusieurs ; le Worker se redéploie seul à la fusion. Non fait : casino et train (données prêtes, pas de plan), reprise d'une mission en cours.
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 
 *Mettre à jour la section 14 à chaque étape terminée.*

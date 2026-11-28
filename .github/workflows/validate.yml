@@ -143,6 +143,8 @@ on:
       - "sources/marmoria/**"
       - "scripts/tester-cosmoria.mjs"
       - "sources/cosmoria/**"
+      - "scripts/tester-casse-en-douce.mjs"
+      - "sources/casse-en-douce/**"
       - "scripts/idees.mjs"
       - "scripts/inspirations.mjs"
       - "scripts/tester-inspirations.mjs"
@@ -181,6 +183,7 @@ jobs:
       poussiere: ${{ steps.quoi.outputs.poussiere }}
       marmoria: ${{ steps.quoi.outputs.marmoria }}
       cosmoria: ${{ steps.quoi.outputs.cosmoria }}
+      casse: ${{ steps.quoi.outputs.casse }}
       jeux: ${{ steps.quoi.outputs.jeux }}
       lots: ${{ steps.quoi.outputs.lots }}
     steps:
@@ -279,6 +282,11 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then cosmoria=1; fi
           if printf '%s\n' "$fichiers" | grep -Eq '^(games/cosmoria/|sources/cosmoria/|scripts/tester-cosmoria\.mjs$)'; then cosmoria=1; fi
           if printf '%s\n' "$fichiers" | grep -q '^sources/cosmoria/'; then ids=$(printf '%s\n' $ids cosmoria | sort -u | tr '\n' ' '); fi
+          # Casse en Douce (docs/cadrage-casse-en-douce.md) : simulation du cambriolage testée en Node, jeu assemblé à jour des sources.
+          casse=0
+          if [ "${{ github.event_name }}" != "pull_request" ]; then casse=1; fi
+          if printf '%s\n' "$fichiers" | grep -Eq '^(games/casse-en-douce/|sources/casse-en-douce/|scripts/tester-casse-en-douce\.mjs$)'; then casse=1; fi
+          if printf '%s\n' "$fichiers" | grep -q '^sources/casse-en-douce/'; then ids=$(printf '%s\n' $ids casse-en-douce | sort -u | tr '\n' ' '); fi
           # Référencement de tout le site : tout ce qui précède, plus les règles et
           # le vérificateur du référencement (sans navigateur).
           seo=0
@@ -317,6 +325,7 @@ jobs:
             echo "poussiere=$poussiere"
             echo "marmoria=$marmoria"
             echo "cosmoria=$cosmoria"
+            echo "casse=$casse"
             echo "jeux=$jeux"
             echo "lots=$lots_json"
           } >> "$GITHUB_OUTPUT"
@@ -575,6 +584,16 @@ jobs:
           node scripts/tester-cosmoria.mjs
           node sources/cosmoria/assembler.mjs
           git diff --exit-code -- games/cosmoria/index.html games/cosmoria/game.json || { echo "games/cosmoria/ n'est pas à jour : lancer node sources/cosmoria/assembler.mjs"; exit 1; }
+
+      # Casse en Douce (docs/cadrage-casse-en-douce.md) : critères de validation du cahier des charges, en Node, sans
+      # navigateur (plans des lieux, détection jamais à travers un mur, partage du butin, échec sans perte, rangs,
+      # même partie à quatre), puis le jeu réassemblé depuis sources/casse-en-douce/ doit être identique à games/casse-en-douce/.
+      - name: Contrôler Casse en Douce
+        if: needs.quoi.outputs.casse == '1'
+        run: |
+          node scripts/tester-casse-en-douce.mjs
+          node sources/casse-en-douce/assembler.mjs
+          git diff --exit-code -- games/casse-en-douce/index.html games/casse-en-douce/game.json || { echo "games/casse-en-douce/ n'est pas à jour : lancer node sources/casse-en-douce/assembler.mjs"; exit 1; }
 
       # Icônes des regroupements : le bloc généré de public/style.css doit
       # correspondre aux dessins de scripts/icones/sources (sans navigateur).
