@@ -21,7 +21,7 @@ Critères de validation de la version 1 (cahier, section 9) : mission complète 
 
 ## 2. Choix de Claude (à corriger si besoin)
 
-- **Identifiant** `casse-en-douce` ; genre `aventure`, genre secondaire `strategie`, univers `ville` ; **âge « 10+ »** (ton de dessin animé, aucune violence, personne n'est blessé ; à confirmer par le propriétaire : « 13+ » se change en une ligne).
+- **Identifiant** `casse-en-douce` ; genre `aventure`, genre secondaire `strategie`, univers `ville` ; **âge « 13+ »** (choix du propriétaire du 28 novembre 2026, comme « Le Casse de la Tour Opaline » : on y joue un voleur ; ton de dessin animé, aucune arme, personne n'est blessé ; « Conseillé dès 13 ans » sur l'écran titre, clé `titre.age`).
 - **Moteur en ligne** : celui du Dernier Sas (`jel-tr` + `jel-sim`, mode `coop` à 4 camps, partie rapide, partie privée par code de salon). Aucun changement du moteur, du lanceur ni du Worker.
 - **Places libres vides** : contrairement au Dernier Sas, une place sans joueur n'est pas un robot coéquipier (un robot qui se ferait repérer gâcherait l'infiltration). Un camp tenu par « le robot » (`ctl` ≠ 0 : place libre, joueur parti ou coupé) est un voleur **absent** : invisible pour les gardes, il réapparaît là où il était si le joueur revient. Le robot de contrôle le sait par `essais.placesVides` (section 9).
 - **Trois contrats par lieu** (`config.niveau` 1 à 3 : Repérage, Pro, Légende) : plus de gardes, caméras plus vives, compte à rebours plus court, butin plus riche. Trois étoiles par contrat (butin minimal, aucune alarme, objet rare).
@@ -151,7 +151,6 @@ Le **casino** et le **train** ont leurs types de pièces, leurs meubles et leur 
 
 ### Reste à faire, points ouverts
 
-- **Âge « 10+ »** : à confirmer par le propriétaire (« 13+ » : une ligne de `game.json`, et l'écran titre doit alors dire « Conseillé dès 13 ans »).
 - Essai sur de vrais téléphones, seul puis à 2, 3 et 4 (wifi et 4G) : fluidité du rendu sur un téléphone modeste (le jeu baisse seul la finesse de l'image quand il rame), visée au doigt, lisibilité de nuit.
 - Pas de reprise d'une mission en cours après fermeture (la progression — argent, rangs, étoiles — est gardée ; la mission repart du début).
 - Une partie en ligne s'arrête sur le serveur au bout de 20 minutes (`DUREE_MAX_MS` du Duel) : chacun continue alors sur son appareil.
