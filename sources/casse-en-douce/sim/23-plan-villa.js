@@ -1,7 +1,7 @@
 
   // --- La Villa des Hauts : grande villa moderne, piscine, galerie d'art privée, gardes dans le parc ---
   PLANS.villa = {
-    id: 'villa', W: 64, H: 52, sol: 1, facade: 'coque', toit: 'gravier',
+    id: 'villa', W: 64, H: 52, sol: 1, facade: 'coque', toit: 'gravier', alentours: 'campagne',
     etages: [
       { // sous-sol
         pieces: [

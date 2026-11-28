@@ -185,11 +185,11 @@
       // tête
       var hy = hanche + 0.72 - acc * 0.04, hz = penche * 0.34;
       piece('s', 0, hy, hz, 0.25, 0.27, 0.25, peau);
-      if (o.type === 'voleur') { piece('s', 0, hy + 0.06, hz - 0.01, 0.27, 0.2, 0.27, o.teinte); piece('b', 0, hy, hz + 0.105, 0.22, 0.07, 0.05, NOIR); piece('b', -0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); piece('b', 0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); }
+      if (o.type === 'voleur') { piece('s', 0, hy + 0.065, hz - 0.01, 0.27, 0.2, 0.27, [0.12, 0.12, 0.15]); piece('c', 0, hy + 0.035, hz - 0.01, 0.282, 0.05, 0.282, o.teinte); piece('b', 0, hy - 0.005, hz + 0.1, 0.235, 0.075, 0.06, NOIR); piece('b', -0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); piece('b', 0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); }
       else if (o.type === 'garde') { piece('c', 0, hy + 0.13, hz, 0.27, 0.09, 0.27, [0.1, 0.13, 0.26]); piece('b', 0, hy + 0.1, hz + 0.15, 0.2, 0.02, 0.12, NOIR); piece('b', -0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); piece('b', 0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); }
       else { piece('s', 0, hy + 0.07, hz - 0.03, 0.27, 0.2, 0.27, o.cheveux || [0.3, 0.2, 0.12]); piece('b', -0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); piece('b', 0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); }
       // sac du voleur, lampe du garde
-      if (o.type === 'voleur') { var gs = 0.7 + 0.5 * (o.sac || 0); piece('b', 0, ty + 0.02, tz - 0.2 - gs * 0.05, 0.32 * gs, 0.4 * gs, 0.2 * gs, [0.25, 0.22, 0.2], 0, penche); }
+      if (o.type === 'voleur') { var gs = 0.7 + 0.5 * (o.sac || 0); piece('s', 0, ty - 0.02, tz - 0.21 - gs * 0.05, 0.36 * gs, 0.46 * gs, 0.27 * gs, [0.38, 0.33, 0.24], 0, penche); piece('c', 0, ty - 0.02 + 0.22 * gs, tz - 0.2 - gs * 0.03, 0.1 * gs, 0.07 * gs, 0.1 * gs, [0.24, 0.2, 0.15], 0, penche); piece('s', 0, ty + 0.03 + 0.26 * gs, tz - 0.2 - gs * 0.03, 0.15 * gs, 0.09 * gs, 0.13 * gs, [0.38, 0.33, 0.24], 0, penche); }
       if (o.torche) { piece('c', 0.27, by2 + 0.02, tz + 0.48, 0.06, 0.06, 0.2, NOIR, 0, 1.5708); piece('c', 0.27, by2 + 0.02, tz + 0.59, 0.075, 0.075, 0.03, [1, 0.95, 0.8], 1, 1.5708); }
     }
     function dormeur(x, y, z, r, teinte, cheveux) {

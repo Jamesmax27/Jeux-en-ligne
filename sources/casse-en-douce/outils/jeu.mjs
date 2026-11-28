@@ -31,7 +31,9 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('  ✗ erreur :', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | ')));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`  console ${m.type()} :`, m.text().slice(0, 300)); });
 await page.addInitScript(([l, ap, af]) => { window.JEL_LANG = l; if (ap) window.JEL_APERCU = ap; if (af) window.JEL_AFFICHE = true; }, [lang, apercu, AFFICHE]);
-await page.setContent(html, { waitUntil: 'load' });
+// setContent ne relance pas les scripts d'initialisation : les drapeaux sont écrits en tête de la page
+const drapeaux = `<script>window.JEL_LANG=${JSON.stringify(lang)};${apercu ? `window.JEL_APERCU=${apercu};` : ''}${AFFICHE ? 'window.JEL_AFFICHE=1;' : ''}</script>`;
+await page.setContent(html.replace(/<head[^>]*>/i, (m) => m + drapeaux), { waitUntil: 'load' });
 await page.waitForTimeout(700);
 for (const e of etapes) {
   const i = e.indexOf(':'), genre = i < 0 ? e : e.slice(0, i), reste = i < 0 ? '' : e.slice(i + 1);

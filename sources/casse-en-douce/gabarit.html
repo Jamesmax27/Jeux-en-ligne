@@ -155,6 +155,11 @@ body:not(.souris) #touches { display: none; }
   #tAccroupi { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 112px); } #tLampe { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 176px); } #tMarque { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); }
   #astuce { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); width: min(60vw, 520px); }
 }
+/* téléphone tenu droit : les objectifs passent sous l'état d'alerte, les jauges se rangent entre les deux pouces */
+@media (orientation: portrait) and (max-width: 560px) {
+  #objectifs { top: calc(max(8px, env(safe-area-inset-top)) + 46px); max-width: calc(100vw - 160px); }
+  #jauges { flex-direction: column; gap: 3px; align-items: center; }
+}
 /* bilan */
 #bilan .gros { font-size: clamp(30px, 8vw, 54px); font-weight: 900; text-align: center; color: var(--or2); }
 #bilan .gros.rate { color: var(--rouge); }
@@ -169,6 +174,8 @@ body:not(.souris) #touches { display: none; }
 .zone-langue { display: flex; justify-content: center; }
 .options { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* affiche de la jaquette : la scène seule */
+body.affiche > :not(#vue) { display: none !important; }
 </style>
 </head>
 <body>

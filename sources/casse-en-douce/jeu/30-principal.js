@@ -214,7 +214,8 @@
   }
   function redimensionner() {
     if (!moteur) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, P.op.qualite ? 2 : 1.25) * echelle;
+    var doigt = !document.body.classList.contains('souris');
+    var dpr = Math.min(window.devicePixelRatio || 1, P.op.qualite ? (doigt ? 1.5 : 2) : 1) * echelle;
     moteur.taille(window.innerWidth, window.innerHeight, dpr);
   }
   window.addEventListener('resize', redimensionner);
@@ -385,6 +386,7 @@
   }
   function ouvrirAffiche() {
     affiche = true;
+    document.body.classList.add('affiche');
     document.querySelectorAll('.jel-langue').forEach(function (el) { el.style.display = 'none'; });
     ECRANS.forEach(function (e) { montrer(e, false); });
     montrer('hud', false); montrer('tactile', false);

@@ -158,7 +158,7 @@
           g.boite(x + 0.5, y0 - 0.12, z + 0.5, 1, 0.24, 1, 8 | 1 | 2 | 16 | 32);
         }
         // toit au-dessus d'une pièce sans rien dessus
-        if (!P.ext && P.type !== 'tremie' && (e + 1 >= N.E || N.piece[(e + 1) * n + z * W + x] < 0) && !(P.type === 'escalier')) {
+        if (!P.ext && (e + 1 >= N.E || N.piece[(e + 1) * n + z * W + x] < 0)) {
           var gt = geoExt(e);
           gt.placer(0, 0, 0, 0); gt.couleur(toit[1], toit[2], toit[3]).matiere(toit[0]).emissif(0);
           gt.quad(x, y0 + HE + 0.12, z + 1, x + 1, y0 + HE + 0.12, z + 1, x + 1, y0 + HE + 0.12, z, x, y0 + HE + 0.12, z, 0, 1, 0);
@@ -174,6 +174,8 @@
         // murs
         for (d = 0; d < 4; d++) {
           var code = O.areteCode(N, e, x, z, d), v = O.pieceEn(N, e, x + DX[d], z + DY[d]);
+          // coque : le flanc du bateau, du pont jusqu'à l'eau
+          if (P.type !== 'mer' && v >= 0 && N.pieces[v].type === 'mer') { g.couleur(facade[1], facade[2], facade[3]).matiere(facade[0]); faceMur(g, x + DX[d], z + DY[d], (d + 2) & 3, y0 - 0.45, y0); }
           if (code === A.RIEN || code === A.BORD || code === A.HAIE || code === A.BAS || code === A.GARDE || code === A.GRILLE) continue;
           g.couleur(mur[1], mur[2], mur[3]).matiere(mur[0]);
           if (P.ext && !(v >= 0 && !N.pieces[v].ext)) continue;       // dehors : seulement la façade d'une pièce
@@ -315,6 +317,61 @@
       g = kg >= 0 ? geoDe(kg) : geoExt(Gr.e1); g.placer(Gr.x1, Gr.e1 * HE, Gr.y1, 0); g.couleur(0.7, 0.7, 0.75).matiere(16).emissif(0);
       g.boite(0, 1.0, 0, 0.12, 0.08, 0.12);
     }
+
+    // --- alentours : le sol au-delà du plan et la silhouette de ce qui entoure le lieu ---
+    (function () {
+      var genre = (N.plan && N.plan.alentours) || 'ville', eS = N.sol, yS = eS * HE, B = 150, j, q;
+      var ga = geoExt(eS); ga.placer(0, 0, 0, 0); ga.emissif(0);
+      var sm = genre === 'mer' ? SOLS.eau : genre === 'campagne' ? SOLS.herbe : SOLS.asphalte, ya = genre === 'mer' ? yS - 0.3 : yS - 0.04;
+      ga.couleur(sm[1], sm[2], sm[3]).matiere(sm[0]);
+      function bande(x0, z0, x1, z1) { ga.quad(x0, ya, z1, x1, ya, z1, x1, ya, z0, x0, ya, z0, 0, 1, 0); }
+      bande(-B, -B, W + B, 0); bande(-B, H, W + B, H + B); bande(-B, 0, 0, H); bande(W, 0, W + B, H);
+      for (z = 0; z < H; z++) for (x = 0; x < W; x++) if (N.piece[eS * n + z * W + x] < 0 && (eS === 0 || N.piece[(eS - 1) * n + z * W + x] < 0)) bande(x, z, x + 1, z + 1);
+      // tour d'horizon : 4 côtés, à bonne distance du plan
+      for (q = 0; q < 4; q++) {
+        var long = (q & 1) ? H : W, pas = genre === 'ville' ? 15 : genre === 'campagne' ? 7 : 60;
+        for (j = -3; j * pas < long + 45; j++) {
+          var hz = h2(j * 1.37 + q * 9.1, N.W), hz2 = h2(j * 2.11 + q * 3.3, N.H), le = j * pas + hz * 5, rec = 16 + hz2 * 22;
+          var px = q === 0 ? le : q === 2 ? le : q === 1 ? W + rec : -rec, pz = q === 0 ? -rec : q === 2 ? H + rec : le;
+          if (genre === 'ville') {
+            // immeubles sombres, quelques fenêtres encore allumées
+            var lg = 9 + hz * 5, pf = 9 + hz2 * 6, ht = 8 + Math.floor(h2(j, q + 5) * 6) * 3, f, c, ton = 0.1 + hz2 * 0.08;
+            if (q === 1) px += pf / 2; if (q === 3) px -= pf / 2; if (q === 0) pz -= pf / 2; if (q === 2) pz += pf / 2;
+            ga.couleur(ton, ton * 1.05, ton * 1.25).matiere(4).emissif(0);
+            ga.boite(px, yS + ht / 2, pz, (q & 1) ? pf : lg, ht, (q & 1) ? lg : pf, 55);
+            for (f = 0; f * 3 + 3 < ht; f++) for (c = 0; c < 4; c++) {
+              if (h2(j * 7.3 + f * 1.9 + c * 0.7, q + 11) > 0.2) continue;
+              var dec = (c - 1.5) * lg / 4.4, chaud = h2(f + c, j) > 0.4;
+              ga.couleur(chaud ? 1 : 0.6, chaud ? 0.8 : 0.78, chaud ? 0.45 : 1).matiere(0).emissif(0.75);
+              if (q === 0) ga.boite(px + dec, yS + 1.8 + f * 3, pz + pf / 2 + 0.03, 1.1, 1.3, 0.06);
+              else if (q === 2) ga.boite(px + dec, yS + 1.8 + f * 3, pz - pf / 2 - 0.03, 1.1, 1.3, 0.06);
+              else if (q === 1) ga.boite(px - pf / 2 - 0.03, yS + 1.8 + f * 3, pz + dec, 0.06, 1.3, 1.1);
+              else ga.boite(px + pf / 2 + 0.03, yS + 1.8 + f * 3, pz + dec, 0.06, 1.3, 1.1);
+            }
+            ga.emissif(0);
+          } else if (genre === 'campagne') {
+            // lisière : arbres et sapins
+            ga.placer(px, yS, pz, hz * 6.28);
+            MOD.meuble(ga, hz2 > 0.55 ? 'sapin' : 'arbre', { l: 1, p: 1, h: 6 + hz * 5 }, hz);
+            ga.placer(0, 0, 0, 0); ga.emissif(0);
+          } else {
+            // au large : d'autres bateaux au mouillage, une côte avec ses lumières
+            var loin = 55 + hz2 * 50;
+            px = q === 0 || q === 2 ? le : q === 1 ? W + loin : -loin; pz = q === 0 ? -loin : q === 2 ? H + loin : le;
+            if (q === 0) {
+              ga.couleur(0.05, 0.07, 0.1).matiere(0).emissif(0); ga.boite(px, yS + 1.5 + hz * 3, -135, 64, 5 + hz * 6, 10, 55);
+              for (c = 0; c < 7; c++) { ga.couleur(1, 0.82, 0.5).matiere(0).emissif(0.9); ga.boite(px - 28 + c * 9 + h2(c, j) * 5, yS + 0.6 + h2(c, j + 3) * 3.4, -129.9, 0.5, 0.5, 0.1); }
+              ga.emissif(0);
+            } else {
+              ga.couleur(0.82, 0.84, 0.88).matiere(24).emissif(0); ga.boite(px, yS + 0.5, pz, (q & 1) ? 4 : 13, 1.6, (q & 1) ? 13 : 4, 55);
+              ga.boite(px, yS + 2, pz, (q & 1) ? 3 : 6, 1.4, (q & 1) ? 6 : 3, 55);
+              ga.couleur(1, 0.9, 0.6).matiere(0).emissif(0.9); ga.boite(px, yS + 3.6, pz, 0.25, 0.25, 0.25); ga.emissif(0);
+            }
+          }
+        }
+      }
+      ga.placer(0, 0, 0, 0);
+    })();
 
     // --- envoi à la carte graphique ---
     var sommets = 0;

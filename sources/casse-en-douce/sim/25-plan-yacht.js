@@ -1,7 +1,7 @@
 
   // --- Le Yacht « Belle Étoile » : on arrive en canot par la poupe ; trois ponts, des coursives étroites, l'équipage veille ---
   PLANS.yacht = {
-    id: 'yacht', W: 30, H: 72, sol: 1, facade: 'coque', toit: 'gravier',
+    id: 'yacht', W: 30, H: 72, sol: 1, facade: 'coque', toit: 'gravier', alentours: 'mer',
     etages: [
       { // pont inférieur : cabines, machines, cale
         pieces: [
