@@ -1,0 +1,358 @@
+
+  // ==========================================================================
+  // DONNÉES D'ÉQUILIBRAGE (tout ce qui se règle est ici)
+  // ==========================================================================
+  var TICK = 0.05;                     // secondes par tick
+  var R = {
+    // voleurs (m/s)
+    vAccroupi: 1.6, vMarche: 3.0, vCourse: 5.4, vPorte: 0.5,   // vPorte : facteur quand on porte un gros objet seul
+    rayon: 0.28,
+    portee: 1.9,                       // distance d'une action (m)
+    // bruits : rayon en mètres où un garde l'entend (× facteur du sol)
+    bMarche: 2.2, bCourse: 8.5, bCourseRodeur: 4.2, bPorte: 2.5, bVitrine: 15, bLacher: 12, bLeurre: 14, bAboi: 16,
+    bCrochet: 1.5, bCoffre: 3, bCri: 18,
+    // gardes
+    gRonde: 1.25, gEnquete: 2.1, gPoursuite: 4.5,
+    gPortee: 15, gDemiCone: 1.0, gTorche: 10, gDemiTorche: 0.42, gProche: 1.5,
+    tauxDetection: 30,                 // points par tick, vue pleine (1 000 = repéré)
+    oubli: 9,                          // points perdus par tick sans rien voir
+    seuilSoupcon: 380, seuilRepere: 1000,
+    attrape: 0.95,                     // distance où un garde attrape (m)
+    // alerte
+    compteARebours: [0, 90, 75, 60],   // secondes avant la police, selon le contrat
+    mefianceAlarme: 4,                 // anomalies découvertes avant l'alarme générale
+    // actions (ticks)
+    tFouille: 44, tVitrineDecoupe: 150, tVitrineForce: 36, tCoffre: 280, tCasier: 100, tCrochet: 110,
+    tLiberer: 70, tVider: 30, tSortir: 36, tGrappin: 34, tBoitier: 120, tInterrupteur: 6, tDisjoncteur: 50, tClavier: 60,
+    tCacher: 8,
+    delaiPorteAlarme: 300,             // secondes × 20 : délai pour neutraliser l'alarme de la porte d'entrée
+    coupure: 700,                      // durée d'une coupure de courant (ticks) si personne ne la rétablit
+    // capacités
+    brouilleur: 500, rechargeBrouilleur: 500, porteeBrouilleur: 14,
+    rechargeLeurre: 440, porteeLeurre: 16,
+    invisible: 130, rechargeInvisible: 1300,
+    // habitants et chien
+    hSommeil: 100, hPortee: 9, chienOuie: 3.2, chienOuieCourse: 8,
+    abandon: 1200,                     // ticks sans aucun voleur présent avant l'abandon de la mission
+  };
+
+  // Rangs : [prix, places du sac]. Capacités : voir a(rang, n).
+  var RANGS = [null, [0, 6], [1200, 10], [3000, 10], [6500, 10], [12000, 10], [22000, 12], [38000, 12], [60000, 12], [95000, 12], [150000, 14]];
+  var RG_RODEUR = 3, RG_CROCHET = 4, RG_GRAPPIN = 5, RG_COFFRE = 6, RG_BROUILLEUR = 7, RG_LEURRE = 8, RG_FANTOME = 9, RG_MAITRE = 10;
+
+  // Objets à voler : cle -> [valeur, taille (places ; 9 = gros, porté à deux mains), durée de prise (ticks), forme, genres d'emplacement]
+  // Genres : T posé sur un meuble, C dans un meuble à fouiller ou un coffre, V sous vitrine, M au mur, S sur un socle, G gros (au sol ou sur socle).
+  var OBJETS = {
+    billets: [120, 1, 8, 'liasse', 'TC'], portefeuille: [60, 1, 6, 'portefeuille', 'TC'], montre: [180, 1, 8, 'montre', 'TCV'],
+    bague: [220, 1, 8, 'bague', 'CV'], collier: [350, 1, 10, 'collier', 'CV'], bracelet: [260, 1, 8, 'bracelet', 'CV'],
+    boucles: [150, 1, 8, 'boucles', 'CV'], pieces_or: [300, 1, 10, 'bourse', 'C'], telephone: [140, 1, 6, 'telephone', 'T'],
+    stylo_or: [90, 1, 6, 'stylo', 'TC'], parfum: [70, 1, 6, 'flacon', 'T'], timbre_rare: [400, 1, 10, 'album', 'C'],
+    diamant: [900, 1, 12, 'gemme', 'CV'], rubis: [700, 1, 12, 'gemme', 'CV'], emeraude: [650, 1, 12, 'gemme', 'CV'], saphir: [600, 1, 12, 'gemme', 'CV'],
+    perle: [320, 1, 8, 'perle', 'CV'], montre_luxe: [1200, 1, 12, 'montre', 'CV'], medaille: [280, 1, 8, 'medaille', 'TCV'],
+    pendentif: [420, 1, 10, 'collier', 'CV'], broche: [380, 1, 8, 'broche', 'CV'], figurine: [160, 1, 8, 'figurine', 'T'],
+    cristal: [240, 1, 8, 'cristal', 'TV'], cle_usb: [500, 1, 6, 'cle', 'TC'], jeton: [200, 1, 6, 'jetons', 'TC'], plaque_casino: [800, 1, 8, 'plaque', 'TC'],
+    tablette: [300, 2, 12, 'tablette', 'T'], ordinateur: [550, 3, 16, 'ordinateur', 'T'], console: [280, 2, 14, 'console', 'T'],
+    appareil_photo: [420, 2, 12, 'appareil', 'TC'], argenterie: [480, 3, 18, 'argenterie', 'TC'], vase: [600, 3, 18, 'vase', 'TS'],
+    statuette: [750, 2, 16, 'statuette', 'TSV'], tableau_petit: [900, 3, 50, 'tableau', 'M'], tableau: [1600, 4, 70, 'tableau', 'M'],
+    horloge: [520, 3, 18, 'horloge', 'T'], violon: [1400, 4, 20, 'violon', 'T'], trophee: [450, 3, 14, 'trophee', 'TS'],
+    lingot: [2500, 3, 14, 'lingot', 'TC'], coffret_bijoux: [1100, 2, 14, 'coffret', 'TC'], masque_antique: [1800, 3, 20, 'masque', 'VSM'],
+    amphore: [1300, 4, 22, 'amphore', 'S'], bouteille_vin: [350, 2, 10, 'bouteille', 'T'], caisse_champagne: [700, 4, 16, 'caisse', 'T'],
+    jumelles: [180, 2, 8, 'jumelles', 'T'], sextant: [650, 2, 12, 'sextant', 'TV'], globe: [400, 3, 14, 'globe', 'T'],
+    livre_ancien: [800, 2, 12, 'livre', 'TCV'], parchemin: [950, 2, 12, 'parchemin', 'CV'], fossile: [1100, 3, 18, 'fossile', 'VS'],
+    sceptre: [2400, 3, 18, 'sceptre', 'V'], calice: [1500, 2, 16, 'calice', 'VS'], icone: [1900, 3, 40, 'tableau', 'M'],
+    sac_pieces: [600, 3, 12, 'sac', 'TC'], mallette: [2000, 3, 12, 'mallette', 'TC'], drone: [380, 3, 12, 'drone', 'T'], enceinte: [220, 2, 10, 'enceinte', 'T'],
+    eventail: [540, 2, 12, 'eventail', 'VT'], dague: [1250, 2, 14, 'dague', 'V'], tiare: [3100, 2, 16, 'couronne', 'V'],
+    television: [900, 9, 50, 'television', 'G'], coffre_portatif: [3200, 9, 40, 'coffre', 'G'], sculpture: [4200, 9, 50, 'sculpture', 'G'],
+    armure: [3800, 9, 60, 'armure', 'G'], sarcophage: [6000, 9, 70, 'sarcophage', 'G'], palette_billets: [9000, 9, 50, 'palette', 'G'],
+    roue_or: [7000, 9, 60, 'roue', 'G'], malle: [2600, 9, 40, 'malle', 'G'], statue_marbre: [5000, 9, 60, 'statue', 'G'], grand_tableau: [4800, 9, 80, 'grand_tableau', 'G'],
+    // objets rares (un par lieu)
+    rare_maison: [4000, 1, 20, 'ecrin', 'R'], rare_bijouterie: [12000, 1, 24, 'gemme_geante', 'R'], rare_villa: [15000, 3, 30, 'masque_or', 'R'],
+    rare_musee: [30000, 3, 30, 'couronne', 'R'], rare_yacht: [26000, 2, 30, 'oeuf', 'R'], rare_banque: [50000, 2, 30, 'lingot_geant', 'R'],
+    rare_train: [40000, 3, 30, 'mallette_or', 'R'], rare_casino: [70000, 3, 30, 'jackpot', 'R'],
+  };
+  var CLES_OBJETS = Object.keys(OBJETS);
+  var NUM_OBJET = {};
+  CLES_OBJETS.forEach(function (c, i) { NUM_OBJET[c] = i; });
+
+  // Meubles : cle -> { l (largeur le long du mur), p (profondeur), h, b (obstacle), mur (accroché), emp (emplacements [dx, dy, z, genre]),
+  //   fo (objets cachés à fouiller, au plus), ge (genre de conteneur), ca (cachette), role, lu (lampe [rayon, intensité, hauteur]) }
+  function M(l, p, h, o) { o = o || {}; o.l = l; o.p = p; o.h = h; if (o.b === undefined) o.b = o.mur ? 0 : 1; return o; }
+  var MEUBLES = {
+    // --- maison ---
+    lit2: M(1.7, 2.1, 0.55, { ca: 'dessous', role: 'lit' }),
+    lit1: M(1.0, 2.0, 0.5, { ca: 'dessous', role: 'lit' }),
+    chevet: M(0.5, 0.45, 0.5, { fo: 1, ge: 'tiroir', emp: [[0, 0, 0.5, 'T']] }),
+    armoire: M(1.3, 0.6, 2.05, { ca: 'placard', fo: 2, ge: 'tiroir' }),
+    commode: M(1.1, 0.5, 0.85, { fo: 2, ge: 'tiroir', emp: [[-0.3, 0, 0.85, 'T'], [0.3, 0, 0.85, 'T']] }),
+    bureau: M(1.5, 0.7, 0.76, { fo: 1, ge: 'tiroir', ca: 'dessous', emp: [[-0.45, 0, 0.76, 'T'], [0.4, 0, 0.76, 'T']] }),
+    chaise: M(0.45, 0.45, 0.9, { b: 2 }),
+    fauteuil_bureau: M(0.6, 0.6, 1.1, { b: 2 }),
+    canape: M(2.1, 0.9, 0.8, { fo: 1, ge: 'tiroir' }),
+    fauteuil: M(0.9, 0.9, 0.85),
+    table_basse: M(1.1, 0.6, 0.42, { emp: [[-0.25, 0, 0.42, 'T'], [0.25, 0, 0.42, 'T']] }),
+    meuble_tv: M(1.7, 0.45, 0.5, { emp: [[0, 0, 0.5, 'G'], [-0.6, 0, 0.5, 'T']], fo: 1, ge: 'tiroir' }),
+    bibliotheque: M(1.0, 0.35, 2.05, { fo: 1, ge: 'tiroir', emp: [[-0.2, 0, 1.15, 'T'], [0.2, 0, 0.75, 'T']] }),
+    table_manger: M(2.0, 1.0, 0.76, { ca: 'dessous', emp: [[-0.5, 0, 0.76, 'T'], [0.5, 0, 0.76, 'T']] }),
+    table_ronde: M(1.1, 1.1, 0.75, { emp: [[0, 0, 0.75, 'T']] }),
+    buffet: M(1.7, 0.5, 0.9, { fo: 2, ge: 'tiroir', emp: [[-0.5, 0, 0.9, 'T'], [0.5, 0, 0.9, 'T']] }),
+    vaisselier: M(1.3, 0.45, 1.95, { fo: 2, ge: 'tiroir' }),
+    plan_travail: M(1.0, 0.62, 0.9, { fo: 1, ge: 'tiroir', emp: [[0, 0, 0.9, 'T']] }),
+    evier: M(1.0, 0.62, 0.9),
+    cuisiniere: M(0.62, 0.62, 0.9),
+    frigo: M(0.72, 0.7, 1.85, { fo: 1, ge: 'tiroir' }),
+    ilot: M(1.8, 0.9, 0.9, { emp: [[-0.5, 0, 0.9, 'T'], [0.5, 0, 0.9, 'T']] }),
+    plante: M(0.5, 0.5, 1.3),
+    lampadaire: M(0.36, 0.36, 1.7, { lu: [4.2, 55, 1.6] }),
+    tapis: M(2.2, 1.5, 0.02, { b: 0 }),
+    coffre_fort: M(0.7, 0.62, 0.95, { fo: 3, ge: 'coffre' }),
+    machine_laver: M(0.62, 0.62, 0.86),
+    etabli: M(1.7, 0.65, 0.9, { fo: 1, ge: 'tiroir', emp: [[-0.4, 0, 0.9, 'T'], [0.45, 0, 0.9, 'T']] }),
+    etagere_metal: M(1.3, 0.45, 1.9, { emp: [[-0.3, 0, 1.0, 'T'], [0.3, 0, 0.55, 'T'], [0, 0, 1.45, 'T']] }),
+    cartons: M(0.7, 0.7, 0.75, { fo: 1, ge: 'tiroir' }),
+    casier_vin: M(1.3, 0.4, 1.85, { ob: ['bouteille_vin', 'caisse_champagne'], emp: [[-0.3, 0, 0.9, 'T'], [0.3, 0, 1.3, 'T'], [0, 0, 0.5, 'T']] }),
+    tonneau: M(0.75, 0.75, 0.95),
+    voiture: M(1.9, 4.3, 1.45),
+    velo: M(0.5, 1.7, 1.0),
+    tondeuse: M(0.6, 0.9, 0.5),
+    baignoire: M(1.7, 0.75, 0.58),
+    lavabo: M(0.65, 0.48, 0.86, { fo: 1, ge: 'tiroir' }),
+    toilette: M(0.42, 0.66, 0.78),
+    douche: M(0.9, 0.9, 2.0, { ca: 'placard' }),
+    panier_chien: M(0.85, 0.65, 0.2, { b: 0, role: 'panier' }),
+    console_entree: M(1.0, 0.36, 0.82, { fo: 1, ge: 'tiroir', emp: [[0, 0, 0.82, 'T']] }),
+    porte_manteau: M(0.5, 0.5, 1.8, { b: 2 }),
+    horloge_parquet: M(0.5, 0.36, 2.0),
+    coffre_jouets: M(0.95, 0.5, 0.5, { fo: 1, ge: 'tiroir' }),
+    piano: M(1.55, 0.65, 1.25, { emp: [[0, 0, 1.25, 'T']] }),
+    billard: M(2.6, 1.45, 0.82, { ca: 'dessous' }),
+    bar: M(2.2, 0.6, 1.1, { fo: 1, ge: 'tiroir', ca: 'dessous', emp: [[-0.6, 0, 1.1, 'T'], [0.6, 0, 1.1, 'T']] }),
+    tabouret: M(0.4, 0.4, 0.75, { b: 2 }),
+    cheminee: M(1.5, 0.45, 1.25, { emp: [[-0.4, 0, 1.25, 'T'], [0.4, 0, 1.25, 'T']] }),
+    cadre: M(1.0, 0.06, 0.8, { mur: 1, emp: [[0, 0, 1.5, 'M']] }),
+    miroir: M(0.7, 0.05, 1.2, { mur: 1 }),
+    clavier_alarme: M(0.3, 0.08, 0.4, { mur: 1, role: 'clavier' }),
+    tableau_electrique: M(0.6, 0.14, 0.8, { mur: 1, role: 'disjoncteur' }),
+    boitier_laser: M(0.4, 0.12, 0.5, { mur: 1, role: 'boitier_laser' }),
+    boitier_camera: M(0.4, 0.12, 0.5, { mur: 1, role: 'boitier_camera' }),
+    boitier_vitrine: M(0.4, 0.12, 0.5, { mur: 1, role: 'boitier_vitrine' }),
+    applique: M(0.3, 0.12, 0.3, { mur: 1, lu: [3.6, 45, 2.0] }),
+    // --- dehors ---
+    arbre: M(0.8, 0.8, 5.0),
+    sapin: M(0.9, 0.9, 5.5),
+    buisson: M(1.0, 1.0, 1.15, { ca: 'buisson', b: 0 }),
+    haie_bloc: M(1.0, 1.0, 1.6),
+    banc: M(1.6, 0.55, 0.85),
+    lampadaire_rue: M(0.3, 0.3, 4.2, { lu: [7.5, 70, 4.0] }),
+    borne_jardin: M(0.2, 0.2, 0.6, { b: 2, lu: [2.8, 34, 0.6] }),
+    table_jardin: M(1.2, 1.2, 0.74, { emp: [[0, 0, 0.74, 'T']] }),
+    chaise_longue: M(0.7, 1.9, 0.4),
+    barbecue: M(0.7, 0.6, 1.0),
+    parasol: M(0.3, 0.3, 2.3, { b: 2 }),
+    bac_fleurs: M(1.2, 0.45, 0.5),
+    niche: M(0.9, 1.1, 0.9),
+    statue_jardin: M(0.8, 0.8, 2.0),
+    fontaine: M(1.8, 1.8, 1.3),
+    poubelle: M(0.6, 0.7, 1.1),
+    boite_lettres: M(0.4, 0.3, 1.2, { fo: 1, ge: 'tiroir' }),
+    camionnette: M(2.1, 5.0, 2.3, { role: 'camionnette' }),
+    canot: M(2.0, 4.6, 0.8, { b: 0, role: 'canot' }),
+    brouette: M(0.7, 1.4, 0.6),
+    serre_bac: M(1.8, 0.7, 0.8, { emp: [[0, 0, 0.8, 'T']] }),
+    // --- musée, banque, boutiques ---
+    vitrine_table: M(1.3, 0.75, 1.0, { ge: 'vitrine', emp: [[-0.3, 0, 0.92, 'V'], [0.3, 0, 0.92, 'V']] }),
+    vitrine_haute: M(0.85, 0.85, 1.95, { ge: 'vitrine', emp: [[0, 0, 1.1, 'V']], verre: 1 }),
+    vitrine_murale: M(1.6, 0.4, 1.9, { ge: 'vitrine', emp: [[-0.45, 0, 1.2, 'V'], [0.45, 0, 1.2, 'V'], [0, 0, 0.75, 'V']], verre: 1 }),
+    socle: M(0.75, 0.75, 1.0, { emp: [[0, 0, 1.0, 'S']] }),
+    socle_bas: M(1.3, 1.3, 0.3, { emp: [[0, 0, 0.3, 'G']] }),
+    socle_rare: M(0.9, 0.9, 1.1, { ge: 'vitrine', emp: [[0, 0, 1.12, 'R']], verre: 1, role: 'rare' }),
+    banc_musee: M(1.7, 0.55, 0.46),
+    cordon: M(1.6, 0.2, 0.95, { b: 2 }),
+    statue_grande: M(1.0, 1.0, 2.3),
+    panneau_info: M(0.7, 0.25, 1.25, { b: 2 }),
+    caisse_bois: M(1.0, 1.0, 1.0, { fo: 1, ge: 'tiroir' }),
+    caisses_pile: M(1.1, 1.1, 1.9, { fo: 1, ge: 'tiroir' }),
+    comptoir_accueil: M(2.6, 0.85, 1.1, { fo: 1, ge: 'tiroir', ca: 'dessous', emp: [[-0.7, 0, 1.1, 'T']] }),
+    casiers: M(1.3, 0.48, 1.95, { ca: 'placard', fo: 1, ge: 'tiroir' }),
+    pupitre_securite: M(2.2, 0.85, 1.25, { role: 'moniteurs', fo: 1, ge: 'tiroir' }),
+    distributeur: M(0.95, 0.75, 1.9),
+    table_cafe: M(0.8, 0.8, 0.75, { emp: [[0, 0, 0.75, 'T']] }),
+    presentoir: M(1.1, 0.5, 1.5, { ob: ['figurine', 'cristal', 'medaille'], emp: [[-0.25, 0, 0.9, 'T'], [0.25, 0, 1.25, 'T']] }),
+    squelette: M(4.2, 1.6, 2.6),
+    chevalet: M(0.8, 0.6, 1.7, { emp: [[0, 0, 1.1, 'M']] }),
+    table_atelier: M(2.0, 0.9, 0.9, { fo: 1, ge: 'tiroir', emp: [[-0.5, 0, 0.9, 'T'], [0.5, 0, 0.9, 'T']] }),
+    guichet: M(2.0, 0.8, 1.15, { fo: 2, ge: 'tiroir', ca: 'dessous' }),
+    bureau_direction: M(2.1, 0.95, 0.78, { fo: 2, ge: 'tiroir', ca: 'dessous', emp: [[-0.6, 0, 0.78, 'T'], [0.6, 0, 0.78, 'T']] }),
+    classeur: M(0.5, 0.62, 1.32, { fo: 1, ge: 'tiroir' }),
+    coffre_grand: M(1.1, 0.8, 1.7, { fo: 4, ge: 'coffre' }),
+    casiers_coffre: M(2.0, 0.42, 2.0, { fo: 4, ge: 'casier' }),
+    chariot_billets: M(0.9, 0.6, 0.9, { ob: ['billets', 'sac_pieces'], emp: [[0, 0, 0.9, 'T'], [0, 0, 0.45, 'T']] }),
+    table_comptage: M(2.2, 1.0, 0.8, { ob: ['billets', 'billets', 'sac_pieces', 'mallette'], emp: [[-0.7, 0, 0.8, 'T'], [0, 0, 0.8, 'T'], [0.7, 0, 0.8, 'T']] }),
+    etagere_lingots: M(1.6, 0.5, 1.8, { ob: ['lingot', 'lingot', 'sac_pieces'], emp: [[-0.4, 0, 0.6, 'T'], [0.4, 0, 0.6, 'T'], [-0.4, 0, 1.15, 'T'], [0.4, 0, 1.15, 'T']] }),
+    palette: M(1.2, 1.0, 0.16, { emp: [[0, 0, 0.16, 'G']] }),
+    fauteuil_attente: M(1.8, 0.7, 0.85),
+    plante_haute: M(0.6, 0.6, 1.9),
+    photocopieur: M(0.8, 0.7, 1.05),
+    table_reunion: M(3.0, 1.2, 0.76, { ca: 'dessous', emp: [[-0.8, 0, 0.76, 'T'], [0.8, 0, 0.76, 'T']] }),
+    etabli_joaillier: M(1.6, 0.7, 0.95, { fo: 2, ge: 'tiroir', emp: [[-0.4, 0, 0.95, 'T'], [0.4, 0, 0.95, 'T']] }),
+    horloge_murale: M(0.6, 0.1, 0.6, { mur: 1 }),
+    lit_garde: M(1.0, 2.0, 0.5, { ca: 'dessous' }),
+    // --- yacht, casino, train ---
+    banquette: M(2.2, 0.8, 0.8, { fo: 1, ge: 'tiroir' }),
+    table_carte: M(1.4, 0.9, 0.9, { emp: [[-0.3, 0, 0.9, 'T'], [0.3, 0, 0.9, 'T']] }),
+    console_navigation: M(2.4, 0.75, 1.15, { emp: [[0.7, 0, 1.15, 'T']] }),
+    transat: M(0.7, 1.9, 0.4),
+    jacuzzi: M(2.2, 2.2, 0.65),
+    moteur: M(2.2, 1.2, 1.5),
+    coffre_marin: M(1.1, 0.6, 0.6, { fo: 2, ge: 'tiroir' }),
+    bouee: M(0.6, 0.2, 0.6, { mur: 1 }),
+    table_roulette: M(2.7, 1.45, 0.86, { ob: ['jeton', 'plaque_casino', 'billets'], ca: 'dessous', emp: [[-0.7, 0, 0.86, 'T'], [0.7, 0, 0.86, 'T']] }),
+    table_cartes: M(1.9, 1.15, 0.86, { ob: ['jeton', 'plaque_casino', 'billets'], ca: 'dessous', emp: [[0, 0, 0.86, 'T']] }),
+    machine_sous: M(0.7, 0.62, 1.75, { fo: 1, ge: 'tiroir' }),
+    chariot_jetons: M(0.9, 0.55, 0.95, { ob: ['jeton', 'plaque_casino'], emp: [[0, 0, 0.95, 'T']] }),
+    scene: M(4.0, 2.4, 0.5),
+    banquette_train: M(1.0, 0.55, 1.15, { fo: 1, ge: 'tiroir' }),
+    couchette: M(0.85, 1.95, 1.7, { ca: 'dessous' }),
+    table_resto: M(0.85, 0.85, 0.76, { emp: [[0, 0, 0.76, 'T']] }),
+    porte_bagages: M(1.4, 0.55, 1.6, { ob: ['mallette', 'appareil_photo', 'ordinateur', 'violon', 'jumelles'], emp: [[-0.35, 0, 0.5, 'T'], [0.35, 0, 0.5, 'T'], [0, 0, 1.05, 'T']] }),
+    sac_postal: M(0.8, 0.8, 0.8, { fo: 1, ge: 'tiroir' }),
+    lustre: M(1.0, 1.0, 0.6, { b: 0, plafond: 1, lu: [6.5, 70, 2.5] }),
+  };
+  var CLES_MEUBLES = Object.keys(MEUBLES);
+
+  // Types de pièce : cle -> { ext (dehors), sol, mur, bs (bruit du sol : 0,6 doux, 1 normal, 1,3 sonore),
+  //   lum [intensité des plafonniers (0 = aucun), état de départ : 0 éteint, 1 veilleuse, 2 allumé], fen (fenêtres voulues), rec (recette d'ameublement) }
+  // Recette : [mode, meuble, nombre, …]
+  //   M contre un mur · C dans un coin · Z au milieu · G en grille au milieu (pas en x, pas en y) · T accroché au mur
+  //   L lit contre un mur avec ses chevets · S table au milieu avec n chaises · B bureau contre un mur avec sa chaise · X coin salon
+  function P(ext, sol, mur, bs, lum, fen, rec) { return { ext: ext, sol: sol, mur: mur, bs: bs, lum: lum, fen: fen, rec: rec || [] }; }
+  var TYPES = {
+    // dehors
+    rue: P(1, 'asphalte', '', 1, [0, 0], 0, [['M', 'lampadaire_rue', 3]]),
+    trottoir: P(1, 'dalles', '', 1, [0, 0], 0, []),
+    jardin: P(1, 'herbe', '', 0.6, [0, 0], 0, [['Z', 'arbre', 5], ['Z', 'buisson', 8], ['Z', 'sapin', 2], ['Z', 'borne_jardin', 4], ['Z', 'bac_fleurs', 2]]),
+    parc: P(1, 'herbe', '', 0.6, [0, 0], 0, [['Z', 'arbre', 4], ['Z', 'buisson', 6], ['Z', 'banc', 2], ['Z', 'lampadaire_rue', 2], ['Z', 'statue_jardin', 1]]),
+    allee: P(1, 'gravier', '', 1.3, [0, 0], 0, []),
+    terrasse: P(1, 'dalles', '', 1, [0, 0], 0, [['Z', 'table_jardin', 1], ['Z', 'chaise_longue', 2], ['C', 'barbecue', 1], ['C', 'bac_fleurs', 2], ['Z', 'borne_jardin', 2]]),
+    cour: P(1, 'paves', '', 1.1, [0, 0], 0, [['C', 'poubelle', 2], ['M', 'lampadaire_rue', 1], ['C', 'caisse_bois', 2]]),
+    piscine: P(1, 'eau', '', 1, [0, 0], 0, []),
+    mer: P(1, 'eau', '', 1, [0, 0], 0, []),
+    toit: P(1, 'toit', '', 1.1, [0, 0], 0, []),
+    balcon: P(1, 'dalles', '', 1, [0, 0], 0, [['C', 'bac_fleurs', 1]]),
+    pont: P(1, 'teck', '', 0.9, [0, 0], 0, [['Z', 'transat', 2], ['C', 'bac_fleurs', 1]]),
+    quai: P(1, 'teck', '', 1, [0, 0], 0, [['M', 'lampadaire_rue', 2], ['C', 'caisse_bois', 2]]),
+    parking: P(1, 'asphalte', '', 1, [0, 0], 0, [['Z', 'voiture', 3], ['M', 'lampadaire_rue', 2]]),
+    // maison
+    entree: P(0, 'carrelage', 'platre', 1.2, [50, 1], 0, [['M', 'console_entree', 1], ['C', 'porte_manteau', 1], ['C', 'plante', 1], ['T', 'miroir', 1], ['T', 'cadre', 1]]),
+    salon: P(0, 'parquet', 'papier', 1, [60, 0], 2, [['X'], ['M', 'bibliotheque', 2], ['M', 'buffet', 1], ['C', 'plante', 2], ['C', 'lampadaire', 1], ['Z', 'tapis', 1], ['T', 'cadre', 3], ['M', 'cheminee', 1]]),
+    salle_manger: P(0, 'parquet', 'papier', 1, [60, 0], 2, [['S', 'table_manger', 6], ['M', 'buffet', 1], ['M', 'vaisselier', 1], ['C', 'plante', 1], ['T', 'cadre', 2]]),
+    cuisine: P(0, 'carrelage', 'carreaux', 1.2, [65, 0], 1, [['M', 'frigo', 1], ['M', 'plan_travail', 3], ['M', 'evier', 1], ['M', 'cuisiniere', 1], ['Z', 'ilot', 1], ['C', 'poubelle', 1]]),
+    bureau: P(0, 'parquet', 'lambris', 1, [55, 0], 1, [['B', 'bureau'], ['M', 'bibliotheque', 2], ['M', 'classeur', 1], ['C', 'plante', 1], ['C', 'lampadaire', 1], ['T', 'cadre', 2], ['Z', 'fauteuil', 1]]),
+    chambre: P(0, 'moquette', 'papier', 0.6, [50, 0], 1, [['L', 'lit2'], ['M', 'armoire', 1], ['M', 'commode', 1], ['C', 'fauteuil', 1], ['T', 'cadre', 2], ['T', 'miroir', 1], ['Z', 'tapis', 1]]),
+    chambre_enfant: P(0, 'moquette', 'papier', 0.6, [50, 0], 1, [['L', 'lit1'], ['B', 'bureau'], ['M', 'armoire', 1], ['M', 'coffre_jouets', 1], ['M', 'bibliotheque', 1], ['T', 'cadre', 1], ['Z', 'tapis', 1]]),
+    chambre_amis: P(0, 'moquette', 'papier', 0.6, [50, 0], 1, [['L', 'lit2'], ['M', 'commode', 1], ['M', 'armoire', 1], ['C', 'plante', 1], ['T', 'cadre', 1]]),
+    sdb: P(0, 'carrelage', 'carreaux', 1.2, [60, 0], 0, [['M', 'baignoire', 1], ['M', 'lavabo', 1], ['C', 'douche', 1], ['M', 'toilette', 1], ['T', 'miroir', 1]]),
+    wc: P(0, 'carrelage', 'carreaux', 1.2, [50, 0], 0, [['M', 'toilette', 1], ['M', 'lavabo', 1]]),
+    dressing: P(0, 'moquette', 'lambris', 0.6, [50, 0], 0, [['M', 'armoire', 3], ['M', 'commode', 1], ['T', 'miroir', 1]]),
+    couloir: P(0, 'parquet', 'platre', 1, [45, 1], 0, [['T', 'cadre', 2], ['C', 'plante', 1], ['M', 'console_entree', 1]]),
+    palier: P(0, 'parquet', 'platre', 1, [45, 1], 1, [['T', 'cadre', 2], ['C', 'plante', 1], ['M', 'commode', 1], ['M', 'horloge_parquet', 1]]),
+    garage: P(0, 'beton', 'beton', 1.1, [55, 0], 0, [['Z', 'voiture', 1], ['M', 'etabli', 1], ['M', 'etagere_metal', 2], ['C', 'velo', 1], ['C', 'cartons', 2], ['C', 'tondeuse', 1]]),
+    buanderie: P(0, 'carrelage', 'platre', 1.2, [55, 0], 0, [['M', 'machine_laver', 2], ['M', 'etagere_metal', 1], ['C', 'cartons', 1], ['M', 'plan_travail', 1]]),
+    cave: P(0, 'beton', 'pierre', 1.1, [40, 0], 0, [['M', 'etagere_metal', 3], ['C', 'cartons', 3], ['Z', 'cartons', 2], ['M', 'etabli', 1], ['C', 'tonneau', 1]]),
+    cave_vin: P(0, 'terre', 'pierre', 0.9, [35, 0], 0, [['M', 'casier_vin', 5], ['C', 'tonneau', 3], ['Z', 'tonneau', 1]]),
+    atelier: P(0, 'beton', 'brique', 1.1, [55, 0], 0, [['M', 'etabli', 2], ['M', 'etagere_metal', 2], ['C', 'cartons', 2], ['Z', 'table_atelier', 1]]),
+    local_tech: P(0, 'beton', 'beton', 1.1, [45, 1], 0, [['M', 'etagere_metal', 1], ['C', 'cartons', 1]]),
+    salle_jeux: P(0, 'moquette', 'lambris', 0.6, [55, 0], 0, [['Z', 'billard', 1], ['M', 'bar', 1], ['M', 'canape', 1], ['M', 'meuble_tv', 1], ['C', 'lampadaire', 1], ['T', 'cadre', 2]]),
+    bibliotheque: P(0, 'parquet', 'boiserie', 1, [50, 0], 1, [['M', 'bibliotheque', 6], ['B', 'bureau'], ['Z', 'fauteuil', 2], ['Z', 'table_basse', 1], ['C', 'lampadaire', 1], ['Z', 'tapis', 1]]),
+    cabanon: P(0, 'beton', 'lambris', 1.1, [40, 0], 0, [['M', 'etabli', 1], ['M', 'etagere_metal', 1], ['C', 'tondeuse', 1], ['C', 'brouette', 1], ['C', 'cartons', 1]]),
+    veranda: P(0, 'carrelage', 'platre', 1.2, [50, 0], 3, [['Z', 'table_ronde', 1], ['C', 'plante', 3], ['M', 'canape', 1], ['M', 'serre_bac', 2]]),
+    grenier: P(0, 'parquet', 'lambris', 1.2, [35, 0], 0, [['Z', 'cartons', 4], ['C', 'cartons', 3], ['M', 'armoire', 1], ['M', 'coffre_jouets', 2], ['M', 'commode', 1]]),
+    escalier: P(0, 'parquet', 'platre', 1.1, [45, 1], 0, []),
+    tremie: P(0, 'vide', 'platre', 1, [0, 0], 0, []),
+    // villa
+    grand_salon: P(0, 'marbre', 'boiserie', 1.2, [65, 1], 3, [['X'], ['X'], ['M', 'cheminee', 1], ['Z', 'piano', 1], ['M', 'bibliotheque', 2], ['Z', 'socle', 2], ['C', 'plante_haute', 3], ['T', 'cadre', 5], ['Z', 'tapis', 2], ['M', 'buffet', 1]]),
+    galerie_privee: P(0, 'marbre', 'velours', 1.2, [50, 1], 0, [['Z', 'socle', 4], ['Z', 'vitrine_table', 2], ['T', 'cadre', 6], ['Z', 'banc_musee', 1], ['C', 'plante_haute', 2]]),
+    suite: P(0, 'moquette', 'boiserie', 0.6, [55, 0], 2, [['L', 'lit2'], ['M', 'armoire', 2], ['M', 'commode', 1], ['X'], ['T', 'cadre', 3], ['T', 'miroir', 1], ['Z', 'tapis', 1], ['C', 'plante', 1]]),
+    salle_sport: P(0, 'lino', 'platre', 0.9, [60, 0], 1, [['M', 'casiers', 2], ['Z', 'banc', 2], ['T', 'miroir', 3]]),
+    cuisine_pro: P(0, 'carrelage', 'acier', 1.3, [70, 1], 0, [['M', 'frigo', 2], ['M', 'plan_travail', 5], ['M', 'cuisiniere', 2], ['M', 'evier', 1], ['Z', 'ilot', 2], ['C', 'poubelle', 1], ['M', 'etagere_metal', 2]]),
+    // musée
+    hall_musee: P(0, 'marbre', 'pierre', 1.3, [60, 1], 2, [['Z', 'comptoir_accueil', 1], ['Z', 'statue_grande', 2], ['Z', 'banc_musee', 3], ['C', 'plante_haute', 4], ['M', 'panneau_info', 2], ['T', 'cadre', 2]]),
+    galerie_peinture: P(0, 'parquet', 'velours', 1, [40, 1], 0, [['T', 'cadre', 12], ['Z', 'banc_musee', 2], ['Z', 'socle', 2], ['M', 'panneau_info', 2], ['Z', 'chevalet', 1]]),
+    galerie_antique: P(0, 'marbre', 'pierre', 1.3, [40, 1], 0, [['G', 'vitrine_table', 4, 4], ['M', 'vitrine_murale', 3], ['Z', 'socle', 3], ['Z', 'socle_bas', 1], ['C', 'statue_grande', 2], ['M', 'panneau_info', 2]]),
+    galerie_sculpture: P(0, 'marbre', 'pierre', 1.3, [40, 1], 2, [['G', 'socle', 4, 4], ['Z', 'socle_bas', 2], ['C', 'statue_grande', 3], ['Z', 'banc_musee', 2], ['M', 'panneau_info', 1]]),
+    galerie_nature: P(0, 'parquet', 'platre', 1, [40, 1], 0, [['Z', 'squelette', 1], ['M', 'vitrine_murale', 4], ['G', 'vitrine_table', 5, 4], ['M', 'panneau_info', 2], ['Z', 'banc_musee', 1]]),
+    salle_joyaux: P(0, 'tapis_rouge', 'velours', 0.6, [35, 1], 0, [['M', 'vitrine_murale', 4], ['G', 'vitrine_haute', 4, 4], ['C', 'plante_haute', 2]]),
+    boutique_musee: P(0, 'parquet', 'platre', 1, [55, 0], 1, [['M', 'presentoir', 4], ['Z', 'presentoir', 2], ['M', 'guichet', 1], ['T', 'cadre', 2]]),
+    cafeteria: P(0, 'damier', 'platre', 1.2, [55, 0], 2, [['G', 'table_cafe', 3, 3], ['M', 'bar', 1], ['M', 'distributeur', 2], ['C', 'plante', 2], ['C', 'poubelle', 1]]),
+    vestiaire: P(0, 'lino', 'platre', 1, [50, 0], 0, [['M', 'casiers', 5], ['Z', 'banc', 1]]),
+    reserve: P(0, 'beton', 'beton', 1.1, [40, 0], 0, [['Z', 'caisse_bois', 5], ['M', 'caisses_pile', 4], ['M', 'etagere_metal', 3], ['C', 'caisse_bois', 3], ['Z', 'socle_bas', 1]]),
+    atelier_restauration: P(0, 'lino', 'platre', 1, [60, 0], 1, [['Z', 'table_atelier', 2], ['Z', 'chevalet', 3], ['M', 'etagere_metal', 2], ['M', 'classeur', 2], ['C', 'caisse_bois', 2]]),
+    securite: P(0, 'lino', 'platre', 1, [50, 2], 0, [['M', 'pupitre_securite', 1], ['M', 'casiers', 2], ['M', 'classeur', 1], ['C', 'distributeur', 1], ['Z', 'table_cafe', 1]]),
+    bureau_direction: P(0, 'moquette', 'boiserie', 0.6, [55, 0], 1, [['B', 'bureau_direction'], ['M', 'bibliotheque', 2], ['M', 'classeur', 2], ['X'], ['T', 'cadre', 2], ['C', 'plante_haute', 1], ['M', 'coffre_fort', 1]]),
+    sanitaires: P(0, 'carrelage', 'carreaux', 1.2, [55, 1], 0, [['M', 'lavabo', 3], ['M', 'toilette', 3], ['C', 'poubelle', 1], ['T', 'miroir', 2]]),
+    // banque
+    hall_banque: P(0, 'marbre', 'pierre', 1.3, [65, 1], 3, [['Z', 'fauteuil_attente', 3], ['C', 'plante_haute', 4], ['M', 'distributeur', 2], ['M', 'panneau_info', 2], ['Z', 'table_basse', 2], ['T', 'cadre', 2]]),
+    guichets: P(0, 'marbre', 'boiserie', 1.2, [60, 1], 0, [['M', 'classeur', 3], ['M', 'photocopieur', 1], ['M', 'coffre_fort', 1], ['Z', 'chariot_billets', 1]]),
+    bureau_conseiller: P(0, 'moquette', 'platre', 0.6, [55, 0], 1, [['B', 'bureau'], ['M', 'classeur', 2], ['C', 'plante', 1], ['Z', 'chaise', 2], ['T', 'cadre', 1]]),
+    salle_reunion: P(0, 'moquette', 'boiserie', 0.6, [55, 0], 2, [['S', 'table_reunion', 8], ['M', 'buffet', 1], ['C', 'plante_haute', 2], ['T', 'cadre', 2]]),
+    archives: P(0, 'lino', 'beton', 1, [45, 0], 0, [['M', 'classeur', 8], ['G', 'etagere_metal', 3, 3], ['C', 'cartons', 3], ['Z', 'table_atelier', 1]]),
+    sas: P(0, 'beton', 'acier', 1.2, [60, 2], 0, []),
+    salle_coffres: P(0, 'metal', 'acier', 1.3, [60, 2], 0, [['M', 'etagere_lingots', 3], ['M', 'coffre_grand', 3], ['Z', 'palette', 2], ['Z', 'table_comptage', 1], ['Z', 'chariot_billets', 2]]),
+    coffres_clients: P(0, 'metal', 'acier', 1.3, [55, 1], 0, [['M', 'casiers_coffre', 8], ['Z', 'table_comptage', 1]]),
+    salle_comptage: P(0, 'lino', 'beton', 1, [60, 1], 0, [['Z', 'table_comptage', 2], ['M', 'coffre_fort', 2], ['Z', 'chariot_billets', 2], ['M', 'classeur', 2]]),
+    repos: P(0, 'lino', 'platre', 1, [50, 0], 1, [['M', 'canape', 1], ['Z', 'table_cafe', 2], ['M', 'distributeur', 2], ['M', 'frigo', 1], ['M', 'plan_travail', 2], ['M', 'casiers', 2]]),
+    // galerie des joailliers
+    passage: P(0, 'damier', 'pierre', 1.3, [50, 1], 0, [['Z', 'banc', 3], ['Z', 'plante_haute', 4], ['Z', 'panneau_info', 2], ['Z', 'fontaine', 1]]),
+    boutique_bijoux: P(0, 'tapis_rouge', 'velours', 0.6, [55, 1], 1, [['M', 'vitrine_murale', 4], ['G', 'vitrine_table', 3, 3], ['M', 'guichet', 1], ['C', 'plante_haute', 2], ['Z', 'fauteuil', 2], ['T', 'miroir', 2]]),
+    atelier_joaillier: P(0, 'parquet', 'platre', 1, [60, 0], 0, [['M', 'etabli_joaillier', 3], ['M', 'coffre_fort', 1], ['M', 'classeur', 2], ['M', 'etagere_metal', 1], ['Z', 'tabouret', 2]]),
+    arriere_boutique: P(0, 'lino', 'platre', 1, [50, 0], 0, [['M', 'etagere_metal', 3], ['C', 'cartons', 3], ['M', 'classeur', 1], ['M', 'coffre_fort', 1], ['M', 'plan_travail', 1]]),
+    antiquaire: P(0, 'parquet', 'boiserie', 1, [45, 1], 1, [['M', 'vitrine_murale', 2], ['Z', 'socle', 3], ['M', 'buffet', 2], ['M', 'horloge_parquet', 2], ['M', 'bibliotheque', 2], ['Z', 'vitrine_table', 2], ['T', 'cadre', 5], ['M', 'guichet', 1], ['C', 'armoire', 1]]),
+    horloger: P(0, 'parquet', 'lambris', 1, [50, 1], 1, [['M', 'vitrine_murale', 3], ['Z', 'vitrine_table', 2], ['M', 'horloge_parquet', 3], ['M', 'guichet', 1], ['M', 'etabli_joaillier', 1], ['T', 'horloge_murale', 4]]),
+    salle_forte: P(0, 'metal', 'acier', 1.3, [55, 2], 0, [['M', 'coffre_grand', 2], ['M', 'casiers_coffre', 2], ['Z', 'table_comptage', 1]]),
+    // yacht
+    salon_yacht: P(0, 'moquette', 'coque', 0.6, [60, 1], 3, [['X'], ['M', 'bar', 1], ['M', 'banquette', 2], ['Z', 'table_ronde', 1], ['C', 'plante', 2], ['T', 'cadre', 3], ['M', 'buffet', 1]]),
+    cabine: P(0, 'moquette', 'coque', 0.6, [50, 0], 1, [['L', 'lit1'], ['M', 'commode', 1], ['M', 'armoire', 1], ['T', 'miroir', 1]]),
+    suite_yacht: P(0, 'moquette', 'boiserie', 0.6, [55, 0], 2, [['L', 'lit2'], ['M', 'armoire', 1], ['M', 'commode', 1], ['M', 'coffre_marin', 1], ['B', 'bureau'], ['T', 'cadre', 2], ['Z', 'fauteuil', 1]]),
+    passerelle: P(0, 'teck', 'coque', 1, [50, 1], 3, [['M', 'console_navigation', 1], ['Z', 'table_carte', 1], ['M', 'classeur', 1], ['M', 'coffre_marin', 1]]),
+    cuisine_bord: P(0, 'lino', 'acier', 1.2, [65, 0], 0, [['M', 'frigo', 1], ['M', 'plan_travail', 3], ['M', 'cuisiniere', 1], ['M', 'evier', 1], ['M', 'etagere_metal', 1]]),
+    salle_machines: P(0, 'metal', 'acier', 1.3, [45, 1], 0, [['Z', 'moteur', 2], ['M', 'etabli', 1], ['M', 'etagere_metal', 2], ['C', 'tonneau', 2]]),
+    coursive: P(0, 'moquette', 'coque', 0.7, [45, 1], 0, [['T', 'cadre', 2], ['T', 'bouee', 1]]),
+    cale: P(0, 'metal', 'acier', 1.3, [40, 0], 0, [['Z', 'caisse_bois', 4], ['M', 'caisses_pile', 3], ['M', 'coffre_marin', 2], ['C', 'tonneau', 2], ['M', 'etagere_metal', 2]]),
+    salle_manger_yacht: P(0, 'parquet', 'boiserie', 1, [60, 0], 3, [['S', 'table_manger', 8], ['M', 'buffet', 2], ['M', 'vaisselier', 1], ['T', 'cadre', 2]]),
+    // casino
+    salle_casino: P(0, 'tapis_rouge', 'velours', 0.6, [60, 1], 0, [['G', 'table_roulette', 5, 4], ['Z', 'table_cartes', 4], ['C', 'plante_haute', 4], ['Z', 'chariot_jetons', 2], ['M', 'bar', 1], ['Z', 'socle', 2]]),
+    salle_machines_sous: P(0, 'tapis_rouge', 'velours', 0.6, [50, 1], 0, [['M', 'machine_sous', 12], ['G', 'machine_sous', 2, 3], ['C', 'plante_haute', 2], ['Z', 'banc', 2]]),
+    caisse: P(0, 'marbre', 'acier', 1.2, [60, 2], 0, [['M', 'guichet', 2], ['M', 'coffre_fort', 2], ['Z', 'chariot_jetons', 2], ['M', 'classeur', 2], ['Z', 'table_comptage', 1]]),
+    salon_vip: P(0, 'moquette', 'boiserie', 0.6, [45, 1], 0, [['Z', 'table_cartes', 2], ['X'], ['M', 'bar', 1], ['Z', 'socle', 2], ['T', 'cadre', 4], ['C', 'plante_haute', 2], ['Z', 'vitrine_haute', 1]]),
+    bar_casino: P(0, 'parquet', 'boiserie', 1, [50, 1], 0, [['M', 'bar', 2], ['G', 'table_cafe', 3, 3], ['Z', 'scene', 1], ['Z', 'piano', 1], ['C', 'plante_haute', 2]]),
+    // train
+    wagon: P(0, 'moquette', 'wagon', 0.7, [45, 1], 0, [['M', 'banquette_train', 12], ['M', 'porte_bagages', 2]]),
+    wagon_lits: P(0, 'moquette', 'wagon', 0.6, [30, 1], 0, [['M', 'couchette', 6], ['M', 'porte_bagages', 2], ['M', 'commode', 1]]),
+    wagon_resto: P(0, 'parquet', 'boiserie', 1, [55, 1], 0, [['G', 'table_resto', 2, 2], ['M', 'bar', 1], ['M', 'buffet', 1]]),
+    fourgon: P(0, 'metal', 'wagon', 1.3, [40, 0], 0, [['Z', 'caisse_bois', 4], ['M', 'caisses_pile', 3], ['Z', 'sac_postal', 4], ['M', 'porte_bagages', 3], ['M', 'etagere_metal', 2]]),
+    wagon_blinde: P(0, 'metal', 'acier', 1.3, [55, 2], 0, [['M', 'coffre_grand', 2], ['M', 'etagere_lingots', 2], ['Z', 'palette', 1], ['Z', 'table_comptage', 1]]),
+    soufflet: P(0, 'metal', 'wagon', 1.3, [30, 1], 0, []),
+    toit_wagon: P(1, 'metal', '', 1.3, [0, 0], 0, []),
+    voie: P(1, 'gravier', '', 1.3, [0, 0], 0, []),
+  };
+
+  // Lieux : ordre du repaire, rang demandé, objet rare, butin (objets tirés au hasard, avec leur poids), étoiles.
+  // seuil : butin minimal (pièces) de la première étoile, pour un joueur, contrat 1 (× 1,5 et × 2,2 ensuite ; + 60 % par joueur en plus).
+  var LIEUX = ['maison', 'bijouterie', 'villa', 'musee', 'yacht', 'banque', 'train', 'casino'];
+  var INFOS_LIEUX = {
+    maison: { rang: 1, rare: 'rare_maison', seuil: 1800, gardes: [0, 0, 0, 1], cameras: 0,
+      butin: [['billets', 8], ['portefeuille', 6], ['montre', 5], ['bague', 4], ['collier', 3], ['bracelet', 3], ['boucles', 3], ['telephone', 5], ['stylo_or', 2], ['parfum', 3], ['timbre_rare', 1], ['figurine', 3], ['cristal', 2], ['tablette', 4], ['ordinateur', 3], ['console', 3], ['appareil_photo', 3], ['argenterie', 3], ['vase', 3], ['statuette', 2], ['tableau_petit', 3], ['horloge', 2], ['violon', 1], ['trophee', 2], ['bouteille_vin', 4], ['coffret_bijoux', 1], ['drone', 2], ['enceinte', 3], ['jumelles', 2], ['globe', 1], ['pieces_or', 1], ['television', 2], ['coffre_portatif', 1]] },
+    bijouterie: { rang: 2, rare: 'rare_bijouterie', seuil: 4500, gardes: [0, 1, 2, 2], cameras: 1,
+      butin: [['bague', 8], ['collier', 7], ['bracelet', 6], ['boucles', 6], ['montre', 6], ['montre_luxe', 4], ['diamant', 3], ['rubis', 3], ['emeraude', 3], ['saphir', 3], ['perle', 5], ['pendentif', 5], ['broche', 4], ['medaille', 3], ['coffret_bijoux', 3], ['pieces_or', 3], ['billets', 5], ['horloge', 4], ['statuette', 3], ['vase', 2], ['tableau_petit', 2], ['livre_ancien', 2], ['cristal', 3], ['tiare', 1], ['lingot', 1], ['coffre_portatif', 1], ['sculpture', 1]] },
+    villa: { rang: 3, rare: 'rare_villa', seuil: 7000, gardes: [0, 2, 3, 4], cameras: 1,
+      butin: [['billets', 6], ['montre_luxe', 4], ['collier', 4], ['bague', 4], ['diamant', 2], ['perle', 3], ['tableau', 5], ['tableau_petit', 4], ['statuette', 5], ['vase', 5], ['argenterie', 4], ['bouteille_vin', 6], ['caisse_champagne', 3], ['violon', 2], ['ordinateur', 3], ['tablette', 3], ['coffret_bijoux', 3], ['masque_antique', 2], ['trophee', 3], ['livre_ancien', 3], ['globe', 2], ['cristal', 4], ['pieces_or', 3], ['mallette', 2], ['drone', 2], ['television', 2], ['sculpture', 2], ['coffre_portatif', 1], ['grand_tableau', 1]] },
+    musee: { rang: 4, rare: 'rare_musee', seuil: 12000, gardes: [0, 3, 4, 5], cameras: 1,
+      butin: [['masque_antique', 6], ['statuette', 7], ['amphore', 5], ['vase', 5], ['tableau', 8], ['tableau_petit', 6], ['icone', 4], ['fossile', 5], ['parchemin', 4], ['livre_ancien', 4], ['calice', 4], ['sceptre', 2], ['dague', 4], ['eventail', 3], ['tiare', 2], ['medaille', 5], ['broche', 4], ['diamant', 3], ['rubis', 3], ['emeraude', 3], ['saphir', 3], ['cristal', 3], ['sextant', 2], ['billets', 3], ['figurine', 4], ['armure', 2], ['sarcophage', 1], ['sculpture', 3], ['statue_marbre', 2], ['grand_tableau', 2]] },
+    yacht: { rang: 5, rare: 'rare_yacht', seuil: 15000, gardes: [0, 3, 4, 5], cameras: 1,
+      butin: [['montre_luxe', 6], ['collier', 5], ['diamant', 3], ['perle', 5], ['bague', 4], ['billets', 7], ['mallette', 3], ['caisse_champagne', 5], ['bouteille_vin', 5], ['sextant', 3], ['jumelles', 4], ['globe', 2], ['tableau', 4], ['tableau_petit', 3], ['statuette', 4], ['coffret_bijoux', 4], ['lingot', 2], ['ordinateur', 3], ['tablette', 3], ['cristal', 4], ['pieces_or', 4], ['argenterie', 4], ['drone', 2], ['malle', 2], ['coffre_portatif', 2], ['sculpture', 1]] },
+    banque: { rang: 6, rare: 'rare_banque', seuil: 25000, gardes: [0, 4, 5, 6], cameras: 1,
+      butin: [['billets', 14], ['lingot', 8], ['sac_pieces', 7], ['mallette', 6], ['pieces_or', 6], ['diamant', 4], ['coffret_bijoux', 5], ['montre_luxe', 4], ['collier', 3], ['rubis', 2], ['emeraude', 2], ['saphir', 2], ['cle_usb', 3], ['stylo_or', 3], ['ordinateur', 3], ['tablette', 2], ['tableau', 2], ['statuette', 2], ['timbre_rare', 2], ['parchemin', 2], ['palette_billets', 3], ['coffre_portatif', 3]] },
+    train: { rang: 7, rare: 'rare_train', seuil: 30000, gardes: [0, 4, 5, 6], cameras: 0,
+      butin: [['mallette', 8], ['billets', 9], ['montre_luxe', 5], ['collier', 5], ['lingot', 6], ['sac_pieces', 5], ['coffret_bijoux', 5], ['diamant', 3], ['tableau', 3], ['livre_ancien', 3], ['parchemin', 3], ['violon', 2], ['appareil_photo', 4], ['ordinateur', 3], ['caisse_champagne', 4], ['bouteille_vin', 4], ['pieces_or', 4], ['timbre_rare', 3], ['statuette', 3], ['malle', 4], ['coffre_portatif', 2], ['palette_billets', 1]] },
+    casino: { rang: 8, rare: 'rare_casino', seuil: 45000, gardes: [0, 5, 6, 8], cameras: 1,
+      butin: [['jeton', 14], ['plaque_casino', 10], ['billets', 12], ['mallette', 6], ['lingot', 5], ['montre_luxe', 5], ['diamant', 4], ['collier', 4], ['sac_pieces', 6], ['pieces_or', 5], ['caisse_champagne', 4], ['trophee', 4], ['tableau', 3], ['statuette', 3], ['cristal', 4], ['coffret_bijoux', 4], ['cle_usb', 2], ['palette_billets', 3], ['roue_or', 1], ['coffre_portatif', 2], ['sculpture', 2]] },
+  };
