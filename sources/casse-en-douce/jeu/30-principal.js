@@ -314,6 +314,8 @@
       jeu: JEU,
       onContinuer: function (d) { chargerProgression(d); carriere = true; peindreOptions(); peindreRepaire(); aller('repaire'); },
       onNouvelle: function () { chargerProgression({ ced: { op: P.op, vus: {} } }); carriere = true; sauver(); peindreRepaire(); aller('repaire'); },
+      // sauvegarde effacée : on reste à l'écran titre, sans rien réécrire avant le prochain « Jouer »
+      onEffacer: function () { carriere = false; chargerProgression({ ced: { op: P.op, vus: {} } }); aller('titre'); },
     });
   });
   clic('bEnLigne', function () { if (!carriere) { chargerProgression(SAVE.existe(JEU) ? SAVE.load(JEU) : null); carriere = true; } ouvrirLigne(); });
@@ -422,7 +424,7 @@
     peindreOptions();
     if (window.JEL_AFFICHE) { ouvrirAffiche(); return; }
     if (window.JEL_APERCU) { SON.regler({ son: false, musique: false }); ouvrirApercu(window.JEL_APERCU | 0); requestAnimationFrame(boucle); return; }
-    SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer') });
+    SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { carriere = false; chargerProgression({ ced: { op: P.op, vus: {} } }); aller('titre'); } });
     aller('titre');
     requestAnimationFrame(boucle);
     setTimeout(function () { if (!mission && !decor) { try { preparerDecor(LIEUX[0]); } catch (e) { /* le fond des menus n'est pas indispensable */ } } }, 80);
