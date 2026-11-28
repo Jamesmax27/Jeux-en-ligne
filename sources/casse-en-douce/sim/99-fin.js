@@ -21,7 +21,7 @@
   SIM.outils = {
     lieuBati: lieuBati, verifierLieu: verifierLieu, plans: PLANS, areteCode: areteCode, aretePorte: aretePorte, pieceEn: pieceEn, gDe: gDe,
     voit: voit, sansMur: sansMur, franchit: franchit, trajetVoleur: trajetVoleur, hauteurEn: hauteurEn, lumiereCase: lumiereCase,
-    passage: passage, champ: champ, caseLibrePres: caseLibrePres, angleCamera: angleCamera, laserActif: laserActif,
+    passage: passage, champ: champ, caseLibrePres: caseLibrePres, angleCamera: angleCamera, laserActif: laserActif, tauxVue: tauxVue,
     capaciteSac: capaciteSac, seuilButin: seuilButin, valeurObjet: valeurObjet, tailleObjet: tailleObjet, dansExtraction: dansExtraction,
     aPortee: aPortee, cibleAction: cibleAction, POS: POS,
   };
