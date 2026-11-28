@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Casse en Douce</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="zone-langue zone-langue-pause">{}</script>
+<script id="jel-i18n"></script>
+<script id="jel-sauvegarde"></script>
+<script id="jel-tr"></script>
+<script id="jel-sim">/*CED:SIM*/</script>
+<style>
+:root { --nuit: #0b1020; --nuit2: #131a30; --carte: #1a2340; --bord: #2c3a66; --or: #f4c542; --or2: #ffdf7a; --texte: #eef1fa; --doux: #a9b4d0; --vert: #3ddc84; --jaune: #ffcf3f; --rouge: #ff4d5e; --bleu: #58b7ff; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+canvas#vue { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #05070f; }
+canvas#calque { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; overflow-y: auto; overflow-x: hidden; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); touch-action: pan-y; }
+.voile { background: radial-gradient(ellipse at 50% 30%, rgba(11, 16, 32, 0.55), rgba(5, 7, 15, 0.92)); }
+.btn { min-height: 48px; padding: 10px 22px; border-radius: 14px; background: var(--carte); border: 2px solid var(--bord); font-weight: 700; font-size: 17px; line-height: 1.2; transition: transform .08s, background .15s; }
+.btn:active { transform: scale(0.97); }
+.btn.principal { background: linear-gradient(180deg, var(--or2), var(--or)); color: #2a1c00; border-color: #fff0b0; box-shadow: 0 6px 0 #a67a00, 0 10px 24px rgba(244, 197, 66, 0.25); font-size: 21px; min-height: 58px; padding: 12px 34px; }
+.btn.principal:active { box-shadow: 0 2px 0 #a67a00; transform: translateY(4px); }
+.btn.second { background: #20305c; border-color: #4a63a8; }
+.btn.danger { background: #4a1822; border-color: #a03547; }
+.btn.petit { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+h1, h2, h3, p { margin: 0; }
+/* --- écran titre --- */
+#titre { justify-content: flex-end; gap: 12px; padding-bottom: max(26px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(5, 7, 15, 0.05) 0%, rgba(5, 7, 15, 0.15) 45%, rgba(5, 7, 15, 0.88) 100%); }
+#titre .logo { margin-top: auto; text-align: center; }
+#titre h1 { font-size: clamp(40px, 11vw, 92px); font-weight: 900; letter-spacing: 1px; line-height: 0.95; color: var(--or2); text-shadow: 0 4px 0 #7a5600, 0 8px 30px rgba(0, 0, 0, 0.7); }
+#titre .accroche { margin-top: 10px; font-size: clamp(15px, 2.6vw, 20px); color: var(--texte); text-shadow: 0 2px 8px #000; max-width: 34em; text-align: center; }
+#titre .boutons { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(360px, 92vw); margin-top: 8px; }
+#titre .bas { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+/* --- panneaux --- */
+.panneau { width: min(980px, 100%); background: rgba(19, 26, 48, 0.94); border: 2px solid var(--bord); border-radius: 20px; padding: 16px; margin: auto 0; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.panneau.etroit { width: min(520px, 100%); }
+.panneau h2 { font-size: 26px; color: var(--or2); text-align: center; margin-bottom: 6px; }
+.panneau .sous { text-align: center; color: var(--doux); margin-bottom: 12px; }
+.rangee { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.colonne { display: flex; flex-direction: column; gap: 10px; }
+/* --- repaire --- */
+#repaire .tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+#repaire .argent { font-size: 22px; font-weight: 800; color: var(--or2); }
+#repaire .rang { color: var(--texte); font-weight: 700; }
+.onglets { display: flex; gap: 8px; margin-bottom: 12px; }
+.onglets button { flex: 1; min-height: 44px; border-radius: 12px; background: #16203d; border: 2px solid transparent; font-weight: 700; color: var(--doux); }
+.onglets button.actif { background: #263568; border-color: var(--or); color: var(--texte); }
+.lieux { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.lieu { position: relative; border-radius: 14px; background: #16203d; border: 2px solid var(--bord); padding: 10px; text-align: left; min-height: 104px; display: flex; flex-direction: column; gap: 4px; }
+.lieu.choisi { border-color: var(--or); background: #25336a; box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.25); }
+.lieu.ferme { opacity: 0.55; }
+.lieu .nom { font-weight: 800; font-size: 16px; }
+.lieu .info { color: var(--doux); font-size: 13px; }
+.lieu .etoiles { margin-top: auto; font-size: 15px; letter-spacing: 1px; color: var(--or); }
+.lieu .icone { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; opacity: 0.9; }
+.detail { margin-top: 12px; border-radius: 14px; background: #101830; border: 2px solid var(--bord); padding: 12px; }
+.detail h3 { font-size: 20px; color: var(--or2); }
+.detail p { color: var(--doux); margin-top: 4px; }
+.contrats { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.contrats button { flex: 1 1 110px; min-height: 52px; border-radius: 12px; background: #16203d; border: 2px solid var(--bord); font-weight: 700; padding: 6px 8px; }
+.contrats button.actif { border-color: var(--or); background: #2a3a75; }
+.contrats button:disabled { opacity: 0.4; }
+.contrats small { display: block; color: var(--or); font-weight: 600; letter-spacing: 1px; }
+.objectifs { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; color: var(--texte); font-size: 15px; }
+.objectifs li::before { content: "☆ "; color: var(--or); }
+.objectifs li.fait::before { content: "★ "; }
+.rangs { display: flex; flex-direction: column; gap: 8px; }
+.ligne-rang { display: flex; align-items: center; gap: 10px; border-radius: 12px; background: #16203d; border: 2px solid var(--bord); padding: 8px 10px; }
+.ligne-rang.acquis { border-color: #2f7d55; background: #142a26; }
+.ligne-rang.suivant { border-color: var(--or); }
+.ligne-rang .num { width: 34px; height: 34px; border-radius: 50%; background: #2a3a75; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+.ligne-rang .texte { flex: 1; min-width: 0; }
+.ligne-rang .texte b { display: block; }
+.ligne-rang .texte span { color: var(--doux); font-size: 14px; }
+.ligne-rang .prix { font-weight: 800; color: var(--or2); white-space: nowrap; }
+.carnet { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-size: 16px; }
+.carnet span:nth-child(odd) { color: var(--doux); }
+.carnet span:nth-child(even) { font-weight: 800; text-align: right; }
+/* --- en ligne --- */
+#trCode { font-size: clamp(54px, 18vw, 110px); font-weight: 900; letter-spacing: 0.14em; color: var(--or2); text-align: center; font-variant-numeric: tabular-nums; line-height: 1.05; }
+#trSaisie { font-size: 46px; font-weight: 900; letter-spacing: 0.3em; text-align: center; min-height: 58px; color: var(--or2); }
+#trCodeMessage { min-height: 22px; text-align: center; color: var(--jaune); }
+.pave { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.pave button { min-height: 44px; border-radius: 10px; background: #20305c; border: 2px solid #3d5296; font-weight: 800; font-size: 18px; padding: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .pave { grid-template-columns: repeat(11, 1fr); } .pave button { min-height: 38px; } #trCode { font-size: 64px; } #trSaisie { font-size: 34px; min-height: 42px; } }
+#trJoueurs { text-align: center; font-size: 20px; font-weight: 800; }
+#trCompte { text-align: center; color: var(--doux); }
+/* --- mission : interface --- */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud > * { position: absolute; }
+#alerte { top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; font-weight: 900; font-size: 15px; letter-spacing: 1px; background: rgba(8, 40, 24, 0.85); border: 2px solid var(--vert); color: var(--vert); white-space: nowrap; }
+#alerte.soupcon { background: rgba(60, 46, 4, 0.9); border-color: var(--jaune); color: var(--jaune); }
+#alerte.alarme { background: rgba(70, 8, 16, 0.92); border-color: var(--rouge); color: #fff; animation: battre 0.6s infinite alternate; font-size: 18px; }
+@keyframes battre { from { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7); } to { box-shadow: 0 0 0 10px rgba(255, 77, 94, 0); } }
+#b-pause { pointer-events: auto; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: 46px; height: 46px; border-radius: 12px; background: rgba(19, 26, 48, 0.85); border: 2px solid var(--bord); font-size: 20px; font-weight: 900; }
+#objectifs { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); max-width: min(46vw, 300px); background: rgba(11, 16, 32, 0.7); border-radius: 12px; padding: 6px 10px; font-size: 13px; line-height: 1.35; }
+#objectifs div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#objectifs .ok { color: var(--vert); } #objectifs .ko { color: var(--rouge); text-decoration: line-through; } #objectifs .or { color: var(--or2); }
+#carte { top: calc(max(8px, env(safe-area-inset-top)) + 54px); right: max(8px, env(safe-area-inset-right)); width: 132px; height: 132px; border-radius: 50%; background: rgba(8, 12, 26, 0.72); border: 2px solid var(--bord); }
+#sac { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 150px); background: rgba(11, 16, 32, 0.75); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 15px; border: 2px solid var(--bord); }
+#sac small { display: block; color: var(--or2); font-weight: 700; }
+#sac.plein { border-color: var(--rouge); }
+#jauges { left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 8px); transform: translateX(-50%); display: flex; gap: 10px; align-items: flex-end; }
+.jauge { width: 54px; text-align: center; font-size: 11px; color: var(--doux); }
+.jauge i { display: block; height: 8px; border-radius: 4px; background: #1c274a; overflow: hidden; margin-top: 3px; }
+.jauge i b { display: block; height: 100%; width: 0; background: var(--bleu); }
+#jVue i b { background: var(--jaune); } #jBruit i b { background: var(--bleu); }
+#oeil { width: 56px; height: 56px; }
+#invite { left: 50%; top: 58%; transform: translateX(-50%); text-align: center; background: rgba(11, 16, 32, 0.8); border: 2px solid var(--or); border-radius: 12px; padding: 6px 14px; font-weight: 700; font-size: 15px; max-width: 86vw; }
+#invite small { display: block; color: var(--doux); font-weight: 600; }
+#invite kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border-radius: 6px; background: var(--or); color: #2a1c00; font: inherit; font-weight: 900; margin-right: 6px; }
+#messages { left: 50%; top: 20%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(92vw, 520px); }
+.message { background: rgba(11, 16, 32, 0.88); border: 2px solid var(--bord); border-radius: 12px; padding: 6px 14px; font-weight: 700; text-align: center; animation: entrer .25s; }
+.message.or { border-color: var(--or); color: var(--or2); } .message.rouge { border-color: var(--rouge); color: #ffd0d5; } .message.vert { border-color: var(--vert); color: #c9ffe0; } .message.jaune { border-color: var(--jaune); color: #fff0b8; }
+@keyframes entrer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#astuce { left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 70px); transform: translateX(-50%); width: min(92vw, 560px); background: rgba(32, 48, 92, 0.94); border: 2px solid var(--bleu); border-radius: 14px; padding: 10px 14px; text-align: center; font-weight: 600; pointer-events: auto; }
+#astuce button { margin-top: 6px; }
+#equipe { left: max(8px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 84px); display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+#equipe div { background: rgba(11, 16, 32, 0.7); border-radius: 8px; padding: 2px 8px; border-left: 5px solid #fff; }
+#reseau { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 44px); transform: translateX(-50%); background: rgba(70, 8, 16, 0.92); border: 2px solid var(--rouge); border-radius: 12px; padding: 6px 14px; font-weight: 700; text-align: center; max-width: 92vw; }
+#cache { inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.94) 60%); }
+#cache.placard { background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0 46px, rgba(0, 0, 0, 0.15) 46px 58px); }
+#vignette { inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%); }
+#rougeoie { inset: 0; box-shadow: inset 0 0 120px 30px rgba(255, 40, 60, 0.0); transition: box-shadow .2s; }
+/* commandes tactiles */
+#tactile { position: fixed; inset: 0; pointer-events: none; }
+#tactile button, #manette { pointer-events: auto; position: absolute; }
+#manette { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: 136px; height: 136px; border-radius: 50%; background: rgba(40, 56, 104, 0.35); border: 2px solid rgba(160, 180, 240, 0.4); }
+#manche { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(238, 241, 250, 0.75); }
+.rond { width: 60px; height: 60px; border-radius: 50%; background: rgba(32, 48, 92, 0.72); border: 2px solid rgba(160, 180, 240, 0.55); font-size: 13px; font-weight: 800; line-height: 1.05; padding: 2px; }
+.rond.actif { background: rgba(244, 197, 66, 0.9); color: #2a1c00; border-color: #fff0b0; }
+.rond:disabled { opacity: 0.35; }
+#tAction { right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 26px); width: 92px; height: 92px; font-size: 15px; background: rgba(244, 197, 66, 0.88); color: #2a1c00; border-color: #fff0b0; }
+#tAction2 { right: calc(max(14px, env(safe-area-inset-right)) + 100px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px); }
+#tAccroupi { right: calc(max(14px, env(safe-area-inset-right)) + 6px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); }
+#tCourse { right: calc(max(14px, env(safe-area-inset-right)) + 76px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px); }
+#tLampe { right: calc(max(14px, env(safe-area-inset-right)) + 6px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 200px); width: 52px; height: 52px; }
+#tMarque { right: calc(max(14px, env(safe-area-inset-right)) + 70px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 172px); width: 52px; height: 52px; }
+#gadgets { position: absolute; left: 50%; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 34px); transform: translateX(-50%); display: flex; gap: 8px; pointer-events: none; }
+#gadgets button { position: static; pointer-events: auto; width: 54px; height: 54px; }
+body.souris #tactile #manette, body.souris #tAction, body.souris #tAction2, body.souris #tAccroupi, body.souris #tCourse, body.souris #tLampe, body.souris #tMarque { display: none; }
+body.souris #sac { bottom: max(14px, env(safe-area-inset-bottom)); }
+#touches { left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); font-size: 12px; color: var(--doux); background: rgba(11, 16, 32, 0.6); border-radius: 10px; padding: 6px 10px; line-height: 1.5; max-width: 300px; margin-bottom: 58px; }
+body:not(.souris) #touches { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #carte { width: 100px; height: 100px; top: calc(max(6px, env(safe-area-inset-top)) + 52px); }
+  #objectifs { font-size: 12px; max-width: 38vw; }
+  #manette { width: 116px; height: 116px; }
+  #sac { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 126px); }
+  #tAction { width: 80px; height: 80px; }
+  #tAccroupi { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 112px); } #tLampe { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 176px); } #tMarque { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); }
+  #astuce { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); width: min(60vw, 520px); }
+}
+/* bilan */
+#bilan .gros { font-size: clamp(30px, 8vw, 54px); font-weight: 900; text-align: center; color: var(--or2); }
+#bilan .gros.rate { color: var(--rouge); }
+#bilan .etoiles { font-size: 44px; text-align: center; color: var(--or); letter-spacing: 6px; }
+#bilan .etoiles span { opacity: 0.25; display: inline-block; }
+#bilan .etoiles span.oui { opacity: 1; animation: pop .5s both; }
+@keyframes pop { 0% { transform: scale(0.2) rotate(-40deg); opacity: 0; } 70% { transform: scale(1.3); } 100% { transform: none; opacity: 1; } }
+#chargement { justify-content: center; gap: 16px; background: var(--nuit); }
+#chargement .barre { width: min(300px, 70vw); height: 10px; border-radius: 5px; background: #1c274a; overflow: hidden; }
+#chargement .barre b { display: block; height: 100%; width: 30%; background: var(--or); border-radius: 5px; animation: glisse 1.1s infinite ease-in-out; }
+@keyframes glisse { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+.zone-langue { display: flex; justify-content: center; }
+.options { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<canvas id="vue"></canvas>
+<canvas id="calque"></canvas>
+
+<!-- interface de mission -->
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="rougeoie"></div>
+  <div id="cache" class="hidden"></div>
+  <div id="alerte"></div>
+  <div id="objectifs"></div>
+  <div id="equipe"></div>
+  <canvas id="carte" width="264" height="264"></canvas>
+  <div id="reseau" class="hidden"></div>
+  <div id="messages"></div>
+  <div id="invite" class="hidden"></div>
+  <div id="sac"></div>
+  <div id="jauges">
+    <div class="jauge" id="jBruit"><span data-i18n="hud.bruit"></span><i><b></b></i></div>
+    <canvas id="oeil" width="112" height="112"></canvas>
+    <div class="jauge" id="jVue"><span data-i18n="hud.lumiere"></span><i><b></b></i></div>
+  </div>
+  <div id="touches"></div>
+  <div id="astuce" class="hidden"><span id="astuceTexte"></span><br><button class="btn petit second" id="astuceOk" data-i18n="astuce.ok"></button></div>
+  <button id="b-pause" data-i18n-aria="pause.titre">II</button>
+</div>
+<div id="tactile" class="hidden">
+  <div id="manette"><div id="manche"></div></div>
+  <button class="rond" id="tAction"></button>
+  <button class="rond hidden" id="tAction2"></button>
+  <button class="rond" id="tAccroupi" data-i18n="tactile.accroupi"></button>
+  <button class="rond" id="tCourse" data-i18n="tactile.course"></button>
+  <button class="rond" id="tLampe" data-i18n="tactile.lampe"></button>
+  <button class="rond" id="tMarque" data-i18n="tactile.marque"></button>
+  <div id="gadgets">
+    <button class="rond hidden" id="g1" data-i18n="gadget.brouilleur"></button>
+    <button class="rond hidden" id="g2" data-i18n="gadget.leurre"></button>
+    <button class="rond hidden" id="g3" data-i18n="gadget.fantome"></button>
+  </div>
+</div>
+
+<!-- écran titre -->
+<div id="titre" class="ecran hidden">
+  <div class="logo">
+    <h1 data-i18n="titre.nom"></h1>
+    <p class="accroche" data-i18n="titre.accroche"></p>
+  </div>
+  <div class="boutons">
+    <button class="btn principal" id="bJouer" data-i18n="titre.jouer"></button>
+    <button class="btn second" id="bEnLigne" data-tr="jouer" data-i18n="titre.enLigne"></button>
+  </div>
+  <div class="bas">
+    <button class="btn petit" id="bSon"></button>
+    <button class="btn petit" id="bOptions" data-i18n="titre.options"></button>
+    <div id="zone-langue" class="zone-langue"></div>
+  </div>
+</div>
+
+<!-- repaire -->
+<div id="repaire" class="ecran voile hidden">
+  <div class="panneau">
+    <div class="tete">
+      <div><div class="rang" id="repRang"></div><div class="argent" id="repArgent"></div></div>
+      <button class="btn petit" id="repRetour" data-i18n="commun.retour"></button>
+    </div>
+    <div class="onglets">
+      <button id="ongCasses" class="actif" data-i18n="repaire.casses"></button>
+      <button id="ongRangs" data-i18n="repaire.rangs"></button>
+      <button id="ongCarnet" data-i18n="repaire.carnet"></button>
+    </div>
+    <div id="pageCasses">
+      <div class="lieux" id="repLieux"></div>
+      <div class="detail">
+        <h3 id="repNom"></h3>
+        <p id="repTexte"></p>
+        <div class="contrats" id="repContrats"></div>
+        <ul class="objectifs" id="repObjectifs"></ul>
+        <div class="rangee" style="margin-top:12px">
+          <button class="btn principal" id="repCommencer" data-i18n="repaire.commencer"></button>
+          <button class="btn second" id="repEnLigne" data-i18n="repaire.enLigne"></button>
+        </div>
+      </div>
+    </div>
+    <div id="pageRangs" class="hidden"><div class="rangs" id="repRangs"></div></div>
+    <div id="pageCarnet" class="hidden"><div class="carnet" id="repCarnet"></div></div>
+  </div>
+</div>
+
+<!-- en ligne : choix -->
+<div id="ligne" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 data-i18n="tr.titre"></h2>
+    <p class="sous" id="trLieu"></p>
+    <button class="btn principal" data-tr="rapide" data-i18n="tr.rapide"></button>
+    <button class="btn second" data-tr="creer" data-i18n="tr.creer"></button>
+    <button class="btn second" data-tr="rejoindre" data-i18n="tr.rejoindre"></button>
+    <p class="sous" data-i18n="tr.aide"></p>
+    <button class="btn petit" id="trRetour" data-i18n="commun.retour"></button>
+  </div>
+</div>
+<!-- en ligne : recherche ou salon -->
+<div id="salon" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 id="salonTitre"></h2>
+    <div id="trCode" class="hidden"></div>
+    <p class="sous hidden" id="trCodeAide" data-i18n="tr.codeAide"></p>
+    <div id="trJoueurs"></div>
+    <div id="trCompte"></div>
+    <button class="btn principal hidden" id="trLancer"></button>
+    <button class="btn second" data-tr="robot" id="trSeul" data-i18n="tr.seul"></button>
+    <button class="btn petit" id="trAnnuler" data-i18n="commun.annuler"></button>
+  </div>
+</div>
+<!-- en ligne : saisie du code -->
+<div id="code" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 data-i18n="tr.rejoindre"></h2>
+    <div id="trSaisie"></div>
+    <div id="trCodeMessage"></div>
+    <div class="pave" id="trPave"></div>
+    <div class="rangee">
+      <button class="btn petit" id="trEffacer" data-i18n="tr.effacer"></button>
+      <button class="btn petit" id="trCodeRetour" data-i18n="commun.retour"></button>
+    </div>
+  </div>
+</div>
+
+<!-- avant la mission -->
+<div id="brief" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 id="briefNom"></h2>
+    <p class="sous" id="briefContrat"></p>
+    <p id="briefTexte"></p>
+    <ul class="objectifs" id="briefObjectifs"></ul>
+    <p class="sous" id="briefTouches"></p>
+    <button class="btn principal" id="briefGo" data-i18n="brief.go"></button>
+  </div>
+</div>
+
+<!-- pause -->
+<div id="pause" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 data-i18n="pause.titre"></h2>
+    <p class="sous hidden" id="pauseEnLigne" data-i18n="pause.enLigne"></p>
+    <button class="btn principal" id="b-reprendre" data-i18n="pause.reprendre"></button>
+    <button class="btn second" id="b-recommencer" data-i18n="pause.recommencer"></button>
+    <button class="btn" id="b-options" data-i18n="titre.options"></button>
+    <button class="btn danger" id="b-accueil" data-i18n="pause.accueil"></button>
+    <div id="zone-langue-pause" class="zone-langue"></div>
+  </div>
+</div>
+
+<!-- options -->
+<div id="options" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <h2 data-i18n="titre.options"></h2>
+    <div class="options">
+      <span data-i18n="opt.son"></span><button class="btn petit" id="optSon"></button>
+      <span data-i18n="opt.musique"></span><button class="btn petit" id="optMusique"></button>
+      <span data-i18n="opt.qualite"></span><button class="btn petit" id="optQualite"></button>
+      <span data-i18n="opt.sensibilite"></span><button class="btn petit" id="optSens"></button>
+      <span data-i18n="opt.inverser"></span><button class="btn petit" id="optInverse"></button>
+      <span data-i18n="opt.carte"></span><button class="btn petit" id="optCarte"></button>
+    </div>
+    <div id="optEffacer"></div>
+    <button class="btn second" id="optRetour" data-i18n="commun.retour"></button>
+  </div>
+</div>
+
+<!-- bilan -->
+<div id="bilan" class="ecran voile hidden">
+  <div class="panneau etroit colonne">
+    <div class="gros" id="bilanTitre"></div>
+    <p class="sous" id="bilanRaison"></p>
+    <div class="etoiles" id="bilanEtoiles"><span>★</span><span>★</span><span>★</span></div>
+    <ul class="objectifs" id="bilanObjectifs"></ul>
+    <div class="carnet" id="bilanChiffres"></div>
+    <p class="sous" id="bilanNouveau"></p>
+    <div class="rangee">
+      <button class="btn principal" id="bilanSuite" data-i18n="bilan.repaire"></button>
+      <button class="btn second" id="bilanRejouer" data-i18n="bilan.rejouer"></button>
+    </div>
+  </div>
+</div>
+
+<div id="chargement" class="ecran hidden"><h2 id="chargeTexte"></h2><div class="barre"><b></b></div></div>
+<div id="sansGl" class="ecran voile hidden"><div class="panneau etroit"><h2 data-i18n="erreur.gl"></h2></div></div>
+
+<script id="ced-gl">/*CED:GL*/</script>
+<script id="ced-modeles">/*CED:MODELES*/</script>
+<script id="ced-monde">/*CED:MONDE*/</script>
+<script id="ced-scene">/*CED:SCENE*/</script>
+<script id="ced-son">/*CED:SON*/</script>
+<script id="ced-jeu">/*CED:JEU*/</script>
+</body>
+</html>
