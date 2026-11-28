@@ -109,6 +109,50 @@ Outil de contrôle : `node sources/casse-en-douce/outils/plan.mjs <lieu>` dessin
 - `node scripts/tester-temps-reel.mjs casse-en-douce` : déterminisme, rejeu, reprise, Worker. `essais.placesVides` : pas de robots coéquipiers ; à la place de la comparaison des niveaux de robots, la partie sans joueur finit par un abandon et les missions jouées par les voleurs d'essai finissent.
 - Contrôles habituels du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
 
-## 10. État
+## 10. État (28 novembre 2026)
 
-Voir la section 14 de `CLAUDE.md` ; détail des lieux et des mesures ajouté ici à la fin de chaque étape.
+Version 1 faite, sur la branche `casse-en-douce`. Résumé dans `CLAUDE.md`, section 14.
+
+### Lieux bâtis (6)
+
+| Lieu (rang) | Grille et niveaux | Pièces | Meubles | Emplacements de butin | Cachettes | Caméras, lasers | Rondes | Objet rare |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Le Pavillon `maison` (1) | 46 × 40, cave, rez-de-chaussée, étage | 34 | 209 | 218 | 28 | aucune | 1 (habitants, chien) | Saphir de grand-mère |
+| La Galerie des Joailliers `bijouterie` (2) | 56 × 44, sous-sol, passage, étage | 27 | 260 | 386 | 8 | 6 et 6 | 3 | Étoile du Passage |
+| La Villa des Hauts `villa` (3) | 64 × 52, cave, rez-de-chaussée, étage | 30 | 269 | 240 | 33 | 6 et 5 | 4 | Masque d'or |
+| Le Grand Musée `musee` (4) | 72 × 56, réserves, galeries, étage, toit | 43 | 461 | 501 | 30 | 9 et 9 | 5 | Couronne des Sept Lunes |
+| Le Yacht Belle Étoile `yacht` (5) | 30 × 72, trois ponts | 31 | 129 | 159 | 19 | 5 et 2 | 5 | Œuf du Tsar |
+| La Banque Centrale `banque` (6) | 60 × 50, sous-sol, hall, étage | 42 | 371 | 535 | 35 | 11 et 8 | 6 | Lingot numéro un |
+
+Chaque lieu a 3 contrats (Repérage, Coup de pro, Légende) et 3 étoiles par contrat : 18 contrats, 54 étoiles. Le butin, les gardes et leur point de départ changent à chaque partie (graine). Autour du plan : le quartier (immeubles aux fenêtres allumées), la lisière d'un bois (villa) ou la mer avec d'autres bateaux (yacht) — décor seul, hors de la simulation (`alentours` du plan, `rendu/monde.js`).
+
+Le **casino** et le **train** ont leurs types de pièces, leurs meubles et leur butin dans `sim/10-donnees.js`, mais pas encore de plan : ils n'apparaissent pas dans le jeu (`JEL_SIM.cartes` ne liste que les lieux qui ont un plan).
+
+### Mesures
+
+- Fichier : 658 Ko (limite 2 048 Ko), aucune image ni bibliothèque ; simulation : 190 Ko.
+- Simulation : 0,04 à 0,25 ms par tick de 50 ms, instantané de 4 à 6 Ko, rejeu et reprise identiques.
+- Rendu : 100 000 (yacht) à 260 000 (musée) sommets fixes, préparés en 45 à 90 ms sur ordinateur ; seules les pièces proches sont dessinées.
+
+### Contrôles passés
+
+- `node scripts/tester-casse-en-douce.mjs` (dans `validate.yml`) : les critères de la section 9 du cahier des charges — plans sans défaut, au moins 2 entrées et 1 sortie, butin et gardes placés autrement à chaque graine, un seul objet rare ; aucun garde ne voit à travers un mur (4 774 murs essayés des deux côtés, 3 532 tirages au hasard contrôlés par un calcul à part), vu dans le cône, jamais dans le dos de loin ; un voleur pris seul fait échouer la mission, qui ne rapporte rien ; mission complète réussie en solo dans les 6 lieux ; à 2, 3 et 4, part de chacun = somme des objets sortis ÷ nombre de joueurs ; 10 rangs, rang appliqué, capacité « Fantôme » ; même partie à 4 rejouée au bit près.
+- `node scripts/tester-temps-reel.mjs casse-en-douce` : « Temps réel : tout est bon » (déterminisme à 1, 2, 3 et 4 joueurs, places vides, Worker avec de faux Durable Objects, salon privé).
+- `validate-games --jouer` (100 % de la largeur sur ordinateur, affiche, images du jeu), `tester-sauvegarde`, `check-i18n` (avec navigateur), `regles-seo`, `verifier-seo`, `controle-taxonomie`.
+- Captures dans le vrai jeu : les 6 lieux, téléphone droit et couché, ordinateur, en français, anglais, espagnol et allemand.
+
+### Outils de mise au point (`sources/casse-en-douce/outils/`)
+
+- `assembler.mjs` (un cran au-dessus) : sources → `games/casse-en-douce/index.html`, puis textes (`i18n-jeu.mjs --assembler`). **Ne jamais retoucher le jeu assemblé à la main** : `validate.yml` le réassemble et compare.
+- `plan.mjs` : bâtit les lieux, liste leurs défauts, dessine chaque niveau (`captures/casse-en-douce/plan-<lieu>-<n>.png`).
+- `essai.mjs <lieu> [--niveau n] [--joueurs n] [--parties n] [--journal]` : missions jouées par le voleur d'essai.
+- `vue.mjs <lieu> <niveau>,<x>,<z>,<lacet°>[,<tangage°>] … [--lampes 0|1|2]` : rendu 3D d'un point de vue, sans le jeu.
+- `jeu.mjs [--tel | --paysage] [--lang xx] [--apercu n | --affiche] étape…` : le jeu assemblé, avec un petit scénario (`clic:`, `attendre:`, `capture:`, `js:`…). `--apercu 4`, `5`, `6` : villa, yacht, galerie.
+
+### Reste à faire, points ouverts
+
+- **Âge « 10+ »** : à confirmer par le propriétaire (« 13+ » : une ligne de `game.json`, et l'écran titre doit alors dire « Conseillé dès 13 ans »).
+- Essai sur de vrais téléphones, seul puis à 2, 3 et 4 (wifi et 4G) : fluidité du rendu sur un téléphone modeste (le jeu baisse seul la finesse de l'image quand il rame), visée au doigt, lisibilité de nuit.
+- Pas de reprise d'une mission en cours après fermeture (la progression — argent, rangs, étoiles — est gardée ; la mission repart du début).
+- Une partie en ligne s'arrête sur le serveur au bout de 20 minutes (`DUREE_MAX_MS` du Duel) : chacun continue alors sur son appareil.
+- Plans du casino et du train ; d'autres rondes par lieu ; descriptions non passées au humanizer.

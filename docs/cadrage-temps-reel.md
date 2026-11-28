@@ -487,3 +487,13 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Partie privée sans choix pour celui qui rejoint** : la première lettre du code de salon donne le mode (rang dans `ALPHABET_SALON` modulo le nombre de modes ; le créateur tire des codes jusqu'à tomber juste) ; celui qui rejoint envoie la carte « `*` », le groupe prend celle du créateur.
 - **Chacun se voit en camp 0** : le jeu donne au rendu une vue de l'état où le camp du joueur et le camp 0 sont échangés ; les ordres (numéros de régions) partent tels quels.
 - Les données du jeu et sa simulation sont dans le même bloc `jel-sim` (le Worker ne recopie que ce bloc).
+
+## 20. Jeu d'infiltration coopératif : Casse en Douce (28 novembre 2026)
+
+**Casse en Douce** (`games/casse-en-douce/`, cadrage : `docs/cadrage-casse-en-douce.md`) est le deuxième jeu coopératif du moteur, après Le Dernier Sas. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Places libres vides** (`essais: { cooperatif: true, placesVides: true, … }`) : une place sans joueur n'est pas un robot coéquipier (un robot repéré gâcherait l'infiltration). Un camp tenu par « le robot » (`ctl` ≠ 0 : place libre, joueur parti ou coupé) est un voleur absent, que les gardes ne voient pas ; `bot()` ne renvoie aucun ordre. Si le joueur revient, son voleur reparaît où il était.
+- **Contrôle** (`tester-temps-reel.mjs`, fonction `placesVides`) : la comparaison des niveaux de robots n'a pas de sens ici. À la place : une partie sans aucun joueur doit finir seule (abandon), et des missions jouées par les voleurs d'essai du jeu (`essais.ordres`) à 1, 2, 3 et 4 joueurs doivent toutes finir, avec un score par camp et sans équipe gagnante.
+- **Le joueur est maître de son corps** : l'appareil déplace son voleur tout de suite et envoie sa position (ordre `BOUGER`, 10 fois par seconde au plus, en millimètres et milliradians) ; la simulation la valide (vitesse, murs) et fait tout le reste : gardes, caméras, lasers, portes, butin, alerte. Une action longue (crocheter, découper une vitrine) est lancée par un ordre et comptée par la simulation.
+- **Tick de 50 ms** (`reglages: { tickMs: 50, delaiEntree: 1 }`), comme Le Dernier Sas ; lieux décrits par des plans bâtis à la première utilisation et gardés en mémoire (ils ne sont pas dans l'état : l'instantané reste petit, 4 à 6 Ko).
+- **`config.niveau`** (1 à 3) est le contrat choisi, pas le niveau de robots ; `config.carte` est le lieu.

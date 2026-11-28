@@ -45,6 +45,20 @@
       placer(etat, m, 19.5, 34.2, 0, 58, -6, false);
       etat.vo[0].rg = 8; remplirSac(etat, 7);
     } },
+    // 4 à 6 : scènes de mise au point des autres lieux (le site ne demande que les trois premières).
+    { lieu: 'villa', contrat: 2, graine: 11, ticks: 60, pose: function (etat, m, N) {
+      placer(etat, m, 31.5, 45.5, 1, 0, 2, false);
+      etat.vo[0].rg = 4; remplirSac(etat, 2);
+    } },
+    { lieu: 'yacht', contrat: 1, graine: 12, ticks: 60, pose: function (etat, m, N) {
+      placer(etat, m, 15.0, 60.5, 1, 0, 4, false);
+      etat.vo[0].rg = 6; remplirSac(etat, 3);
+    } },
+    { lieu: 'bijouterie', contrat: 1, graine: 13, ticks: 60, pose: function (etat, m, N) {
+      allumer(etat, N, ['passage'], 2);
+      placer(etat, m, 2.5, 39.5, 1, 40, 0, false);
+      etat.vo[0].rg = 3; remplirSac(etat, 2);
+    } },
   ];
   // L'affiche : la salle des joyaux du musée. Le voleur, accroupi au bord des lasers, sac sur le dos, face à la couronne ;
   // au fond, un garde entre, lampe à la main.
