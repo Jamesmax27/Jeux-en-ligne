@@ -65,7 +65,8 @@
       return A_MUR;
     }
     if (A.ext && B.ext) {
-      if (A.type === 'mer' || B.type === 'mer' || A.type === 'piscine' || B.type === 'piscine') return A_RIEN;
+      if (A.type === 'mer' || B.type === 'mer') return A.type === B.type ? A_RIEN : A_GARDE;      // bastingage
+      if (A.type === 'piscine' || B.type === 'piscine') return A_RIEN;
       // enclos : une pièce « clos » et celles qui se disent « dans » elle ne sont pas séparées entre elles
       var ea = A.o.dans ? N.parId[A.o.dans] : (A.o.clos ? a : -1), eb = B.o.dans ? N.parId[B.o.dans] : (B.o.clos ? b : -1);
       if (ea === undefined) ea = -1;

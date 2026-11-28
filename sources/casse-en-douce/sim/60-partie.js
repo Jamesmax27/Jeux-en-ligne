@@ -79,7 +79,7 @@
     function poser(cle, emp) { etat.ot.push(NUM_OBJET[cle]); etat.oe.push(emp); etat.os.push(0); etat.ok.push(0); etat.on.push(0); }
     if (N.rare >= 0) poser(info.rare, N.rare);
     var plein = 36 + 9 * (nj - 1) + 3 * niv;
-    for (i = 0; i < N.emps.length && etat.ot.length < 110; i++) {
+    for (i = 0; i < N.emps.length && etat.ot.length < 100 + 12 * nj; i++) {
       var k = N.emps[i];
       if (i === N.rare || k.acces < 0 || k.g === 'R') continue;
       if (alea(100) >= (k.g === 'C' ? plein - 8 : plein)) continue;

@@ -276,6 +276,7 @@
     if (mode === 'M' || mode === 'C') {
       nb = nombre(pas[2], h);
       if (!nb) return;
+      if (P.ext && P.cases.length > 700) nb = Math.min(nb * 5, Math.round(nb * P.cases.length / 600));
       if (!T) throw new Error(N.id + ' : meuble inconnu « ' + cle + ' » (recette de ' + P.type + ')');
       for (k = 0; k < nb; k++) {
         l = candidatsMur(N, P, T, mode === 'C');
@@ -288,6 +289,8 @@
     if (mode === 'Z') {
       nb = nombre(pas[2], h);
       if (!nb) return;
+      // un grand espace de dehors (parc, rue) reçoit plus d'arbres, de bancs, de lampadaires
+      if (P.ext && P.cases.length > 700) nb = Math.min(nb * 6, Math.round(nb * P.cases.length / 600));
       if (!T) throw new Error(N.id + ' : meuble inconnu « ' + cle + ' » (recette de ' + P.type + ')');
       for (k = 0; k < nb; k++) {
         if (T.b === 0 && !T.ca) {

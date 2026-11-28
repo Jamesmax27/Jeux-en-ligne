@@ -21,7 +21,7 @@
   var MURS = {
     platre: [24, 0.88, 0.86, 0.8], papier: [12, 0.78, 0.74, 0.62], lambris: [13, 0.56, 0.41, 0.28], brique: [11, 0.62, 0.3, 0.22], beton: [4, 0.62, 0.62, 0.62],
     pierre: [14, 0.66, 0.63, 0.58], carreaux: [21, 0.9, 0.93, 0.94], acier: [23, 0.62, 0.66, 0.7], boiserie: [13, 0.42, 0.28, 0.18], velours: [22, 0.46, 0.13, 0.17],
-    coque: [24, 0.93, 0.94, 0.96], wagon: [25, 0.52, 0.38, 0.27], crepi: [24, 0.82, 0.78, 0.68],
+    coque: [24, 0.93, 0.94, 0.96], wagon: [25, 0.52, 0.38, 0.27], crepi: [4, 0.86, 0.8, 0.68],
   };
   var PAPIERS = [[0.78, 0.74, 0.62], [0.62, 0.72, 0.76], [0.74, 0.66, 0.7], [0.66, 0.74, 0.64], [0.8, 0.72, 0.6], [0.7, 0.7, 0.78]];
   var MOQUETTES = [[0.42, 0.38, 0.5], [0.36, 0.46, 0.5], [0.5, 0.36, 0.36], [0.4, 0.46, 0.38], [0.5, 0.46, 0.38]];
@@ -31,6 +31,8 @@
     var W = N.W, H = N.H, n = N.n, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
     var MOD = window.CED_MODELES, h2 = MOD.h2;
     var facade = MURS[(N.plan && N.plan.facade) || 'crepi'];
+    var toit = (N.plan && N.plan.toit) === 'tuile' ? [25, 0.52, 0.27, 0.2] : [19, 0.3, 0.3, 0.33];
+    var volets = (N.plan && N.plan.volets) || null;
     var monde = { lots: [], N: N };
 
     function ext(k) { return k >= 0 && N.pieces[k].ext; }
@@ -55,7 +57,7 @@
       var lune = Math.min(a, 15) / 15, lamp = Math.max(0, a - 15) / 85;
       var hemi = 0.7 + 0.3 * ny;
       var dir = dehors ? Math.max(0, nx * -0.45 + ny * 0.5 + nz * -0.74) * 0.55 : 0;
-      var b0 = ((0.05 + lune * 0.3) * hemi + dir * lune) * occl;
+      var b0 = ((dehors ? 0.03 + lune * 0.12 : 0.05 + lune * 0.3) * hemi + dir * lune * 0.42) * occl;
       L[0] = b0 * 0.55 + lamp * 1.25 * occl; L[1] = b0 * 0.7 + lamp * 1.05 * occl; L[2] = b0 * 1.0 + lamp * 0.7 * occl;
     }
     function lumiereFixe(k) {
@@ -158,8 +160,16 @@
         // toit au-dessus d'une pièce sans rien dessus
         if (!P.ext && P.type !== 'tremie' && (e + 1 >= N.E || N.piece[(e + 1) * n + z * W + x] < 0) && !(P.type === 'escalier')) {
           var gt = geoExt(e);
-          gt.placer(0, 0, 0, 0); gt.couleur(0.3, 0.3, 0.33).matiere(19).emissif(0);
-          gt.quad(x, y0 + HE, z + 1, x + 1, y0 + HE, z + 1, x + 1, y0 + HE, z, x, y0 + HE, z, 0, 1, 0);
+          gt.placer(0, 0, 0, 0); gt.couleur(toit[1], toit[2], toit[3]).matiere(toit[0]).emissif(0);
+          gt.quad(x, y0 + HE + 0.12, z + 1, x + 1, y0 + HE + 0.12, z + 1, x + 1, y0 + HE + 0.12, z, x, y0 + HE + 0.12, z, 0, 1, 0);
+          // rive du toit, là où il s'arrête
+          for (var dr = 0; dr < 4; dr++) {
+            var vx = x + DX[dr], vz = z + DY[dr], vk = vx < 0 || vz < 0 || vx >= W || vz >= H ? -1 : N.piece[e * n + vz * W + vx];
+            if (vk >= 0 && !N.pieces[vk].ext && N.pieces[vk].type !== 'tremie') continue;
+            gt.couleur(toit[1] * 0.7, toit[2] * 0.7, toit[3] * 0.7).matiere(0);
+            if (dr === 0) gt.boite(x + 0.5, y0 + HE + 0.04, z - 0.14, 1.3, 0.2, 0.3); else if (dr === 2) gt.boite(x + 0.5, y0 + HE + 0.04, z + 1.14, 1.3, 0.2, 0.3);
+            else if (dr === 3) gt.boite(x - 0.14, y0 + HE + 0.04, z + 0.5, 0.3, 0.2, 1.3); else gt.boite(x + 1.14, y0 + HE + 0.04, z + 0.5, 0.3, 0.2, 1.3);
+          }
         }
         // murs
         for (d = 0; d < 4; d++) {
@@ -167,7 +177,8 @@
           if (code === A.RIEN || code === A.BORD || code === A.HAIE || code === A.BAS || code === A.GARDE || code === A.GRILLE) continue;
           g.couleur(mur[1], mur[2], mur[3]).matiere(mur[0]);
           if (P.ext && !(v >= 0 && !N.pieces[v].ext)) continue;       // dehors : seulement la façade d'une pièce
-          if (code === A.MUR || code === A.MONTEE) faceMur(g, x, z, d, y0, y0 + haut);
+          if (P.ext && e === N.sol && code !== A.PORTE) { g.couleur(facade[1] * 0.62, facade[2] * 0.6, facade[3] * 0.58).matiere(14); faceMur(g, x, z, d, y0, y0 + 0.55); g.couleur(mur[1], mur[2], mur[3]).matiere(mur[0]); if (code === A.MUR || code === A.MONTEE) faceMur(g, x, z, d, y0 + 0.55, y0 + haut); else { faceMur(g, x, z, d, y0 + 0.55, y0 + 0.9); faceMur(g, x, z, d, y0 + 2.1, y0 + haut); } }
+          else if (code === A.MUR || code === A.MONTEE) faceMur(g, x, z, d, y0, y0 + haut);
           else if (code === A.VITRE || code === A.FEN) { faceMur(g, x, z, d, y0, y0 + 0.9); faceMur(g, x, z, d, y0 + 2.1, y0 + haut); }
           else if (code === A.PORTE) faceMur(g, x, z, d, y0 + 2.05, y0 + haut);
           // l'autre face, quand il n'y a rien derrière (façade d'un étage)
@@ -181,8 +192,8 @@
           if (!P.ext && (code === A.MUR || code === A.MONTEE || code === A.VITRE || code === A.FEN)) {
             var ma = milieuArete(x, z, d);
             g.couleur(mur[1] * 0.55, mur[2] * 0.55, mur[3] * 0.55).matiere(0);
-            if (ma[2]) g.boite(ma[0] + (d === 3 ? 0.012 : -0.012), y0 + 0.05, ma[1], 0.024, 0.1, 1);
-            else g.boite(ma[0], y0 + 0.05, ma[1] + (d === 0 ? 0.012 : -0.012), 1, 0.1, 0.024);
+            if (ma[2]) g.boite(ma[0] + (d === 3 ? 0.013 : -0.013), y0 + 0.05, ma[1], 0.024, 0.1, 1, 4 | (d === 3 ? 1 : 2));
+            else g.boite(ma[0], y0 + 0.05, ma[1] + (d === 0 ? 0.013 : -0.013), 1, 0.1, 0.024, 4 | (d === 0 ? 16 : 32));
           }
         }
       }
@@ -218,6 +229,14 @@
         } else if (c2 === A.VITRE || c2 === A.FEN) {
           g.couleur(0.92, 0.92, 0.9).matiere(0);
           g.boite(0, 0.9, 0, 1.0, 0.06, 0.2); g.boite(0, 2.08, 0, 1.0, 0.06, 0.14); g.boite(-0.47, 1.5, 0, 0.06, 1.2, 0.14); g.boite(0.47, 1.5, 0, 0.06, 1.2, 0.14);
+          if (volets && e >= N.sol) {
+            // volets, du côté du dehors
+            var ka = O.pieceEn(N, e, x, z), dehorsZ = (ka < 0 || N.pieces[ka].ext) ? 1 : -1;
+            if (m[2]) dehorsZ = -dehorsZ;
+            g.couleur(volets[0], volets[1], volets[2]).matiere(13);
+            g.boite(-0.72, 1.5, dehorsZ * 0.06, 0.42, 1.24, 0.04); g.boite(0.72, 1.5, dehorsZ * 0.06, 0.42, 1.24, 0.04);
+            g.couleur(0.92, 0.92, 0.9).matiere(0);
+          }
           if (c2 === A.VITRE) {
             g.boite(0, 1.5, 0, 0.03, 1.14, 0.05); g.boite(0, 1.5, 0, 0.9, 0.03, 0.05);
             g.verre = true; g.couleur(0.2, 0.28, 0.36).matiere(0);
@@ -266,7 +285,8 @@
       var M = N.meubles[i];
       g = M.piece >= 0 ? geoDe(M.piece) : geoExt(M.e);
       var ym = M.e * HE + O.hauteurEn(N, M.e, M.x, M.y);
-      g.placer(M.x, ym, M.y, Math.atan2(-DX[M.r], DY[M.r])); g.emissif(0); g.matiere(0);
+      var kl = Math.max(1, Math.ceil(M.T.l - 0.1));
+      g.placer(M.x, ym, M.y, Math.atan2(-DX[M.r], DY[M.r]), M.T.mur ? 1 : Math.min(1, (kl - 0.05) / M.T.l)); g.emissif(0); g.matiere(0);
       MOD.meuble(g, M.t, M.T, h2(i * 0.6180339, 7));
     }
     for (i = 0; i < N.lumieres.length; i++) {

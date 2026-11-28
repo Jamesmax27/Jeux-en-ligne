@@ -271,7 +271,7 @@
     }
     var k = N.piece[e * N.n + Math.min(N.H - 1, Math.max(0, Math.floor(z))) * N.W + Math.min(N.W - 1, Math.max(0, Math.floor(x)))], dehors = k < 0 || N.pieces[k].ext;
     VUE.e = e; VUE.x = x; VUE.z = z; VUE.y = y; VUE.h = J.h; VUE.t = tempsJeu; VUE.dt = dt; VUE.alpha = partie.alpha();
-    moteur.debut({ x: x, y: y, z: z, lacet: lacet, tangage: tangage, fov: fovPour(), temps: tempsJeu, brume: [0.012, 0.018, 0.04], densite: dehors ? 0.011 : 0.02, alerte: etat.al === 2 ? 0.5 + 0.5 * Math.sin(tempsJeu * 7) : 0 });
+    moteur.debut({ x: x, y: y, z: z, lacet: lacet, tangage: tangage, fov: fovPour(), temps: tempsJeu, brume: [0.004, 0.006, 0.015], densite: dehors ? 0.011 : 0.02, alerte: etat.al === 2 ? 0.5 + 0.5 * Math.sin(tempsJeu * 7) : 0 });
     mission.monde.situer(VUE);
     mission.scene.lumieres(etat, VUE, { moi: moi, lampe: J.lampe && v.st === 0, lacet: lacet, tangage: tangage });
     mission.monde.dessinerFixe(etat, VUE);
@@ -285,7 +285,7 @@
     var N = decor.N, a = tempsJeu * 0.045 + 0.9, cx = N.W / 2, cz = N.H / 2, r = Math.max(N.W, N.H) * 0.52 + 6;
     var x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = N.sol * HE + 10 + N.E * 1.2;
     VUE.e = N.sol; VUE.x = x; VUE.z = z; VUE.y = y; VUE.h = 0; VUE.t = tempsJeu; VUE.dt = dt; VUE.alpha = 1;
-    moteur.debut({ x: x, y: y, z: z, lacet: Math.atan2(-Math.cos(a), Math.sin(a)), tangage: -0.34, fov: fovPour(), temps: tempsJeu, brume: [0.012, 0.018, 0.04], densite: 0.006 });
+    moteur.debut({ x: x, y: y, z: z, lacet: Math.atan2(-Math.cos(a), Math.sin(a)), tangage: -0.34, fov: fovPour(), temps: tempsJeu, brume: [0.004, 0.006, 0.015], densite: 0.006 });
     decor.monde.situer(VUE);
     VUE.dehors = true;
     decor.scene.lumieres(decor.etat, VUE, { moi: -1, lampe: false, lacet: 0, tangage: 0 });
@@ -398,7 +398,7 @@
       tempsJeu += 0.016;
       var C = S.camera, etat = partie.etat;
       VUE.e = C.e; VUE.x = C.x; VUE.z = C.z; VUE.y = C.e * HE + C.h; VUE.h = 0; VUE.t = tempsJeu; VUE.dt = 1; VUE.alpha = 1;
-      moteur.debut({ x: C.x, y: VUE.y, z: C.z, lacet: C.lacet, tangage: C.tangage, fov: C.fov || 1.0, temps: tempsJeu, brume: [0.02, 0.03, 0.07], densite: 0.01 });
+      moteur.debut({ x: C.x, y: VUE.y, z: C.z, lacet: C.lacet, tangage: C.tangage, fov: C.fov || 1.0, temps: tempsJeu, brume: [0.006, 0.009, 0.022], densite: 0.008 });
       mission.monde.situer(VUE);
       VUE.dehors = true;
       mission.scene.lumieres(etat, VUE, { moi: -1, lampe: false, lacet: C.lacet, tangage: C.tangage });

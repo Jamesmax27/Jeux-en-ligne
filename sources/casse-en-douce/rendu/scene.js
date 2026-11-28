@@ -86,7 +86,7 @@
   };
   var TEINTES = { diamant: [0.85, 0.95, 1], rubis: [0.85, 0.1, 0.15], emeraude: [0.1, 0.7, 0.3], saphir: [0.15, 0.3, 0.9], bague: [0.85, 0.2, 0.3], collier: [0.3, 0.6, 0.9], boucles: [0.9, 0.85, 0.5],
     pendentif: [0.2, 0.7, 0.5], broche: [0.7, 0.3, 0.7], vase: [0.25, 0.4, 0.7], statuette: [0.55, 0.45, 0.25], figurine: [0.8, 0.5, 0.2], masque_antique: [0.6, 0.45, 0.25], sceptre: [0.8, 0.15, 0.2], tiare: [0.9, 0.9, 1] };
-  var TAILLE_TABLEAU = { tableau_petit: [0.62, 0.5], tableau: [0.95, 0.72], icone: [0.46, 0.6], masque_antique: [0.36, 0.44] };
+  var TAILLE_TABLEAU = { tableau_petit: [0.62, 0.5], tableau: [0.95, 0.72], icone: [0.46, 0.6], masque_antique: [0.36, 0.44], grand_tableau: [1.5, 1.05] };
 
   function creer(moteur, monde, N, sim) {
     var O = sim.outils, D = sim.donnees, HE = D.HE, mat = moteur.mat, h2 = window.CED_MODELES.h2;

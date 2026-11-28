@@ -62,9 +62,9 @@
     sceptre: [2400, 3, 18, 'sceptre', 'V'], calice: [1500, 2, 16, 'calice', 'VS'], icone: [1900, 3, 40, 'tableau', 'M'],
     sac_pieces: [600, 3, 12, 'sac', 'TC'], mallette: [2000, 3, 12, 'mallette', 'TC'], drone: [380, 3, 12, 'drone', 'T'], enceinte: [220, 2, 10, 'enceinte', 'T'],
     eventail: [540, 2, 12, 'eventail', 'VT'], dague: [1250, 2, 14, 'dague', 'V'], tiare: [3100, 2, 16, 'couronne', 'V'],
-    television: [900, 9, 50, 'television', 'G'], coffre_portatif: [3200, 9, 40, 'coffre', 'G'], sculpture: [4200, 9, 50, 'sculpture', 'G'],
-    armure: [3800, 9, 60, 'armure', 'G'], sarcophage: [6000, 9, 70, 'sarcophage', 'G'], palette_billets: [9000, 9, 50, 'palette', 'G'],
-    roue_or: [7000, 9, 60, 'roue', 'G'], malle: [2600, 9, 40, 'malle', 'G'], statue_marbre: [5000, 9, 60, 'statue', 'G'], grand_tableau: [4800, 9, 80, 'grand_tableau', 'G'],
+    television: [900, 9, 50, 'television', 'G'], coffre_portatif: [3200, 9, 40, 'coffre', 'GS'], sculpture: [4200, 9, 50, 'sculpture', 'GS'],
+    armure: [3800, 9, 60, 'armure', 'GS'], sarcophage: [6000, 9, 70, 'sarcophage', 'G'], palette_billets: [9000, 9, 50, 'palette', 'G'],
+    roue_or: [7000, 9, 60, 'roue', 'GS'], malle: [2600, 9, 40, 'malle', 'GS'], statue_marbre: [5000, 9, 60, 'statue', 'GS'], grand_tableau: [4800, 9, 80, 'grand_tableau', 'GM'],
     // objets rares (un par lieu)
     rare_maison: [4000, 1, 20, 'ecrin', 'R'], rare_bijouterie: [12000, 1, 24, 'gemme_geante', 'R'], rare_villa: [15000, 3, 30, 'masque_or', 'R'],
     rare_musee: [30000, 3, 30, 'couronne', 'R'], rare_yacht: [26000, 2, 30, 'oeuf', 'R'], rare_banque: [50000, 2, 30, 'lingot_geant', 'R'],
@@ -299,6 +299,7 @@
     salle_coffres: P(0, 'metal', 'acier', 1.3, [60, 2], 0, [['M', 'etagere_lingots', 3], ['M', 'coffre_grand', 3], ['Z', 'palette', 2], ['Z', 'table_comptage', 1], ['Z', 'chariot_billets', 2]]),
     coffres_clients: P(0, 'metal', 'acier', 1.3, [55, 1], 0, [['M', 'casiers_coffre', 8], ['Z', 'table_comptage', 1]]),
     salle_comptage: P(0, 'lino', 'beton', 1, [60, 1], 0, [['Z', 'table_comptage', 2], ['M', 'coffre_fort', 2], ['Z', 'chariot_billets', 2], ['M', 'classeur', 2]]),
+    plateau: P(0, 'moquette', 'platre', 0.6, [55, 0], 3, [['G', 'bureau', 4, 4], ['M', 'classeur', 4], ['M', 'photocopieur', 2], ['C', 'plante_haute', 3], ['M', 'distributeur', 1], ['M', 'etagere_metal', 2], ['T', 'cadre', 3]]),
     repos: P(0, 'lino', 'platre', 1, [50, 0], 1, [['M', 'canape', 1], ['Z', 'table_cafe', 2], ['M', 'distributeur', 2], ['M', 'frigo', 1], ['M', 'plan_travail', 2], ['M', 'casiers', 2]]),
     // galerie des joailliers
     passage: P(0, 'damier', 'pierre', 1.3, [50, 1], 0, [['Z', 'banc', 3], ['Z', 'plante_haute', 4], ['Z', 'panneau_info', 2], ['Z', 'fontaine', 1]]),

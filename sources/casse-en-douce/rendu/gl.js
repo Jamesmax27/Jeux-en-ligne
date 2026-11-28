@@ -176,8 +176,8 @@
     'void main(){',
     '  vec3 d = normalize(uAv + uDr * vU.x * uFov.x + uHt * vU.y * uFov.y);',
     '  float h = clamp(d.y, -0.2, 1.0);',
-    '  vec3 c = mix(uHorizon, vec3(0.012, 0.02, 0.055), pow(max(h, 0.0), 0.55));',
-    '  if (d.y < 0.0) c = mix(uHorizon, vec3(0.01, 0.012, 0.02), clamp(-d.y * 6.0, 0.0, 1.0));',
+    '  vec3 c = mix(uHorizon, vec3(0.0035, 0.006, 0.02), pow(max(h, 0.0), 0.5));',
+    '  if (d.y < 0.0) c = mix(uHorizon, vec3(0.003, 0.004, 0.008), clamp(-d.y * 6.0, 0.0, 1.0));',
     // étoiles
     '  vec2 s = vec2(atan(d.z, d.x) * 40.0, d.y * 60.0); vec2 si = floor(s); float e = h21(si);',
     '  if (e > 0.965 && d.y > 0.02) { vec2 f = fract(s) - 0.5 - (vec2(h21(si + 3.0), h21(si + 7.0)) - 0.5) * 0.6; float tw = 0.6 + 0.4 * sin(uT * (1.0 + e * 4.0) + e * 90.0); c += vec3(0.9, 0.95, 1.0) * smoothstep(0.09, 0.0, length(f)) * tw * (e - 0.965) * 30.0; }',
@@ -218,6 +218,7 @@
     this.lumiere = null; this.L = new Float32Array(6);
     // repère courant : origine (ox, oy, oz), quart de tour q (0 à 3), axes locaux
     this.ox = 0; this.oy = 0; this.oz = 0; this.ax = 1; this.az = 0;   // x local = (ax, 0, az), z local = (−az, 0, ax)
+    this.ex = 1;                                                        // échelle le long de x local
     this.verre = false;
     this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9];
   }
@@ -226,7 +227,7 @@
   Geo.prototype.emissif = function (e) { this.em = e || 0; return this; };
   Geo.prototype.matiere = function (m) { this.ma = m || 0; return this; };
   // repère : placer(x, y, z, angle) -> les formes suivantes sont dans ce repère (angle en radians autour de y)
-  Geo.prototype.placer = function (x, y, z, angle) { this.ox = x; this.oy = y; this.oz = z; this.ax = Math.cos(angle || 0); this.az = Math.sin(angle || 0); return this; };
+  Geo.prototype.placer = function (x, y, z, angle, ex) { this.ox = x; this.oy = y; this.oz = z; this.ax = Math.cos(angle || 0); this.az = Math.sin(angle || 0); this.ex = ex || 1; return this; };
   Geo.prototype.sommet = function (x, y, z, nx, ny, nz) {
     if (this.n >= this.cap) {
       this.cap *= 2;
@@ -234,6 +235,7 @@
       this.buf = nb; this.f = new Float32Array(nb); this.o = new Uint8Array(nb); this.s = new Int8Array(nb);
     }
     // repère local -> monde
+    x *= this.ex;
     var wx = this.ox + x * this.ax - z * this.az, wz = this.oz + x * this.az + z * this.ax, wy = this.oy + y;
     var wnx = nx * this.ax - nz * this.az, wnz = nx * this.az + nz * this.ax;
     var i = this.n, q = i * 7, k = i * 28;
@@ -447,7 +449,7 @@
         gl.uniform3fv(pCiel.u.uAv, av); gl.uniform3fv(pCiel.u.uDr, dr); gl.uniform3fv(pCiel.u.uHt, ht);
         gl.uniform2f(pCiel.u.uFov, th * canvas.width / canvas.height, th);
         gl.uniform3f(pCiel.u.uLune, -0.45, 0.5, -0.74); gl.uniform1f(pCiel.u.uT, temps);
-        gl.uniform3f(pCiel.u.uHorizon, brume[0] * 1.6 + 0.01, brume[1] * 1.6 + 0.012, brume[2] * 1.6 + 0.02);
+        gl.uniform3f(pCiel.u.uHorizon, brume[0] * 1.5 + 0.012, brume[1] * 1.5 + 0.014, brume[2] * 1.5 + 0.026);
         gl.bindVertexArray(cielVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.depthMask(true);
       }

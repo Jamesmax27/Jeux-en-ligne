@@ -13,7 +13,7 @@
 
   // --- La Maison : pavillon de banlieue, la famille dort à l'étage ------------------------------
   PLANS.maison = {
-    id: 'maison', W: 46, H: 40, sol: 1,
+    id: 'maison', W: 46, H: 40, sol: 1, facade: 'crepi', toit: 'tuile', volets: [0.25, 0.4, 0.34],
     etages: [
       { // sous-sol
         pieces: [

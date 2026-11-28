@@ -276,7 +276,7 @@
       if (st === 0 && k.cont >= 0 && !(etat.ct[k.cont] & 1)) continue;
       var taille = O.tailleObjet(etat, i), val = O.valeurObjet(etat, i), nom = nomObjet(etat, i);
       var plein = taille >= 9 ? v.po >= 0 : v.pl + taille > cap;
-      essayer('objet', i, O.POS[0], O.POS[1], 0.35, plein ? [0, 0, T(taille >= 9 ? 'act.mainsPrises' : 'act.sacPlein'), nom] : [AC.PRENDRE, i, T(taille >= 9 ? 'act.porter' : 'act.prendre', { nom: nom }), pieces(val) + (taille < 9 ? ' · ' + T('act.places', { n: taille }) : ' · ' + T('act.gros'))]);
+      essayer('objet', i, O.POS[0], O.POS[1], 0.35, plein ? [0, 0, T(taille >= 9 ? 'act.mainsPrises' : (N.roles.canot ? 'act.sacPleinCanot' : 'act.sacPlein')), nom] : [AC.PRENDRE, i, T(taille >= 9 ? 'act.porter' : 'act.prendre', { nom: nom }), pieces(val) + (taille < 9 ? ' · ' + T('act.places', { n: taille }) : ' · ' + T('act.gros'))]);
     }
     // meubles : conteneurs, cachettes, boîtiers
     for (i = 0; i < N.conts.length; i++) {
@@ -333,7 +333,7 @@
     // extraction : vider le sac, partir
     if (O.dansExtraction(N, v)) {
       var charge = v.pl > 0 || v.po >= 0;
-      var ex = { genre: 'extraction', i: 0, x: J.x, z: J.z, a1: charge ? [AC.VIDER, 0, T('act.vider'), ''] : [AC.SORTIR, 0, T('act.partir'), T('act.partirAide')], a2: charge ? [AC.SORTIR, 0, T('act.partir'), ''] : null };
+      var ex = { genre: 'extraction', i: 0, x: J.x, z: J.z, a1: charge ? [AC.VIDER, 0, T(N.roles.canot ? 'act.viderCanot' : 'act.vider'), ''] : [AC.SORTIR, 0, T('act.partir'), T('act.partirAide')], a2: charge ? [AC.SORTIR, 0, T('act.partir'), ''] : null };
       if (!meilleur || ms < 0.9) meilleur = ex;
     }
     return meilleur;

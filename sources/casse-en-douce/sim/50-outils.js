@@ -207,6 +207,21 @@
     var d0 = N.depart[0], g0 = gDe(N, d0[2], Math.floor(d0[0]), Math.floor(d0[1]));
     for (i = 0; i < N.depart.length; i++) if (N.occ[gDe(N, N.depart[i][2], Math.floor(N.depart[i][0]), Math.floor(N.depart[i][1]))] !== O_LIBRE) pb.push('départ ' + i + ' sur une case occupée');
     var ch = champ(N, g0, 1), chG = N.rondes.length ? champ(N, N.rondes[0][0], 0) : null;
+    // grappins : ce qu'on atteint par une corde compte aussi
+    var atteint = new Uint8Array(N.n * N.E), q, change = true;
+    for (q = 0; q < atteint.length; q++) if (ch[q] >= 0) atteint[q] = 1;
+    while (change) {
+      change = false;
+      for (i = 0; i < N.grappins.length; i++) {
+        var Gq = N.grappins[i], ga = gDe(N, Gq.e0, Math.floor(Gq.x0), Math.floor(Gq.y0)), gb = gDe(N, Gq.e1, Math.floor(Gq.x1), Math.floor(Gq.y1));
+        if (atteint[ga] === atteint[gb]) continue;
+        var ch2 = champ(N, atteint[ga] ? gb : ga, 1);
+        for (q = 0; q < atteint.length; q++) if (ch2[q] >= 0 && !atteint[q]) atteint[q] = 1;
+        change = true;
+      }
+    }
+    ch = { length: atteint.length };
+    for (q = 0; q < atteint.length; q++) ch[q] = atteint[q] ? 1 : -1;
     var X = N.extraction, gx = gDe(N, X.e, (X.x0 + X.x1) >> 1, (X.y0 + X.y1) >> 1);
     if (ch[caseLibrePres(N, X.e, (X.x0 + X.x1) / 2, (X.y0 + X.y1) / 2)] < 0) pb.push('extraction inatteignable (' + gx + ')');
     for (i = 0; i < N.pieces.length; i++) {
@@ -220,7 +235,8 @@
     for (i = 0; i < N.emps.length; i++) if (N.emps[i].acces < 0 || ch[N.emps[i].acces] < 0) perdus++;
     if (perdus > N.emps.length / 20) pb.push(perdus + ' emplacements sur ' + N.emps.length + ' inatteignables');
     if (N.rare >= 0 && (N.emps[N.rare].acces < 0 || ch[N.emps[N.rare].acces] < 0)) pb.push('objet rare inatteignable');
-    for (i = 0; i < N.rondes.length; i++) for (j = 0; j < N.rondes[i].length; j++) if (chG[N.rondes[i][j]] < 0) pb.push('ronde ' + i + ', point ' + j + ' : inatteignable pour un garde');
+    for (i = 0; i < N.rondes.length; i++) { var chR = champ(N, N.rondes[i][0], 0); for (j = 0; j < N.rondes[i].length; j++) if (chR[N.rondes[i][j]] < 0) pb.push('ronde ' + i + ', point ' + j + ' : inatteignable pour un garde'); }
+    void chG;
     if (!N.rondes.length && N.info && N.info.gardes[3] > 0) pb.push('des gardes, mais aucune ronde');
     for (i = 0; i < N.grappins.length; i++) {
       var G = N.grappins[i];

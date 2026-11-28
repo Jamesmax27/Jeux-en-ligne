@@ -18,7 +18,8 @@
         vx: xy[0], vy: xy[1], ve: xy[2], vt: -99, ms: 0, cf: -1, ps: -1 };
     }
     for (i = 0; i < nb; i++) {
-      var ro = i % N.rondes.length, route = N.rondes[ro], wp = alea(route.length);
+      var ro = i % N.rondes.length, route = N.rondes[ro], wp = alea(route.length), essai, d0 = N.depart[0];
+      for (essai = 0; essai < route.length; essai++) { var q0 = xyDe(N, route[wp]); if (q0[2] !== d0[2] || dist2(q0[0], q0[1], d0[0], d0[1]) > 324) break; wp = (wp + 1) % route.length; }
       var G = garde(route[wp], alea(628) / 100 - PI);
       G.ro = ro; G.wp = wp; G.se = ((i / N.rondes.length) | 0) % 2 ? -1 : 1;
       etat.ga.push(G);
@@ -428,11 +429,12 @@
       if (!(s & 4) && (s & 1) === ouverteAvant) continue;
       var px = P.cote === 0 ? P.x + 0.5 : P.x, py = P.cote === 0 ? P.y : P.y + 0.5;
       if (dist2(G.x, G.y, px, py) > 12) continue;
-      // il la remet comme elle était
+      // il la remet comme elle était ; une serrure crochetée l'inquiète, une porte restée ouverte, non
+      var crochetee = s & 4;
       etat.po[i] = (ouverteAvant ? 1 : 0) | (P.verrou ? 2 : 0) | 16;
       evenement(etat, EV_PORTE, i, ouverteAvant, -1, 0);
-      anomalie(etat, N, G, gi, px, py, P.e);
-      return;
+      if (crochetee) { anomalie(etat, N, G, gi, px, py, P.e); return; }
+      continue;
     }
     if (etat.cou <= 0) {
       var kp = N.piece[G.g];
