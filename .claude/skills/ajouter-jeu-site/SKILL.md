@@ -45,7 +45,7 @@ Prendre le code HTML complet et final (plusieurs versions : la dernière, à con
 
 Proposer en une seule question, puis attendre la réponse :
 
-- **titre** (60 caractères au plus) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/`. Il ne changera plus : il est dans l'adresse de la page du jeu ;
+- **titre** (60 caractères au plus, **sans article au début** dans aucune langue : « Petit renard des neiges », pas « Le petit renard des neiges » ; même règle pour les traductions, `titre_seo` et l'écran titre du jeu ; contrôlé par `scripts/regles-seo.mjs`) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/`. Il ne changera plus : il est dans l'adresse de la page du jeu ;
 - **genre** principal (un parmi les 13) ; **genres_secondaires** : 0 à 2 autres, seulement s'ils sont au cœur du jeu, jamais `autre` ; **univers** : 1 ou 2 parmi les 12 (`autre` seul si rien ne correspond : jamais affiché sur le site) ; **ages** : âge minimum, au format `"6+"`. Uniquement les identifiants de `public/taxonomie.js` : interdit d'en créer, et le champ `tags` n'existe plus ;
 - `"non_traduisible": true` si le jeu repose sur des mots ou des lettres du français (l'interface reste traduite) ;
 - les **écarts** avec le minimum obligatoire de `CONSIGNES-JEU.md`, section 2 : écran titre, 20 niveaux au moins, nouveautés au fil des niveaux, tutoriel animé, pause et Rejouer, tactile et clavier, étoiles, sauvegarde `save.js`, sélection des niveaux, sons Web Audio avec bouton pour couper, effets, écrans de victoire et de défaite. Proposer de compléter le jeu (conseillé) ou de le publier tel quel : c'est l'utilisateur qui décide. `"consignes": 2` seulement si tout le minimum est respecté.

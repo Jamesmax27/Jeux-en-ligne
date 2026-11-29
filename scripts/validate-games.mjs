@@ -52,6 +52,7 @@ import { REJOINDRE_DEPUIS } from '../public/profil-reglages.js';
 import { problemesSlugs } from './slugs-jeux.mjs';
 import { problemesClasses } from './classes-jeu.mjs';
 import { derogation, ecranTelephone } from './derogations-jeux.mjs';
+import { articleEnTete, sansArticle } from './titres-sans-article.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER_JEUX = path.join(RACINE, 'games');
@@ -200,6 +201,9 @@ async function controlerJeu(id, dossier) {
   if (!/<html[^>]*\blang\s*=\s*["']?fr/i.test(html)) avertir(id, 'index.html : ajouter lang="fr" sur la balise <html>');
   // Guillemets facultatifs : <meta name=viewport …> est du HTML valide.
   if (!/name\s*=\s*["']?viewport\b/i.test(html)) erreur(id, 'index.html : balise <meta name="viewport"> absente (affichage mobile)');
+  // Titre du jeu sans article au début, comme "title" de game.json (scripts/titres-sans-article.mjs).
+  const titreOnglet = (html.match(/<title\b[^>]*>([^<]*)<\/title>/i) || [])[1]?.trim();
+  if (titreOnglet && articleEnTete(titreOnglet, 'fr')) erreur(id, `index.html : <title>${titreOnglet}</title> commence par un article ; écrire « ${sansArticle(titreOnglet, 'fr')} » (même règle sur l'écran titre)`);
 
   // Aucune adresse Internet, sauf les espaces de noms SVG/XML du W3C.
   const adresses = [...html.matchAll(/https?:\/\/[^\s"'<>)`]+/gi)]

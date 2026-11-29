@@ -299,7 +299,8 @@ jobs:
 
             Écris le fichier nouvelles-idees.json à la racine du dépôt : une liste JSON de ${{ steps.compte.outputs.manque }} idées,
             chacune sous la forme {"titre": "…", "accroche": "…", "premieres_secondes": "…", "relance": "…", "description": "…", "genre": "…", "genres_secondaires": ["…"], "univers": ["…"], "ages": "6+"} :
-            - titre : court, facile à retenir et qui donne envie, 30 caractères si possible, 60 au plus ;
+            - titre : court, facile à retenir et qui donne envie, 30 caractères si possible, 60 au plus, sans article au
+              début (« Petit renard des neiges », jamais « Le petit renard des neiges ») ;
             - accroche : l'idée du jeu en une phrase, 160 caractères au plus ;
             - premieres_secondes : ce que le joueur fait et voit dans les 10 premières secondes, 300 caractères au plus ;
             - relance : ce qui donne envie de recommencer, 300 caractères au plus ;
@@ -651,7 +652,9 @@ jobs:
                  {"meta": {"title": "…", "description": "…", "titre_seo": "…", "description_seo": "…",
                  "presentation": "…", "regles": "…", "competences": "…", "jaquette_alt": "…"},
                  "textes": {"cle": "texte", …}}
-                 meta.title : le titre, 60 caractères au plus ; meta.description : une phrase courte et vivante pour la
+                 meta.title : le titre, 60 caractères au plus, sans article au début dans aucune langue (« Petit renard
+                 des neiges », « Little Snow Fox », « Kleiner Schneefuchs », jamais « Le… », « The… », « Der… ») ; le même
+                 titre dans <title> et sur l'écran titre du jeu ; meta.description : une phrase courte et vivante pour la
                  carte du catalogue, 200 caractères au plus. Les autres champs de meta (textes de référencement de
                  la page du jeu) s'écrivent une fois le jeu terminé et relu, d'après lui (étape 8).
                - Après chaque modification de fr.json, lance : node scripts/i18n-jeu.mjs --assembler <id>
@@ -766,7 +769,8 @@ jobs:
                  en.json (anglais), es.json (espagnol neutre), pt.json (portugais du Brésil) et de.json (allemand) :
                  exactement les mêmes clés, les mêmes {variables}, les pluriels {"one": …, "other": …} conservés,
                  et TOUTE la meta traduite : title, description, titre_seo, description_seo, presentation, regles,
-                 competences et jaquette_alt. Les bornes de l'étape 8 valent dans chaque langue (titre_seo 50 à 60
+                 competences et jaquette_alt ; title et titre_seo sans article au début (The, El, La, Los, O, A, Os, Der,
+                 Die, Das… : « Little Snow Fox », « Kleiner Schneefuchs »). Les bornes de l'étape 8 valent dans chaque langue (titre_seo 50 à 60
                  caractères, description_seo 140 à 160…) : reformule pour les tenir, sans couper ni ajouter d'idée.
                - Ton simple et vivant pour des enfants (pour des adolescents si l'âge est "13+"), tutoiement (du, tú, você), jamais de mot à mot : la phrase doit
                  sonner naturelle. Noms inventés adaptés s'ils doivent se comprendre ou faire sourire ; noms de
