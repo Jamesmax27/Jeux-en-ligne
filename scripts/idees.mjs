@@ -160,6 +160,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GENRES, UNIVERS, IDS_GENRES, IDS_UNIVERS, UNIVERS_MAX, pourAdos } from '../public/taxonomie.js';
 import { problemesClassementIdee, RAPPEL_LISTES } from './controle-taxonomie.mjs';
+// Jamais d'article au début d'un titre (« Petit renard des neiges ») : retiré des idées à l'ajout.
+import { sansArticle } from './titres-sans-article.mjs';
 import {
   aujourdhui, ajouterJours, chargerCalendrier, prochaineFete, fenetreOuverte, jeuRecentDeLaFete,
   INSPIRATION_VALIDE, FRAICHEUR_TENDANCE, AVANCE_IDEATION,
@@ -558,7 +560,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
   let ajoutees = 0;
 
   for (const p of propositions) {
-    const titre = uneLigne(p?.titre, 80);
+    const titre = sansArticle(uneLigne(p?.titre, 80), 'fr');
     const description = uneLigne(p?.description, 2000);
     // Identifiants (ou libellés) des listes fermées ; une valeur inconnue refuse l'idée entière.
     const genre = identifiant(p?.genre, GENRES);
@@ -639,7 +641,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
 async function ajouterHumain() {
   const { idees, archive } = await charger();
   const env = process.env;
-  const titre = uneLigne(env.TITRE, 60);
+  const titre = sansArticle(uneLigne(env.TITRE, 60), 'fr');
   let principe = uneLigne(env.PRINCIPE, 1500).replace(/[\s.]+$/, '');
   // Le formulaire donne les libellés (« Puzzle et logique ») ; les identifiants sont aussi acceptés.
   const genre = identifiant(env.GENRE, GENRES);
@@ -707,7 +709,7 @@ async function importerPerso(fichier) {
   for (const p of issues) {
     const issue = Number(p?.issue);
     if (!Number.isInteger(issue) || issue <= 0 || dejaImportees.has(issue)) continue;
-    const titre = uneLigne(String(p?.titre ?? '').replace(/^\s*idée\s*:\s*/i, ''), 80);
+    const titre = sansArticle(uneLigne(String(p?.titre ?? '').replace(/^\s*idée\s*:\s*/i, ''), 80), 'fr');
     // Identifiant de public/taxonomie.js (le libellé est aussi accepté).
     const genre = identifiant(p?.genre, GENRES);
     let description = uneLigne(p?.description, 2000);

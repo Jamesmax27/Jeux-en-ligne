@@ -11,10 +11,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { articleEnTete, sansArticle } from './titres-sans-article.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BAC = mkdtempSync(path.join(os.tmpdir(), 'fmg-idees-'));
-for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
+for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'scripts/titres-sans-article.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
   mkdirSync(path.dirname(path.join(BAC, f)), { recursive: true });
   copyFileSync(path.join(RACINE, f), path.join(BAC, f));
 }
@@ -76,6 +77,26 @@ try {
     const retenues = lire('retenues.json');
     assert.deepEqual(retenues.map((x) => [x.titre, x.note]), [['Excellente', 9], ['Moyenne', 8]]);
     assert.deepEqual(lire('file.json').map((x) => [x.id, x.note]), [['file-bonne', 8], ['file-faible', 4]]);
+  });
+
+  test('ajouter : titre sans article au début', () => {
+    ecrire('prop.json', [{ titre: 'Le petit renard des neiges', accroche: 'Une accroche.', premieres_secondes: 'On touche.', relance: 'Le record.', description: DESCRIPTION, genre: 'puzzle', univers: ['nature'], ages: '6+', note: 8.2, avis: 'Bien.' }]);
+    lancer(['ajouter', 'prop.json']);
+    assert.deepEqual(lire('idees.json').map((x) => x.titre), ['Petit renard des neiges']);
+  });
+
+  test('titres-sans-article : 5 langues, accord allemand, exception', () => {
+    const cas = [
+      ['fr', 'Le petit renard des neiges', 'Petit renard des neiges'], ['fr', "L'île aux œufs", 'Île aux œufs'],
+      ['fr', 'Tour de Contrôle', 'Tour de Contrôle'], ['fr', 'Un Pas, Ils Avancent', 'Un Pas, Ils Avancent'],
+      ['en', 'The Little Snow Fox', 'Little Snow Fox'], ['es', 'El pequeño zorro de las nieves', 'Pequeño zorro de las nieves'],
+      ['pt', 'O raposinho das neves', 'Raposinho das neves'], ['de', 'Der kleine Schneefuchs', 'Kleiner Schneefuchs'],
+      ['de', 'Das große Pony-Derby', 'Großes Pony-Derby'], ['de', 'Die kleinen Köche', 'Kleine Köche'],
+      ['de', 'Die große Planetenreise', 'Große Planetenreise'], ['de', 'Die Höhlen von Brumefer', 'Höhlen von Brumefer'],
+    ];
+    for (const [l, avant, apres] of cas) assert.equal(sansArticle(avant, l), apres, `${l} : ${avant}`);
+    assert.equal(articleEnTete('Labyrinthe de la souris', 'fr'), null);
+    assert.equal(articleEnTete('Les Petites Planètes', 'fr'), 'Les');
   });
 
   test('ajouter : avec le jury, une idée sans note est refusée', () => {
