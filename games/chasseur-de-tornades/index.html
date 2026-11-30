@@ -1,0 +1,3888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chasseur de Tornades</title>
+<script type="application/json" id="jel-i18n-textes" data-place="langTitre langPause">
+{
+ "fr": {
+  "titre.nom": "Chasseur de Tornades",
+  "titre.age": "Conseillé dès 13 ans",
+  "titre.consigne": "Maintiens le doigt pour foncer vers la tornade et remplir ta jauge photo. Lâche pour fuir avant qu'elle ne soulève ton camion.",
+  "titre.clavier": "Clavier : Espace ou ↑ pour foncer, ← → (ou Q D) pour changer de voie, Échap pour la pause.",
+  "titre.etoiles": "★ {n} / {max}",
+  "bouton.jouer": "Jouer",
+  "bouton.courses": "Courses",
+  "bouton.garage": "Garage",
+  "bouton.album": "Album",
+  "bouton.retour": "Retour",
+  "bouton.parti": "C'est parti !",
+  "bouton.reprendre": "Reprendre",
+  "bouton.recommencer": "Recommencer",
+  "bouton.accueil": "Accueil",
+  "bouton.suivant": "Course suivante",
+  "bouton.reessayer": "Réessayer",
+  "bouton.rejouer": "Rejouer",
+  "hud.objectif": "Points photo",
+  "hud.son": "Couper ou remettre le son",
+  "hud.pause": "Pause",
+  "hud.niveau": "Course {n}",
+  "hud.temps": "{s} s",
+  "hud.score": "{score} / {cible}",
+  "hud.distance": "{d} m",
+  "hud.coque": "Carrosserie : {n}",
+  "niveaux.titre": "Choisis ta course",
+  "pays.0": "Prairies",
+  "pays.1": "Champs de blé",
+  "pays.2": "Désert rouge",
+  "pays.3": "Côte des tempêtes",
+  "niveau.num": "{n}",
+  "niveau.aria": "Course {n}, {e} étoiles sur 3",
+  "niveau.ferme": "Course {n}, verrouillée",
+  "garage.titre": "Garage",
+  "garage.camions": "Camions",
+  "garage.antennes": "Antennes",
+  "garage.appareils": "Appareils photo",
+  "garage.etoiles": {
+   "one": "Tu as {n} étoile. Les étoiles débloquent le matériel.",
+   "other": "Tu as {n} étoiles. Les étoiles débloquent le matériel."
+  },
+  "garage.cout": {
+   "one": "{n} étoile",
+   "other": "{n} étoiles"
+  },
+  "garage.equipe": "Équipé",
+  "garage.choisir": "Choisir",
+  "camion.pickup.nom": "Pick-up de chasse",
+  "camion.pickup.desc": "Léger et fiable. Trois chocs avant la casse.",
+  "camion.blinde.nom": "Fourgon blindé",
+  "camion.blinde.desc": "Lourd : il résiste mieux à l'aspiration et encaisse quatre chocs.",
+  "camion.bolide.nom": "Bolide tout-terrain",
+  "camion.bolide.desc": "Accélère et recule bien plus vite. Pour les nerfs d'acier.",
+  "antenne.fouet.nom": "Antenne fouet",
+  "antenne.fouet.desc": "La radio de base : alertes au dernier moment.",
+  "antenne.radar.nom": "Radar Doppler",
+  "antenne.radar.desc": "Annonce les poussées et les rafales bien plus tôt.",
+  "antenne.mat.nom": "Mât météo",
+  "antenne.mat.desc": "Radar, plus un chevron jaune sur la voie de chaque débris, même la nuit.",
+  "appareil.compact.nom": "Compact",
+  "appareil.compact.desc": "Petit appareil de poche. Portée normale.",
+  "appareil.reflex.nom": "Reflex",
+  "appareil.reflex.desc": "La jauge photo se remplit plus vite.",
+  "appareil.tele.nom": "Téléobjectif",
+  "appareil.tele.desc": "Jauge rapide et portée plus longue : belles photos de plus loin.",
+  "album.titre": "Album des tempêtes",
+  "album.compte": "{n} / {total} tempêtes photographiées",
+  "album.photo": "Course {n} · {points} points",
+  "album.vide": "Course {n} · pas encore de photo",
+  "carte.objectif": "Objectif : {cible} points photo en {duree} secondes",
+  "intro.base.titre": "Ta première chasse",
+  "intro.base.texte": "Plus tu es près, plus la photo rapporte. Mais sous la tornade, ton camion décolle.",
+  "intro.base.e1": "Maintiens le doigt (ou Espace) : ton camion fonce vers la tornade.",
+  "intro.base.e2": "Lâche : il freine et recule. Lâche avant que la distance passe au rouge.",
+  "intro.base.e3": "Quand la jauge bleue est pleine, clic : la photo est prise.",
+  "intro.soulevement.titre": "Le soulèvement",
+  "intro.soulevement.texte": "Trop près, les roues quittent le sol et la jauge orange monte. Pleine, la tornade t'emporte. Lâche vite : elle redescend dès que tu t'éloignes.",
+  "intro.poussees.titre": "Les poussées",
+  "intro.poussees.texte": "Quand le sol gronde, la tornade va bondir vers toi. Recule tout de suite, puis reviens chercher ta photo.",
+  "intro.debris.titre": "Débris en vol",
+  "intro.debris.texte": "Planches, pneus, bottes de foin… Glisse le doigt à gauche ou à droite (ou ← →) pour changer de voie. Trois chocs et ton camion est fichu.",
+  "intro.cadrage.titre": "Le cadrage",
+  "intro.cadrage.texte": "La tornade serpente sur la route. Place-toi dans son axe : la photo cadrée vaut ×1,25.",
+  "intro.grele.titre": "La grêle",
+  "intro.grele.texte": "Quand la route blanchit, ton camion patine : il accélère et freine mal. Garde de la marge.",
+  "intro.eclairs.titre": "Les éclairs",
+  "intro.eclairs.texte": "Le ciel scintille juste avant l'éclair. Pendant l'éclair, la jauge file et la photo vaut ×2.",
+  "intro.jumelles.titre": "Tornades jumelles",
+  "intro.jumelles.texte": "Deux entonnoirs tournent l'un autour de l'autre. La plus proche compte, et elle change sans arrêt. Photo ×1,3.",
+  "intro.poussiere.titre": "Mur de poussière",
+  "intro.poussiere.texte": "Le sable rouge cache tout. Les débris surgissent au dernier moment : reste prêt à changer de voie.",
+  "intro.geante.titre": "La géante",
+  "intro.geante.texte": "Elle est énorme et aspire beaucoup plus fort. Tes photos portent plus loin, mais le moindre excès est fatal.",
+  "intro.rafales.titre": "Rafales latérales",
+  "intro.rafales.texte": "Le vent de la mer te pousse d'une voie. Regarde les traînées blanches et prépare-toi à corriger.",
+  "intro.nuit.titre": "Nuit de tempête",
+  "intro.nuit.texte": "Tu ne vois la tornade qu'à la lueur des éclairs. Écoute le radar : plus il bipe vite, plus elle est proche. Photo de nuit ×1,5.",
+  "pause.titre": "Pause",
+  "pause.info": "Course {n} · {score} / {cible} points",
+  "alerte.poussee": "Ça gronde : elle va bondir !",
+  "alerte.rafale": "Rafale latérale !",
+  "alerte.danger": "Tu décolles ! LÂCHE !",
+  "alerte.proche": "Trop près : lâche !",
+  "alerte.grele": "Grêle : ça glisse !",
+  "alerte.poussiere": "Mur de poussière !",
+  "aide.appuie": "Maintiens le doigt pour foncer",
+  "aide.jauge": "Approche-toi : la jauge bleue prend la photo",
+  "photo.note": "{note} +{n}",
+  "photo.floue": "Floue",
+  "photo.nette": "Nette",
+  "photo.spectaculaire": "Spectaculaire",
+  "photo.legendaire": "Légendaire",
+  "bonus.eclair": "éclair ×2",
+  "bonus.jumelles": "jumelles ×1,3",
+  "bonus.cadree": "cadrée ×1,25",
+  "bonus.nuit": "nuit ×1,5",
+  "fin.gagne": "Photos dans la boîte !",
+  "fin.final": "Chasse terminée !",
+  "fin.finalTexte": "Tu as survécu aux 20 tempêtes. Ton album est une légende.",
+  "fin.perdu": "Course perdue",
+  "fin.photos": {
+   "one": "{n} photo prise, et ton camion est entier.",
+   "other": "{n} photos prises, et ton camion est entier."
+  },
+  "raison.aspire": "Trop gourmand : la tornade a soulevé ton camion.",
+  "raison.casse": "Trop de chocs : ton camion est hors d'usage.",
+  "raison.temps": "Pas assez de bonnes photos : il fallait {cible} points. Approche-toi davantage.",
+  "fin.score": "{score} points",
+  "fin.record": "Nouveau record !",
+  "fin.recordAncien": "Record : {record}",
+  "fin.objectifs": "Étoiles : {c1} · {c2} · {c3}",
+  "fin.photoTexte": "Meilleure photo : {note}, {n} points, à {d} m",
+  "fin.debloque": "Nouveau matériel au garage : {nom}"
+ },
+ "en": {
+  "titre.nom": "Tornado Chaser",
+  "titre.age": "Recommended for ages 13+",
+  "titre.consigne": "Hold your finger down to race toward the tornado and fill your photo gauge. Let go to escape before it lifts your truck.",
+  "titre.clavier": "Keyboard: Space or ↑ to race ahead, ← → (or A D) to change lanes, Esc to pause.",
+  "titre.etoiles": "★ {n} / {max}",
+  "bouton.jouer": "Play",
+  "bouton.courses": "Races",
+  "bouton.garage": "Garage",
+  "bouton.album": "Album",
+  "bouton.retour": "Back",
+  "bouton.parti": "Let's go!",
+  "bouton.reprendre": "Resume",
+  "bouton.recommencer": "Restart",
+  "bouton.accueil": "Home",
+  "bouton.suivant": "Next race",
+  "bouton.reessayer": "Try again",
+  "bouton.rejouer": "Play again",
+  "hud.objectif": "Photo points",
+  "hud.son": "Turn sound off or on",
+  "hud.pause": "Pause",
+  "hud.niveau": "Race {n}",
+  "hud.temps": "{s} s",
+  "hud.score": "{score} / {cible}",
+  "hud.distance": "{d} m",
+  "hud.coque": "Bodywork: {n}",
+  "niveaux.titre": "Pick your race",
+  "pays.0": "Prairies",
+  "pays.1": "Wheat fields",
+  "pays.2": "Red desert",
+  "pays.3": "Storm coast",
+  "niveau.num": "{n}",
+  "niveau.aria": "Race {n}, {e} stars out of 3",
+  "niveau.ferme": "Race {n}, locked",
+  "garage.titre": "Garage",
+  "garage.camions": "Trucks",
+  "garage.antennes": "Antennas",
+  "garage.appareils": "Cameras",
+  "garage.etoiles": {
+   "one": "You have {n} star. Stars unlock new gear.",
+   "other": "You have {n} stars. Stars unlock new gear."
+  },
+  "garage.cout": {
+   "one": "{n} star",
+   "other": "{n} stars"
+  },
+  "garage.equipe": "Equipped",
+  "garage.choisir": "Choose",
+  "camion.pickup.nom": "Chaser pickup",
+  "camion.pickup.desc": "Light and reliable. Three hits before it breaks down.",
+  "camion.blinde.nom": "Armored van",
+  "camion.blinde.desc": "Heavy: it resists the suction better and takes four hits.",
+  "camion.bolide.nom": "Off-road racer",
+  "camion.bolide.desc": "Speeds up and backs off much faster. For nerves of steel.",
+  "antenne.fouet.nom": "Whip antenna",
+  "antenne.fouet.desc": "The basic radio: warnings at the last second.",
+  "antenne.radar.nom": "Doppler radar",
+  "antenne.radar.desc": "Warns you about lunges and gusts much earlier.",
+  "antenne.mat.nom": "Weather mast",
+  "antenne.mat.desc": "Radar, plus a yellow chevron on the lane of every piece of debris, even at night.",
+  "appareil.compact.nom": "Compact",
+  "appareil.compact.desc": "A small pocket camera. Normal range.",
+  "appareil.reflex.nom": "DSLR",
+  "appareil.reflex.desc": "The photo gauge fills faster.",
+  "appareil.tele.nom": "Telephoto lens",
+  "appareil.tele.desc": "Fast gauge and longer range: great photos from farther away.",
+  "album.titre": "Storm album",
+  "album.compte": "{n} / {total} storms photographed",
+  "album.photo": "Race {n} · {points} points",
+  "album.vide": "Race {n} · no photo yet",
+  "carte.objectif": "Goal: {cible} photo points in {duree} seconds",
+  "intro.base.titre": "Your first chase",
+  "intro.base.texte": "The closer you are, the more the photo is worth. But under the tornado, your truck takes off.",
+  "intro.base.e1": "Hold your finger down (or Space): your truck races toward the tornado.",
+  "intro.base.e2": "Let go: it brakes and backs up. Let go before the distance turns red.",
+  "intro.base.e3": "When the blue gauge is full, click: the photo is taken.",
+  "intro.soulevement.titre": "Getting lifted",
+  "intro.soulevement.texte": "Too close, your wheels leave the ground and the orange gauge rises. When it is full, the tornado carries you off. Let go fast: it drops again as soon as you move away.",
+  "intro.poussees.titre": "Lunges",
+  "intro.poussees.texte": "When the ground rumbles, the tornado is about to leap at you. Back up right away, then come back for your photo.",
+  "intro.debris.titre": "Flying debris",
+  "intro.debris.texte": "Planks, tires, hay bales… Swipe left or right (or ← →) to change lanes. Three hits and your truck is wrecked.",
+  "intro.cadrage.titre": "Framing",
+  "intro.cadrage.texte": "The tornado weaves across the road. Line up with it: a framed photo is worth ×1.25.",
+  "intro.grele.titre": "Hail",
+  "intro.grele.texte": "When the road turns white, your truck skids: it speeds up and brakes badly. Keep some distance.",
+  "intro.eclairs.titre": "Lightning",
+  "intro.eclairs.texte": "The sky flickers right before the lightning. During the flash, the gauge shoots up and the photo is worth ×2.",
+  "intro.jumelles.titre": "Twin tornadoes",
+  "intro.jumelles.texte": "Two funnels spin around each other. The closest one counts, and it keeps changing. Photo ×1.3.",
+  "intro.poussiere.titre": "Wall of dust",
+  "intro.poussiere.texte": "The red sand hides everything. Debris appears at the last moment: be ready to change lanes.",
+  "intro.geante.titre": "The giant",
+  "intro.geante.texte": "It is huge and pulls much harder. Your photos reach farther, but the slightest mistake is fatal.",
+  "intro.rafales.titre": "Side gusts",
+  "intro.rafales.texte": "The sea wind pushes you one lane over. Watch the white streaks and get ready to steer back.",
+  "intro.nuit.titre": "Stormy night",
+  "intro.nuit.texte": "You only see the tornado when lightning flashes. Listen to the radar: the faster it beeps, the closer it is. Night photo ×1.5.",
+  "pause.titre": "Pause",
+  "pause.info": "Race {n} · {score} / {cible} points",
+  "alerte.poussee": "It's rumbling: it's about to leap!",
+  "alerte.rafale": "Side gust!",
+  "alerte.danger": "You're lifting off! LET GO!",
+  "alerte.proche": "Too close: let go!",
+  "alerte.grele": "Hail: it's slippery!",
+  "alerte.poussiere": "Wall of dust!",
+  "aide.appuie": "Hold your finger down to race ahead",
+  "aide.jauge": "Get closer: the blue gauge takes the photo",
+  "photo.note": "{note} +{n}",
+  "photo.floue": "Blurry",
+  "photo.nette": "Sharp",
+  "photo.spectaculaire": "Spectacular",
+  "photo.legendaire": "Legendary",
+  "bonus.eclair": "lightning ×2",
+  "bonus.jumelles": "twins ×1.3",
+  "bonus.cadree": "framed ×1.25",
+  "bonus.nuit": "night ×1.5",
+  "fin.gagne": "Photos in the bag!",
+  "fin.final": "Chase complete!",
+  "fin.finalTexte": "You survived all 20 storms. Your album is legendary.",
+  "fin.perdu": "Race lost",
+  "fin.photos": {
+   "one": "{n} photo taken, and your truck is in one piece.",
+   "other": "{n} photos taken, and your truck is in one piece."
+  },
+  "raison.aspire": "Too greedy: the tornado lifted your truck.",
+  "raison.casse": "Too many hits: your truck is wrecked.",
+  "raison.temps": "Not enough good photos: you needed {cible} points. Get closer.",
+  "fin.score": "{score} points",
+  "fin.record": "New record!",
+  "fin.recordAncien": "Record: {record}",
+  "fin.objectifs": "Stars: {c1} · {c2} · {c3}",
+  "fin.photoTexte": "Best photo: {note}, {n} points, at {d} m",
+  "fin.debloque": "New gear in the garage: {nom}"
+ },
+ "es": {
+  "titre.nom": "Cazador de Tornados",
+  "titre.age": "Recomendado desde 13 años",
+  "titre.consigne": "Mantén el dedo para acelerar hacia el tornado y llenar tu medidor de fotos. Suelta para huir antes de que levante tu camioneta.",
+  "titre.clavier": "Teclado: Espacio o ↑ para acelerar, ← → (o A D) para cambiar de carril, Esc para pausar.",
+  "titre.etoiles": "★ {n} / {max}",
+  "bouton.jouer": "Jugar",
+  "bouton.courses": "Carreras",
+  "bouton.garage": "Garaje",
+  "bouton.album": "Álbum",
+  "bouton.retour": "Volver",
+  "bouton.parti": "¡Vamos!",
+  "bouton.reprendre": "Continuar",
+  "bouton.recommencer": "Reiniciar",
+  "bouton.accueil": "Inicio",
+  "bouton.suivant": "Siguiente carrera",
+  "bouton.reessayer": "Reintentar",
+  "bouton.rejouer": "Jugar de nuevo",
+  "hud.objectif": "Puntos de foto",
+  "hud.son": "Quitar o poner el sonido",
+  "hud.pause": "Pausa",
+  "hud.niveau": "Carrera {n}",
+  "hud.temps": "{s} s",
+  "hud.score": "{score} / {cible}",
+  "hud.distance": "{d} m",
+  "hud.coque": "Carrocería: {n}",
+  "niveaux.titre": "Elige tu carrera",
+  "pays.0": "Praderas",
+  "pays.1": "Campos de trigo",
+  "pays.2": "Desierto rojo",
+  "pays.3": "Costa de las tormentas",
+  "niveau.num": "{n}",
+  "niveau.aria": "Carrera {n}, {e} estrellas de 3",
+  "niveau.ferme": "Carrera {n}, bloqueada",
+  "garage.titre": "Garaje",
+  "garage.camions": "Camionetas",
+  "garage.antennes": "Antenas",
+  "garage.appareils": "Cámaras",
+  "garage.etoiles": {
+   "one": "Tienes {n} estrella. Las estrellas desbloquean equipo.",
+   "other": "Tienes {n} estrellas. Las estrellas desbloquean equipo."
+  },
+  "garage.cout": {
+   "one": "{n} estrella",
+   "other": "{n} estrellas"
+  },
+  "garage.equipe": "Equipado",
+  "garage.choisir": "Elegir",
+  "camion.pickup.nom": "Pickup de caza",
+  "camion.pickup.desc": "Ligera y fiable. Aguanta tres golpes.",
+  "camion.blinde.nom": "Furgón blindado",
+  "camion.blinde.desc": "Pesado: resiste mejor la succión y aguanta cuatro golpes.",
+  "camion.bolide.nom": "Bólido todoterreno",
+  "camion.bolide.desc": "Acelera y retrocede mucho más rápido. Para nervios de acero.",
+  "antenne.fouet.nom": "Antena de látigo",
+  "antenne.fouet.desc": "La radio básica: avisos en el último segundo.",
+  "antenne.radar.nom": "Radar Doppler",
+  "antenne.radar.desc": "Avisa de los embates y las ráfagas mucho antes.",
+  "antenne.mat.nom": "Mástil meteorológico",
+  "antenne.mat.desc": "Radar, más un chevrón amarillo en el carril de cada escombro, incluso de noche.",
+  "appareil.compact.nom": "Compacta",
+  "appareil.compact.desc": "Una cámara pequeña de bolsillo. Alcance normal.",
+  "appareil.reflex.nom": "Réflex",
+  "appareil.reflex.desc": "El medidor de fotos se llena más rápido.",
+  "appareil.tele.nom": "Teleobjetivo",
+  "appareil.tele.desc": "Medidor rápido y más alcance: buenas fotos desde más lejos.",
+  "album.titre": "Álbum de tormentas",
+  "album.compte": "{n} / {total} tormentas fotografiadas",
+  "album.photo": "Carrera {n} · {points} puntos",
+  "album.vide": "Carrera {n} · todavía sin foto",
+  "carte.objectif": "Objetivo: {cible} puntos de foto en {duree} segundos",
+  "intro.base.titre": "Tu primera caza",
+  "intro.base.texte": "Cuanto más cerca estés, más vale la foto. Pero bajo el tornado, tu camioneta despega.",
+  "intro.base.e1": "Mantén el dedo (o Espacio): tu camioneta acelera hacia el tornado.",
+  "intro.base.e2": "Suelta: frena y retrocede. Suelta antes de que la distancia se ponga roja.",
+  "intro.base.e3": "Cuando el medidor azul está lleno, clic: se toma la foto.",
+  "intro.soulevement.titre": "El levantamiento",
+  "intro.soulevement.texte": "Demasiado cerca, las ruedas dejan el suelo y el medidor naranja sube. Si se llena, el tornado te lleva. Suelta rápido: baja en cuanto te alejas.",
+  "intro.poussees.titre": "Los embates",
+  "intro.poussees.texte": "Cuando el suelo retumba, el tornado va a saltar hacia ti. Retrocede enseguida y luego vuelve por tu foto.",
+  "intro.debris.titre": "Escombros en el aire",
+  "intro.debris.texte": "Tablas, neumáticos, pacas de heno… Desliza el dedo a la izquierda o a la derecha (o ← →) para cambiar de carril. Tres golpes y tu camioneta queda destrozada.",
+  "intro.cadrage.titre": "El encuadre",
+  "intro.cadrage.texte": "El tornado serpentea por la carretera. Ponte en su eje: la foto encuadrada vale ×1,25.",
+  "intro.grele.titre": "El granizo",
+  "intro.grele.texte": "Cuando la carretera se pone blanca, tu camioneta patina: acelera y frena mal. Guarda distancia.",
+  "intro.eclairs.titre": "Los rayos",
+  "intro.eclairs.texte": "El cielo parpadea justo antes del rayo. Durante el destello, el medidor se dispara y la foto vale ×2.",
+  "intro.jumelles.titre": "Tornados gemelos",
+  "intro.jumelles.texte": "Dos embudos giran uno alrededor del otro. Cuenta el más cercano, y cambia sin parar. Foto ×1,3.",
+  "intro.poussiere.titre": "Muro de polvo",
+  "intro.poussiere.texte": "La arena roja lo tapa todo. Los escombros aparecen en el último momento: prepárate para cambiar de carril.",
+  "intro.geante.titre": "La gigante",
+  "intro.geante.texte": "Es enorme y succiona mucho más fuerte. Tus fotos llegan más lejos, pero el menor exceso es fatal.",
+  "intro.rafales.titre": "Ráfagas laterales",
+  "intro.rafales.texte": "El viento del mar te empuja un carril. Mira las estelas blancas y prepárate para corregir.",
+  "intro.nuit.titre": "Noche de tormenta",
+  "intro.nuit.texte": "Solo ves el tornado a la luz de los rayos. Escucha el radar: cuanto más rápido pita, más cerca está. Foto nocturna ×1,5.",
+  "pause.titre": "Pausa",
+  "pause.info": "Carrera {n} · {score} / {cible} puntos",
+  "alerte.poussee": "¡Retumba: va a saltar!",
+  "alerte.rafale": "¡Ráfaga lateral!",
+  "alerte.danger": "¡Despegas! ¡SUELTA!",
+  "alerte.proche": "Demasiado cerca: ¡suelta!",
+  "alerte.grele": "Granizo: ¡resbala!",
+  "alerte.poussiere": "¡Muro de polvo!",
+  "aide.appuie": "Mantén el dedo para acelerar",
+  "aide.jauge": "Acércate: el medidor azul toma la foto",
+  "photo.note": "{note} +{n}",
+  "photo.floue": "Borrosa",
+  "photo.nette": "Nítida",
+  "photo.spectaculaire": "Espectacular",
+  "photo.legendaire": "Legendaria",
+  "bonus.eclair": "rayo ×2",
+  "bonus.jumelles": "gemelos ×1,3",
+  "bonus.cadree": "encuadrada ×1,25",
+  "bonus.nuit": "noche ×1,5",
+  "fin.gagne": "¡Fotos en la bolsa!",
+  "fin.final": "¡Caza terminada!",
+  "fin.finalTexte": "Sobreviviste a las 20 tormentas. Tu álbum es legendario.",
+  "fin.perdu": "Carrera perdida",
+  "fin.photos": {
+   "one": "{n} foto tomada, y tu camioneta sigue entera.",
+   "other": "{n} fotos tomadas, y tu camioneta sigue entera."
+  },
+  "raison.aspire": "Demasiado ambicioso: el tornado levantó tu camioneta.",
+  "raison.casse": "Demasiados golpes: tu camioneta quedó inservible.",
+  "raison.temps": "No hay suficientes buenas fotos: hacían falta {cible} puntos. Acércate más.",
+  "fin.score": "{score} puntos",
+  "fin.record": "¡Nuevo récord!",
+  "fin.recordAncien": "Récord: {record}",
+  "fin.objectifs": "Estrellas: {c1} · {c2} · {c3}",
+  "fin.photoTexte": "Mejor foto: {note}, {n} puntos, a {d} m",
+  "fin.debloque": "Equipo nuevo en el garaje: {nom}"
+ },
+ "pt": {
+  "titre.nom": "Caçador de Tornados",
+  "titre.age": "Recomendado a partir de 13 anos",
+  "titre.consigne": "Mantenha o dedo para acelerar rumo ao tornado e encher sua barra de fotos. Solte para fugir antes que ele erga sua caminhonete.",
+  "titre.clavier": "Teclado: Espaço ou ↑ para acelerar, ← → (ou A D) para mudar de faixa, Esc para pausar.",
+  "titre.etoiles": "★ {n} / {max}",
+  "bouton.jouer": "Jogar",
+  "bouton.courses": "Corridas",
+  "bouton.garage": "Garagem",
+  "bouton.album": "Álbum",
+  "bouton.retour": "Voltar",
+  "bouton.parti": "Vamos lá!",
+  "bouton.reprendre": "Continuar",
+  "bouton.recommencer": "Recomeçar",
+  "bouton.accueil": "Início",
+  "bouton.suivant": "Próxima corrida",
+  "bouton.reessayer": "Tentar de novo",
+  "bouton.rejouer": "Jogar de novo",
+  "hud.objectif": "Pontos de foto",
+  "hud.son": "Desligar ou ligar o som",
+  "hud.pause": "Pausa",
+  "hud.niveau": "Corrida {n}",
+  "hud.temps": "{s} s",
+  "hud.score": "{score} / {cible}",
+  "hud.distance": "{d} m",
+  "hud.coque": "Lataria: {n}",
+  "niveaux.titre": "Escolha sua corrida",
+  "pays.0": "Pradarias",
+  "pays.1": "Campos de trigo",
+  "pays.2": "Deserto vermelho",
+  "pays.3": "Costa das tempestades",
+  "niveau.num": "{n}",
+  "niveau.aria": "Corrida {n}, {e} estrelas de 3",
+  "niveau.ferme": "Corrida {n}, bloqueada",
+  "garage.titre": "Garagem",
+  "garage.camions": "Caminhonetes",
+  "garage.antennes": "Antenas",
+  "garage.appareils": "Câmeras",
+  "garage.etoiles": {
+   "one": "Você tem {n} estrela. As estrelas liberam equipamentos.",
+   "other": "Você tem {n} estrelas. As estrelas liberam equipamentos."
+  },
+  "garage.cout": {
+   "one": "{n} estrela",
+   "other": "{n} estrelas"
+  },
+  "garage.equipe": "Equipado",
+  "garage.choisir": "Escolher",
+  "camion.pickup.nom": "Picape de caça",
+  "camion.pickup.desc": "Leve e confiável. Aguenta três batidas.",
+  "camion.blinde.nom": "Furgão blindado",
+  "camion.blinde.desc": "Pesado: resiste melhor à sucção e aguenta quatro batidas.",
+  "camion.bolide.nom": "Bólido off-road",
+  "camion.bolide.desc": "Acelera e recua muito mais rápido. Para nervos de aço.",
+  "antenne.fouet.nom": "Antena chicote",
+  "antenne.fouet.desc": "O rádio básico: alertas no último segundo.",
+  "antenne.radar.nom": "Radar Doppler",
+  "antenne.radar.desc": "Avisa dos botes e das rajadas bem mais cedo.",
+  "antenne.mat.nom": "Mastro meteorológico",
+  "antenne.mat.desc": "Radar, mais uma seta amarela na faixa de cada destroço, até de noite.",
+  "appareil.compact.nom": "Compacta",
+  "appareil.compact.desc": "Uma câmera pequena de bolso. Alcance normal.",
+  "appareil.reflex.nom": "Reflex",
+  "appareil.reflex.desc": "A barra de fotos enche mais rápido.",
+  "appareil.tele.nom": "Teleobjetiva",
+  "appareil.tele.desc": "Barra rápida e alcance maior: belas fotos de mais longe.",
+  "album.titre": "Álbum das tempestades",
+  "album.compte": "{n} / {total} tempestades fotografadas",
+  "album.photo": "Corrida {n} · {points} pontos",
+  "album.vide": "Corrida {n} · ainda sem foto",
+  "carte.objectif": "Objetivo: {cible} pontos de foto em {duree} segundos",
+  "intro.base.titre": "Sua primeira caçada",
+  "intro.base.texte": "Quanto mais perto, mais a foto vale. Mas embaixo do tornado, sua caminhonete decola.",
+  "intro.base.e1": "Mantenha o dedo (ou Espaço): sua caminhonete acelera rumo ao tornado.",
+  "intro.base.e2": "Solte: ela freia e recua. Solte antes que a distância fique vermelha.",
+  "intro.base.e3": "Quando a barra azul enche, clique: a foto é tirada.",
+  "intro.soulevement.titre": "A decolagem",
+  "intro.soulevement.texte": "Perto demais, as rodas saem do chão e a barra laranja sobe. Se ela encher, o tornado leva você. Solte rápido: ela desce assim que você se afasta.",
+  "intro.poussees.titre": "Os botes",
+  "intro.poussees.texte": "Quando o chão ronca, o tornado vai saltar na sua direção. Recue na hora e depois volte para buscar sua foto.",
+  "intro.debris.titre": "Destroços no ar",
+  "intro.debris.texte": "Tábuas, pneus, fardos de feno… Deslize o dedo para a esquerda ou para a direita (ou ← →) para mudar de faixa. Três batidas e sua caminhonete já era.",
+  "intro.cadrage.titre": "O enquadramento",
+  "intro.cadrage.texte": "O tornado serpenteia pela estrada. Fique no eixo dele: a foto enquadrada vale ×1,25.",
+  "intro.grele.titre": "O granizo",
+  "intro.grele.texte": "Quando a estrada fica branca, sua caminhonete derrapa: acelera e freia mal. Mantenha distância.",
+  "intro.eclairs.titre": "Os raios",
+  "intro.eclairs.texte": "O céu pisca logo antes do raio. Durante o clarão, a barra dispara e a foto vale ×2.",
+  "intro.jumelles.titre": "Tornados gêmeos",
+  "intro.jumelles.texte": "Dois funis giram um em volta do outro. O mais próximo é o que conta, e ele muda o tempo todo. Foto ×1,3.",
+  "intro.poussiere.titre": "Muralha de poeira",
+  "intro.poussiere.texte": "A areia vermelha esconde tudo. Os destroços surgem no último instante: fique pronto para mudar de faixa.",
+  "intro.geante.titre": "A gigante",
+  "intro.geante.texte": "Ela é enorme e puxa com muito mais força. Suas fotos alcançam mais longe, mas o menor exagero é fatal.",
+  "intro.rafales.titre": "Rajadas laterais",
+  "intro.rafales.texte": "O vento do mar empurra você uma faixa para o lado. Olhe os rastros brancos e prepare-se para corrigir.",
+  "intro.nuit.titre": "Noite de tempestade",
+  "intro.nuit.texte": "Você só vê o tornado à luz dos raios. Ouça o radar: quanto mais rápido ele apita, mais perto ele está. Foto noturna ×1,5.",
+  "pause.titre": "Pausa",
+  "pause.info": "Corrida {n} · {score} / {cible} pontos",
+  "alerte.poussee": "Está roncando: ele vai saltar!",
+  "alerte.rafale": "Rajada lateral!",
+  "alerte.danger": "Você está decolando! SOLTE!",
+  "alerte.proche": "Perto demais: solte!",
+  "alerte.grele": "Granizo: está escorregando!",
+  "alerte.poussiere": "Muralha de poeira!",
+  "aide.appuie": "Mantenha o dedo para acelerar",
+  "aide.jauge": "Chegue mais perto: a barra azul tira a foto",
+  "photo.note": "{note} +{n}",
+  "photo.floue": "Tremida",
+  "photo.nette": "Nítida",
+  "photo.spectaculaire": "Espetacular",
+  "photo.legendaire": "Lendária",
+  "bonus.eclair": "raio ×2",
+  "bonus.jumelles": "gêmeos ×1,3",
+  "bonus.cadree": "enquadrada ×1,25",
+  "bonus.nuit": "noite ×1,5",
+  "fin.gagne": "Fotos garantidas!",
+  "fin.final": "Caçada concluída!",
+  "fin.finalTexte": "Você sobreviveu às 20 tempestades. Seu álbum é lendário.",
+  "fin.perdu": "Corrida perdida",
+  "fin.photos": {
+   "one": "{n} foto tirada, e sua caminhonete está inteira.",
+   "other": "{n} fotos tiradas, e sua caminhonete está inteira."
+  },
+  "raison.aspire": "Ganancioso demais: o tornado ergueu sua caminhonete.",
+  "raison.casse": "Batidas demais: sua caminhonete está destruída.",
+  "raison.temps": "Fotos boas insuficientes: eram precisos {cible} pontos. Chegue mais perto.",
+  "fin.score": "{score} pontos",
+  "fin.record": "Novo recorde!",
+  "fin.recordAncien": "Recorde: {record}",
+  "fin.objectifs": "Estrelas: {c1} · {c2} · {c3}",
+  "fin.photoTexte": "Melhor foto: {note}, {n} pontos, a {d} m",
+  "fin.debloque": "Equipamento novo na garagem: {nom}"
+ },
+ "de": {
+  "titre.nom": "Tornadojäger",
+  "titre.age": "Empfohlen ab 13 Jahren",
+  "titre.consigne": "Halte den Finger gedrückt, um auf den Tornado zuzurasen und deine Fotoanzeige zu füllen. Lass los, um zu fliehen, bevor er deinen Truck anhebt.",
+  "titre.clavier": "Tastatur: Leertaste oder ↑ zum Rasen, ← → (oder A D) zum Spurwechsel, Esc für Pause.",
+  "titre.etoiles": "★ {n} / {max}",
+  "bouton.jouer": "Spielen",
+  "bouton.courses": "Rennen",
+  "bouton.garage": "Garage",
+  "bouton.album": "Album",
+  "bouton.retour": "Zurück",
+  "bouton.parti": "Los geht's!",
+  "bouton.reprendre": "Weiter",
+  "bouton.recommencer": "Neu starten",
+  "bouton.accueil": "Startseite",
+  "bouton.suivant": "Nächstes Rennen",
+  "bouton.reessayer": "Nochmal versuchen",
+  "bouton.rejouer": "Nochmal spielen",
+  "hud.objectif": "Fotopunkte",
+  "hud.son": "Ton aus- oder einschalten",
+  "hud.pause": "Pause",
+  "hud.niveau": "Rennen {n}",
+  "hud.temps": "{s} s",
+  "hud.score": "{score} / {cible}",
+  "hud.distance": "{d} m",
+  "hud.coque": "Karosserie: {n}",
+  "niveaux.titre": "Wähle dein Rennen",
+  "pays.0": "Prärie",
+  "pays.1": "Weizenfelder",
+  "pays.2": "Rote Wüste",
+  "pays.3": "Sturmküste",
+  "niveau.num": "{n}",
+  "niveau.aria": "Rennen {n}, {e} von 3 Sternen",
+  "niveau.ferme": "Rennen {n}, gesperrt",
+  "garage.titre": "Garage",
+  "garage.camions": "Trucks",
+  "garage.antennes": "Antennen",
+  "garage.appareils": "Kameras",
+  "garage.etoiles": {
+   "one": "Du hast {n} Stern. Sterne schalten Ausrüstung frei.",
+   "other": "Du hast {n} Sterne. Sterne schalten Ausrüstung frei."
+  },
+  "garage.cout": {
+   "one": "{n} Stern",
+   "other": "{n} Sterne"
+  },
+  "garage.equipe": "Ausgerüstet",
+  "garage.choisir": "Wählen",
+  "camion.pickup.nom": "Jagd-Pick-up",
+  "camion.pickup.desc": "Leicht und zuverlässig. Hält drei Treffer aus.",
+  "camion.blinde.nom": "Panzertransporter",
+  "camion.blinde.desc": "Schwer: widersteht dem Sog besser und hält vier Treffer aus.",
+  "camion.bolide.nom": "Geländeflitzer",
+  "camion.bolide.desc": "Beschleunigt und setzt viel schneller zurück. Für Nerven aus Stahl.",
+  "antenne.fouet.nom": "Stabantenne",
+  "antenne.fouet.desc": "Das Basisfunkgerät: Warnungen in letzter Sekunde.",
+  "antenne.radar.nom": "Doppler-Radar",
+  "antenne.radar.desc": "Warnt viel früher vor Vorstößen und Böen.",
+  "antenne.mat.nom": "Wettermast",
+  "antenne.mat.desc": "Radar plus ein gelber Pfeil auf der Spur jedes Trümmerteils, auch nachts.",
+  "appareil.compact.nom": "Kompaktkamera",
+  "appareil.compact.desc": "Eine kleine Taschenkamera. Normale Reichweite.",
+  "appareil.reflex.nom": "Spiegelreflex",
+  "appareil.reflex.desc": "Die Fotoanzeige füllt sich schneller.",
+  "appareil.tele.nom": "Teleobjektiv",
+  "appareil.tele.desc": "Schnelle Anzeige und mehr Reichweite: schöne Fotos aus größerer Entfernung.",
+  "album.titre": "Sturmalbum",
+  "album.compte": "{n} / {total} Stürme fotografiert",
+  "album.photo": "Rennen {n} · {points} Punkte",
+  "album.vide": "Rennen {n} · noch kein Foto",
+  "carte.objectif": "Ziel: {cible} Fotopunkte in {duree} Sekunden",
+  "intro.base.titre": "Deine erste Jagd",
+  "intro.base.texte": "Je näher du bist, desto mehr ist das Foto wert. Aber unter dem Tornado hebt dein Truck ab.",
+  "intro.base.e1": "Halte den Finger gedrückt (oder Leertaste): Dein Truck rast auf den Tornado zu.",
+  "intro.base.e2": "Lass los: Er bremst und setzt zurück. Lass los, bevor die Entfernung rot wird.",
+  "intro.base.e3": "Ist die blaue Anzeige voll, klick: Das Foto ist im Kasten.",
+  "intro.soulevement.titre": "Das Abheben",
+  "intro.soulevement.texte": "Zu nah heben die Räder ab und die orange Anzeige steigt. Ist sie voll, reißt dich der Tornado mit. Lass schnell los: Sie sinkt, sobald du dich entfernst.",
+  "intro.poussees.titre": "Die Vorstöße",
+  "intro.poussees.texte": "Wenn der Boden grollt, springt der Tornado gleich auf dich zu. Setz sofort zurück und hol dir dann dein Foto.",
+  "intro.debris.titre": "Fliegende Trümmer",
+  "intro.debris.texte": "Bretter, Reifen, Heuballen … Wische nach links oder rechts (oder ← →), um die Spur zu wechseln. Drei Treffer und dein Truck ist Schrott.",
+  "intro.cadrage.titre": "Der Bildausschnitt",
+  "intro.cadrage.texte": "Der Tornado schlängelt sich über die Straße. Stell dich in seine Achse: Ein gut ausgerichtetes Foto zählt ×1,25.",
+  "intro.grele.titre": "Der Hagel",
+  "intro.grele.texte": "Wird die Straße weiß, rutscht dein Truck: Er beschleunigt und bremst schlecht. Halte Abstand.",
+  "intro.eclairs.titre": "Die Blitze",
+  "intro.eclairs.texte": "Kurz vor dem Blitz flackert der Himmel. Während des Blitzes schießt die Anzeige hoch und das Foto zählt ×2.",
+  "intro.jumelles.titre": "Zwillingstornados",
+  "intro.jumelles.texte": "Zwei Trichter drehen sich umeinander. Der nähere zählt, und das wechselt ständig. Foto ×1,3.",
+  "intro.poussiere.titre": "Staubwand",
+  "intro.poussiere.texte": "Der rote Sand verdeckt alles. Trümmer tauchen erst im letzten Moment auf: Sei bereit, die Spur zu wechseln.",
+  "intro.geante.titre": "Die Riesin",
+  "intro.geante.texte": "Sie ist gewaltig und saugt viel stärker. Deine Fotos reichen weiter, aber der kleinste Übermut ist tödlich.",
+  "intro.rafales.titre": "Seitenböen",
+  "intro.rafales.texte": "Der Meereswind schiebt dich eine Spur weiter. Achte auf die weißen Streifen und mach dich bereit gegenzulenken.",
+  "intro.nuit.titre": "Sturmnacht",
+  "intro.nuit.texte": "Den Tornado siehst du nur im Licht der Blitze. Hör auf das Radar: Je schneller es piept, desto näher ist er. Nachtfoto ×1,5.",
+  "pause.titre": "Pause",
+  "pause.info": "Rennen {n} · {score} / {cible} Punkte",
+  "alerte.poussee": "Es grollt: Gleich springt er!",
+  "alerte.rafale": "Seitenbö!",
+  "alerte.danger": "Du hebst ab! LOSLASSEN!",
+  "alerte.proche": "Zu nah: loslassen!",
+  "alerte.grele": "Hagel: Es ist glatt!",
+  "alerte.poussiere": "Staubwand!",
+  "aide.appuie": "Finger gedrückt halten zum Rasen",
+  "aide.jauge": "Fahr näher ran: Die blaue Anzeige macht das Foto",
+  "photo.note": "{note} +{n}",
+  "photo.floue": "Verwackelt",
+  "photo.nette": "Scharf",
+  "photo.spectaculaire": "Spektakulär",
+  "photo.legendaire": "Legendär",
+  "bonus.eclair": "Blitz ×2",
+  "bonus.jumelles": "Zwillinge ×1,3",
+  "bonus.cadree": "ausgerichtet ×1,25",
+  "bonus.nuit": "Nacht ×1,5",
+  "fin.gagne": "Fotos im Kasten!",
+  "fin.final": "Jagd beendet!",
+  "fin.finalTexte": "Du hast alle 20 Stürme überlebt. Dein Album ist legendär.",
+  "fin.perdu": "Rennen verloren",
+  "fin.photos": {
+   "one": "{n} Foto gemacht, und dein Truck ist heil.",
+   "other": "{n} Fotos gemacht, und dein Truck ist heil."
+  },
+  "raison.aspire": "Zu gierig: Der Tornado hat deinen Truck angehoben.",
+  "raison.casse": "Zu viele Treffer: Dein Truck ist Schrott.",
+  "raison.temps": "Nicht genug gute Fotos: Du brauchtest {cible} Punkte. Fahr näher ran.",
+  "fin.score": "{score} Punkte",
+  "fin.record": "Neuer Rekord!",
+  "fin.recordAncien": "Rekord: {record}",
+  "fin.objectifs": "Sterne: {c1} · {c2} · {c3}",
+  "fin.photoTexte": "Bestes Foto: {note}, {n} Punkte, aus {d} m",
+  "fin.debloque": "Neue Ausrüstung in der Garage: {nom}"
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<style>
+  :root {
+    --nuit: #160f2c;
+    --violet: #2a1d52;
+    --boite: rgba(22, 15, 44, 0.9);
+    --craie: #f4efe6;
+    --doux: #c7bfd8;
+    --jaune: #ffd23f;
+    --orange: #ff8a3d;
+    --rouge: #ff4b4b;
+    --vert: #6fe39b;
+    --bleu: #63c7ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--craie);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+  }
+  [hidden] { display: none !important; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button {
+    font: inherit; color: inherit; cursor: pointer; border: 0; min-height: 44px; min-width: 44px;
+    touch-action: manipulation;
+  }
+  button:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+
+  /* ---------- Écrans ---------- */
+  .ecran {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); z-index: 10;
+  }
+  .voile { background: rgba(10, 6, 24, 0.55); }
+  .boite {
+    width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--boite); border: 2px solid rgba(255, 210, 63, 0.35); border-radius: 22px;
+    padding: 18px 18px 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); text-align: center;
+    touch-action: pan-y;
+  }
+  .boite.large { max-width: 860px; }
+  h1, h2 { margin: 0 0 8px; line-height: 1.1; }
+  h2 { font-size: 1.5rem; color: var(--jaune); }
+  p { margin: 6px 0; line-height: 1.35; }
+  .petit { font-size: 0.92rem; color: var(--doux); }
+  .gros {
+    display: block; width: 100%; margin: 10px 0 0; padding: 14px 18px; border-radius: 16px; font-size: 1.25rem; font-weight: 800;
+    background: linear-gradient(180deg, #ffe066, #ffb703); color: #2a1400; box-shadow: 0 5px 0 #b86f00, 0 10px 24px rgba(255, 183, 3, 0.35);
+  }
+  .gros:active { transform: translateY(3px); box-shadow: 0 2px 0 #b86f00; }
+  .moyen {
+    padding: 10px 14px; border-radius: 14px; font-weight: 700; font-size: 1rem;
+    background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.22);
+  }
+  .moyen:active { background: rgba(255, 255, 255, 0.2); }
+  .ligne { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .ligne > .moyen { flex: 1 1 130px; }
+  .rond {
+    width: 48px; height: 48px; border-radius: 50%; background: rgba(20, 12, 40, 0.7); border: 2px solid rgba(255, 255, 255, 0.3);
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .rond svg { width: 24px; height: 24px; }
+  .entete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .entete h2 { flex: 1; margin: 0; text-align: left; }
+  .retour { width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); display: inline-flex; align-items: center; justify-content: center; }
+  .retour svg { width: 24px; height: 24px; }
+
+  /* ---------- Titre ---------- */
+  #titre { flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(12, 6, 28, 0.15), rgba(12, 6, 28, 0) 40%, rgba(12, 6, 28, 0.75)); }
+  .titre-haut { text-align: center; margin-top: 4vh; }
+  .titre-nom {
+    font-size: clamp(2.3rem, 9vw, 4.6rem); font-weight: 900; letter-spacing: 0.01em; line-height: 0.95; margin: 0;
+    color: #fff; text-shadow: 0 4px 0 #6a2bd6, 0 8px 30px rgba(0, 0, 0, 0.7);
+  }
+  .titre-nom span { color: var(--jaune); display: block; }
+  .age { display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 75, 75, 0.9); font-weight: 800; font-size: 0.9rem; }
+  .titre-bas { width: 100%; max-width: 520px; text-align: center; }
+  .titre-bas .consigne { font-size: 1.05rem; background: rgba(12, 6, 28, 0.6); border-radius: 14px; padding: 10px 12px; }
+  .titre-bas .gros { font-size: 1.5rem; padding: 16px; }
+  .titre-outils { display: flex; justify-content: center; gap: 10px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  #titreEtoiles { font-weight: 800; color: var(--jaune); }
+
+  /* ---------- Courses ---------- */
+  .pays { margin: 10px 0 4px; text-align: left; font-weight: 800; color: var(--doux); }
+  .grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .case {
+    border-radius: 14px; padding: 6px 2px 4px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, 0.09); border: 2px solid rgba(255, 255, 255, 0.18); font-weight: 900; font-size: 1.2rem;
+  }
+  .case.ouverte:hover { background: rgba(255, 210, 63, 0.18); }
+  .case.fermee { opacity: 0.45; cursor: default; }
+  .case.actuelle { border-color: var(--jaune); }
+  .case .etoiles { display: flex; gap: 1px; margin-top: 2px; }
+  .case .etoiles svg { width: 14px; height: 14px; }
+
+  /* ---------- Garage et album ---------- */
+  .rayon { text-align: left; margin: 12px 0 6px; font-weight: 800; color: var(--jaune); }
+  .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .objet { background: rgba(255, 255, 255, 0.07); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+  .objet.equipe { border-color: var(--vert); }
+  .objet canvas { width: 100%; height: auto; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+  .objet b { font-size: 0.98rem; }
+  .objet .petit { font-size: 0.82rem; flex: 1; }
+  .objet button { padding: 8px; border-radius: 12px; font-weight: 800; background: rgba(255, 210, 63, 0.9); color: #2a1400; }
+  .objet button[disabled] { background: rgba(255, 255, 255, 0.12); color: var(--doux); cursor: default; }
+  .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .photo-album { background: #f4efe6; color: #2a2140; border-radius: 6px; padding: 6px 6px 8px; transform: rotate(var(--rot, 0deg)); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4); }
+  .photo-album canvas { width: 100%; height: auto; display: block; background: #2a2140; }
+  .photo-album span { display: block; font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
+  .photo-album.vide { background: rgba(255, 255, 255, 0.08); color: var(--doux); box-shadow: none; }
+  .photo-album.vide canvas { opacity: 0.25; }
+
+  /* ---------- Carte de nouveauté ---------- */
+  #carteCanvas { width: 100%; height: auto; border-radius: 14px; background: #120a26; display: block; margin: 6px 0; }
+  .etapes { text-align: left; margin: 8px 0 0; padding-left: 22px; }
+  .etapes li { margin: 4px 0; }
+  .objectif { font-weight: 800; color: var(--jaune); }
+
+  /* ---------- Fin ---------- */
+  .etoiles-fin { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
+  .etoiles-fin svg { width: 54px; height: 54px; transform: scale(0.6); opacity: 0.25; transition: transform 0.35s cubic-bezier(.2, 1.8, .4, 1), opacity 0.3s; }
+  .etoiles-fin svg.on { transform: scale(1); opacity: 1; }
+  .score-fin { font-size: 1.7rem; font-weight: 900; margin: 4px 0; }
+  #finPhotoCadre { background: #f4efe6; padding: 6px 6px 18px; border-radius: 6px; display: inline-block; transform: rotate(-2.5deg); margin: 6px 0 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); }
+  #finPhoto { display: block; width: min(260px, 60vw); height: auto; background: #2a2140; }
+  .bonus { color: var(--vert); font-weight: 800; }
+  .raison { color: var(--doux); }
+
+  /* ---------- Course : interface ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  #hud button { pointer-events: auto; }
+  .hud-haut {
+    position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 0;
+  }
+  .pastille { background: rgba(14, 8, 30, 0.72); border-radius: 14px; padding: 6px 10px; font-weight: 800; line-height: 1.15; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .pastille small { display: block; font-size: 0.75rem; color: var(--doux); font-weight: 700; }
+  #hudScoreBloc { flex: 1; text-align: center; }
+  #hudScore { font-size: 1.2rem; }
+  #hudScore.atteint { color: var(--vert); }
+  .hud-boutons { display: flex; gap: 6px; }
+  .hud-jauges {
+    position: absolute; left: 10px; right: 10px; top: calc(max(8px, env(safe-area-inset-top)) + 58px);
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+  }
+  .jauge { display: flex; align-items: center; gap: 6px; width: min(420px, 92%); background: rgba(14, 8, 30, 0.6); border-radius: 12px; padding: 4px 8px; }
+  .jauge svg { width: 22px; height: 22px; flex: none; }
+  .barre { flex: 1; height: 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  .barre i { display: block; height: 100%; width: 0; border-radius: 8px; }
+  #jaugePhoto { background: linear-gradient(90deg, #63c7ff, #ffd23f); }
+  #jaugeLift { background: linear-gradient(90deg, #ff8a3d, #ff2d2d); }
+  .jauge.lift { opacity: 0.55; transition: opacity 0.2s; }
+  .jauge.lift.chaud { opacity: 1; animation: clignote 0.25s infinite alternate; }
+  @keyframes clignote { to { background: rgba(160, 20, 20, 0.7); } }
+  #hudCoque { display: flex; gap: 4px; margin-left: 4px; }
+  #hudCoque svg { width: 20px; height: 20px; }
+  #hudDistance { position: absolute; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 128px); font-weight: 900; font-size: 1.5rem; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); white-space: nowrap; }
+  #hudDistance.proche { color: var(--orange); }
+  #hudDistance.danger { color: var(--rouge); }
+  #hudAlerte {
+    position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 14px; max-width: 90vw; text-align: center;
+    background: rgba(200, 30, 30, 0.85); font-weight: 900; font-size: 1.2rem; animation: pulse 0.5s infinite alternate;
+  }
+  #hudAlerte.info { background: rgba(40, 90, 160, 0.85); }
+  @keyframes pulse { to { transform: translate(-50%, -50%) scale(1.06); } }
+  #pola {
+    position: absolute; right: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 150px); width: 150px; background: #f4efe6; color: #2a2140;
+    padding: 6px 6px 8px; border-radius: 6px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); text-align: center; transform: rotate(4deg);
+  }
+  #pola.vole { animation: vole 1.7s ease-out forwards; }
+  @keyframes vole {
+    0% { transform: translate(-30vw, 20vh) scale(1.6) rotate(-8deg); opacity: 0; }
+    12% { opacity: 1; }
+    25% { transform: translate(0, 0) scale(1) rotate(4deg); }
+    85% { transform: translate(0, 0) scale(1) rotate(4deg); opacity: 1; }
+    100% { transform: translate(20px, -20px) scale(0.8) rotate(10deg); opacity: 0; }
+  }
+  #polaCanvas { width: 100%; height: auto; display: block; background: #2a2140; }
+  #polaNote { display: block; font-size: 0.95rem; margin-top: 3px; }
+  #polaBonus { display: block; font-size: 0.75rem; color: #2f8f55; font-weight: 800; }
+  #hudAide { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(14, 8, 30, 0.75); padding: 8px 14px; border-radius: 14px; font-weight: 800; text-align: center; max-width: 92vw; }
+
+  @media (min-width: 900px) and (min-height: 560px) {
+    .hud-jauges { top: 76px; }
+    #hudDistance { top: 150px; font-size: 1.8rem; }
+    #pola { width: 190px; top: 90px; }
+  }
+  @media (max-height: 520px) {
+    .hud-jauges { flex-direction: row; justify-content: center; top: calc(max(8px, env(safe-area-inset-top)) + 54px); }
+    .jauge { width: 30%; }
+    #hudDistance { top: calc(max(8px, env(safe-area-inset-top)) + 92px); font-size: 1.2rem; }
+    #pola { width: 120px; top: 90px; }
+    .titre-haut { margin-top: 0; }
+    .titre-nom { font-size: 2.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hudAlerte, .jauge.lift.chaud { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- Interface de la course -->
+<div id="hud" hidden>
+  <div class="hud-haut">
+    <div class="pastille"><small id="hudNiveau"></small><span id="hudTemps"></span></div>
+    <div id="hudScoreBloc" class="pastille"><small data-i18n="hud.objectif"></small><span id="hudScore"></span></div>
+    <div class="hud-boutons">
+      <button class="rond btn-son" type="button" data-i18n-aria="hud.son"></button>
+      <button id="btnPause" class="rond" type="button" data-i18n-aria="hud.pause"></button>
+    </div>
+  </div>
+  <div class="hud-jauges">
+    <div class="jauge photo"><span id="icoPhoto"></span><div class="barre"><i id="jaugePhoto"></i></div></div>
+    <div class="jauge lift" id="blocLift"><span id="icoLift"></span><div class="barre"><i id="jaugeLift"></i></div><div id="hudCoque"></div></div>
+  </div>
+  <div id="hudDistance"></div>
+  <div id="hudAlerte" hidden></div>
+  <div id="hudAide" hidden></div>
+  <div id="pola" hidden><canvas id="polaCanvas" width="240" height="180"></canvas><b id="polaNote"></b><span id="polaBonus"></span></div>
+</div>
+
+<!-- Écran titre -->
+<section id="titre" class="ecran" hidden>
+  <div class="titre-haut">
+    <h1 class="titre-nom" id="titreNom"></h1>
+    <div class="age" data-i18n="titre.age"></div>
+  </div>
+  <div class="titre-bas">
+    <p class="consigne" data-i18n="titre.consigne"></p>
+    <button id="btnJouer" class="gros" type="button" data-i18n="bouton.jouer"></button>
+    <div class="ligne">
+      <button id="btnCourses" class="moyen" type="button" data-i18n="bouton.courses"></button>
+      <button id="btnGarage" class="moyen" type="button" data-i18n="bouton.garage"></button>
+      <button id="btnAlbum" class="moyen" type="button" data-i18n="bouton.album"></button>
+    </div>
+    <div class="titre-outils">
+      <span id="titreEtoiles"></span>
+      <button class="rond btn-son" type="button" data-i18n-aria="hud.son"></button>
+      <span id="langTitre"></span>
+    </div>
+    <p class="petit" data-i18n="titre.clavier"></p>
+  </div>
+</section>
+
+<!-- Choix de la course -->
+<section id="niveaux" class="ecran voile" hidden>
+  <div class="boite">
+    <div class="entete">
+      <button class="retour" type="button" data-i18n-aria="bouton.retour"></button>
+      <h2 data-i18n="niveaux.titre"></h2>
+    </div>
+    <div id="listeNiveaux"></div>
+  </div>
+</section>
+
+<!-- Garage -->
+<section id="garage" class="ecran voile" hidden>
+  <div class="boite large">
+    <div class="entete">
+      <button class="retour" type="button" data-i18n-aria="bouton.retour"></button>
+      <h2 data-i18n="garage.titre"></h2>
+    </div>
+    <p class="petit" id="garageEtoiles"></p>
+    <div class="rayon" data-i18n="garage.camions"></div>
+    <div class="cartes" id="listeCamions"></div>
+    <div class="rayon" data-i18n="garage.antennes"></div>
+    <div class="cartes" id="listeAntennes"></div>
+    <div class="rayon" data-i18n="garage.appareils"></div>
+    <div class="cartes" id="listeAppareils"></div>
+  </div>
+</section>
+
+<!-- Album -->
+<section id="album" class="ecran voile" hidden>
+  <div class="boite large">
+    <div class="entete">
+      <button class="retour" type="button" data-i18n-aria="bouton.retour"></button>
+      <h2 data-i18n="album.titre"></h2>
+    </div>
+    <p class="petit" id="albumCompte"></p>
+    <div class="album" id="listeAlbum"></div>
+  </div>
+</section>
+
+<!-- Carte de nouveauté (tutoriel animé) -->
+<section id="carte" class="ecran voile" hidden>
+  <div class="boite">
+    <h2 id="carteTitre"></h2>
+    <canvas id="carteCanvas" width="640" height="360"></canvas>
+    <ol class="etapes" id="carteEtapes"></ol>
+    <p id="carteTexte"></p>
+    <p class="objectif" id="carteObjectif"></p>
+    <button id="carteOk" class="gros" type="button" data-i18n="bouton.parti"></button>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="pause" class="ecran voile" hidden>
+  <div class="boite">
+    <h2 data-i18n="pause.titre"></h2>
+    <p class="petit" id="pauseInfo"></p>
+    <button class="gros" type="button" data-action="reprendre" data-i18n="bouton.reprendre"></button>
+    <div class="ligne">
+      <button class="moyen" type="button" data-action="recommencer" data-i18n="bouton.recommencer"></button>
+      <button class="moyen" type="button" data-action="accueil" data-i18n="bouton.accueil"></button>
+    </div>
+    <div class="ligne">
+      <span id="langPause"></span>
+      <button class="rond btn-son" type="button" data-i18n-aria="hud.son"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Fin de course -->
+<section id="fin" class="ecran voile" hidden>
+  <div class="boite">
+    <h2 id="finTitre"></h2>
+    <p class="raison" id="finRaison"></p>
+    <div class="etoiles-fin" id="finEtoiles"></div>
+    <p class="score-fin" id="finScore"></p>
+    <p class="petit" id="finRecord"></p>
+    <div id="finPhotoBloc"><div id="finPhotoCadre"><canvas id="finPhoto" width="320" height="240"></canvas></div><p class="petit" id="finPhotoTexte"></p></div>
+    <p class="bonus" id="finBonus" hidden></p>
+    <button id="finSuivant" class="gros" type="button" data-i18n="bouton.suivant"></button>
+    <button id="finReessayer" class="gros" type="button" data-i18n="bouton.reessayer"></button>
+    <div class="ligne">
+      <button id="finRejouer" class="moyen" type="button" data-i18n="bouton.rejouer"></button>
+      <button id="finCourses" class="moyen" type="button" data-i18n="bouton.courses"></button>
+      <button id="finGarage" class="moyen" type="button" data-i18n="bouton.garage" hidden></button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+   Chasseur de Tornades — on maintient pour foncer vers la tornade et
+   remplir la jauge photo, on lâche pour fuir avant d'être soulevé.
+   Le code est en trois parties : la simulation (entre SIM-DEBUT et
+   SIM-FIN, sans dessin ni page), le dessin de la scène, puis les écrans.
+   ===================================================================== */
+
+const JEU = 'chasseur-de-tornades';
+const t = (cle, vars) => window.JEL_I18N.t(cle, vars);
+const nombre = (x) => window.JEL_I18N.nombre(x);
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, k) => a + (b - a) * k;
+// Hachage d'un entier vers [0, 1[ (décor, pluie : purement visuel).
+function h01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/* SIM-DEBUT */
+/* =====================================================================
+   SIMULATION — la course d'un chasseur de tornades.
+   Unités : mètres et secondes. s = position du camion sur la route,
+   T = position de la tornade, D = T − s (distance devant le camion).
+   ===================================================================== */
+const VOIE = 2.8;            // écart entre deux voies (m)
+const PAS = 1 / 60;          // pas fixe de la simulation (s)
+const VMAX = 30;             // vitesse maximale vers la tornade (m/s)
+const VRECUL = 26;           // vitesse maximale en fuite (m/s)
+const ARRET_FUITE = 280;     // au-delà, le camion cesse de reculer (m)
+
+// Les 20 courses. pays : 0 prairies, 1 blé, 2 désert rouge, 3 côte.
+// duree (s), D0 : distance de départ, taille : taille de la tornade,
+// derive : vitesse vers le joueur (m/s), errance : ampleur des allées et venues,
+// poussees, eclairs, grele, poussiere, rafales : nombre d'événements,
+// debris : débris par seconde quand on est près, serpent : écart latéral (m),
+// jumelles, nuit, aspiration : force qui tire le camion,
+// intro : carte de nouveauté. Les objectifs (cible) sont calculés plus bas.
+const NIVEAUX = [
+  { pays: 0, duree: 50, D0: 300, taille: 1.0, derive: 0, errance: 3, aspiration: 0.6, cible: [250, 520, 820], intro: 'base' },
+  { pays: 0, duree: 55, D0: 300, taille: 1.1, derive: 1.2, errance: 4, aspiration: 0.8, cible: [300, 620, 950], intro: 'soulevement' },
+  { pays: 0, duree: 55, D0: 290, taille: 1.1, derive: 1.2, errance: 4, poussees: 4, cible: [300, 620, 950], intro: 'poussees' },
+  { pays: 0, duree: 55, D0: 290, taille: 1.1, derive: 1.5, errance: 4, debris: 0.55, cible: [300, 620, 950], intro: 'debris' },
+  { pays: 0, duree: 60, D0: 290, taille: 1.15, derive: 1.8, errance: 5, poussees: 4, debris: 0.7, cible: [330, 680, 1050] },
+  { pays: 1, duree: 60, D0: 290, taille: 1.15, derive: 1.8, errance: 5, serpent: 6, cible: [380, 760, 1180], intro: 'cadrage' },
+  { pays: 1, duree: 60, D0: 290, taille: 1.15, derive: 2, errance: 5, grele: 3, cible: [330, 680, 1050], intro: 'grele' },
+  { pays: 1, duree: 60, D0: 290, taille: 1.2, derive: 2, errance: 5, grele: 2, debris: 0.75, serpent: 6, cible: [360, 740, 1150] },
+  { pays: 1, duree: 60, D0: 290, taille: 1.2, derive: 2, errance: 5, eclairs: 6, cible: [420, 860, 1350], intro: 'eclairs' },
+  { pays: 1, duree: 65, D0: 290, taille: 1.2, derive: 2.2, errance: 6, eclairs: 6, grele: 2, poussees: 4, cible: [420, 860, 1350] },
+  { pays: 2, duree: 60, D0: 300, taille: 1.1, derive: 2, errance: 4, jumelles: true, cible: [420, 860, 1350], intro: 'jumelles' },
+  { pays: 2, duree: 60, D0: 290, taille: 1.2, derive: 2.2, errance: 6, poussiere: 3, debris: 0.85, cible: [360, 740, 1150], intro: 'poussiere' },
+  { pays: 2, duree: 65, D0: 300, taille: 1.15, derive: 2.2, errance: 5, jumelles: true, debris: 0.8, eclairs: 5, cible: [480, 980, 1550] },
+  { pays: 2, duree: 60, D0: 320, taille: 1.6, derive: 2.4, errance: 6, aspiration: 1.5, poussees: 3, cible: [420, 860, 1350], intro: 'geante' },
+  { pays: 2, duree: 70, D0: 300, taille: 1.2, derive: 2.4, errance: 6, jumelles: true, grele: 2, poussees: 4, eclairs: 5, cible: [520, 1060, 1650] },
+  { pays: 3, duree: 60, D0: 290, taille: 1.2, derive: 2.4, errance: 6, rafales: 6, debris: 0.85, cible: [380, 780, 1220], intro: 'rafales' },
+  { pays: 3, duree: 60, D0: 290, taille: 1.2, derive: 2.2, errance: 6, nuit: true, eclairs: 9, cible: [520, 1060, 1650], intro: 'nuit' },
+  { pays: 3, duree: 65, D0: 290, taille: 1.25, derive: 2.4, errance: 6, nuit: true, eclairs: 8, debris: 0.85, rafales: 5, cible: [540, 1100, 1700] },
+  { pays: 3, duree: 65, D0: 300, taille: 1.2, derive: 2.4, errance: 6, nuit: true, eclairs: 8, jumelles: true, grele: 2, cible: [600, 1220, 1900] },
+  { pays: 3, duree: 70, D0: 330, taille: 1.55, derive: 2.6, errance: 7, nuit: true, eclairs: 9, aspiration: 1.4, debris: 0.9, rafales: 5, poussees: 4, cible: [600, 1220, 1900] },
+];
+
+// Objectifs de chaque course (points pour 1, 2 et 3 étoiles), tirés des débits
+// de points : en restant vers 160 m, 105 m et 75 m de la tornade, on gagne
+// environ 9, 22 et 34 points par seconde. Chaque difficulté (poussées, débris,
+// grêle…) réduit ce qu'on peut gagner, chaque bonus (jumelles, nuit, éclairs)
+// l'augmente ; les dernières courses demandent un peu plus (meilleur matériel).
+function calculerCibles(L, n) {
+  const E = L.duree - 8;
+  const d = 1 - 0.035 * (L.poussees || 0) - 0.22 * (L.debris || 0) - 0.05 * (L.grele || 0)
+    - 0.04 * (L.poussiere || 0) - 0.02 * (L.rafales || 0) - (L.jumelles ? 0.12 : 0)
+    - (L.nuit ? 0.15 : 0) - (L.taille > 1.3 ? 0.08 : 0);
+  const b = (L.jumelles ? 1.3 : 1) * (L.nuit ? 1.5 : 1) * (L.serpent ? 1.08 : 1);
+  const rampe = 1 + 0.015 * n;
+  const e = L.eclairs || 0;
+  return [[9, 20], [22, 45], [34, 75]].map(([r, k]) => Math.round((E * r * d * b * rampe + e * k) / 10) * 10);
+}
+NIVEAUX.forEach((L, i) => { L.cible = calculerCibles(L, i); });
+
+// Équipement débloqué avec les étoiles.
+const CAMIONS = [
+  { id: 'pickup', etoiles: 0, accel: 1, recul: 1, resist: 1, coque: 3, corps: '#d9452b', bas: '#7a2416', toit: '#f2f2f2' },
+  { id: 'blinde', etoiles: 15, accel: 0.92, recul: 0.96, resist: 0.72, coque: 4, corps: '#6b7a86', bas: '#2f3a44', toit: '#ffcc33' },
+  { id: 'bolide', etoiles: 35, accel: 1.3, recul: 1.25, resist: 0.92, coque: 3, corps: '#1f9ad6', bas: '#0d3f66', toit: '#ffe14d' },
+];
+const ANTENNES = [
+  { id: 'fouet', etoiles: 0, alerte: 1 },
+  { id: 'radar', etoiles: 10, alerte: 1.6 },
+  { id: 'mat', etoiles: 28, alerte: 1.6, marques: true },
+];
+const APPAREILS = [
+  { id: 'compact', etoiles: 0, remplir: 1, portee: 0 },
+  { id: 'reflex', etoiles: 20, remplir: 1.18, portee: 0 },
+  { id: 'tele', etoiles: 45, remplir: 1.18, portee: 70 },
+];
+
+/* Petit générateur de hasard reproductible : une course est toujours la même. */
+function hasard(graine) {
+  let a = graine >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = a;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const borne = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+// Place nb événements entre debut et fin, espacés d'au moins ecart secondes.
+function planifier(rng, nb, debut, fin, ecart) {
+  const out = [];
+  if (!nb) return out;
+  const pas = (fin - debut) / nb;
+  for (let i = 0; i < nb; i++) out.push(debut + pas * i + rng() * Math.max(0, pas - ecart));
+  return out;
+}
+function dansFenetre(liste, t, duree) {
+  for (let i = 0; i < liste.length; i++) if (t >= liste[i] && t < liste[i] + duree) return true;
+  return false;
+}
+
+// Prépare une course. equip : { camion, antenne, appareil } (objets ci-dessus).
+function creerCourse(n, equip) {
+  const L = NIVEAUX[n];
+  const eq = equip || { camion: CAMIONS[0], antenne: ANTENNES[0], appareil: APPAREILS[0] };
+  const rng = hasard(4049 + n * 7919);
+  const d = L.duree;
+  const S = {
+    n, L, eq, rng, rngDeb: hasard(911 + n * 131),
+    t: 0, duree: d,
+    s: 0, v: 0, x: 0, voie: 0, roulis: 0,
+    T: L.D0, tx: 0, D: L.D0, vt: 0, phase: rng() * 6.283, ronde: rng() * 6.283,
+    R: 26 * L.taille, PR: 300 + 40 * (L.taille - 1) + eq.appareil.portee,
+    aspiration: L.aspiration || 1,
+    lift: 0, jauge: 0, q: 0, dEff: L.D0, cadree: false, entonnoirs: [],
+    score: 0, photos: 0, meilleure: 0, meilleurePhoto: null, plusProche: 0, chocs: 0,
+    coque: eq.camion.coque, debris: [], idDeb: 0,
+    flash: 0, preFlash: 0, nbEclairs: 0, surge: 0, alerte: null, alerteSens: 0,
+    grele: false, poussiere: false,
+    fini: false, issue: null, finT: 0, envol: 0,
+    plan: {
+      poussees: planifier(rng, L.poussees || 0, 8, d - 6, 3),
+      eclairs: planifier(rng, L.eclairs || 0, 4, d - 2, 2),
+      grele: planifier(rng, L.grele || 0, 6, d - 8, 7),
+      poussiere: planifier(rng, L.poussiere || 0, 6, d - 8, 7),
+      rafales: planifier(rng, L.rafales || 0, 6, d - 3, 2.5),
+    },
+    sensRafale: [],
+  };
+  for (let i = 0; i < S.plan.rafales.length; i++) S.sensRafale.push(rng() < 0.5 ? -1 : 1);
+  calculerEntonnoirs(S);
+  return S;
+}
+
+// Positions des entonnoirs (1 ou 2), relatives au camion : z devant, x latéral.
+function calculerEntonnoirs(S) {
+  const L = S.L;
+  const base = S.T - S.s;
+  S.tx = L.serpent ? L.serpent * Math.sin(S.t * 0.45 + S.phase) : 1.2 * Math.sin(S.t * 0.3 + S.phase);
+  S.entonnoirs.length = 0;
+  if (L.jumelles) {
+    const a = S.ronde + S.t * 0.85;
+    const r = 34 * L.taille;
+    S.entonnoirs.push({ z: base + r * Math.cos(a), x: S.tx + 9 * Math.sin(a) });
+    S.entonnoirs.push({ z: base - r * Math.cos(a), x: S.tx - 9 * Math.sin(a) });
+  } else {
+    S.entonnoirs.push({ z: base, x: S.tx });
+  }
+  let best = 1e9, dx = 99;
+  for (const e of S.entonnoirs) {
+    if (e.z < 2) e.z = 2;
+    const ex = (e.x - S.x) * 1.6;
+    const dd = Math.sqrt(e.z * e.z + ex * ex);
+    if (dd < best) { best = dd; dx = Math.abs(e.x - S.x); }
+  }
+  S.D = base;
+  S.dEff = Math.max(0, best);
+  S.cadree = !!L.serpent && dx < 2.1;
+}
+
+// Un pas de simulation. ent : { appui: bool, voie: -1 | 0 | 1 | null }.
+// Renvoie la liste des événements (sons, effets) de ce pas.
+function majCourse(S, dt, ent) {
+  const ev = [];
+  if (S.fini) {
+    S.finT += dt;
+    if (S.issue === 'aspire') S.envol += dt;
+    return ev;
+  }
+  const L = S.L, E = S.eq;
+  const tPrec = S.t;
+  S.t += dt;
+  const t = S.t;
+  const al = 1.4 * E.antenne.alerte;
+
+  // Choix de la voie.
+  if (ent.voie === -1 || ent.voie === 0 || ent.voie === 1) S.voie = ent.voie;
+
+  // Événements prévus.
+  S.alerte = null;
+  for (const tp of S.plan.poussees) {
+    if (t >= tp - al && t < tp + 0.6) S.alerte = 'poussee';
+    if (tPrec < tp - al && t >= tp - al) ev.push('grondement');
+    if (tPrec < tp && t >= tp) { S.surge = 1.2; ev.push('poussee'); }
+  }
+  for (let i = 0; i < S.plan.rafales.length; i++) {
+    const tr = S.plan.rafales[i];
+    const alr = 1.0 * E.antenne.alerte;
+    if (t >= tr - alr && t < tr) { S.alerte = 'rafale'; S.alerteSens = S.sensRafale[i]; }
+    if (tPrec < tr - alr && t >= tr - alr) ev.push('souffle');
+    if (tPrec < tr && t >= tr) {
+      const sens = S.sensRafale[i];
+      const nv = borne(S.voie + sens, -1, 1);
+      if (nv === S.voie) S.x += sens * 1.1; // déjà au bord : le camion est secoué
+      S.voie = nv;
+      ev.push('rafale');
+    }
+  }
+  for (const te of S.plan.eclairs) {
+    if (tPrec < te - 0.6 && t >= te - 0.6) S.preFlash = 0.6;
+    if (tPrec < te && t >= te) { S.flash = 0.5; S.nbEclairs++; ev.push('eclair'); }
+  }
+  S.preFlash = Math.max(0, S.preFlash - dt);
+  S.flash = Math.max(0, S.flash - dt);
+  const greleAvant = S.grele;
+  S.grele = dansFenetre(S.plan.grele, t, 6);
+  if (S.grele && !greleAvant) ev.push('grele');
+  const poussAvant = S.poussiere;
+  S.poussiere = dansFenetre(S.plan.poussiere, t, 6.5);
+  if (S.poussiere && !poussAvant) ev.push('poussiere');
+
+  // Le camion : appui = il fonce, relâché = il freine puis recule.
+  const adh = S.grele ? 0.3 : 1;
+  let a;
+  if (ent.appui) a = (S.v < 0 ? 30 : 14) * E.camion.accel;
+  else a = -(S.v > 0 ? 36 : 18) * E.camion.recul;
+  S.v += a * adh * dt;
+  if (!ent.appui && S.D > ARRET_FUITE && S.v < 0) S.v = Math.min(0, S.v + 40 * dt);
+  // Aspiration : près de la tornade, le camion est tiré vers elle.
+  const zoneA = 2.6 * S.R;
+  if (S.dEff < zoneA) S.v += 12 * S.aspiration * (1 - S.dEff / zoneA) * E.camion.resist * dt;
+  S.v = borne(S.v, -VRECUL * E.camion.recul, VMAX * (E.camion.accel > 1 ? 1.08 : 1));
+  S.s += S.v * dt;
+
+  // Le déplacement latéral vers la voie choisie.
+  const cible = S.voie * VOIE;
+  const ecart = cible - S.x;
+  const vl = 9 * dt;
+  S.roulis += ((borne(ecart, -1.5, 1.5) * 0.12) - S.roulis) * Math.min(1, dt * 8);
+  S.x += Math.abs(ecart) < vl ? ecart : Math.sign(ecart) * vl;
+
+  // La tornade : dérive, allées et venues, poussées.
+  S.vt = -L.derive + L.errance * Math.sin(t * 0.37 + S.phase) + 0.5 * L.errance * Math.sin(t * 0.91 + S.phase * 2);
+  if (S.surge > 0) { S.vt -= 26; S.surge -= dt; }
+  if (S.T - S.s > 340) S.vt -= 10;
+  S.T += S.vt * dt;
+  if (S.T - S.s < 2) S.T = S.s + 2;
+  calculerEntonnoirs(S);
+
+  // Soulèvement.
+  const R = S.R;
+  if (S.dEff < R) {
+    const u = 1 - S.dEff / R;
+    S.lift += (0.4 + 1.6 * u * u) * S.aspiration * E.camion.resist * dt;
+    if (Math.floor(t * 4) !== Math.floor(tPrec * 4)) ev.push('alarme');
+  } else {
+    S.lift = Math.max(0, S.lift - 0.7 * dt);
+  }
+  if (S.lift >= 1) { S.lift = 1; terminer(S, 'aspire'); ev.push('aspire'); return ev; }
+  if (S.lift > 0.04) S.alerte = 'danger';
+  else if (!S.alerte) {
+    if (S.dEff < 2 * R && S.v > 6) S.alerte = 'proche';
+    else if (S.grele) S.alerte = 'grele';
+    else if (S.poussiere) S.alerte = 'poussiere';
+  }
+
+  // Jauge photo : plus on est près, plus elle se remplit vite.
+  S.q = borne((S.PR - S.dEff) / (S.PR - R), 0, 1);
+  if (S.dEff < S.PR) {
+    const vit = E.appareil.remplir * (0.05 + 0.62 * S.q * S.q) * (S.flash > 0 ? 3 : 1);
+    S.jauge += vit * dt;
+  }
+  if (S.jauge >= 1) {
+    S.jauge = 0;
+    let mult = 1;
+    const bonus = [];
+    if (S.flash > 0) { mult *= 2; bonus.push('eclair'); }
+    if (L.jumelles) { mult *= 1.3; bonus.push('jumelles'); }
+    if (S.cadree) { mult *= 1.25; bonus.push('cadree'); }
+    if (L.nuit) { mult *= 1.5; bonus.push('nuit'); }
+    const base = Math.round(100 * S.q);
+    const pts = Math.max(1, Math.round(base * mult));
+    S.score += pts; S.photos++;
+    const dist = Math.max(1, Math.round(S.dEff));
+    if (!S.plusProche || dist < S.plusProche) S.plusProche = dist;
+    const photo = { pts, base, bonus, dist, flash: S.flash > 0, meilleure: false };
+    if (pts > S.meilleure) { S.meilleure = pts; photo.meilleure = true; S.meilleurePhoto = photo; }
+    S.dernierePhoto = photo;
+    ev.push('photo');
+  }
+
+  // Débris : ils jaillissent de la tornade quand on est assez près.
+  if (L.debris && S.D < 210 && S.rngDeb() < L.debris * dt) {
+    let voie = S.rngDeb() < 0.5 ? S.voie : Math.floor(S.rngDeb() * 3) - 1;
+    voie = borne(voie, -1, 1);
+    const z0 = Math.min(S.D, 125);
+    S.debris.push({ id: S.idDeb++, zw: S.s + z0, voie, sorte: Math.floor(S.rngDeb() * 6), rot: S.rngDeb() * 6.28, haut: 1.5 + S.rngDeb() * 3, touche: false });
+    ev.push('debris');
+  }
+  for (let i = S.debris.length - 1; i >= 0; i--) {
+    const b = S.debris[i];
+    b.zw -= 30 * dt;
+    b.rot += dt * 7;
+    const z = b.zw - S.s;
+    if (!b.touche && z < 1.6 && z > -1.8 && Math.abs(b.voie * VOIE - S.x) < 1.75) {
+      b.touche = true;
+      S.coque--; S.chocs++;
+      S.v *= 0.35;
+      S.jauge = Math.max(0, S.jauge - 0.35);
+      ev.push('choc');
+      if (S.coque <= 0) { terminer(S, 'casse'); return ev; }
+    }
+    if (z < -8) S.debris.splice(i, 1);
+  }
+
+  // Fin du chrono.
+  if (S.t >= S.duree) {
+    terminer(S, S.score >= L.cible[0] ? 'gagne' : 'temps');
+    ev.push(S.issue === 'gagne' ? 'gagne' : 'perdu');
+  }
+  return ev;
+}
+
+function terminer(S, issue) { S.fini = true; S.issue = issue; S.finT = 0; }
+function etoilesDe(S) {
+  if (S.issue !== 'gagne') return 0;
+  const c = S.L.cible;
+  return S.score >= c[2] ? 3 : S.score >= c[1] ? 2 : 1;
+}
+/* SIM-FIN */
+
+window.JEL_NIVEAUX = NIVEAUX.length;
+const NB = NIVEAUX.length;
+
+/* =====================================================================
+   Paysages : couleurs de chaque pays (prairies, blé, désert, côte).
+   ===================================================================== */
+const PAYS = [
+  { cielH: '#1e1640', cielM: '#5a4387', horizon: '#f1b06e', soleil: '#ffd9a0', loin: '#3c5a49', pres: '#56784a', solLoin: '#7e9a58', solPres: '#4c7a33', bande: 'rgba(30,60,20,0.18)', route: '#45464f', bord: '#2a2b33', ligne: '#f1e8c8', ent: '#9893a4', entS: '#45405a', poussiere: '#9b8b6a', nuage: '#251d3e', nuageB: '#5c4f7d', debris: '#6b5a3a' },
+  { cielH: '#21183c', cielM: '#6d527a', horizon: '#f6be63', soleil: '#ffe1a0', loin: '#8a6a3b', pres: '#b48a40', solLoin: '#e2b752', solPres: '#c99230', bande: 'rgba(120,70,10,0.2)', route: '#4a4747', bord: '#2e2b2b', ligne: '#fff0c4', ent: '#9c907e', entS: '#4d4438', poussiere: '#b8945a', nuage: '#2a2036', nuageB: '#6c5670', debris: '#7a5a2a' },
+  { cielH: '#2a1226', cielM: '#8a3f45', horizon: '#ffb36a', soleil: '#ffd0a0', loin: '#7a2e22', pres: '#9e4229', solLoin: '#d47a48', solPres: '#b3532e', bande: 'rgba(90,20,0,0.2)', route: '#56423e', bord: '#33241f', ligne: '#ffe6c4', ent: '#b27258', entS: '#5e3024', poussiere: '#c8703c', nuage: '#2e1620', nuageB: '#7a3a3e', debris: '#5a3020' },
+  { cielH: '#141b32', cielM: '#3f5274', horizon: '#c3d3cf', soleil: '#e9f4ee', loin: '#34444c', pres: '#55635a', solLoin: '#a8a678', solPres: '#7f8a58', bande: 'rgba(20,40,30,0.18)', route: '#3d424a', bord: '#262a30', ligne: '#e9efe9', ent: '#8a96a2', entS: '#3c4652', poussiere: '#93a4aa', nuage: '#161c2e', nuageB: '#46587a', debris: '#4a4a44', mer: '#22566e', merLoin: '#5d8a98' },
+];
+
+/* =====================================================================
+   Sauvegarde et progression
+   ===================================================================== */
+let prog = {
+  niveau: 1, etoiles: [], records: [], proches: [], album: [],
+  camion: 'pickup', antenne: 'fouet', appareil: 'compact', vus: [], son: true,
+};
+function lireSauvegarde() {
+  let d = null;
+  try { d = window.JEL_SAVE.load(JEU); } catch (e) { d = null; }
+  d = d || {};
+  prog.niveau = clamp(parseInt(d.niveau, 10) || 1, 1, NB);
+  prog.etoiles = NIVEAUX.map((_, i) => clamp(parseInt((d.etoiles || [])[i], 10) || 0, 0, 3));
+  prog.records = NIVEAUX.map((_, i) => Math.max(0, parseInt((d.records || [])[i], 10) || 0));
+  prog.proches = NIVEAUX.map((_, i) => Math.max(0, parseInt((d.proches || [])[i], 10) || 0));
+  prog.album = NIVEAUX.map((_, i) => {
+    const a = (d.album || [])[i];
+    if (!a || typeof a !== 'object') return null;
+    const pts = parseInt(a.pts, 10) || 0;
+    if (pts <= 0) return null;
+    return { pts, dist: clamp(parseInt(a.dist, 10) || 60, 1, 400), flash: !!a.flash };
+  });
+  prog.vus = Array.isArray(d.vus) ? d.vus.filter((x) => typeof x === 'string').slice(0, 30) : [];
+  prog.camion = CAMIONS.some((c) => c.id === d.camion) ? d.camion : 'pickup';
+  prog.antenne = ANTENNES.some((c) => c.id === d.antenne) ? d.antenne : 'fouet';
+  prog.appareil = APPAREILS.some((c) => c.id === d.appareil) ? d.appareil : 'compact';
+  const o = d.options || {};
+  prog.son = o.son !== false;
+  if (!debloque(trouver(CAMIONS, prog.camion))) prog.camion = 'pickup';
+  if (!debloque(trouver(ANTENNES, prog.antenne))) prog.antenne = 'fouet';
+  if (!debloque(trouver(APPAREILS, prog.appareil))) prog.appareil = 'compact';
+}
+function trouver(liste, id) { return liste.find((x) => x.id === id) || liste[0]; }
+function totalEtoiles() { return prog.etoiles.reduce((a, b) => a + b, 0); }
+function debloque(objet) { return !!objet && totalEtoiles() >= objet.etoiles; }
+function equipement() {
+  return { camion: trouver(CAMIONS, prog.camion), antenne: trouver(ANTENNES, prog.antenne), appareil: trouver(APPAREILS, prog.appareil) };
+}
+// Dernière course ouverte : celle où reprendre, ou celle qui suit la dernière réussie.
+function dernierOuvert() {
+  let n = prog.niveau;
+  prog.etoiles.forEach((e, i) => { if (e > 0) n = Math.max(n, i + 2); });
+  return clamp(n, 1, NB);
+}
+function ecrireSauvegarde(extra) {
+  if (apercu || affiche) return;
+  const d = Object.assign({
+    niveau: prog.niveau, score: totalEtoiles(),
+    etoiles: prog.etoiles.slice(), records: prog.records.slice(), proches: prog.proches.slice(),
+    album: prog.album.slice(), camion: prog.camion, antenne: prog.antenne, appareil: prog.appareil,
+    vus: prog.vus.slice(), options: { son: prog.son },
+  }, extra || {});
+  try { window.JEL_SAVE.save(JEU, d); } catch (e) { /* sauvegarde impossible : le jeu continue */ }
+}
+
+/* =====================================================================
+   Sons (Web Audio ; rien avant le premier geste du joueur)
+   ===================================================================== */
+const Son = {
+  ctx: null, maitre: null, bruit: null, moteur: null, vent: null,
+  init() {
+    if (this.ctx || apercu || affiche) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.maitre = this.ctx.createGain();
+      this.maitre.gain.value = prog.son ? 0.7 : 0;
+      this.maitre.connect(this.ctx.destination);
+      const n = this.ctx.sampleRate * 2;
+      this.bruit = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = this.bruit.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { this.ctx = null; }
+  },
+  muet() { if (this.maitre) this.maitre.gain.setTargetAtTime(prog.son ? 0.7 : 0, this.ctx.currentTime, 0.03); },
+  ok() { return !!(this.ctx && prog.son && this.ctx.state !== 'closed'); },
+  pause() { try { if (this.ctx) this.ctx.suspend(); } catch (e) { /* rien */ } },
+  reprise() { try { if (this.ctx) this.ctx.resume(); } catch (e) { /* rien */ } },
+  bip(freq, duree, type, vol, glisse) {
+    if (!this.ok()) return;
+    const c = this.ctx, t0 = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (glisse) o.frequency.exponentialRampToValueAtTime(glisse, t0 + duree);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+    o.connect(g); g.connect(this.maitre);
+    o.start(t0); o.stop(t0 + duree + 0.05);
+  },
+  souffleBruit(duree, freq, q, vol, retard, fin) {
+    if (!this.ok()) return;
+    const c = this.ctx, t0 = c.currentTime + (retard || 0);
+    const s = c.createBufferSource(); s.buffer = this.bruit; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = q || 1;
+    if (fin) f.frequency.exponentialRampToValueAtTime(fin, t0 + duree);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.08, duree / 4));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+    s.connect(f); f.connect(g); g.connect(this.maitre);
+    s.start(t0, Math.random()); s.stop(t0 + duree + 0.05);
+  },
+  clic() { this.bip(660, 0.06, 'square', 0.08); },
+  declic() { this.souffleBruit(0.05, 3500, 2, 0.35); this.bip(1800, 0.04, 'square', 0.12); this.souffleBruit(0.12, 1500, 3, 0.2, 0.07); },
+  tonnerre() { this.souffleBruit(2.2, 160, 0.7, 0.75, 0.15, 50); this.souffleBruit(0.25, 2500, 0.8, 0.4); },
+  choc() { this.bip(110, 0.3, 'sawtooth', 0.35, 40); this.souffleBruit(0.3, 900, 1, 0.5); },
+  alarme() { this.bip(1250, 0.1, 'square', 0.12); },
+  grondement() { this.souffleBruit(1.4, 90, 0.8, 0.7, 0, 60); this.bip(45, 1.2, 'sawtooth', 0.2, 35); },
+  souffle() { this.souffleBruit(1.1, 500, 0.6, 0.5, 0, 1600); },
+  grele() { for (let i = 0; i < 14; i++) this.souffleBruit(0.03, 4000 + Math.random() * 2000, 4, 0.25, i * 0.06 + Math.random() * 0.04); },
+  sifflement() { this.souffleBruit(0.6, 2400, 6, 0.12, 0, 700); },
+  radar() { this.bip(1500, 0.07, 'sine', 0.15); },
+  aspire() { this.souffleBruit(2.4, 300, 0.6, 0.9, 0, 2500); this.bip(300, 1.6, 'sawtooth', 0.25, 1200); },
+  etoile(i) { this.bip(660 * Math.pow(1.26, i), 0.25, 'triangle', 0.25); },
+  victoire() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.bip(f, 0.25, 'triangle', 0.25), i * 120)); },
+  defaite() { [392, 330, 262].forEach((f, i) => setTimeout(() => this.bip(f, 0.35, 'sawtooth', 0.15), i * 180)); },
+  // Moteur et vent : deux sons continus pendant la course.
+  demarrer() {
+    if (!this.ctx || this.moteur) return;
+    try {
+      const c = this.ctx;
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 55;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+      const g = c.createGain(); g.gain.value = 0;
+      o.connect(f); f.connect(g); g.connect(this.maitre); o.start();
+      this.moteur = { o, f, g };
+      const s = c.createBufferSource(); s.buffer = this.bruit; s.loop = true;
+      const fv = c.createBiquadFilter(); fv.type = 'bandpass'; fv.frequency.value = 300; fv.Q.value = 0.7;
+      const gv = c.createGain(); gv.gain.value = 0;
+      s.connect(fv); fv.connect(gv); gv.connect(this.maitre); s.start();
+      this.vent = { s, f: fv, g: gv };
+    } catch (e) { this.moteur = null; this.vent = null; }
+  },
+  maj(S) {
+    if (!this.moteur || !this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    const v = Math.abs(S.v);
+    this.moteur.o.frequency.setTargetAtTime(48 + v * 3.2, t0, 0.08);
+    this.moteur.g.gain.setTargetAtTime(S.fini ? 0 : 0.06 + v * 0.003, t0, 0.1);
+    const p = clamp(1 - S.dEff / 320, 0, 1);
+    this.vent.g.gain.setTargetAtTime(S.fini && S.issue !== 'aspire' ? 0 : 0.05 + p * p * 0.55, t0, 0.15);
+    this.vent.f.frequency.setTargetAtTime(220 + p * 700, t0, 0.2);
+  },
+  arreter() {
+    try {
+      if (this.moteur) { this.moteur.o.stop(); this.moteur.g.disconnect(); }
+      if (this.vent) { this.vent.s.stop(); this.vent.g.disconnect(); }
+    } catch (e) { /* rien */ }
+    this.moteur = null; this.vent = null;
+  },
+};
+
+/* =====================================================================
+   Dessin de la scène (canvas). Vue de derrière le camion, la route file
+   vers l'horizon où danse la tornade. Aucun texte n'est dessiné.
+   ===================================================================== */
+const canvas = $('#scene');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const noir = document.createElement('canvas');
+const nctx = noir.getContext('2d');
+let tempsAnim = 0;
+
+function redimensionner() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  noir.width = canvas.width; noir.height = canvas.height;
+}
+
+const RECUL_CAM = 7;     // la caméra est 7 m derrière le camion
+const HAUT_CAM = 2.6;    // et 2,6 m au-dessus de la route
+const DEMI_ROUTE = 5.2;  // demi-largeur de la route (m)
+
+// Prépare la projection d'une vue (largeur, hauteur, état, options).
+function vue(Wv, Hv, S, o) {
+  const hy = Hv * (o.horizon || 0.46);
+  const f = Hv * 1.05;
+  const fx = Math.min(f, Wv * 0.95, Hv * 0.72);
+  const camX = S.x * 0.55;
+  return {
+    W: Wv, H: Hv, hy, f, fx, camX,
+    p(xw, z, yw) {
+      const zc = Math.max(0.6, z + RECUL_CAM);
+      return { x: Wv / 2 + (xw - camX) * fx / zc, y: hy + (HAUT_CAM - (yw || 0)) * f / zc, k: fx / zc, zc };
+    },
+  };
+}
+
+function dessinerScene(c, Wv, Hv, S, o) {
+  o = o || {};
+  const P = PAYS[S.L.pays];
+  const ta = o.ta != null ? o.ta : tempsAnim;
+  const V = vue(Wv, Hv, S, o);
+  V.c = c;
+  const nuit = !!S.L.nuit;
+  const eclat = S.flash > 0 ? Math.min(1, S.flash / 0.35) : 0;
+  const pre = S.preFlash > 0 && Math.sin(ta * 60) > 0.2 ? 0.4 : 0;
+  // Lueurs lointaines dans les nuages (nuit seulement, purement visuelles).
+  const lueur = nuit && h01(Math.floor(ta * 1.3)) > 0.82 ? 0.25 * (1 - ((ta * 1.3) % 1)) : 0;
+  const lum = Math.max(eclat, pre, lueur);
+
+  dessinerCiel(c, V, S, P, ta, lum);
+  dessinerSol(c, V, S, P, ta);
+
+  // Objets rangés du plus loin au plus près.
+  const objets = [];
+  ajouterDecor(objets, V, S, P);
+  S.entonnoirs.forEach((e, i) => objets.push({ z: e.z, d: () => dessinerEntonnoir(c, V, S, P, e, i, ta) }));
+  for (const b of S.debris) {
+    const z = b.zw - S.s;
+    if (z > -6 && z < 260) objets.push({ z, d: () => dessinerDebris(c, V, S, P, b, z) });
+  }
+  objets.sort((a, b) => b.z - a.z);
+  const devant = [];
+  for (const ob of objets) { if (ob.z > 0.5) ob.d(); else devant.push(ob); }
+
+  dessinerPluie(c, V, S, ta);
+  if (S.poussiere) dessinerPoussiere(c, V, S, P, ta);
+  if (eclat > 0) dessinerEclair(c, V, S, ta, eclat);
+
+  if (nuit) dessinerNuit(c, V, S, lum, o);
+  // Marques du mât météo : visibles même la nuit.
+  if (S.eq.antenne.marques) dessinerMarques(c, V, S, ta);
+
+  if (!o.sansCamion) dessinerCamionScene(c, V, S, ta, o);
+  for (const ob of devant) ob.d();
+
+  // Éclair : tout s'illumine.
+  if (lum > 0) { c.fillStyle = `rgba(235,235,255,${lum * (nuit ? 0.28 : 0.4)})`; c.fillRect(0, 0, Wv, Hv); }
+  // Soulèvement : bord rouge.
+  if (S.lift > 0.01) {
+    const g = c.createRadialGradient(Wv / 2, Hv / 2, Math.min(Wv, Hv) * 0.3, Wv / 2, Hv / 2, Math.max(Wv, Hv) * 0.75);
+    g.addColorStop(0, 'rgba(255,0,0,0)');
+    g.addColorStop(1, `rgba(255,20,20,${0.25 + S.lift * 0.5})`);
+    c.fillStyle = g; c.fillRect(0, 0, Wv, Hv);
+  }
+}
+
+// Le ciel d'orage : dégradé, lueur de l'horizon, plafond de nuages.
+function dessinerCiel(c, V, S, P, ta, lum) {
+  const { W: Wv, H: Hv, hy } = V;
+  const g = c.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, P.cielH); g.addColorStop(0.55, P.cielM); g.addColorStop(1, P.horizon);
+  c.fillStyle = g; c.fillRect(0, 0, Wv, hy + 2);
+  // Lueur basse (le soleil sous l'orage).
+  const sx = Wv * 0.22 - V.camX * 4;
+  const rg = c.createRadialGradient(sx, hy, 0, sx, hy, Math.max(Wv, Hv) * 0.55);
+  rg.addColorStop(0, P.soleil); rg.addColorStop(0.3, 'rgba(255,200,120,0.25)'); rg.addColorStop(1, 'rgba(255,200,120,0)');
+  c.globalAlpha = S.L.nuit ? 0.15 : 0.8;
+  c.fillStyle = rg; c.fillRect(0, 0, Wv, hy + 2);
+  c.globalAlpha = 1;
+  // Collines lointaines (largeur de l'écran entière).
+  dessinerLointain(c, V, S, P);
+  // Plafond de nuages : bande sombre et grosses boules qui tournent lentement.
+  const base = Hv * 0.13;
+  const gn = c.createLinearGradient(0, 0, 0, base * 1.6);
+  gn.addColorStop(0, P.nuage); gn.addColorStop(1, P.nuageB);
+  c.fillStyle = gn;
+  c.fillRect(0, 0, Wv, base);
+  const pas = Math.max(44, Wv / 14);
+  const decal = (ta * 9 - V.camX * 6) % pas;
+  for (let i = -2; i * pas < Wv + pas * 2; i++) {
+    const k = i + Math.floor((ta * 9) / pas);
+    const x = i * pas - decal;
+    const r = pas * (0.65 + 0.5 * h01(k * 3.1));
+    const y = base + Math.sin(k * 1.7) * Hv * 0.012;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    // Mammatus : petites poches sous le plafond.
+    if (h01(k * 5.3) > 0.45) {
+      c.beginPath(); c.arc(x + r * 0.4, y + r * 0.55, r * 0.32, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // Bord éclairé du plafond.
+  c.strokeStyle = 'rgba(255,220,180,0.12)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(0, base * 1.35); c.lineTo(Wv, base * 1.35); c.stroke();
+  // Nuage-mur au-dessus de la tornade (le plus proche).
+  const e = S.entonnoirs[0];
+  if (e) {
+    const p = V.p(e.x, e.z, 0);
+    const r = clamp(p.k * 120, Wv * 0.18, Wv * 0.9);
+    const gm = c.createRadialGradient(p.x, base * 0.7, 0, p.x, base * 0.7, r);
+    gm.addColorStop(0, P.entS); gm.addColorStop(0.6, 'rgba(30,20,40,0.6)'); gm.addColorStop(1, 'rgba(30,20,40,0)');
+    c.fillStyle = gm;
+    c.beginPath(); c.ellipse(p.x, base * 0.95, r, r * 0.28, 0, 0, Math.PI * 2); c.fill();
+  }
+  if (lum > 0.2) {
+    c.fillStyle = `rgba(200,190,255,${lum * 0.35})`; c.fillRect(0, 0, Wv, base * 1.5);
+  }
+}
+
+// Silhouettes de l'horizon selon le pays.
+function dessinerLointain(c, V, S, P) {
+  const { W: Wv, H: Hv, hy } = V;
+  const pays = S.L.pays;
+  const dec = V.camX * 3 + S.s * 0.02;
+  c.fillStyle = P.loin;
+  c.beginPath(); c.moveTo(0, hy + 1);
+  for (let x = 0; x <= Wv + 20; x += 16) {
+    const u = (x + dec) * 0.008;
+    let h;
+    if (pays === 2) { // mesas à sommets plats
+      const m = Math.sin(u * 0.9) + 0.6 * Math.sin(u * 2.3 + 1);
+      h = m > 0.35 ? Hv * 0.06 : Hv * 0.012 + m * Hv * 0.006;
+    } else if (pays === 3) { // dunes à gauche, mer à droite
+      h = x < Wv * 0.55 ? Hv * (0.012 + 0.01 * Math.sin(u * 2)) : Hv * 0.002;
+    } else {
+      h = Hv * (0.025 + 0.018 * Math.sin(u) + 0.009 * Math.sin(u * 3.1 + 2));
+    }
+    c.lineTo(x, hy - h);
+  }
+  c.lineTo(Wv + 20, hy + 1); c.closePath(); c.fill();
+  if (pays === 3) { // phare lointain, sans lettre ni chiffre
+    const x = Wv * 0.86 - dec * 0.2 % Wv;
+    c.fillStyle = '#d9dcd6'; c.fillRect(x - 3, hy - Hv * 0.045, 6, Hv * 0.045);
+    c.fillStyle = '#c24b3b'; c.fillRect(x - 3, hy - Hv * 0.03, 6, Hv * 0.008);
+    c.fillStyle = 'rgba(255,240,180,0.8)'; c.beginPath(); c.arc(x, hy - Hv * 0.048, 3, 0, Math.PI * 2); c.fill();
+  }
+  if (pays === 1) { // silos lointains
+    for (let i = 0; i < 3; i++) {
+      const x = ((i * 0.37 + 0.12) * Wv - dec * 0.5) % (Wv + 80);
+      const xx = x < -40 ? x + Wv + 80 : x;
+      c.fillStyle = '#8b7d6a'; c.fillRect(xx, hy - Hv * 0.04, Hv * 0.014, Hv * 0.04);
+      c.beginPath(); c.arc(xx + Hv * 0.007, hy - Hv * 0.04, Hv * 0.007, Math.PI, 0); c.fill();
+    }
+  }
+}
+
+// Le sol, la mer (côte) et la route.
+function dessinerSol(c, V, S, P, ta) {
+  const { W: Wv, H: Hv, hy } = V;
+  const g = c.createLinearGradient(0, hy, 0, Hv);
+  g.addColorStop(0, P.solLoin); g.addColorStop(1, P.solPres);
+  c.fillStyle = g; c.fillRect(0, hy, Wv, Hv - hy);
+  // Bandes qui défilent (sensation de vitesse).
+  c.fillStyle = P.bande;
+  const pasB = 18;
+  const off = S.s % pasB;
+  for (let z = -off - 6; z < 420; z += pasB) {
+    const a = V.p(0, z, 0), b = V.p(0, z + pasB / 2, 0);
+    if (a.y < hy) continue;
+    c.fillRect(0, b.y, Wv, Math.max(1, a.y - b.y));
+  }
+  // Champs de blé : sillons qui filent vers l'horizon.
+  if (S.L.pays === 1) {
+    c.strokeStyle = 'rgba(130,80,10,0.35)'; c.lineWidth = 1.5;
+    for (let xw = -90; xw <= 90; xw += 3.2) {
+      if (Math.abs(xw) < DEMI_ROUTE + 2) continue;
+      const a = V.p(xw, 500, 0), b = V.p(xw, -6, 0);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+  }
+  // Côte : la mer à droite, avec des vagues qui roulent.
+  if (S.L.pays === 3) {
+    const x0 = 11;
+    const a = V.p(x0, 900, 0), b = V.p(x0, -6.5, 0);
+    const gm = c.createLinearGradient(0, hy, 0, Hv);
+    gm.addColorStop(0, P.merLoin); gm.addColorStop(1, P.mer);
+    c.fillStyle = gm;
+    c.beginPath(); c.moveTo(a.x, hy); c.lineTo(Wv + 5, hy); c.lineTo(Wv + 5, Hv); c.lineTo(b.x, Hv + 40); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(240,250,255,0.55)'; c.lineWidth = 2;
+    const pv = 14, ov = (S.s + ta * 6) % pv;
+    for (let z = -ov; z < 300; z += pv) {
+      const q = V.p(x0 + 1, z, 0);
+      if (q.y < hy + 1) continue;
+      const lg = Math.max(8, q.k * 6);
+      c.beginPath();
+      for (let x = q.x; x < Wv + lg; x += lg) {
+        c.moveTo(x, q.y); c.quadraticCurveTo(x + lg / 2, q.y - q.k * 0.35, x + lg, q.y);
+      }
+      c.stroke();
+    }
+    // Sable et écume au bord.
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(a.x, hy); c.lineTo(b.x, Hv + 40); c.stroke();
+  }
+  // La route.
+  const r1 = V.p(-DEMI_ROUTE, 900, 0), r2 = V.p(DEMI_ROUTE, 900, 0);
+  const r3 = V.p(DEMI_ROUTE, -6.5, 0), r4 = V.p(-DEMI_ROUTE, -6.5, 0);
+  c.fillStyle = P.bord;
+  const e1 = V.p(-DEMI_ROUTE - 0.8, 900, 0), e2 = V.p(DEMI_ROUTE + 0.8, 900, 0), e3 = V.p(DEMI_ROUTE + 0.8, -6.5, 0), e4 = V.p(-DEMI_ROUTE - 0.8, -6.5, 0);
+  c.beginPath(); c.moveTo(e1.x, e1.y); c.lineTo(e2.x, e2.y); c.lineTo(e3.x, e3.y); c.lineTo(e4.x, e4.y); c.closePath(); c.fill();
+  const gr = c.createLinearGradient(0, hy, 0, Hv);
+  gr.addColorStop(0, P.route); gr.addColorStop(1, shade(P.route, -10));
+  c.fillStyle = gr;
+  c.beginPath(); c.moveTo(r1.x, r1.y); c.lineTo(r2.x, r2.y); c.lineTo(r3.x, r3.y); c.lineTo(r4.x, r4.y); c.closePath(); c.fill();
+  // Grêle : la route blanchit et luit.
+  if (S.grele) {
+    c.fillStyle = 'rgba(225,240,255,0.42)';
+    c.beginPath(); c.moveTo(r1.x, r1.y); c.lineTo(r2.x, r2.y); c.lineTo(r3.x, r3.y); c.lineTo(r4.x, r4.y); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 90; i++) {
+      const z = (h01(i * 7.7) * 120 - (S.s % 120) + 120) % 120 - 4;
+      const xw = (h01(i * 3.3) * 2 - 1) * DEMI_ROUTE;
+      const q = V.p(xw, z, 0);
+      c.fillRect(q.x, q.y, Math.max(1, q.k * 0.12), Math.max(1, q.k * 0.08));
+    }
+  }
+  // Lignes de bord et pointillés des voies.
+  c.strokeStyle = P.ligne; c.lineWidth = 2;
+  for (const xb of [-4.4, 4.4]) {
+    const a = V.p(xb, 900, 0), b = V.p(xb, -6.5, 0);
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+  }
+  c.fillStyle = P.ligne;
+  const pas = 12, of = S.s % pas;
+  for (let z = -of - 6; z < 360; z += pas) {
+    for (const xl of [-VOIE / 2, VOIE / 2]) {
+      const a = V.p(xl - 0.12, z, 0), b = V.p(xl + 0.12, z, 0), cc = V.p(xl + 0.12, z + 4.5, 0), d = V.p(xl - 0.12, z + 4.5, 0);
+      if (d.y < hy) continue;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(cc.x, cc.y); c.lineTo(d.x, d.y); c.closePath(); c.fill();
+    }
+  }
+  // Clôtures et fils (lignes droites, la perspective les fait converger).
+  if (S.L.pays === 0 || S.L.pays === 3) {
+    c.strokeStyle = 'rgba(60,40,20,0.55)'; c.lineWidth = 1.2;
+    const cotes = S.L.pays === 3 ? [-6.4] : [-6.4, 6.4];
+    for (const xf of cotes) for (const hf of [0.6, 1.0]) {
+      const a = V.p(xf, 600, hf), b = V.p(xf, -6, hf);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+  }
+  if (S.L.pays !== 3) { // fils électriques
+    c.strokeStyle = 'rgba(20,15,30,0.55)'; c.lineWidth = 1;
+    for (const hf of [8.2, 7.6]) {
+      const a = V.p(-10, 700, hf), b = V.p(-10, -6, hf);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+  }
+}
+
+// Éclaircit (+) ou assombrit (−) une couleur #rrggbb.
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => clamp(Math.round(v + (pct / 100) * 255), 0, 255);
+  const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
+  return `rgb(${r},${g},${b})`;
+}
+
+// Décor posé le long de la route (même place à chaque passage : hachage).
+function ajouterDecor(objets, V, S, P) {
+  const pays = S.L.pays;
+  const files = [];
+  if (pays === 0) {
+    files.push({ pas: 7, id: 1, cotes: [-6.4, 6.4], sorte: 'piquet' });
+    files.push({ pas: 40, id: 2, cotes: [-10], sorte: 'poteau' });
+    files.push({ pas: 23, id: 3, loin: [9, 30], sorte: 'botte' });
+    files.push({ pas: 31, id: 4, loin: [12, 45], sorte: 'arbre' });
+  } else if (pays === 1) {
+    files.push({ pas: 40, id: 2, cotes: [-10], sorte: 'poteau' });
+    files.push({ pas: 13, id: 5, loin: [7, 26], sorte: 'epi' });
+    files.push({ pas: 70, id: 6, loin: [16, 40], sorte: 'eolienne' });
+    files.push({ pas: 95, id: 7, loin: [22, 50], sorte: 'silo' });
+  } else if (pays === 2) {
+    files.push({ pas: 40, id: 2, cotes: [-10], sorte: 'poteau' });
+    files.push({ pas: 16, id: 8, loin: [7, 34], sorte: 'cactus' });
+    files.push({ pas: 21, id: 9, loin: [8, 40], sorte: 'rocher' });
+    files.push({ pas: 85, id: 10, cotes: [6.8], sorte: 'panneau' });
+  } else {
+    files.push({ pas: 8, id: 11, cotes: [-6.4], sorte: 'piquet' });
+    files.push({ pas: 12, id: 12, cotes: [7.2], sorte: 'borne' });
+    files.push({ pas: 47, id: 13, loin: [-12, -28], sorte: 'cabane' });
+    files.push({ pas: 17, id: 14, loin: [-8, -30], sorte: 'oyat' });
+  }
+  for (const fi of files) {
+    const i0 = Math.floor((S.s - 8) / fi.pas), i1 = Math.floor((S.s + 380) / fi.pas);
+    for (let i = i0; i <= i1; i++) {
+      const z = i * fi.pas - S.s;
+      if (z < -6.5) continue;
+      const hh = h01(i * 13.1 + fi.id * 101);
+      if (fi.cotes) {
+        for (const xc of fi.cotes) objets.push({ z, d: () => dessinerProp(fi.sorte, V, xc, z, hh, P) });
+      } else {
+        if (h01(i * 2.7 + fi.id) < 0.25) continue;
+        const cote = fi.loin[0] < 0 ? -1 : (h01(i * 5.9 + fi.id) < 0.5 ? -1 : 1);
+        if (pays === 3 && cote > 0) continue;
+        const a = Math.abs(fi.loin[0]), b = Math.abs(fi.loin[1]);
+        const xw = cote * (a + hh * (b - a));
+        objets.push({ z, d: () => dessinerProp(fi.sorte, V, xw, z, hh, P) });
+      }
+    }
+  }
+}
+
+function dessinerProp(sorte, V, xw, z, hh, P) {
+  const c = V.c;
+  const p = V.p(xw, z, 0);
+  const k = p.k;
+  if (p.x < -k * 12 || p.x > V.W + k * 12) return;
+  c.save();
+  c.translate(p.x, p.y);
+  switch (sorte) {
+    case 'piquet':
+      c.fillStyle = '#5b4026'; c.fillRect(-k * 0.08, -k * 1.2, k * 0.16, k * 1.2); break;
+    case 'poteau':
+      c.fillStyle = '#3a2a1e'; c.fillRect(-k * 0.13, -k * 8.6, k * 0.26, k * 8.6);
+      c.fillRect(-k * 1.1, -k * 8.3, k * 2.2, k * 0.18); break;
+    case 'botte': {
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(0, 0, k * 1.1, k * 0.25, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d8b25a'; c.beginPath(); c.ellipse(0, -k * 0.8, k * 1.0, k * 0.8, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#a8822e'; c.lineWidth = Math.max(1, k * 0.06);
+      c.beginPath(); c.ellipse(0, -k * 0.8, k * 0.55, k * 0.45, 0, 0, Math.PI * 2); c.stroke(); break;
+    }
+    case 'arbre': {
+      const s = 0.8 + hh * 0.6;
+      c.fillStyle = '#3a2a1e'; c.fillRect(-k * 0.2 * s, -k * 3 * s, k * 0.4 * s, k * 3 * s);
+      c.fillStyle = '#2f4f2a';
+      c.beginPath(); c.arc(0, -k * 4 * s, k * 2 * s, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3f6a35';
+      c.beginPath(); c.arc(-k * 0.6 * s, -k * 4.5 * s, k * 1.2 * s, 0, Math.PI * 2); c.fill(); break;
+    }
+    case 'epi':
+      c.strokeStyle = '#b58125'; c.lineWidth = Math.max(1, k * 0.05);
+      for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(i * k * 0.14, 0); c.lineTo(i * k * 0.2, -k * (1 + (i & 1) * 0.2)); c.stroke(); }
+      break;
+    case 'eolienne': {
+      c.strokeStyle = '#6a5e52'; c.lineWidth = Math.max(1, k * 0.1);
+      c.beginPath(); c.moveTo(-k * 0.8, 0); c.lineTo(0, -k * 7); c.lineTo(k * 0.8, 0); c.stroke();
+      const a = tempsAnim * 4 + hh * 6;
+      c.fillStyle = '#8a7f72';
+      for (let i = 0; i < 8; i++) {
+        const an = a + i * Math.PI / 4;
+        c.beginPath(); c.moveTo(0, -k * 7); c.lineTo(Math.cos(an) * k * 1.4, -k * 7 + Math.sin(an) * k * 1.4); c.lineTo(Math.cos(an + 0.3) * k * 1.4, -k * 7 + Math.sin(an + 0.3) * k * 1.4); c.fill();
+      }
+      break;
+    }
+    case 'silo':
+      c.fillStyle = '#9c8e7a'; c.fillRect(-k * 2, -k * 9, k * 4, k * 9);
+      c.beginPath(); c.arc(0, -k * 9, k * 2, Math.PI, 0); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(k * 0.8, -k * 9, k * 1.2, k * 9); break;
+    case 'cactus': {
+      const s = 0.7 + hh * 0.8;
+      c.fillStyle = '#4f7a3a';
+      c.fillRect(-k * 0.3 * s, -k * 3 * s, k * 0.6 * s, k * 3 * s);
+      c.fillRect(-k * 1.1 * s, -k * 2.2 * s, k * 0.45 * s, k * 1.1 * s); c.fillRect(-k * 1.1 * s, -k * 1.3 * s, k * 0.9 * s, k * 0.4 * s);
+      c.fillRect(k * 0.6 * s, -k * 2.6 * s, k * 0.45 * s, k * 1.2 * s); c.fillRect(k * 0.2 * s, -k * 1.6 * s, k * 0.85 * s, k * 0.4 * s);
+      break;
+    }
+    case 'rocher':
+      c.fillStyle = '#7a3a25';
+      c.beginPath(); c.moveTo(-k * 1.4, 0); c.lineTo(-k * 0.9, -k * 1.1); c.lineTo(k * 0.2, -k * 1.4); c.lineTo(k * 1.3, -k * 0.6); c.lineTo(k * 1.5, 0); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,200,150,0.18)'; c.beginPath(); c.moveTo(-k * 0.9, -k * 1.1); c.lineTo(k * 0.2, -k * 1.4); c.lineTo(0, -k * 0.8); c.closePath(); c.fill(); break;
+    case 'panneau':
+      c.fillStyle = '#555'; c.fillRect(-k * 0.06, -k * 2.4, k * 0.12, k * 2.4);
+      c.fillStyle = '#f2c230';
+      c.beginPath(); c.moveTo(0, -k * 3.3); c.lineTo(k * 0.7, -k * 2.6); c.lineTo(0, -k * 1.9); c.lineTo(-k * 0.7, -k * 2.6); c.closePath(); c.fill();
+      c.fillStyle = '#222'; c.beginPath(); c.arc(0, -k * 2.6, k * 0.15, 0, Math.PI * 2); c.fill(); break;
+    case 'borne':
+      c.fillStyle = '#e9e4d6'; c.fillRect(-k * 0.1, -k * 0.9, k * 0.2, k * 0.9);
+      c.fillStyle = '#d23a2a'; c.fillRect(-k * 0.1, -k * 0.9, k * 0.2, k * 0.15); break;
+    case 'cabane':
+      c.fillStyle = '#5a4a3c'; c.fillRect(-k * 0.1 - k * 2, -k * 1.4, k * 0.2, k * 1.4); c.fillRect(k * 1.9, -k * 1.4, k * 0.2, k * 1.4);
+      c.fillStyle = hh > 0.5 ? '#c9d3cf' : '#d9b9a0'; c.fillRect(-k * 2.3, -k * 4, k * 4.6, k * 2.6);
+      c.fillStyle = '#7a3e32'; c.beginPath(); c.moveTo(-k * 2.7, -k * 4); c.lineTo(0, -k * 5.6); c.lineTo(k * 2.7, -k * 4); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,220,140,0.8)'; c.fillRect(-k * 0.6, -k * 3.3, k * 1.2, k * 0.9); break;
+    case 'oyat':
+      c.strokeStyle = '#8c905a'; c.lineWidth = Math.max(1, k * 0.05);
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * k * 0.12, 0); c.quadraticCurveTo(i * k * 0.3, -k * 0.5, i * k * 0.45 + k * 0.2, -k * 0.9); c.stroke(); }
+      break;
+  }
+  c.restore();
+}
+let ctxCourant = ctx;
+
+// Un entonnoir de tornade : forme, bandes qui tournent, poussière et débris.
+function dessinerEntonnoir(c, V, S, P, e, idx, ta) {
+  const { H: Hv } = V;
+  const p = V.p(e.x, e.z, 0);
+  const taille = S.L.taille;
+  const by = p.y;
+  const yTop = Hv * 0.13;
+  const wb = Math.max(6, 20 * taille * p.k);
+  const wt = Math.max(wb * 3.2, 95 * taille * p.k);
+  const N = 28;
+  const graine = idx * 2.3 + S.n;
+  const gauche = [], droite = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const y = yTop + (by - yTop) * u;
+    const hw = wb / 2 + (wt / 2 - wb / 2) * Math.pow(1 - u, 2.3);
+    const cx = p.x + Math.sin(u * 2.8 + ta * 0.9 + graine) * wb * 0.45 + Math.sin(ta * 0.4 + graine) * wb * 0.6 * (1 - u);
+    const tremble = Math.sin(u * 19 + ta * 7 + graine) * hw * 0.04;
+    gauche.push([cx - hw + tremble, y]);
+    droite.push([cx + hw + tremble, y]);
+  }
+  const xg = p.x - wt / 2, xd = p.x + wt / 2;
+  const g = c.createLinearGradient(xg, 0, xd, 0);
+  g.addColorStop(0, P.entS); g.addColorStop(0.35, P.ent); g.addColorStop(0.55, shade(P.ent, 8)); g.addColorStop(1, P.entS);
+  c.globalAlpha = 0.94;
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(gauche[0][0], gauche[0][1]);
+  for (const pt of gauche) c.lineTo(pt[0], pt[1]);
+  for (let i = droite.length - 1; i >= 0; i--) c.lineTo(droite[i][0], droite[i][1]);
+  c.closePath(); c.fill();
+  // Bandes qui tournent.
+  c.globalAlpha = 1;
+  c.lineWidth = Math.max(1, wb * 0.06);
+  for (let j = 0; j < 12; j++) {
+    const u = ((j / 12) + ta * 0.12 * (1 + idx * 0.2)) % 1;
+    const i = Math.min(N, Math.round(u * N));
+    const l = gauche[i], r = droite[i];
+    const cx = (l[0] + r[0]) / 2, hw = (r[0] - l[0]) / 2;
+    const a = 0.12 + 0.18 * (0.5 + 0.5 * Math.sin(ta * 5 + j * 1.7));
+    c.strokeStyle = `rgba(255,255,255,${a})`;
+    c.beginPath(); c.ellipse(cx, l[1], Math.max(1, hw * 0.98), Math.max(1, hw * 0.16), 0, 0.15, Math.PI - 0.15); c.stroke();
+    c.strokeStyle = `rgba(0,0,0,${a * 0.8})`;
+    c.beginPath(); c.ellipse(cx, l[1] + hw * 0.05, Math.max(1, hw * 0.9), Math.max(1, hw * 0.13), 0, 0.4, Math.PI - 0.4); c.stroke();
+  }
+  // Nuage de poussière à la base.
+  const bx = (gauche[N][0] + droite[N][0]) / 2;
+  for (let m = 0; m < 9; m++) {
+    const an = ta * 1.6 + m * 0.7 + graine;
+    const rx = wb * (0.9 + 0.7 * h01(m + idx * 9));
+    const x = bx + Math.cos(an) * rx;
+    const y = by - wb * 0.15 - Math.abs(Math.sin(an)) * wb * 0.25 - m * wb * 0.05;
+    c.fillStyle = `rgba(${hexRgb(P.poussiere)},${0.45 - m * 0.03})`;
+    c.beginPath(); c.ellipse(x, y, wb * 0.55, wb * 0.32, 0, 0, Math.PI * 2); c.fill();
+  }
+  // Débris en orbite.
+  c.fillStyle = P.debris;
+  for (let m = 0; m < 18; m++) {
+    const an = ta * (1.8 + (m % 3) * 0.6) + m * 1.3 + graine;
+    const u = 0.55 + 0.45 * h01(m * 4.1 + idx);
+    const i = Math.min(N, Math.round(u * N));
+    const l = gauche[i], r = droite[i];
+    const cx = (l[0] + r[0]) / 2, hw = (r[0] - l[0]) / 2 * 1.3;
+    const x = cx + Math.cos(an) * hw;
+    const y = l[1] + Math.sin(an) * hw * 0.18;
+    const s = Math.max(1.2, wb * 0.04 * (0.6 + h01(m)));
+    c.save(); c.translate(x, y); c.rotate(an * 2);
+    c.fillRect(-s, -s * 0.4, s * 2, s * 0.8);
+    c.restore();
+  }
+}
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return `${n >> 16},${(n >> 8) & 255},${n & 255}`;
+}
+
+// Un débris qui vole vers le camion.
+function dessinerDebris(c, V, S, P, b, z) {
+  const hVol = 0.6 + b.haut * clamp(z / 70, 0, 1);
+  const p = V.p(b.voie * VOIE, z, hVol);
+  const ps = V.p(b.voie * VOIE, z, 0);
+  const k = p.k;
+  // Ombre au sol.
+  c.fillStyle = 'rgba(0,0,0,0.35)';
+  c.beginPath(); c.ellipse(ps.x, ps.y, k * 0.8, k * 0.18, 0, 0, Math.PI * 2); c.fill();
+  c.save(); c.translate(p.x, p.y); c.rotate(b.rot);
+  switch (b.sorte) {
+    case 0: c.fillStyle = '#8a5a2e'; c.fillRect(-k * 1.2, -k * 0.15, k * 2.4, k * 0.3); c.fillStyle = '#6a4220'; c.fillRect(-k * 1.2, -k * 0.02, k * 2.4, k * 0.05); break;
+    case 1: c.strokeStyle = '#1d1d22'; c.lineWidth = k * 0.28; c.beginPath(); c.arc(0, 0, k * 0.5, 0, Math.PI * 2); c.stroke(); c.strokeStyle = '#55555e'; c.lineWidth = k * 0.06; c.beginPath(); c.arc(0, 0, k * 0.36, 0, Math.PI * 2); c.stroke(); break;
+    case 2: c.fillStyle = '#d6ae52'; c.fillRect(-k * 0.8, -k * 0.5, k * 1.6, k * 1.0); c.strokeStyle = '#9e7a2a'; c.lineWidth = k * 0.06; c.strokeRect(-k * 0.8, -k * 0.5, k * 1.6, k * 1.0); break;
+    case 3: c.fillStyle = '#c23b2e'; c.fillRect(-k * 0.45, -k * 0.65, k * 0.9, k * 1.3); c.fillStyle = '#7d2018'; c.fillRect(-k * 0.45, -k * 0.3, k * 0.9, k * 0.1); c.fillRect(-k * 0.45, k * 0.2, k * 0.9, k * 0.1); break;
+    case 4: c.fillStyle = '#e6e0d0'; c.fillRect(-k * 1.1, -k * 0.4, k * 0.14, k * 0.9); c.fillRect(k * 0.96, -k * 0.4, k * 0.14, k * 0.9); c.fillRect(-k * 1.1, -k * 0.3, k * 2.2, k * 0.14); c.fillRect(-k * 1.1, k * 0.1, k * 2.2, k * 0.14); break;
+    default: c.fillStyle = '#9aa3ad'; c.fillRect(-k * 0.6, -k * 0.6, k * 1.2, k * 1.2); c.fillStyle = '#6b737c'; c.fillRect(-k * 0.06, k * 0.6, k * 0.12, k * 0.9); break;
+  }
+  c.restore();
+}
+
+// Marques du mât météo : un chevron jaune sur la voie d'où vient un débris.
+function dessinerMarques(c, V, S, ta) {
+  for (const b of S.debris) {
+    const z = b.zw - S.s;
+    if (z < 8 || z > 140 || b.touche) continue;
+    const p = V.p(b.voie * VOIE, 10, 0);
+    const k = p.k;
+    c.fillStyle = `rgba(255,210,63,${0.55 + 0.35 * Math.sin(ta * 12)})`;
+    c.beginPath(); c.moveTo(p.x - k * 0.9, p.y); c.lineTo(p.x, p.y - k * 0.55); c.lineTo(p.x + k * 0.9, p.y); c.lineTo(p.x, p.y - k * 0.25); c.closePath(); c.fill();
+  }
+}
+
+// Pluie (et grêle) en surimpression.
+function dessinerPluie(c, V, S, ta) {
+  const { W: Wv, H: Hv } = V;
+  const prox = clamp(1 - S.dEff / 300, 0, 1);
+  const n = Math.round(30 + 140 * prox + (S.grele ? 80 : 0));
+  const vent = 0.25 + prox * 0.5 + (S.alerte === 'rafale' ? 0.8 * (S.alerteSens || 1) : 0);
+  c.strokeStyle = S.L.nuit ? 'rgba(170,190,230,0.35)' : 'rgba(210,220,240,0.35)';
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = ((h01(i * 1.7) * (Wv + 200) + ta * 300 * vent + i * 13) % (Wv + 200)) - 100;
+    const y = (h01(i * 2.9) * Hv + ta * 900) % Hv;
+    c.moveTo(x, y); c.lineTo(x - 14 * vent, y - 16);
+  }
+  c.stroke();
+  if (S.grele) {
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 70; i++) {
+      const x = (h01(i * 4.1) * Wv + ta * 60) % Wv;
+      const y = (h01(i * 6.7) * Hv + ta * 1300) % Hv;
+      c.beginPath(); c.arc(x, y, 1.5 + h01(i) * 2, 0, Math.PI * 2); c.fill();
+    }
+  }
+  // Traînées de vent annonçant une rafale.
+  if (S.alerte === 'rafale') {
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2;
+    const sens = S.alerteSens || 1;
+    for (let i = 0; i < 14; i++) {
+      const y = Hv * (0.35 + 0.5 * h01(i * 3.1));
+      const L0 = Wv * 0.25;
+      const x = ((h01(i * 9.1) * Wv * 1.5 + ta * 900 * 1) % (Wv * 1.5));
+      const xx = sens > 0 ? x - L0 : Wv - x + L0;
+      c.beginPath(); c.moveTo(xx, y); c.lineTo(xx + L0 * sens * 0.6, y - 4); c.stroke();
+    }
+  }
+}
+
+// Mur de poussière : cache le lointain, laisse voir le proche.
+function dessinerPoussiere(c, V, S, P, ta) {
+  const { W: Wv, H: Hv, hy } = V;
+  const yPres = V.p(0, 30, 0).y;
+  const g = c.createLinearGradient(0, 0, 0, Hv);
+  const rgb = hexRgb(P.poussiere);
+  g.addColorStop(0, `rgba(${rgb},0.75)`);
+  g.addColorStop(clamp(hy / Hv, 0.1, 0.9), `rgba(${rgb},0.93)`);
+  g.addColorStop(clamp(yPres / Hv, 0.2, 0.95), `rgba(${rgb},0.6)`);
+  g.addColorStop(1, `rgba(${rgb},0.2)`);
+  c.fillStyle = g; c.fillRect(0, 0, Wv, Hv);
+  c.fillStyle = `rgba(${rgb},0.35)`;
+  for (let i = 0; i < 8; i++) {
+    const x = ((h01(i * 3.7) * Wv * 1.4 + ta * 120) % (Wv * 1.4)) - Wv * 0.2;
+    const y = hy + (h01(i * 5.3) - 0.5) * Hv * 0.3;
+    c.beginPath(); c.ellipse(x, y, Wv * 0.25, Hv * 0.07, 0, 0, Math.PI * 2); c.fill();
+  }
+}
+
+// L'éclair : un trait brisé du nuage au sol.
+function dessinerEclair(c, V, S, ta, eclat, xForce) {
+  const { W: Wv, H: Hv, hy } = V;
+  const k = S.nbEclairs + S.n * 17;
+  let x = xForce != null ? xForce : Wv * (0.12 + 0.76 * h01(k * 7.3));
+  let y = Hv * 0.12;
+  const pts = [[x, y]];
+  const yFin = hy + Hv * 0.03;
+  let i = 0;
+  while (y < yFin) {
+    y += Hv * (0.03 + 0.03 * h01(k + i * 1.9));
+    x += (h01(k * 3 + i * 2.3) - 0.5) * Wv * 0.07;
+    pts.push([x, Math.min(y, yFin)]);
+    i++;
+  }
+  c.save();
+  c.globalAlpha = eclat;
+  c.strokeStyle = 'rgba(180,170,255,0.6)'; c.lineWidth = 10; c.lineJoin = 'round';
+  c.beginPath(); pts.forEach((p, j) => (j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+  c.beginPath(); pts.forEach((p, j) => (j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+  // Branche.
+  const m = pts[Math.floor(pts.length / 2)];
+  c.lineWidth = 1.6;
+  c.beginPath(); c.moveTo(m[0], m[1]); c.lineTo(m[0] + Wv * 0.06, m[1] + Hv * 0.05); c.lineTo(m[0] + Wv * 0.05, m[1] + Hv * 0.09); c.stroke();
+  c.restore();
+}
+
+// La nuit : tout est noir sauf les phares, les éclairs et les lueurs.
+function dessinerNuit(c, V, S, lum, o) {
+  const { W: Wv, H: Hv } = V;
+  const nc = o.nuitCtx || nctx;
+  const nw = o.nuitCanvas || noir;
+  nc.setTransform(nw.width / Wv, 0, 0, nw.height / Hv, 0, 0);
+  nc.globalCompositeOperation = 'source-over';
+  nc.clearRect(0, 0, Wv, Hv);
+  const a = 0.94 * (1 - lum * 0.92);
+  const g = nc.createLinearGradient(0, 0, 0, Hv);
+  g.addColorStop(0, `rgba(6,8,22,${a * 0.88})`);
+  g.addColorStop(1, `rgba(4,5,14,${a})`);
+  nc.fillStyle = g; nc.fillRect(0, 0, Wv, Hv);
+  // Phares : un cône de lumière sur la route devant le camion.
+  nc.globalCompositeOperation = 'destination-out';
+  const x = S.x;
+  const a1 = V.p(x - 1.0, 1.5, 0), a2 = V.p(x + 1.0, 1.5, 0), b1 = V.p(x - 5, 55, 0), b2 = V.p(x + 5, 55, 0);
+  const gl = nc.createLinearGradient(0, a1.y, 0, b1.y);
+  gl.addColorStop(0, 'rgba(0,0,0,0.85)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+  nc.fillStyle = gl;
+  nc.beginPath(); nc.moveTo(a1.x, a1.y); nc.lineTo(b1.x, b1.y - 4); nc.lineTo(b2.x, b2.y - 4); nc.lineTo(a2.x, a2.y); nc.closePath(); nc.fill();
+  c.drawImage(nw, 0, 0, Wv, Hv);
+  // Halo jaune des phares.
+  c.fillStyle = 'rgba(255,230,150,0.08)';
+  c.beginPath(); c.moveTo(a1.x, a1.y); c.lineTo(b1.x, b1.y); c.lineTo(b2.x, b2.y); c.lineTo(a2.x, a2.y); c.closePath(); c.fill();
+}
+
+// Place le camion à l'écran (soulevé, emporté, secoué).
+function dessinerCamionScene(c, V, S, ta, o) {
+  const p = V.p(S.x, 0, 0);
+  let x = p.x, y = p.y, k = p.k, rot = S.roulis;
+  let haut = 0;
+  if (S.lift > 0) { haut = S.lift * 0.55 + Math.sin(ta * 40) * 0.05 * S.lift; rot += Math.sin(ta * 23) * 0.06 * S.lift; }
+  if (S.issue === 'aspire') {
+    const e = S.envol;
+    const cible = V.p(S.entonnoirs[0] ? S.entonnoirs[0].x : 0, S.entonnoirs[0] ? S.entonnoirs[0].z : 20, 0);
+    x = lerp(x, cible.x, clamp(e / 1.8, 0, 1));
+    y -= e * e * V.H * 0.28;
+    k *= 1 / (1 + e * 0.9);
+    rot += e * 4;
+  }
+  if (o.camion) { x = o.camion.x; y = o.camion.y; k = o.camion.k; rot = o.camion.rot || 0; }
+  dessinerCamion(c, x, y, k, S.eq, { rot, haut, ta, v: S.v, appui: o.appui != null ? o.appui : appui, coque: S.coque, coqueMax: S.eq.camion.coque, nuit: S.L.nuit, ombre: S.issue !== 'aspire' });
+}
+
+// Le camion vu de derrière. x, y : milieu du sol sous le camion ; k : pixels par mètre.
+function dessinerCamion(c, x, y, k, eq, o) {
+  const C = eq.camion;
+  const ta = o.ta || 0;
+  if (o.ombre !== false) {
+    c.fillStyle = 'rgba(0,0,0,0.4)';
+    c.beginPath(); c.ellipse(x, y, k * 1.45, k * 0.28, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.save();
+  c.translate(x, y - (o.haut || 0) * k);
+  c.rotate(o.rot || 0);
+  const lw = 2.3; // largeur (m)
+  // Roues.
+  c.fillStyle = '#121216';
+  const rh = 0.75;
+  rr(c, -k * lw / 2 - k * 0.05, -k * rh, k * 0.5, k * rh, k * 0.12); c.fill();
+  rr(c, k * lw / 2 - k * 0.45, -k * rh, k * 0.5, k * rh, k * 0.12); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.1)';
+  const tr = ((ta * (Math.abs(o.v || 0) + 1) * 3) % 1) * k * 0.2;
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) c.fillRect(sx * k * lw / 2 - (sx > 0 ? k * 0.4 : -k * 0.0) - k * 0.02, -k * rh + tr + i * k * 0.2, k * 0.42, k * 0.04);
+  // Pare-chocs et caisse.
+  c.fillStyle = C.bas;
+  rr(c, -k * lw / 2, -k * 0.62, k * lw, k * 0.3, k * 0.08); c.fill();
+  c.fillStyle = '#c9c9cf';
+  c.fillRect(-k * lw / 2 + k * 0.05, -k * 0.5, k * (lw - 0.1), k * 0.08);
+  c.fillStyle = C.corps;
+  rr(c, -k * lw / 2, -k * 1.32, k * lw, k * 0.72, k * 0.1); c.fill();
+  // Reflet.
+  const gl = c.createLinearGradient(0, -k * 1.32, 0, -k * 0.6);
+  gl.addColorStop(0, 'rgba(255,255,255,0.28)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,0.2)');
+  c.fillStyle = gl; rr(c, -k * lw / 2, -k * 1.32, k * lw, k * 0.72, k * 0.1); c.fill();
+  // Plaque vierge (sans lettre ni chiffre).
+  c.fillStyle = '#e8e4d6'; c.fillRect(-k * 0.38, -k * 0.95, k * 0.76, k * 0.2);
+  // Feux arrière (plus forts au freinage), feux de recul (en fuite).
+  const frein = !o.appui && (o.v || 0) > 0.5;
+  const recul = (o.v || 0) < -0.5;
+  for (const sx of [-1, 1]) {
+    const fx = sx * (k * lw / 2 - k * 0.22);
+    c.fillStyle = frein || o.nuit ? '#ff3b30' : '#b3221a';
+    rr(c, fx - k * 0.16, -k * 1.22, k * 0.32, k * 0.22, k * 0.05); c.fill();
+    if (frein || o.nuit) {
+      const gg = c.createRadialGradient(fx, -k * 1.11, 0, fx, -k * 1.11, k * (frein ? 0.9 : 0.5));
+      gg.addColorStop(0, 'rgba(255,60,40,0.6)'); gg.addColorStop(1, 'rgba(255,60,40,0)');
+      c.fillStyle = gg; c.fillRect(fx - k, -k * 2.1, k * 2, k * 2);
+    }
+    c.fillStyle = recul ? '#ffffff' : '#d8d8de';
+    c.fillRect(fx - k * 0.12, -k * 0.98, k * 0.24, k * 0.1);
+    if (recul) {
+      const gr = c.createRadialGradient(fx, -k * 0.93, 0, fx, -k * 0.93, k * 0.6);
+      gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(fx - k, -k * 1.6, k * 2, k * 1.4);
+    }
+  }
+  // Cabine.
+  c.fillStyle = shade(C.corps, -6);
+  rr(c, -k * 1.0, -k * 2.15, k * 2.0, k * 0.9, k * 0.18); c.fill();
+  c.fillStyle = '#1a2230';
+  rr(c, -k * 0.82, -k * 2.02, k * 1.64, k * 0.55, k * 0.1); c.fill();
+  c.fillStyle = 'rgba(160,190,230,0.3)';
+  c.beginPath(); c.moveTo(-k * 0.7, -k * 2.0); c.lineTo(-k * 0.35, -k * 2.0); c.lineTo(-k * 0.65, -k * 1.5); c.lineTo(-k * 0.8, -k * 1.5); c.closePath(); c.fill();
+  // Galerie de toit.
+  c.fillStyle = C.toit;
+  c.fillRect(-k * 0.95, -k * 2.25, k * 1.9, k * 0.1);
+  // Gyrophares orange.
+  const clig = Math.sin(ta * 9) > 0;
+  for (const sx of [-1, 1]) {
+    c.fillStyle = clig === (sx > 0) ? '#ffb020' : '#a35a00';
+    c.beginPath(); c.arc(sx * k * 0.7, -k * 2.32, k * 0.1, 0, Math.PI * 2); c.fill();
+    if (clig === (sx > 0)) {
+      const gg = c.createRadialGradient(sx * k * 0.7, -k * 2.32, 0, sx * k * 0.7, -k * 2.32, k * 0.6);
+      gg.addColorStop(0, 'rgba(255,170,40,0.55)'); gg.addColorStop(1, 'rgba(255,170,40,0)');
+      c.fillStyle = gg; c.fillRect(sx * k * 0.7 - k * 0.6, -k * 2.92, k * 1.2, k * 1.2);
+    }
+  }
+  // L'appareil photo sur son trépied, dans la benne (on voit son dos et son écran).
+  c.fillStyle = '#26262c';
+  c.fillRect(-k * 0.05, -k * 1.55, k * 0.1, k * 0.25);
+  rr(c, -k * 0.32, -k * 1.82, k * 0.64, k * 0.32, k * 0.05); c.fill();
+  c.fillStyle = '#5fc8ff'; c.fillRect(-k * 0.22, -k * 1.76, k * 0.44, k * 0.2);
+  // Antenne.
+  const A = eq.antenne.id;
+  c.strokeStyle = '#d8d8de'; c.lineWidth = Math.max(1, k * 0.05);
+  if (A === 'fouet') {
+    const pl = Math.sin(ta * 3) * 0.25 + 0.3;
+    c.beginPath(); c.moveTo(k * 0.85, -k * 2.25); c.quadraticCurveTo(k * (0.9 + pl * 0.3), -k * 3.2, k * (0.85 + pl), -k * 3.9); c.stroke();
+  } else if (A === 'radar') {
+    c.beginPath(); c.moveTo(k * 0.5, -k * 2.25); c.lineTo(k * 0.5, -k * 2.8); c.stroke();
+    const sx = Math.cos(ta * 4) * k * 0.45;
+    c.fillStyle = '#eef2f6';
+    c.beginPath(); c.ellipse(k * 0.5, -k * 2.95, Math.abs(sx) + k * 0.05, k * 0.25, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c8ccd2'; c.beginPath(); c.arc(k * 0.5, -k * 2.95, k * 0.06, 0, Math.PI * 2); c.fill();
+  } else {
+    c.lineWidth = Math.max(1, k * 0.07);
+    c.beginPath(); c.moveTo(k * 0.6, -k * 2.25); c.lineTo(k * 0.6, -k * 3.9); c.stroke();
+    const an = ta * 12;
+    c.fillStyle = '#ffd23f';
+    for (let i = 0; i < 3; i++) {
+      const a = an + i * 2.094;
+      c.beginPath(); c.arc(k * 0.6 + Math.cos(a) * k * 0.35, -k * 3.9 + Math.sin(a) * k * 0.08, k * 0.09, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = '#d8d8de'; c.lineWidth = Math.max(1, k * 0.04);
+    c.beginPath(); c.moveTo(k * 0.6, -k * 3.5); c.lineTo(k * 1.0, -k * 3.5 + Math.sin(ta * 2) * k * 0.05); c.stroke();
+  }
+  // Bosses et rayures selon les chocs reçus.
+  const abime = (o.coqueMax || 3) - (o.coque == null ? 3 : o.coque);
+  c.strokeStyle = 'rgba(20,10,10,0.55)'; c.lineWidth = Math.max(1, k * 0.03);
+  for (let i = 0; i < abime; i++) {
+    const bx = (h01(i * 3.1) - 0.5) * k * 1.8, by = -k * (0.7 + h01(i * 5.7) * 0.5);
+    c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + k * 0.2, by - k * 0.1); c.lineTo(bx + k * 0.12, by + k * 0.06); c.lineTo(bx + k * 0.32, by - k * 0.02); c.stroke();
+  }
+  c.restore();
+}
+function rr(c, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+
+// Main dessinée du tutoriel : appuie (presse), ou glisse de côté.
+function dessinerMain(c, x, y, s, presse) {
+  c.save();
+  c.translate(x, y);
+  if (presse) {
+    c.strokeStyle = 'rgba(255,210,63,0.8)'; c.lineWidth = 3;
+    const r = s * (0.5 + ((tempsAnim * 1.5) % 1) * 0.6);
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  }
+  const e = presse ? 0.9 : 1;
+  c.scale(e, e);
+  c.fillStyle = '#ffe3c7'; c.strokeStyle = '#3a2a1e'; c.lineWidth = Math.max(2, s * 0.06);
+  rr(c, -s * 0.13, -s * 0.05, s * 0.26, s * 0.62, s * 0.13); c.fill(); c.stroke();
+  rr(c, -s * 0.28, s * 0.35, s * 0.62, s * 0.55, s * 0.2); c.fill(); c.stroke();
+  c.restore();
+}
+
+/* =====================================================================
+   État du jeu et écrans
+   ===================================================================== */
+let phase = 'titre';
+let S = null;          // course en cours
+let niv = 0;           // indice de la course (0 à 19)
+let enPause = false;
+let fige = false;      // images du jeu : partie figée
+let appui = false;
+let deltaVoie = 0;
+let apercu = 0, affiche = false;
+let demo = null;       // course jouée seule derrière les menus
+let finMontree = false;
+let flashPhoto = 0;
+let secousseChoc = 0;
+let snapEnAttente = false;
+let aideT = -1;        // main d'aide de la course 1
+let bipRadar = 0;
+let alerteMontree = null;
+const meilleureToile = document.createElement('canvas');
+meilleureToile.width = 320; meilleureToile.height = 240;
+let aMeilleure = false;
+
+const ECRANS = ['titre', 'niveaux', 'garage', 'album', 'carte', 'pause', 'fin'];
+function cacherEcrans() { ECRANS.forEach((id) => { $('#' + id).hidden = true; }); }
+function montrer(id) { cacherEcrans(); $('#' + id).hidden = false; }
+
+// Icônes dessinées en SVG (aucun texte).
+const SVG = {
+  etoile: (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z" fill="${on ? '#ffd23f' : 'rgba(255,255,255,0.18)'}" stroke="${on ? '#b8860b' : 'rgba(255,255,255,0.3)'}" stroke-width="1"/></svg>`,
+  son: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  muet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff6b6b" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg>',
+  retour: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  photo: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="13" rx="3" fill="#63c7ff"/><rect x="8" y="4" width="8" height="4" rx="1" fill="#63c7ff"/><circle cx="12" cy="13.5" r="4.2" fill="#160f2c"/><circle cx="12" cy="13.5" r="2.3" fill="#ffd23f"/></svg>',
+  lift: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2" stroke="#ff8a3d" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  coque: (on) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="${on ? '#6fe39b' : 'rgba(255,255,255,0.15)'}" stroke="${on ? '#2f8f55' : 'rgba(255,255,255,0.3)'}" stroke-width="1.5"/></svg>`,
+  cadenas: '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><rect x="5" y="10" width="14" height="11" rx="2" fill="#c7bfd8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#c7bfd8" stroke-width="2.4" fill="none"/></svg>',
+};
+
+function majBoutonsSon() {
+  $$('.btn-son').forEach((b) => { b.innerHTML = prog.son ? SVG.son : SVG.muet; b.setAttribute('aria-pressed', prog.son ? 'false' : 'true'); });
+}
+function basculerSon() {
+  prog.son = !prog.son;
+  Son.init(); Son.muet();
+  majBoutonsSon();
+  if (prog.son) Son.clic();
+  ecrireSauvegarde();
+}
+
+/* ---------- Écran titre ---------- */
+function montrerTitre() {
+  phase = 'titre';
+  enPause = false;
+  Son.arreter();
+  $('#hud').hidden = true;
+  montrer('titre');
+  $('#titreNom').innerHTML = '';
+  const mots = t('titre.nom').split(' ');
+  const l1 = document.createElement('span'); l1.style.display = 'inline'; l1.style.color = '#fff';
+  l1.textContent = mots.slice(0, -1).join(' ') + ' ';
+  const l2 = document.createElement('span'); l2.textContent = mots[mots.length - 1];
+  $('#titreNom').append(l1, l2);
+  $('#titreEtoiles').textContent = t('titre.etoiles', { n: totalEtoiles(), max: NB * 3 });
+  lancerDemo();
+  setTimeout(() => { try { $('#btnJouer').focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 50);
+}
+function lancerDemo() {
+  const n = clamp(dernierOuvert() - 1, 0, NB - 1);
+  demo = creerCourse(n, equipement());
+}
+// Pilote automatique de la démo : fonce, recule, esquive.
+function piloteDemo(D) {
+  const arret = D.v > 0 ? (D.v * D.v) / 40 : 0;
+  let ap = D.dEff - arret > 1.9 * D.R && D.lift < 0.05;
+  if (D.alerte === 'poussee') ap = D.dEff > 4.5 * D.R;
+  let voie = null;
+  for (const b of D.debris) {
+    const z = b.zw - D.s;
+    if (z > 0 && z < 40 && b.voie === D.voie) voie = D.voie === 0 ? 1 : 0;
+  }
+  return { appui: ap, voie };
+}
+
+/* ---------- Choix des courses ---------- */
+function montrerNiveaux() {
+  phase = 'niveaux';
+  montrer('niveaux');
+  const liste = $('#listeNiveaux');
+  liste.innerHTML = '';
+  const ouvert = dernierOuvert();
+  for (let p = 0; p < 4; p++) {
+    const titre = document.createElement('div');
+    titre.className = 'pays'; titre.textContent = t('pays.' + p);
+    liste.appendChild(titre);
+    const g = document.createElement('div'); g.className = 'grille';
+    for (let i = p * 5; i < p * 5 + 5; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const libre = i < ouvert;
+      b.className = 'case ' + (libre ? 'ouverte' : 'fermee') + (i === ouvert - 1 ? ' actuelle' : '');
+      if (libre) {
+        const num = document.createElement('span'); num.textContent = t('niveau.num', { n: i + 1 });
+        const et = document.createElement('span'); et.className = 'etoiles';
+        et.innerHTML = [0, 1, 2].map((j) => SVG.etoile(prog.etoiles[i] > j)).join('');
+        b.append(num, et);
+        b.setAttribute('aria-label', t('niveau.aria', { n: i + 1, e: prog.etoiles[i] }));
+        b.addEventListener('click', () => { Son.init(); Son.clic(); lancerNiveau(i); });
+      } else {
+        b.innerHTML = SVG.cadenas;
+        b.disabled = true;
+        b.setAttribute('aria-label', t('niveau.ferme', { n: i + 1 }));
+      }
+      g.appendChild(b);
+    }
+    liste.appendChild(g);
+  }
+}
+
+/* ---------- Garage ---------- */
+function montrerGarage() {
+  phase = 'garage';
+  montrer('garage');
+  const tot = totalEtoiles();
+  $('#garageEtoiles').textContent = t('garage.etoiles', { n: tot });
+  const remplir = (conteneur, liste, cle, champ) => {
+    const el = $(conteneur); el.innerHTML = '';
+    for (const it of liste) {
+      const d = document.createElement('div');
+      const libre = tot >= it.etoiles;
+      const equipe = prog[champ] === it.id;
+      d.className = 'objet' + (equipe ? ' equipe' : '');
+      const cv = document.createElement('canvas'); cv.width = 240; cv.height = 150;
+      dessinerVignetteObjet(cv, champ, it, libre);
+      const nom = document.createElement('b'); nom.textContent = t(cle + '.' + it.id + '.nom');
+      const desc = document.createElement('span'); desc.className = 'petit'; desc.textContent = t(cle + '.' + it.id + '.desc');
+      const b = document.createElement('button'); b.type = 'button';
+      if (!libre) { b.disabled = true; b.textContent = t('garage.cout', { n: it.etoiles }); }
+      else if (equipe) { b.disabled = true; b.textContent = t('garage.equipe'); }
+      else {
+        b.textContent = t('garage.choisir');
+        b.addEventListener('click', () => { Son.init(); Son.clic(); prog[champ] = it.id; ecrireSauvegarde(); montrerGarage(); });
+      }
+      d.append(cv, nom, desc, b);
+      el.appendChild(d);
+    }
+  };
+  remplir('#listeCamions', CAMIONS, 'camion', 'camion');
+  remplir('#listeAntennes', ANTENNES, 'antenne', 'antenne');
+  remplir('#listeAppareils', APPAREILS, 'appareil', 'appareil');
+}
+function dessinerVignetteObjet(cv, champ, it, libre) {
+  const c = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#3b2a6e'); g.addColorStop(1, '#f1b06e');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#4c4c56'; c.fillRect(0, h * 0.8, w, h * 0.2);
+  const eq = equipement();
+  if (champ === 'camion') eq.camion = it;
+  if (champ === 'antenne') eq.antenne = it;
+  if (champ === 'appareil') {
+    // L'appareil photo, plus ou moins gros objectif.
+    c.save(); c.translate(w / 2, h * 0.5);
+    const lg = it.id === 'tele' ? 1.8 : it.id === 'reflex' ? 1.15 : 0.7;
+    c.fillStyle = '#222228'; rr(c, -48, -28, 96, 56, 10); c.fill();
+    c.fillRect(-20, -38, 40, 14);
+    c.fillStyle = '#34343c'; c.fillRect(30, -10, 26 * lg, 22 + lg * 6);
+    c.fillStyle = '#5fc8ff'; c.beginPath(); c.arc(30 + 26 * lg, 1 + lg * 3, 9 + lg * 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(-28, -18, 5, 0, Math.PI * 2); c.fill();
+    c.restore();
+  } else {
+    dessinerCamion(c, w / 2, h * 0.88, h * 0.26, eq, { ta: tempsAnim, v: 0, appui: true, coque: 3, coqueMax: 3 });
+  }
+  if (!libre) { c.fillStyle = 'rgba(10,6,24,0.6)'; c.fillRect(0, 0, w, h); }
+}
+
+/* ---------- Album des tempêtes ---------- */
+function montrerAlbum() {
+  phase = 'album';
+  montrer('album');
+  const el = $('#listeAlbum'); el.innerHTML = '';
+  const n = prog.album.filter(Boolean).length;
+  $('#albumCompte').textContent = t('album.compte', { n, total: NB });
+  NIVEAUX.forEach((L, i) => {
+    const a = prog.album[i];
+    const d = document.createElement('div');
+    d.className = 'photo-album' + (a ? '' : ' vide');
+    d.style.setProperty('--rot', ((h01(i * 3.3) - 0.5) * 6).toFixed(1) + 'deg');
+    const cv = document.createElement('canvas'); cv.width = 240; cv.height = 180;
+    if (a) dessinerPhotoAlbum(cv, i, a);
+    const s = document.createElement('span');
+    s.textContent = a ? t('album.photo', { n: i + 1, points: a.pts }) : t('album.vide', { n: i + 1 });
+    d.append(cv, s);
+    el.appendChild(d);
+  });
+}
+// Redessine la meilleure photo d'une course à partir de ses réglages.
+function dessinerPhotoAlbum(cv, i, a) {
+  const c = cv.getContext('2d');
+  const F = creerCourse(i, equipement());
+  F.t = 8 + i * 1.7;
+  F.T = F.s + clamp(a.dist, 8, 300);
+  F.flash = a.flash ? 0.3 : 0;
+  F.nbEclairs = i;
+  calculerEntonnoirs(F);
+  const nc = document.createElement('canvas'); nc.width = cv.width; nc.height = cv.height;
+  dessinerScene(c, cv.width, cv.height, F, { ta: 3 + i, sansCamion: true, horizon: 0.62, nuitCanvas: nc, nuitCtx: nc.getContext('2d') });
+}
+
+/* ---------- Lancement d'une course ---------- */
+function lancerNiveau(i) {
+  niv = clamp(i, 0, NB - 1);
+  const L = NIVEAUX[niv];
+  S = creerCourse(niv, equipement());
+  appui = false; deltaVoie = 0;
+  if (L.intro && prog.vus.indexOf(L.intro) < 0) montrerCarte(L.intro);
+  else demarrer();
+}
+let carteCle = null;
+let demoCarte = null;
+function montrerCarte(cle) {
+  phase = 'carte';
+  carteCle = cle;
+  montrer('carte');
+  $('#hud').hidden = true;
+  $('#carteTitre').textContent = t('intro.' + cle + '.titre');
+  $('#carteTexte').textContent = t('intro.' + cle + '.texte');
+  const ol = $('#carteEtapes'); ol.innerHTML = '';
+  if (cle === 'base') {
+    ['e1', 'e2', 'e3'].forEach((k) => { const li = document.createElement('li'); li.textContent = t('intro.base.' + k); ol.appendChild(li); });
+  }
+  ol.hidden = cle !== 'base';
+  $('#carteObjectif').textContent = t('carte.objectif', { cible: NIVEAUX[niv].cible[0], duree: NIVEAUX[niv].duree });
+  demoCarte = { t: 0 };
+  setTimeout(() => { try { $('#carteOk').focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 50);
+}
+function fermerCarte() {
+  if (phase !== 'carte') return;
+  Son.init(); Son.clic();
+  if (carteCle && prog.vus.indexOf(carteCle) < 0) prog.vus.push(carteCle);
+  demarrer();
+}
+function demarrer() {
+  phase = 'course';
+  cacherEcrans();
+  $('#hud').hidden = false;
+  enPause = false; fige = false; finMontree = false;
+  appui = false; deltaVoie = 0;
+  flashPhoto = 0; secousseChoc = 0; aMeilleure = false;
+  alerteMontree = undefined;
+  $('#pola').hidden = true;
+  aideT = niv === 0 ? 0 : -1;
+  $('#hudNiveau').textContent = t('hud.niveau', { n: niv + 1 });
+  majCoque(true);
+  Son.init();
+  Son.arreter(); Son.demarrer();
+  dernier = performance.now();
+  accu = 0;
+}
+
+/* ---------- Pause ---------- */
+function mettrePause() {
+  if (enPause || phase !== 'course' || !S || S.fini || fige) return;
+  enPause = true;
+  appui = false;
+  $('#pauseInfo').textContent = t('pause.info', { n: niv + 1, score: S.score, cible: S.L.cible[0] });
+  montrer('pause');
+  Son.pause();
+  setTimeout(() => { try { $('#pause [data-action="reprendre"]').focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 30);
+}
+function reprendre() {
+  if (!enPause) return;
+  enPause = false;
+  cacherEcrans();
+  Son.reprise();
+  dernier = performance.now();
+}
+
+/* ---------- Interface de la course ---------- */
+let coqueAff = -1;
+function majCoque(force) {
+  if (!S) return;
+  if (!force && coqueAff === S.coque) return;
+  coqueAff = S.coque;
+  const m = S.eq.camion.coque;
+  let h = '';
+  for (let i = 0; i < m; i++) h += SVG.coque(i < S.coque);
+  $('#hudCoque').innerHTML = h;
+  $('#hudCoque').setAttribute('aria-label', t('hud.coque', { n: S.coque }));
+}
+let hudPrec = {};
+function majHud() {
+  if (!S) return;
+  const reste = Math.max(0, Math.ceil(S.duree - S.t));
+  if (hudPrec.reste !== reste) { $('#hudTemps').textContent = t('hud.temps', { s: reste }); hudPrec.reste = reste; }
+  if (hudPrec.score !== S.score) {
+    $('#hudScore').textContent = t('hud.score', { score: S.score, cible: S.L.cible[0] });
+    $('#hudScore').classList.toggle('atteint', S.score >= S.L.cible[0]);
+    hudPrec.score = S.score;
+  }
+  $('#jaugePhoto').style.width = Math.round(S.jauge * 100) + '%';
+  $('#jaugeLift').style.width = Math.round(S.lift * 100) + '%';
+  $('#blocLift').classList.toggle('chaud', S.lift > 0.04);
+  const d = Math.round(S.dEff);
+  if (hudPrec.d !== d) {
+    const el = $('#hudDistance');
+    el.textContent = t('hud.distance', { d });
+    el.classList.toggle('danger', S.dEff < S.R * 1.4);
+    el.classList.toggle('proche', S.dEff >= S.R * 1.4 && S.dEff < S.R * 3);
+    hudPrec.d = d;
+  }
+  majCoque(false);
+  const al = S.fini ? null : S.alerte;
+  if (al !== alerteMontree) {
+    alerteMontree = al;
+    const el = $('#hudAlerte');
+    if (!al) el.hidden = true;
+    else {
+      el.hidden = false;
+      el.textContent = t('alerte.' + al);
+      el.classList.toggle('info', al === 'grele' || al === 'poussiere');
+    }
+  }
+  const aide = $('#hudAide');
+  if (aideT >= 0 && !S.fini) {
+    const msg = aideT < 6 ? 'aide.appuie' : (S.photos === 0 ? 'aide.jauge' : null);
+    if (msg) { aide.hidden = false; if (aide.dataset.cle !== msg) { aide.dataset.cle = msg; aide.textContent = t(msg); } }
+    else aide.hidden = true;
+  } else aide.hidden = true;
+}
+
+// Une photo vient d'être prise : polaroïd qui s'envole avec sa note.
+function noter(pts) { return pts < 30 ? 'floue' : pts < 60 ? 'nette' : pts < 100 ? 'spectaculaire' : 'legendaire'; }
+function montrerPolaroid(ph) {
+  const pc = $('#polaCanvas');
+  copierPhoto(pc);
+  if (ph.meilleure) { copierPhoto(meilleureToile); aMeilleure = true; }
+  $('#polaNote').textContent = t('photo.note', { note: t('photo.' + noter(ph.pts)), n: ph.pts });
+  $('#polaBonus').textContent = ph.bonus.map((b) => t('bonus.' + b)).join(' · ');
+  const pola = $('#pola');
+  pola.hidden = false;
+  pola.classList.remove('vole');
+  if (apercu) return; // images du jeu : le polaroïd reste posé
+  void pola.offsetWidth; pola.classList.add('vole');
+}
+// Recopie la partie haute de l'écran (la tornade) dans une petite photo 4:3.
+function copierPhoto(dest) {
+  const c = dest.getContext('2d');
+  const cw = Math.min(W * 0.94, H * 0.72 * 4 / 3), ch = cw * 0.75;
+  const cx = W / 2, cy = clamp(H * 0.4, ch / 2, H - ch / 2);
+  try {
+    c.drawImage(canvas, (cx - cw / 2) * DPR, (cy - ch / 2) * DPR, cw * DPR, ch * DPR, 0, 0, dest.width, dest.height);
+  } catch (e) { /* rien */ }
+}
+
+/* ---------- Fin de course ---------- */
+let finAnim = null;
+function montrerFin() {
+  finMontree = true;
+  phase = 'fin';
+  Son.arreter();
+  $('#hud').hidden = true;
+  const gagne = S.issue === 'gagne';
+  const e = etoilesDe(S);
+  const totAvant = totalEtoiles();
+  const ancienRecord = prog.records[niv];
+  let nouveauRecord = false;
+  if (S.score > ancienRecord) { prog.records[niv] = S.score; nouveauRecord = ancienRecord > 0 || gagne; }
+  if (S.plusProche && (!prog.proches[niv] || S.plusProche < prog.proches[niv])) prog.proches[niv] = S.plusProche;
+  if (S.meilleurePhoto && (!prog.album[niv] || S.meilleurePhoto.pts > prog.album[niv].pts)) {
+    prog.album[niv] = { pts: S.meilleurePhoto.pts, dist: S.meilleurePhoto.dist, flash: S.meilleurePhoto.flash };
+  }
+  if (gagne) {
+    prog.etoiles[niv] = Math.max(prog.etoiles[niv], e);
+    prog.niveau = clamp(Math.max(prog.niveau, niv + 2), 1, NB);
+    ecrireSauvegarde({ niveau: clamp(niv + 2, 1, NB), score: S.score });
+  } else {
+    ecrireSauvegarde({ niveau: niv + 1 });
+  }
+  const dernierNiveau = gagne && niv === NB - 1;
+  if (gagne) {
+    if (window.FMG) window.FMG.reportEnd({ completed: true, level: niv + 1 });
+    if (prog.etoiles.every((x) => x > 0)) {
+      if (window.FMG) window.FMG.reportComplete({ stars: totalEtoiles(), maxStars: NIVEAUX.length * 3 });
+    }
+  } else {
+    if (window.FMG) window.FMG.reportEnd({ completed: false, level: niv + 1 });
+  }
+
+  montrer('fin');
+  $('#finTitre').textContent = gagne ? t(dernierNiveau ? 'fin.final' : 'fin.gagne') : t('fin.perdu');
+  let raison;
+  if (gagne) raison = dernierNiveau ? t('fin.finalTexte') : t('fin.photos', { n: S.photos });
+  else raison = t('raison.' + S.issue, { cible: S.L.cible[0] });
+  $('#finRaison').textContent = raison;
+  const etEl = $('#finEtoiles');
+  etEl.innerHTML = [0, 1, 2].map(() => SVG.etoile(true)).join('');
+  const svgs = Array.from(etEl.children);
+  svgs.forEach((s, i) => { if (i < e) setTimeout(() => { s.classList.add('on'); Son.etoile(i); }, 450 + i * 350); });
+  finAnim = { val: 0, cible: S.score, t0: performance.now() };
+  $('#finScore').textContent = t('fin.score', { score: 0 });
+  const lignes = [];
+  if (nouveauRecord && S.score > 0) lignes.push(t('fin.record'));
+  else if (prog.records[niv] > 0) lignes.push(t('fin.recordAncien', { record: prog.records[niv] }));
+  lignes.push(t('fin.objectifs', { c1: S.L.cible[0], c2: S.L.cible[1], c3: S.L.cible[2] }));
+  $('#finRecord').textContent = lignes.join(' · ');
+  // La meilleure photo de la course.
+  if (aMeilleure && S.meilleurePhoto) {
+    $('#finPhotoBloc').hidden = false;
+    $('#finPhoto').getContext('2d').drawImage(meilleureToile, 0, 0);
+    $('#finPhotoTexte').textContent = t('fin.photoTexte', { note: t('photo.' + noter(S.meilleurePhoto.pts)), n: S.meilleurePhoto.pts, d: S.meilleurePhoto.dist });
+  } else $('#finPhotoBloc').hidden = true;
+  // Équipement débloqué.
+  const nouveaux = [];
+  const tot = totalEtoiles();
+  [[CAMIONS, 'camion'], [ANTENNES, 'antenne'], [APPAREILS, 'appareil']].forEach(([liste, cle]) => {
+    liste.forEach((it) => { if (it.etoiles > totAvant && it.etoiles <= tot) nouveaux.push(t(cle + '.' + it.id + '.nom')); });
+  });
+  $('#finBonus').hidden = !nouveaux.length;
+  if (nouveaux.length) $('#finBonus').textContent = t('fin.debloque', { nom: nouveaux.join(', ') });
+  $('#finGarage').hidden = !nouveaux.length;
+  $('#finSuivant').hidden = !gagne || niv >= NB - 1;
+  $('#finReessayer').hidden = gagne;
+  $('#finRejouer').hidden = !gagne;
+  if (gagne) Son.victoire(); else Son.defaite();
+  setTimeout(() => {
+    const b = gagne ? (niv < NB - 1 ? $('#finSuivant') : $('#finRejouer')) : $('#finReessayer');
+    try { b.focus({ preventScroll: true }); } catch (er) { /* rien */ }
+  }, 60);
+}
+
+/* =====================================================================
+   Commandes : un doigt (ou Espace / ↑) pour foncer, glisser (ou ← →)
+   pour changer de voie.
+   ===================================================================== */
+let doigt = null; // { id, x }
+function enCourse() { return phase === 'course' && !enPause && !fige && S && !S.fini; }
+window.addEventListener('pointerdown', (e) => {
+  if (!enCourse()) return;
+  if (e.target.closest && e.target.closest('button')) return;
+  Son.init();
+  doigt = { id: e.pointerId, x: e.clientX };
+  appui = true;
+  if (aideT >= 0 && aideT < 6) aideT = 6;
+  e.preventDefault();
+});
+window.addEventListener('pointermove', (e) => {
+  if (!doigt || e.pointerId !== doigt.id || !enCourse()) return;
+  const dx = e.clientX - doigt.x;
+  const seuil = Math.max(34, Math.min(W, 900) * 0.09);
+  if (Math.abs(dx) > seuil) { deltaVoie += Math.sign(dx); doigt.x = e.clientX; }
+});
+function finDoigt(e) { if (doigt && e.pointerId === doigt.id) { doigt = null; appui = false; } }
+window.addEventListener('pointerup', finDoigt);
+window.addEventListener('pointercancel', finDoigt);
+
+const TOUCHES_FONCER = ['Space', 'ArrowUp', 'KeyW', 'KeyZ', 'Enter', 'NumpadEnter'];
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (phase === 'course') { if (enPause) reprendre(); else mettrePause(); e.preventDefault(); }
+    return;
+  }
+  if (e.code === 'KeyM') { basculerSon(); return; }
+  if (enCourse()) {
+    if (TOUCHES_FONCER.indexOf(e.code) >= 0) {
+      e.preventDefault();
+      if (!e.repeat) { Son.init(); appui = true; if (aideT >= 0 && aideT < 6) aideT = 6; }
+      return;
+    }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') { e.preventDefault(); if (!e.repeat) deltaVoie -= 1; return; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); if (!e.repeat) deltaVoie += 1; return; }
+  }
+  if (phase === 'carte' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); fermerCarte(); }
+});
+document.addEventListener('keyup', (e) => { if (TOUCHES_FONCER.indexOf(e.code) >= 0) appui = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+window.addEventListener('blur', () => { appui = false; doigt = null; });
+
+// Boutons
+$('#btnJouer').addEventListener('click', () => {
+  Son.init(); Son.clic();
+  window.JEL_SAVE.reprise({
+    jeu: JEU,
+    onContinuer: (d) => { lireSauvegarde(); lancerNiveau(clamp((parseInt(d.niveau, 10) || 1) - 1, 0, NB - 1)); },
+    onNouvelle: () => { lancerNiveau(0); },
+    onEffacer: () => { lireSauvegarde(); majBoutonsSon(); },
+  });
+});
+$('#btnCourses').addEventListener('click', () => { Son.init(); Son.clic(); montrerNiveaux(); });
+$('#btnGarage').addEventListener('click', () => { Son.init(); Son.clic(); montrerGarage(); });
+$('#btnAlbum').addEventListener('click', () => { Son.init(); Son.clic(); montrerAlbum(); });
+$$('.btn-son').forEach((b) => b.addEventListener('click', basculerSon));
+$('#btnPause').innerHTML = SVG.pause;
+$('#icoPhoto').innerHTML = SVG.photo;
+$('#icoLift').innerHTML = SVG.lift;
+$('#btnPause').addEventListener('click', () => { Son.init(); Son.clic(); mettrePause(); });
+$$('.retour').forEach((b) => { b.innerHTML = SVG.retour; b.addEventListener('click', () => { Son.clic(); montrerTitre(); }); });
+$('#pause').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-action]'); if (!a) return;
+  Son.reprise(); Son.clic();
+  const act = a.dataset.action;
+  if (act === 'reprendre') reprendre();
+  else if (act === 'recommencer') { enPause = false; lancerNiveau(niv); }
+  else if (act === 'accueil') { enPause = false; if (S && !S.fini) ecrireSauvegarde({ niveau: niv + 1 }); montrerTitre(); }
+});
+$('#carteOk').addEventListener('click', fermerCarte);
+$('#finSuivant').addEventListener('click', () => { Son.clic(); lancerNiveau(niv + 1); });
+$('#finReessayer').addEventListener('click', () => { Son.clic(); lancerNiveau(niv); });
+$('#finRejouer').addEventListener('click', () => { Son.clic(); lancerNiveau(niv); });
+$('#finCourses').addEventListener('click', () => { Son.clic(); montrerNiveaux(); });
+$('#finGarage').addEventListener('click', () => { Son.clic(); montrerGarage(); });
+
+// Fermeture de la page pendant une course : on garde la course en cours.
+window.JEL_SAVE.surFermeture(() => {
+  if (apercu || affiche) return;
+  if ((phase === 'course' && S && !S.fini) || phase === 'carte' || (phase === 'pause')) {
+    ecrireSauvegarde({ niveau: niv + 1 });
+  }
+});
+
+/* =====================================================================
+   Tutoriel animé : une petite scène jouée sur la carte de nouveauté.
+   ===================================================================== */
+const DEMO_NIV = { base: 0, soulevement: 1, poussees: 2, debris: 3, cadrage: 5, grele: 6, eclairs: 8, jumelles: 10, poussiere: 11, geante: 13, rafales: 15, nuit: 16 };
+const carteNoir = document.createElement('canvas');
+function dessinerCarte(dt) {
+  const cv = $('#carteCanvas');
+  const c = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  carteNoir.width = w; carteNoir.height = h;
+  demoCarte.t += dt;
+  const cle = carteCle;
+  const D = creerCourse(DEMO_NIV[cle] != null ? DEMO_NIV[cle] : niv, equipement());
+  const tt = demoCarte.t;
+  const cyc = tt % 6;
+  let presse = false, main = null;
+  // Par défaut : on fonce 3 s, on recule 3 s.
+  let dist = cyc < 3 ? lerp(230, 70, cyc / 3) : lerp(70, 230, (cyc - 3) / 3);
+  presse = cyc < 3;
+  D.t = tt;
+  D.v = presse ? 25 : -20;
+  if (cle === 'soulevement') {
+    dist = cyc < 3 ? lerp(160, 22, cyc / 3) : lerp(22, 160, (cyc - 3) / 3);
+    D.lift = cyc < 3 ? clamp((3 - (dist / 22) * 1) * 0.3, 0, 0.8) : clamp(0.8 - (cyc - 3), 0, 0.8);
+    D.lift = dist < 35 ? clamp(1 - dist / 35, 0, 0.85) : 0;
+  }
+  if (cle === 'poussees') {
+    dist = cyc < 2 ? 120 : cyc < 3 ? lerp(120, 55, cyc - 2) : lerp(55, 200, (cyc - 3) / 3);
+    presse = false;
+    if (cyc < 2) D.surge = 0, D.alerte = 'poussee';
+  }
+  if (cle === 'debris' || cle === 'rafales') {
+    dist = 110; presse = true;
+    const zb = 70 - (cyc % 3) * 30;
+    D.voie = 0;
+    D.x = cyc % 3 > 1.2 ? lerp(0, VOIE, clamp((cyc % 3 - 1.2) * 3, 0, 1)) : 0;
+    if (cle === 'debris') D.debris.push({ zw: zb, voie: 0, sorte: 2, rot: tt * 7, haut: 2 });
+    else { if (cyc % 3 < 1.2) { D.alerte = 'rafale'; D.alerteSens = 1; } }
+    main = { glisse: cyc % 3 > 0.8 && cyc % 3 < 1.6 };
+  }
+  if (cle === 'cadrage') { D.x = Math.sin(tt * 0.9) * VOIE; }
+  if (cle === 'grele') { D.grele = true; D.x = Math.sin(tt * 3) * 0.6; }
+  if (cle === 'eclairs' || cle === 'nuit') { D.flash = (tt % 2.5) < 0.45 ? 0.45 - (tt % 2.5) : 0; D.preFlash = (tt % 2.5) > 1.9 ? 0.4 : 0; D.nbEclairs = Math.floor(tt / 2.5); }
+  if (cle === 'poussiere') { D.poussiere = true; D.debris.push({ zw: 40 - (cyc % 2) * 20, voie: 1, sorte: 0, rot: tt * 7, haut: 2 }); }
+  D.T = D.s + dist;
+  calculerEntonnoirs(D);
+  dessinerScene(c, w, h, D, { ta: tt, appui: presse, nuitCanvas: carteNoir, nuitCtx: carteNoir.getContext('2d') });
+  // Jauge photo stylisée (sans texte) en haut.
+  const jg = clamp(1 - dist / 240, 0, 1);
+  c.fillStyle = 'rgba(14,8,30,0.7)'; rr(c, w * 0.25, h * 0.04, w * 0.5, h * 0.06, h * 0.03); c.fill();
+  c.fillStyle = '#63c7ff'; rr(c, w * 0.25 + 3, h * 0.04 + 3, (w * 0.5 - 6) * ((tt * 0.4 + jg) % 1), h * 0.06 - 6, h * 0.02); c.fill();
+  if (main && main.glisse) dessinerMain(c, w * 0.5 + ((cyc % 3) - 0.8) * w * 0.25, h * 0.72, h * 0.22, true);
+  else if (cle === 'base' || cle === 'soulevement' || cle === 'poussees' || cle === 'nuit') dessinerMain(c, w * 0.5, h * 0.66, h * 0.22, presse);
+}
+
+/* =====================================================================
+   Affiche (jaquette) et images du jeu
+   ===================================================================== */
+function dessinerAffiche() {
+  const F = creerCourse(13, { camion: CAMIONS[0], antenne: ANTENNES[0], appareil: APPAREILS[0] });
+  F.L = Object.assign({}, NIVEAUX[13], { pays: 0 });
+  F.t = 12;
+  F.s = 0; F.x = -VOIE; F.T = 120; F.v = 22;
+  F.nbEclairs = 5;
+  F.debris.push({ zw: 30, voie: 1, sorte: 0, rot: 0.6, haut: 4.2 });
+  F.debris.push({ zw: 55, voie: 0, sorte: 1, rot: 1.2, haut: 3.6 });
+  F.debris.push({ zw: 14, voie: 1, sorte: 2, rot: 0.3, haut: 3.4 });
+  calculerEntonnoirs(F);
+  F.entonnoirs[0].x = 20;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // Lueur dorée derrière la tornade, puis la scène.
+  dessinerScene(ctx, W, H, F, { horizon: 0.55, camion: { x: W * 0.36, y: H * 0.78, k: H * 0.115, rot: -0.04 }, appui: true, sansCamion: true });
+  const V = vue(W, H, F, { horizon: 0.55 });
+  const pb = V.p(F.entonnoirs[0].x, F.entonnoirs[0].z, 0);
+  const g = ctx.createRadialGradient(pb.x, pb.y, 0, pb.x, pb.y, W * 0.6);
+  g.addColorStop(0, 'rgba(255,200,110,0.35)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // L'éclair, net, juste à côté de l'entonnoir.
+  dessinerEclair(ctx, V, F, tempsAnim, 1, W * 0.14);
+  // Le camion par-dessus la lueur, avec un contour clair.
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,230,170,0.9)'; ctx.shadowBlur = 18;
+  dessinerCamion(ctx, W * 0.36, H * 0.78, H * 0.115, F.eq, { rot: -0.04, ta: tempsAnim, v: 22, appui: true, coque: 3, coqueMax: 3 });
+  ctx.restore();
+}
+
+function ouvrirApercu(n) {
+  const choix = { 1: { niv: 0, dist: 120, t: 14, score: 160, jauge: 0.55 }, 2: { niv: 8, dist: 70, t: 31, score: 540, jauge: 0.7, flash: true }, 3: { niv: 17, dist: 68, t: 38, score: 820, jauge: 0.4, flash: true, rafale: true } }[n] || { niv: 0, dist: 120, t: 14, score: 160, jauge: 0.5 };
+  niv = choix.niv;
+  // Image 3 : matériel débloqué plus tard (fourgon blindé, mât météo, téléobjectif).
+  S = creerCourse(niv, n === 3 ? { camion: CAMIONS[1], antenne: ANTENNES[2], appareil: APPAREILS[2] } : equipement());
+  S.t = choix.t; S.T = S.s + choix.dist; S.v = 24; S.score = choix.score; S.photos = 4; S.jauge = choix.jauge;
+  S.voie = 0; S.x = 0;
+  if (choix.flash) { S.flash = n === 3 ? 0.17 : 0.3; S.nbEclairs = 2; }
+  appui = true;
+  if (n === 1) {
+    S.dernierePhoto = { pts: 74, base: 74, bonus: [], dist: 96, flash: false, meilleure: false };
+    snapEnAttente = true;
+  }
+  if (n === 2) { S.debris.push({ zw: S.s + 46, voie: 1, sorte: 3, rot: 0.8, haut: 3 }); S.L = Object.assign({}, S.L, { serpent: 0 }); }
+  if (n === 3) {
+    S.debris.push({ zw: S.s + 34, voie: -1, sorte: 0, rot: 0.4, haut: 2.5 });
+    S.debris.push({ zw: S.s + 60, voie: 0, sorte: 1, rot: 1.1, haut: 3 });
+    S.alerte = 'rafale'; S.alerteSens = 1; S.coque = 3;
+  }
+  calculerEntonnoirs(S);
+  phase = 'course';
+  cacherEcrans();
+  $('#hud').hidden = false;
+  $('#hudNiveau').textContent = t('hud.niveau', { n: niv + 1 });
+  majCoque(true);
+  fige = true;
+  majHud();
+  $('#hudAlerte').hidden = n !== 3;
+  if (n === 3) $('#hudAlerte').textContent = t('alerte.rafale');
+}
+
+/* =====================================================================
+   Boucle principale
+   ===================================================================== */
+let dernier = performance.now();
+let accu = 0;
+function boucle(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - dernier) / 1000));
+  dernier = now;
+  tempsAnim += dt;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  if (affiche) { dessinerAffiche(); requestAnimationFrame(boucle); return; }
+
+  if (phase === 'course' && S) {
+    if (!enPause && !fige) {
+      accu += dt;
+      let n = 0;
+      while (accu >= PAS && n < 5) {
+        let voie = null;
+        if (deltaVoie) { voie = clamp(S.voie + Math.sign(deltaVoie), -1, 1); deltaVoie -= Math.sign(deltaVoie); }
+        const ev = majCourse(S, PAS, { appui, voie });
+        traiter(ev);
+        accu -= PAS; n++;
+      }
+      if (n >= 5) accu = 0;
+      if (aideT >= 0) aideT += dt;
+      if (S.fini && !finMontree && S.finT > (S.issue === 'aspire' ? 2.0 : 0.7)) montrerFin();
+      Son.maj(S);
+      // Radar de nuit : bip de plus en plus rapide.
+      if (S.L.nuit && !S.fini) {
+        bipRadar -= dt;
+        if (bipRadar <= 0) { Son.radar(); bipRadar = 0.12 + clamp(S.dEff / 300, 0, 1) * 1.1; }
+      }
+    }
+    // Secousse de l'écran (près de la tornade, au choc, au soulèvement).
+    let amp = 0;
+    if (!fige) {
+      amp = 7 * S.q * S.q + S.lift * 9 + secousseChoc * 14 + (S.surge > 0 ? 6 : 0);
+      secousseChoc = Math.max(0, secousseChoc - dt * 3);
+    }
+    ctx.save();
+    if (amp > 0.3) ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+    ctxCourant = ctx;
+    dessinerScene(ctx, W, H, S, { appui });
+    ctx.restore();
+    if (snapEnAttente) { snapEnAttente = false; montrerPolaroid(S.dernierePhoto); }
+    if (flashPhoto > 0) { ctx.fillStyle = `rgba(255,255,255,${flashPhoto * 3})`; ctx.fillRect(0, 0, W, H); flashPhoto -= dt; }
+    // Main d'aide de la course 1.
+    if (aideT >= 0 && aideT < 6 && !enPause && !fige) dessinerMain(ctx, W / 2, H * 0.7, Math.min(W, H) * 0.16, Math.floor(tempsAnim * 1.2) % 2 === 0);
+    if (!fige) majHud();
+  } else {
+    // Derrière les menus : une course jouée toute seule.
+    if (!demo) lancerDemo();
+    if (phase === 'titre' || phase === 'niveaux' || phase === 'garage' || phase === 'album' || phase === 'fin' || phase === 'carte') {
+      for (let i = 0; i < 2; i++) majCourse(demo, dt / 2, piloteDemo(demo));
+      if (demo.fini) lancerDemo();
+    }
+    ctxCourant = ctx;
+    dessinerScene(ctx, W, H, demo, { appui: false });
+    if (phase === 'carte' && demoCarte) dessinerCarte(dt);
+    if (phase === 'fin' && finAnim) {
+      const k = clamp((now - finAnim.t0) / 1200, 0, 1);
+      const v = Math.round(finAnim.cible * (1 - Math.pow(1 - k, 3)));
+      if (v !== finAnim.val) { finAnim.val = v; $('#finScore').textContent = t('fin.score', { score: v }); }
+    }
+  }
+  requestAnimationFrame(boucle);
+}
+
+// Effets et sons des événements de la simulation.
+function traiter(ev) {
+  for (const e of ev) {
+    switch (e) {
+      case 'photo': Son.declic(); flashPhoto = 0.12; snapEnAttente = true; break;
+      case 'choc': Son.choc(); secousseChoc = 1; try { if (navigator.vibrate) navigator.vibrate(60); } catch (er) { /* rien */ } break;
+      case 'eclair': Son.tonnerre(); break;
+      case 'grondement': Son.grondement(); break;
+      case 'souffle': Son.souffle(); break;
+      case 'rafale': secousseChoc = 0.6; break;
+      case 'grele': Son.grele(); break;
+      case 'alarme': Son.alarme(); break;
+      case 'aspire': Son.aspire(); break;
+      case 'debris': Son.sifflement(); break;
+      default: break;
+    }
+  }
+}
+
+/* =====================================================================
+   Démarrage
+   ===================================================================== */
+window.addEventListener('resize', redimensionner);
+redimensionner();
+lireSauvegarde();
+majBoutonsSon();
+function cacherLangue() { $$('.jel-langue, [class*="jel-langue"]').forEach((el) => { el.style.display = 'none'; }); }
+if (window.JEL_AFFICHE) {
+  affiche = true;
+  cacherEcrans(); $('#hud').hidden = true;
+  cacherLangue(); setTimeout(cacherLangue, 300);
+  requestAnimationFrame(boucle);
+  return;
+}
+if (window.JEL_APERCU) {
+  apercu = Number(window.JEL_APERCU) || 1;
+  ouvrirApercu(apercu);
+  requestAnimationFrame(boucle);
+  return;
+}
+montrerTitre();
+requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>
