@@ -2773,11 +2773,20 @@ button.puce { min-height: 44px; }
         if (ve > (Number(sauve.etoiles[ie]) || 0)) sauve.etoiles[ie] = ve;
       }
     }
+    // Journées débloquées, gardées aussi par JEL_SAVE : sur le site, le
+    // localStorage du jeu n'existe pas, sans quoi tout revenait à la 1re journée.
+    // On prend la plus avancée : « debloque », journée de reprise, étoiles gagnées.
+    var deb = Number(sauve.debloque) || 1;
+    if (luSave) {
+      deb = Math.max(deb, Math.floor(Number(luSave.debloque) || 0), Math.floor(Number(luSave.niveau) || 0));
+    }
+    for (var id = 0; id < NIVEAUX.length; id++) if ((Number(sauve.etoiles[id]) || 0) > 0) deb = Math.max(deb, id + 2);
+    sauve.debloque = Math.max(1, Math.min(NIVEAUX.length, deb));
   } catch (e) { /* sauvegarde illisible : valeurs par défaut */ }
   JEL_SAVE.surFermeture(function () {
     if (apercu || ecranCourant !== 'jeu') return;
     if (etat.phase === 'fin' && journeeGagnee === etat.niv) return; // déjà enregistrée
-    JEL_SAVE.save(JEU, { niveau: etat.niv + 1 });
+    JEL_SAVE.save(JEU, { niveau: etat.niv + 1, debloque: sauve.debloque });
   });
 
   // ------------------------------------------------------------------------
@@ -3798,7 +3807,7 @@ button.puce { min-height: 44px; }
       if (i + 2 > sauve.debloque) sauve.debloque = Math.min(NIVEAUX.length, i + 2);
       sauver();
       journeeGagnee = i;
-      JEL_SAVE.save(JEU, { niveau: Math.min(NIVEAUX.length, i + 2), score: etat.score, etoiles: sauve.etoiles });
+      JEL_SAVE.save(JEU, { niveau: Math.min(NIVEAUX.length, i + 2), score: etat.score, etoiles: sauve.etoiles, debloque: sauve.debloque });
       var derniere = i === NIVEAUX.length - 1;
       // Jeu terminé (dernière journée gagnée, maintenant ou avant) : total des meilleures étoiles.
       if (derniere || (sauve.etoiles[NIVEAUX.length - 1] || 0) > 0) {
