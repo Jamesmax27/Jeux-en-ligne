@@ -2077,7 +2077,12 @@
   //  Sons (Web Audio, aucun fichier)
   // =====================================================================
   let ac = null, maitre = null, bufBruit = null;
+  // Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU) : posés par le robot du site seulement.
+  const numeroApercu = Number(window.JEL_APERCU);
+  const modeApercu = numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3 ? numeroApercu : 0;
+  const modeAffiche = !!window.JEL_AFFICHE;
   function audio() {
+    if (modeApercu || modeAffiche) return null; // jamais de son pour l'affiche et les images du jeu
     if (!ac) {
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -3276,7 +3281,9 @@
   const demo = { temps: 0 };
   const DEMO_VEH = ['pompiers', 'train', 'voiture', 'tracteur', 'glaces', 'bus', 'moto', 'chasseneige'];
 
+  let fige = false; // image du jeu : moment figé, plus rien ne bouge
   function boucle(maint) {
+    if (fige) { dessiner(); requestAnimationFrame(boucle); return; }
     let dt = (maint - dernierInstant) / 1000;
     dernierInstant = maint;
     dt = borne(dt, 0, 0.1);
@@ -3642,14 +3649,184 @@
   });
 
   // Écran caché : pause automatique
-  document.addEventListener('visibilitychange', () => { if (document.hidden) mettreEnPause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !modeApercu) mettreEnPause(); });
   window.addEventListener('blur', () => { if (!jeu) return; jeu.appuye = false; if (jeu.tenu) relache(); });
   window.addEventListener('resize', redimensionner);
 
   // Sauvegarde à la fermeture de la page, seulement pendant une partie
   window.JEL_SAVE.surFermeture(() => {
-    if (enCours && jeu) window.JEL_SAVE.save(JEU, donnees(jeu.idx + 1, jeu.score));
+    if (enCours && jeu && !modeApercu && !modeAffiche) window.JEL_SAVE.save(JEU, donnees(jeu.idx + 1, jeu.score));
   });
+
+  // =====================================================================
+  //  Affiche (jaquette du jeu)
+  // =====================================================================
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le camion de pompiers, en
+  // grand, bondit sous le portique illuminé en faisant sonner son klaxon ; notes de musique et confettis
+  // s'envolent, la grande place est en fête et le public applaudit au premier plan.
+  function noteMusique(c, x, y, taille, coul, angle) {
+    c.save(); c.translate(x, y); c.rotate(angle || 0);
+    c.fillStyle = coul; c.strokeStyle = '#1d2b53'; c.lineWidth = taille * 0.12;
+    c.beginPath(); c.ellipse(0, 0, taille * 0.62, taille * 0.46, -0.4, 0, Math.PI * 2); c.fill(); c.stroke();
+    rr(c, taille * 0.42, -taille * 1.9, taille * 0.24, taille * 1.9, taille * 0.06); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(taille * 0.66, -taille * 1.9); c.quadraticCurveTo(taille * 1.4, -taille * 1.5, taille * 1.1, -taille * 0.9);
+    c.lineTo(taille * 1.0, -taille * 1.05); c.quadraticCurveTo(taille * 1.1, -taille * 1.4, taille * 0.66, -taille * 1.5); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  }
+  function dessinerAffiche() {
+    redimensionner();
+    const W = G.W, H = G.H, c = ctx;
+    const s = Math.min(W / 600, H / 800);
+    c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    // Géométrie de l'affiche : la route plus bas, le décor un peu plus grand.
+    G.k = 1.15 * s;
+    G.yR1 = H * 0.585; G.yR2 = H * 0.715; G.routeH = G.yR2 - G.yR1;
+    G.voieBas = G.yR1 + G.routeH * 0.9; G.voieHaut = G.yR1 + G.routeH * 0.42;
+    G.xg = W / 2;
+    dessinerFond(c, 3); // la grande place en fête (ciel orangé, immeubles, kiosque, fanions)
+    const cx = W / 2;
+    // Soleil couchant et ses rayons
+    const sx = W * 0.15, sy = H * 0.1;
+    c.save(); c.translate(sx, sy);
+    c.fillStyle = 'rgba(255,240,160,.35)';
+    for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-14 * s, 150 * s); c.lineTo(14 * s, 150 * s); c.fill(); }
+    c.restore();
+    rond(c, sx, sy, 58 * s, 'rgba(255,230,120,.45)'); rond(c, sx, sy, 40 * s, '#ffe066');
+    // Grande lumière dorée du portique
+    const halo = c.createRadialGradient(cx, H * 0.47, 20 * s, cx, H * 0.47, H * 0.48);
+    halo.addColorStop(0, 'rgba(255,250,210,.95)'); halo.addColorStop(0.4, 'rgba(255,225,140,.5)'); halo.addColorStop(1, 'rgba(255,225,140,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    // Véhicules de la parade sur la voie du fond, coupés par les bords
+    poserVehicule(c, 'train', W * 0.07 - 10 * s, G.voieHaut, 1, G.k * 1.05, { ang: 1, temps: 0.4 });
+    poserVehicule(c, 'glaces', W * 0.94 + 10 * s, G.voieHaut, -1, G.k * 1.05, { ang: 2, temps: 0.4 });
+    // Portique illuminé, très grand, qui encadre le héros
+    const R = 258 * s, ay = H * 0.465, ep = 24 * s;
+    c.fillStyle = 'rgba(255,240,150,.55)'; c.fillRect(cx - R, G.yR1 - 4, 2 * R, G.yR2 - G.yR1 + 8);
+    c.fillStyle = '#6a1fd0'; c.fillRect(cx - R - ep / 2, ay, ep, G.yR2 - ay + 6 * s); c.fillRect(cx + R - ep / 2, ay, ep, G.yR2 - ay + 6 * s);
+    c.fillStyle = '#9d5cff'; c.fillRect(cx - R - ep / 2 + 4 * s, ay, 6 * s, G.yR2 - ay); c.fillRect(cx + R - ep / 2 + 4 * s, ay, 6 * s, G.yR2 - ay);
+    c.strokeStyle = '#8338ec'; c.lineWidth = ep; c.beginPath(); c.arc(cx, ay, R, Math.PI, 0); c.stroke();
+    c.strokeStyle = '#b388ff'; c.lineWidth = 5 * s; c.beginPath(); c.arc(cx, ay, R + 6 * s, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    // Ampoules de l'arche et des piliers
+    const ampoule = (x, y) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, 22 * s);
+      g.addColorStop(0, 'rgba(255,250,200,.95)'); g.addColorStop(1, 'rgba(255,240,150,0)');
+      c.fillStyle = g; c.fillRect(x - 22 * s, y - 22 * s, 44 * s, 44 * s);
+      rond(c, x, y, 7.5 * s, '#fff6b0');
+    };
+    for (let i = 0; i <= 14; i++) { const an = Math.PI + (i / 14) * Math.PI; ampoule(cx + Math.cos(an) * R, ay + Math.sin(an) * R); }
+    for (let y = ay + 30 * s; y < G.yR1; y += 34 * s) { ampoule(cx - R, y); ampoule(cx + R, y); }
+    // Étoile au sommet
+    c.save(); c.translate(cx, ay - R - 4 * s); c.rotate(0.15);
+    c.shadowColor = '#ffd23f'; c.shadowBlur = 24 * s; c.fillStyle = '#ffd23f'; c.strokeStyle = '#f4a300'; c.lineWidth = 3 * s; c.beginPath();
+    for (let i = 0; i < 10; i++) { const r = (i % 2 ? 11 : 26) * s; c.lineTo(Math.cos(i * Math.PI / 5 - Math.PI / 2) * r, Math.sin(i * Math.PI / 5 - Math.PI / 2) * r); }
+    c.closePath(); c.fill(); c.shadowBlur = 0; c.stroke(); c.restore();
+    // Le héros : le camion de pompiers qui bondit sous le portique
+    const ts = 4.05 * s, sol = G.voieBas + 6 * s, bond = 16 * s;
+    c.fillStyle = 'rgba(29,43,83,.32)'; c.beginPath(); c.ellipse(cx, sol, 230 * s, 14 * s, 0, 0, Math.PI * 2); c.fill();
+    // lueur bleue du gyrophare
+    const gx = cx + 42 * ts, gy = sol - bond - 64 * ts;
+    const bleu = c.createRadialGradient(gx, gy, 0, gx, gy, 110 * s);
+    bleu.addColorStop(0, 'rgba(120,180,255,.85)'); bleu.addColorStop(1, 'rgba(58,134,255,0)');
+    c.fillStyle = bleu; c.fillRect(gx - 110 * s, gy - 110 * s, 220 * s, 220 * s);
+    c.save(); c.translate(cx, sol - bond); c.rotate(-0.045); c.scale(ts, ts);
+    dessinerVehicule(c, 'pompiers', { ang: 0.7, temps: 0 });
+    c.restore();
+    // traits de vitesse derrière le camion
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { c.lineWidth = (7 - i) * s; const y = sol - bond - (40 + i * 46) * s; c.beginPath(); c.moveTo(cx - 250 * s - i * 8 * s, y); c.lineTo(cx - 290 * s - i * 18 * s, y); c.stroke(); }
+    // Ondes du klaxon au-dessus du camion
+    c.strokeStyle = '#fff'; c.lineWidth = 7 * s;
+    for (let j = 0; j < 3; j++) { c.beginPath(); c.arc(gx, gy - 4 * s, (34 + j * 26) * s, Math.PI * 1.18, Math.PI * 1.82); c.stroke(); }
+    c.lineCap = 'butt';
+    // Notes de musique et confettis qui s'envolent
+    noteMusique(c, cx - 150 * s, H * 0.25, 22 * s, '#ff5a5f', -0.2);
+    noteMusique(c, cx + 165 * s, H * 0.21, 26 * s, '#06d6a0', 0.15);
+    noteMusique(c, cx - 70 * s, H * 0.17, 18 * s, '#3a86ff', 0.1);
+    noteMusique(c, cx + 230 * s, H * 0.34, 18 * s, '#ffb703', -0.1);
+    const r = alea(31);
+    for (let i = 0; i < 70; i++) {
+      const x = r() * W, y = H * (0.13 + r() * 0.52);
+      if (Math.abs(x - cx) < 140 * s && y > H * 0.33) continue; // pas sur le camion
+      c.save(); c.translate(x, y); c.rotate(r() * 6); c.fillStyle = COULEURS_KLAXONS[i % 5]; c.fillRect(-6 * s, -3.5 * s, 12 * s, 7 * s); c.restore();
+    }
+    // Public qui applaudit au bord de la route, puis grands spectateurs coupés par le bas
+    const gardeK = G.k, gardeFoule = foule;
+    const rf = alea(78), peaux = ['#ffd6b8', '#f1c27d', '#c68642', '#8d5524', '#ffe0bd'], habits = ['#ff5a5f', '#ffb703', '#06d6a0', '#3a86ff', '#b5179e', '#f77f00', '#8338ec'];
+    const personne = (x, rang) => ({ x, rang, peau: peaux[Math.floor(rf() * 5)], habit: habits[Math.floor(rf() * 7)], ph: rf() * 6, drapeau: rf() < 0.4 ? habits[Math.floor(rf() * 7)] : null, cheveux: rf() < 0.5 ? '#3b2416' : '#e0a040' });
+    G.k = 1.5 * s; foule = [];
+    for (let rang = 0; rang < 2; rang++) for (let x = 10 * s + rang * 16 * s; x < W; x += (40 + rang * 8) * s) foule.push(personne(x, rang));
+    dessinerFoule(c, 0.35, 1);
+    G.k = 3.3 * s; foule = [personne(W * 0.04, 2), personne(W * 0.2, 2), personne(W * 0.8, 2), personne(W * 0.97, 2)];
+    foule.forEach((p) => { p.drapeau = p.habit === '#ffb703' ? '#ff5a5f' : '#ffd23f'; });
+    dessinerFoule(c, 0.9, 1);
+    G.k = gardeK; foule = gardeFoule;
+  }
+  function demarrerAffiche() {
+    const style = document.createElement('style');
+    style.textContent = '.ecran, #hud, #btSon, #klaxons, .jel-langue, button { display: none !important; }';
+    document.head.appendChild(style);
+    const cacher = () => document.querySelectorAll('.jel-langue, button').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    cacher(); setTimeout(cacher, 300); setTimeout(cacher, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // =====================================================================
+  //  Images du jeu (page du jeu)
+  // =====================================================================
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie interface (niveau, jauge, score, bouton du son), sans
+  // écran titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La partie est
+  // jouée juste par un joueur automatique jusqu'au moment choisi, puis figée : ni son, ni sauvegarde.
+  //   1 = niveau 1, au port : un véhicule pile sous le portique, « Parfait ! » ;
+  //   2 = niveau 9, à la ferme : l'autobus tenu sous le portique, le feu rouge, la voiture du dodo ;
+  //   3 = niveau 20, sur la grande place, sur ordinateur : les deux sens de circulation.
+  const SCENES_APERCU = {
+    1: { idx: 0, choisir: (evts) => evts.filter((e) => e.kind === 'tap')[6], apres: 0.1 },
+    2: { idx: 8, choisir: (evts) => evts.filter((e) => e.kind === 'bus')[0], tenu: 0.4 },
+    3: { idx: 19, choisir: (evts) => evts.filter((e) => e.kind === 'tap' && e.dir === -1)[5], apres: 0.1 },
+  };
+  function ouvrirApercu(numero) {
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 98765 + numero * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    // Progression neuve en mémoire seulement (rien n'est enregistré), tutoriels déjà vus.
+    prog.etoiles.fill(0); prog.records.fill(0); prog.debloque = NIVEAUX.length; prog.instrument = 'klaxons';
+    Object.keys(TUTOS).forEach((k) => { prog.tutos[k] = true; });
+    lancerNiveau(sc.idx);
+    etat = 'jeu';
+    const cible = sc.choisir(jeu.evts);
+    const fin = cible.kind === 'bus' ? cible.T + (cible.Tend - cible.T) * sc.tenu : cible.T + sc.apres;
+    // Joueur automatique : touche chaque véhicule au bon moment, rejoue les petits airs.
+    const dt = 1 / 60;
+    let n = 0, attenteAir = 0;
+    for (let pas = 0; pas < 60 * 400 && jeu.temps < fin && etat === 'jeu'; pas++) {
+      if (jeu.mode === 'air') {
+        const A = jeu.air;
+        if (A && A.phase === 'joue' && (attenteAir += dt) > 0.35) { attenteAir = 0; toucherKlaxon(A.e.seq[A.i]); }
+      } else {
+        for (const e of jeu.evts) {
+          if (e.fait || e.tenu || (e.kind !== 'tap' && e.kind !== 'bus')) continue;
+          if (jeu.temps >= e.T - 0.01 && jeu.temps <= e.T + 0.05) toucherNote(e, (n++ % 5 === 3) ? 'bien' : 'parfait');
+        }
+      }
+      majJeu(dt); majEffets(dt);
+      animTemps += dt;
+    }
+    // La partie est figée sur ce moment, avec la vraie interface et sans fenêtre de pause.
+    secousse = 0; joieFoule = 1; eclatPortique = 1;
+    // Un seul message de note à l'écran (deux petites voitures de suite les superposeraient).
+    const notes = textes.filter((x) => x.taille === 26);
+    if (notes.length > 1) {
+      const dernier = notes.reduce((a, b) => (b.vie > a.vie ? b : a));
+      textes = textes.filter((x) => x.taille !== 26 || x === dernier);
+    }
+    majHud(true);
+    etat = 'apercu';
+    fige = true;
+  }
 
   // =====================================================================
   //  Démarrage
@@ -3657,7 +3834,11 @@
   chargerProgression();
   majBoutonSon();
   redimensionner();
-  requestAnimationFrame((m) => { dernierInstant = m; boucle(m); });
+  if (modeAffiche) demarrerAffiche();
+  else {
+    if (modeApercu) ouvrirApercu(modeApercu);
+    requestAnimationFrame((m) => { dernierInstant = m; boucle(m); });
+  }
 })();
 </script>
 </body>

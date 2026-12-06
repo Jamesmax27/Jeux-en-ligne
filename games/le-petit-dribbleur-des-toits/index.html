@@ -2013,7 +2013,10 @@
   let enPause = false, tutoOuvert = null, partieEnCours = false;
   let monde = null, jeu = null, visee = null;
   let horloge = 0, secousse = 0;
-  const cam = { x: 0, b: 0, s: 1, zoom: 1 };
+  // Images du jeu (window.JEL_APERCU, posé par le robot du site) : 1, 2 ou 3, sinon 0 ;
+  // apercuFige arrête la partie après sa mise en place (ni gain, ni perte avant la capture).
+  let apercu = 0, apercuFige = false;
+  const cam ={ x: 0, b: 0, s: 1, zoom: 1 };
   const lou = { x: 0, y: 0, vx: 0, vy: 0, face: 1, sol: false, plat: null, coyote: 0, tampon: 0, tenue: 0, anim: 0, grimpe: null, invincible: 0, phase: 0 };
   let balle = { etat: 'dribble' };
   let particules = [], flottants = [];
@@ -2780,6 +2783,7 @@
   function maj(dt) {
     horloge += dt;
     secousse = Math.max(0, secousse - dt);
+    if (apercuFige) return;
     if (ecran !== 'jeu' || !jeu) return;
     majParticules(dt);
     if (enPause || tutoOuvert || jeu.phase === 'fin') return;
@@ -3650,7 +3654,7 @@
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyZ') entree.saut = false;
   });
   window.addEventListener('blur', relacherTout);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pauser(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && !apercu) pauser(); });
 
   // Boutons des écrans
   const clic = function (id, f) { $(id).addEventListener('click', function () { Son.init(); Son.jouer('clic'); f(); }); };
@@ -3686,10 +3690,217 @@
     if (partieEnCours && jeu) JEL_SAVE.save(JEU, donneesSauvegarde(jeu.n + 1));
   });
 
+  // ---------------------------------------------------------------------
+  //  Affiche (jaquette du jeu)
+  //  Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) :
+  //  une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5).
+  //  Lou, en grand, saute au coucher du soleil sur les toits et lance le
+  //  ballon, qui file vers le panier ; étoiles dorées, pigeon, cheminée qui fume.
+  // ---------------------------------------------------------------------
+  function dessinerAffiche() {
+    redimensionner();
+    const c = ctx;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // Scène pensée en 600 × 800, centrée ; le décor continue jusqu'aux bords
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    const L = -ox / k, R = (W - ox) / k, HAUT = -oy / k, BAS = (H - oy) / k;
+    c.save();
+    c.translate(ox, oy); c.scale(k, k);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+
+    // Ciel du soir, du bleu au doré
+    const g = c.createLinearGradient(0, HAUT, 0, 660);
+    g.addColorStop(0, '#3f63cf'); g.addColorStop(0.4, '#8f7ae0'); g.addColorStop(0.72, '#ff9d7a'); g.addColorStop(1, '#ffd98a');
+    c.fillStyle = g; c.fillRect(L, HAUT, R - L, BAS - HAUT);
+    // Petites étoiles du ciel
+    for (let i = 0; i < 60; i++) {
+      const x = L + hash(i + 3) * (R - L), y = HAUT + hash(i + 70) * (260 - HAUT);
+      c.fillStyle = 'rgba(255, 246, 208,' + (0.4 + hash(i + 9) * 0.5) + ')';
+      c.fillRect(x, y, 2.5, 2.5);
+    }
+    // Soleil couchant derrière Lou : la source de lumière
+    const sx = 300, sy = 560;
+    const halo = c.createRadialGradient(sx, sy, 20, sx, sy, 330);
+    halo.addColorStop(0, 'rgba(255, 244, 190, 0.95)'); halo.addColorStop(0.35, 'rgba(255, 200, 120, 0.55)'); halo.addColorStop(1, 'rgba(255, 170, 110, 0)');
+    c.fillStyle = halo; c.fillRect(L, HAUT, R - L, BAS - HAUT);
+    c.fillStyle = '#fff2b8'; c.beginPath(); c.arc(sx, sy, 92, 0, Math.PI * 2); c.fill();
+    // Nuages roses
+    c.fillStyle = 'rgba(255, 214, 226, 0.75)';
+    [[80, 140, 1], [560, 600, 0.8], [L + 30, 470, 0.9], [R - 40, 330, 1]].forEach(function (n) {
+      const x = n[0], y = n[1], e = n[2];
+      c.beginPath();
+      c.ellipse(x, y, 60 * e, 18 * e, 0, 0, Math.PI * 2); c.ellipse(x + 34 * e, y - 12 * e, 38 * e, 18 * e, 0, 0, Math.PI * 2); c.ellipse(x - 30 * e, y - 6 * e, 30 * e, 14 * e, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+
+    // Immeubles lointains (pâles) puis plus proches (fenêtres allumées)
+    for (let x = Math.floor(L / 70) * 70 - 70, i = 0; x < R + 70; x += 70, i++) {
+      const hh = 130 + hash(i * 3 + Math.floor(x)) * 150;
+      c.fillStyle = '#9a7fd0'; c.fillRect(x, 650 - hh, 64, hh + 20);
+      c.fillStyle = 'rgba(255, 228, 160, 0.7)';
+      for (let r = 0; r < 8; r++) for (let cc = 0; cc < 3; cc++) if (hash(x * 0.37 + r * 7 + cc) > 0.6) c.fillRect(x + 8 + cc * 18, 650 - hh + 12 + r * 24, 8, 10);
+    }
+    for (let x = Math.floor(L / 115) * 115 - 115, i = 0; x < R + 115; x += 115, i++) {
+      const hh = 70 + hash(x * 0.13 + 5) * 110;
+      c.fillStyle = '#5a4796'; c.fillRect(x, 655 - hh, 100, hh + 20);
+      c.fillStyle = '#ffd27a';
+      for (let r = 0; r < 5; r++) for (let cc = 0; cc < 4; cc++) if (hash(x * 0.71 + r * 5 + cc * 3) > 0.5) c.fillRect(x + 10 + cc * 22, 655 - hh + 14 + r * 26, 10, 13);
+    }
+
+    // Cheminée à gauche, avec sa vapeur
+    c.fillStyle = '#b3593f'; c.fillRect(22, 500, 84, 150);
+    c.fillStyle = '#7c3a28'; c.fillRect(12, 490, 104, 18);
+    c.strokeStyle = '#8f4330'; c.lineWidth = 2;
+    for (let r = 1; r < 6; r++) { c.beginPath(); c.moveTo(22, 508 + r * 24); c.lineTo(106, 508 + r * 24); c.stroke(); }
+    for (let i = 0; i < 7; i++) {
+      const p = i / 7;
+      c.fillStyle = 'rgba(255, 255, 255,' + (0.7 * (1 - p)) + ')';
+      c.beginPath(); c.arc(64 + Math.sin(i * 1.7) * 14 + p * 20, 470 - p * 230, 20 + p * 26, 0, Math.PI * 2); c.fill();
+    }
+
+    // Panier (arrière : poteau, planche, moitié du cercle)
+    const px = 440, py = 288, ps = 2.7, sol = 650;
+    dessinerPanier(c, px, py, ps, sol, 0, false);
+
+    // Toit au premier plan (tuiles), qui porte le bandeau du titre en bas
+    c.fillStyle = '#4e4170'; c.fillRect(L, sol, R - L, BAS - sol);
+    for (let r = 0; r < 5; r++) for (let x = Math.floor(L / 48) * 48; x < R; x += 48) {
+      if (hash(x * 0.21 + r * 13) > 0.55) { c.fillStyle = '#ffd27a'; c.fillRect(x + 14, sol + 46 + r * 52, 18, 24); }
+    }
+    c.fillStyle = '#d65a4f'; c.fillRect(L, sol, R - L, 22);
+    c.fillStyle = '#a8423d';
+    for (let x = Math.floor(L / 26) * 26; x < R + 26; x += 26) { c.beginPath(); c.arc(x + 13, sol + 22, 13, Math.PI, 0); c.fill(); }
+    c.fillStyle = 'rgba(255, 220, 160, 0.5)'; c.fillRect(L, sol, R - L, 4);
+
+    // Antenne coupée par le bord droit (premier plan)
+    c.strokeStyle = '#2f2652'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(R - 18, sol + 4); c.lineTo(R - 18, 430);
+    c.moveTo(R - 70, 460); c.lineTo(R + 30, 460); c.moveTo(R - 55, 500); c.lineTo(R + 20, 500); c.stroke();
+
+    // Ombre de Lou sur le toit (Lou est en l'air)
+    c.fillStyle = 'rgba(40, 20, 70, 0.35)'; c.beginPath(); c.ellipse(215, sol + 6, 66, 12, 0, 0, Math.PI * 2); c.fill();
+
+    // Trajectoire du ballon : de ses mains jusqu'au panier
+    const P0 = { x: 316, y: 196 }, P1 = { x: 372, y: 40 }, P2 = { x: px, y: py - 6 };
+    const bez = function (t) {
+      const u = 1 - t;
+      return { x: u * u * P0.x + 2 * u * t * P1.x + t * t * P2.x, y: u * u * P0.y + 2 * u * t * P1.y + t * t * P2.y };
+    };
+    for (let i = 1; i <= 15; i++) {
+      const t = i * 0.05, p = bez(t);
+      c.fillStyle = 'rgba(255, 255, 255,' + (0.25 + 0.7 * t) + ')';
+      c.beginPath(); c.arc(p.x, p.y, 3 + t * 5, 0, Math.PI * 2); c.fill();
+    }
+
+    // Lou, en grand, qui saute et lance (contour de lumière dorée)
+    // (pose de course, puis le bras du tir dessiné tendu vers le panier)
+    const tenue = tenueLou({ pose: 'saut', anim: 0, face: 1 });
+    const brasDuTir = function () {
+      c.save(); c.translate(215, 598); c.scale(6.8, 6.8);
+      c.strokeStyle = tenue.peau; c.lineWidth = 3.8;
+      c.beginPath(); c.moveTo(3, -32); c.lineTo(9, -43); c.lineTo(14, -55); c.stroke();
+      c.fillStyle = tenue.peau; c.beginPath(); c.arc(14.5, -56.5, 2.6, 0, Math.PI * 2); c.fill();
+      c.restore();
+    };
+    c.save();
+    c.shadowColor = 'rgba(255, 238, 180, 0.95)'; c.shadowBlur = 26 * k * DPR;
+    dessinerEnfant(c, 215, 598, 6.8, tenue); brasDuTir();
+    c.restore();
+    dessinerEnfant(c, 215, 598, 6.8, tenue); brasDuTir();
+
+    // Ballon qui file vers le cercle, avec ses traits de vitesse
+    const b = bez(0.8), b2 = bez(0.68);
+    const ang = Math.atan2(b.y - b2.y, b.x - b2.x);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.85)'; c.lineWidth = 4;
+    for (let i = -1; i <= 1; i++) {
+      const nx = -Math.sin(ang) * i * 16, ny = Math.cos(ang) * i * 16;
+      c.beginPath(); c.moveTo(b.x - Math.cos(ang) * 40 + nx, b.y - Math.sin(ang) * 40 + ny); c.lineTo(b.x - Math.cos(ang) * (80 - Math.abs(i) * 14) + nx, b.y - Math.sin(ang) * (80 - Math.abs(i) * 14) + ny); c.stroke();
+    }
+    const lueur = c.createRadialGradient(b.x, b.y, 10, b.x, b.y, 62);
+    lueur.addColorStop(0, 'rgba(255, 230, 150, 0.7)'); lueur.addColorStop(1, 'rgba(255, 230, 150, 0)');
+    c.fillStyle = lueur; c.beginPath(); c.arc(b.x, b.y, 62, 0, Math.PI * 2); c.fill();
+    dessinerBalle(c, b.x, b.y, 29, prog.tenue.ballon, 0.5);
+
+    // Filet et avant du cercle
+    dessinerPanier(c, px, py, ps, sol, 0.5, true);
+
+    // Étoiles dorées, confettis et pigeon
+    dessinerEtoile(c, 92, 318, 26, -0.2);
+    dessinerEtoile(c, 318, 112, 22, 0.15);
+    dessinerEtoile(c, 470, 470, 24, 0.25);
+    const conf = ['#ff5d73', '#ffd23f', '#3ec1ff', '#6be08a', '#b07cff', '#ffffff'];
+    for (let i = 0; i < 26; i++) {
+      const a = hash(i + 200) * Math.PI * 2, d = 70 + hash(i + 300) * 90;
+      c.save(); c.translate(px + Math.cos(a) * d, py - 20 + Math.sin(a) * d * 0.7); c.rotate(a);
+      c.fillStyle = conf[i % conf.length]; c.fillRect(-4, -2, 8, 4); c.restore();
+    }
+    dessinerOiseau(c, 150, 190, 3.4, 1, 0.35, false);
+
+    c.restore();
+  }
+  function demarrerAffiche() {
+    const cacher = function () {
+      document.querySelectorAll('.ecran, #hud, #commandes, #visee, #toast, button, .jel-langue').forEach(function (el) {
+        el.style.setProperty('display', 'none', 'important');
+      });
+    };
+    cacher();
+    setTimeout(cacher, 200); setTimeout(cacher, 1000);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (page du jeu)
+  //  Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais
+  //  par le jeu) : le jeu s'ouvre en pleine partie, avec sa vraie interface,
+  //  sans écran titre, ni « Continuer », ni tutoriel ; la scène est posée
+  //  puis figée : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = l'école, niveau 1 : Lou saute vers une étoile dorée ;
+  //   2 = le parc, niveau 9 : un pigeon, l'ami sur son balcon, bouton de passe ;
+  //   3 = les toits, niveau 19 (ordinateur) : poutre qui bouge, cheminée à vapeur.
+  // ---------------------------------------------------------------------
+  function ouvrirApercu(n) {
+    apercu = n;
+    Son.jouer = function () { /* aucun son */ };
+    Object.keys(TUTO_ETAPES).forEach(function (cle) { prog.vus[cle] = true; }); // en mémoire seulement
+    const niv = n === 1 ? 0 : (n === 2 ? 8 : 18);
+    demarrerNiveau(niv);
+    partieEnCours = false; // rien d'écrit à la fermeture
+    jeu.temps = 3 + n;
+    if (n === 1) {
+      Object.assign(lou, { x: 7.6 * T, y: 2 * T + 46, vx: VITESSE, vy: 150, sol: false, face: 1, anim: 2 });
+    } else if (n === 2) {
+      jeu.vies = 2;
+      Object.assign(lou, { x: 13 * T, y: 2 * T, vx: 0, vy: 0, sol: true, face: 1, phase: 1.1 });
+      const o = monde.oiseaux[0];
+      if (o) { o.x = 14.6 * T; o.dir = -1; o.y = o.y0; }
+      monde.amis.forEach(function (a) { a.salut = 0.4; });
+    } else {
+      const p = monde.plats[0];
+      if (p) { p.x = 7.2 * T; }
+      Object.assign(lou, { x: 5.4 * T, y: 5 * T + 52, vx: VITESSE, vy: 170, sol: false, face: 1, anim: 1 });
+      const o = monde.oiseaux[0];
+      if (o) { o.x = o.x0 + 30; o.y = o.y0; }
+    }
+    majCamera(1, true);
+    majHUD();
+    majBoutonAction();
+    // Pas de bandeau « Niveau » par-dessus la scène
+    clearTimeout(toastMinuteur);
+    $('toast').classList.remove('vu');
+    apercuFige = true;
+  }
+
   window.addEventListener('resize', redimensionner);
   redimensionner();
   majBoutonsSon();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else {
+    if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

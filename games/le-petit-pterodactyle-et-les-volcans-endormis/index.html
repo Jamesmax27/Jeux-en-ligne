@@ -2451,7 +2451,7 @@
 
   // ------------------------------------------------------------------- Pause
   function mettreEnPause() {
-    if (etat !== 'jeu') return;
+    if (etat !== 'jeu' || apercuFige) return;
     etat = 'pause';
     doigts.clear(); toucheSaut = false;
     if (audio && audio.state === 'running') audio.suspend().catch(() => {});
@@ -3073,11 +3073,13 @@
   // ============================================================== Dessin
   const ctx = toile.getContext('2d');
   let W = 0, H = 0, DPR = 1, ECH = 1, VW = 0, VH = 0;
+  let zoomApercu = 0;         // images du jeu (JEL_APERCU) : vue un peu rapprochée sur un téléphone
   function redim() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
     toile.width = Math.round(W * DPR); toile.height = Math.round(H * DPR);
     ECH = Math.min(W / 380, H / 560);
+    if (zoomApercu && W < H) ECH = Math.max(ECH, W / zoomApercu);
     VW = W / ECH; VH = H / ECH;
   }
   window.addEventListener('resize', redim);
@@ -3549,7 +3551,7 @@
 
   function dessinerJeu() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    dessinerFond(J.paysage, cam.x, cam.y, J.temps);
+    dessinerFond(J.paysage, cam.x, fondApercuY === null ? cam.y : fondApercuY, J.temps);
     const sx = secousse > 0 ? (Math.random() - 0.5) * 10 * secousse : 0, sy = secousse > 0 ? (Math.random() - 0.5) * 10 * secousse : 0;
     ctx.setTransform(DPR * ECH, 0, 0, DPR * ECH, (-cam.x * ECH + sx) * DPR, (-cam.y * ECH + sy) * DPR);
     dessinerMonde();
@@ -3784,9 +3786,203 @@
     c.strokeStyle = '#8a6630'; c.lineWidth = 3; for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(x + k * 11 - 8, y - 26); c.lineTo(x + k * 11 + 10, y - 10); c.stroke(); }
   }
 
+  // ============================================================== Affiche (jaquette)
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+  // sans écran, ni bouton, ni texte, ni son (CONSIGNES-JEU.md, section 5). Pipo plane en grand
+  // vers un œuf doré, devant les volcans endormis, un brachiosaure qui le regarde, le soleil couchant.
+  // Dessin en unités d'une affiche 600 × 800 ; sur écran large, le décor continue jusqu'aux bords.
+  function fougereGeante(c, x, y, s, rot, coul) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.strokeStyle = coul; c.fillStyle = coul; c.lineCap = 'round'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(10, -60, 0, -120); c.stroke();
+    for (let k = 1; k < 9; k++) {
+      const u = k / 9, py = -120 * u, l = 34 * (1 - u * 0.75);
+      for (const sg of [-1, 1]) { c.beginPath(); c.ellipse(sg * l * 0.55 + 5 * u, py, l * 0.6, 6 * (1 - u * 0.5), sg * -0.45, 0, Math.PI * 2); c.fill(); }
+    }
+    c.restore();
+  }
+  function grappeBaies(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.fillStyle = '#c2386c'; cercle(c, -4, 2, 6); cercle(c, 4, 2, 6); cercle(c, 0, -4, 6);
+    c.fillStyle = 'rgba(255,255,255,0.65)'; cercle(c, -2, -6, 2);
+    c.fillStyle = '#4caf50'; ellipse(c, 5, -10, 5, 2.5, -0.5);
+    c.restore();
+  }
+  function dessinerAffiche() {
+    redim();
+    const c = ctx;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const s = Math.min(W / 600, H / 800);
+    const ox = (W - 600 * s) / 2, oy = (H - 800 * s) / 2;
+    const gauche = -ox / s, droite = (W - ox) / s, haut = -oy / s, bas = (H - oy) / s;
+    c.setTransform(DPR * s, 0, 0, DPR * s, DPR * ox, DPR * oy);
+    // Ciel du soir sur les volcans
+    const ciel = c.createLinearGradient(0, haut, 0, 640);
+    ciel.addColorStop(0, '#6a5fb8'); ciel.addColorStop(0.45, '#c992cf'); ciel.addColorStop(0.8, '#ffc98f'); ciel.addColorStop(1, '#ffe0a8');
+    c.fillStyle = ciel; c.fillRect(gauche, haut, droite - gauche, bas - haut);
+    // Soleil et sa lueur
+    const lueur = c.createRadialGradient(440, 250, 20, 440, 250, 330);
+    lueur.addColorStop(0, 'rgba(255,245,200,0.95)'); lueur.addColorStop(0.25, 'rgba(255,225,160,0.55)'); lueur.addColorStop(1, 'rgba(255,200,150,0)');
+    c.fillStyle = lueur; c.fillRect(gauche, haut, droite - gauche, 700 - haut);
+    c.fillStyle = '#fff4cf'; cercle(c, 440, 250, 62);
+    // Rayons doux
+    c.save(); c.translate(440, 250); c.fillStyle = 'rgba(255,250,220,0.16)';
+    for (let k = 0; k < 10; k++) { c.rotate(Math.PI / 5); c.beginPath(); c.moveTo(0, 0); c.lineTo(520, -40); c.lineTo(520, 40); c.closePath(); c.fill(); }
+    c.restore();
+    // Petits nuages roses
+    c.fillStyle = 'rgba(255,235,245,0.75)';
+    for (const [nx, ny, r] of [[110, 130, 26], [150, 122, 34], [190, 134, 24], [-40, 210, 20], [-10, 200, 28], [640, 120, 24], [675, 112, 30]]) cercle(c, nx, ny, r);
+    // Volcans endormis au loin (même dessin que dans le jeu), répétés vers les bords
+    for (let k = Math.floor((gauche - 300) / 600); k <= Math.ceil(droite / 600); k++) {
+      const x0 = k * 600;
+      dessinerVolcan(x0 + 110, 575, 210, '#8b78b5', 0.4, k);
+      dessinerVolcan(x0 + 470, 590, 160, '#9a86bd', 0.4, k + 3);
+    }
+    // Collines du plan moyen
+    c.fillStyle = '#8fbf7a';
+    c.beginPath(); c.moveTo(gauche, 600);
+    for (let x = Math.floor(gauche / 150) * 150; x <= droite + 150; x += 150) c.quadraticCurveTo(x + 75, 560 + ((x / 150) % 2 ? 10 : -20), x + 150, 595);
+    c.lineTo(droite, bas); c.lineTo(gauche, bas); c.closePath(); c.fill();
+    for (let x = Math.floor(gauche / 210) * 210; x < droite + 210; x += 210) dessinerArbreFougere(x + 60, 560, 0.9, '#6aa877');
+    // Brachiosaure qui lève la tête vers Pipo (à droite, tourné vers lui)
+    c.save(); c.translate(680, 610); c.scale(-1.1, 1.1);
+    c.fillStyle = '#6f9f4a';
+    for (const lx of [20, 50, 120, 150]) { rondRect(c, lx, 30, 24, 50, 10); c.fill(); }
+    c.fillStyle = '#8fbf66'; rondRect(c, 0, -10, 190, 70, 34); c.fill();
+    c.strokeStyle = '#8fbf66'; c.lineWidth = 32; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(165, 10); c.quadraticCurveTo(215, -40, 205, -120); c.stroke();
+    c.fillStyle = '#8fbf66'; ellipse(c, 218, -135, 32, 20, -0.25);
+    c.fillStyle = '#6f9f4a'; ellipse(c, 60, 15, 16, 9); ellipse(c, 120, 25, 18, 10);
+    c.fillStyle = '#fff'; cercle(c, 226, -142, 8); c.fillStyle = '#1d2240'; cercle(c, 229, -144, 4.6); c.fillStyle = '#fff'; cercle(c, 230.5, -145.5, 1.6);
+    c.strokeStyle = '#1d2240'; c.lineWidth = 2.5; c.beginPath(); c.arc(234, -128, 9, 0.1, 1.1); c.stroke();
+    c.fillStyle = 'rgba(255,140,140,0.55)'; cercle(c, 222, -126, 6);
+    c.restore();
+    // Sol de fougères au premier plan
+    c.fillStyle = '#5fa556';
+    c.beginPath(); c.moveTo(gauche, 690); c.quadraticCurveTo(150, 650, 300, 688); c.quadraticCurveTo(450, 720, 620, 676);
+    c.lineTo(droite, 680); c.lineTo(droite, bas); c.lineTo(gauche, bas); c.closePath(); c.fill();
+    c.fillStyle = '#4a8a45'; c.fillRect(gauche, 740, droite - gauche, bas - 740);
+    // Rocher et nid avec ses œufs, en bas à gauche
+    const nx = 165, ny = 700;
+    c.fillStyle = '#7d6a72'; ellipse(c, nx, ny + 14, 110, 38);
+    c.fillStyle = '#b08850'; ellipse(c, nx, ny - 14, 74, 26);
+    c.strokeStyle = '#8a6630'; c.lineWidth = 3;
+    for (let k = -5; k <= 5; k++) { c.beginPath(); c.moveTo(nx + k * 13 - 10, ny - 24); c.lineTo(nx + k * 13 + 12, ny - 4); c.stroke(); }
+    for (let k = 0; k < 2; k++) {
+      const ex = nx - 18 + k * 34, ey = ny - 36;
+      c.fillStyle = 'rgba(255,230,120,0.45)'; cercle(c, ex, ey, 20);
+      const gr = c.createLinearGradient(ex - 10, ey - 14, ex + 10, ey + 14); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(1, '#e8a91c');
+      c.fillStyle = gr; ellipse(c, ex, ey, 11, 14);
+    }
+    c.fillStyle = '#c99c5c'; ellipse(c, nx, ny - 22, 66, 9);
+    // Œuf doré qu'il va attraper, avec ses étincelles
+    const ox2 = 515, oy2 = 300;
+    const halo = c.createRadialGradient(ox2, oy2, 5, ox2, oy2, 70);
+    halo.addColorStop(0, 'rgba(255,240,150,0.95)'); halo.addColorStop(1, 'rgba(255,220,120,0)');
+    c.fillStyle = halo; cercle(c, ox2, oy2, 70);
+    const go = c.createLinearGradient(ox2 - 22, oy2 - 30, ox2 + 22, oy2 + 30); go.addColorStop(0, '#fff8d2'); go.addColorStop(1, '#e39d10');
+    c.fillStyle = go; ellipse(c, ox2, oy2, 24, 31, 0.15);
+    c.strokeStyle = 'rgba(160,100,10,0.5)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(ox2, oy2, 24, 31, 0.15, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.85)'; ellipse(c, ox2 - 8, oy2 - 12, 5, 10, -0.2);
+    c.fillStyle = 'rgba(190,130,30,0.35)'; cercle(c, ox2 + 9, oy2 + 10, 4); cercle(c, ox2 - 3, oy2 + 18, 3);
+    c.fillStyle = '#fffbe6';
+    for (const [ex, ey, r] of [[555, 262, 10], [478, 258, 7], [560, 335, 6], [492, 350, 5], [540, 230, 4]]) etincelle(ex, ey, r);
+    // Traînée de baies déjà attrapées : petites grappes sur le chemin de vol
+    for (const [bx, by, bs] of [[590, 395, 1.5], [560, 440, 1.3]]) grappeBaies(c, bx, by, bs);
+    // Lueur derrière Pipo (contre-jour)
+    const px = 255, py = 505, ech = 6.2;
+    const lp = c.createRadialGradient(px + 20, py - 140, 30, px + 20, py - 140, 230);
+    lp.addColorStop(0, 'rgba(255,250,225,0.6)'); lp.addColorStop(1, 'rgba(255,250,225,0)');
+    c.fillStyle = lp; cercle(c, px + 20, py - 140, 230);
+    // Traits de vitesse
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineCap = 'round';
+    for (const [lx, ly, ll, lw] of [[40, 300, 90, 5], [20, 345, 120, 6], [60, 390, 70, 4]]) { c.lineWidth = lw; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + ll, ly - 18); c.stroke(); }
+    // Pipo, en grand, ailes déployées, qui plane vers l'œuf (contour clair)
+    c.save(); c.translate(px, py); c.rotate(-0.12);
+    c.shadowColor = 'rgba(255,248,220,0.95)'; c.shadowBlur = 22;
+    dessinerPipo(c, 0, 0, 1, 'plane', 0.4, 0, ech);
+    c.restore();
+    // Grandes fougères du premier plan, coupées par les bords
+    fougereGeante(c, gauche - 10, 830, 2.2, 0.75, '#2f7a3a');
+    fougereGeante(c, gauche - 30, 760, 1.6, 1.2, '#3a8c43');
+    fougereGeante(c, droite + 5, 840, 2.4, -0.55, '#2f7a3a');
+    fougereGeante(c, droite + 25, 770, 1.7, -1.15, '#3a8c43');
+    // Feuille géante (celle qui fait rebondir) en bas au milieu
+    c.save(); c.translate(330, 770); c.scale(2.4, 2.4);
+    c.fillStyle = '#5fc04f'; c.beginPath(); c.moveTo(-60, 0); c.quadraticCurveTo(0, -36, 60, 0); c.quadraticCurveTo(0, 10, -60, 0); c.fill();
+    c.strokeStyle = '#a5e38f'; c.lineWidth = 2; c.beginPath(); c.moveTo(-54, -2); c.quadraticCurveTo(0, -20, 54, -2); c.stroke();
+    c.restore();
+  }
+  function demarrerAffiche() {
+    const cacher = () => {
+      for (const el of document.querySelectorAll('.ecran, #hud, #bandeau, button, .jel-langue')) el.style.setProperty('display', 'none', 'important');
+    };
+    cacher(); setTimeout(cacher, 50); setTimeout(cacher, 400);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ============================================================== Images du jeu
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie barre (niveau, cœurs, œufs, score, jauge de vol),
+  // sans écran titre, ni « Continuer », ni tutoriel. La scène est posée, les objets du niveau tournent
+  // une seconde, puis tout est figé sans fenêtre de pause : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = niveau 1 (fougères) : Pipo saute vers son premier œuf doré ;
+  //   2 = niveau 7 (marais) : Pipo marche sur le dos d'un brachiosaure, au-dessus de l'eau ;
+  //   3 = niveau 14 (volcans endormis) : Pipo se balance à une liane au-dessus d'un ravin.
+  let apercuFige = false;
+  let fondApercuY = null;     // téléphone : collines et fougères du fond remontées juste au-dessus du sol
+  function ouvrirApercu(numero) {
+    prog = progresVide();
+    const SCENES = {
+      1: { niveau: 0, x: 418, y: -62, mode: 'saut', vx: 170, vy: -300, coeurs: 3, baiesPrises: 4, oeufsPris: 0, haut: 0.4 },
+      2: { niveau: 6, x: 396, y: 0, mode: 'marche', vx: 160, vy: 0, coeurs: 2, baiesPrises: 4, oeufsPris: 0, haut: 0.62 },
+      3: { niveau: 13, liane: 2, ang: -0.55, coeurs: 2, baiesPrises: 6, oeufsPris: 2 }
+    };
+    const sc = SCENES[numero];
+    niv = sc.niveau;
+    J = fabriquer(niv);
+    for (const b of J.brachios) b.phase = 1;
+    J.points = 0;
+    for (let k = 0; k < sc.baiesPrises && k < J.baies.length; k++) { J.baies[k].pris = true; J.points += 10; }
+    for (let k = 0; k < sc.oeufsPris && k < J.oeufs.length; k++) { J.oeufs[k].pris = true; J.points += 100; }
+    J.reprise = { x: J.depart.x, y: J.depart.y };
+    p = nouveauPipo();
+    p.coeurs = sc.coeurs; p.depart = 0; p.marche = 1; p.dir = 1;
+    // Les objets du niveau (geysers, brachiosaures, vent…) tournent une seconde
+    for (let k = 0; k < 120; k++) { J.temps += PAS; majObjets(PAS); }
+    if (sc.liane !== undefined) {
+      const l = J.lianes[sc.liane];
+      const Lp = l.L * 0.94;
+      p.liane = { l, Lp, ang: sc.ang, om: 1.2 };
+      p.x = l.ax + Lp * Math.sin(sc.ang); p.y = l.ay + Lp * Math.cos(sc.ang) + PH / 2;
+      p.auSol = false; p.endurance = ENDURANCE;
+    } else {
+      p.x = sc.x; p.y = sc.y; p.vx = sc.vx; p.vy = sc.vy;
+      p.auSol = sc.mode !== 'saut';
+      p.endurance = sc.mode === 'saut' ? ENDURANCE * 0.8 : ENDURANCE;
+    }
+    p.phase = 0.3;
+    suivreCamera(10);
+    // Un peu moins de ciel vide au-dessus de Pipo sur un téléphone
+    if (sc.haut) cam.y = Math.min(J.basMonde - VH, p.y - VH * sc.haut);
+    // Sur un téléphone, le décor du fond se cache derrière le sol : on le remonte pour l'image
+    if (sc.haut && W < H) {
+      const solEcran = (0 - cam.y) * ECH;
+      fondApercuY = (0.72 * H - (solEcran - 90)) / (0.3 * ECH);
+    }
+    etat = 'jeu';
+    montrer(null);
+    majHUD();
+    $('jauge-plein').style.width = Math.round(100 * p.endurance / ENDURANCE) + '%';
+    for (const el of document.querySelectorAll('.jel-langue')) el.style.setProperty('display', 'none', 'important');
+    apercuFige = true;
+  }
+
   // ============================================================== Boucle
   let dernier = performance.now(), reste = 0;
   function boucle(maintenant) {
+    if (apercuFige) { dessinerJeu(); requestAnimationFrame(boucle); return; }
     let dt = (maintenant - dernier) / 1000; dernier = maintenant;
     if (dt > 0.05) dt = 0.05;
     if (etat !== 'pause') tempsGlobal += dt;
@@ -3848,10 +4044,18 @@
   }
 
   // ============================================================== Démarrage
-  chargerProgres();
-  majBoutonsSon();
-  montrer('ecran-titre');
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    majBoutonsSon();
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    chargerProgres();
+    majBoutonsSon();
+    montrer('ecran-titre');
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

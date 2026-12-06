@@ -3634,6 +3634,11 @@
     #zone { height: clamp(140px, 26vh, 220px); }
     .wagon { min-height: 96px; }
   }
+  /* Image du jeu sur ordinateur (window.JEL_APERCU = 3) : la partie occupe toute la largeur. */
+  body.apercu-large #places, body.apercu-large #infos, body.apercu-large #zone, body.apercu-large #panneau-jeu { max-width: none; }
+  body.apercu-large #places { padding-left: 16px; padding-right: 16px; }
+  body.apercu-large #zone { height: 290px; }
+  body.apercu-large #wagons { grid-template-columns: repeat(3, minmax(0, 340px)); justify-content: center; }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 </style>
 </head>
@@ -3870,10 +3875,12 @@
     };
   }
   function sauver(niveauReprise, score) {
+    if (MUET) return;
     try { window.JEL_SAVE.save(JEU, donnees(niveauReprise, score)); } catch (e) { /* sauvegarde impossible : le jeu continue */ }
   }
   // Réglages (son, locomotive) changés hors d'une partie : jamais de nouvelle sauvegarde là.
   function sauverReglages() {
+    if (MUET) return;
     try { localStorage.setItem(JEU + '-son', prog.options.son ? '1' : '0'); } catch (e) { /* stockage refusé */ }
     try { if (window.JEL_SAVE.existe(JEU)) window.JEL_SAVE.save(JEU, { options: { son: prog.options.son, loco: prog.options.loco }, autocollants: prog.autocollants.slice(), stats: Object.assign({}, prog.stats) }); } catch (e) { /* rien */ }
   }
@@ -3885,7 +3892,12 @@
   // ---------------------------------------------------------------------
 
   let ac = null, bufBruit = null;
+  // Affiche (window.JEL_AFFICHE) ou image du jeu (window.JEL_APERCU), posés par le robot du site
+  // seulement : aucun son, rien d'enregistré.
+  const NUM_APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+  const MUET = !!window.JEL_AFFICHE || NUM_APERCU > 0;
   function audio() {
+    if (MUET) return;
     try {
       if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
       if (ac && ac.state === 'suspended') ac.resume();
@@ -5965,10 +5977,234 @@
 
   window.addEventListener('resize', () => { if (ecran !== 'jeu') dessinerTitre(); });
 
+  // ---------------------------------------------------------------------
+  //  Affiche (jaquette du jeu) : avec window.JEL_AFFICHE, posé par le robot
+  //  du site seulement (CONSIGNES-JEU.md, section 5). Scène sans interface
+  //  ni texte : la locomotive souriante file en grand sur ses rails, un rail
+  //  neuf se pose devant elle, elle vient de deviner l'ombre de l'hélicoptère,
+  //  une locomotive rivale fonce vers la grande gare.
+  // ---------------------------------------------------------------------
+
+  function dessinerAffiche() {
+    const cv = $('fond'), w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.display = 'block';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const c = cv.getContext('2d');
+    // Cadre virtuel de 600 × 800 centré ; le décor continue jusqu'aux bords.
+    const k = Math.min(w / 600, h / 800), ox = (w - 600 * k) / 2, oy = (h - 800 * k) / 2;
+    c.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    const G = -ox / k - 2, D = (w - ox) / k + 2, H = -oy / k - 2, B = (h - oy) / k + 2;
+    const al = graineHasard(77);
+
+    // Ciel lumineux et soleil (source de lumière, en haut à gauche).
+    let g = c.createLinearGradient(0, H, 0, 400);
+    g.addColorStop(0, '#2f8fe6'); g.addColorStop(0.6, '#7cc6f5'); g.addColorStop(1, '#dff4ff');
+    c.fillStyle = g; c.fillRect(G, H, D - G, 400 - H);
+    g = c.createRadialGradient(40, 40, 10, 40, 40, 360);
+    g.addColorStop(0, 'rgba(255,246,190,.95)'); g.addColorStop(0.35, 'rgba(255,236,150,.45)'); g.addColorStop(1, 'rgba(255,236,150,0)');
+    c.fillStyle = g; c.fillRect(G, H, D - G, 420 - H);
+    c.strokeStyle = '#ffd84d'; c.lineWidth = 10;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; c.beginPath(); c.moveTo(40 + Math.cos(a) * 92, 40 + Math.sin(a) * 92); c.lineTo(40 + Math.cos(a) * 128, 40 + Math.sin(a) * 128); c.stroke(); }
+    rond(c, 40, 40, 74); remplir(c, '#ffe45c', '#ffc21a', 6);
+    nuage(c, 230, 64, 26); nuage(c, D - 150, 300, 22); nuage(c, G + 30, 250, 18); nuage(c, 150, 210, 16);
+
+    // Montagnes, ville et grande gare au loin.
+    c.fillStyle = '#9fb3c8'; poly(c, [G, 395, 40, 250, 150, 395]); c.fill();
+    c.fillStyle = '#b7c6d6'; poly(c, [80, 395, 230, 285, 360, 395]); c.fill();
+    c.fillStyle = '#fff'; poly(c, [16, 285, 40, 250, 66, 290, 48, 282, 34, 292]); c.fill();
+    [[D - 200, 110], [D - 160, 150], [D - 120, 95], [D - 70, 170], [D - 30, 120], [G, 120], [G + 40, 80]].forEach((b, i) => {
+      c.fillStyle = ['#c9ccd2', '#b7bcc6', '#d6d9de'][i % 3]; c.fillRect(b[0], 395 - b[1], 34, b[1]);
+      c.fillStyle = '#ffe9a0'; for (let y = 395 - b[1] + 10; y < 388; y += 16) { c.fillRect(b[0] + 7, y, 7, 8); c.fillRect(b[0] + 20, y, 7, 8); }
+    });
+    // Grande gare (à droite, coupée par le bord)
+    const gx = 430, gy = 268, gw = 220, gh = 125;
+    rr(c, gx, gy, gw, gh, 10); remplir(c, '#f3e1b8', TRAIT, 4);
+    poly(c, [gx - 14, gy + 8, gx + gw / 2, gy - 52, gx + gw + 14, gy + 8]); remplir(c, '#c8402f', TRAIT, 4);
+    rond(c, gx + gw / 2, gy - 10, 20); remplir(c, '#fffdf5', TRAIT, 3);
+    ligne(c, gx + gw / 2, gy - 10, gx + gw / 2 + 11, gy - 10, TRAIT, 3); ligne(c, gx + gw / 2, gy - 10, gx + gw / 2, gy - 25, TRAIT, 3);
+    for (let i = 0; i < 4; i++) {
+      const ax = gx + 16 + i * 50, aw = 38;
+      c.beginPath(); c.moveTo(ax, gy + gh); c.lineTo(ax, gy + 58); c.arc(ax + aw / 2, gy + 58, aw / 2, Math.PI, 0); c.lineTo(ax + aw, gy + gh); c.closePath();
+      remplir(c, COUL_F[i]);
+    }
+    ligne(c, gx + 4, gy, gx + 4, gy - 70, TRAIT, 3); poly(c, [gx + 4, gy - 70, gx + 40, gy - 60, gx + 4, gy - 48]); remplir(c, COUL[2], TRAIT, 2);
+
+    // Prairie
+    g = c.createLinearGradient(0, 390, 0, B);
+    g.addColorStop(0, '#a8de86'); g.addColorStop(0.45, '#7cc95a'); g.addColorStop(1, '#3f8f34');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(G, 398); c.bezierCurveTo(150, 380, 330, 404, D, 392); c.lineTo(D, B); c.lineTo(G, B); c.closePath(); c.fill();
+    // Voie du fond et locomotive rivale (rose) qui file vers la gare.
+    c.fillStyle = '#fbd2e2'; c.fillRect(G, 402, D - G, 12);
+    c.fillStyle = '#8a5a2b'; for (let x = G; x < D; x += 16) c.fillRect(x, 403, 5, 10);
+    ligne(c, G, 404, D, 404, '#5f6670', 2.5);
+    locomotive(c, 2, COUL[1], -10, 330, 120, 80, false);
+    for (let i = 0; i < 3; i++) { rond(c, -24 - i * 26, 352 - i * 8, 10 + i * 4); c.fillStyle = 'rgba(255,255,255,' + (0.8 - i * 0.2) + ')'; c.fill(); }
+
+    // Voie de la locomotive héroïne : ballast, traverses, rail.
+    const YR = 560;
+    c.fillStyle = '#b9a98c'; poly(c, [G, YR + 4, D, YR + 4, D, YR + 34, G, YR + 34]); c.fill();
+    for (let x = G - 10; x < D; x += 30) { const posee = x < 445; rr(c, x, YR + 4, 20, 16, 3); remplir(c, posee ? '#7a4f2a' : 'rgba(122,79,42,.25)'); }
+    c.fillStyle = COUL_T[0]; c.fillRect(G, YR - 6, 445 - G, 10);
+    ligne(c, G, YR - 2, 445, YR - 2, '#5f6670', 6);
+    ligne(c, G, YR - 4, 445, YR - 4, '#dfe6ee', 2);
+    c.setLineDash([10, 9]); c.strokeStyle = 'rgba(70,50,30,.55)'; c.lineWidth = 3; c.strokeRect(452, YR - 8, D - 452 + 10, 14); c.setLineDash([]);
+
+    // Traits de vitesse
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineCap = 'round';
+    [[300, 6, 120], [320, 5, 90], [470, 6, 110], [505, 4, 70]].forEach((l) => { c.lineWidth = l[1]; c.beginPath(); c.moveTo(G + 4, l[0] + 40); c.lineTo(G + 4 + l[2], l[0] + 40); c.stroke(); });
+
+    // Rail neuf qui se pose devant la locomotive (lueur, étincelles).
+    c.save();
+    c.translate(518, YR - 54); c.rotate(-0.14);
+    c.shadowColor = '#fff6a0'; c.shadowBlur = 26;
+    c.fillStyle = COUL_T[0]; c.fillRect(-60, -9, 120, 18);
+    c.shadowBlur = 0;
+    c.fillStyle = '#8a5a2b'; for (let x = -54; x < 58; x += 22) c.fillRect(x, -13, 9, 26);
+    ligne(c, -62, -5, 62, -5, '#5f6670', 5); ligne(c, -62, 5, 62, 5, '#5f6670', 5);
+    c.restore();
+    [[462, 468, 13], [574, 474, 12], [522, 440, 9], [458, 514, 8], [588, 530, 9]].forEach((p) => etoile(c, p[0], p[1], p[2], '#ffe14d'));
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3;
+    [[492, 466], [548, 456]].forEach((p) => { c.beginPath(); c.moveTo(p[0], p[1] - 40); c.lineTo(p[0], p[1] - 10); c.stroke(); });
+
+    // Wagon express doré (premier plan, coupé par le bord gauche).
+    const wag = document.createElement('canvas'); wag.width = 360; wag.height = 240;
+    wagonDessin(wag.getContext('2d'), 'x', 'ombre', 360, 240);
+    c.drawImage(wag, -186, YR - 154, 240, 160);
+    ligne(c, 48, YR - 40, 68, YR - 40, TRAIT, 6);
+
+    // La locomotive héroïne, en grand, avec un contour lumineux.
+    const LX = 0, LY = 250, LW = 470, LH = 313;
+    c.save(); c.shadowColor = 'rgba(255,250,215,.95)'; c.shadowBlur = 22;
+    locomotive(c, 4, COUL[0], LX, LY, LW, LH, false);
+    c.restore();
+    locomotive(c, 4, COUL[0], LX, LY, LW, LH, false);
+    // Reflets du soleil sur la chaudière, éclat des yeux, sourcils joyeux.
+    const q = LW / 120;
+    c.save(); c.translate(LX, LY); c.scale(q, q);
+    c.fillStyle = 'rgba(255,255,255,.35)'; rr(c, 20, 30, 50, 6, 3); c.fill();
+    rond(c, 87.4, 34.6, 1.4); remplir(c, '#fff'); rond(c, 101.4, 34.6, 1.4); remplir(c, '#fff');
+    c.strokeStyle = TRAIT; c.lineWidth = 2;
+    c.beginPath(); c.arc(86, 31, 5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    c.beginPath(); c.arc(100, 31, 5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    // Bouche ouverte, toute contente.
+    c.beginPath(); c.arc(93, 46, 7, 0.15, Math.PI - 0.15); c.closePath(); remplir(c, '#a3263a', TRAIT, 1.5);
+    c.restore();
+    // Fumée en gros nuages qui s'envolent vers le soleil.
+    [[140, 272, 22], [124, 238, 30], [104, 198, 36], [78, 158, 30], [60, 128, 22]].forEach((p, i) => {
+      rond(c, p[0], p[1], p[2]); c.fillStyle = 'rgba(255,255,255,' + (0.96 - i * 0.1).toFixed(2) + ')'; c.fill();
+      rond(c, p[0] + p[2] * 0.5, p[1] + p[2] * 0.2, p[2] * 0.7); c.fill();
+    });
+
+    // La devinette : bulle avec l'ombre de l'hélicoptère, trouvé !
+    c.save();
+    c.shadowColor = 'rgba(30,40,80,.3)'; c.shadowBlur = 16;
+    rr(c, 320, 86, 268, 150, 34); remplir(c, '#fffdf5', TRAIT, 4);
+    c.restore();
+    rr(c, 320, 86, 268, 150, 34); c.strokeStyle = TRAIT; c.lineWidth = 4; c.stroke();
+    rond(c, 404, 262, 14); remplir(c, '#fffdf5', TRAIT, 3);
+    rond(c, 390, 294, 8); remplir(c, '#fffdf5', TRAIT, 3);
+    ombre(c, 'helico', 334, 104, 120, 94);
+    ell(c, 394, 208, 48, 6); remplir(c, 'rgba(0,0,0,.18)');
+    // La bonne réponse : la carte de l'hélicoptère, entourée de vert.
+    c.save(); c.translate(530, 160); c.rotate(0.08);
+    c.shadowColor = '#7dff8a'; c.shadowBlur = 24;
+    rr(c, -64, -50, 128, 100, 18); remplir(c, '#bff0b8', '#1d7a2b', 6);
+    c.shadowBlur = 0;
+    vehicule(c, 'helico', -56, -40, 112, 80);
+    c.restore();
+    [[466, 104, 14], [590, 110, 11], [600, 214, 13], [470, 224, 9]].forEach((p) => etoile(c, p[0], p[1], p[2], '#ffd21f'));
+
+    // Premier plan : herbes hautes et fleurs.
+    for (let i = 0; i < 46; i++) {
+      const x = G + al() * (D - G), y = YR + 50 + al() * (B - YR - 50), r = 4 + al() * 6;
+      rond(c, x, y, r); remplir(c, ['#ffffff', '#ffd84d', '#ff8fb5', '#c9a8ff'][i % 4]);
+      rond(c, x, y, r * 0.35); remplir(c, '#f39a1e');
+    }
+    c.fillStyle = '#2e7a2a';
+    for (let x = G; x < D; x += 14) { const hh = 30 + al() * 50; poly(c, [x, B, x + 6, B - hh, x + 12, B]); c.fill(); }
+  }
+
+  function demarrerAffiche() {
+    const cacher = () => {
+      document.querySelectorAll('.ecran, .voile, #toast, #confettis, button, .jel-langue, jel-langue').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    };
+    cacher();
+    setTimeout(cacher, 50); setTimeout(cacher, 400); setTimeout(cacher, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (page du jeu) : avec window.JEL_APERCU = 1, 2 ou 3, posé par
+  //  le robot du site seulement. La partie s'ouvre directement, avec sa vraie
+  //  interface, sur un moment choisi ; rien ne bouge ensuite (pas de robots),
+  //  aucun son, rien d'enregistré.
+  // ---------------------------------------------------------------------
+
+  const MOMENTS_APERCU = {
+    // 1 : campagne, début du niveau 1, à toi de choisir un wagon.
+    1: { niveau: 1, rails: [1, 2, 0, 1], phase: 'choix', graine: 11 },
+    // 2 : montagne, niveau 9, question « À qui est cette ombre ? ».
+    2: { niveau: 9, rails: [3, 5, 2, 4], phase: 'ombre', graine: 21 },
+    // 3 : ville, niveau 20 (tunnel, ponts, passages à niveau), wagons express, aiguillage et mystère.
+    3: { niveau: 20, rails: [5, 7, 3, 6], phase: 'choix', graine: 31, kinds: ['x', 'a', 'm'] }
+  };
+
+  function etatApercu(m) {
+    const idx = m.niveau - 1;
+    for (let gr = m.graine; gr < m.graine + 4000; gr++) {
+      const alea = graineHasard(gr);
+      const e = O.preparer(idx, PLACES);
+      e.fr = NIVEAUX[idx].fr;
+      // Le tour d'avant : la locomotive verte vient de dévier un rail rose ;
+      // les wagons proposés sont tirés par les vraies règles.
+      e.r = m.rails.slice(); e.r[1]++;
+      e.tour = 3; e.ph = 'aig';
+      R.jouer(e, 3, 1, alea);
+      e.nt = 9; e.dr = null;
+      if (e.tour !== 0 || e.ph !== 'choix') continue;
+      if (m.kinds) { const ks = e.w.map((x) => x.k).sort().join(''); if (ks !== m.kinds.slice().sort().join('')) continue; }
+      if (m.phase === 'ombre') {
+        const i = e.w.findIndex((x) => x.k === 'n' && x.q.t === 'ombre' && !x.q.tun);
+        if (i < 0) continue;
+        R.jouer(e, 0, i, alea);
+      } else if (e.w.some((x) => x.q.tun)) continue;
+      // Passages à niveau : la barrière déjà franchie par la locomotive rose.
+      e.pn.forEach((pn) => { if (e.r[1] > pn.p) { pn.f = 1; e.r.forEach((x, s) => { if (x > pn.p) pn.o[s] = 1; }); } });
+      return e;
+    }
+    return null;
+  }
+
+  function ouvrirApercu(n) {
+    const m = MOMENTS_APERCU[n];
+    const e = etatApercu(m);
+    prog.options.son = false;
+    if (n === 3) document.body.classList.add('apercu-large');
+    // Une partie solo figée : c'est à toi, contre trois robots qui ne jouent pas.
+    partie = {
+      mode: 'solo', phase: 'jeu', siege: 0, manche: 1, chef: -1, etat: e,
+      monTour: () => true, estChef: () => false, sieges: () => [{ moi: true, humain: true }, {}, {}, {}],
+      jouer: () => false, pause: () => {}, quitter: () => {}, recommencer: () => false, lancerManche: () => false
+    };
+    session = 'solo';
+    niveau = m.niveau;
+    enPartie = false;
+    vue = e;
+    anims = {}; locosX = [null, null, null, null];
+    afficherEcran('jeu');
+    majInterface();
+    majPanneau(true);
+  }
+
   document.title = tr('titre');
   chargerProgression();
   construirePlaces();
   majBoutonsSon();
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (NUM_APERCU) { ouvrirApercu(NUM_APERCU); return; }
   try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
   afficherEcran('titre');
   // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
