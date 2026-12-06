@@ -1698,6 +1698,8 @@
     { id: 'fleur', seuil: 30 }, { id: 'etoile', seuil: 45 }
   ];
   const trouver = (liste, id) => liste.find((e) => e.id === id) || liste[0];
+  // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU, posé par le robot), sinon 0
+  let modeApercu = 0;
 
   // --------------------------------------------------------------------
   // Progression sauvegardée (module commun JEL_SAVE)
@@ -1739,11 +1741,12 @@
       options: { robe: prog.robe, criniere: prog.criniere, clochette: prog.clochette, son: prog.son } };
   }
   function sauver(extra) {
-    if (!SAVE) return;
+    if (!SAVE || modeApercu) return; // image du jeu : rien n'est écrit dans la sauvegarde
     try { window.JEL_SAVE.save(JEU, Object.assign(donneesSauvegarde(), extra || {})); } catch (e) { /* rien */ }
   }
   // Réglages changés hors partie : écrits seulement si une sauvegarde existe déjà
   function sauverReglages() {
+    if (modeApercu) return;
     try { localStorage.setItem('poulain-falaises-son', prog.son ? '1' : '0'); } catch (e) { /* stockage refusé */ }
     if (etat === 'jeu' || etat === 'pause' || etat === 'tuto' || etat === 'fin') { sauver(); return; }
     try { if (SAVE && SAVE.existe(JEU)) sauver(); } catch (e) { /* rien */ }
@@ -1821,7 +1824,7 @@
       o.start(t0); lfo.start(t0); o.stop(t0 + 1); lfo.stop(t0 + 1);
     }
   };
-  function son(nom, arg) { try { SONS[nom](arg); } catch (e) { /* rien */ } }
+  function son(nom, arg) { if (modeApercu || window.JEL_AFFICHE) return; try { SONS[nom](arg); } catch (e) { /* rien */ } }
 
   // --------------------------------------------------------------------
   // Hasard réglé (le même niveau est toujours construit pareil)
@@ -2679,7 +2682,7 @@
   $('b-recommencer').addEventListener('click', () => { son('clic'); lancerNiveau(monde.num); });
   $('b-pause-niveaux').addEventListener('click', () => { son('clic'); sauver({ niveau: monde.num }); ouvrirNiveaux(); });
   $('b-accueil').addEventListener('click', () => { son('clic'); sauver({ niveau: monde.num }); allerAccueil(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && etat === 'jeu') mettrePause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && etat === 'jeu' && !modeApercu) mettrePause(); });
 
   function allerAccueil() {
     etat = 'titre';
@@ -3469,12 +3472,248 @@
 
   // Sauvegarde à la fermeture de la page, seulement pendant une partie
   if (SAVE) window.JEL_SAVE.surFermeture(() => {
+    if (modeApercu) return;
     if (monde && (etat === 'jeu' || etat === 'pause' || etat === 'tuto')) sauver({ niveau: monde.num, score: prog.score });
   });
 
+  // --------------------------------------------------------------------
+  // Affiche du jeu (jaquette)
+  // --------------------------------------------------------------------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+  // sans écran titre, ni bouton, ni texte, ni son. Pépite bondit au-dessus d'un ruisseau, entre
+  // deux falaises, vers un fer à cheval doré ; une chèvre têtue l'attend, Maman Aurore guette
+  // sur la corniche du haut, le sommet enneigé brille au soleil.
+  function dessinerAffiche() {
+    redimensionner();
+    const c = ctx, dpr = vue.dpr, W = window.innerWidth, H = window.innerHeight;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    // Ciel plein écran
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#3f9fe8'); g.addColorStop(0.5, '#a9dcff'); g.addColorStop(0.78, '#ffe7b0'); g.addColorStop(1, '#ffd58a');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(ox, oy); c.scale(k, k);
+    const L = -ox / k - 4, R = (W - ox) / k + 4, B = (H - oy) / k + 4;
+    const pay = PAYSAGES[0];
+    // Soleil : grand halo, rayons, disque
+    const SX = 470, SY = 205;
+    const halo = c.createRadialGradient(SX, SY, 20, SX, SY, 330);
+    halo.addColorStop(0, 'rgba(255,248,200,1)'); halo.addColorStop(0.25, 'rgba(255,236,160,.6)'); halo.addColorStop(1, 'rgba(255,236,160,0)');
+    c.fillStyle = halo; c.fillRect(L, 0, R - L, 640);
+    c.save(); c.translate(SX, SY);
+    c.fillStyle = 'rgba(255,246,200,.35)';
+    for (let i = 0; i < 14; i++) { c.rotate(Math.PI * 2 / 14); c.beginPath(); c.moveTo(-14, 0); c.lineTo(14, 0); c.lineTo(0, 420); c.closePath(); c.fill(); }
+    c.restore();
+    c.fillStyle = '#fff6cf'; c.beginPath(); c.arc(SX, SY, 46, 0, 6.28); c.fill();
+    // Nuages
+    const nuage = (x, y, e) => {
+      c.fillStyle = 'rgba(255,255,255,.92)';
+      c.beginPath(); c.arc(x, y, 22 * e, 0, 6.28); c.arc(x + 28 * e, y - 12 * e, 30 * e, 0, 6.28); c.arc(x + 60 * e, y, 22 * e, 0, 6.28); c.rect(x, y, 60 * e, 22 * e); c.fill();
+    };
+    nuage(60, 120, 1.2); nuage(L + 10, 230, 0.9); nuage(R - 120, 90, 1);
+    // Montagnes lointaines et grand sommet enneigé
+    c.fillStyle = '#b5c9ea';
+    c.beginPath(); c.moveTo(L, 520);
+    for (let x = L; x <= R + 20; x += 20) c.lineTo(x, 430 - Math.sin(x / 70) * 40 - Math.sin(x / 31 + 1) * 18);
+    c.lineTo(R, 520); c.closePath(); c.fill();
+    c.fillStyle = '#c9d9f2';
+    c.beginPath(); c.moveTo(220, 520); c.lineTo(390, 150); c.lineTo(430, 190); c.lineTo(470, 160); c.lineTo(640, 520); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.moveTo(338, 263); c.lineTo(390, 150); c.lineTo(430, 190); c.lineTo(470, 160); c.lineTo(525, 270);
+    c.lineTo(500, 255); c.lineTo(478, 280); c.lineTo(450, 250); c.lineTo(420, 285); c.lineTo(395, 255); c.lineTo(365, 282); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(120,150,200,.25)';
+    c.beginPath(); c.moveTo(390, 150); c.lineTo(430, 190); c.lineTo(420, 285); c.lineTo(395, 255); c.closePath(); c.fill();
+    // Collines vertes
+    c.fillStyle = '#9fd27a';
+    c.beginPath(); c.moveTo(L, 640);
+    for (let x = L; x <= R + 20; x += 20) c.lineTo(x, 500 - Math.sin(x / 90 + 2) * 26);
+    c.lineTo(R, 720); c.lineTo(L, 720); c.closePath(); c.fill();
+    // Falaise de droite, en escalier (corniche du haut, puis corniche d'arrivée)
+    const falaise = (x0, y0, ombre) => {
+      const gf = c.createLinearGradient(0, y0, 0, y0 + 320);
+      gf.addColorStop(0, pay.terre); gf.addColorStop(1, pay.roche);
+      c.fillStyle = gf; c.fillRect(x0, y0, R - x0, B - y0);
+      c.fillStyle = 'rgba(0,0,0,.08)';
+      for (let yy = y0 + 40; yy < B; yy += 46) c.fillRect(x0, yy, R - x0, 6);
+      c.fillStyle = ombre; c.fillRect(x0, y0, 14, B - y0);
+      c.fillStyle = pay.herbe; c.fillRect(x0 - 4, y0, R - x0 + 4, 16);
+      c.fillStyle = pay.bord;
+      for (let xx = x0; xx < R; xx += 13) { c.beginPath(); c.moveTo(xx, y0 + 2); c.lineTo(xx + 4, y0 - 9 - ((xx * 7) % 5)); c.lineTo(xx + 8, y0 + 2); c.fill(); }
+    };
+    falaise(470, 372, 'rgba(0,0,0,.12)');
+    // Maman Aurore guette depuis la corniche du haut, des cœurs au-dessus d'elle
+    dessinerCheval(c, 596, 372, 2.1, { robe: 'alezan', criniere: 'fleurs', clochette: 'aucune', face: -1, phase: 0 });
+    dessinerCoeur(c, 540, 205, 12); dessinerCoeur(c, 568, 178, 9); dessinerCoeur(c, 522, 176, 7);
+    falaise(372, 548, 'rgba(0,0,0,.18)');
+    // Fleurs sur la corniche d'arrivée
+    for (let xx = 390; xx < R; xx += 37) {
+      c.fillStyle = ['#ff8fab', '#ffd166', '#ffffff', '#b197fc'][Math.floor(xx / 37) % 4];
+      c.beginPath(); c.arc(xx, 543, 4.5, 0, 6.28); c.fill();
+    }
+    // Chèvre têtue qui attend sur la corniche d'arrivée
+    dessinerChevre(c, 530, 548, 2.3, -1, 0.05);
+    // Ruisseau au fond du ravin, pierres de gué
+    c.fillStyle = '#4fb3e8'; c.fillRect(L, 690, R - L, B - 690);
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const xx = 200 + i * 23, yy = 705 + (i % 3) * 14; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 12, yy); c.stroke(); }
+    dessinerPierre(c, 250, 684, 60); dessinerPierre(c, 330, 690, 52);
+    // Falaise de gauche (départ du bond), avec le pommier au premier plan
+    const gg = c.createLinearGradient(0, 604, 0, 900);
+    gg.addColorStop(0, pay.terre); gg.addColorStop(1, '#6a4428');
+    c.fillStyle = gg;
+    c.beginPath(); c.moveTo(L, 604); c.lineTo(206, 604); c.lineTo(196, 700); c.lineTo(214, 800); c.lineTo(L, B); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.08)';
+    for (let yy = 650; yy < B; yy += 46) c.fillRect(L, yy, 210 - L, 6);
+    c.fillStyle = pay.herbe; c.fillRect(L, 604, 212 - L, 16);
+    // Poussière soulevée par le bond, au bord de la falaise
+    [[200, 596, 18], [176, 590, 14], [222, 584, 11], [160, 600, 10], [238, 572, 8]].forEach(([x, y, r]) => {
+      c.fillStyle = 'rgba(232,212,170,.85)'; c.beginPath(); c.arc(x, y, r, 0, 6.28); c.fill();
+    });
+    // Fers à cheval dorés, avec un halo, sur la trajectoire du bond
+    const ferBrillant = (x, y, e, a) => {
+      const hf = c.createRadialGradient(x, y, 4, x, y, 50 * e / 2.4);
+      hf.addColorStop(0, 'rgba(255,240,150,.9)'); hf.addColorStop(1, 'rgba(255,240,150,0)');
+      c.fillStyle = hf; c.beginPath(); c.arc(x, y, 50 * e / 2.4, 0, 6.28); c.fill();
+      dessinerFer(c, x, y, e, a);
+    };
+    ferBrillant(452, 198, 2.6, 0.2);
+    ferBrillant(372, 96, 1.8, 1.1);
+    // Pépite en plein bond, contour doré par le soleil
+    const POULAIN = { robe: 'alezan', criniere: 'fleurs', clochette: 'doree', face: 1, phase: 0, saut: true };
+    const PX = 262, PY = 488, PE = 4.3, PA = -0.2;
+    c.save(); c.translate(PX, PY); c.rotate(PA);
+    c.shadowColor = 'rgba(255,238,170,.95)'; c.shadowBlur = 26 * k * dpr;
+    dessinerCheval(c, 0, 0, PE, POULAIN);
+    c.restore();
+    c.save(); c.translate(PX, PY); c.rotate(PA);
+    dessinerCheval(c, 0, 0, PE, POULAIN);
+    // Expression : grand œil brillant, joue rose, sourire
+    c.scale(PE, PE);
+    c.fillStyle = '#1d140e'; c.beginPath(); c.arc(30, -58.3, 2.6, 0, 6.28); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(31, -59.3, 1, 0, 6.28); c.fill();
+    c.beginPath(); c.arc(29.2, -57.4, 0.45, 0, 6.28); c.fill();
+    c.strokeStyle = '#1d140e'; c.lineWidth = 0.7; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(28, -60.6); c.lineTo(27, -62); c.moveTo(29.6, -61); c.lineTo(29.2, -62.6); c.stroke();
+    c.fillStyle = 'rgba(255,120,140,.55)'; c.beginPath(); c.ellipse(34.5, -53.8, 3, 1.8, 0.5, 0, 6.28); c.fill();
+    c.strokeStyle = '#5a2a14'; c.lineWidth = 0.9;
+    c.beginPath(); c.moveTo(38.5, -48.6); c.quadraticCurveTo(40.5, -46.6, 42.6, -48); c.stroke();
+    c.restore();
+    // Étincelles autour du fer qu'il va attraper
+    [[492, 170, 9], [420, 158, 7], [488, 236, 6], [452, 140, 5]].forEach(([x, y, r]) => dessinerEtoile(c, x, y, r, true));
+    // Pommier au premier plan, coupé par le bord gauche, une pomme qui tombe
+    dessinerArbre(c, L + 8, 612, 2.3, 3, 0, false);
+    dessinerPomme(c, 150, 470, 2);
+    // Herbes et fleurs du premier plan
+    for (let xx = L; xx < 214; xx += 9) {
+      c.fillStyle = (xx / 9) % 2 ? '#4f9e34' : '#5cb84a';
+      c.beginPath(); c.moveTo(xx, 622); c.lineTo(xx + 4, 590 - ((xx * 13) % 16)); c.lineTo(xx + 9, 622); c.fill();
+    }
+    for (let xx = L + 12; xx < 200; xx += 30) {
+      c.fillStyle = ['#ff6b8b', '#ffd166', '#ffffff', '#b197fc'][Math.floor(Math.abs(xx) / 30) % 4];
+      c.beginPath(); c.arc(xx, 600 - ((xx * 7) % 10), 6, 0, 6.28); c.fill();
+      c.fillStyle = '#e8a400'; c.beginPath(); c.arc(xx, 600 - ((xx * 7) % 10), 2.2, 0, 6.28); c.fill();
+    }
+    // Pétales qui volent
+    [[120, 400, '#ff8fab'], [340, 300, '#ffd166'], [90, 520, '#ffffff'], [420, 470, '#ff8fab'], [300, 600, '#b197fc']].forEach(([x, y, col], i) => {
+      c.save(); c.translate(x, y); c.rotate(i * 0.9); c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 7, 3.5, 0, 0, 6.28); c.fill(); c.restore();
+    });
+    c.restore();
+  }
+  function cacherPourAffiche() {
+    document.querySelectorAll('.ecran, #hud, #commandes, #bandeau, button, .jel-langue, jel-langue').forEach((el) => {
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+  function demarrerAffiche() {
+    cacherPourAffiche();
+    setTimeout(cacherPourAffiche, 200);
+    setTimeout(cacherPourAffiche, 1000);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // --------------------------------------------------------------------
+  // Images du jeu (page du jeu)
+  // --------------------------------------------------------------------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+  // s'ouvre directement en pleine partie, avec sa vraie interface (cœurs, fers, pommes, boutons),
+  // sans écran titre, ni fenêtre « Continuer », ni carte du tutoriel. La partie tourne un instant,
+  // puis elle est figée, sans fenêtre de pause : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = niveau 1, la prairie : Pépite bondit au-dessus d'un trou vers un fer à cheval ;
+  //   2 = niveau 12, la cascade : les ponts de lianes qui se balancent ;
+  //   3 = niveau 18, le sommet (sur ordinateur) : les boules de neige qui dévalent la pente.
+  const SCENES_APERCU = {
+    1: { niveau: 1, cible: 'trou', avant: 235, saut: 0.42, apres: 0.14, fers: 0, pommes: 0, coeurs: 3 },
+    2: { niveau: 12, cible: 'planche', fers: 3, pommes: 2, coeurs: 2, attente: 0.9 },
+    3: { niveau: 18, cible: 'lanceur', avant: 330, attente: 2.6, saut: 0.05, apres: 0.22, fers: 2, pommes: 1, coeurs: 3 }
+  };
+  function solSous(x) {
+    let y = Infinity;
+    for (const r of monde.solides) if (!r.pierre && !r.planche && !r.buche && r.x <= x && r.x + r.w > x) y = Math.min(y, r.y);
+    return y;
+  }
+  function simuler(secondes) {
+    const pas = Math.round(secondes * 120);
+    for (let i = 0; i < pas && etat === 'jeu'; i++) mettreAJour(1 / 120);
+  }
+  function ouvrirApercu(numero) {
+    modeApercu = numero;
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture
+    const hasard = graine(4242 + numero * 7919);
+    Math.random = hasard;
+    // Progression en mémoire seulement : aucun tutoriel, une jolie tenue, pas de son
+    prog.vus = ['trot', 'bond', 'fers', 'ruade', 'corniche', 'rochers', 'ruisseau', 'vent', 'ronces', 'chevre', 'lianes', 'cascade', 'glace', 'neige', 'fragile'];
+    prog.son = false;
+    if (numero >= 2) { prog.robe = 'alezan'; prog.criniere = 'fleurs'; prog.clochette = 'doree'; }
+    lancerNiveau(sc.niveau);
+    cacher('bandeau');
+    // Mise en place : le poulain ne peut être ni touché ni battu
+    partie.coeurs = 99;
+    let x0;
+    if (sc.cible === 'trou') {
+      const f = monde.fers[0];
+      x0 = f.x - sc.avant;
+    } else if (sc.cible === 'planche') {
+      const p = monde.planches[1];
+      placerPoulain(p.r.x + 10, p.r.y - P.h);
+    } else {
+      const l = monde.lanceurs[0];
+      x0 = l.x - sc.avant;
+    }
+    if (x0 !== undefined) placerPoulain(x0, solSous(x0 + P.w / 2) - P.h);
+    P.inv = 99;
+    cam.x = P.x + P.w / 2 - vue.w * 0.36; cam.y = P.y - vue.h * 0.6;
+    if (sc.attente) simuler(sc.attente);
+    if (sc.saut !== undefined) {
+      touches.d = true;
+      simuler(sc.saut);
+      bondir();
+      simuler(sc.apres);
+      touches.d = false;
+    }
+    // Score plausible : les premiers fers du niveau déjà ramassés
+    monde.fers.slice().sort((a, b) => a.x - b.x).forEach((f, i) => { if (i < sc.fers && f.x < P.x) f.pris = true; });
+    partie.fers = Math.max(sc.fers, monde.fers.filter((f) => f.pris).length);
+    partie.pommes = sc.pommes;
+    partie.coeurs = sc.coeurs;
+    P.inv = 0; secousse = 0;
+    majHud();
+    cacher('bandeau'); cacher('tuto');
+    // Figée sur ce moment, avec la vraie interface et sans fenêtre de pause
+    etat = 'pause';
+  }
+
   document.title = t('titre');
-  allerAccueil();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    allerAccueil();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

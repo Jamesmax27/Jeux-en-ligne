@@ -1654,6 +1654,10 @@
   const I18N = window.JEL_I18N;
   const tr = (cle, vars) => (I18N ? I18N.t(cle, vars) : cle);
   const nb = (x) => (I18N ? I18N.nombre(x) : String(x));
+  // Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU = 1, 2 ou 3) : posés par le robot
+  // du site seulement, jamais par le jeu (CONSIGNES-JEU.md, section 5).
+  const AFFICHE = !!window.JEL_AFFICHE;
+  const APERCU = !AFFICHE && [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
 
   // ------------------------------------------------------------------------
   // Morceaux de forêt (12 cases de large), dessinés à la main.
@@ -2122,7 +2126,7 @@
     return { niveau: niveau, score: scoreCumule(), etoiles: prog.etoiles.slice(), records: prog.records.slice(), debloque: prog.debloque,
       vus: prog.vus.slice(), options: { son: prog.son, ailes: prog.ailes, couleur: prog.couleur } };
   }
-  function sauver(niveau) { if (window.JEL_SAVE) window.JEL_SAVE.save(JEU, donneesSauvegarde(niveau)); }
+  function sauver(niveau) { if (AFFICHE || APERCU) return; if (window.JEL_SAVE) window.JEL_SAVE.save(JEU, donneesSauvegarde(niveau)); }
 
   // ------------------------------------------------------------------------
   // Sons (Web Audio, aucun fichier ; rien avant la première action)
@@ -2202,6 +2206,8 @@
     toile.width = Math.round(W * DPR); toile.height = Math.round(H * DPR);
     nuit.width = Math.round(W * DPR / 2); nuit.height = Math.round(H * DPR / 2);
     T = Math.min(W / COLS, H / 16);
+    // Image du jeu sur ordinateur : la forêt remplit toute la largeur (vue rapprochée).
+    if (APERCU === 3 && W > H) T = W / COLS;
     OX = (W - COLS * T) / 2;
     VR = H / T;
   }
@@ -3038,7 +3044,9 @@
 
   // Caméra : suit Brindille ; laisse de la place sous la barre du haut ;
   // un niveau plus petit que l'écran est posé en bas.
+  let cameraApercu = null; // ligne du haut imposée pour une image du jeu
   function cibleCamera() {
+    if (cameraApercu !== null) return cameraApercu;
     const marge = 110 / T;
     const bas = niv.rows - VR, haut = -marge;
     if (bas < haut) return bas;
@@ -3147,7 +3155,7 @@
     for (const f of niv.lucioles) if (f.vivante) lumieres.push({ x: px(f.x), y: py(f.y), r: T * 1.0 });
     lumieres.push({ x: px(niv.but.x), y: py(niv.but.y), r: T * 2.4 });
     const rayons = niv.miroirs.filter((m) => m.minuterie > 0 || m.perm).map((m) => ({ x1: px(m.x), y1: py(m.y), x2: px(m.fin.x), y2: py(m.fin.y), a: m.perm ? 1 : Math.min(1, m.minuterie / 1.5) }));
-    dessinerNuit(NUITS[niv.monde], lumieres, rayons, col);
+    dessinerNuit(NUITS[niv.monde] * (APERCU === 3 ? 0.72 : APERCU ? 0.3 : 1), lumieres, rayons, col);
 
     // Particules et textes (par-dessus la nuit)
     ctx.save();
@@ -3526,7 +3534,7 @@
     $('ecran-pause').hidden = true; ecranOuvert = null;
     SON.clic();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && partieEnCours && !ecranOuvert && !finEtat) mettrePause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !APERCU && partieEnCours && !ecranOuvert && !finEtat) mettrePause(); });
 
   // Sélection des niveaux
   function ouvrirNiveaux() {
@@ -3777,9 +3785,168 @@
     requestAnimationFrame(boucle);
   }
 
+  // ------------------------------------------------------------------------
+  // Affiche (jaquette du jeu), avec window.JEL_AFFICHE
+  // Une scène sans interface ni texte : Brindille en grand bat des ailes,
+  // sa lanterne rallume une lanterne de la forêt (gerbe d'étoiles), fait
+  // apparaître un pont de lumière et calme un petit monstre boudeur ; la
+  // fleur de lumière brille en haut, la lune derrière, champignons devant.
+  // ------------------------------------------------------------------------
+  function dessinerAffiche() {
+    redimensionner();
+    const c = ctx, t = 0.6;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const k = Math.min(W / 600, H / 800);
+    const cx = W / 2;
+    // Ciel de nuit claire : bleu, vert d'eau, violet
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2b4f8a'); g.addColorStop(0.45, '#2f7a72'); g.addColorStop(0.8, '#2a5a52'); g.addColorStop(1, '#1b3a3a');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // Étoiles
+    const rnd = hasard(2718);
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * W, y = rnd() * H * 0.6, r = (0.8 + rnd() * 1.8) * k;
+      c.fillStyle = 'rgba(255,255,235,' + (0.35 + rnd() * 0.6) + ')';
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    // Troncs lointains, pâles, sur toute la largeur
+    for (let x = cx - Math.ceil(cx / (95 * k)) * 95 * k; x < W + 60 * k; x += 95 * k) {
+      const l = (28 + 22 * Math.abs(Math.sin(x * 0.37))) * k;
+      c.fillStyle = 'rgba(30,80,80,.45)'; c.fillRect(x - l / 2, 0, l, H);
+      c.fillStyle = 'rgba(70,140,110,.35)';
+      c.beginPath(); c.ellipse(x, H * (0.06 + 0.05 * Math.abs(Math.cos(x))), 80 * k, 50 * k, 0, 0, Math.PI * 2); c.fill();
+    }
+    // Lune et sa lueur
+    const lx = cx + 70 * k, ly = H * 0.09;
+    let h = c.createRadialGradient(lx, ly, 10 * k, lx, ly, 260 * k);
+    h.addColorStop(0, 'rgba(255,250,215,.75)'); h.addColorStop(1, 'rgba(255,250,215,0)');
+    c.fillStyle = h; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(lx, ly, 46 * k, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(230,220,180,.55)';
+    [[-14, -10, 9], [12, 14, 7], [16, -16, 5]].forEach(([a, b, r]) => { c.beginPath(); c.arc(lx + a * k, ly + b * k, r * k, 0, Math.PI * 2); c.fill(); });
+    // Brume claire
+    h = c.createLinearGradient(0, H * 0.5, 0, H);
+    h.addColorStop(0, 'rgba(150,230,210,0)'); h.addColorStop(0.6, 'rgba(150,230,210,.18)'); h.addColorStop(1, 'rgba(150,230,210,0)');
+    c.fillStyle = h; c.fillRect(0, H * 0.5, W, H * 0.5);
+
+    // Grande lueur dorée de la lanterne de Brindille
+    const fx = cx - 40 * k, fy = H * 0.44, s = 330 * k;
+    const lantX = fx + s * 0.42, lantY = fy + s * 0.02;
+    h = c.createRadialGradient(lantX, lantY, 8 * k, lantX, lantY, 340 * k);
+    h.addColorStop(0, 'rgba(255,240,170,.95)'); h.addColorStop(0.35, 'rgba(255,215,120,.5)'); h.addColorStop(1, 'rgba(255,200,100,0)');
+    c.fillStyle = h; c.fillRect(0, 0, W, H);
+
+    // Fleur de lumière, en haut à gauche (le but du niveau)
+    dessinerFleur(c, cx - 175 * k, H * 0.17, 62 * k, t);
+    // Branches du fond avec leurs lanternes
+    dessinerBranche(c, cx - 300 * k, H * 0.27, 190 * k, 44 * k, 0);
+    dessinerLanterne(c, cx - 230 * k, H * 0.34, 58 * k, true, t);
+    dessinerBranche(c, cx + 150 * k, H * 0.33, 260 * k, 44 * k, 0);
+    // Petit monstre boudeur que la lumière calme (anneau doré presque plein)
+    dessinerMonstre(c, cx + 230 * k, H * 0.33, 110 * k, { dir: -1, calme: 0.72, apaise: false }, t);
+    // Pont de lumière qui apparaît sous Brindille
+    const px0 = cx - 250 * k, py0 = H * 0.66, pl = 330 * k;
+    h = c.createLinearGradient(0, py0 - 34 * k, 0, py0 + 40 * k);
+    h.addColorStop(0, 'rgba(255,230,140,0)'); h.addColorStop(0.5, 'rgba(255,230,140,.45)'); h.addColorStop(1, 'rgba(255,230,140,0)');
+    c.fillStyle = h; c.fillRect(px0 - 20 * k, py0 - 34 * k, pl + 40 * k, 74 * k);
+    c.fillStyle = 'rgba(255,238,165,.95)'; c.fillRect(px0, py0, pl, 16 * k);
+    c.fillStyle = '#ffffff'; c.fillRect(px0, py0, pl, 4 * k);
+    c.fillStyle = 'rgba(255,248,200,.9)';
+    for (let i = 0; i < 14; i++) { const r2 = hasard(50 + i); c.fillRect(px0 + r2() * pl, py0 - 8 * k - r2() * 26 * k, 4 * k, 4 * k); }
+    // Lanterne que Brindille vient de rallumer : gerbe d'étoiles
+    const nlx = cx + 175 * k, nly = H * 0.53;
+    c.strokeStyle = 'rgba(200,170,120,.8)'; c.lineWidth = 3 * k;
+    c.beginPath(); c.moveTo(nlx, nly - 80 * k); c.lineTo(nlx, 0); c.stroke();
+    dessinerLanterne(c, nlx, nly, 105 * k, true, t);
+    const cols = ['#ffe36b', '#ff9fd2', '#9fe8ff', '#b4ff9a', '#ffffff'];
+    for (let i = 0; i < 16; i++) {
+      const a = -Math.PI * 0.95 + i * (Math.PI * 1.9 / 15), d = (70 + (i % 3) * 26) * k;
+      c.fillStyle = cols[i % cols.length]; c.shadowColor = cols[i % cols.length]; c.shadowBlur = 12 * k;
+      etoileCanvas(c, nlx + Math.cos(a) * d, nly + Math.sin(a) * d * 0.9, (9 + (i % 2) * 5) * k, i);
+    }
+    c.shadowBlur = 0;
+    // Traînée d'étincelles derrière Brindille (elle vient d'en bas à gauche)
+    for (let i = 0; i < 12; i++) {
+      const u = i / 11, x = fx - 60 * k - u * 190 * k, y = fy + 120 * k + u * u * 170 * k;
+      c.fillStyle = 'rgba(255,245,190,' + (0.9 - u * 0.6) + ')';
+      c.beginPath(); c.arc(x, y, (7 - u * 4) * k, 0, Math.PI * 2); c.fill();
+    }
+    // Lucioles
+    [[-230, 0.47], [-120, 0.24], [60, 0.2], [250, 0.62], [-260, 0.58], [120, 0.7], [-20, 0.74]].forEach(([dx, y], i) => dessinerLuciole(c, cx + dx * k, H * y, 46 * k, t + i));
+    // Brindille, en grand, ailes grandes ouvertes, lanterne tendue
+    c.save();
+    c.shadowColor = 'rgba(255,240,190,.9)'; c.shadowBlur = 24 * k;
+    dessinerFee(c, fx, fy, s, { dir: 1, phase: 1.45, lumiere: 1, couleur: 'or', ailes: 'feuille', tourne: -0.12 });
+    c.restore();
+    // Premier plan : champignons coupés par les bords, feuilles, herbes
+    dessinerChampignon(c, cx - 360 * k, H * 0.73, 210 * k, 0, 0);
+    dessinerChampignon(c, cx + 190 * k, H * 0.82, 160 * k, 0, 1);
+    c.fillStyle = '#163a2e';
+    c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W; x += 18 * k) c.lineTo(x, H * 0.93 - Math.abs(Math.sin(x * 0.05)) * 40 * k);
+    c.lineTo(W, H); c.closePath(); c.fill();
+    c.fillStyle = '#3f9a52';
+    [[-290, 0.9, 0.6], [270, 0.92, -0.5], [-60, 0.97, 0.2]].forEach(([dx, y, a]) => {
+      c.beginPath(); c.ellipse(cx + dx * k, H * y, 70 * k, 24 * k, a, 0, Math.PI * 2); c.fill();
+    });
+  }
+  function demarrerAffiche() {
+    const cacher = () => {
+      for (const el of document.querySelectorAll('.ecran, #hud, button, .jel-langue')) el.style.setProperty('display', 'none', 'important');
+    };
+    cacher();
+    setTimeout(cacher, 50); setTimeout(cacher, 400); setTimeout(cacher, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ------------------------------------------------------------------------
+  // Images du jeu (page du jeu), avec window.JEL_APERCU = 1, 2 ou 3
+  // La partie s'ouvre directement, avec sa vraie barre (niveau, cœurs,
+  // lanternes, lumière, plumes), sans écran titre ni carte ; le moment est
+  // posé, tourne un instant, puis est figé : ni son, ni sauvegarde, ni fin.
+  //   1 = niveau 1 : Brindille rallume une lanterne en volant ;
+  //   2 = niveau 12 : ruisseau, miroir d'eau dont le rayon allume les ponts de lumière, eau en bas ;
+  //   3 = niveau 16 : cime des arbres sous la lune, petits monstres boudeurs (vue ordinateur).
+  // ------------------------------------------------------------------------
+  const SCENES_APERCU = {
+    1: { niveau: 0, fee: [7.7, 23.4, 3.2, -7], secondes: 0.3, energie: 96, coeurs: 3, allumees: [29, 20, 13], camera: null },
+    2: { niveau: 11, fee: [9.3, 39.8, -1.5, -7], secondes: 0.35, energie: 88, coeurs: 2, allumees: [62, 55, 29], battement: true, camera: null },
+    3: { niveau: 15, fee: [6.1, 45.2, 0.8, -5], secondes: 0.25, battement: true, energie: 90, coeurs: 3, allumees: [64, 52, 42], camera: 41.25,
+      ailes: 'papillon', monstres: [{ x: 4.2, apaise: true }, { x: 8.7, dir: -1, calme: 0.3 }] },
+  };
+  function ouvrirApercu(numero) {
+    const sc = SCENES_APERCU[numero];
+    Math.random = hasard(4321 + numero * 97); // la même image à chaque capture
+    prog.vus = [];
+    for (const d of NIVEAUX) for (const m of d.nouveau) if (!prog.vus.includes(m)) prog.vus.push(m);
+    prog.ailes = sc.ailes || 'feuille'; prog.couleur = 'or';
+    tps = 2.5;
+    demarrerNiveau(sc.niveau);
+    ecranOuvert = null;
+    for (const l of niv.lanternes) if (sc.allumees.includes(Math.floor(l.y))) l.allumee = true;
+    if (sc.monstres) niv.monstres.forEach((m, i) => { const o = sc.monstres[i]; if (o) Object.assign(m, o); });
+    const [x, y, vx, vy] = sc.fee;
+    Object.assign(F, { x, y, vx, vy, dir: vx < 0 ? -1 : 1, plumes: 1, phase: 1.2 });
+    energie = sc.energie; coeurs = 99;
+    if (sc.camera !== null) cameraApercu = sc.camera;
+    camY = cibleCamera();
+    if (sc.battement) bouffee(F.x, F.y + 0.3, 12, [255, 255, 220]); // elle vient de donner un grand battement d'ailes
+    // La partie tourne un instant (vol, lanterne rallumée, rebond, monstre qui se calme).
+    const pas = Math.round(sc.secondes * 60);
+    for (let i = 0; i < pas; i++) { tps += 1 / 60; maj(1 / 60); }
+    if (sc.camera === null) cameraApercu = cibleCamera();
+    camY = cameraApercu;
+    coeurs = sc.coeurs; F.invul = 0; secousse = 0; finEtat = null;
+    majHud();
+    enPause = true; // figé, sans fenêtre de pause
+  }
+
   chargerProgression();
   majBoutonsSon();
-  requestAnimationFrame(boucle);
+  if (AFFICHE) demarrerAffiche();
+  else if (APERCU) { ouvrirApercu(APERCU); requestAnimationFrame(boucle); }
+  else requestAnimationFrame(boucle);
 })();
 </script>
 </body>

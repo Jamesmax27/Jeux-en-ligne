@@ -3269,9 +3269,152 @@ body.en-pause #ov-pause *, body.en-pause #ov-pause { animation-play-state: runni
   document.addEventListener('visibilitychange', () => { if (document.hidden) mettreEnPause(); });
   window.addEventListener('resize', () => { mettreEnPage(); });
 
+  // ---------------------------------------------------------------------
+  // Affiche (jaquette du jeu) : avec window.JEL_AFFICHE (posé par le robot du
+  // site, jamais par le jeu), une scène composée sans interface ni texte
+  // (CONSIGNES-JEU.md, section 5). Le petit facteur, en grand sur son vélo,
+  // tend une lettre vers la maison du chat qui lui fait signe ; d'autres
+  // lettres s'envolent de sa sacoche, le soleil brille sur la rue du village.
+  // ---------------------------------------------------------------------
+  function svgAffiche() {
+    const maison = (m, x, y, k, extra) => `<svg x="${x}" y="${y}" width="${100 * k}" height="${130 * k}" viewBox="0 0 100 130" overflow="visible">${extra || ''}${maisonContenu(m, 'village', TOUT, 'couleur', false)}</svg>`;
+    const lettre = (x, y, r, k) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><rect x="-22" y="-15" width="44" height="30" rx="4" fill="#fffdf6" stroke="#c9b48c" stroke-width="2"/><polyline points="-21,-13 0,2 21,-13" fill="none" stroke="#c9b48c" stroke-width="2"/><path d="M0 9 c-6 -6 -6 -10 -2 -10 c2 0 2 2 2 2 c0 0 0 -2 2 -2 c4 0 4 4 -2 10 z" fill="#e2453c"/></g>`;
+    const etincelle = (x, y, r, c) => `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z" fill="${c}"/>`;
+    const fleur = (x, y, k, c) => {
+      let s = `<path d="M${x} ${y + 80 * k} Q${x - 12 * k} ${y + 40 * k} ${x} ${y}" stroke="#2f7a34" stroke-width="${7 * k}" fill="none"/><ellipse cx="${x - 16 * k}" cy="${y + 52 * k}" rx="${16 * k}" ry="${6 * k}" fill="#3d8f3f" transform="rotate(-30 ${x - 16 * k} ${y + 52 * k})"/>`;
+      for (let p = 0; p < 6; p++) { const a = p * 1.047; s += `<circle cx="${x + Math.cos(a) * 15 * k}" cy="${y + Math.sin(a) * 15 * k}" r="${11 * k}" fill="${c}"/>`; }
+      return s + `<circle cx="${x}" cy="${y}" r="${9 * k}" fill="#ffd23f"/>`;
+    };
+    // Le facteur : dessin du jeu agrandi, avec un visage plus expressif et un bras levé qui tend la lettre.
+    const corps = svgFacteur(progres.velo, progres.sacoche, true).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    const visage = '<circle cx="58" cy="11" r="9.5" fill="#f6cfa6"/><circle cx="54" cy="14" r="2.4" fill="#f59a8b" opacity=".7"/>'
+      + '<ellipse cx="62" cy="11.2" rx="2" ry="2.4" fill="#fff"/><circle cx="62.5" cy="11.6" r="1.35" fill="#2b2f45"/><circle cx="62.9" cy="11" r=".5" fill="#fff"/>'
+      + '<path d="M58.5 14 Q62 19 66 13.6 Z" fill="#a0402d"/><path d="M59.4 14.4 Q62 15.6 65 14" stroke="#fff" stroke-width=".9" fill="none"/>'
+      + '<path d="M60.4 8.3 q2.3 -1.3 4.2 0" stroke="#5a3a20" stroke-width=".9" fill="none"/>'
+      + '<path d="M47.5 5.5 Q58 -5 67.5 4 L74 5.4 L67.5 7.4 L48.5 7.4 Z" fill="#1f3f7a"/><rect x="55" y="1.2" width="5" height="3" fill="#ffd23f"/>';
+    const bras = '<path d="M53 24 Q66 18 76 5" stroke="#2e5aa8" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="77" cy="4" r="3.6" fill="#f6cfa6"/>';
+    let s = '<svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" overflow="visible" aria-hidden="true" style="overflow:visible">';
+    s += '<defs><linearGradient id="aff-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0f2"/><stop offset=".6" stop-color="#bfe6ff"/><stop offset="1" stop-color="#e8f7ff"/></linearGradient>'
+      + '<radialGradient id="aff-soleil"><stop offset="0" stop-color="#fff7c2"/><stop offset=".35" stop-color="#ffe680" stop-opacity=".8"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>'
+      + '<radialGradient id="aff-halo"><stop offset="0" stop-color="#fff6c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c0" stop-opacity="0"/></radialGradient>'
+      + '<filter id="aff-contour" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#ffffff" flood-opacity=".95"/><feDropShadow dx="6" dy="10" stdDeviation="6" flood-color="#1d2a4a" flood-opacity=".35"/></filter></defs>';
+    // Ciel (prolongé loin sur les côtés pour les écrans larges), soleil et rayons
+    s += '<rect x="-1400" y="-600" width="3400" height="1300" fill="url(#aff-ciel)"/>';
+    s += '<g transform="translate(500 110)" opacity=".55">';
+    for (let i = 0; i < 12; i++) s += `<polygon points="-14,0 14,0 0,-260" fill="#fff4b0" transform="rotate(${i * 30 + 8})"/>`;
+    s += '</g><circle cx="500" cy="110" r="170" fill="url(#aff-soleil)"/><circle cx="500" cy="110" r="52" fill="#ffe066" stroke="#fff3a8" stroke-width="6"/>';
+    s += '<g fill="#fff"><ellipse cx="110" cy="92" rx="62" ry="20"/><ellipse cx="150" cy="78" rx="38" ry="22"/><ellipse cx="80" cy="82" rx="30" ry="18"/><ellipse cx="-160" cy="140" rx="60" ry="18"/><ellipse cx="760" cy="70" rx="58" ry="18"/></g>';
+    // Collines et arbres au loin
+    s += '<path d="M-1400 330 Q-200 250 0 300 Q150 240 300 290 Q450 230 600 285 Q800 250 2000 300 V700 H-1400 Z" fill="#a8dc86"/>';
+    [[-120, 300], [40, 296], [222, 282], [598, 278], [760, 290]].forEach(([x, y]) => { s += `<rect x="${x - 5}" y="${y}" width="10" height="34" fill="#7a5230"/><circle cx="${x}" cy="${y - 8}" r="26" fill="#4e9a3f"/><circle cx="${x - 8}" cy="${y - 16}" r="10" fill="#6cb85a"/>`; });
+    // Rangée de maisons : la maison du chat (à droite) brille, c'est là que va la lettre
+    const M = [
+      { porte: 1, volets: 2, toit: 1, animal: 'lapin' }, { porte: 2, volets: 3, toit: 2, animal: 'chien' },
+      { porte: 4, volets: 5, toit: 4, animal: 'hibou' }, { porte: 0, volets: 1, toit: 3, animal: 'chat' },
+      { porte: 3, volets: 0, toit: 0, animal: 'poule' }, { porte: 5, volets: 4, toit: 1, animal: 'souris' },
+    ];
+    const halo = '<rect x="-4" y="12" width="108" height="122" rx="14" fill="none" stroke="#ffe066" stroke-width="7"/><rect x="-4" y="12" width="108" height="122" rx="14" fill="none" stroke="#fff6b0" stroke-width="2.5"/>';
+    s += '<circle cx="505" cy="300" r="150" fill="url(#aff-halo)"/>';
+    s += maison(M[4], -238, 196, 1.6) + maison(M[0], -72, 196, 1.6) + maison(M[1], 92, 196, 1.6) + maison(M[2], 256, 196, 1.6) + maison(M[5], 594, 196, 1.6);
+    s += maison(M[3], 420, 178, 1.72, halo);
+    // Le chat salue à sa fenêtre (petites ondes de joie)
+    s += '<g stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M474 294 q-8 8 0 18"/><path d="M465 290 q-11 12 0 26"/><path d="M540 294 q8 8 0 18"/><path d="M549 290 q11 12 0 26"/></g>';
+    // Trottoir et route
+    s += '<rect x="-1400" y="420" width="3400" height="22" fill="#d8d2c4"/><rect x="-1400" y="438" width="3400" height="6" fill="#b9b2a2"/>';
+    s += '<rect x="-1400" y="444" width="3400" height="420" fill="#6d7081"/><path d="M-1400 548 H2000" stroke="#f6f1df" stroke-width="9" stroke-dasharray="46 40"/>';
+    s += '<rect x="-1400" y="690" width="3400" height="200" fill="#7cbf5e"/><rect x="-1400" y="684" width="3400" height="10" fill="#c9c3b6"/>';
+    // Lignes de vitesse et petits nuages de poussière derrière le vélo
+    s += '<g stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".85"><path d="M-40 470 H40"/><path d="M-10 520 H70"/><path d="M-60 575 H30"/></g>';
+    s += '<g fill="#e9e4d8" opacity=".9"><circle cx="58" cy="600" r="18"/><circle cx="30" cy="590" r="13"/><circle cx="12" cy="606" r="9"/></g>';
+    // Lettres qui s'envolent de la sacoche jusqu'à la maison du chat
+    s += '<path d="M120 420 Q220 170 400 190" stroke="#ffffff" stroke-width="4" stroke-dasharray="4 12" stroke-linecap="round" fill="none" opacity=".9"/>';
+    s += lettre(150, 330, -24, 1.25) + lettre(225, 236, -12, 1.15) + lettre(320, 190, 8, 1.05);
+    // Le petit facteur à vélo, en grand
+    s += '<ellipse cx="290" cy="642" rx="230" ry="20" fill="#3b3e4c" opacity=".45"/>';
+    s += `<g filter="url(#aff-contour)"><g transform="translate(58 272) scale(3.85)">${corps}${visage}${bras}${lettre(78, -2, -14, 0.36)}</g></g>`;
+    // Étincelles autour de la lettre tendue et de la maison
+    s += etincelle(410, 228, 16, '#fff') + etincelle(392, 286, 10, '#ffe066') + etincelle(568, 214, 14, '#fff') + etincelle(440, 170, 9, '#ffe066') + etincelle(584, 330, 9, '#fff');
+    // Premier plan : grandes fleurs coupées par les bords
+    s += fleur(-6, 690, 1.9, '#ff6fa8') + fleur(52, 742, 1.3, '#ffffff') + fleur(586, 700, 2.1, '#ffb84a') + fleur(530, 752, 1.2, '#b98cf0');
+    return s + '</svg>';
+  }
+  function demarrerAffiche() {
+    const cacher = () => document.querySelectorAll('.ecran, .voile-ecran, .jel-langue, jel-langue, button').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    cacher();
+    const d = document.createElement('div');
+    d.id = 'affiche';
+    d.style.cssText = 'position:fixed;inset:0;z-index:100;overflow:hidden;background:#bfe6ff';
+    d.innerHTML = svgAffiche();
+    document.body.appendChild(d);
+    setTimeout(cacher, 50); setTimeout(cacher, 400); setTimeout(cacher, 1200);
+  }
+
+  // ---------------------------------------------------------------------
+  // Images du jeu (page du jeu) : avec window.JEL_APERCU = 1, 2 ou 3 (posé par
+  // le robot du site, jamais par le jeu), la partie s'ouvre directement, avec
+  // sa vraie interface, sans écran titre, ni « Continuer », ni tutoriel, puis
+  // elle est figée (sans fenêtre de pause) : ni son, ni sauvegarde, ni FMG.
+  //   1 = tournée 1 : la rue du village en couleurs, à regarder avant qu'elle s'efface ;
+  //   2 = tournée 10 : le port effacé, une lettre vient d'être livrée, la suivante attend ;
+  //   3 = tournée 20 : la montagne de nuit, deux rangées, un colis à livrer dans l'ordre.
+  // ---------------------------------------------------------------------
+  function ouvrirApercu(n) {
+    let graine = 97531 + n * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    // Mémoire seulement (rien n'est enregistré) : nouveautés déjà vues, vélo du garage.
+    Object.keys(DEMOS).forEach((k) => { progres.vus[k] = true; });
+    progres.velo = n === 3 ? 1 : 0; progres.sacoche = n === 3 ? 2 : 0;
+    $('facteur-route').innerHTML = '';
+    const niveau = n === 1 ? 0 : n === 2 ? 9 : 19;
+    lancerNiveau(niveau);
+    etat.enPartie = false;
+    etat.pause = true;          // figée : ni minuterie, ni jauge qui avance
+    const N = NIVEAUX[niveau];
+    const rue = $('rue');
+    if (n === 1) {
+      etat.apercuReste = etat.apercuTotal * 0.62;
+      $('jauge-plein').style.width = '62%';
+      placerFacteur(-1);
+      return;
+    }
+    // Couleurs effacées, comme après l'aperçu de la rue.
+    etat.phase = 'jeu';
+    rue.classList.add('efface');
+    if (N.nuit) { rue.classList.remove('soir'); rue.classList.add('nuit'); }
+    $('jauge').classList.add('cache');
+    $('b-pret').classList.add('cache');
+    $('b-coup').classList.remove('cache');
+    majBoutonCoup();
+    const env = $('enveloppe');
+    if (n === 2) {
+      const i = etat.taches.findIndex((x, j) => j >= 2 && x.type === 'lettre' && j > 0 && etat.taches[j - 1].type === 'lettre');
+      etat.idx = i < 0 ? 2 : i;
+      const avant = etat.taches[etat.idx - 1], tache = etat.taches[etat.idx];
+      etat.coeurs = 2; majCoeurs();
+      if (avant && avant.type === 'lettre') { maisonBouton(avant.cible).classList.add('revele'); placerFacteur(avant.cible); }
+      env.innerHTML = svgEnveloppe(etat.maisons[tache.cible], N.q, N.f, false);
+      $('message').textContent = t('msg.lettre', { n: etat.idx + 1, total: etat.taches.length });
+      return;
+    }
+    etat.idx = etat.taches.findIndex((x) => x.type === 'colis');
+    const tache = etat.taches[etat.idx];
+    etat.colisPos = 2;
+    tache.chemin.slice(0, 2).forEach((k) => maisonBouton(k).classList.add('ok'));
+    placerFacteur(tache.chemin[1]);
+    env.innerHTML = svgColis(2, tache.chemin.length);
+    $('message').textContent = t('msg.colisSuite', { n: tache.chemin.length - 2 });
+  }
+
   document.title = t('titre');
-  afficherTitre();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    window.addEventListener('resize', () => setTimeout(() => placerFacteur(etat.facteurSur), 50));
+  } else {
+    afficherTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

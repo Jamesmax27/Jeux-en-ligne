@@ -1762,6 +1762,11 @@
   var I18N = window.JEL_I18N;
   var traduire = I18N.t;
   var nombre = I18N.nombre;
+  // Posés seulement par le robot du site (jamais par le jeu) : affiche de la jaquette,
+  // ou image du jeu (1, 2 ou 3) pour sa page (CONSIGNES-JEU.md, section 5).
+  var affiche = !!window.JEL_AFFICHE;
+  var apercu = affiche ? 0 : Number(window.JEL_APERCU);
+  if (apercu !== 1 && apercu !== 2 && apercu !== 3) apercu = 0;
 
   /* <noyau> ===== Règles du lagon (pures : aucune page, aucun son) =====
      Une carte s'écrit ligne par ligne, un caractère par case :
@@ -2154,6 +2159,7 @@
   function totalPerles() { return somme(prog.perles); }
   function niveauOuvert(n) { return n === 1 || n <= prog.niveauMax || prog.etoiles[n - 2] > 0 || prog.etoiles[n - 1] > 0; }
   function enregistrer(niveau) {
+    if (affiche || apercu) return; // affiche, image du jeu : rien n'est écrit dans la sauvegarde
     window.JEL_SAVE.save(JEU, {
       niveau: niveau, score: somme(prog.scores), etoiles: prog.etoiles, records: prog.records, perles: prog.perles,
       scores: prog.scores, tenue: prog.tenue, tutos: prog.tutos, options: { son: prog.son },
@@ -2223,7 +2229,7 @@
     clic: function () { note(880, 0, 0.06, 'triangle', 0.06); },
     indice: function () { note(1320, 0, 0.4, 'sine', 0.08); note(1760, 0.08, 0.3, 'sine', 0.05); },
   };
-  function son(nom, arg) { if (!prog.son) return; try { SONS[nom](arg); } catch (e) { /* son indisponible */ } }
+  function son(nom, arg) { if (!prog.son || affiche || apercu) return; try { SONS[nom](arg); } catch (e) { /* son indisponible */ } }
 
   // ===== Petits outils de l'interface =====
   var $ = function (id) { return document.getElementById(id); };
@@ -2276,6 +2282,7 @@
   }
   var minuterieMessage = null;
   function message(texte, alerte) {
+    if (affiche || apercu) return;
     var m = $('message');
     m.textContent = texte;
     m.className = 'visible' + (alerte ? ' alerte' : '');
@@ -3326,7 +3333,8 @@
   function demanderImage() { if (!imageDemandee) { imageDemandee = true; requestAnimationFrame(boucle); } }
   function boucle(t) {
     imageDemandee = false;
-    var dt = dernier ? Math.min(0.05, (t - dernier) / 1000) : 0.016;
+    if (affiche) { dessinerAffiche(); return; } // image fixe, redessinée au redimensionnement
+    var dt =dernier ? Math.min(0.05, (t - dernier) / 1000) : 0.016;
     dernier = t;
     var figer = jeu && jeu.pause && !tuto;
     if (!figer) horloge += dt;
@@ -3358,6 +3366,202 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dessinerLagon(ctx, w, h, jeu.L, jeu.vue, jeu.z, horloge, prog.tenue, { indice: jeu.indice >= 0 && horloge < jeu.indiceFin ? jeu.indice : null });
     }
+    demanderImage();
+  }
+
+  // ===== Affiche (jaquette du jeu) =====
+  // Avec window.JEL_AFFICHE : une scène composée, sans interface ni texte, d'où le robot tire
+  // la jaquette. Pimpon, en grand, tend un tentacule et pousse l'éventail rose vers son nid,
+  // sous les rayons du soleil ; crabe, perle, coquillages emportés par la tempête, coraux et
+  // algues au premier plan.
+  function cacherLangue() {
+    Array.prototype.forEach.call(document.querySelectorAll('.jel-langue, jel-langue'), function (el) {
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+  function demarrerAffiche() {
+    ['titre-panneau', 'titre-haut', 'message'].forEach(function (id) { $(id).style.display = 'none'; });
+    cacherLangue();
+    [60, 400, 1200].forEach(function (ms) { setTimeout(cacherLangue, ms); });
+    redimensionner(); // taille du canvas, puis une image (boucle → dessinerAffiche)
+  }
+  function bulleAffiche(c, x, y, r, a) {
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = 'rgba(255,255,255,.14)'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = Math.max(1.5, r * 0.1);
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.38, r * 0.22, r * 0.13, -0.6, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function dessinerAffiche() {
+    var c = $('fond-titre').getContext('2d');
+    var w = window.innerWidth, h = window.innerHeight;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var k = Math.min(w / 600, h / 800);
+    function X(x) { return w / 2 + (x - 300) * k; }
+    function Y(y) { return h / 2 + (y - 400) * k; }
+    var t = 1.3, i, x;
+    // Mer : claire sous la surface, plus profonde vers le bas.
+    var g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#9debf8'); g.addColorStop(0.3, '#3cc0e2'); g.addColorStop(0.72, '#1786b4'); g.addColorStop(1, '#0d5c84');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // Soleil vu à travers l'eau, et ses rayons sur toute la largeur.
+    var sx = X(400), sy = Y(-40);
+    var halo = c.createRadialGradient(sx, sy, 10 * k, sx, sy, 560 * k);
+    halo.addColorStop(0, 'rgba(255,251,215,1)'); halo.addColorStop(0.25, 'rgba(255,246,190,.7)'); halo.addColorStop(1, 'rgba(255,246,190,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, w, h);
+    c.save();
+    c.fillStyle = '#ffffff';
+    for (i = -9; i <= 9; i++) {
+      var a = Math.PI / 2 + i * 0.13, l = h * 1.3, e = 0.035 + 0.02 * hash(i + 20);
+      c.globalAlpha = 0.1 + 0.08 * hash(i + 7);
+      c.beginPath(); c.moveTo(sx, sy);
+      c.lineTo(sx + Math.cos(a - e) * l, sy + Math.sin(a - e) * l); c.lineTo(sx + Math.cos(a + e) * l, sy + Math.sin(a + e) * l);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+    // Surface ondulée tout en haut.
+    c.fillStyle = 'rgba(255,255,255,.6)';
+    c.beginPath(); c.moveTo(0, 0);
+    for (x = 0; x <= w + 12; x += 12) c.lineTo(x, Y(40) + Math.sin(x / (30 * k)) * 7 * k);
+    c.lineTo(w, 0); c.closePath(); c.fill();
+    // Récif lointain, pâle.
+    c.fillStyle = 'rgba(25, 120, 160, .5)';
+    c.beginPath(); c.moveTo(0, h);
+    for (x = 0; x <= w + 20; x += 20) c.lineTo(x, Y(540) - Math.abs(Math.sin(x / (90 * k))) * 70 * k - hash(Math.round(x / 20)) * 18 * k);
+    c.lineTo(w, h); c.closePath(); c.fill();
+    c.save(); c.globalAlpha = 0.45; c.lineCap = 'round';
+    for (i = 0; i < Math.ceil(w / (70 * k)) + 1; i++) {
+      var bx = i * 70 * k + hash(i + 3) * 30 * k, base = Y(560);
+      c.strokeStyle = ['#ff9f8f', '#d79cff', '#ffc27a'][i % 3]; c.lineWidth = 6 * k;
+      c.beginPath(); c.moveTo(bx, base); c.lineTo(bx, base - 46 * k); c.moveTo(bx, base - 22 * k); c.lineTo(bx - 16 * k, base - 44 * k); c.moveTo(bx, base - 30 * k); c.lineTo(bx + 15 * k, base - 52 * k); c.stroke();
+    }
+    c.restore();
+    // Fond de sable, éclairé.
+    var gs = c.createLinearGradient(0, Y(560), 0, h);
+    gs.addColorStop(0, '#fbeabb'); gs.addColorStop(1, '#e8c98a');
+    c.fillStyle = gs;
+    c.beginPath(); c.moveTo(0, h);
+    for (x = 0; x <= w + 20; x += 20) c.lineTo(x, Y(580) + Math.sin(x / (80 * k)) * 12 * k);
+    c.lineTo(w, h); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(190, 150, 90, .35)'; c.lineWidth = 3 * k; c.lineCap = 'round';
+    for (i = 0; i < Math.ceil(w / (60 * k)) + 1; i++) {
+      var rx = i * 60 * k + hash(i + 50) * 30 * k, ry = Y(650 + hash(i + 9) * 110);
+      c.beginPath(); c.moveTo(rx, ry); c.quadraticCurveTo(rx + 14 * k, ry - 6 * k, rx + 28 * k, ry); c.stroke();
+    }
+    for (i = 0; i < Math.ceil(w / (150 * k)) + 1; i++) dessinerEtoileMer(c, i * 150 * k + hash(i + 70) * 60 * k, Y(700 + hash(i + 4) * 60), 14 * k, i % 2 ? '#ff9a6b' : '#ffb65c');
+    // Coquillages emportés par la tempête, qui flottent encore.
+    dessinerCoq(c, X(520), Y(185), 40 * k, 1, null);
+    dessinerCoq(c, X(392), Y(118), 30 * k, 2, null);
+    dessinerCoq(c, X(76), Y(212), 34 * k, 3, null);
+    // Nids sur le sable : le rose (but de Pimpon), le bleu plus loin.
+    dessinerNid(c, X(110), Y(640), 40 * k, 1, false, t);
+    dessinerNid(c, X(452), Y(600), 62 * k, 0, false, t);
+    for (i = 0; i < 6; i++) {
+      var an = i / 6 * Math.PI * 2 + 0.3;
+      dessinerEtoileMer(c, X(452) + Math.cos(an) * 86 * k, Y(600) + Math.sin(an) * 58 * k, (6 + 4 * hash(i + 2)) * k, '#ffe27a');
+    }
+    // Perle qui brille près du nid, crabe curieux sur le sable.
+    dessinerPerle(c, X(355), Y(688), 120 * k, t);
+    dessinerCrabe(c, X(250), Y(612), 140 * k, t, true);
+    // Lumière derrière Pimpon.
+    var px = X(210), py = Y(330), pr = 230 * k;
+    var hp = c.createRadialGradient(px, py - pr * 0.1, pr * 0.2, px, py, pr * 1.25);
+    hp.addColorStop(0, 'rgba(255,255,240,.75)'); hp.addColorStop(1, 'rgba(255,255,240,0)');
+    c.fillStyle = hp; c.beginPath(); c.arc(px, py, pr * 1.25, 0, Math.PI * 2); c.fill();
+    // L'éventail rose poussé : traînée de bulles derrière lui.
+    var cx = X(420), cy = Y(478), cr = 74 * k;
+    for (i = 0; i < 6; i++) bulleAffiche(c, cx - cr * (1.2 + i * 0.32), cy + cr * (0.55 - 0.18 * i) + Math.sin(i * 2) * 8 * k, (5 + 3 * hash(i + 11)) * k, 0.9);
+    c.save(); c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = 22 * k;
+    dessinerCoq(c, cx, cy, cr, 0, null);
+    c.restore();
+    // Pimpon, joyeux, regarde son coquillage (contour clair dans la lumière).
+    c.save(); c.shadowColor = 'rgba(255,255,255,.85)'; c.shadowBlur = 26 * k;
+    dessinerPimpon(c, px, py, pr, 1, t, { chapeau: 0, couleur: 0 }, 'joie');
+    c.restore();
+    // Tentacule tendu qui pousse l'éventail (même couleur que Pimpon, ventouses claires).
+    c.save();
+    c.strokeStyle = teintePimpon(0, t); c.lineCap = 'round';
+    var tx0 = px + pr * 0.5, ty0 = py + pr * 0.14, tcx = px + pr * 0.8, tcy = py + pr * 0.12;
+    var tx1 = cx - cr * 0.78, ty1 = cy - cr * 0.12;
+    [0.17, 0.13, 0.09].forEach(function (lw, j) {
+      var q0 = j / 3;
+      var ax0 = (1 - q0) * (1 - q0) * tx0 + 2 * (1 - q0) * q0 * tcx + q0 * q0 * tx1;
+      var ay0 = (1 - q0) * (1 - q0) * ty0 + 2 * (1 - q0) * q0 * tcy + q0 * q0 * ty1;
+      c.lineWidth = pr * lw;
+      c.beginPath(); c.moveTo(ax0, ay0); c.quadraticCurveTo(tcx + (tx1 - tcx) * q0, tcy + (ty1 - tcy) * q0, tx1, ty1); c.stroke();
+    });
+    c.fillStyle = 'rgba(255, 225, 248, .95)';
+    for (i = 1; i <= 4; i++) {
+      var q = 0.15 + i * 0.17, mx = (1 - q) * (1 - q) * tx0 + 2 * (1 - q) * q * tcx + q * q * tx1;
+      var my = (1 - q) * (1 - q) * ty0 + 2 * (1 - q) * q * tcy + q * q * ty1;
+      c.beginPath(); c.arc(mx, my + pr * 0.045, pr * 0.028, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+    // Bulles au premier plan.
+    bulleAffiche(c, X(560), Y(330), 26 * k, 0.85);
+    bulleAffiche(c, X(590), Y(270), 14 * k, 0.85);
+    bulleAffiche(c, X(30), Y(400), 20 * k, 0.8);
+    bulleAffiche(c, X(360), Y(250), 11 * k, 0.8);
+    // Premier plan coupé par les bords : grand corail à gauche, algues à droite.
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    function branche(x0, y0, x1, y1, lw, col) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    var cl = Math.min(X(0), 0) + 20 * k;
+    [['#e8564a', 0], ['#ff7a6b', 6 * k]].forEach(function (p) {
+      var o = p[1];
+      branche(cl + o, h + 20 * k, cl + 30 * k + o, Y(640), 30 * k, p[0]);
+      branche(cl + 30 * k + o, Y(640), cl - 10 * k + o, Y(570), 22 * k, p[0]);
+      branche(cl + 30 * k + o, Y(660), cl + 90 * k + o, Y(590), 22 * k, p[0]);
+      branche(cl + 90 * k + o, Y(590), cl + 100 * k + o, Y(540), 16 * k, p[0]);
+      branche(cl + 90 * k + o, Y(600), cl + 140 * k + o, Y(585), 14 * k, p[0]);
+    });
+    var cdr = Math.max(X(600), w) - 14 * k;
+    for (i = 0; i < 4; i++) {
+      var ax = cdr - i * 24 * k, hh = (300 - i * 40) * k;
+      c.strokeStyle = i % 2 ? '#2e9c55' : '#45c26d'; c.lineWidth = (22 - i * 2) * k;
+      c.beginPath(); c.moveTo(ax, h + 20 * k);
+      for (var s2 = 1; s2 <= 6; s2++) c.lineTo(ax + Math.sin(s2 * 1.1 + i) * 16 * k, Y(800) - hh * s2 / 6);
+      c.stroke();
+    }
+    c.restore();
+    // Bas plus sombre : il porte le bandeau du titre du site.
+    var gb = c.createLinearGradient(0, Y(640), 0, h);
+    gb.addColorStop(0, 'rgba(8, 50, 80, 0)'); gb.addColorStop(1, 'rgba(8, 50, 80, .35)');
+    c.fillStyle = gb; c.fillRect(0, Y(640), w, h - Y(640));
+  }
+
+  // ===== Images du jeu (page du jeu) =====
+  // Avec window.JEL_APERCU = 1, 2 ou 3 : une vraie partie, avec sa vraie interface, posée
+  // à mi-chemin d'une solution, puis figée (sans fenêtre de pause, sans son, sans sauvegarde).
+  // 1 = la plage (premier lagon), 2 = l'herbier (courants et crabes), 3 = le récif (bulles,
+  // algues magiques, coquillage bicolore, courants, crabe).
+  var APERCUS = {
+    1: { n: 1, gestes: [1, 1, 2] },
+    2: { n: 9, gestes: [0, 0, 0, 1, 1, 0, 0, 3, 2, 2, 1, 1, 1, 0, 1, 0] },
+    3: { n: 20, gestes: [3, 0, 1, 0, 3, 0, 0, 0, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 3, 3, 2] },
+  };
+  function ouvrirApercu(num) {
+    var A = APERCUS[num];
+    prog = progVide();
+    prog.tutos = Object.keys(TUTOS); // aucun tutoriel
+    for (var i = 0; i < A.n - 1; i++) { prog.etoiles[i] = 3; prog.perles[i] = 1; }
+    majBoutonsSon();
+    horloge = 1.2;
+    demarrerNiveau(A.n);
+    var v = jeu.vue;
+    A.gestes.forEach(function (d) {
+      var r = jouer(jeu.L, v.etat, d);
+      if (!r) return;
+      jeu.historique.push(v.etat);
+      v.etat = r.etat;
+      v.p.dir = d;
+    });
+    caler(v);
+    v.humeur = num === 1 ? 'joie' : '';
+    if (num === 1) { jeu.indice = 2; jeu.indiceFin = 1e9; } // flèche dorée de l'indice : pousser vers le nid
+    majHud();
+    jeu.pause = true; // figé : rien ne se gagne ni ne se perd avant la capture
     demanderImage();
   }
 
@@ -3464,12 +3668,12 @@
 
   // Pause automatique quand l'écran est caché.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { if (jeu && ecranActuel === 'jeu' && !fenetreOuverte()) { jeu.pause = true; fenetre('fen-pause', true); } }
+    if (document.hidden) { if (!apercu && jeu && ecranActuel === 'jeu' && !fenetreOuverte()) { jeu.pause = true; fenetre('fen-pause', true); } }
     else { dernier = 0; demanderImage(); }
   });
   // Sauvegarde à la fermeture, seulement pendant une partie.
   window.JEL_SAVE.surFermeture(function () {
-    if (jeu && ecranActuel === 'jeu' && !jeu.fini) enregistrer(jeu.n);
+    if (!affiche && !apercu && jeu && ecranActuel === 'jeu' && !jeu.fini) enregistrer(jeu.n);
   });
   window.addEventListener('resize', redimensionner);
   I18N.surChangement(function () { majHud(); if (ecranActuel === 'niveaux') construireNiveaux(); if (ecranActuel === 'garde') construireGarde(); majTitre(); });
@@ -3477,8 +3681,12 @@
   // ===== Démarrage =====
   chargerProgression();
   majBoutonsSon();
-  redimensionner();
-  montrer('titre');
+  if (affiche) demarrerAffiche();
+  else if (apercu) ouvrirApercu(apercu);
+  else {
+    redimensionner();
+    montrer('titre');
+  }
 })();
 </script>
 </body>
