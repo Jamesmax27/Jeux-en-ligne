@@ -2580,7 +2580,7 @@
   }
 
   // Une bulle avec sa créature. echelle : 1 normalement (grossit à la fusion).
-  function bulle(ctx, x, y, r, t, or, tps, k, alpha) {
+  function bulle(ctx, x, y, r, t, or, tps, k, alpha, tailleCreature) {
     ctx.save();
     ctx.translate(x, y);
     if (alpha != null) ctx.globalAlpha = alpha;
@@ -2590,7 +2590,7 @@
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
     if (or) { eclat(ctx, r * 0.6, tps * 1.5 + k); eclat(ctx, r * 0.25, -tps * 2); }
-    else { ctx.save(); ctx.rotate(Math.sin(tps * 1.4 + k) * 0.08); creature(ctx, t, r * 0.66, tps, k); ctx.restore(); }
+    else { ctx.save(); ctx.rotate(Math.sin(tps * 1.4 + k) * 0.08); creature(ctx, t, r * (tailleCreature || 0.66), tps, k); ctx.restore(); }
     ctx.strokeStyle = or ? 'rgba(255,240,170,0.95)' : 'rgba(255,255,255,0.8)';
     ctx.lineWidth = Math.max(1.2, r * 0.07);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
@@ -3568,8 +3568,177 @@
   }
 
   // ------------------------------------------------------------------
+  // Affiche (jaquette du jeu) : window.JEL_AFFICHE, posé seulement par le robot.
+  // Une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5) :
+  // la baleine vient de naître d'une fusion et danse dans sa grosse bulle, au milieu
+  // du bocal de corail ; à droite, deux poulpes font « plop » ; en haut, un petit
+  // poisson est lâché ; coraux et algues au premier plan, soleil du lagon en haut.
+  // ------------------------------------------------------------------
+  function corail(c, x, y, h, couleur, clair, sens) {
+    c.save(); c.translate(x, y);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    function branche(px, py, ang, long, ep, prof) {
+      var nx = px + Math.cos(ang) * long, ny = py + Math.sin(ang) * long;
+      c.strokeStyle = couleur; c.lineWidth = ep;
+      c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
+      if (prof <= 0) {
+        c.fillStyle = clair; c.beginPath(); c.arc(nx, ny, ep * 0.62, 0, TAU); c.fill();
+        return;
+      }
+      branche(nx, ny, ang - 0.42 * sens, long * 0.72, ep * 0.74, prof - 1);
+      branche(nx, ny, ang + 0.5 * sens, long * 0.66, ep * 0.74, prof - 1);
+    }
+    branche(0, 0, -Math.PI / 2, h * 0.34, h * 0.09, 3);
+    c.restore();
+  }
+  function dessinerAffiche() {
+    var W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+    var d = Math.min(2.5, window.devicePixelRatio || 1);
+    canvas.style.position = 'fixed'; canvas.style.left = '0'; canvas.style.top = '0';
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+    var c = ctx, k = Math.min(W / 600, H / 800), t = 1.3, cx = W / 2;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    // Fond du lagon, lumineux
+    dessinerFond(c, W, H, { haut: '#6fdcec', bas: '#0a4a74', sable: '#f6dc9e', algue: '#2fb070' }, t);
+    // Soleil du lagon : grande lueur dorée en haut, rayons qui plongent
+    var sol = c.createRadialGradient(cx - 40 * k, -40 * k, 10 * k, cx - 40 * k, -40 * k, H * 0.75);
+    sol.addColorStop(0, 'rgba(255,250,215,0.95)'); sol.addColorStop(0.3, 'rgba(255,240,190,0.45)'); sol.addColorStop(1, 'rgba(255,240,190,0)');
+    c.fillStyle = sol; c.fillRect(0, 0, W, H);
+    c.save(); c.globalAlpha = 0.16; c.fillStyle = '#fffbe8';
+    for (var i = 0; i < 7; i++) {
+      var a = -0.55 + i * 0.18, x0 = cx - 40 * k;
+      c.beginPath(); c.moveTo(x0, -40 * k);
+      c.lineTo(x0 + Math.sin(a - 0.035) * H * 1.3, Math.cos(a - 0.035) * H * 1.3);
+      c.lineTo(x0 + Math.sin(a + 0.035) * H * 1.3, Math.cos(a + 0.035) * H * 1.3);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+    // Fond lointain : silhouettes de coraux, un banc de petits poissons
+    c.save(); c.globalAlpha = 0.35;
+    corail(c, cx - 330 * k, H * 0.86, 260 * k, '#3d9fb0', '#5fbccb', 1);
+    corail(c, cx + 340 * k, H * 0.84, 300 * k, '#3d9fb0', '#5fbccb', -1);
+    c.restore();
+    c.save(); c.globalAlpha = 0.55;
+    for (i = 0; i < 7; i++) {
+      c.save(); c.translate(cx - 250 * k + i * 26 * k + (i % 2) * 8 * k, H * 0.1 + (i % 3) * 14 * k);
+      c.scale(-1, 1); creature(c, 0, 9 * k, t, i); c.restore();
+    }
+    c.restore();
+    // Le bocal de corail (fond de verre), en grand : ses bords sortent de l'image en bas
+    var gx = cx - 255 * k, dx = cx + 255 * k, yh = H * 0.15, yb = H * 0.76;
+    var forme = [[gx, yh], [gx, yb - 40 * k], [gx + 40 * k, yb], [dx - 40 * k, yb], [dx, yb - 40 * k], [dx, yh]];
+    c.save();
+    cheminBocal(c, forme); c.closePath();
+    c.fillStyle = 'rgba(215,250,255,0.16)'; c.fill();
+    c.restore();
+    // Ligne pointillée du haut du bocal
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 3 * k; c.setLineDash([12 * k, 10 * k]);
+    c.beginPath(); c.moveTo(gx, yh); c.lineTo(dx, yh); c.stroke(); c.restore();
+    // Halo derrière la baleine qui vient de naître
+    var bx = cx - 10 * k, by = H * 0.475, br = 170 * k;
+    var halo = c.createRadialGradient(bx, by, br * 0.5, bx, by, br * 1.6);
+    halo.addColorStop(0, 'rgba(255,255,230,0.55)'); halo.addColorStop(1, 'rgba(255,255,230,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(bx, by, br * 1.6, 0, TAU); c.fill();
+    // Bulles empilées autour de la baleine
+    bulle(c, gx + 62 * k, yb - 70 * k, 58 * k, 5, false, t, 2);           // tortue, en bas à gauche
+    bulle(c, dx - 66 * k, yb - 62 * k, 60 * k, 4, false, t, 3);           // étoile de mer
+    bulle(c, dx - 52 * k, yb - 172 * k, 46 * k, 3, false, t, 4);          // crabe
+    bulle(c, gx + 44 * k, yb - 178 * k, 38 * k, 2, false, t, 5);          // hippocampe
+    bulle(c, gx + 40 * k, yb - 255 * k, 30 * k, 1, false, t + 0.4, 6);    // crevette
+    // La baleine, héroïne, en grand, qui danse (légèrement penchée)
+    c.save(); c.translate(bx, by); c.rotate(-0.12); bulle(c, 0, 0, br, 9, false, t, 1, null, 0.8); c.restore();
+    // Anneaux et éclats du « plop » de la naissance de la baleine
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 4 * k;
+    c.beginPath(); c.arc(bx, by, br + 18 * k, -2.6, -0.6); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 3 * k;
+    c.beginPath(); c.arc(bx, by, br + 34 * k, -2.4, -0.9); c.stroke();
+    c.restore();
+    var coul = ['#ffe066', '#ff8fa3', '#9ee7ff', '#b8f0b0', '#ffffff'];
+    for (i = 0; i < 12; i++) {
+      var an = -Math.PI * 0.95 + i * 0.165, rr = br + (44 + (i % 3) * 16) * k;
+      c.fillStyle = coul[i % coul.length];
+      c.shadowColor = '#fff6c0'; c.shadowBlur = 10 * k;
+      c.save(); c.translate(bx + Math.cos(an) * rr, by + Math.sin(an) * rr); c.rotate(i);
+      c.beginPath();
+      for (var e = 0; e < 10; e++) { var re = (e % 2 ? 0.45 : 1) * (10 + (i % 2) * 6) * k, ae = e * Math.PI / 5; c[e ? 'lineTo' : 'moveTo'](Math.cos(ae) * re, Math.sin(ae) * re); }
+      c.closePath(); c.fill(); c.restore();
+    }
+    c.shadowBlur = 0;
+    // Fusion de deux poulpes en haut à droite : elles se touchent, éclair de lumière
+    var px1 = dx - 120 * k, py1 = H * 0.215, pr = 52 * k;
+    bulle(c, px1 - 44 * k, py1, pr, 6, false, t, 7);
+    bulle(c, px1 + 46 * k, py1 + 10 * k, pr, 6, false, t + 0.7, 8);
+    var flash = c.createRadialGradient(px1, py1 + 4 * k, 2, px1, py1 + 4 * k, 30 * k);
+    flash.addColorStop(0, 'rgba(255,255,255,1)'); flash.addColorStop(0.4, 'rgba(255,250,200,0.8)'); flash.addColorStop(1, 'rgba(255,250,200,0)');
+    c.fillStyle = flash; c.beginPath(); c.arc(px1, py1 + 4 * k, 30 * k, 0, TAU); c.fill();
+    c.save(); c.translate(px1, py1 + 4 * k); eclat(c, 22 * k, 0.3); c.restore();
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 3.5 * k;
+    for (i = 0; i < 8; i++) {
+      var a2 = i * TAU / 8 + 0.2;
+      if (Math.sin(a2) > 0.3) continue;
+      c.beginPath(); c.moveTo(px1 + Math.cos(a2) * 62 * k, py1 + 4 * k + Math.sin(a2) * 62 * k);
+      c.lineTo(px1 + Math.cos(a2) * 78 * k, py1 + 4 * k + Math.sin(a2) * 78 * k); c.stroke();
+    }
+    // Un petit poisson lâché au-dessus du bocal, avec sa trace
+    var fx = gx + 150 * k, fy = H * 0.125;
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 3 * k; c.setLineDash([6 * k, 9 * k]);
+    c.beginPath(); c.moveTo(fx, fy + 36 * k); c.lineTo(fx, by - br - 20 * k); c.stroke(); c.restore();
+    for (i = 1; i <= 3; i++) { c.strokeStyle = 'rgba(255,255,255,' + (0.5 - i * 0.12) + ')'; c.lineWidth = 2 * k; c.beginPath(); c.arc(fx, fy - i * 22 * k, (10 - i * 2) * k, 0, TAU); c.stroke(); }
+    bulle(c, fx, fy, 30 * k, 0, false, t, 9);
+    // Bulle dorée qui scintille dans le bocal
+    bulle(c, cx + 150 * k, H * 0.36, 26 * k, 0, true, t, 10);
+    // Bords du bocal en corail, épais, par-dessus les bulles du fond
+    c.save();
+    cheminBocal(c, forme);
+    c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 22 * k; c.stroke();
+    cheminBocal(c, forme); c.strokeStyle = '#ff7f6e'; c.lineWidth = 15 * k; c.stroke();
+    cheminBocal(c, forme); c.strokeStyle = '#ffd0c7'; c.globalAlpha = 0.8; c.lineWidth = 4 * k; c.stroke();
+    c.globalAlpha = 1; c.fillStyle = '#ff7f6e';
+    c.beginPath(); c.arc(gx, yh, 13 * k, 0, TAU); c.arc(dx, yh, 13 * k, 0, TAU); c.fill();
+    c.fillStyle = '#ffd0c7'; c.beginPath(); c.arc(gx - 4 * k, yh - 4 * k, 4 * k, 0, TAU); c.arc(dx - 4 * k, yh - 4 * k, 4 * k, 0, TAU); c.fill();
+    c.restore();
+    // Premier plan : coraux vifs, algues et rochers coupés par les bords du bas
+    corail(c, cx - 290 * k, H * 1.02, 330 * k, '#ff6f91', '#ffb3c6', 1);
+    corail(c, cx + 300 * k, H * 1.03, 360 * k, '#ff9f43', '#ffd59a', -1);
+    corail(c, cx - 200 * k, H * 1.04, 200 * k, '#b36bff', '#e2c6ff', -1);
+    c.strokeStyle = '#1f9e62'; c.lineWidth = 12 * k;
+    [[cx + 210 * k, 1], [cx + 235 * k, -1], [cx - 330 * k, 1]].forEach(function (p, j) {
+      c.beginPath(); c.moveTo(p[0], H + 10);
+      for (var s = 1; s <= 6; s++) c.lineTo(p[0] + Math.sin(s * 0.9 + j) * 14 * k * p[1], H - (200 + j * 30) * k * s / 6);
+      c.stroke();
+    });
+    rocher(c, cx - 60 * k, H * 1.0, 70 * k, 1);
+    rocher(c, cx + 110 * k, H * 1.01, 52 * k, 2);
+    // Petites bulles du premier plan
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2 * k;
+    [[0.08, 0.5, 9], [0.06, 0.42, 5], [0.93, 0.56, 8], [0.95, 0.46, 4], [0.5, 0.09, 4]].forEach(function (b) {
+      c.beginPath(); c.arc(cx + (b[0] - 0.5) * 600 * k, H * b[1], b[2] * k, 0, TAU); c.stroke();
+    });
+  }
+  function cacherInterfaceAffiche() {
+    var els = document.querySelectorAll('.ecran, #hud, #banniere, #toast, .rond, .btn, .jel-langue, jel-langue, #placeLangue, #placeEffacer');
+    for (var i = 0; i < els.length; i++) els[i].style.setProperty('display', 'none', 'important');
+  }
+  function demarrerAffiche() {
+    cacherInterfaceAffiche();
+    dessinerAffiche();
+    setTimeout(cacherInterfaceAffiche, 100);
+    setTimeout(cacherInterfaceAffiche, 600);
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ------------------------------------------------------------------
   // Démarrage
   // ------------------------------------------------------------------
+  if (window.JEL_AFFICHE) {
+    // Affiche : ni écran titre, ni bouton, ni son, ni boucle de jeu.
+    window.removeEventListener('resize', redimensionner);
+    demarrerAffiche();
+    return;
+  }
   if (APERCU) {
     // Images du jeu : ni écran titre, ni « Continuer », ni tutoriel, ni fenêtre.
     try { document.title = T('titre'); } catch (e) { /* rien */ }

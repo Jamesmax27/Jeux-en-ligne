@@ -3212,6 +3212,17 @@
     .bloc h3 { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+  /* Image du jeu sur ordinateur (window.JEL_APERCU = 3, posé par le robot du site) : l'étal prend toute la largeur. */
+  html.apercu-large #places, html.apercu-large #infos, html.apercu-large #zone { max-width: 1240px; }
+  html.apercu-large .ligne-marmites { gap: 18px; }
+  html.apercu-large .marmite { max-width: 460px; }
+  html.apercu-large .marmite canvas { max-width: 300px; height: 82px; }
+  html.apercu-large .partagees .marmite canvas { height: 70px; }
+  html.apercu-large .marmite .poids { font-size: 1.4rem; }
+  html.apercu-large .ingredient { max-width: 280px; }
+  html.apercu-large .ingredient canvas { width: 124px; height: 88px; }
+  html.apercu-large #btn-poules { flex-basis: 120px; }
+  html.apercu-large #etal { gap: 14px; }
 </style>
 </head>
 <body>
@@ -5196,15 +5207,287 @@
 
   window.addEventListener('resize', () => { if (ecran === 'titre') dessinerTitre(); });
 
+  // ---------------------------------------------------------------------
+  //  Affiche (jaquette du jeu) : avec window.JEL_AFFICHE (posé par le robot du
+  //  site, jamais par le jeu), une scène composée sans interface ni texte
+  //  (CONSIGNES-JEU.md, section 5). Le chat cuisinier, en grand, lance un potiron
+  //  dans la marmite dorée qui bouillonne ; carottes, tomates et fraises volent,
+  //  l'ours et le renard, rivaux du marché, regardent ; le soleil couchant éclaire l'étal.
+  // ---------------------------------------------------------------------
+
+  // Bras d'un cuisinier (manche blanche + patte), dans le repère de cuisinier().
+  function brasCuisinier(c, k, x0, y0, x1, y1, mx, my) {
+    const fourrure = ['#9aa3ad', '#8a5a3a', '#f4f1ec', '#e57a2a'][k];
+    const bord = ['#5d6670', '#4f3220', '#b9b1a5', '#9a4a12'][k];
+    c.lineCap = 'round';
+    c.strokeStyle = '#9b8f80'; c.lineWidth = 22;
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 16;
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke();
+    c.fillStyle = fourrure; c.strokeStyle = bord; c.lineWidth = 3;
+    rond(c, x1, y1, 11); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,150,170,.6)'; rond(c, x1, y1 + 2, 4); c.fill();
+  }
+
+  // Bouche grande ouverte (joie), par-dessus le sourire de cuisinier().
+  function boucheOuverte(c, x, y, r) {
+    c.save(); c.translate(x, y); c.scale(r / 50, r / 50);
+    c.fillStyle = '#7a1f2a'; c.strokeStyle = '#3a2214'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-10, 17); c.quadraticCurveTo(0, 36, 10, 17); c.quadraticCurveTo(0, 21, -10, 17); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#f07a8a'; ell(c, 0, 27, 5, 3.5); c.fill();
+    c.restore();
+  }
+
+  function ingredientTourne(c, id, x, y, r, a) {
+    c.save(); c.translate(x, y); c.rotate(a); ingredient(c, id, 0, 0, r); c.restore();
+  }
+
+  // Traînée de mouvement derrière un ingrédient lancé.
+  function trainee(c, x0, y0, x1, y1, mx, my, coul) {
+    c.save(); c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      c.globalAlpha = 0.55 - i * 0.15;
+      c.strokeStyle = coul; c.lineWidth = 9 - i * 3;
+      c.beginPath(); c.moveTo(x0 + i * 6, y0 + i * 8); c.quadraticCurveTo(mx + i * 6, my + i * 8, x1, y1); c.stroke();
+    }
+    c.restore();
+  }
+
+  function dessinerAffiche() {
+    const cv = $('fond'), w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.display = 'block';
+    const c = cv.getContext('2d');
+    // Composition en 600 × 800 ; le décor continue jusqu'aux bords sur un écran d'autres proportions.
+    const k = w / h >= 0.75 ? h / 800 : w / 600;
+    const ox = (w - 600 * k) / 2, oy = (h - 800 * k) / 2;
+    const gx0 = -ox / k, gx1 = (w - ox) / k, gy0 = -oy / k, gy1 = (h - oy) / k;
+    c.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
+    const T = 400;
+
+    // Ciel du soir, chaud et lumineux
+    let g = c.createLinearGradient(0, gy0, 0, 360);
+    g.addColorStop(0, '#ff8f5a'); g.addColorStop(0.45, '#ffc078'); g.addColorStop(1, '#ffe6b0');
+    c.fillStyle = g; c.fillRect(gx0, gy0, gx1 - gx0, 360 - gy0);
+    // Soleil et ses rayons (source de lumière, derrière le héros)
+    const sx = 330, sy = 150;
+    g = c.createRadialGradient(sx, sy, 10, sx, sy, 420);
+    g.addColorStop(0, 'rgba(255,255,220,.95)'); g.addColorStop(0.18, 'rgba(255,236,150,.75)'); g.addColorStop(0.5, 'rgba(255,200,110,.25)'); g.addColorStop(1, 'rgba(255,180,90,0)');
+    c.fillStyle = g; c.fillRect(gx0, gy0, gx1 - gx0, 600 - gy0);
+    c.save(); c.globalAlpha = 0.18; c.fillStyle = '#fff6c8';
+    for (let i = 0; i < 14; i++) {
+      const a = i * Math.PI * 2 / 14 + 0.1;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a - 0.08) * 900, sy + Math.sin(a - 0.08) * 900); c.lineTo(sx + Math.cos(a + 0.08) * 900, sy + Math.sin(a + 0.08) * 900); c.closePath(); c.fill();
+    }
+    c.restore();
+    c.fillStyle = '#fff3b0'; rond(c, sx, sy, 62); c.fill();
+    c.fillStyle = '#fffbe6'; rond(c, sx, sy, 46); c.fill();
+
+    // Étals du marché au loin (pâles), sur toute la largeur
+    const al = graineHasard(11);
+    const debut = Math.floor((gx0 - 120) / 120) * 120;
+    for (let x = debut, i = 0; x < gx1 + 120; x += 120, i++) {
+      const hb = 70 + al() * 40, yb = 330;
+      c.fillStyle = '#f2c58f'; c.fillRect(x + 8, yb - hb, 104, hb);
+      const coul = ['#e98b74', '#8fb9d8', '#a9cf8a', '#e9c06a'][((i % 4) + 4) % 4];
+      for (let j = 0; j < 6; j++) {
+        c.fillStyle = j % 2 ? '#fbeedd' : coul;
+        c.beginPath(); c.moveTo(x + j * 20, yb - hb); c.lineTo(x + j * 20 + 20, yb - hb); c.lineTo(x + j * 20 + 20, yb - hb + 18); c.arc(x + j * 20 + 10, yb - hb + 18, 10, 0, Math.PI); c.closePath(); c.fill();
+      }
+      c.beginPath(); c.moveTo(x - 4, yb - hb); c.lineTo(x + 60, yb - hb - 30); c.lineTo(x + 124, yb - hb); c.closePath(); c.fillStyle = coul; c.fill();
+    }
+    c.fillStyle = 'rgba(255,225,180,.35)'; c.fillRect(gx0, 200, gx1 - gx0, 135);
+
+    // Guirlande d'ampoules qui traverse la scène
+    c.strokeStyle = '#6b3f17'; c.lineWidth = 2;
+    c.beginPath();
+    for (let x = gx0 - 20; x <= gx1 + 20; x += 10) { const y = 70 + 26 * Math.sin((x - gx0) / 150) ** 2; if (x === gx0 - 20) c.moveTo(x, y); else c.lineTo(x, y); }
+    c.stroke();
+    for (let x = Math.ceil(gx0 / 44) * 44, i = 0; x < gx1; x += 44, i++) {
+      const y = 70 + 26 * Math.sin((x - gx0) / 150) ** 2 + 8;
+      const coul = ['#ffd84d', '#ff8a65', '#81d4fa', '#aed581'][((i % 4) + 4) % 4];
+      g = c.createRadialGradient(x, y, 1, x, y, 18);
+      g.addColorStop(0, 'rgba(255,250,210,.9)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+      c.fillStyle = g; rond(c, x, y, 18); c.fill();
+      c.fillStyle = coul; rond(c, x, y, 6); c.fill();
+    }
+
+    // Sol pavé du marché
+    g = c.createLinearGradient(0, 330, 0, gy1);
+    g.addColorStop(0, '#e2bd88'); g.addColorStop(1, '#a87a48');
+    c.fillStyle = g; c.fillRect(gx0, 330, gx1 - gx0, gy1 - 330);
+    c.strokeStyle = 'rgba(110,70,30,.16)'; c.lineWidth = 2;
+    for (let y = 345, n = 0; y < gy1; y += 16 + n * 3, n++) { c.beginPath(); c.moveTo(gx0, y); c.lineTo(gx1, y); c.stroke(); }
+
+    // Étal en bois et cagettes, derrière les cuisiniers
+    c.fillStyle = '#9a5a2a'; c.fillRect(gx0, 418, gx1 - gx0, 16);
+    const ids = ['f', 'c', 't', 'o', 'p'];
+    for (let x = Math.floor(gx0 / 120) * 120, i = 0; x < gx1; x += 120, i++) cagette(c, x + 6, 418, 108, ids[((i % 5) + 5) % 5], 54);
+    c.fillStyle = '#b8743a'; c.strokeStyle = '#6b3f17'; c.lineWidth = 3;
+    c.fillRect(gx0, 410, gx1 - gx0, 16); c.beginPath(); c.moveTo(gx0, 410); c.lineTo(gx1, 410); c.stroke();
+    c.fillStyle = 'rgba(255,220,170,.28)'; c.fillRect(gx0, 330, gx1 - gx0, 110);
+
+    // Rivaux au second plan : le renard (à gauche) et l'ours (à droite) qui regardent
+    cuisinier(c, 3, 70, 430, 58, { toque: 2, tablier: 2 }, true);
+    cuisinier(c, 1, 535, 420, 62, { toque: 1, tablier: 4 }, true);
+    c.save(); c.translate(535, 420); c.scale(62 / 50, 62 / 50); brasCuisinier(c, 1, 30, 42, 58, -8, 56, 30); c.restore();
+    c.fillStyle = 'rgba(255,215,160,.22)'; c.fillRect(gx0, 300, gx1 - gx0, 240);
+
+    // Halo de lumière derrière le héros
+    g = c.createRadialGradient(240, 270, 20, 240, 270, 230);
+    g.addColorStop(0, 'rgba(255,255,225,.85)'); g.addColorStop(0.6, 'rgba(255,235,170,.3)'); g.addColorStop(1, 'rgba(255,230,160,0)');
+    c.fillStyle = g; rond(c, 240, 270, 230); c.fill();
+
+    // Le héros : chat cuisinier, en grand, qui lance un potiron (bras levés)
+    const hx = 230, hy = 300, hr = 112;
+    c.save(); c.translate(hx, hy); c.scale(hr / 50, hr / 50);
+    brasCuisinier(c, 0, 30, 44, 78, -14, 72, 30);           // bras qui lance
+    louche(c, -78, -20, 24);                                  // louche brandie
+    brasCuisinier(c, 0, -30, 44, -66, -8, -66, 34);
+    c.restore();
+    cuisinier(c, 0, hx, hy, hr, { toque: 0, tablier: 1 }, true);
+    boucheOuverte(c, hx, hy, hr);
+    // Contour clair (lumière du soleil) sur la tête
+    c.save(); c.strokeStyle = 'rgba(255,250,220,.8)'; c.lineWidth = 5;
+    c.beginPath(); c.arc(hx, hy + 2 * hr / 50, 37 * hr / 50, -Math.PI * 0.95, -Math.PI * 0.55); c.stroke(); c.restore();
+
+    // La grande marmite dorée qui bouillonne, au premier plan
+    const pw = 340, ph = 240, px = 420 - pw / 2, py = 420;
+    g = c.createRadialGradient(420, 600, 10, 420, 600, 200);
+    g.addColorStop(0, 'rgba(255,170,60,.6)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+    c.fillStyle = g; rond(c, 420, 600, 200); c.fill();
+    c.save(); c.translate(px, py);
+    dessinerMarmite(c, { c: 10, v: 8, k: 0, n: 0, q: 0, d: 1 }, pw, ph, T, { coul: '#c58a1a', sansEffacer: true });
+    c.restore();
+    // Grosses bouffées de vapeur dorée
+    c.save();
+    [[380, 470, 34], [430, 445, 42], [480, 470, 30], [405, 420, 26], [462, 412, 22]].forEach((p, i) => {
+      g = c.createRadialGradient(p[0], p[1], 2, p[0], p[1], p[2]);
+      g.addColorStop(0, 'rgba(255,255,245,.75)'); g.addColorStop(1, 'rgba(255,245,220,0)');
+      c.fillStyle = g; rond(c, p[0], p[1], p[2]); c.fill();
+      if (i < 3) etincelle(c, p[0] + 22, p[1] - 10, 9, '#fff3a0');
+    });
+    c.restore();
+    // Éclaboussures de sauce au bord
+    c.fillStyle = '#ef8a2b'; c.strokeStyle = '#a85310'; c.lineWidth = 2;
+    [[318, 470, 9], [300, 448, 6], [528, 462, 8], [548, 440, 5], [340, 446, 5]].forEach((p) => { rond(c, p[0], p[1], p[2]); c.fill(); c.stroke(); });
+
+    // Les ingrédients qui volent vers la marmite
+    trainee(c, 400, 240, 360, 330, 360, 250, 'rgba(255,255,255,.8)');
+    trainee(c, 330, 190, 470, 300, 430, 200, 'rgba(255,255,255,.7)');
+    trainee(c, 590, 200, 548, 262, 580, 230, 'rgba(255,255,255,.7)');
+    ingredientTourne(c, 'p', 400, 250, 46, 0.35);
+    ingredientTourne(c, 'c', 470, 300, 34, 0.9);
+    ingredientTourne(c, 't', 352, 352, 28, -0.2);
+    ingredientTourne(c, 'f', 548, 262, 24, 0.4);
+    ingredientTourne(c, 'f', 352, 178, 17, -0.5);
+    [[440, 205, 13], [545, 300, 10], [325, 290, 9], [495, 230, 8], [380, 320, 8]].forEach((p) => etincelle(c, p[0], p[1], p[2], '#fffbe0'));
+
+    // Premier plan coupé par les bords : cagette de tomates et pastèque
+    c.save(); c.translate(-30, 760); c.rotate(-0.06);
+    c.fillStyle = '#c99257'; c.strokeStyle = '#7a4f1f'; c.lineWidth = 4;
+    [[40, -70], [100, -78], [160, -66], [70, -112], [130, -110]].forEach((p) => ingredient(c, 't', p[0], p[1], 40));
+    rr(c, 0, -60, 200, 120, 10); c.fill(); c.stroke();
+    c.strokeStyle = '#a06a33'; c.beginPath(); c.moveTo(10, -10); c.lineTo(190, -10); c.stroke();
+    c.restore();
+    ingredientTourne(c, 'g', 600, 735, 95, -0.25);
+    ingredientTourne(c, 'c', 520, 790, 40, 1.2);
+
+    // Léger assombrissement des bords pour guider l'œil vers le centre
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g = c.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.3, w / 2, h * 0.42, Math.max(w, h) * 0.8);
+    g.addColorStop(0, 'rgba(60,20,0,0)'); g.addColorStop(1, 'rgba(60,20,0,.28)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  }
+
+  function cacherInterfaceAffiche() {
+    document.querySelectorAll('.ecran, .voile, #toast, #bandeau, .jel-langue, button').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+
+  function demarrerAffiche() {
+    ecran = 'affiche';
+    cacherInterfaceAffiche();
+    [100, 500, 1500].forEach((d) => setTimeout(cacherInterfaceAffiche, d));
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (page du jeu) : avec window.JEL_APERCU = 1, 2 ou 3 (posé par
+  //  le robot du site, jamais par le jeu), le jeu s'ouvre directement en pleine
+  //  partie solo, avec sa vraie interface, sans écran titre, ni « Continuer », ni
+  //  tutoriel (CONSIGNES-JEU.md, section 5). La scène est posée (ingrédient choisi,
+  //  marmites qui l'attendent), puis figée : ni robot, ni son, ni sauvegarde.
+  // ---------------------------------------------------------------------
+
+  const MOMENTS_APERCU = {
+    // 1 : premier marché, une tomate de 3 kg pour finir la marmite de 7 kg
+    1: {
+      niveau: 1, sc: [7, 5, 0, 6], rc: [1, 1, 0, 1], t: 8, sel: 1,
+      pots: { 0: { c: 7, v: 4, n: 2, k: 0 } },
+      etal: [{ a: 'f', x: 1 }, { a: 't', x: 1 }, { a: 'c', x: 1 }]
+    },
+    // 2 : marché du milieu, marmite partagée, panier double, louche et potiron épicé
+    2: {
+      niveau: 10, sc: [34, 28, 22, 31], rc: [3, 2, 2, 3], t: 20, sel: 0,
+      pots: { 0: { c: 16, v: 11, n: 4, k: 6 }, 1: { c: 14, v: 9, n: 3, k: 3 }, 2: { c: 18, v: 6, n: 2, k: 1 } },
+      etal: [{ a: 'ct', x: 1 }, { l: 3 }, { a: 'p', x: 2 }]
+    },
+    // 3 : marché avancé, pastèques, recettes dorées et commande du chef
+    3: {
+      niveau: 19, sc: [128, 97, 112, 85], rc: [6, 5, 5, 4], t: 30, sel: 0,
+      pots: { 0: { c: 42, v: 30, n: 6, k: 9, d: 1 }, 1: { c: 36, v: 20, n: 3, q: 5, k: 4 }, 2: { c: 45, v: 35, n: 5, k: 11, d: 1 }, 3: { c: 38, v: 12, n: 3, k: 2 } },
+      etal: [{ a: 'g', x: 1 }, { a: 'o', x: 2 }, { l: 5 }]
+    }
+  };
+
+  function ouvrirApercu(numero) {
+    const m = MOMENTS_APERCU[numero];
+    if (numero === 3 && window.innerWidth >= 900) document.documentElement.classList.add('apercu-large');
+    session = 'solo';
+    niveau = m.niveau;
+    prog.tenue = { toque: 2, tablier: 3 };     // en mémoire seulement
+    const e = R.depart(graineHasard(4200 + numero), PLACES, { niveau: m.niveau });
+    const alea = graineHasard(77 + numero);
+    e.m.forEach((p, i) => {
+      if (m.pots[i]) { Object.assign(p, { n: 0, q: 0, d: 0 }, m.pots[i]); return; }
+      // marmites des robots : déjà un peu remplies
+      p.v = Math.floor(p.c * (0.2 + 0.5 * alea()));
+      p.n = Math.max(1, Math.round(p.v / 3));
+      if (p.q) p.n = Math.min(p.n, p.q - 1);
+    });
+    e.et = m.etal.map((x) => Object.assign({}, x));
+    e.sc = m.sc.slice(); e.rc = m.rc.slice(); e.rv = [0, 0, 0, 0];
+    e.t = m.t; e.tour = 0;
+    // Partie posée à la main : ni robot, ni réseau, ni fin.
+    partie = {
+      siege: 0, phase: 'jeu', mode: 'solo', manche: 1, chef: -1, etat: e,
+      monTour: () => true, sieges: () => [0, 1, 2, 3].map((s) => ({ moi: s === 0, humain: s === 0, chef: false })),
+      estChef: () => false, pause: () => {}, quitter: () => {}, jouer: () => false, lancer: () => {},
+      recommencer: () => false, lancerManche: () => false
+    };
+    vue = JSON.parse(JSON.stringify(e));
+    sel = m.sel;
+    afficherEcran('jeu');
+    majInterface();
+    // Une seconde d'animation (bulles, vapeur), puis tout est figé sans fenêtre de pause.
+    setTimeout(() => { enPause = true; }, 1000);
+  }
+
   document.title = tr('titre');
   chargerProgression();
   construirePlaces();
   majBoutonsSon();
-  try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
-  afficherEcran('titre');
-  // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
-  // dans le salon de sa partie en ligne (le moteur la demande au serveur).
-  if (window.JEL_MULTI && window.JEL_MULTI.invitation()) lancerEnLigne();
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  else {
+    try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
+    afficherEcran('titre');
+    // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
+    // dans le salon de sa partie en ligne (le moteur la demande au serveur).
+    if (window.JEL_MULTI && window.JEL_MULTI.invitation()) lancerEnLigne();
+  }
 })();
 </script>
 </body>
