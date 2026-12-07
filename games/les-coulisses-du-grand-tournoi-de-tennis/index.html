@@ -2091,7 +2091,7 @@
   const T = (cle, vars) => (I ? I.t(cle, vars) : cle);
   const NB = (x) => (I ? I.nombre(x) : String(x));
   const L = 2.17;                // longueur du court (largeur = 1)
-  const R = Math.random;
+  let R = Math.random;           // remplacé par un hasard à graine fixe pour les images du jeu (JEL_APERCU)
   const rnd = (a, b) => a + R() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
@@ -3310,13 +3310,16 @@
   }
 
   /* ---------------- Boucle principale ---------------- */
+  // Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé seulement par le robot du site) : partie figée
+  const APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+  let fige = false;
   let dernier = 0;
   function boucle(ms) {
     const dt = Math.min(0.05, (ms - dernier) / 1000 || 0);
     dernier = ms;
     const t = ms / 1000;
     if (G) {
-      if (ecran === 'jeu' || (G.demo && ecran !== 'jeu')) maj(dt);
+      if (!fige && (ecran === 'jeu' || (G.demo && ecran !== 'jeu'))) maj(dt);
       dessinerScene(t);
       if (ecran === 'jeu') majHud();
     }
@@ -3700,7 +3703,7 @@
   });
   window.addEventListener('keyup', (e) => { if (CODES[e.code]) touches[CODES[e.code]] = false; });
   window.addEventListener('blur', () => { for (const k in touches) touches[k] = false; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ecran === 'jeu') pause(); Son.pluieFin(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !APERCU) { if (ecran === 'jeu') pause(); Son.pluieFin(); } });
 
   const clic = (id, fn) => $(id).addEventListener('click', () => { Son.init(); Son.clic(); fn(); });
   clic('btnJouer', () => {
@@ -3744,11 +3747,259 @@
     };
   }
 
+  /* ---------------- Affiche (jaquette du jeu) ---------------- */
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le ramasseur à casquette
+  // rouge, en grand, lance une balle au serveur sur la terre battue ; l'anneau vert brille autour du
+  // joueur, le public remplit les tribunes, le soleil éclaire le court, un panier de balles au premier plan.
+  const hachage = (a, b) => { const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); };
+  function dessinerAffiche() {
+    miseEnPage();
+    const c = cx;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const k = H / 800, X = (x) => W / 2 + (x - 300) * k, Y = (y) => y * k;
+    const disque = (x, y, r, coul) => { c.fillStyle = coul; c.beginPath(); c.arc(X(x), Y(y), r * k, 0, Math.PI * 2); c.fill(); };
+    const ovale = (x, y, rx, ry, coul, a) => { c.fillStyle = coul; c.beginPath(); c.ellipse(X(x), Y(y), rx * k, ry * k, a || 0, 0, Math.PI * 2); c.fill(); };
+    const balle = (x, y, r, usee) => dBalle(c, X(x), Y(y), r * k, usee);
+    // Ciel d'été et soleil
+    const ciel = c.createLinearGradient(0, 0, 0, Y(170));
+    ciel.addColorStop(0, '#4fb3f0'); ciel.addColorStop(1, '#bfe8ff');
+    c.fillStyle = ciel; c.fillRect(0, 0, W, Y(175));
+    const sx = X(500), sy = Y(62);
+    const halo = c.createRadialGradient(sx, sy, 8 * k, sx, sy, 330 * k);
+    halo.addColorStop(0, 'rgba(255,252,215,1)'); halo.addColorStop(0.18, 'rgba(255,240,170,.75)'); halo.addColorStop(1, 'rgba(255,240,170,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    c.save(); c.globalAlpha = 0.28; c.fillStyle = '#fff7c8';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.2; c.beginPath(); c.moveTo(sx, sy); c.arc(sx, sy, 420 * k, a, a + 0.12); c.closePath(); c.fill(); }
+    c.restore();
+    disque(500, 62, 34, '#fff6c0');
+    // Nuages
+    for (const [nx, ny, f] of [[110, 58, 1], [-40, 92, 0.7], [660, 120, 0.8], [330, 34, 0.6]]) {
+      c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath();
+      for (const [dx, dy, r] of [[0, 0, 26], [28, -10, 30], [58, 2, 24], [30, 10, 24]]) c.arc(X(nx + dx * f), Y(ny + dy * f), r * f * k, 0, Math.PI * 2);
+      c.fill();
+    }
+    // Tribunes : rangées de spectateurs qui encouragent
+    c.fillStyle = '#1e3b2a'; c.fillRect(0, Y(148), W, Y(150));
+    const cols = ['#e85a5a', '#f2c94c', '#5ab0f2', '#7ad37a', '#c08af2', '#ffffff', '#f28ac0', '#ff9a3c'];
+    for (let r = 0; r < 8; r++) {
+      const yy = 160 + r * 17, pas = 15 + r * 0.6;
+      c.fillStyle = r % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.12)'; c.fillRect(0, Y(yy - 8), W, 17 * k);
+      for (let xx = -((W / 2) / k) - 40 + (r % 2) * pas / 2; X(xx) < W + 20; xx += pas) {
+        const h = hachage(Math.round(xx * 10), r);
+        if (h < 0.08) continue;
+        const bras = h > 0.82, tete = 4.2 + r * 0.12;
+        c.fillStyle = cols[Math.floor(h * cols.length)];
+        c.beginPath(); c.arc(X(xx), Y(yy + 5), (tete + 1.6) * k, Math.PI, 0); c.fill();
+        if (bras) { c.strokeStyle = '#f0c193'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(X(xx - 4), Y(yy + 3)); c.lineTo(X(xx - 7), Y(yy - 8)); c.moveTo(X(xx + 4), Y(yy + 3)); c.lineTo(X(xx + 7), Y(yy - 8)); c.stroke(); }
+        c.fillStyle = h > 0.5 ? '#f0c193' : '#c98f62';
+        c.beginPath(); c.arc(X(xx), Y(yy - 1), tete * k, 0, Math.PI * 2); c.fill();
+      }
+    }
+    // Guirlande de fanions au-dessus des tribunes
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5 * k;
+    c.beginPath(); c.moveTo(0, Y(150)); c.quadraticCurveTo(W / 2, Y(176), W, Y(150)); c.stroke();
+    for (let i = 0, n = Math.ceil(W / (26 * k)); i <= n; i++) {
+      const fx = i * 26 * k, u = fx / W, fy = Y(150) + (1 - (2 * u - 1) * (2 * u - 1)) * 13 * k;
+      c.fillStyle = cols[i % cols.length]; c.beginPath(); c.moveTo(fx - 8 * k, fy); c.lineTo(fx + 8 * k, fy); c.lineTo(fx, fy + 15 * k); c.closePath(); c.fill();
+    }
+    // Mur vert du fond, puis le court de terre battue en perspective
+    c.fillStyle = '#2d6a45'; c.fillRect(0, Y(292), W, Y(34));
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, Y(292), W, 3 * k);
+    c.fillStyle = '#b4532d'; c.fillRect(0, Y(326), W, H - Y(326));
+    const hw = (y) => 130 + (y - 336) * (330 / 480);
+    const cX = (u, y) => X(300 + u * hw(y));
+    c.fillStyle = '#cf6a3b';
+    c.beginPath(); c.moveTo(cX(-1.08, 330), Y(330)); c.lineTo(cX(1.08, 330), Y(330)); c.lineTo(cX(1.08, 820), Y(820)); c.lineTo(cX(-1.08, 820), Y(820)); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(120,45,15,.18)';
+    for (let i = 0; i < 260; i++) { const a = hachage(i, 3), b = hachage(i, 7), y = 330 + b * 480; c.fillRect(cX(a * 2.16 - 1.08, y), Y(y), 2.4 * k, 2.4 * k); }
+    // Lignes blanches
+    c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineCap = 'round';
+    const ligne = (u0, y0, u1, y1, l) => { c.lineWidth = l * k; c.beginPath(); c.moveTo(cX(u0, y0), Y(y0)); c.lineTo(cX(u1, y1), Y(y1)); c.stroke(); };
+    ligne(-1, 336, 1, 336, 3); ligne(-1, 336, -1, 820, 3.5); ligne(1, 336, 1, 820, 3.5);
+    ligne(-0.75, 336, -0.75, 820, 3.5); ligne(0.75, 336, 0.75, 820, 3.5);
+    ligne(-0.75, 382, 0.75, 382, 3); ligne(0, 382, 0, 560, 3.5); ligne(-0.75, 560, 0.75, 560, 4.5);
+    // Joueur au service, au fond, entouré de l'anneau vert : c'est le bon moment pour lancer
+    const jx = 392, jy = 342;
+    ovale(jx, jy + 2, 26, 7, 'rgba(0,0,0,.22)');
+    c.save(); c.shadowColor = '#6dff5a'; c.shadowBlur = 16 * k;
+    c.strokeStyle = '#6dff5a'; c.lineWidth = 4.5 * k; c.beginPath(); c.ellipse(X(jx), Y(jy), 44 * k, 13 * k, 0, 0, Math.PI * 2); c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2 * k; c.setLineDash([5 * k, 4 * k]);
+    c.beginPath(); c.ellipse(X(jx), Y(jy), 30 * k, 9 * k, 0, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#f0c193'; c.fillRect(X(jx - 9), Y(jy - 22), 6 * k, 22 * k); c.fillRect(X(jx + 3), Y(jy - 22), 6 * k, 22 * k);
+    c.fillStyle = '#ffffff'; c.fillRect(X(jx - 12), Y(jy - 30), 24 * k, 10 * k);
+    ovale(jx, jy - 42, 15, 16, '#2f6fe0');
+    c.strokeStyle = '#f0c193'; c.lineWidth = 5 * k; c.beginPath(); c.moveTo(X(jx - 12), Y(jy - 50)); c.lineTo(X(jx - 22), Y(jy - 74)); c.stroke();
+    c.save(); c.translate(X(jx + 14), Y(jy - 42)); c.rotate(-0.5);
+    c.strokeStyle = '#333'; c.lineWidth = 3.5 * k; c.beginPath(); c.moveTo(0, 0); c.lineTo(14 * k, 0); c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 3 * k; c.beginPath(); c.ellipse(24 * k, 0, 10 * k, 7.5 * k, 0, 0, Math.PI * 2); c.stroke();
+    c.restore();
+    disque(jx, jy - 64, 10, '#f0c193');
+    c.fillStyle = '#3b2412'; c.beginPath(); c.arc(X(jx), Y(jy - 66), 9.5 * k, Math.PI, 0); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(X(jx - 10), Y(jy - 69), 20 * k, 3 * k);
+    disque(jx - 3, jy - 63, 1.3, '#222'); disque(jx + 3, jy - 63, 1.3, '#222');
+    // Arbitre sur sa haute chaise, à droite
+    c.fillStyle = '#2d5a3a';
+    c.fillRect(X(536), Y(330), 6 * k, 120 * k); c.fillRect(X(578), Y(330), 6 * k, 120 * k);
+    c.fillRect(X(536), Y(372), 48 * k, 5 * k); c.fillRect(X(536), Y(410), 48 * k, 5 * k);
+    c.fillStyle = '#3d7a50'; rondRect(c, X(528), Y(316), 64 * k, 18 * k, 5 * k); c.fill();
+    ovale(560, 300, 17, 20, '#1f3d6a');
+    disque(560, 272, 12, '#e8e2cf'); disque(560, 268, 11, '#f0c193');
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(X(560), Y(264), 11.5 * k, Math.PI, 0); c.fill();
+    disque(556, 270, 1.4, '#222'); disque(564, 270, 1.4, '#222');
+    // Filet
+    const ny = 458;
+    c.fillStyle = 'rgba(30,30,30,.28)'; c.fillRect(cX(-1.12, ny), Y(ny - 34), cX(1.12, ny) - cX(-1.12, ny), 34 * k);
+    c.strokeStyle = 'rgba(20,20,20,.55)'; c.lineWidth = 1.2 * k;
+    for (let u = -1.12; u <= 1.12; u += 0.05) { c.beginPath(); c.moveTo(cX(u, ny), Y(ny - 34)); c.lineTo(cX(u, ny), Y(ny)); c.stroke(); }
+    for (let v = 0; v < 34; v += 6) { c.beginPath(); c.moveTo(cX(-1.12, ny), Y(ny - 34 + v)); c.lineTo(cX(1.12, ny), Y(ny - 34 + v)); c.stroke(); }
+    c.fillStyle = '#ffffff'; c.fillRect(cX(-1.12, ny), Y(ny - 38), cX(1.12, ny) - cX(-1.12, ny), 6 * k);
+    c.fillStyle = '#444'; c.fillRect(cX(-1.12, ny) - 4 * k, Y(ny - 44), 8 * k, 48 * k); c.fillRect(cX(1.12, ny) - 4 * k, Y(ny - 44), 8 * k, 48 * k);
+    // La balle lancée : trajectoire en pointillés, de la main du ramasseur au joueur
+    const ax = 300, ay = 262, bx = jx - 22, by = jy - 80, hx = (ax + bx) / 2 - 20, hy = -40;
+    const pt = (u) => ({ x: (1 - u) * (1 - u) * ax + 2 * u * (1 - u) * hx + u * u * bx, y: (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * hy + u * u * by });
+    for (let i = 1; i < 8; i++) { const p = pt(i / 16); c.globalAlpha = 0.3 + i * 0.09; disque(p.x, p.y, 3.4, '#ffffff'); }
+    c.globalAlpha = 1;
+    const pb = pt(0.5);
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3 * k;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(X(pb.x + Math.cos(a) * 24), Y(pb.y + Math.sin(a) * 24)); c.lineTo(X(pb.x + Math.cos(a) * 32), Y(pb.y + Math.sin(a) * 32)); c.stroke(); }
+    c.save(); c.shadowColor = '#f4ff7a'; c.shadowBlur = 24 * k; balle(pb.x, pb.y, 18); c.restore();
+    balle(pb.x, pb.y, 18);
+    c.globalAlpha = 0.5; for (let i = 9; i < 15; i++) { const p = pt(i / 16); disque(p.x, p.y, 2.6, '#ffffff'); } c.globalAlpha = 1;
+    // Le ramasseur de balles, en grand
+    const kx = 205, ky = 0;
+    ovale(kx + 10, ky + 610, 100, 20, 'rgba(70,25,5,.35)');
+    // jambes, chaussettes et chaussures
+    c.fillStyle = '#f2c79b'; rondRect(c, X(kx - 42), Y(ky + 515), 30 * k, 78 * k, 12 * k); c.fill(); rondRect(c, X(kx + 14), Y(ky + 512), 30 * k, 80 * k, 12 * k); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(X(kx - 42), Y(ky + 568), 30 * k, 16 * k); c.fillRect(X(kx + 14), Y(ky + 568), 30 * k, 16 * k);
+    ovale(kx - 30, ky + 598, 26, 14, '#2b2b3a'); ovale(kx + 34, ky + 596, 26, 14, '#2b2b3a');
+    ovale(kx - 36, ky + 592, 9, 4, 'rgba(255,255,255,.35)'); ovale(kx + 28, ky + 590, 9, 4, 'rgba(255,255,255,.35)');
+    // short
+    c.fillStyle = '#23395b'; rondRect(c, X(kx - 50), Y(ky + 478), 100 * k, 56 * k, 16 * k); c.fill();
+    // bras gauche (balle de réserve dans la main)
+    c.strokeStyle = '#f2c79b'; c.lineCap = 'round'; c.lineWidth = 24 * k;
+    c.beginPath(); c.moveTo(X(kx - 50), Y(ky + 410)); c.quadraticCurveTo(X(kx - 92), Y(ky + 450), X(kx - 84), Y(ky + 494)); c.stroke();
+    disque(kx - 84, ky + 500, 16, '#f2c79b');
+    balle(kx - 86, ky + 512, 16);
+    // tee-shirt blanc, col et bande rouges
+    const corps = c.createLinearGradient(X(kx - 70), 0, X(kx + 70), 0);
+    corps.addColorStop(0, '#dfe3ea'); corps.addColorStop(0.7, '#ffffff'); corps.addColorStop(1, '#fffbe6');
+    c.fillStyle = corps; c.beginPath(); c.ellipse(X(kx), Y(ky + 440), 68 * k, 82 * k, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 2 * k; c.stroke();
+    c.save(); c.clip(); c.fillStyle = '#e23b3b'; c.fillRect(X(kx - 80), Y(ky + 442), 160 * k, 12 * k); c.restore();
+    c.fillStyle = '#e23b3b'; c.beginPath(); c.moveTo(X(kx - 22), Y(ky + 362)); c.lineTo(X(kx), Y(ky + 384)); c.lineTo(X(kx + 22), Y(ky + 362)); c.closePath(); c.fill();
+    // bras droit levé qui lance la balle
+    c.strokeStyle = '#f2c79b'; c.lineWidth = 24 * k;
+    c.beginPath(); c.moveTo(X(kx + 52), Y(ky + 400)); c.quadraticCurveTo(X(kx + 92), Y(ky + 330), X(ax - 14), Y(ay + 26)); c.stroke();
+    disque(ax - 10, ay + 18, 17, '#f2c79b');
+    // lueur du soleil sur le bord droit du ramasseur
+    c.strokeStyle = 'rgba(255,240,170,.75)'; c.lineWidth = 4 * k;
+    c.beginPath(); c.ellipse(X(kx), Y(ky + 440), 68 * k, 82 * k, 0, -1.1, 0.5); c.stroke();
+    // tête
+    const tx = kx + 6, ty = ky + 318;
+    disque(tx, ty, 60, '#f2c79b');
+    c.strokeStyle = 'rgba(255,240,170,.8)'; c.lineWidth = 4 * k; c.beginPath(); c.arc(X(tx), Y(ty), 60 * k, -0.9, 0.7); c.stroke();
+    disque(tx - 58, ty + 6, 12, '#eab98a'); disque(tx + 58, ty + 6, 12, '#eab98a');
+    c.fillStyle = '#7a4a24'; c.beginPath(); c.arc(X(tx), Y(ty - 8), 60 * k, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    // yeux qui suivent la balle, sourcils levés, grand sourire
+    for (const ex of [-22, 22]) {
+      ovale(tx + ex, ty + 4, 13, 15, '#ffffff');
+      disque(tx + ex + 5, ty - 1, 7.5, '#3a2a1a'); disque(tx + ex + 7, ty - 4, 2.6, '#ffffff');
+      c.strokeStyle = '#6b3f1f'; c.lineWidth = 4 * k; c.beginPath(); c.arc(X(tx + ex), Y(ty - 6), 15 * k, Math.PI * 1.2, Math.PI * 1.8); c.stroke();
+    }
+    ovale(tx - 36, ty + 26, 11, 7, 'rgba(240,110,110,.45)'); ovale(tx + 38, ty + 26, 11, 7, 'rgba(240,110,110,.45)');
+    c.fillStyle = '#8a2a20'; c.beginPath(); c.moveTo(X(tx - 18), Y(ty + 28)); c.quadraticCurveTo(X(tx + 2), Y(ty + 58), X(tx + 22), Y(ty + 28)); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(X(tx - 14), Y(ty + 28), 30 * k, 6 * k);
+    // casquette rouge, visière vers la balle
+    c.fillStyle = '#e23b3b'; c.beginPath(); c.arc(X(tx), Y(ty - 22), 58 * k, Math.PI, 0); c.closePath(); c.fill();
+    c.fillStyle = '#b82424'; c.fillRect(X(tx - 58), Y(ty - 26), 116 * k, 8 * k);
+    ovale(tx + 50, ty - 22, 48, 13, '#c92c2c', -0.12);
+    ovale(tx + 46, ty - 26, 40, 8, '#e64848', -0.12);
+    ovale(tx - 18, ty - 58, 18, 9, 'rgba(255,255,255,.45)', -0.4);
+    disque(tx, ty - 80, 7, '#b82424');
+    // Premier plan : panier de balles (coupé par le bord) et balles qui roulent
+    const pX = 535, pY = 700;
+    for (let i = 0; i < 14; i++) balle(pX - 78 + (i % 6) * 30 + (Math.floor(i / 6) % 2) * 14, pY - 52 - Math.floor(i / 6) * 22, 17);
+    c.fillStyle = '#b5844a'; rondRect(c, X(pX - 110), Y(pY - 52), 240 * k, 140 * k, 26 * k); c.fill();
+    c.strokeStyle = 'rgba(70,40,10,.4)'; c.lineWidth = 3 * k;
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(X(pX - 100 + i * 28), Y(pY - 50)); c.lineTo(X(pX - 100 + i * 28), Y(pY + 88)); c.stroke(); }
+    for (let j = 0; j < 4; j++) { c.beginPath(); c.moveTo(X(pX - 110), Y(pY - 20 + j * 30)); c.lineTo(X(pX + 130), Y(pY - 20 + j * 30)); c.stroke(); }
+    c.fillStyle = 'rgba(255,240,190,.35)'; c.fillRect(X(pX - 108), Y(pY - 50), 236 * k, 8 * k);
+    for (const [bx2, by2, r] of [[56, 690, 22], [128, 742, 26], [330, 652, 13]]) { ovale(bx2 + 4, by2 + r * 0.9, r, r * 0.3, 'rgba(70,25,5,.3)'); balle(bx2, by2, r); }
+  }
+  function demarrerAffiche() {
+    const cacher = () => { for (const el of document.querySelectorAll('.ecran, #hud, #btnLancer, button, .jel-langue')) el.style.setProperty('display', 'none', 'important'); };
+    cacher(); setTimeout(cacher, 200); setTimeout(cacher, 1000);
+    Son.actif = false;
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  /* ---------------- Images du jeu (page du jeu) ---------------- */
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en plein match, avec sa vraie interface (barre du haut, jauge, mains, bouton de lancer),
+  // sans écran titre, ni fenêtre « Continuer », ni carte du niveau (CONSIGNES-JEU.md, section 5). La scène
+  // est posée, le match tourne une demi-seconde, puis il est figé : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = match 1, terre battue : balles à ramasser, anneau autour du serveur ;
+  //   2 = match 8, gazon : l'averse, le ramasseur déroule la bâche ;
+  //   3 = match 19, court en dur au crépuscule sous les projecteurs : balle usée, traces, moineau, raquette cassée.
+  function ouvrirApercu(numero) {
+    let graine = 20261207 + numero * 7919;
+    R = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    Math.random = R;
+    Son.actif = false;
+    P = progDefaut();   // progression neuve en mémoire seulement (rien n'est enregistré)
+    const niveau = numero === 1 ? 0 : numero === 2 ? 7 : 18;
+    nouveauMatch(niveau, false);
+    const g = G, k = g.kid, li = lieux();
+    montrer('jeu');
+    let pas = 30;
+    if (numero === 1) {
+      g.points = 1; g.sansAttente = 1; g.score = 175; g.jauge = 100; g.reserve = 2;
+      placerJoueurs(true);
+      g.attenteT = 1.2; g.anneauT = g.cfg.anneau * 0.35;
+      poserBalle(0.62, 1.25); poserBalle(0.3, 0.62); poserBalle(0.82, 1.85);
+      k.x = 0.12; k.y = 1.62; k.main = [{ usee: false }];
+      g.cible = { x: 0.62, y: 1.25 };
+    } else if (numero === 2) {
+      P.look = { casquette: 'bleue', tenue: 'rayee', panier: 'metal' };
+      g.points = 3; g.sansAttente = 3; g.score = 640; g.jauge = 88;
+      placerJoueurs(true);
+      g.traces.push({ x: 0.875, y: 1.55, type: 'motte', prog: 0, a: 0.6, apparition: 1 });
+      debutPluie();
+      g.pluie.t = 2.4; g.bache = 0.42;
+      k.x = 0.42; k.y = 1.18; k.tient = true; k.main = [{ usee: false }, { usee: false }];
+      g.cible = { x: 1.1, y: 1.18 };
+      for (const j of g.joueurs) { j.x = j.tx; j.y = j.ty; }
+      pas = 18;
+    } else {
+      P.look = { casquette: 'doree', tenue: 'fluo', panier: 'dore' };
+      g.points = 5; g.sansAttente = 4; g.score = 1460; g.jauge = 74; g.reserve = 1;
+      placerJoueurs(true);
+      const sv = serveur(), rc = receveur();
+      sv.demande = 2; rc.bulle = 'raquette';
+      g.attenteT = 2.1; g.anneauT = g.cfg.anneau * 0.72 - 0.5;
+      poserBalle(0.7, 1.45, 0, 0, true); poserBalle(0.24, 0.55);
+      g.traces.push({ x: 0.125, y: 1.5, type: 'trace', prog: 0, a: 0.3, apparition: 1 });
+      g.traces.push({ x: 0.7, y: L - 0.584, type: 'trace', prog: 0, a: 1.2, apparition: 1 });
+      g.oiseau = { x: 0.42, y: 0.8, sx: 0, sy: 0, t: 0, saut: 9, envol: 0, arrivee: 0 };
+      k.x = li.sac.x - 0.05; k.y = li.sac.y - 0.12; k.main = [{ usee: false }, { usee: true }]; k.objets = ['raquette'];
+      g.cible = { x: (k.x + rc.x) / 2 + 0.1, y: (k.y + rc.y) / 2 };
+    }
+    for (let i = 0; i < pas; i++) maj(1 / 60);
+    if (numero === 1) { g.flottants.push({ x: 0.5, y: 0.9, txt: T('flot.sansAttente') + ' +' + NB(100), c: '#b6ff8a', t: 0.25 }); }
+    if (numero === 3) { g.flottants.push({ x: 0.42, y: 0.65, txt: T('flot.parfait') + ' +' + NB(75), c: '#b6ff8a', t: 0.2 }); }
+    k.bouge = true;
+    fige = true;
+  }
+
   /* ---------------- Démarrage ---------------- */
   chargerProg();
   majBoutonsSon();
-  nouveauMatch(0, true);
-  requestAnimationFrame(boucle);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (APERCU) { ouvrirApercu(APERCU); requestAnimationFrame(boucle); }
+  else { nouveauMatch(0, true); requestAnimationFrame(boucle); }
 })();
 </script>
 </body>

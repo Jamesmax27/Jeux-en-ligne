@@ -2249,6 +2249,7 @@
     enJeu: false, pause: false, fini: false, temps: 0, tempsMax: 0, poulainT: 0, paires: [], curseur: 0,
     dernierTic: -1, intro: false, glisse: false, deplace: false, taille: 48, ecart: 6,
   };
+  let apercu = 0; // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 
   function aleatoire(n) { return Math.floor(Math.random() * n); }
   function melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = aleatoire(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -2360,6 +2361,7 @@
     if (def.mots.some((m) => typeof m !== 'string') && !prog.vus.image) nouveautes.push('image');
     if (def.poulain && !prog.vus.poulain) nouveautes.push('poulain');
     if (def.temps && !prog.vus.chrono) nouveautes.push('chrono');
+    if (apercu) { J.intro = false; return; } // image du jeu : ni tutoriel, ni présentation
     presenter(nouveautes);
   }
 
@@ -3016,14 +3018,209 @@
     p.addEventListener('pointercancel', surLacher);
     p.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('resize', () => { if (ecranCourant === 'ecran-jeu') dimensionner(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) mettrePause(); });
     window.JEL_SAVE.surFermeture(() => {
-      if (J.enJeu && !J.fini) window.JEL_SAVE.save(JEU, donneesSauvegarde(J.n, totalScore()));
+      if (J.enJeu && !J.fini && !apercu) window.JEL_SAVE.save(JEU, donneesSauvegarde(J.n, totalScore()));
     });
     if (I18N.surChangement) I18N.surChangement(textesDynamiques);
     requestAnimationFrame(boucle);
   }
-  init();
+  /* ======================================================================
+     Affiche (jaquette du jeu)
+     ====================================================================== */
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : ni écran titre, ni bouton,
+  // ni texte, ni son, ni boucle ; une scène composée plein écran (format 600 × 800) : Pépite en grand,
+  // sa crinière presque tressée, un ruban qui file nouer la dernière tresse, d'autres rubans qui
+  // arrivent du ciel, le poulain farceur qui galope avec un ruban, le concours au fond.
+  // Ruban du jeu (sans lettre) : carré arrondi, deux pointes dessous, reflet ; dore : halo et étincelle.
+  function tuileAffiche(x, y, s, c, rot, dore) {
+    const h = s / 2;
+    const pointe = (dx) => `<path d="M${dx} ${h * 0.6}h${s * 0.3}v${s * 0.5}l${-s * 0.15} ${-s * 0.14}l${-s * 0.15} ${s * 0.14}z" fill="${c}"/><path d="M${dx} ${h * 0.6}h${s * 0.3}v${s * 0.5}l${-s * 0.15} ${-s * 0.14}l${-s * 0.15} ${s * 0.14}z" fill="#000" opacity=".18"/>`;
+    return `<g transform="translate(${x} ${y}) rotate(${rot})">
+      ${dore ? `<circle r="${s * 0.95}" fill="url(#aff-halo-or)"/>` : ''}
+      <rect x="${-h + 3}" y="${-h + 7}" width="${s}" height="${s}" rx="${s * 0.22}" fill="#000" opacity=".16"/>
+      ${pointe(-h * 0.8)}${pointe(h * 0.8 - s * 0.3)}
+      <rect x="${-h}" y="${-h}" width="${s}" height="${s}" rx="${s * 0.22}" fill="${c}"/>
+      <rect x="${-h}" y="${-h}" width="${s}" height="${s}" rx="${s * 0.22}" fill="url(#aff-reflet)"/>
+      <rect x="${-h + s * 0.08}" y="${-h + s * 0.08}" width="${s * 0.84}" height="${s * 0.84}" rx="${s * 0.17}" fill="none" stroke="#fff" stroke-width="${s * 0.04}" opacity=".45"/>
+      ${dore ? `<path transform="translate(${h * 0.45} ${-h * 0.45}) scale(${s / 40})" d="M0-8l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/>` : ''}
+    </g>`;
+  }
+  function etincelleAffiche(x, y, r, c) {
+    return `<path transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10l2.6 7.4 7.4 2.6-7.4 2.6-2.6 7.4-2.6-7.4-7.4-2.6 7.4-2.6z" fill="${c || '#fff'}"/>`;
+  }
+  function sceneAffiche() {
+    const R = ROBES[0];
+    // Pépite : dessin du jeu, agrandi (repère : x = -10 + px × k, y = 150 + py × k).
+    const k = 520 / 220, px = (x) => -10 + x * k, py = (y) => 150 + y * k;
+    const pepite = svgPepite({ robe: 'alezane', ruban: 'rouge', pompon: 'dore', places: 7, pleines: [1, 1, 1, 1, 1, 1, 0], brille: true, echelle: 1.15 })
+      .replace('<svg viewBox="0 0 220 180" aria-hidden="true">', `<svg x="-10" y="150" width="520" height="425.5" viewBox="0 0 220 180" overflow="visible">`);
+    const fente = pointsCrete(7)[6];
+    const cible = { x: px(fente.x), y: py(fente.y) - 10 };
+    const poulain = SVG_POULAIN.replace('<svg viewBox="0 0 80 64">', '<svg x="-100" y="-80" width="200" height="160" viewBox="0 0 80 64" overflow="visible">');
+    const flots = COULEURS_CONCOURS.map((c, i) => `<g transform="translate(${24 + i * 46} ${108 + (i % 2) * 16}) rotate(${-8 + i * 5})"><path d="M30 -18V2" stroke="#8a5a2b" stroke-width="2"/>${svgFlot(c, true).replace('<svg class="flot grand" viewBox="0 0 60 78">', '<svg x="0" y="0" width="60" height="78" viewBox="0 0 60 78">')}</g>`).join('');
+    const fanions = Array.from({ length: 16 }, (_, i) => {
+      const x = -260 + i * 70, c = COULEURS_RUBANS[i % COULEURS_RUBANS.length];
+      return `<path d="M${x} ${300 + (i % 2) * 4}l14 26 14-26z" fill="${c}"/>`;
+    }).join('');
+    const herbe = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-30 0q4-40 10-56q2 30 6 40q6-46 16-62q-2 40 2 56q10-36 22-46q-8 30-6 68z" fill="${c}"/>`;
+    const fleur = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="${Math.cos(i * 1.2566) * 9}" cy="${Math.sin(i * 1.2566) * 9}" rx="8" ry="6" transform="rotate(${i * 72} ${Math.cos(i * 1.2566) * 9} ${Math.sin(i * 1.2566) * 9})" fill="${c}"/>`).join('')}<circle r="6" fill="#ffd43b"/></g>`;
+    const rayons = Array.from({ length: 12 }, (_, i) => {
+      const a = i * Math.PI / 6;
+      return `<path d="M0 0L${Math.cos(a - 0.09) * 900} ${Math.sin(a - 0.09) * 900}L${Math.cos(a + 0.09) * 900} ${Math.sin(a + 0.09) * 900}z" fill="#fff6c4" opacity=".22"/>`;
+    }).join('');
+    // Ruban qui file vers la dernière tresse (traînée ondulée) et rubans qui arrivent du ciel.
+    const dep = { x: 548, y: 410 };
+    const trainee = `M${dep.x} ${dep.y} C${dep.x - 10} ${dep.y + 60} ${cible.x + 70} ${cible.y - 30} ${cible.x + 8} ${cible.y}`;
+    return `
+    <defs>
+      <linearGradient id="aff-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58b4f5"/><stop offset=".55" stop-color="#bfe6ff"/><stop offset="1" stop-color="#fff1c9"/></linearGradient>
+      <radialGradient id="aff-soleil"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#fff3a8" stop-opacity=".9"/><stop offset="1" stop-color="#fff3a8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="aff-lueur"><stop offset="0" stop-color="#fff8dc" stop-opacity=".95"/><stop offset="1" stop-color="#fff8dc" stop-opacity="0"/></radialGradient>
+      <radialGradient id="aff-halo-or"><stop offset="0" stop-color="#ffe680" stop-opacity=".95"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="aff-reflet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="aff-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bd77a"/><stop offset="1" stop-color="#4fa64a"/></linearGradient>
+    </defs>
+    <rect x="-2000" y="-2000" width="4600" height="4800" fill="url(#aff-ciel)"/>
+    <g transform="translate(470 120)">${rayons}</g>
+    <circle cx="470" cy="120" r="150" fill="url(#aff-soleil)"/>
+    <circle cx="470" cy="120" r="48" fill="#ffe066"/><circle cx="470" cy="120" r="38" fill="#fff3a0"/>
+    <g fill="#fff"><ellipse cx="120" cy="70" rx="58" ry="17"/><ellipse cx="160" cy="56" rx="38" ry="18"/><ellipse cx="-160" cy="90" rx="60" ry="16"/><ellipse cx="760" cy="200" rx="55" ry="15"/><ellipse cx="330" cy="40" rx="36" ry="10" opacity=".8"/></g>
+    <path d="M-2000 360C-300 300 -100 320 120 350S420 300 600 330 900 320 2600 340V2800H-2000z" fill="#b8e0a0"/>
+    <path d="M-2000 300H2600" stroke="#8a5a2b" stroke-width="2" opacity=".6"/>${fanions}
+    <g transform="translate(60 300)" opacity=".85"><path d="M0 0v80M110 0v80" stroke="#fff" stroke-width="8"/><path d="M-6 30h122" stroke="#e5484d" stroke-width="12" stroke-dasharray="18 12"/><path d="M-6 58h122" stroke="#3b82f6" stroke-width="12" stroke-dasharray="18 12"/></g>
+    <rect x="-2000" y="400" width="4600" height="2400" fill="url(#aff-sol)"/>
+    <g stroke="#fff" stroke-width="9" opacity=".95"><path d="M-2000 430H2600M-2000 462H2600"/>${Array.from({ length: 40 }, (_, i) => `<path d="M${-1000 + i * 70} 414v64"/>`).join('')}</g>
+    ${flots}
+    <ellipse cx="270" cy="400" rx="260" ry="250" fill="url(#aff-lueur)"/>
+    <ellipse cx="94" cy="668" rx="92" ry="16" fill="#1e5a24" opacity=".25"/>
+    <g transform="translate(96 590) rotate(-6)">${poulain}
+      <path d="M78 -60c12-4 22 4 34-2s20-2 28 6" stroke="#e5484d" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M140 -56l12 8-14 4z" fill="#e5484d"/>
+      <path d="M-104 -10q-24 2-40 12M-104 10q-28 4-44 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
+    </g>
+    ${pepite}
+    <path d="M${px(117)} ${py(179.6)}L${px(110)} 840H${px(214)}L${px(204)} ${py(179.6)}z" fill="${R.corps}"/>
+    <path d="M${px(117)} ${py(179)}C${px(116)} 650 ${px(114)} 730 ${px(112)} 840" stroke="${R.ombre}" stroke-width="7" fill="none"/>
+    <path d="${trainee}" stroke="#fff" stroke-width="26" fill="none" stroke-linecap="round" opacity=".5"/>
+    <path d="${trainee}" stroke="#e5484d" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="${cible.x}" cy="${cible.y}" r="34" fill="url(#aff-halo-or)"/>
+    ${etincelleAffiche(cible.x - 22, cible.y - 26, 12)}${etincelleAffiche(cible.x + 24, cible.y + 14, 9, '#ffe066')}${etincelleAffiche(cible.x - 6, cible.y + 30, 7)}
+    ${tuileAffiche(dep.x, dep.y - 6, 70, '#e5484d', 10)}
+    ${tuileAffiche(548, 292, 62, '#e3a91b', -12, true)}
+    ${tuileAffiche(470, 225, 52, '#3b82f6', 14)}
+    ${tuileAffiche(585, 190, 44, '#8b5cf6', -18)}
+    ${tuileAffiche(400, 160, 38, '#22a447', 8)}
+    ${etincelleAffiche(510, 262, 10)}${etincelleAffiche(590, 340, 8, '#ffe066')}${etincelleAffiche(436, 196, 7)}
+    ${herbe(20, 800, 2.2, '#3f8f3c')}${herbe(90, 800, 1.6, '#57a84e')}${herbe(560, 800, 2.4, '#3f8f3c')}${herbe(-30, 760, 1.4, '#2f7a30')}
+    ${fleur(40, 700, 1.6, '#ff7aa8')}${fleur(150, 742, 1.2, '#fff')}${fleur(565, 715, 1.5, '#ffb347')}${fleur(-6, 610, 1.1, '#fff')}
+    ${tuileAffiche(-6, 560, 96, '#ec4899', -20)}
+    `;
+  }
+  function dessinerAffiche() {
+    let s = document.getElementById('affiche');
+    if (!s) {
+      s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      s.id = 'affiche';
+      s.setAttribute('aria-hidden', 'true');
+      s.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:100;display:block';
+      document.body.append(s);
+      s.innerHTML = sceneAffiche();
+    }
+    // Format 600 × 800 au centre ; sur un écran plus large ou plus haut, le décor continue jusqu'aux bords.
+    const W = window.innerWidth || 600, H = window.innerHeight || 800;
+    if (W / H >= 0.75) { const l = 800 * W / H; s.setAttribute('viewBox', `${(600 - l) / 2} 0 ${l} 800`); }
+    else { const h = 600 * H / W; s.setAttribute('viewBox', `0 ${(800 - h) / 2} 600 ${h}`); }
+  }
+  function cacherInterface() {
+    for (const el of document.querySelectorAll('#app, .jel-langue, jel-langue, button')) el.style.setProperty('display', 'none', 'important');
+  }
+  function demarrerAffiche() {
+    cacherInterface();
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+    setTimeout(cacherInterface, 300);
+    setTimeout(cacherInterface, 1200);
+  }
+
+  /* ======================================================================
+     Images du jeu (page du jeu)
+     ====================================================================== */
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie interface (niveau, score, liste des mots, rubans, fers,
+  // boutons), sans écran titre, ni fenêtre « Continuer », ni tutoriel, ni présentation. La partie est
+  // posée par le code (mots trouvés, tresses nouées, mot en cours de glissé) puis figée sans fenêtre de
+  // pause : ni victoire, ni défaite, ni son, ni sauvegarde (CONSIGNES-JEU.md, section 5).
+  //   1 = niveau 1 au pré : un mot trouvé, le second en cours ;
+  //   2 = niveau 10 au manège : mots en images, aide de la brosse, rubans dorés et nœuds ;
+  //   3 = niveau 19 au grand prix (ordinateur) : chrono, poulain farceur qui a échangé deux rubans.
+  const SCENES_APERCU = {
+    1: { niveau: 1, robe: 'alezane', ruban: 'rouge', pompon: 'aucun', trouves: ['FOIN'], chemin: ['SEAU', 2], score: 90, fers: 5 },
+    2: { niveau: 10, robe: 'palomino', ruban: 'bleu', pompon: 'rose', trouves: ['CHEVAL', 'GALOP'], chemin: ['MORS', 3], aide: 'CASQUE', score: 260, fers: 4, msg: 'msg.dore', genre: 'bon' },
+    3: { niveau: 19, robe: 'noire', ruban: 'or', pompon: 'arc', trouves: ['ROSETTE', 'HARAS', 'MORS'], chemin: ['COURSE', 4], melange: true, poulain: true, temps: 0.55, score: 640, fers: 3, msg: 'msg.melange', genre: 'mauvais' },
+  };
+  function ouvrirApercu(numero) {
+    apercu = numero;
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 7654321 + numero * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    init();
+    // Progression neuve en mémoire seulement (rien n'est enregistré), son coupé, présentations déjà vues.
+    reinitialiserProgression();
+    prog.son = false;
+    prog.vus = { dore: true, noeud: true, image: true, poulain: true, chrono: true };
+    prog.robe = sc.robe; prog.ruban = sc.ruban; prog.pompon = sc.pompon;
+    lancerNiveau(sc.niveau);
+    const mot = (texte) => J.mots.findIndex((m) => m.texte === texte);
+    // Mots déjà trouvés : leurs rubans sont tressés, les nœuds voisins défaits.
+    sc.trouves.forEach((texte) => {
+      const m = J.mots[mot(texte)];
+      m.trouve = true;
+      m.chemin.forEach((ci) => { J.cases[ci].trouve = true; J.cases[ci].noeud = false; });
+    });
+    J.motsSansAide = sc.trouves.length;
+    J.cases.forEach((c) => { if (c.noeud && voisins(c.i, J.l, J.h).some((v) => J.cases[v].trouve)) c.noeud = false; });
+    // Mot en cours : les premières lettres glissées au doigt.
+    const mc = J.mots[mot(sc.chemin[0])];
+    J.chemin = [];
+    for (const ci of mc.chemin) { if (J.chemin.length >= sc.chemin[1] || !choisissable(J.cases[ci])) break; J.chemin.push(ci); }
+    // Brosse d'aide : deux lettres d'un mot en image dévoilées.
+    if (sc.aide) {
+      const m = J.mots[mot(sc.aide)];
+      m.aide = 2;
+      m.chemin.slice(0, 2).forEach((ci) => { J.cases[ci].aide = true; });
+    }
+    // Farce du poulain : deux rubans échangés, le poulain trotte encore sur la piste.
+    if (sc.melange) {
+      const libres = J.cases.filter((c) => c.mot >= 0 && !c.trouve && !c.noeud && c.melange < 0 && !J.chemin.includes(c.i) && !c.aide);
+      let a = null, b = null;
+      for (let x = 0; x < libres.length && !b; x++) for (let y = x + 1; y < libres.length; y++) {
+        if (libres[x].lettre !== libres[y].lettre && libres[x].mot !== libres[y].mot) { a = libres[x]; b = libres[y]; break; }
+      }
+      if (a && b) {
+        [a.lettre, b.lettre] = [b.lettre, a.lettre];
+        a.melange = 0; b.melange = 0;
+        J.paires.push({ id: 0, a: a.i, b: b.i });
+      }
+    }
+    if (sc.poulain) { const pz = $('poulain'); pz.style.display = 'block'; pz.style.left = '68%'; }
+    J.score = sc.score; J.fers = sc.fers;
+    if (J.tempsMax) J.temps = J.tempsMax * (sc.temps || 0.3);
+    majToutes(); dessinerMots(); dessinerPepiteJeu(-1); majEntete(); majFers(); majChrono(); majCheminUI();
+    if (sc.msg) { const m = $('message'); m.textContent = t(sc.msg); m.className = 'message ' + sc.genre; }
+    // Partie figée sur ce moment, sans fenêtre de pause.
+    J.pause = true; J.glisse = false;
+    // Taille des rubans recalculée une fois la page posée (liste des mots, chrono, polices).
+    dimensionner();
+    requestAnimationFrame(dimensionner);
+    setTimeout(dimensionner, 400);
+  }
+
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  else init();
 })();
 </script>
 </body>

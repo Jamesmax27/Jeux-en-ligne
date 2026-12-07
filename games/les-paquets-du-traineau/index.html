@@ -1957,6 +1957,15 @@
 (function () {
   'use strict';
 
+  // Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU = 1, 2 ou 3) : posés par le robot
+  // du site seulement. Hasard à graine fixe, pour que l'image soit toujours la même.
+  const MODE_AFFICHE = !!window.JEL_AFFICHE;
+  const MODE_APERCU = [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
+  if (MODE_AFFICHE || MODE_APERCU) {
+    let graine = 20261207 + MODE_APERCU * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
   // =====================================================================
   //  Outils de traduction (t est déjà pris par le module commun : on garde
   //  un alias court, et "nb" pour écrire les nombres dans la langue)
@@ -3102,6 +3111,7 @@
   }
   // Fermeture de la page : seulement pendant un niveau (pas sur le titre, les niveaux ni la finale).
   JEL_SAVE.surFermeture(() => {
+    if (MODE_APERCU || MODE_AFFICHE) return; // images du robot : rien n'est enregistré
     if (!N || !['jeu', 'vol', 'bonus', 'fin'].includes(etat)) return;
     if (N.fini && resultat && resultat.gagne) { if (N.index + 1 < NIVEAUX.length) sauverVictoire(N.index); return; }
     JEL_SAVE.save(JEU, { niveau: N.index + 1, score: sauve.grelots, etoiles: etoilesSauvees() });
@@ -4113,11 +4123,191 @@
     requestAnimationFrame(boucle);
   }
 
+  // =====================================================================
+  //  Affiche (jaquette du jeu) : window.JEL_AFFICHE, posé par le robot du site seulement.
+  //  Scène composée, sans interface ni texte : le traîneau et sa hotte presque pleine,
+  //  le dernier paquet tenu au doigt au-dessus de sa place qui brille, le renne qui sourit,
+  //  la pleine lune et l'aurore boréale, le village enneigé en bas.
+  // =====================================================================
+  function cacherInterface() {
+    document.querySelectorAll('.ecran, #hud, #toast, #bonus-hud, #bonus-consigne, button, .jel-langue, jel-langue')
+      .forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+  function dessinerAffiche() {
+    redimensionner();
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    horloge = 1.15;
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    const X = (u) => ox + u * k, Y = (v) => oy + v * k;
+    // ciel étoilé, sur toute la largeur
+    ciel(g, W, H, 0);
+    // aurore boréale : rubans de couleur qui ondulent
+    g.save(); g.lineCap = 'round';
+    [['rgba(110,255,190,.30)', 0], ['rgba(120,210,255,.24)', 1], ['rgba(200,140,255,.24)', 2]].forEach(([coul, i]) => {
+      g.strokeStyle = coul; g.lineWidth = (40 - i * 8) * k;
+      g.shadowColor = coul; g.shadowBlur = 30 * k;
+      g.beginPath();
+      for (let x = -20; x <= W + 20; x += 12) g.lineTo(x, Y(120 + i * 34) + Math.sin(x / k * 0.011 + i * 1.7) * 34 * k + (x - W / 2) / k * 0.08 * k);
+      g.stroke();
+    });
+    g.restore();
+    // pleine lune, la lumière de la scène
+    lunePleine(g, X(478), Y(132), 64 * k);
+    // collines et village au loin, sur toute la largeur
+    collines(g, W, Y(505), H - Y(505));
+    const sol = Y(652), ms = k * 0.9;
+    const teintes = ['#c2584e', '#6a8fc8', '#d9a44a', '#7cae6b', '#b77fc9'];
+    const u0 = Math.floor((-ox / k - 60) / 112) * 112;
+    for (let u = u0, i = 0; X(u) < W + 20 * k; u += 112, i++) {
+      maison(g, X(u + 8), sol, 62 * ms, (44 + (i % 2) * 12) * ms, teintes[((i % 5) + 5) % 5], ms);
+      const s = (46 + (i % 3) * 10) * ms, sx = X(u + 92);
+      g.fillStyle = '#1f6b44'; sapinChemin(g, sx, sol - s * 0.55, s); g.fill();
+      g.fillStyle = '#f4f8ff'; g.beginPath(); g.arc(sx, sol - s * 1.12, s * 0.06, 0, 7); g.fill();
+    }
+    g.fillStyle = '#eef4ff'; g.fillRect(0, sol, W, H - sol);
+
+    // la hotte (même grille et mêmes paquets que pendant la partie, en grand)
+    const carte = ['AABBB', 'ACCDB', 'ECCDD', 'EEFFF'];
+    const habit = { A: [0, 2], B: [2, 0], C: [4, 1], D: [3, 2], E: [1, 3], F: [5, 0] };
+    const groupes = {};
+    carte.forEach((l, y) => [...l].forEach((ch, x) => { (groupes[ch] = groupes[ch] || []).push([x, y]); }));
+    const cs = 56 * k, gx = X(78), gy = Y(286);
+    const x0 = gx, x1 = gx + 5 * cs, yBas = gy + 4 * cs;
+    // lueur dorée derrière le traîneau
+    const halo = g.createRadialGradient(X(250), Y(330), 10 * k, X(250), Y(330), 300 * k);
+    halo.addColorStop(0, 'rgba(255,226,140,.42)'); halo.addColorStop(1, 'rgba(255,226,140,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    // traînée d'étoiles derrière le traîneau qui vole
+    for (let i = 0; i < 16; i++) {
+      const p = i / 15, tx0 = X(60 - p * 230), ty0 = Y(548 - p * 40 + Math.sin(p * 5) * 14);
+      g.globalAlpha = 1 - p * 0.7; g.fillStyle = i % 2 ? '#fff6c8' : '#ffd34d';
+      etoileChemin(g, tx0, ty0, (9 - p * 5) * k, (4 - p * 2) * k); g.fill();
+    }
+    g.globalAlpha = 1;
+    // neige qui tombe
+    neige(g, W, H, false, 0);
+    // les rennes : un petit au loin, le grand devant, qui sourit
+    g.strokeStyle = '#7a4a24'; g.lineWidth = 3.5 * k;
+    g.beginPath(); g.moveTo(x1 + cs * 0.7, yBas - cs * 0.1); g.lineTo(X(430), Y(462)); g.lineTo(X(516), Y(446)); g.stroke();
+    const rx = X(470), ry = Y(455), rs = 2.3 * k, t = horloge, gal = Math.sin(t * 10);
+    renne(g, rx, ry, rs, t, '#e5484d');
+    g.save(); g.translate(rx, ry); g.scale(rs, rs);
+    g.fillStyle = 'rgba(255,140,150,.7)'; g.beginPath(); g.ellipse(29.5, -16.5 + gal, 2.6, 1.6, 0.3, 0, 7); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(33.6, -22.7 + gal, 0.6, 0, 7); g.fill();
+    g.strokeStyle = '#3a2412'; g.lineWidth = 1.1; g.lineCap = 'round';
+    g.beginPath(); g.arc(36.5, -16.8 + gal, 2.6, 0.25 * Math.PI, 0.85 * Math.PI); g.stroke();
+    g.restore();
+    // le traîneau sous la hotte, avec toutes ses décorations
+    const avant = { grelots: sauve.grelots, decos: sauve.decos };
+    sauve.grelots = 999; sauve.decos = {};
+    decorsHotte(g, x0, x1, gy, cs, t);
+    traineauSousHotte(g, x0, x1, yBas + cs * 0.06, cs, t);
+    sauve.grelots = avant.grelots; sauve.decos = avant.decos;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) caseOsier(g, gx + x * cs, gy + y * cs, cs, -1);
+    contourHotte(g, gx, gy, 5, 4, cs, () => true);
+    // la place du dernier paquet brille
+    const cellsD = groupes.D;
+    g.save(); g.shadowColor = '#ffe07a'; g.shadowBlur = 24 * k;
+    g.fillStyle = 'rgba(255,236,140,.6)'; g.strokeStyle = '#fff0a0'; g.lineWidth = 5 * k;
+    cellsD.forEach(([x, y]) => { g.fillRect(gx + x * cs + 4 * k, gy + y * cs + 4 * k, cs - 8 * k, cs - 8 * k); g.strokeRect(gx + x * cs + 4 * k, gy + y * cs + 4 * k, cs - 8 * k, cs - 8 * k); });
+    g.restore();
+    // paquets déjà rangés
+    const formeDe = (cells) => { const mx = Math.min(...cells.map((q) => q[0])), my = Math.min(...cells.map((q) => q[1])); return [cells.map(([x, y]) => [x - mx, y - my]), mx, my]; };
+    Object.keys(groupes).filter((l) => l !== 'D').forEach((l) => {
+      const [f, mx, my] = formeDe(groupes[l]);
+      dessinerPaquet(g, faux(f, { papier: habit[l][0], motif: habit[l][1] }), gx + mx * cs, gy + my * cs, cs);
+    });
+    // éclats dorés autour de la place
+    g.fillStyle = '#fff3b0';
+    [[3.2, 0.7, 7], [4.8, 1.6, 6], [4.2, 3.2, 5], [2.8, 2.4, 4]].forEach(([a, b, r]) => { etoileChemin(g, gx + a * cs, gy + b * cs, r * k, r * 0.4 * k); g.fill(); });
+    // le dernier paquet, tenu au doigt, qui descend vers sa place
+    const [fD] = formeDe(cellsD);
+    const px = gx + 3 * cs - 0.9 * cs, py = gy - 2.45 * cs, ps = cs * 1.1;
+    g.save(); g.strokeStyle = 'rgba(255,240,170,.75)'; g.lineWidth = 3 * k; g.setLineDash([6 * k, 9 * k]); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(px + ps * 0.7, py + ps * 1.9); g.quadraticCurveTo(gx + 3.6 * cs, gy + 0.2 * cs, gx + 3.5 * cs, gy + 1.5 * cs); g.stroke();
+    g.restore();
+    g.save(); g.translate(px + ps, py + ps); g.rotate(-0.16); g.translate(-(px + ps), -(py + ps));
+    g.shadowColor = 'rgba(255,230,140,.9)'; g.shadowBlur = 30 * k;
+    dessinerPaquet(g, faux(fD, { papier: 3, motif: 2 }), px, py, ps);
+    g.restore();
+    main(g, px + ps * 0.55, py + ps * 1.45, 64 * k, true);
+    // premier plan : grands sapins enneigés coupés par les bords
+    [[X(-30), Y(735), 250 * k], [X(640), Y(760), 300 * k]].forEach(([sx, sy, s]) => {
+      g.fillStyle = '#134a33'; sapinChemin(g, sx, sy, s); g.fill();
+      g.fillStyle = '#f4f8ff';
+      g.beginPath(); g.ellipse(sx, sy - s * 0.48, s * 0.12, s * 0.05, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(sx - s * 0.2, sy - s * 0.08, s * 0.16, s * 0.04, 0.2, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(sx + s * 0.22, sy - s * 0.06, s * 0.14, s * 0.04, -0.2, 0, 7); g.fill();
+    });
+  }
+  function demarrerAffiche() {
+    cacherInterface();
+    setTimeout(cacherInterface, 300);
+    setTimeout(cacherInterface, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // =====================================================================
+  //  Images du jeu (page du jeu) : window.JEL_APERCU = 1, 2 ou 3, posé par le robot du site seulement.
+  //  Le jeu s'ouvre en pleine partie avec sa vraie interface, sans écran titre ni tutoriel :
+  //   1 = niveau 1 : un paquet posé, le suivant tenu au-dessus de sa place ;
+  //   2 = niveau 12 : rubans de couleur et coins colorés, paquets fragiles, indice qui brille ;
+  //   3 = niveau 24 : hotte magique pas encore poussée, paquets gelés, course contre l'aube.
+  //  Le moment est posé par le code, puis figé (sans fenêtre de pause) : ni victoire, ni défaite,
+  //  ni son, ni sauvegarde.
+  // =====================================================================
+  const SCENES_APERCU = {
+    1: { niveau: 0, poses: 'A', tenu: 'B', grelots: 0 },
+    2: { niveau: 11, poses: 'ABFG', indice: 'C', grelots: 20 },
+    3: { niveau: 23, poses: 'ABCFG', tenu: 'E', temps: 118, grelots: 999 },
+  };
+  function ouvrirApercu(n) {
+    const sc = SCENES_APERCU[n];
+    // en mémoire seulement : rien n'est enregistré
+    NIVEAUX.forEach((d) => (d.tuto || []).forEach((t) => { sauve.tutos[t] = true; }));
+    sauve.grelots = sc.grelots; sauve.decos = {};
+    lancerNiveau(sc.niveau);
+    const parLettre = (l) => N.pieces.find((p) => p.lettre === l);
+    const coin = (p) => [Math.min(...p.solCells.map((q) => q[0])), Math.min(...p.solCells.map((q) => q[1]))];
+    for (const l of sc.poses) {
+      const p = parLettre(l), [x, y] = coin(p);
+      p.forme = p.formeSol.map((q) => q.slice());
+      p.forme.forEach(([dx, dy]) => { N.occ[y + dy][x + dx] = p.id; });
+      p.place = { x, y };
+      N.etabli = N.etabli.filter((id) => id !== p.id);
+      N.coups++; N.pile.push(p.id);
+    }
+    if (sc.tenu) {
+      const p = parLettre(sc.tenu), [x, y] = coin(p);
+      p.forme = p.formeSol.map((q) => q.slice());
+      N.etabli = N.etabli.filter((id) => id !== p.id);
+      kb.tenu = p.id; kb.x = x; kb.y = y;
+    }
+    if (sc.indice) {
+      const p = parLettre(sc.indice), [x, y] = coin(p);
+      N.indice = { cells: p.solCells, paquet: p.id, gene: null, t: 99, forme: p.formeSol, x, y };
+    }
+    if (sc.temps) N.temps = sc.temps;
+    majHud();
+    calculerGeo();
+    N.pieces.forEach((p) => { const c = cibleAff(p); if (c) p.aff = { x: c.x, y: c.y, s: c.s }; });
+    if (kb.tenu != null) N.pieces[kb.tenu].aff = { x: GEO.gx + kb.x * GEO.cs, y: GEO.gy + kb.y * GEO.cs - GEO.cs * 0.12, s: GEO.cs };
+    // la partie tourne un instant (neige, lueurs), puis elle est figée sur ce moment
+    setTimeout(() => { enPause = true; }, 700);
+  }
+
   // Démarrage
   document.title = tx('titre');
   majSon();
-  allerTitre();
-  requestAnimationFrame(boucle);
+  if (MODE_AFFICHE) demarrerAffiche();
+  else if (MODE_APERCU) {
+    ouvrirApercu(MODE_APERCU);
+    requestAnimationFrame(boucle);
+  } else {
+    allerTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

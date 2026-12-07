@@ -2584,13 +2584,14 @@ function placerCamera(immediat) {
    Dessin
    ========================================================================== */
 let largeurEcran = 0, hauteurEcran = 0, dpr = 1;
+let zoomApercu = 1; // vue un peu rapprochée pour l'image du jeu n° 3 (écran d'ordinateur) seulement
 function redimensionner() {
   const r = canvas.getBoundingClientRect();
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   largeurEcran = Math.max(1, r.width); hauteurEcran = Math.max(1, r.height);
   canvas.width = Math.round(largeurEcran * dpr); canvas.height = Math.round(hauteurEcran * dpr);
   echelle = Math.min(largeurEcran / 330, hauteurEcran / 470);
-  echelle = Math.max(0.55, Math.min(echelle, 2.2));
+  echelle = Math.max(0.55, Math.min(echelle, 2.2)) * zoomApercu;
   largeurVue = largeurEcran / echelle; hauteurVue = hauteurEcran / echelle;
 }
 
@@ -3732,12 +3733,177 @@ function boucle(maintenant) {
   if (etat === 'fin' && monde && joueur) {
     majParticules(Math.min(0.05, 1 / 60));
     if (joueur.gagne > 0 && finInfo === null) majVictoire(1 / 60);
-  } else if (etat !== 'pause') {
+  } else if (etat !== 'pause' && etat !== 'apercu') {
     majParticules(Math.min(0.05, 1 / 60));
   }
   dessinerJeu(tempsGlobal);
   if (etat === 'intro' || (etat === 'pause' && intro)) dessinerDemo(tempsGlobal - (intro ? intro.debut : 0));
   requestAnimationFrame(boucle);
+}
+
+/* ---------- Affiche (jaquette du jeu) ----------
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+   interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). La petite crêpe, en grand,
+   vient de sauter de sa poêle et vole vers l'assiette du goûter, entre pépites de chocolat et sucres,
+   devant la fenêtre ensoleillée de la cuisine. */
+function cacherInterfaceAffiche() {
+  for (const el of document.querySelectorAll('.ecran, #hud, #commandes, #hud-niveau, #bulle, .jel-langue, jel-langue, button')) {
+    el.style.setProperty('display', 'none', 'important');
+  }
+}
+function dessinerAffiche() {
+  redimensionner();
+  const c = ctx, W = largeurEcran, H = hauteurEcran, t = 0.9;
+  const k = Math.min(W / 600, H / 800);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Mur chaud et carrelage
+  const mur = c.createLinearGradient(0, 0, 0, H);
+  mur.addColorStop(0, '#ffe9c8'); mur.addColorStop(1, '#f6c995');
+  c.fillStyle = mur; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2 * k;
+  const tc = 52 * k;
+  for (let x = (W / 2) % tc; x < W; x += tc) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = 0; y < H; y += tc) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  // Grande fenêtre ensoleillée au milieu, en haut : la source de lumière
+  const fx = W / 2 - 150 * k, fy = 40 * k, fw = 300 * k, fh = 220 * k;
+  c.fillStyle = '#ffffff'; rectArrondi(c, fx - 12 * k, fy - 12 * k, fw + 24 * k, fh + 24 * k, 10 * k); c.fill();
+  const ciel = c.createLinearGradient(0, fy, 0, fy + fh);
+  ciel.addColorStop(0, '#7fd0ff'); ciel.addColorStop(1, '#d6f3ff');
+  c.fillStyle = ciel; c.fillRect(fx, fy, fw, fh);
+  c.fillStyle = '#8fd39a'; c.beginPath(); c.moveTo(fx, fy + fh * 0.78); c.quadraticCurveTo(fx + fw * 0.3, fy + fh * 0.62, fx + fw * 0.6, fy + fh * 0.76); c.quadraticCurveTo(fx + fw * 0.8, fy + fh * 0.66, fx + fw, fy + fh * 0.72); c.lineTo(fx + fw, fy + fh); c.lineTo(fx, fy + fh); c.fill();
+  c.fillStyle = '#ffffff';
+  [[0.22, 0.3, 34], [0.7, 0.42, 26]].forEach(([a, b, r]) => { c.beginPath(); c.ellipse(fx + fw * a, fy + fh * b, r * k, r * 0.4 * k, 0, 0, 7); c.ellipse(fx + fw * a + 18 * k, fy + fh * b - 8 * k, r * 0.6 * k, r * 0.4 * k, 0, 0, 7); c.fill(); });
+  const soleil = { x: fx + fw * 0.62, y: fy + fh * 0.36 };
+  c.fillStyle = '#fff0a0'; c.shadowColor = '#ffe36b'; c.shadowBlur = 40 * k;
+  c.beginPath(); c.arc(soleil.x, soleil.y, 30 * k, 0, 7); c.fill(); c.shadowBlur = 0;
+  c.fillStyle = '#ffffff'; c.fillRect(fx + fw / 2 - 5 * k, fy, 10 * k, fh); c.fillRect(fx, fy + fh / 2 - 5 * k, fw, 10 * k);
+  c.fillStyle = '#ff8fa3';
+  c.beginPath(); c.moveTo(fx - 30 * k, fy - 20 * k); c.lineTo(fx + 70 * k, fy - 20 * k); c.quadraticCurveTo(fx + 10 * k, fy + fh * 0.5, fx + 20 * k, fy + fh + 30 * k); c.lineTo(fx - 30 * k, fy + fh + 30 * k); c.fill();
+  c.beginPath(); c.moveTo(fx + fw + 30 * k, fy - 20 * k); c.lineTo(fx + fw - 70 * k, fy - 20 * k); c.quadraticCurveTo(fx + fw - 10 * k, fy + fh * 0.5, fx + fw - 20 * k, fy + fh + 30 * k); c.lineTo(fx + fw + 30 * k, fy + fh + 30 * k); c.fill();
+  c.fillStyle = '#e8687f'; c.fillRect(fx - 40 * k, fy - 28 * k, fw + 80 * k, 14 * k);
+  // Rayons de soleil qui entrent dans la cuisine
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let r = 0; r < 4; r++) {
+    const a0 = fx + fw * (0.15 + r * 0.22), g = c.createLinearGradient(0, fy + fh, 0, H * 0.8);
+    g.addColorStop(0, 'rgba(255,236,170,0.32)'); g.addColorStop(1, 'rgba(255,236,170,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(a0, fy + fh); c.lineTo(a0 + 40 * k, fy + fh);
+    c.lineTo(a0 + 40 * k + (r - 1.5) * 90 * k, H * 0.8); c.lineTo(a0 + (r - 1.5) * 90 * k - 50 * k, H * 0.8); c.closePath(); c.fill();
+  }
+  c.restore();
+  // Plan de travail et placards sur toute la largeur (le bas porte le bandeau du titre)
+  const yPlan = H * 0.76;
+  c.fillStyle = '#7fb7a4'; c.fillRect(0, yPlan + 22 * k, W, H - yPlan);
+  c.strokeStyle = '#5f9a87'; c.lineWidth = 4 * k;
+  for (let x = ((W / 2) % (150 * k)) - 150 * k + 12 * k; x < W; x += 150 * k) { rectArrondi(c, x, yPlan + 44 * k, 126 * k, H - yPlan, 10 * k); c.stroke(); }
+  c.fillStyle = '#efe7dc'; c.fillRect(0, yPlan, W, 26 * k);
+  c.fillStyle = '#c8b9a5'; c.fillRect(0, yPlan + 20 * k, W, 6 * k);
+  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(0, yPlan + 4 * k, W, 4 * k);
+  // Repères dans une scène de 600 × 800 centrée
+  const ox = (W - 600 * k) / 2;
+  const X = (x) => ox + x * k, Y = (y) => y * H / 800;
+  // Fond : casseroles suspendues, plus pâles
+  c.save(); c.globalAlpha = 0.75;
+  c.save(); c.translate(X(60), Y(300)); c.scale(1.7 * k, 1.7 * k);
+  dessinerPlateforme(c, { type: 'cas', x: -40, y: 0, w: 80 }, 'cuisine', t); c.restore();
+  c.save(); c.translate(X(548), Y(250)); c.scale(1.4 * k, 1.4 * k);
+  dessinerPlateforme(c, { type: 'cas', x: -40, y: 0, w: 80 }, 'cuisine', t); c.restore();
+  c.restore();
+  // L'assiette du goûter qui attend sur le plan de travail, à droite, avec sa lueur
+  c.save(); c.translate(X(470), yPlan); c.scale(1.9 * k, 1.9 * k);
+  const lueur = c.createRadialGradient(0, -20, 4, 0, -20, 90);
+  lueur.addColorStop(0, 'rgba(255,240,150,0.9)'); lueur.addColorStop(1, 'rgba(255,240,150,0)');
+  c.fillStyle = lueur; c.beginPath(); c.arc(0, -20, 90, 0, 7); c.fill();
+  dessinerAssiette(c, { x: -40, y: 0 }, t); c.restore();
+  // Une fourmi gourmande qui regarde la crêpe passer
+  c.save(); c.translate(X(292), yPlan); c.scale(2.3 * k, 2.3 * k);
+  dessinerDanger(c, { type: 'fourmi', x: -17, y: 0, sens: 1, alpha: 1, fuite: false }, 0.3); c.restore();
+  // Halo chaud derrière la crêpe
+  const hx = X(330), hy = Y(330);
+  const halo = c.createRadialGradient(hx, hy, 10 * k, hx, hy, 260 * k);
+  halo.addColorStop(0, 'rgba(255,214,120,0.6)'); halo.addColorStop(0.5, 'rgba(255,214,120,0.3)'); halo.addColorStop(1, 'rgba(255,230,150,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, W, H);
+  // Traînée du saut : de la poêle jusqu'à la crêpe
+  c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 6 * k; c.lineCap = 'round'; c.setLineDash([2 * k, 22 * k]);
+  c.beginPath(); c.moveTo(X(120), Y(560)); c.quadraticCurveTo(X(150), Y(380), X(300), Y(350)); c.stroke();
+  c.setLineDash([]);
+  // La poêle, en premier plan, coupée par le bord gauche, inclinée par le saut
+  c.save(); c.translate(X(95), Y(585)); c.rotate(0.28); c.scale(2.6 * k, 2.6 * k);
+  c.fillStyle = '#6b4a2b'; rectArrondi(c, -190, -9, 120, 20, 10); c.fill();
+  c.fillStyle = '#3a3d42'; rectArrondi(c, -120, -7, 70, 14, 7); c.fill();
+  c.fillStyle = '#2f3237'; c.beginPath(); c.ellipse(0, 0, 66, 18, 0, 0, 7); c.fill();
+  c.fillStyle = '#54585f'; c.beginPath(); c.ellipse(0, -3, 58, 13, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.3)'; c.beginPath(); c.ellipse(18, -7, 24, 4, 0.05, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 3; c.lineCap = 'round';
+  for (let v = -1; v <= 1; v++) { c.beginPath(); c.moveTo(v * 26, -26); c.lineTo(v * 34, -46); c.stroke(); }
+  c.restore();
+  // Pépites de chocolat et sucres qui volent autour
+  c.shadowColor = 'rgba(255,220,120,0.9)'; c.shadowBlur = 14 * k;
+  [[110, 240, 2.4], [512, 380, 2.6], [450, 165, 2.1]].forEach(([x, y, s]) => { c.save(); c.translate(X(x), Y(y)); c.scale(s * k, s * k); dessinerPepite(c, 0, 0, 0.4); c.restore(); });
+  c.shadowBlur = 0;
+  [[205, 205, 2.2], [262, 150, 1.8], [420, 470, 2], [545, 300, 1.7], [95, 400, 1.8]].forEach(([x, y, s]) => { c.save(); c.translate(X(x), Y(y)); c.scale(s * k, s * k); dessinerSucre(c, 0, 0, x * 0.01); c.restore(); });
+  // La petite crêpe, en grand, en plein vol, avec un contour clair
+  c.save(); c.translate(X(330), Y(395)); c.scale(7.2 * k, 7.2 * k);
+  c.shadowColor = 'rgba(255,255,255,0.95)'; c.shadowBlur = 18 * k;
+  dessinerCrepe(c, 0, 0, { rot: -0.2, sx: 1.05, sy: 1.25, regard: 1, garniture: 'chantilly' });
+  c.shadowBlur = 0;
+  c.restore();
+  // Lignes de vitesse sous la crêpe
+  c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 5 * k; c.lineCap = 'round';
+  for (let v = 0; v < 3; v++) { const lx = X(250 + v * 70); c.beginPath(); c.moveTo(lx, Y(430)); c.lineTo(lx - 22 * k, Y(480 + v * 8)); c.stroke(); }
+  c.lineCap = 'butt';
+  // Étincelles dorées
+  for (const [x, y, r] of [[380, 230, 14], [205, 300, 10], [480, 300, 9], [160, 170, 8]]) dessinerEtoileCanvas(c, X(x), Y(y), r * k, '#ffd84d');
+}
+function demarrerAffiche() {
+  modeMenu(true);
+  cacherInterfaceAffiche();
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+  // Le bouton de langue peut être créé après ce script : on le cache aussi un peu plus tard.
+  setTimeout(() => { cacherInterfaceAffiche(); dessinerAffiche(); }, 300);
+  setTimeout(cacherInterfaceAffiche, 1200);
+}
+
+/* ---------- Images du jeu (page du jeu) ----------
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+   directement en pleine partie, avec sa vraie interface (cœurs, pépites, sucre, nom du niveau, flèches
+   et bouton de saut), sans écran titre, ni fenêtre « Continuer », ni présentation (CONSIGNES-JEU.md,
+   section 5). Le monde tourne un instant, puis il est figé : ni victoire, ni défaite, ni son, ni sauvegarde.
+     1 = niveau 1, la cuisine : la crêpe saute de la casserole vers la planche et sa pépite ;
+     2 = niveau 8, le garde-manger : fourmis gourmandes, planche et casserole ;
+     3 = niveau 15, le four : batteur qui souffle, vapeur, grilles, jauge de chaleur. */
+const SCENES_APERCU = {
+  1: { niveau: 0, x: 395, y: 330, vy: -120, sx: 0.92, sy: 1.12, rot: -0.15, coeurs: 3, pepites: 0, sucre: 4, temps: 1.5, garniture: 'nature' },
+  2: { niveau: 7, x: 1090, y: 330, vy: -200, sx: 0.9, sy: 1.15, rot: -0.12, coeurs: 2, pepites: 1, sucre: 5, temps: 3.2, garniture: 'confiture' },
+  3: { niveau: 14, x: 1215, y: 330, vy: -100, sx: 0.95, sy: 1.1, rot: -0.1, coeurs: 3, pepites: 1, sucre: 0, temps: 0.6, garniture: 'fraises', chaleur: 0.45, zoom: 1.15, camBas: 40 },
+};
+function ouvrirApercu(numero) {
+  const sc = SCENES_APERCU[numero];
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 4242 + numero * 7919;
+  Math.random = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
+  sonActif = false; // aucun son (rien n'est enregistré)
+  if (sc.zoom) { zoomApercu = sc.zoom; redimensionner(); }
+  progres.garniture = sc.garniture; // en mémoire seulement
+  lancerNiveau(sc.niveau, false);
+  partieEnCours = false; // rien d'écrit à la fermeture
+  // Le monde tourne un instant (fourmis, plateaux, grains de maïs), sans le joueur.
+  for (let n = 0; n < Math.round(sc.temps * 120); n++) majMonde(1 / 120);
+  // Objets déjà ramassés, comme en cours de partie.
+  monde.sucres.forEach((s) => { if (s.x < sc.x - 20) s.pris = true; });
+  monde.pepites.forEach((p) => { if (p.x < sc.x - 20) p.pris = true; });
+  const j = joueur;
+  j.x = sc.x - j.w / 2; j.y = sc.y - j.h; j.vy = sc.vy; j.sol = null;
+  j.sx = sc.sx; j.sy = sc.sy; j.rot = sc.rot; j.regard = 1; j.invincible = 0;
+  j.coeurs = sc.coeurs; j.pepites = sc.pepites; j.sucre = sc.sucre; j.chaleur = sc.chaleur || 0;
+  placerCamera(true);
+  if (sc.camBas !== undefined) camY = SOL + 24 - hauteurVue - sc.camBas; // plans de travail en vue
+  poussiere(j.x + j.w / 2, j.y + j.h + 40, '#ffffff', 6);
+  etincelles(j.x + j.w / 2 - 30, j.y + 10, '#ffe08a', 6);
+  majParticules(0.12);
+  majHud();
+  // Figé sur ce moment, sans fenêtre de pause.
+  etat = 'apercu';
 }
 
 /* ---------- Démarrage ---------- */
@@ -3747,7 +3913,12 @@ window.addEventListener('resize', redimensionner);
 majBoutonsSon();
 majHud();
 if (window.JEL_I18N && JEL_I18N.surChangement) JEL_I18N.surChangement(() => { majBoutonsSon(); majHud(); });
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else {
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

@@ -2483,6 +2483,7 @@
 
   // ---------- Fin de niveau ----------
   function victoire() {
+    if (apercu) return;
     const i = jeu.i, L = jeu.L;
     if (window.FMG) window.FMG.reportEnd({ completed: true, level: i + 1 });
     const ecoOk = jeu.bulles >= L.eco, dentsOk = jeu.ternies === 0;
@@ -2516,7 +2517,7 @@
     montrerFin(true, { etoiles, score, ancienRecord, ecoOk, dentsOk, nouveaux });
   }
   function finPartie(gagne, raison) {
-    if (jeu.fini) return;
+    if (jeu.fini || apercu) return;
     jeu.fini = true;
     if (window.FMG) window.FMG.reportEnd({ completed: false, level: jeu.i + 1 });
     jouerSon('defaite');
@@ -3040,6 +3041,7 @@
   function dessinerJeu() {
     const b = jeu.b, t = temps;
     dessinerVisage(ctx, b, t);
+    if (apercu === 3) dessinerCotesApercu(b, t);
     ctx.save();
     const sk = jeu.secousse > 0 ? jeu.secousse * 8 : 0;
     ctx.translate(ox + (sk ? Math.sin(t * 70) * sk : 0), oy + (sk ? Math.cos(t * 60) * sk : 0));
@@ -3411,7 +3413,7 @@
     const dt = Math.min(0.05, Math.max(0, (maintenant - dernier) / 1000));
     dernier = maintenant;
     temps += dt;
-    if (etat === 'jeu' && jeu) majJeu(dt);
+    if (etat === 'jeu' && jeu && !fige) majJeu(dt);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (jeu && (etat === 'jeu' || etat === 'pause' || etat === 'astuce' || etat === 'fin')) dessinerJeu();
     else if (etat === 'titre') dessinerTitre();
@@ -3531,11 +3533,11 @@
   }));
 
   // Pause automatique quand l'écran est caché
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !apercu) pause(); });
 
   // Sauvegarde à la fermeture, seulement pendant une partie
   window.JEL_SAVE.surFermeture(() => {
-    if (enPartie && jeu) window.JEL_SAVE.save(JEU, donneesSauvegarde(jeu.i + 1));
+    if (enPartie && jeu && !apercu) window.JEL_SAVE.save(JEU, donneesSauvegarde(jeu.i + 1));
   });
 
   // Bouton « Effacer la sauvegarde » de l'écran titre
@@ -3549,11 +3551,238 @@
     if (etat === 'astuce') montrerAstuce();
   });
 
+  // ---------- Affiche (jaquette du jeu) ----------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le grand sourire de Léo
+  // dans un éclat de lumière, les grumeaux de sucre en grand sur ses dents, le tube de dentifrice qui
+  // tire une bulle : elle frappe un grumeau, qui fond en paillettes ; la brosse arc-en-ciel au premier plan.
+  function grumeauGrand(c, def, x, y, s, t, rx, ry) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    dessinerGrumeau(c, Object.assign({ x: 0, y: 0, r: RAYONS[def.k] || 13, apparition: 1, phase: 1, secousse: 0, hp: 2 }, def), t, (rx - x) / s, (ry - y) / s);
+    c.restore();
+  }
+  function bulleGrande(c, x, y, r, gout, alpha) {
+    c.save(); c.globalAlpha = alpha == null ? 0.85 : alpha;
+    const g = c.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, gout.c); g.addColorStop(1, gout.bord);
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1; c.strokeStyle = gout.bord; c.lineWidth = Math.max(2, r * 0.1); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(x - r * 0.38, y - r * 0.4, r * 0.3, r * 0.16, -0.6, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function dessinerAffiche() {
+    redimensionner();
+    const c = ctx, t = 1.3;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const k = Math.min(vw / 600, vh / 800);
+    const x0 = vw / 2, y0 = (vh - 800 * k) / 2;
+    const X = (x) => x0 + (x - 300) * k, Y = (y) => y0 + y * k;
+    const b = BOUCHES[0];
+    // Fond : la peau de Léo, plus chaude vers le bas
+    const fond = c.createLinearGradient(0, 0, 0, vh);
+    fond.addColorStop(0, '#ffdcbc'); fond.addColorStop(0.5, '#f6b48e'); fond.addColorStop(1, '#d27a5a');
+    c.fillStyle = fond; c.fillRect(0, 0, vw, vh);
+    // Rayons de lumière derrière le sourire
+    c.save(); c.translate(X(300), Y(300));
+    for (let i = 0; i < 18; i++) {
+      c.rotate(Math.PI * 2 / 18);
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,.18)' : 'rgba(255,236,170,.22)';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(-70 * k, -1400 * k); c.lineTo(70 * k, -1400 * k); c.closePath(); c.fill();
+    }
+    c.restore();
+    const halo = c.createRadialGradient(X(300), Y(300), 10 * k, X(300), Y(300), 420 * k);
+    halo.addColorStop(0, 'rgba(255,255,240,.95)'); halo.addColorStop(0.4, 'rgba(255,246,210,.5)'); halo.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, vw, vh);
+    // Bulles lointaines, pâles
+    const gouts = GOUTS;
+    [[60, 120, 22, 0], [540, 90, 28, 2], [520, 560, 18, 3], [80, 520, 16, 1], [300, 70, 14, 4]].forEach(([x, y, r, g]) => bulleGrande(c, X(x), Y(y), r * k, gouts[g], 0.45));
+    // Le grand sourire
+    const l = 640 * k, cy = Y(340);
+    dessinerSourire(c, X(300), cy, l, b, t, { eclat: true });
+    // Lumière qui brille sur les dents
+    const reflet = c.createRadialGradient(X(300), Y(230), 5 * k, X(300), Y(230), 260 * k);
+    reflet.addColorStop(0, 'rgba(255,255,255,.35)'); reflet.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = reflet; c.fillRect(0, 0, vw, vh);
+    // Le tube de dentifrice, en bas à droite, vise le grumeau rose
+    const tube = { x: X(462), y: Y(640) };
+    const cible = { x: X(185), y: Y(298) };
+    const angle = Math.atan2(tube.y - cible.y, cible.x - tube.x);
+    const st = 3.1 * k;
+    const bout = { x: tube.x + Math.cos(angle) * 40 * st, y: tube.y - Math.sin(angle) * 40 * st };
+    // Chemin de la bulle en pointillés, puis traînée de bulles
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 6 * k; c.lineCap = 'round'; c.setLineDash([2 * k, 20 * k]);
+    c.shadowColor = 'rgba(120,20,70,.5)'; c.shadowBlur = 6 * k;
+    c.beginPath(); c.moveTo(bout.x, bout.y); c.lineTo(cible.x, cible.y); c.stroke();
+    c.restore();
+    const gout = GOUTS[0];
+    for (let i = 0; i < 4; i++) {
+      const u = 0.45 + i * 0.12;
+      bulleGrande(c, bout.x + (cible.x - bout.x) * u, bout.y + (cible.y - bout.y) * u, (9 + i * 4) * k, GOUTS[(i + 1) % GOUTS.length], 0.35 + i * 0.12);
+    }
+    // Les grumeaux de sucre, en grand sur les dents
+    grumeauGrand(c, { k: 'c', hp: 2, phase: 2.2 }, X(428), Y(300), 2.7 * k, t, tube.x, tube.y);
+    grumeauGrand(c, { k: 'r', hp: 4, phase: 0.6 }, X(358), Y(400), 2.3 * k, t, tube.x, tube.y);
+    grumeauGrand(c, { k: 'gl', phase: 3.1 }, X(478), Y(392), 2.1 * k, t, tube.x, tube.y);
+    // Le grumeau rose touché : éclat de paillettes
+    const eclat = c.createRadialGradient(cible.x, cible.y, 2 * k, cible.x, cible.y, 95 * k);
+    eclat.addColorStop(0, 'rgba(255,255,255,.95)'); eclat.addColorStop(0.5, 'rgba(255,250,200,.55)'); eclat.addColorStop(1, 'rgba(255,250,200,0)');
+    c.fillStyle = eclat; c.beginPath(); c.arc(cible.x, cible.y, 95 * k, 0, Math.PI * 2); c.fill();
+    grumeauGrand(c, { k: 'n', phase: 1.4, secousse: 0.6 }, cible.x, cible.y, 3 * k, 0, tube.x, tube.y);
+    const couleurs = ['#ffffff', '#fff3a6', gout.c, '#ffc8e6', '#bdf4ff', '#ffd23f'];
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + 0.3, rr = (58 + (i % 3) * 22) * k;
+      etoile4(c, cible.x + Math.cos(a) * rr, cible.y + Math.sin(a) * rr * 0.85, (7 + (i % 3) * 4) * k, couleurs[i % couleurs.length]);
+    }
+    // La bulle qui vient de frapper
+    bulleGrande(c, cible.x + 52 * k, cible.y + 62 * k, 30 * k, gout, 0.92);
+    // Brosse arc-en-ciel au premier plan, coupée par le bord gauche
+    c.save(); c.translate(X(150), Y(655)); c.rotate(-0.62); c.scale(2.3 * k, 2.3 * k);
+    dessinerBrosseGeante(c, 0, 0, false);
+    c.restore();
+    // Tube au premier plan
+    c.save(); c.translate(tube.x, tube.y); c.scale(st, st);
+    dessinerTube(c, 0, 0, angle, 'bulle', t);
+    c.restore();
+    // Grosses bulles du premier plan, coupées par les bords
+    bulleGrande(c, X(-10), Y(330), 60 * k, GOUTS[1], 0.55);
+    bulleGrande(c, X(610), Y(250), 48 * k, GOUTS[3], 0.55);
+    bulleGrande(c, X(590), Y(760), 70 * k, GOUTS[2], 0.6);
+    // Étincelles
+    [[110, 190, 14], [500, 160, 18], [300, 130, 12], [560, 420, 10], [40, 420, 11], [350, 520, 9]].forEach(([x, y, r]) => etoile4(c, X(x), Y(y), r * k, '#fffbe0'));
+  }
+  function cacherInterface() {
+    for (const el of document.querySelectorAll('.ecran, #hud, #outils, .jel-langue, button')) el.style.setProperty('display', 'none', 'important');
+  }
+  function demarrerAffiche() {
+    prog.gout = 0; prog.brosse = 4; prog.son = false;
+    cacherInterface();
+    setTimeout(cacherInterface, 200); setTimeout(cacherInterface, 1000);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------- Images du jeu (page du jeu) ----------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie interface (niveau, score, dents, outils), sans écran
+  // titre, ni fenêtre « Continuer », ni carte d'astuce (CONSIGNES-JEU.md, section 5). La scène est posée,
+  // la partie tourne un instant, puis elle est figée : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = niveau 1 (Léo) : un grumeau vient de fondre, une deuxième bulle file vers le suivant ;
+  //   2 = niveau 8 (hippopotame) : molaires, bonbon tout juste rincé au jet d'eau, visée avec rebond ;
+  //   3 = niveau 20 (bébé dragon), sur ordinateur : roi couronné, caries, langue, nuage de hoquet,
+  //       la brosse géante en plein balayage.
+  let apercu = 0, fige = false;
+  function viserGrumeau(g) { jeu.angle = borne(Math.atan2(LANCEUR.y - g.y, g.x - LANCEUR.x), ANGLE_MIN, Math.PI - ANGLE_MIN); }
+  function avancerApercu(secondes, arret) {
+    for (let i = 0; i < Math.round(secondes * 60); i++) { majJeu(1 / 60); if (arret && arret()) break; }
+  }
+  const SCENES_APERCU = {
+    1: { niveau: 0, gout: 0, brosse: 0, mise: () => {
+      const n0 = jeu.grumeaux.length;
+      viserGrumeau(jeu.grumeaux[1]); tirer();
+      avancerApercu(1.2, () => jeu.grumeaux.length < n0);
+      jeu.projectile = null;
+      avancerApercu(0.25);
+      viserGrumeau(jeu.grumeaux[1]); tirer();
+      avancerApercu(0.3);
+    } },
+    2: { niveau: 7, gout: 1, brosse: 1, mise: () => {
+      const coque = jeu.grumeaux.find((g) => g.coque);
+      jeu.outil = 'eau'; viserGrumeau(coque); tirer();
+      avancerApercu(1.2, () => !coque.coque);
+      jeu.projectile = null; jeu.outil = 'bulle';
+      avancerApercu(0.3);
+      jeu.bulles = 8; jeu.score = 430;
+      [9, 15, 21, 6, 12].forEach((s, i) => { if (jeu.grumeaux[i]) jeu.grumeaux[i].t = s; });
+      avancerApercu(0.05);
+      jeu.angle = 2.05; jeu.vise = true;
+    } },
+    3: { niveau: 19, gout: 3, brosse: 4, mise: () => {
+      jeu.score = 1350; jeu.bulles = 9; jeu.eau = 6;
+      [12, 5, 17, 8, 3].forEach((s, i) => { if (jeu.grumeaux[i]) jeu.grumeaux[i].t = s; });
+      const roi = jeu.grumeaux.find((g) => g.k === 'r');
+      if (roi) roi.x = (roi.xa + roi.xb) / 2;
+      avancerApercu(0.6);
+      jeu.outil = 'brosse'; jeu.brosseY = 452;
+      lancerBrosse();
+      avancerApercu(0.55);
+    } }
+  };
+  function ouvrirApercu(numero) {
+    apercu = numero;
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 98765 + numero * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    // Progression neuve en mémoire seulement (rien n'est enregistré), sans son
+    prog.etoiles = NIVEAUX.map(() => 0); prog.records = NIVEAUX.map(() => 0);
+    prog.gout = sc.gout; prog.brosse = sc.brosse; prog.son = false; prog.niveauSauve = 1;
+    NIVEAUX[sc.niveau].astuces.forEach((a) => astucesVues.add(sc.niveau + ':' + a));
+    demarrerNiveau(sc.niveau);
+    enPartie = false; etat = 'jeu';
+    sc.mise();
+    majHud(); majOutils();
+    fige = true;
+  }
+  // Ordinateur (image 3) : le visage du bébé dragon se prolonge sur les côtés de la bouche
+  function dessinerCotesApercu(b, t) {
+    const gauche = ox, droite = ox + W * echelle;
+    if (gauche < 40) return;
+    const s = Math.min(1.4, vh / 600);
+    c2Cotes(ctx, b, t, gauche, droite, s);
+  }
+  function c2Cotes(c, b, t, gauche, droite, s) {
+    // écailles
+    c.fillStyle = 'rgba(40,110,60,.18)';
+    for (let y = 70; y < vh + 30; y += 46 * s) {
+      for (let x = (y / (46 * s)) % 2 ? 0 : 26 * s; x < vw + 30; x += 52 * s) {
+        if (x > gauche - 20 && x < droite + 20) continue;
+        c.beginPath(); c.arc(x, y, 22 * s, Math.PI, Math.PI * 2); c.fill();
+      }
+    }
+    [-1, 1].forEach((sens) => {
+      const bord = sens < 0 ? gauche : droite, place = sens < 0 ? gauche : vw - droite;
+      const cxo = bord + sens * place * 0.5;
+      // joue rose
+      c.fillStyle = 'rgba(255,140,175,.75)';
+      c.beginPath(); c.ellipse(bord + sens * place * 0.32, vh * 0.66, place * 0.2, 46 * s, 0, 0, Math.PI * 2); c.fill();
+      // grand œil rieur qui regarde la bouche
+      const ex = cxo, ey = vh * 0.32, er = Math.min(place * 0.26, 92 * s);
+      c.fillStyle = '#2f7a46'; c.beginPath(); c.ellipse(ex, ey, er * 1.18, er * 1.1, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(ex, ey, er, er * 0.95, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f2b81d'; c.beginPath(); c.arc(ex - sens * er * 0.3, ey + er * 0.15, er * 0.55, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3a1030'; c.beginPath(); c.ellipse(ex - sens * er * 0.34, ey + er * 0.16, er * 0.16, er * 0.42, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - sens * er * 0.15, ey - er * 0.12, er * 0.14, 0, Math.PI * 2); c.fill();
+      // sourcil et petite corne dorée
+      c.strokeStyle = '#2f7a46'; c.lineWidth = 9 * s; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(ex - er, ey - er * 1.25); c.quadraticCurveTo(ex, ey - er * 1.6, ex + er, ey - er * 1.25); c.stroke();
+      c.fillStyle = '#ffd23f'; c.strokeStyle = '#c98a00'; c.lineWidth = 3 * s;
+      c.beginPath(); c.moveTo(ex + sens * er * 0.3, ey - er * 1.45); c.lineTo(ex + sens * er * 0.9, ey - er * 2.4); c.lineTo(ex + sens * er * 1.05, ey - er * 1.3); c.closePath(); c.fill(); c.stroke();
+      // nuage de hoquet et bulles qui flottent
+      dessinerNuage(c, { x: bord + sens * place * 0.7, y: vh * 0.82, r: 34 * s, gonfle: 0.3 });
+      [[0.25, 0.86, 16], [0.82, 0.55, 12], [0.6, 0.62, 9]].forEach(([u, v, r], i) => {
+        const gout = GOUTS[(i + (sens > 0 ? 2 : 0)) % GOUTS.length];
+        const x = bord + sens * place * u, y = vh * v;
+        c.fillStyle = gout.c; c.globalAlpha = 0.85; c.beginPath(); c.arc(x, y, r * s, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+        c.strokeStyle = gout.bord; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * s * 0.35, y - r * s * 0.35, r * s * 0.25, 0, Math.PI * 2); c.fill();
+      });
+      etoile4(c, bord + sens * place * 0.15, vh * 0.15, 12 * s, '#fffbe0');
+    });
+  }
+
   // ---------- Démarrage ----------
   chargerProg();
   redimensionner();
-  allerTitre();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    allerTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>
