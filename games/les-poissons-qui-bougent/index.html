@@ -1679,7 +1679,7 @@ function redimensionner() {
   const haut = $('hud').offsetHeight, bas = 76;
   const n = Math.max(P.lv.n, P.bassin.length);
   const dispo = H - haut - bas;
-  taille = Math.max(36, Math.min(92, (W - 8) / n, dispo / (P.lv.reserve ? 5.4 : 4.4)));
+  taille = Math.max(36, Math.min(apercu === 3 ? 124 : 92, (W - 8) / n, dispo / (P.lv.reserve ? 5.4 : 4.4)));
   if (P.lv.reserve) {
     yModele = haut + dispo * 0.2; yRangee = haut + dispo * 0.55; yBassin = haut + dispo * 0.86;
   } else {
@@ -1834,7 +1834,7 @@ function reprendre() {
   try { if (Son.ctx) Son.ctx.resume(); } catch (e) { /* rien */ }
   try { toile.focus({ preventScroll: true }); } catch (e) { /* rien */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && ecran === 'jeu' && (etat === 'jeu' || etat === 'memo')) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu && ecran === 'jeu' && (etat === 'jeu' || etat === 'memo')) pause(); });
 
 /* ---------- Fins de niveau ---------- */
 function calculEtoiles() {
@@ -2332,9 +2332,9 @@ function dessinerTitre() {
 let avant = performance.now();
 function boucle(maintenant) {
   const dt = Math.min(0.05, (maintenant - avant) / 1000); avant = maintenant;
-  if (!enPause) horloge += dt;
+  if (!enPause && !apercu) horloge += dt;
   if (ecran === 'titre') dessinerTitre();
-  if (ecran === 'jeu') { if (!enPause) miseAJour(dt); dessinerPartie(); }
+  if (ecran === 'jeu') { if (!enPause && !apercu) miseAJour(dt); dessinerPartie(); }
   if ($('vTuto').classList.contains('actif')) dessinerTuto();
   requestAnimationFrame(boucle);
 }
@@ -2383,14 +2383,215 @@ $('bBilanAccueil').addEventListener('click', () => { fermerVoiles(); P = null; e
 document.addEventListener('keydown', (e) => { if (ecran === 'titre' && (e.code === 'Enter' || e.code === 'Space') && document.activeElement === document.body) { e.preventDefault(); jouer(); } });
 
 // Sauvegarde à la fermeture de la page, seulement pendant une partie.
-window.JEL_SAVE.surFermeture(() => { if (ecran === 'jeu' && P && etat !== 'fin') sauver(P.idx + 1); });
+window.JEL_SAVE.surFermeture(() => { if (!apercu && ecran === 'jeu' && P && etat !== 'fin') sauver(P.idx + 1); });
+
+/* ---------- Affiche (jaquette du jeu) ---------- */
+// Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+// interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Un grand poisson orange
+// bondit pour échanger sa place avec un poisson rayé, sous les rayons du soleil ; en haut, le modèle
+// à recopier brille dans son cadre ; la pieuvre rieuse lâche son encre ; algues et corail au premier plan.
+function dessinerAffiche() {
+  redimTitre();
+  const g = fondTitre.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W0 = TW, H0 = TH, k = Math.min(W0 / 600, H0 / 800), cx = W0 / 2;
+  horloge = 1.1;
+  // Eau claire et lumineuse
+  const fond = g.createLinearGradient(0, 0, 0, H0);
+  fond.addColorStop(0, '#7fe0ff'); fond.addColorStop(0.32, '#25a6e3'); fond.addColorStop(0.72, '#0c66a3'); fond.addColorStop(1, '#073f68');
+  g.fillStyle = fond; g.fillRect(0, 0, W0, H0);
+  // Soleil à travers la surface
+  const halo = g.createRadialGradient(cx - 40 * k, -20 * k, 10 * k, cx - 40 * k, -20 * k, H0 * 0.6);
+  halo.addColorStop(0, 'rgba(255,252,215,.95)'); halo.addColorStop(0.35, 'rgba(255,246,190,.4)'); halo.addColorStop(1, 'rgba(255,246,190,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W0, H0);
+  // Rayons de lumière en éventail
+  g.save(); g.fillStyle = '#ffffff';
+  for (let i = -6; i <= 6; i++) {
+    const x0 = cx - 40 * k + i * 26 * k, x1 = cx - 40 * k + i * 150 * k;
+    g.globalAlpha = 0.07 + 0.05 * ((i + 6) % 3 === 0);
+    g.beginPath(); g.moveTo(x0 - 10 * k, 0); g.lineTo(x0 + 10 * k, 0); g.lineTo(x1 + 45 * k, H0 * 0.9); g.lineTo(x1 - 25 * k, H0 * 0.9); g.closePath(); g.fill();
+  }
+  g.restore();
+  // Reflets de la surface
+  g.save(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3 * k; g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) { const x = (i * 97) % (W0 + 60) - 30, y = 14 * k + (i % 3) * 12 * k; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 18 * k, y - 6 * k, x + 36 * k, y); g.stroke(); }
+  g.restore();
+  // Récif lointain
+  g.fillStyle = 'rgba(10,80,130,.55)'; g.beginPath(); g.moveTo(0, H0);
+  for (let x = 0; x <= W0 + 20; x += 20) g.lineTo(x, H0 * 0.74 - Math.sin(x * 0.011) * 40 * k - Math.sin(x * 0.031) * 14 * k);
+  g.lineTo(W0, H0); g.closePath(); g.fill();
+  // Petits poissons au loin
+  g.save(); g.globalAlpha = 0.4;
+  [[0.1, 0.36, 46, 7, 1, false], [0.88, 0.3, 40, 6, 2, true], [0.22, 0.62, 34, 3, 0, false], [0.94, 0.56, 30, 0, 1, true], [0.05, 0.5, 28, 5, 0, false]].forEach(([x, y, w, c, p, fl]) => {
+    dessinerPoisson(g, cx + (x - 0.5) * 600 * k + (x < 0.5 ? -1 : 1) * Math.max(0, W0 - 600 * k) * 0.3, H0 * y, w * k, { c, p }, { temps: horloge, flip: fl });
+  });
+  g.restore();
+  // Le modèle à recopier, dans son cadre lumineux
+  const sm = 84 * k, ym = H0 * 0.155, modele = [{ c: 0, p: 0 }, { c: 4, p: 1 }, { c: 1, p: 0 }, { c: 3, p: 2 }, { c: 5, p: 0 }];
+  g.save(); g.shadowColor = '#fff6c0'; g.shadowBlur = 22 * k;
+  g.fillStyle = 'rgba(255,255,255,.22)'; rondRect(g, cx - sm * 2.62, ym - sm * 0.58, sm * 5.24, sm * 1.16, 22 * k); g.fill();
+  g.strokeStyle = 'rgba(255,250,215,.9)'; g.lineWidth = 4 * k; g.stroke(); g.restore();
+  modele.forEach((f, i) => {
+    const x = cx + (i - 2) * sm;
+    g.fillStyle = 'rgba(255,255,255,.2)'; rondRect(g, x - sm * 0.45, ym - sm * 0.42, sm * 0.9, sm * 0.84, 14 * k); g.fill();
+    if (i !== 2) dessinerPoisson(g, x, ym, sm * 0.86, f, { temps: horloge, phase: i });
+  });
+  // Case vide du modèle qui attend le héros : petite lueur
+  g.save(); g.strokeStyle = '#ffe066'; g.lineWidth = 3 * k; g.setLineDash([8 * k, 6 * k]);
+  rondRect(g, cx - sm * 0.45, ym - sm * 0.42, sm * 0.9, sm * 0.84, 14 * k); g.stroke(); g.restore();
+  // Traînées de bulles de l'échange (deux arcs qui se croisent)
+  const hx = cx - 10 * k, hy = H0 * 0.43, bx = cx + 160 * k, by = H0 * 0.665;
+  const arcBulles = (x0, y0, x1, y1, h, coul) => {
+    for (let i = 0; i < 11; i++) {
+      const p = i / 10, x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * h;
+      g.fillStyle = coul; g.beginPath(); g.arc(x, y, (3 + p * 7) * k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x - p * 2 * k, y - p * 2 * k, (1 + p * 2) * k, 0, Math.PI * 2); g.fill();
+    }
+  };
+  arcBulles(bx + 80 * k, by + 60 * k, hx - 120 * k, hy + 40 * k, -90 * k, 'rgba(255,224,102,.75)');
+  arcBulles(hx + 140 * k, hy - 40 * k, bx + 120 * k, by - 40 * k, -60 * k, 'rgba(190,240,255,.75)');
+  // La pieuvre rieuse et son encre, à gauche
+  const px = cx - 205 * k, py = H0 * 0.635;
+  g.save(); g.fillStyle = 'rgba(90,60,150,.4)';
+  [[-30, 95, 22], [-55, 120, 16], [-10, 130, 13], [-70, 90, 10]].forEach(([a, b, r]) => { g.beginPath(); g.arc(px + a * k, py + b * k, r * k, 0, Math.PI * 2); g.fill(); });
+  g.restore();
+  g.save(); g.translate(px, py); g.scale(2.7 * k, 2.7 * k); g.rotate(-0.12);
+  g.shadowColor = '#f0d8ff'; g.shadowBlur = 8;
+  dessinerPoulpe(g, 0, 0, 26);
+  g.shadowBlur = 0;
+  g.strokeStyle = '#2a1640'; g.lineWidth = 1.6; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 4, 6, 0.25, Math.PI - 0.25); g.stroke();
+  g.fillStyle = 'rgba(255,120,170,.6)'; [-1, 1].forEach((d) => { g.beginPath(); g.arc(d * 13, 4, 3.2, 0, Math.PI * 2); g.fill(); });
+  g.restore();
+  // Le poisson rayé qui part vers le bas, en face du héros
+  g.save(); g.translate(bx, by); g.rotate(0.22);
+  g.fillStyle = 'rgba(190,240,255,.3)'; g.beginPath(); g.ellipse(0, 0, 135 * k, 90 * k, 0, 0, Math.PI * 2); g.fill();
+  dessinerPoisson(g, 0, 0, 260 * k, { c: 4, p: 1 }, { temps: horloge + 0.3, flip: true });
+  g.restore();
+  // Le héros : grand poisson orange qui bondit vers la place libre, nimbé de lumière
+  g.save(); g.translate(hx, hy); g.rotate(-0.2);
+  const lueur = g.createRadialGradient(0, 0, 20 * k, 0, 0, 260 * k);
+  lueur.addColorStop(0, 'rgba(255,240,150,.75)'); lueur.addColorStop(0.55, 'rgba(255,224,102,.35)'); lueur.addColorStop(1, 'rgba(255,224,102,0)');
+  g.fillStyle = lueur; g.beginPath(); g.ellipse(0, 0, 270 * k, 200 * k, 0, 0, Math.PI * 2); g.fill();
+  g.shadowColor = 'rgba(255,255,220,.95)'; g.shadowBlur = 18 * k;
+  dessinerPoisson(g, 0, 0, 460 * k, { c: 1, p: 0 }, { temps: horloge, phase: 0.6 });
+  g.shadowBlur = 0;
+  // Joue rose
+  const w = 460 * k, rx = w * 0.34, ry = w * 0.23;
+  g.fillStyle = 'rgba(255,110,110,.5)'; g.beginPath(); g.ellipse(rx * 0.5, ry * 0.3, ry * 0.15, ry * 0.09, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // Étincelles de joie autour du héros
+  g.fillStyle = '#fff6c0';
+  [[-170, -120, 12], [150, -150, 9], [190, 30, 8], [-210, 60, 7], [30, -190, 10]].forEach(([a, b, r]) => {
+    const x = hx + a * k, y = hy + b * k; g.beginPath();
+    for (let i = 0; i < 8; i++) { const ang = i * Math.PI / 4, rr = i % 2 ? r * 0.35 * k : r * k; g.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+    g.closePath(); g.fill();
+  });
+  // Premier plan : sable, corail, étoile de mer, grandes algues coupées par les bords, grosses bulles
+  g.fillStyle = '#efd193'; g.beginPath(); g.moveTo(0, H0);
+  for (let x = 0; x <= W0 + 20; x += 20) g.lineTo(x, H0 * 0.9 - Math.sin(x * 0.015) * 16 * k);
+  g.lineTo(W0, H0); g.closePath(); g.fill();
+  const corail = (x, y, s, coul) => {
+    g.strokeStyle = coul; g.lineCap = 'round';
+    const branche = (x0, y0, a, l, ep, n) => {
+      const x1 = x0 + Math.cos(a) * l, y1 = y0 + Math.sin(a) * l;
+      g.lineWidth = ep; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (n > 0) { branche(x1, y1, a - 0.45, l * 0.72, ep * 0.72, n - 1); branche(x1, y1, a + 0.4, l * 0.7, ep * 0.72, n - 1); }
+    };
+    branche(x, y, -Math.PI / 2, 60 * s, 18 * s, 3);
+  };
+  corail(cx + 200 * k + Math.max(0, W0 - 600 * k) * 0.25, H0 * 0.93, k, '#ff7aa8');
+  corail(cx + 120 * k, H0 * 0.95, k * 0.7, '#ffa94d');
+  corail(cx - 150 * k, H0 * 0.95, k * 0.6, '#b197fc');
+  // Étoile de mer
+  g.save(); g.translate(cx - 40 * k, H0 * 0.93); g.rotate(0.3); g.fillStyle = '#ff8c5a'; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 * k : 28 * k; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.closePath(); g.fill(); g.restore();
+  // Grandes algues
+  [[-0.02, '#1f9d5c', 34, 0.95], [0.06, '#2fbf71', 26, 0.72], [0.97, '#1f9d5c', 34, 0.92], [0.9, '#2fbf71', 24, 0.66]].forEach(([fx, coul, ep, haut], i) => {
+    const x = fx < 0.5 ? fx * W0 : fx * W0;
+    g.strokeStyle = coul; g.lineWidth = ep * k; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, H0 + 10 * k);
+    g.bezierCurveTo(x + (i % 2 ? 40 : -30) * k, H0 * (1 - haut * 0.35), x + (i % 2 ? -40 : 45) * k, H0 * (1 - haut * 0.7), x + (i % 2 ? 20 : -10) * k, H0 * (1 - haut));
+    g.stroke();
+  });
+  // Grosses bulles du premier plan
+  [[0.1, 0.27, 20], [0.92, 0.42, 26], [0.84, 0.2, 14], [0.15, 0.8, 16], [0.7, 0.8, 12]].forEach(([fx, fy, r]) => {
+    const x = fx * W0, y = fy * H0;
+    g.fillStyle = 'rgba(220,248,255,.25)'; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.5 * k;
+    g.beginPath(); g.arc(x, y, r * k, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x - r * 0.35 * k, y - r * 0.35 * k, r * 0.22 * k, 0, Math.PI * 2); g.fill();
+  });
+}
+function cacherPourAffiche() {
+  ['titreContenu', 'placeLangueTitre'].forEach((id) => $(id).style.setProperty('display', 'none', 'important'));
+  document.querySelectorAll('.jel-langue, button, .voile').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+}
+function demarrerAffiche() {
+  cacherPourAffiche();
+  setTimeout(cacherPourAffiche, 200); setTimeout(cacherPourAffiche, 1000);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+/* ---------- Images du jeu (page du jeu) ---------- */
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+// directement en pleine partie, avec sa vraie interface (niveau, échanges, marée, boutons), sans écran
+// titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). Le moment est posé puis
+// figé : la marée ne coule pas, rien ne se gagne ni ne se perd ; ni son, ni sauvegarde.
+//   1 = niveau 1 : trois poissons, un bien placé (bulle verte), un poisson choisi qui va échanger ;
+//   2 = niveau 10 : le bassin et ses intrus, un poisson qu'on fait glisser vers le bassin ;
+//   3 = niveau 22 : huit poissons, modèle en miroir, coup d'œil sous le rideau d'algues, encre de la pieuvre.
+let apercu = 0;
+const MOMENTS_APERCU = {
+  1: { niveau: 0, ordre: [1, 0, 2], temps: 47, echanges: 1, choisi: 0 },
+  2: { niveau: 9, temps: 52, echanges: 3, glisse: 0 },
+  3: { niveau: 21, temps: 74, echanges: 5, oeil: true, encre: 2 }
+};
+function poserApercu() {
+  const m = MOMENTS_APERCU[apercu];
+  redimensionner();
+  P.rangee.forEach((f, i) => { const p = posCase('r', i); f.x = p.x; f.y = p.y; f.saut = 0; });
+  P.bassin.forEach((f, i) => { const p = posCase('b', i); f.x = p.x; f.y = p.y; f.saut = 0; });
+  if (m.glisse !== undefined && P.drag) {
+    const b = posCase('b', 0);
+    P.drag.x = b.x + taille * 0.55; P.drag.y = yRangee + (yBassin - yRangee) * 0.5;
+  }
+  if (P.poulpe > 0) P.poulpeY = yRangee;
+}
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const m = MOMENTS_APERCU[numero];
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 4242 + numero * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Tutoriels marqués comme vus, en mémoire seulement (rien n'est enregistré).
+  prog.vus = ['echange', 'sansAide', 'cache', 'motifs', 'courant', 'reserve', 'miroir', 'encre', 'vague', 'brume'];
+  demarrerNiveau(m.niveau);
+  etat = 'jeu'; P.memoT = 0;
+  if (m.ordre) P.rangee = m.ordre.map((i) => nouveauPoisson(P.cible[i]));
+  P.temps = m.temps; P.echanges = m.echanges;
+  if (m.choisi !== undefined) P.sel = { z: 'r', f: P.rangee[m.choisi] };
+  if (m.glisse !== undefined) { const f = P.rangee[m.glisse]; P.drag = { c: { z: 'r', i: m.glisse }, f, x0: 0, y0: 0, x: 0, y: 0, glisse: true, id: -1 }; }
+  if (m.oeil) { P.coups = Math.max(0, P.coups - 1); P.coupsUtilises = 1; P.oeilT = 1.2; P.rideau = 0; P.rideauCible = 0; }
+  if (m.encre !== undefined) { P.rangee[m.encre].encre = 3; P.poulpe = 1; }
+  horloge = 1.3;
+  poserApercu();
+  majHud(); majMaree();
+  window.addEventListener('resize', () => { if (P) poserApercu(); });
+}
 
 /* ---------- Démarrage ---------- */
 dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 lireProgression();
 majBoutonsSon();
 redimTitre();
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else {
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

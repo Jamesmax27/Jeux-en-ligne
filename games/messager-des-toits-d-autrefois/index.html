@@ -3622,16 +3622,252 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) mettr
 window.addEventListener('blur', () => { lacherCommandes(); });
 if (window.JEL_I18N && window.JEL_I18N.surChangement) window.JEL_I18N.surChangement(() => { majBoutonsSon(); majTotal(); if (etat === 'tuto') majTuto(); });
 
-// Sauvegarde à la fermeture de la page, seulement pendant une partie
+// Sauvegarde à la fermeture de la page, seulement pendant une partie (jamais pour une image du jeu)
 JEL_SAVE.surFermeture(() => {
-  if (partieEnCours && M) JEL_SAVE.save(JEU, { niveau: N + 1, score: totalScore(), ...donneesProg() });
+  if (partieEnCours && M && !apercu) JEL_SAVE.save(JEU, { niveau: N + 1, score: totalScore(), ...donneesProg() });
 });
+
+/* --------------------------------------------------------------------------
+   Affiche du jeu (jaquette)
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une
+   scène composée, sans écran titre, ni bouton, ni texte, ni son, ni boucle de
+   jeu (CONSIGNES-JEU.md, section 5). Le messager bondit en grand d'une tour
+   vers un sceau doré, au soleil couchant, au-dessus des toits et d'une corde
+   à linge ; un ballon flotte dans le ciel et le destinataire l'attend.
+   -------------------------------------------------------------------------- */
+function dessinerAffiche() {
+  redimensionner();
+  const c = ctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const u = H / 16;                       // une case de l'affiche
+  const ox0 = W / 2 - 6 * u;              // la composition fait 12 cases de large, centrée
+  const X = (x) => ox0 + x * u;
+  const f = 0.42;                         // fin d'après-midi dorée
+  // Ciel doré
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#4f86cf'); g.addColorStop(0.42, '#9fc4e8'); g.addColorStop(0.7, '#ffd59a'); g.addColorStop(1, '#ffb27a');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // Soleil derrière la scène, avec ses rayons
+  const sxp = X(2.4), syp = H * 0.3, rs = H * 0.075;
+  c.save();
+  c.globalAlpha = 0.16; c.fillStyle = '#fff4c8';
+  for (let k = 0; k < 12; k++) {
+    const a = k * Math.PI / 6 + 0.12;
+    c.beginPath(); c.moveTo(sxp, syp);
+    c.lineTo(sxp + Math.cos(a) * H * 1.4, syp + Math.sin(a) * H * 1.4);
+    c.lineTo(sxp + Math.cos(a + 0.16) * H * 1.4, syp + Math.sin(a + 0.16) * H * 1.4); c.fill();
+  }
+  c.restore();
+  const halo = c.createRadialGradient(sxp, syp, rs * 0.5, sxp, syp, rs * 4.5);
+  halo.addColorStop(0, 'rgba(255,245,200,.95)'); halo.addColorStop(1, 'rgba(255,210,140,0)');
+  c.fillStyle = halo; c.beginPath(); c.arc(sxp, syp, rs * 4.5, 0, 7); c.fill();
+  c.fillStyle = '#fff6c4'; c.beginPath(); c.arc(sxp, syp, rs, 0, 7); c.fill();
+  // Nuages roses
+  c.fillStyle = 'rgba(255,236,232,.85)';
+  const nuage = (nx, ny, k) => { c.beginPath(); c.ellipse(nx, ny, 60 * k, 16 * k, 0, 0, 7); c.ellipse(nx + 34 * k, ny - 10 * k, 36 * k, 17 * k, 0, 0, 7); c.ellipse(nx - 32 * k, ny - 5 * k, 30 * k, 13 * k, 0, 0, 7); c.fill(); };
+  for (let k = -2; k <= 2; k++) { nuage(X(1 + k * 12), H * 0.1, u / 45); nuage(X(7.6 + k * 12), H * 0.07, u / 55); nuage(X(10.5 + k * 12), H * 0.38, u / 60); }
+  // Ballon lointain (bleu) et grand ballon (rouge et or)
+  const ballon = (bx, by, r, c1, c2) => {
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = k % 2 ? c2 : c1;
+      c.beginPath(); c.moveTo(bx, by - r); c.quadraticCurveTo(bx + r * (k / 3 - 1) * 1.3, by, bx + r * 0.6 * (k / 3 - 1), by + r * 0.8);
+      c.lineTo(bx + r * 0.6 * ((k + 1) / 3 - 1), by + r * 0.8); c.quadraticCurveTo(bx + r * ((k + 1) / 3 - 1) * 1.3, by, bx, by - r); c.fill();
+    }
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(bx - r * 0.4, by - r * 0.3, r * 0.2, r * 0.42, 0.3, 0, 7); c.fill();
+    c.strokeStyle = '#5b3a1e'; c.lineWidth = Math.max(1.5, r * 0.04);
+    c.beginPath(); c.moveTo(bx - r * 0.55, by + r * 0.75); c.lineTo(bx - r * 0.25, by + r * 1.45); c.moveTo(bx + r * 0.55, by + r * 0.75); c.lineTo(bx + r * 0.25, by + r * 1.45); c.stroke();
+    c.fillStyle = '#9a6a3a'; c.fillRect(bx - r * 0.3, by + r * 1.45, r * 0.6, r * 0.42);
+    c.fillStyle = '#6b4527'; c.fillRect(bx - r * 0.3, by + r * 1.45, r * 0.6, r * 0.08);
+  };
+  ballon(X(0.9), H * 0.15, u * 0.55, '#3f7fb5', '#f2c14e');
+  ballon(X(-6), H * 0.24, u * 0.7, '#3f9a5a', '#f4e1b0');
+  ballon(X(17), H * 0.2, u * 0.7, '#7b3fa0', '#f2c14e');
+  // Ville lointaine (château, cathédrale) puis une rangée de maisons voilée par la lumière
+  dessinerLointain(c, W, H, 1, X(0), H * 0.64, 0.3, u * 0.55);
+  c.save(); c.translate(ox0, 0);
+  const oy = ROWS - 16;
+  for (let k = -12; k < 18; k++) {
+    const b = { x: k * 2.6 - 0.4, w: 2.4, h: 5.2 + ((k * 5 + 7) % 4) * 0.6, style: 'maison', v: k + 20 };
+    dessinerBatiment(c, b, (k + 40) % 3 === 0 ? 1 : 0, 0.3, u, 0, oy);
+  }
+  c.restore();
+  c.fillStyle = 'rgba(255,214,160,.38)'; c.fillRect(0, H * 0.45, W, H);
+  ballon(X(10.3), H * 0.2, u * 1.45, '#e0574a', '#f2c14e');
+  // Maisons du premier plan : la tour d'où il saute, l'étal, la maison qu'il vise
+  c.save(); c.translate(ox0, 0);
+  const plan = [
+    { x: -0.6, w: 3.6, h: 6.2, style: 'tour', v: 2, ep: 0 },
+    { x: 3.7, w: 2.6, h: 2.6, style: 'auvent', v: 0, ep: 0 },
+    { x: 8.1, w: 4.7, h: 7.6, style: 'maison', v: 1, ep: 1 },
+  ];
+  for (let k = 1; ; k++) { const x = -0.6 - 3.5 * k; if (ox0 + (x + 3.4) * u < 0) break; plan.push({ x, w: 3.4, h: 5.4 + (k % 3) * 0.9, style: 'maison', v: k + 4, ep: k % 2 ? 0 : 1 }); }
+  for (let k = 0; ; k++) { const x = 12.9 + 3.6 * k; if (ox0 + x * u > W) break; plan.push({ x, w: 3.5, h: 6.6 - (k % 3) * 0.8, style: 'maison', v: k + 9, ep: k % 2 ? 1 : 0 }); }
+  for (const b of plan) dessinerBatiment(c, b, b.ep, f, u, 0, oy);
+  // Corde à linge entre la tour et la maison, sous le messager
+  const yc = (x) => 10.9 - (x - 3) * (0.85 / 5.1);
+  c.strokeStyle = '#5b3a1e'; c.lineWidth = Math.max(3, u * 0.1);
+  c.beginPath(); c.moveTo(2.9 * u, yc(3) * u - 6); c.lineTo(2.9 * u, (16 - 6.2) * u); c.stroke();
+  c.beginPath(); c.moveTo(8.2 * u, yc(8.1) * u - 6); c.lineTo(8.2 * u, 12 * u); c.stroke();
+  c.strokeStyle = '#f3ead2'; c.lineWidth = Math.max(2, u * 0.05);
+  c.beginPath(); c.moveTo(2.9 * u, yc(2.9) * u); c.lineTo(8.2 * u, yc(8.2) * u); c.stroke();
+  const teintes = ['#e0574a', '#4aa3d8', '#f2c14e', '#7cbf4a', '#f4f0e6'];
+  for (let j = 0; j < 4; j++) {
+    const lx = 3.6 + j * 1.15, ly = yc(lx), px = lx * u, py = ly * u;
+    c.fillStyle = teintes[j];
+    if (j % 2 === 0) { c.fillRect(px - 0.3 * u, py, 0.6 * u, 0.55 * u); c.fillRect(px - 0.45 * u, py, 0.9 * u, 0.18 * u); }
+    else { c.beginPath(); c.moveTo(px - 0.35 * u, py); c.lineTo(px + 0.35 * u, py); c.lineTo(px + 0.25 * u, py + 0.7 * u); c.lineTo(px - 0.25 * u, py + 0.7 * u); c.fill(); }
+  }
+  // Le destinataire l'attend sur son toit
+  dessinerDestinataire(c, 10.9 * u, (16 - 7.6) * u, u * 1.35, 1, 0.6);
+  // Traînée du saut, depuis le bord de la tour
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(3, u * 0.09); c.setLineDash([u * 0.25, u * 0.22]); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(2.6 * u, (16 - 6.2) * u - 4); c.quadraticCurveTo(3.4 * u, 8.2 * u, 4.6 * u, 9.3 * u); c.stroke();
+  c.setLineDash([]);
+  // Le sceau doré, juste au bout de sa main
+  const sceauX = 7.25 * u, sceauY = H * 0.19, rSceau = H * 0.052;
+  const lueur = c.createRadialGradient(sceauX, sceauY, 0, sceauX, sceauY, rSceau * 3.2);
+  lueur.addColorStop(0, 'rgba(255,240,160,.95)'); lueur.addColorStop(1, 'rgba(255,220,120,0)');
+  c.fillStyle = lueur; c.beginPath(); c.arc(sceauX, sceauY, rSceau * 3.2, 0, 7); c.fill();
+  c.fillStyle = '#fff6c4';
+  for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3; etoileForme(c, sceauX + Math.cos(a) * rSceau * 1.9, sceauY + Math.sin(a) * rSceau * 1.9, rSceau * (k % 2 ? 0.2 : 0.3)); c.fill(); }
+  dessinerSceau(c, sceauX, sceauY, rSceau, 0);
+  // Le messager en plein bond, cerné de lumière
+  c.save();
+  c.shadowColor = 'rgba(255,238,170,.95)'; c.shadowBlur = H * 0.025;
+  dessinerMessager(c, 5.5 * u, H * 0.61, H * 0.33, 'saut', 1, 0, 0, 0, 0.4);
+  c.restore();
+  dessinerMessager(c, 5.5 * u, H * 0.61, H * 0.33, 'saut', 1, 0, 0, 0, 0.4);
+  // Bras tendu vers le sceau
+  const kk = H * 0.33 / 40;
+  c.save(); c.translate(5.5 * u, H * 0.61);
+  c.strokeStyle = '#f1c9a0'; c.lineWidth = 4 * kk; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(2 * kk, -31 * kk); c.lineTo(10.5 * kk, -33.5 * kk); c.lineTo(12 * kk, -45 * kk); c.stroke();
+  c.fillStyle = '#f1c9a0'; c.beginPath(); c.arc(12.2 * kk, -46.5 * kk, 2.6 * kk, 0, 7); c.fill();
+  c.restore();
+  // Pigeons qui s'envolent
+  dessinerPigeon(c, 1.3 * u, H * 0.44, u * 1.7, 1, 1.2);
+  dessinerPigeon(c, 9.4 * u, H * 0.47, u * 1.1, -1, 2.4);
+  c.restore();
+  // Premier plan : toit de tuiles en bas, coupé par les bords
+  c.save();
+  c.fillStyle = '#a84f26';
+  c.beginPath(); c.moveTo(0, H * 0.87); c.lineTo(X(6.5), H * 0.93); c.lineTo(X(6.5), H); c.lineTo(0, H); c.fill();
+  c.fillStyle = '#c4612f';
+  for (let r = 0; r < 4; r++) {
+    for (let x = -40; x < X(6.5); x += u * 0.55) {
+      const yy = H * 0.87 + (x / Math.max(1, X(6.5))) * H * 0.06 + r * u * 0.42;
+      c.beginPath(); c.arc(x + (r % 2) * u * 0.27, yy + u * 0.1, u * 0.3, 0, Math.PI); c.fill();
+    }
+  }
+  c.fillStyle = '#7a4028'; c.fillRect(X(4.8), H * 0.79, u * 1.1, H * 0.2); c.fillStyle = '#9a5a3a'; c.fillRect(X(4.7), H * 0.78, u * 1.3, u * 0.3);
+  // Fanions tendus en haut de l'image
+  for (let k = -1; k <= 1; k++) {
+    const x0 = X(-0.5 + k * 12), x1 = X(4.2 + k * 12);
+    c.strokeStyle = '#5b3a1e'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x0, H * 0.02); c.quadraticCurveTo((x0 + x1) / 2, H * 0.08, x1, H * 0.0); c.stroke();
+    const fan = ['#e0574a', '#f2c14e', '#4aa3d8', '#7cbf4a', '#f08a3a'];
+    for (let j = 0; j < 6; j++) {
+      const t = (j + 0.5) / 6, fx = x0 + (x1 - x0) * t, fy = (1 - t) * (1 - t) * H * 0.02 + 2 * t * (1 - t) * H * 0.08;
+      c.fillStyle = fan[j % 5]; c.beginPath(); c.moveTo(fx - u * 0.25, fy); c.lineTo(fx + u * 0.25, fy); c.lineTo(fx, fy + u * 0.55); c.fill();
+    }
+  }
+  c.restore();
+}
+function cacherPourAffiche() {
+  for (const el of document.querySelectorAll('.ecran, #b-pause, #bandeau, .jel-langue, jel-langue, .coin-langue')) el.style.setProperty('display', 'none', 'important');
+}
+function demarrerAffiche() {
+  cacherPourAffiche();
+  setTimeout(cacherPourAffiche, 100);
+  setTimeout(cacherPourAffiche, 600);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+/* --------------------------------------------------------------------------
+   Images du jeu (page du jeu)
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le
+   jeu) : le jeu s'ouvre directement en pleine partie, avec sa vraie interface
+   (cœurs, sceaux, course du soleil, bouton pause), sans écran titre, ni fenêtre
+   « Continuer », ni tutoriel. La scène est posée puis figée : ni victoire, ni
+   défaite, ni son, ni sauvegarde.
+     1 = niveau 1, cité romaine : saut au-dessus d'une ruelle, vers un sceau ;
+     2 = niveau 7, ville du Moyen Âge : glissade sur une corde à linge ;
+     3 = niveau 19, ville des ballons au soleil couchant : la cloche sonne,
+         le messager bondit vers la nacelle d'un ballon.
+   -------------------------------------------------------------------------- */
+let apercu = 0;
+function ouvrirApercu(numero) {
+  apercu = numero;
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 4242 + numero * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  prog.muet = true;                       // aucun son
+  N = [0, 6, 18][numero - 1];
+  M = construireNiveau(N);
+  M.reprise = M.drapeaux[0];
+  etat = 'apercu';                        // les objets bougent sans toucher au messager
+  particules = []; secousse = 0; reapparition = 0; partieEnCours = false;
+  const haut = (b) => ROWS - b.h;
+  if (numero === 1) {
+    // En plein saut au-dessus de la deuxième ruelle, juste devant un sceau
+    const bs = M.batiments;
+    let i = 1;
+    for (let n = 0; i < bs.length - 1; i++) if (bs[i].x - (bs[i - 1].x + bs[i - 1].w) >= 2 && ++n === 2) break;
+    const a = bs[i - 1], b = bs[i];
+    temps = 9; coeurs = 3;
+    J = nouveauMessager(a.x + a.w + 0.9, haut(a) - 1.6);
+    J.sol = false; J.vx = 6; J.vy = -3; J.face = 1;
+    M.sceaux[0].pris = true;
+    M.sceaux[1].x = b.x + 0.6; M.sceaux[1].y = haut(b) - 2.2;
+    for (const fl of M.drapeaux) if (fl.x < J.x) fl.pris = true;
+  } else if (numero === 2) {
+    // Ville du Moyen Âge : le messager glisse sur une corde à linge, au-dessus de la ruelle
+    const co = M.cordes[1] || M.cordes[0];
+    temps = Math.round(M.limite * 0.4); coeurs = 2;
+    J = nouveauMessager(0, 0);
+    J.corde = co; J.cu = 0.42; J.face = 1;
+    const hx = co.x1 + (co.x2 - co.x1) * J.cu, hy = co.y1 + (co.y2 - co.y1) * J.cu;
+    J.x = hx - PJ_L / 2; J.y = hy + 0.05; J.vx = CORDE_VITESSE;
+    for (let k = 0; k < 5; k++) particules.push({ x: hx - 0.3 - k * 0.35, y: hy + 0.05 * k, vx: -1, vy: 0.5, vie: 0.4 - k * 0.06, max: 0.4, c: '#fff6d8', t: 2 });
+    M.sceaux[0].pris = true;
+    for (const fl of M.drapeaux) if (fl.x < J.x) fl.pris = true;
+  } else {
+    // Au soleil couchant : la cloche sonne, le messager bondit vers la nacelle
+    const cl = M.cloches[0], bal = M.ballons[0];
+    temps = (Math.round(0.68 * M.limite / cl.per) - cl.ph + 0.08) * cl.per;
+    majObjets(0);
+    coeurs = 2;
+    J = nouveauMessager(bal.x - 1.4, bal.y - 1.4);
+    J.sol = false; J.vx = 6; J.vy = -4; J.face = 1;
+    prog.cape = 3; prog.sac = 2;          // tenue débloquée (en mémoire seulement)
+    M.sceaux[0].pris = true;
+    for (const fl of M.drapeaux) if (fl.x < J.x) fl.pris = true;
+  }
+  tempsReste = M.limite - temps;
+  // Caméra placée tout de suite sur le messager
+  const VW = W / T, VH = H / T;
+  camX = borner(J.x + PJ_L / 2 - VW * 0.42 + J.face * 0.8, 0, Math.max(0, M.cols - VW));
+  const ymax = ROWS + 1.2 - VH, ymin = -6;
+  camY = ymax < ymin ? ymax : borner(J.y - VH * 0.5, ymin, ymax);
+  // Vraie interface de la partie (bouton pause compris), puis partie figée sans fenêtre
+  etat = 'jeu';
+  ecrans();
+  etat = 'pause';
+}
 
 redimensionner();
 majBoutonsSon();
 majTotal();
-ecrans('ecran-titre');
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+} else {
+  ecrans('ecran-titre');
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>
