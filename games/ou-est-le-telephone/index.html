@@ -1812,7 +1812,8 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------- Petits outils ----------
-  const rnd = Math.random;
+  // Hasard du jeu (remplacé par un hasard à graine fixe pour les images de la page, window.JEL_APERCU).
+  let rnd = Math.random;
   const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   const rf = (a, b) => a + rnd() * (b - a);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
@@ -3283,7 +3284,261 @@
   window.addEventListener('resize', () => { if (mesurer() && scene) dessinerFond(); });
   if (window.ResizeObserver) new ResizeObserver(() => { if (etat.ecran === 'partie' && mesurer() && scene) dessinerFond(); }).observe($('zone'));
 
-  requestAnimationFrame(boucle);
+  /* ---------- Affiche (jaquette du jeu) ---------- */
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Fil le renard détective, en
+  // grand, pose sa loupe sur le téléphone rouge qui vibre sous un coussin du canapé ; le soleil entre par
+  // la fenêtre, des jouets traînent au premier plan. Dessinée dans un cadre de 600 × 800, le décor
+  // continue jusqu'aux bords sur un écran plus large.
+  const RENARD = [
+    ['M40 60 q50 -10 40 -60 q-10 30 -40 30z', '#ff8a3d', 3],
+    ['M70 18 q8 -8 10 -18 q-4 14 -14 14z', '#fff', 2],
+    ['M-40 62 a40 44 0 1 0 80 0 a40 44 0 1 0 -80 0z', '#ff8a3d', 3],
+    ['M-24 74 a24 30 0 1 0 48 0 a24 30 0 1 0 -48 0z', '#fff4e3', 3],
+    ['M-24 96 h4 a8 8 0 0 1 8 8 v2 a8 8 0 0 1 -8 8 h-4 a8 8 0 0 1 -8 -8 v-2 a8 8 0 0 1 8 -8z', '#5a3a22', 3],
+    ['M20 96 h4 a8 8 0 0 1 8 8 v2 a8 8 0 0 1 -8 8 h-4 a8 8 0 0 1 -8 -8 v-2 a8 8 0 0 1 8 -8z', '#5a3a22', 3],
+    ['M-42 -40 l12 -40 l22 30 z', '#ff8a3d', 3], ['M42 -40 l-12 -40 l-22 30 z', '#ff8a3d', 3],
+    ['M-36 -46 l6 -22 l12 16 z M36 -46 l-6 -22 l-12 16 z', '#5a3a22', 2],
+    ['M-46 -30 q46 -40 92 0 q-6 42 -46 52 q-40 -10 -46 -52z', '#ff8a3d', 3],
+    ['M-40 -14 q20 6 40 34 q20 -28 40 -34 q-8 32 -40 42 q-32 -10 -40 -42z', '#fff4e3', 2],
+    ['M-36 -46 q36 -34 72 0 z', '#8b6a3e', 3],
+    ['M-40 -46 h80 q-6 10 -40 10 q-34 0 -40 -10z', '#6f522d', 3],
+  ];
+  function dessinerRenardAffiche(c, x, y, s, cible) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = CONTOUR;
+    // contour clair (lumière du soleil derrière lui)
+    c.save(); c.shadowColor = 'rgba(255,246,200,.95)'; c.shadowBlur = 22;
+    for (const [d, k] of RENARD) { c.fillStyle = k; c.fill(new Path2D(d)); }
+    c.restore();
+    for (const [d, k, l] of RENARD) { const p = new Path2D(d); c.fillStyle = k; c.fill(p); c.lineWidth = l; c.stroke(p); }
+    // plume de la casquette
+    c.lineWidth = 3; c.beginPath(); c.moveTo(-14, -66); c.lineTo(-20, -80); c.moveTo(14, -66); c.lineTo(20, -80); c.stroke();
+    // yeux grands ouverts tournés vers le téléphone, sourcils levés, bouche ronde de surprise
+    c.fillStyle = '#fff';
+    for (const ex of [-17, 17]) { c.beginPath(); c.ellipse(ex, -12, 9, 11, 0, 0, 7); c.fill(); c.lineWidth = 2; c.stroke(); }
+    c.fillStyle = CONTOUR;
+    for (const ex of [-17, 17]) { c.beginPath(); c.ellipse(ex - 3.5, -10, 5.5, 7, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#fff';
+    for (const ex of [-17, 17]) { c.beginPath(); c.arc(ex - 5, -13, 2.2, 0, 7); c.fill(); }
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-26, -28); c.quadraticCurveTo(-17, -35, -8, -29); c.moveTo(8, -29); c.quadraticCurveTo(17, -35, 26, -28); c.stroke();
+    c.fillStyle = CONTOUR; c.beginPath(); c.arc(0, 18, 7, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(0, 32, 5, 6, 0, 0, 7); c.fillStyle = '#7a2a3a'; c.fill(); c.lineWidth = 2; c.stroke();
+    // joues roses
+    c.fillStyle = 'rgba(255,120,140,.45)'; c.beginPath(); c.ellipse(-28, 10, 7, 4, 0, 0, 7); c.ellipse(28, 10, 7, 4, 0, 0, 7); c.fill();
+    // bras libre levé (main ouverte, « trouvé ! »)
+    c.lineWidth = 12; c.beginPath(); c.moveTo(32, 46); c.quadraticCurveTo(58, 34, 62, 8); c.stroke();
+    c.strokeStyle = '#ff8a3d'; c.lineWidth = 7; c.stroke();
+    c.fillStyle = '#fff4e3'; c.strokeStyle = CONTOUR; c.lineWidth = 2.5; c.beginPath(); c.arc(62, 4, 8, 0, 7); c.fill(); c.stroke();
+    c.restore();
+    // bras tenant la loupe, tendu vers la cible (coordonnées de la scène)
+    const ex = x - 30 * s, ey = y + 50 * s;
+    const dx = ex - cible.x, dy = ey - cible.y, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
+    const r = cible.r;
+    const bx = cible.x + ux * r, by = cible.y + uy * r; // bord de la loupe
+    const hx = cible.x + ux * (r + 34 * s * 0.6), hy = cible.y + uy * (r + 34 * s * 0.6); // main
+    c.save(); c.lineCap = 'round';
+    c.strokeStyle = CONTOUR; c.lineWidth = 12 * s; c.beginPath(); c.moveTo(ex, ey); c.quadraticCurveTo((ex + hx) / 2, Math.max(ey, hy) + 14 * s, hx, hy); c.stroke();
+    c.strokeStyle = '#ff8a3d'; c.lineWidth = 7 * s; c.stroke();
+    c.strokeStyle = '#5a3a22'; c.lineWidth = 10 * s; c.beginPath(); c.moveTo(hx + ux * 10 * s, hy + uy * 10 * s); c.lineTo(bx, by); c.stroke();
+    c.fillStyle = '#fff4e3'; c.strokeStyle = CONTOUR; c.lineWidth = 2.5 * s; c.beginPath(); c.arc(hx, hy, 7 * s, 0, 7); c.fill(); c.stroke();
+    c.restore();
+  }
+
+  // Décor de l'affiche, dans le repère 600 × 800 (x de -2000 à 2600 : le mur et le sol continuent).
+  const TEL_AFFICHE = { x: 238, y: 428 };
+  function afficheFond(c) {
+    let g = c.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, '#ffe7c4'); g.addColorStop(1, '#f6c48a');
+    c.fillStyle = g; c.fillRect(-2000, -400, 4600, 870);
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    for (let x = -1990; x < 2600; x += 30) for (let y = 12; y < 455; y += 30) { c.beginPath(); c.arc(x + ((y / 30) % 2) * 15, y, 2.6, 0, 7); c.fill(); }
+    g = c.createLinearGradient(0, 470, 0, 800);
+    g.addColorStop(0, '#d39560'); g.addColorStop(1, '#a86b3c');
+    c.fillStyle = g; c.fillRect(-2000, 470, 4600, 800);
+    c.strokeStyle = 'rgba(90,50,20,.3)'; c.lineWidth = 2;
+    for (let y = 510; y < 1200; y += 46) { c.beginPath(); c.moveTo(-2000, y); c.lineTo(2600, y); c.stroke(); }
+    for (let i = -40; i < 60; i++) { const y = 470 + ((i * 7 + 400) % 7) * 46; c.beginPath(); c.moveTo(i * 97, y); c.lineTo(i * 97, y + 46); c.stroke(); }
+    c.fillStyle = '#fff4e3'; c.strokeStyle = CONTOUR; c.lineWidth = 3; c.beginPath(); c.rect(-2000, 458, 4600, 14); c.fill(); c.stroke();
+    // décor des bords (écran large)
+    c.save(); c.strokeStyle = CONTOUR;
+    MEUBLES.plantegrande(c, -170, 290, 120, 190);
+    MEUBLES.etagere(c, 640, 120, 230, 130);
+    MEUBLES.cadre(c, -260, 110, 150, 110);
+    MEUBLES.lampe(c, 900, 260, 90, 210);
+    c.restore();
+    // fenêtre ensoleillée
+    c.save(); c.strokeStyle = CONTOUR; c.lineWidth = 4;
+    rr(c, 40, 74, 190, 214, 10); g = c.createLinearGradient(0, 74, 0, 288); g.addColorStop(0, '#62bdf5'); g.addColorStop(1, '#d4f1ff'); c.fillStyle = g; c.fill(); c.stroke();
+    c.save(); rr(c, 40, 74, 190, 214, 10); c.clip();
+    const sol = c.createRadialGradient(176, 128, 6, 176, 128, 90); sol.addColorStop(0, 'rgba(255,250,200,1)'); sol.addColorStop(0.3, 'rgba(255,230,120,.8)'); sol.addColorStop(1, 'rgba(255,230,120,0)');
+    c.fillStyle = sol; c.fillRect(40, 74, 190, 214);
+    c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(176, 128, 26, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(90, 210, 40, 14, 0, 0, 7); c.ellipse(120, 200, 30, 16, 0, 0, 7); c.fill();
+    c.fillStyle = '#7fcf6a'; c.beginPath(); c.moveTo(40, 288); c.quadraticCurveTo(120, 238, 230, 270); c.lineTo(230, 288); c.fill();
+    c.restore();
+    c.beginPath(); c.moveTo(135, 74); c.lineTo(135, 288); c.moveTo(40, 181); c.lineTo(230, 181); c.stroke();
+    c.fillStyle = '#e3485a'; c.beginPath(); c.rect(24, 60, 222, 16); c.fill(); c.stroke();
+    c.fillStyle = '#ff7b8a';
+    c.beginPath(); c.moveTo(24, 76); c.quadraticCurveTo(46, 190, 22, 318); c.lineTo(56, 318); c.quadraticCurveTo(44, 190, 60, 76); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(246, 76); c.quadraticCurveTo(224, 190, 248, 318); c.lineTo(214, 318); c.quadraticCurveTo(226, 190, 210, 76); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+    // grand lampadaire allumé à droite, derrière le renard
+    c.save(); c.strokeStyle = CONTOUR; c.lineWidth = 4;
+    const lum = c.createRadialGradient(560, 250, 10, 560, 250, 170); lum.addColorStop(0, 'rgba(255,240,160,.85)'); lum.addColorStop(1, 'rgba(255,240,160,0)');
+    c.fillStyle = lum; c.fillRect(380, 80, 360, 340);
+    c.beginPath(); c.moveTo(560, 270); c.lineTo(560, 466); c.stroke();
+    c.fillStyle = '#ffe27a'; c.beginPath(); c.moveTo(526, 272); c.lineTo(538, 214); c.lineTo(582, 214); c.lineTo(594, 272); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#6b4a8a'; c.beginPath(); c.ellipse(560, 468, 26, 7, 0, 0, 7); c.fill(); c.stroke();
+    c.restore();
+  }
+  function afficheMilieu(c, t) {
+    c.save(); c.strokeStyle = CONTOUR;
+    MEUBLES.canape(c, 0, 312, 470, 214);
+    c.restore();
+    // coussin jaune posé, chaussette sur l'accoudoir
+    dessinerObjet(c, { t: 'coussin', k: '#ffc93c', w: OBJ.coussin.w * 120, h: OBJ.coussin.h * 120, rot: -0.18 }, 96, 386);
+    dessinerObjet(c, { t: 'chaussette', k: '#3fae5c', w: OBJ.chaussette.w * 62, h: OBJ.chaussette.h * 62, rot: 0.5 }, 440, 400);
+    // halo du téléphone qui vibre
+    const tx = TEL_AFFICHE.x, ty = TEL_AFFICHE.y;
+    const h = c.createRadialGradient(tx, ty, 10, tx, ty, 120); h.addColorStop(0, 'rgba(255,236,120,.95)'); h.addColorStop(0.5, 'rgba(255,200,90,.45)'); h.addColorStop(1, 'rgba(255,200,90,0)');
+    c.fillStyle = h; c.beginPath(); c.arc(tx, ty, 120, 0, 7); c.fill();
+    // le téléphone de Maman, allumé, qui dépasse sous le coussin rose soulevé
+    c.save(); c.translate(tx, ty); c.rotate(-0.32 + Math.sin(t * 40) * 0.03); c.strokeStyle = CONTOUR;
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(4, 50, 30, 8, 0, 0, 7); c.fill();
+    dessinerTelephone(c, 58, 108, FAMILLE[1], true);
+    c.restore();
+    dessinerObjet(c, { t: 'coussin', k: '#ff86b0', w: OBJ.coussin.w * 132, h: OBJ.coussin.h * 132, rot: 0.42 }, 318, 352);
+    // ondes de vibration
+    c.save(); c.strokeStyle = '#ff7a1f'; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      c.globalAlpha = 1 - i * 0.25; c.lineWidth = 6 - i;
+      const r = 70 + i * 22;
+      c.beginPath(); c.arc(tx, ty, r, Math.PI * 0.75, Math.PI * 1.15); c.stroke();
+      c.beginPath(); c.arc(tx, ty, r, Math.PI * 1.85, Math.PI * 2.2); c.stroke();
+    }
+    c.restore();
+  }
+  function affichePremierPlan(c) {
+    c.save(); c.strokeStyle = CONTOUR;
+    MEUBLES.tapis(c, -60, 600, 720, 190, '#6fb8d8');
+    c.restore();
+    // jouets et faux téléphones éparpillés (premier plan coupé par les bords)
+    const L = [
+      ['tablette', '#8a4fd8', 112, 140, 640, -0.4], ['livre', '#3c7be0', 130, 470, 640, 0.25],
+      ['telecommande', '#5a5f70', 120, 330, 700, 1.1], ['ballon', '#e3485a', 170, 10, 700, 0],
+      ['ours', '#ff86b0', 210, 560, 735, -0.15], ['cube', '#ffc93c', 90, 250, 760, 0.3],
+    ];
+    for (const [t, k, s, x, y, rot] of L) if (OBJ[t]) dessinerObjet(c, { t, k, w: OBJ[t].w * s, h: OBJ[t].h * s, rot }, x, y);
+  }
+  function dessinerAffiche() {
+    const cvA = $('affiche-cv');
+    const w = window.innerWidth || 600, h = window.innerHeight || 800, d = Math.min(window.devicePixelRatio || 1, 2);
+    cvA.width = Math.round(w * d); cvA.height = Math.round(h * d);
+    const c = cvA.getContext('2d');
+    const k = Math.min(w / 600, h / 800);
+    const t = 0.37;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    c.fillStyle = '#f6c48a'; c.fillRect(0, 0, w, h);
+    c.translate(w / 2 - 300 * k, h / 2 - 400 * k); c.scale(k, k);
+    afficheFond(c);
+    // rayons de soleil de la fenêtre vers le canapé
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [a, b, o] of [[60, 180, 0.13], [120, 260, 0.11], [180, 320, 0.09]]) {
+      c.fillStyle = 'rgba(255,214,120,' + o + ')';
+      c.beginPath(); c.moveTo(a, 90); c.lineTo(a + 70, 90); c.lineTo(b + 200, 640); c.lineTo(b + 40, 640); c.closePath(); c.fill();
+    }
+    c.restore();
+    afficheMilieu(c, t);
+    affichePremierPlan(c);
+    // le renard, en grand ; sa loupe grossit le téléphone
+    const s = 1.78;
+    const loupe = { x: TEL_AFFICHE.x + 4, y: TEL_AFFICHE.y - 2, r: 82 };
+    dessinerRenardAffiche(c, 452, 304, s, loupe);
+    c.save(); c.beginPath(); c.arc(loupe.x, loupe.y, loupe.r, 0, 7); c.clip();
+    c.translate(loupe.x, loupe.y); c.scale(1.3, 1.3); c.translate(-loupe.x, -loupe.y);
+    afficheFond(c); afficheMilieu(c, t);
+    c.restore();
+    c.save();
+    const verre = c.createRadialGradient(loupe.x - 30, loupe.y - 30, 6, loupe.x, loupe.y, loupe.r);
+    verre.addColorStop(0, 'rgba(255,255,255,.55)'); verre.addColorStop(0.5, 'rgba(220,245,255,.12)'); verre.addColorStop(1, 'rgba(160,220,255,.3)');
+    c.fillStyle = verre; c.beginPath(); c.arc(loupe.x, loupe.y, loupe.r, 0, 7); c.fill();
+    c.strokeStyle = '#5a3a22'; c.lineWidth = 12; c.stroke();
+    c.strokeStyle = CONTOUR; c.lineWidth = 3; c.beginPath(); c.arc(loupe.x, loupe.y, loupe.r + 6, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.arc(loupe.x, loupe.y, loupe.r - 16, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+    c.restore();
+    // étincelles autour de la loupe
+    for (const [x, y, r, k2] of [[150, 330, 13, '#fff6b0'], [330, 300, 10, '#ffffff'], [160, 520, 9, '#ffd84a'], [340, 520, 12, '#fff6b0'], [250, 300, 7, '#ffffff']]) {
+      c.save(); c.translate(x, y); c.shadowColor = '#ffd84a'; c.shadowBlur = 12; dessinerForme(c, 'etoile', r, k2); c.restore();
+    }
+  }
+  function demarrerAffiche() {
+    const cvA = document.createElement('canvas');
+    cvA.id = 'affiche-cv';
+    cvA.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:50;display:block';
+    document.body.appendChild(cvA);
+    $('app').style.display = 'none';
+    const cacher = () => { for (const el of document.querySelectorAll('.jel-langue, button')) el.style.setProperty('display', 'none', 'important'); };
+    cacher(); setTimeout(cacher, 300); setTimeout(cacher, 1000);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  /* ---------- Images du jeu (page du jeu) ---------- */
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie interface (niveau, cœurs, temps, mission, sonnerie), sans
+  // écran titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La scène est posée
+  // avec un hasard à graine fixe, animée une seconde, puis figée : ni son, ni sauvegarde, ni FMG.
+  //   1 = niveau 1, salle de jeux : le téléphone traîne parmi les jouets ;
+  //   2 = niveau 9, salon : les coussins-cachettes, l'un soulevé pour rien, celui du téléphone qui vibre ;
+  //   3 = niveau 18 (écran d'ordinateur), grand parc qui défile : l'aspirateur robot emporte le téléphone.
+  const SCENES_APERCU = {
+    1: { n: 0, m: 1, coeurs: 3, temps: 0.74, graine: 11 },
+    2: { n: 8, m: 0, coeurs: 2, temps: 0.55, graine: 29, cachettes: true },
+    3: { n: 17, m: 2, coeurs: 3, temps: 0.62, graine: 7, large: true },
+  };
+  function ouvrirApercu(numero) {
+    const sc0 = SCENES_APERCU[numero];
+    let graine = 98765 + sc0.graine * 7919;
+    rnd = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    Son.actif = false;
+    progres.tutos = { base: 1, sonner: 1, leurres: 1, cache: 1, flash: 1, multi: 1, cachettes: 1, noir: 1, roule: 1, bon: 1, pano: 1 };
+    if (sc0.large) { const st = document.createElement('style'); st.textContent = '#app{max-width:none!important}'; document.head.appendChild(st); }
+    etat.n = sc0.n; etat.coeurs = sc0.coeurs; etat.score = 0; etat.erreurs = 0; etat.sonneries = 0; etat.pause = false;
+    fermerVoiles();
+    montrerEcran('partie');
+    mesurer();
+    demarrerManche(sc0.m);
+    const sc = scene;
+    // une seconde de jeu (les objets roulent, la cachette vibre)
+    for (let i = 0; i < 60; i++) majScene(1 / 60);
+    if (sc0.cachettes) {
+      const vide = sc.cachettes.find((ca) => !ca.tel);
+      if (vide) { vide.levee = true; vide.leve = 1; if (!vide.dessous) vide.dessous = 'chaussette'; }
+      const bonne = sc.cachettes.find((ca) => ca.tel);
+      if (bonne) bonne.secousse = 0.5;
+    }
+    if (sc.pano > 1) {
+      // caméra posée sur le téléphone emporté
+      const tel = sc.tels.find((t) => t.cible);
+      sc.cam = clamp(W * 0.55, 0, W * sc.pano - W);
+      const r = tel.porteur;
+      if (r) { r.x0 = (sc.cam + W * 0.4) / W - r.ax * Math.sin(sc.temps * r.vit + r.ph); majScene(0); }
+    }
+    etat.temps = etat.tempsMax * sc0.temps;
+    $('barre-temps').firstElementChild.style.transform = 'scaleX(' + sc0.temps + ')';
+    majHud();
+    // figée : la boucle dessine la scène mais ne fait plus avancer la partie (ni temps, ni fin, ni sauvegarde)
+    etat.enPartie = false;
+  }
+
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else requestAnimationFrame(boucle);
 })();
 </script>
 </body>

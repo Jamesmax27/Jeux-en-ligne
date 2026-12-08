@@ -3139,8 +3139,176 @@ window.JEL_I18N.surChangement(() => {
   }
 });
 
+/* ==========================================================================
+   Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU)
+   Ces deux variables ne sont posées que par le robot du site : le jeu ne les
+   écrit jamais. Aucun son, rien d'écrit dans la sauvegarde.
+   ========================================================================== */
+function cacherLangue() {
+  document.querySelectorAll('.jel-langue, jel-langue').forEach((e) => e.style.setProperty('display', 'none', 'important'));
+}
+
+// Affiche : le hérisson chef d'orchestre en grand, baguette levée, sous le kiosque
+// éclairé de lampions, entouré de ses musiciens ; les notes s'envolent de la baguette.
+function dessinerAffiche() {
+  const H = 800, W = Math.max(600, Math.round(H * window.innerWidth / Math.max(1, window.innerHeight)));
+  const ox = (W - 600) / 2;
+  // Hasard fixe : la même affiche à chaque fois.
+  let g = 7;
+  const alea = () => { g = (g * 16807) % 2147483647; return (g - 1) / 2147483646; };
+  const COUL = ['#ffd96e', '#ff8a7a', '#9fe0b5', '#b9b4f2', '#7fd0ff'];
+  let etoiles = '';
+  for (let i = 0; i < Math.round(W / 14); i++) etoiles += `<circle cx="${(alea() * W).toFixed(1)}" cy="${(alea() * 330).toFixed(1)}" r="${(1 + alea() * 1.8).toFixed(1)}" fill="#fff" opacity="${(0.5 + alea() * 0.5).toFixed(2)}"/>`;
+  // Guirlande de lampions tendue d'un bord à l'autre, derrière le kiosque.
+  let guirlande = `<path d="M-20 70 Q${W / 4} 150 ${W / 2} 110 T${W + 20} 80" stroke="#2a2340" stroke-width="2" fill="none" opacity=".7"/>`;
+  for (let x = 20, i = 0; x < W; x += 56, i++) {
+    const t = x / W, y = 70 + Math.sin(t * Math.PI) * 52 + 6;
+    const c = COUL[i % COUL.length];
+    guirlande += `<circle cx="${x}" cy="${y + 14}" r="22" fill="${c}" opacity=".25"/><line x1="${x}" y1="${y - 4}" x2="${x}" y2="${y + 2}" stroke="#2a2340" stroke-width="2"/><ellipse cx="${x}" cy="${y + 14}" rx="10" ry="13" fill="${c}"/><ellipse cx="${x - 3}" cy="${y + 10}" rx="3" ry="5" fill="#fff" opacity=".55"/>`;
+  }
+  // Collines et bosquets du jardin, sur toute la largeur.
+  let bosquets = '';
+  for (let x = -30; x < W + 60; x += 90) bosquets += `<circle cx="${x}" cy="${560 + (x % 180 ? 10 : -14)}" r="${52 + (x % 270 ? 0 : 14)}" fill="#2c6646"/>`;
+  // Premier plan : fleurs et feuillage coupés par les bords.
+  let fleurs = '';
+  for (let x = 10, i = 0; x < W; x += 38, i++) {
+    const y = 720 + ((i * 37) % 50), c = COUL[(i * 2) % COUL.length];
+    fleurs += `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-9" rx="6" ry="10" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="6" fill="#fff7e6"/></g>`;
+  }
+  const note = (x, y, c, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><circle cx="0" cy="-8" r="18" fill="${c}" opacity=".28"/>${noteDessin(0, 0, c, 1).replace(/<g transform="[^"]*">/, '<g>')}</g>`;
+  const scintille = (x, y, s, c = '#fff7c4') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14 L3 -3 L14 0 L3 3 L0 14 L-3 3 L-14 0 L-3 -3z" fill="${c}"/>`;
+  const animal = (esp, instr, x, y, s, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})${flip ? ' translate(-100 0)' : ''}"><ellipse cx="50" cy="97" rx="24" ry="4" fill="rgba(0,0,0,.25)"/>${dessinAnimal(esp, instr)}</g>`;
+  const chef = dessinChef().replace('<svg ', '<svg x="128" y="228" width="344" height="378" ');
+
+  const svgTxt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+  <defs>
+    <linearGradient id="aff-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f4f99"/><stop offset=".38" stop-color="#8a64b4"/><stop offset=".66" stop-color="#ff9c72"/><stop offset="1" stop-color="#ffcf86"/></linearGradient>
+    <radialGradient id="aff-spot" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aff-lune" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6cf" stop-opacity=".8"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient>
+    <linearGradient id="aff-toit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc4ad"/><stop offset="1" stop-color="#1f7a6b"/></linearGradient>
+    <linearGradient id="aff-bois" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b878"/><stop offset="1" stop-color="#b9783e"/></linearGradient>
+    <linearGradient id="aff-herbe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8a5c"/><stop offset="1" stop-color="#1f4a34"/></linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#aff-ciel)"/>${etoiles}
+  <circle cx="${ox + 505}" cy="96" r="95" fill="url(#aff-lune)"/><circle cx="${ox + 505}" cy="96" r="36" fill="#fff6cf"/>
+  ${guirlande}
+  <path d="M-10 600 Q${W * 0.2} 500 ${W * 0.45} 560 T${W + 10} 540 V${H} H-10z" fill="#367852"/>${bosquets}
+  <g transform="translate(${ox} 0)">
+    <ellipse cx="300" cy="430" rx="300" ry="270" fill="url(#aff-spot)"/>
+    ${[44, 556].map((x) => `<rect x="${x - 14}" y="196" width="28" height="430" fill="#f6ead2"/><rect x="${x - 14}" y="196" width="8" height="430" fill="#fff" opacity=".5"/><rect x="${x - 20}" y="612" width="40" height="16" fill="#e3d4b4"/>`).join('')}
+    <path d="M-90 200 L300 40 L690 200z" fill="url(#aff-toit)"/><path d="M120 200 L300 40 L480 200" stroke="#9ff0de" stroke-width="5" fill="none" opacity=".55"/>
+    ${Array.from({ length: 20 }, (_, i) => `<path d="M${-90 + i * 39} 198 a19.5 19.5 0 0 0 39 0z" fill="${i % 2 ? '#fff4dc' : '#e5585a'}"/>`).join('')}
+    <line x1="300" y1="40" x2="300" y2="6" stroke="#f6ead2" stroke-width="5"/><path d="M300 6 L336 16 L300 26z" fill="#ffd96e"/><circle cx="300" cy="40" r="9" fill="#ffd96e"/>
+    ${[110, 190, 410, 490].map((x, i) => { const y = 238 + (i === 1 || i === 2 ? 12 : 0), c = COUL[i]; return `<circle cx="${x}" cy="${y}" r="30" fill="${c}" opacity=".3"/><line x1="${x}" y1="214" x2="${x}" y2="${y - 16}" stroke="#2a2340" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="13" ry="17" fill="${c}"/><ellipse cx="${x - 4}" cy="${y - 5}" rx="4" ry="6" fill="#fff" opacity=".6"/>`; }).join('')}
+    <path d="M-40 606 L640 606 L680 652 L-80 652z" fill="url(#aff-bois)"/><path d="M-80 652 L680 652 L680 676 L-80 676z" fill="#7a4a22"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<line x1="${-40 + i * 85}" y1="606" x2="${-80 + i * 95}" y2="652" stroke="#b9783e" stroke-width="2" opacity=".6"/>`).join('')}
+    ${animal('lapin', 'flute', 34, 352, 1.55, false)}
+    ${animal('ours', 'tambour', 412, 360, 1.55, true)}
+    <path d="M440 398 Q520 330 548 236" stroke="#ffe7a0" stroke-width="4" fill="none" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/>
+    ${chef}
+    ${scintille(440, 400, 1.5)}${scintille(468, 372, 0.8)}${scintille(418, 380, 0.6)}
+    ${note(486, 352, '#ffd96e', 2.1, -10)}${note(530, 290, '#ff8a7a', 2.4, 8)}${note(556, 214, '#9fe0b5', 2, -6)}${note(170, 290, '#b9b4f2', 1.8, -12)}${note(94, 216, '#7fd0ff', 1.5, 6)}${note(500, 176, '#fff7e6', 1.4, 10)}
+    ${scintille(570, 330, 0.9)}${scintille(120, 330, 0.7)}${scintille(520, 140, 0.6)}
+    ${animal('chat', 'violon', -22, 440, 2.05, false)}
+    ${animal('souris', 'xylophone', 418, 448, 2.0, true)}
+  </g>
+  <path d="M-10 690 Q${W * 0.3} 660 ${W * 0.55} 684 T${W + 10} 676 V${H} H-10z" fill="url(#aff-herbe)"/>
+  ${fleurs}
+  <circle cx="-10" cy="760" r="90" fill="#1e5236"/><circle cx="${W + 10}" cy="770" r="96" fill="#1e5236"/>
+  <g transform="translate(18 0)"><line x1="0" y1="0" x2="0" y2="40" stroke="#2a2340" stroke-width="3"/><circle cx="0" cy="78" r="58" fill="#ff8a7a" opacity=".3"/><ellipse cx="0" cy="78" rx="34" ry="42" fill="#ff8a7a"/><ellipse cx="-10" cy="66" rx="9" ry="14" fill="#fff" opacity=".5"/></g>
+  <g transform="translate(${W - 16} 0)"><line x1="0" y1="0" x2="0" y2="64" stroke="#2a2340" stroke-width="3"/><circle cx="0" cy="102" r="56" fill="#ffd96e" opacity=".3"/><ellipse cx="0" cy="102" rx="32" ry="40" fill="#ffd96e"/><ellipse cx="-10" cy="90" rx="8" ry="13" fill="#fff" opacity=".5"/></g>
+</svg>`;
+  let hote = $('affiche');
+  if (!hote) {
+    hote = document.createElement('div'); hote.id = 'affiche';
+    hote.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#3f4f99;overflow:hidden';
+    document.body.appendChild(hote);
+  }
+  hote.innerHTML = svgTxt;
+}
+function demarrerAffiche() {
+  $('app').style.display = 'none';
+  document.querySelectorAll('button').forEach((b) => { b.style.display = 'none'; });
+  cacherLangue();
+  setTimeout(cacherLangue, 200); setTimeout(cacherLangue, 1000);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+// Images du jeu : un vrai concert, figé à un moment choisi (pas de son, pas de minuteur).
+// 1 = premier concert ; 2 = concert du milieu (mélodies à 4 formes) ;
+// 3 = dernier concert, « Qui s'est arrêté ? » avec tout l'orchestre (vu sur ordinateur).
+const MOMENTS_APERCU = {
+  1: { niveau: 1, type: 'famille', res: ['bon'], score: 150 },
+  2: { niveau: 10, type: 'melodie', res: ['bon', 'bon', 'faux', 'bon', 'bon'], score: 820 },
+  3: { niveau: 24, type: 'silence', res: ['bon', 'bon', 'bon', 'faux', 'bon', 'bon', 'bon', 'bon'], score: 1740 },
+};
+function ouvrirApercu(n) {
+  const m = MOMENTS_APERCU[n] || MOMENTS_APERCU[1];
+  // Hasard à graine fixe : la même image à chaque capture.
+  let g = 1234 + n * 97;
+  Math.random = () => { g = (g * 16807) % 2147483647; return (g - 1) / 2147483646; };
+  if (n === 3) {
+    const st = document.createElement('style');
+    st.textContent = `
+      body.apercu-large #app { max-width: none; }
+      body.apercu-large #ecran-jeu { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 28px; row-gap: 10px; padding: 12px 28px 18px; }
+      body.apercu-large .barre { grid-column: 1 / -1; }
+      body.apercu-large #scene-jeu { grid-column: 1; grid-row: 2 / -1; height: auto; max-height: none; }
+      body.apercu-large .progres { grid-column: 2; grid-row: 2; align-self: center; }
+      body.apercu-large .question { grid-column: 2; grid-row: 3; font-size: 24px; }
+      body.apercu-large .ligne-ecoute { grid-column: 2; grid-row: 4; }
+      body.apercu-large .son-coupe-info { display: none; }
+      body.apercu-large .reponses { grid-column: 2; grid-row: 5; }
+      body.apercu-large .chef { width: 26%; max-width: 190px; }
+      body.apercu-large .musicien { width: 15%; max-width: 104px; }
+      body.apercu-large .musicien.devant { width: 17%; max-width: 116px; }`;
+    document.head.appendChild(st);
+    document.body.classList.add('apercu-large');
+  }
+  E.niveau = m.niveau; E.niv = NIVEAUX[m.niveau - 1];
+  const bons = m.res.filter((r) => r === 'bon').length, fautes = m.res.length - bons;
+  Object.assign(E, { iq: m.res.length, coeurs: COEURS_MAX - fautes, erreurs: fautes, reecoutes: 0, score: m.score, serie: 2, bonnes: bons, enConcert: false, fini: false, musiciens: 0, peutRepondre: false });
+  E.questions = sequenceTypes(E.niv);
+  E.questions[E.iq] = m.type;
+  montrer('jeu');
+  construireScene();
+  // Musiciens déjà montés sur scène (un par bonne réponse), sans son ni animation d'entrée.
+  for (let k = 0; k < bons && k < PLACES.length; k++) {
+    const [x, b, devant] = PLACES[k];
+    const instr = choisir(E.niv.instr.concat(['flute', 'violon']));
+    const espece = k < 8 ? INSTRUMENTS[instr].animal : ESPECES[k % ESPECES.length];
+    const el = document.createElement('div');
+    el.className = 'musicien' + (devant ? ' devant' : '');
+    el.style.left = x + '%'; el.style.bottom = b + '%';
+    el.innerHTML = svgAnimal(espece, instr);
+    $('scene-jeu').appendChild(el);
+  }
+  E.musiciens = bons;
+  majBarre();
+  $('progres').innerHTML = E.questions.map((_, i) => `<i class="${i < m.res.length ? m.res[i] : (i === E.iq ? 'courant' : '')}"></i>`).join('');
+  // La question en cours : le chef fait entendre le son (bouton « Écouter » allumé).
+  const q = GENERATEURS[m.type](E.niv);
+  q.entendu = false; q.reecoute = false; q.repondu = false;
+  E.question = q; E.joue = true;
+  $('chef').classList.add('dirige');
+  $('question').textContent = tr(q.phases ? 'q.silence' : q.texte);
+  const zone = $('reponses');
+  zone.className = 'reponses n' + q.choix.length;
+  zone.innerHTML = '';
+  q.choix.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'carte'; b.dataset.id = c.id;
+    b.innerHTML = c.dessin() + `<span class="etiquette">${c.etiquette()}</span><span class="num" aria-hidden="true">${nb(i + 1)}</span>`;
+    b.setAttribute('aria-label', c.etiquette());
+    zone.appendChild(b);
+  });
+  majEcouter();
+}
+
 iconesFixes();
 construireTitre();
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (window.JEL_APERCU) ouvrirApercu(Number(window.JEL_APERCU));
 </script>
 </body>
 </html>

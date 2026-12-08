@@ -1793,6 +1793,9 @@ const toile = document.getElementById('scene');
 const ctx = toile.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 let L = null; // mise en page de la partie
+let apercu = 0; // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
+// Largeur de la soute : 640 px au plus ; sur l'image 3 (écran d'ordinateur), toute la largeur.
+const largeurJeu = () => (apercu === 3 ? Math.max(640, W - 40) : 640);
 function redimensionner() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   W = window.innerWidth; H = window.innerHeight;
@@ -2073,7 +2076,7 @@ function calculerMiseEnPage(msg) {
   const lignesY = msg.lignes.map((_, r) => panneauY + 14 + P + 10 + r * (s + 8) + s / 2);
   const panneauH = 14 + P + 10 + msg.lignes.length * (s + 8) + 6;
   const zy = panneauY + panneauH + 10;
-  const zx = Math.max(8, (W - 640) / 2);
+  const zx = Math.max(8, (W - largeurJeu()) / 2);
   const Z = { x: zx, y: zy, w: W - 2 * zx, h: Math.max(160, H - zy - 10) };
   const rt = Math.max(23, Math.min(28, W / 16));
   return { haut, s, ecart, P, panneauY, panneauH, dessinY, lignesY, Z, rt,
@@ -2467,7 +2470,7 @@ function dessinerTuile(tu, x, y, opts = {}) {
 }
 function dessinerPanneau() {
   const m = jeu.message;
-  const x = Math.max(6, (W - 660) / 2), w = W - 2 * x;
+  const x = Math.max(6, (W - largeurJeu() - 20) / 2), w = W - 2 * x;
   ctx.save();
   ctx.fillStyle = '#0d2a3a'; rectArrondi(x, L.panneauY, w, L.panneauH, 18); ctx.fill();
   ctx.strokeStyle = jeu.recu > 0 ? '#ffd45c' : '#2f8fb0'; ctx.lineWidth = jeu.recu > 0 ? 4 : 2; ctx.stroke();
@@ -2607,8 +2610,9 @@ function dessinerParticules() {
 // Station (écran titre) : modules allumés selon la progression
 // ---------------------------------------------------------------------------
 const TEINTES_MODULES = ['#ff9f6b', '#3ee6a0', '#7fd3ff', '#f472b6', '#ffd45c'];
-function dessinerStation(cx, cy, taille, allumes, temps) {
-  // Terre en bas
+function dessinerStation(cx, cy, taille, allumes, temps, sansTerre) {
+  // Terre en bas (sauf pour l'affiche, qui dessine la sienne)
+  if (!sansTerre) {
   const terreR = Math.max(W, H) * 0.9;
   const tg = ctx.createRadialGradient(W / 2, H + terreR * 0.72, terreR * 0.6, W / 2, H + terreR * 0.72, terreR);
   tg.addColorStop(0, '#1f6fd1'); tg.addColorStop(0.9, '#2fa3e8'); tg.addColorStop(1, 'rgba(127, 211, 255, 0)');
@@ -2616,6 +2620,7 @@ function dessinerStation(cx, cy, taille, allumes, temps) {
   ctx.fillStyle = 'rgba(60, 170, 90, .7)';
   ctx.beginPath(); ctx.ellipse(W * 0.3, H - terreR * 0.2 + terreR * 0.15, terreR * 0.18, terreR * 0.05, -0.2, 0, 6.283); ctx.fill();
   ctx.beginPath(); ctx.ellipse(W * 0.78, H - terreR * 0.08 + terreR * 0.12, terreR * 0.12, terreR * 0.04, 0.3, 0, 6.283); ctx.fill();
+  }
   ctx.save(); ctx.translate(cx, cy + Math.sin(temps * 0.8) * 6);
   const t = taille;
   // panneaux solaires
@@ -3046,7 +3051,7 @@ document.getElementById('b-pause').addEventListener('click', () => { sonPret(); 
 document.getElementById('b-reprendre').addEventListener('click', reprendre);
 document.getElementById('b-recommencer').addEventListener('click', () => { const i = jeu.index; reprendre(); lancerNiveau(i); });
 document.getElementById('b-pause-accueil').addEventListener('click', () => { if (jeu) jeu.pause = false; allerTitre(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') mettrePause(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !apercu) mettrePause(); });
 
 // ---------------------------------------------------------------------------
 // Fin de niveau
@@ -3243,7 +3248,7 @@ majSon();
 
 // Sauvegarde à la fermeture de la page, seulement pendant une partie
 window.JEL_SAVE.surFermeture(() => {
-  if (ecran === 'jeu' && jeu && !jeu.fini) {
+  if (ecran === 'jeu' && jeu && !jeu.fini && !apercu) {
     window.JEL_SAVE.save(JEU, { niveau: jeu.index + 1, score: scoreTotal(), prog, options: { son: prog.son } });
   }
 });
@@ -3264,9 +3269,294 @@ function boucle(t) {
   dessinerParticules();
   requestAnimationFrame(boucle);
 }
+
+// ---------------------------------------------------------------------------
+// Hasard à graine fixe (affiche et images du jeu : la même image à chaque capture)
+// ---------------------------------------------------------------------------
+function graineFixe(n) {
+  let graine = 1234567 + n * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (const e of ETOILES) { e.x = Math.random(); e.y = Math.random(); e.r = Math.random() * 1.4 + 0.3; e.p = Math.random() * 6.28; }
+}
+
+// ---------------------------------------------------------------------------
+// Affiche (jaquette du jeu)
+// Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+// sans interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). L'astronaute,
+// en grand, attrape une bulle-lettre en apesanteur ; une autre file vers l'écran de la radio,
+// une météorite arrive, la station brille au-dessus de la Terre. Les bulles n'ont pas de lettre
+// dessinée (aucun texte sur l'affiche).
+// ---------------------------------------------------------------------------
+function bulleVide(x, y, r, opts = {}) {
+  ctx.save();
+  ctx.globalAlpha = opts.alpha !== undefined ? opts.alpha : 1;
+  if (opts.lueur) { ctx.shadowColor = opts.lueur; ctx.shadowBlur = r * 0.9; }
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#cfeaff'); g.addColorStop(1, '#7fb6ff');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(2, r * 0.08); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.24, r * 0.12, -0.6, 0, 6.283); ctx.fill();
+  if (opts.anneau) {
+    ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = r * 0.14; ctx.shadowColor = '#ffd45c'; ctx.shadowBlur = r * 0.6;
+    ctx.beginPath(); ctx.arc(x, y, r * 1.22, 0, 6.283); ctx.stroke(); ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+function eclat(x, y, r, couleur) {
+  ctx.save(); ctx.fillStyle = couleur; ctx.shadowColor = couleur; ctx.shadowBlur = r * 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// Membre de l'astronaute : trait épais cerné, à bouts ronds
+function membre(points, larg, couleur) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = '#6f7ba0'; ctx.lineWidth = larg + 7; ctx.stroke();
+  ctx.strokeStyle = couleur; ctx.lineWidth = larg; ctx.stroke();
+}
+// L'astronaute du jeu, en grand et plus détaillé (visage derrière la visière), centré sur le torse
+function dessinerAstronauteAffiche(x, y, s, angle) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s);
+  const blanc = '#f4f6fb', gris = '#c3cad9', trait = '#6f7ba0';
+  // Sac à dos
+  ctx.fillStyle = gris; rectArrondi(-82, -70, 60, 140, 20); ctx.fill(); ctx.strokeStyle = trait; ctx.lineWidth = 4; ctx.stroke();
+  // Jambes et bottes
+  membre([[-28, 60], [-50, 125], [-40, 180]], 40, blanc);
+  membre([[28, 60], [72, 108], [66, 168]], 40, blanc);
+  ctx.fillStyle = '#8a96aa';
+  rectArrondi(-66, 172, 50, 32, 12); ctx.fill(); ctx.strokeStyle = trait; ctx.lineWidth = 4; ctx.stroke();
+  rectArrondi(44, 160, 50, 32, 12); ctx.fill(); ctx.stroke();
+  // Bras gauche (vers le bas, il tient une bulle) ; bras droit tendu vers la bulle attrapée
+  membre([[-48, -42], [-98, -2], [-112, 48]], 34, blanc);
+  // Torse
+  const gt = ctx.createLinearGradient(-60, -70, 60, 80);
+  gt.addColorStop(0, '#ffffff'); gt.addColorStop(1, '#cdd4e6');
+  ctx.fillStyle = gt; rectArrondi(-60, -72, 120, 146, 40); ctx.fill();
+  ctx.strokeStyle = trait; ctx.lineWidth = 5; ctx.stroke();
+  // Ceinture et panneau de poitrine (voyants de couleur)
+  ctx.fillStyle = '#8a96aa'; rectArrondi(-60, 44, 120, 16, 6); ctx.fill();
+  ctx.fillStyle = '#2a3f72'; rectArrondi(-32, -30, 64, 44, 10); ctx.fill();
+  rond(-16, -8, 7, '#e5484d'); rond(2, -8, 7, '#facc15'); rond(20, -8, 7, '#3ee6a0');
+  ctx.fillStyle = '#7fd3ff'; rectArrondi(-22, 4, 44, 5, 2); ctx.fill();
+  // Écusson de mission (une étoile)
+  rond(-38, -50, 13, '#ff9f2e'); etoile5(-38, -50, 9, 4, '#fff3c4');
+  membre([[48, -46], [98, -88], [124, -140]], 34, blanc);
+  // Gants
+  rond(-114, 56, 20, '#d9dde6'); ctx.strokeStyle = trait; ctx.lineWidth = 4; ctx.stroke();
+  rond(128, -150, 21, '#d9dde6'); ctx.stroke();
+  // Casque
+  const gc = ctx.createRadialGradient(-26, -158, 10, 0, -124, 76);
+  gc.addColorStop(0, '#ffffff'); gc.addColorStop(1, '#cfd6e8');
+  ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(0, -124, 74, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = trait; ctx.lineWidth = 5; ctx.stroke();
+  // Lampe du casque
+  ctx.save(); ctx.shadowColor = '#fff3a0'; ctx.shadowBlur = 24; rond(52, -172, 10, '#fff3a0'); ctx.restore();
+  // Visière : visage souriant, yeux levés vers la bulle
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(0, -118, 54, 46, 0, 0, 6.283); ctx.clip();
+  ctx.fillStyle = '#2b4c8c'; ctx.fillRect(-60, -170, 120, 100);
+  rond(0, -110, 46, '#f6caa2');
+  ctx.fillStyle = '#7a4b2a'; ctx.beginPath(); ctx.ellipse(0, -150, 50, 24, 0, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-28, -138, 16, 12, 0.5, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,120,140,.45)'; ctx.beginPath(); ctx.ellipse(-26, -100, 9, 6, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(28, -100, 9, 6, 0, 0, 6.283); ctx.fill();
+  for (const ox of [-17, 17]) {
+    ctx.fillStyle = '#1d2440'; ctx.beginPath(); ctx.ellipse(ox + 2, -118, 7.5, 10, 0, 0, 6.283); ctx.fill();
+    rond(ox + 5, -122, 3, '#ffffff'); rond(ox, -114, 1.5, '#ffffff');
+  }
+  ctx.fillStyle = '#b3364a'; ctx.beginPath(); ctx.arc(2, -98, 13, 0.1 * Math.PI, 0.9 * Math.PI); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff8fa0'; ctx.beginPath(); ctx.ellipse(2, -89, 7, 3.5, 0, 0, 6.283); ctx.fill();
+  // Vitre : reflet bleuté et grand éclat de lumière
+  const gv = ctx.createLinearGradient(-50, -160, 50, -70);
+  gv.addColorStop(0, 'rgba(160,220,255,.35)'); gv.addColorStop(1, 'rgba(40,80,170,.18)');
+  ctx.fillStyle = gv; ctx.fillRect(-60, -170, 120, 100);
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, -118, 40, 3.5, 4.3); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#ffd45c'; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(0, -118, 54, 46, 0, 0, 6.283); ctx.stroke();
+  ctx.restore();
+}
+// Écran de la radio du jeu : dessin du message, cases (deux déjà remplies par des bulles blanches)
+function dessinerRadioAffiche(x, y, w, h) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08);
+  ctx.shadowColor = '#7fd3ff'; ctx.shadowBlur = 30;
+  ctx.fillStyle = '#0d2a3a'; rectArrondi(-w / 2, -h / 2, w, h, 20); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#7fd3ff'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = 'rgba(127, 211, 255, .07)';
+  for (let yy = -h / 2; yy < h / 2; yy += 6) ctx.fillRect(-w / 2, yy, w, 2);
+  ctx.restore();
+  const my = -h * 0.17, mr = h * 0.27;
+  rond(0, my, mr + 5, '#123d52'); rond(0, my, mr, '#0a1c2c');
+  dessiner('fusee', 0, my, mr * 1.7);
+  const s = 34, ecart = 8, n = 4, x0 = -(n * s + (n - 1) * ecart) / 2 + s / 2, cy = h * 0.27;
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + i * (s + ecart);
+    ctx.fillStyle = '#10213f'; rectArrondi(cx - s / 2, cy - s / 2, s, s, 8); ctx.fill();
+    ctx.lineWidth = i === 2 ? 4 : 2; ctx.strokeStyle = i === 2 ? '#ffd45c' : '#7fd3ff'; ctx.stroke();
+    if (i < 2) { ctx.fillStyle = '#ffffff'; rectArrondi(cx - s / 2 + 4, cy - s / 2 + 4, s - 8, s - 8, 6); ctx.fill(); eclat(cx + 10, cy - 10, 6, '#fff6b0'); }
+  }
+  ctx.restore();
+}
+function dessinerAffiche() {
+  redimensionner();
+  const temps = 1.2;
+  // Ciel : nuit bleue et violette, plus claire que pendant la partie
+  const ciel = ctx.createLinearGradient(0, 0, 0, H);
+  ciel.addColorStop(0, '#13205a'); ciel.addColorStop(0.55, '#2c2470'); ciel.addColorStop(1, '#43307e');
+  ctx.fillStyle = ciel; ctx.fillRect(0, 0, W, H);
+  // Nébuleuses
+  for (const [nx, ny, nr, c] of [[0.85, 0.3, 0.55, 'rgba(244,114,182,.35)'], [0.1, 0.55, 0.5, 'rgba(62,230,160,.22)'], [0.5, 0.05, 0.45, 'rgba(127,211,255,.25)']]) {
+    const g = ctx.createRadialGradient(W * nx, H * ny, 0, W * nx, H * ny, Math.max(W, H) * nr);
+    g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  for (const e of ETOILES) { ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(e.p)); rond(e.x * W, e.y * H, e.r * 1.2, '#ffffff'); }
+  ctx.globalAlpha = 1;
+  // Composition dans un cadre de 600 × 800 au centre ; le décor continue jusqu'aux bords
+  const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  // Soleil, la source de lumière, en haut à gauche
+  const gs = ctx.createRadialGradient(70, 90, 10, 70, 90, 360);
+  gs.addColorStop(0, 'rgba(255,246,200,1)'); gs.addColorStop(0.12, 'rgba(255,220,120,.9)'); gs.addColorStop(0.4, 'rgba(255,190,110,.28)'); gs.addColorStop(1, 'rgba(255,190,110,0)');
+  ctx.fillStyle = gs; ctx.fillRect(-600, -400, 1800, 1400);
+  ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#fff3c4';
+  for (let i = 0; i < 10; i++) { const a = 0.15 + i * 0.16; ctx.beginPath(); ctx.moveTo(70, 90); ctx.lineTo(70 + Math.cos(a - 0.03) * 700, 90 + Math.sin(a - 0.03) * 700); ctx.lineTo(70 + Math.cos(a + 0.03) * 700, 90 + Math.sin(a + 0.03) * 700); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  rond(70, 90, 38, '#fff6cc');
+  // La Terre, en bas (le bandeau du titre s'y pose)
+  const tx = 300, ty = 1340, tr0 = 760;
+  ctx.save(); ctx.shadowColor = '#7fd3ff'; ctx.shadowBlur = 60; rond(tx, ty, tr0 + 6, 'rgba(127,211,255,.8)'); ctx.restore();
+  const gT = ctx.createRadialGradient(tx - 300, ty - tr0 + 40, 50, tx, ty, tr0);
+  gT.addColorStop(0, '#6cc8ff'); gT.addColorStop(0.5, '#2f8fe0'); gT.addColorStop(1, '#1f5fc0');
+  rond(tx, ty, tr0, gT);
+  ctx.save(); ctx.beginPath(); ctx.arc(tx, ty, tr0, 0, 6.283); ctx.clip();
+  ctx.fillStyle = '#3fbf6a';
+  ctx.beginPath(); ctx.ellipse(130, 680, 170, 48, -0.15, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(500, 650, 120, 36, 0.2, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#e9c46a'; ctx.beginPath(); ctx.ellipse(150, 672, 60, 16, -0.15, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (const [cx2, cy2, rx] of [[300, 640, 90], [60, 760, 70], [430, 740, 80], [560, 700, 50]]) { ctx.beginPath(); ctx.ellipse(cx2, cy2, rx, 12, -0.05, 0, 6.283); ctx.fill(); }
+  ctx.restore();
+  // La station, en haut à droite, tous ses modules allumés
+  dessinerStation(470, 200, 300, 5, temps, true);
+  // Fusée qui passe au loin
+  ctx.save(); ctx.translate(255, 112); ctx.rotate(1.0); dessiner('fusee', 0, 0, 86); ctx.restore();
+  // Météorite qui arrive vers la radio, avec sa traînée de feu
+  ctx.save(); ctx.translate(545, 340); ctx.scale(1.25, 1.25);
+  const gm = ctx.createLinearGradient(0, 0, 90, -60);
+  gm.addColorStop(0, 'rgba(255,170,80,.95)'); gm.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = gm; ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(100, -72); ctx.lineTo(14, 16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#9b7552'; ctx.beginPath();
+  for (let i = 0; i < 9; i++) { const a = i * 6.283 / 9, rr = 22 * (0.8 + ((i * 37) % 5) / 18); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill();
+  rond(-6, -4, 5, '#6b4f39'); rond(7, 7, 4, '#6b4f39');
+  ctx.restore();
+  // Écran de la radio du jeu
+  dessinerRadioAffiche(458, 470, 230, 160);
+  // Bulle lancée par l'astronaute, qui file vers la case dorée
+  ctx.save(); ctx.strokeStyle = 'rgba(255,230,140,.8)'; ctx.lineWidth = 5; ctx.setLineDash([2, 14]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(355, 262); ctx.quadraticCurveTo(560, 330, 490, 462); ctx.stroke(); ctx.restore();
+  bulleVide(488, 472, 19, { lueur: '#ffd45c' });
+  eclat(508, 452, 9, '#fff6b0');
+  // Bulles qui flottent autour
+  bulleVide(110, 300, 22, { alpha: 0.9 });
+  bulleVide(395, 560, 26);
+  // L'astronaute, en grand
+  dessinerAstronauteAffiche(212, 400, 0.94, -0.12);
+  // La bulle attrapée, avec l'anneau doré du jeu
+  bulleVide(352, 228, 34, { anneau: true, lueur: '#ffffff' });
+  eclat(392, 196, 12, '#fff6b0'); eclat(318, 186, 8, '#fff6b0');
+  // Petites étoiles qui brillent
+  for (const [ex, ey, er] of [[160, 175, 9], [560, 390, 7], [40, 430, 8], [300, 610, 7], [520, 90, 6]]) eclat(ex, ey, er, '#fff3c4');
+  // Premier plan : grosses bulles coupées par les bords
+  bulleVide(-10, 560, 62, { alpha: 0.75 });
+  bulleVide(612, 625, 52, { alpha: 0.7 });
+  ctx.restore();
+}
+function demarrerAffiche() {
+  ecran = 'affiche';
+  const cacher = () => { for (const el of document.querySelectorAll('.ecran, .rond, #hud, #tuto, #toast, button, .jel-langue')) el.style.setProperty('display', 'none', 'important'); };
+  cacher(); setTimeout(cacher, 100); setTimeout(cacher, 800);
+  graineFixe(0);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+// ---------------------------------------------------------------------------
+// Images du jeu (page du jeu)
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+// directement en pleine partie, avec sa vraie interface (barre, jauge d'énergie, radio, soute),
+// sans écran titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La scène
+// est posée, les lettres flottent une demi-seconde, puis la partie est figée sans fenêtre de pause :
+// ni victoire, ni défaite, ni son, ni sauvegarde.
+//   1 = niveau 1 : lettres guides dans les cases, une lettre choisie (anneau doré) ;
+//   2 = niveau 10 : lettres pièges, sas rayé, une lettre tirée vers sa case, une météorite qui arrive ;
+//   3 = niveau 20 (écran d'ordinateur) : message de deux mots, lettres qui se balancent et clignotent,
+//       pièges, sas, météorite.
+// ---------------------------------------------------------------------------
+const SCENES_APERCU = {
+  1: { niveau: 0, mot: 'lune', i: 0, posees: [0], energie: 94, temps: 5, choisie: true },
+  2: { niveau: 9, mot: 'comete', i: 1, posees: [0, 1, 3], energie: 68, temps: 31, tenue: true, meteore: true },
+  3: { niveau: 19, mot: '@fusee_jaune', i: 2, posees: [0, 1, 2, 3, 6, 7, 9], energie: 52, temps: 74, choisie: true, meteore: true },
+};
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  graineFixe(numero);
+  for (const cle in SON) SON[cle] = () => {}; // aucun son
+  prog = { etoiles: Array(NIVEAUX.length).fill(0), records: Array(NIVEAUX.length).fill(0), places: {}, son: true, tutos: {} };
+  majSon();
+  lancerNiveau(sc.niveau);
+  // Pas de tutoriel : la partie est déjà en cours
+  jeu.tuto = null; document.getElementById('tuto').hidden = true;
+  const autres = jeu.niv.mots.filter((m) => m !== sc.mot);
+  jeu.messages = autres.slice(0, sc.i).concat([sc.mot], autres.slice(sc.i));
+  jeu.iMessage = sc.i;
+  nouveauMessage();
+  // Lettres déjà posées dans leurs cases
+  const aPlacer = jeu.message.cases.filter((k) => !k.fixe);
+  for (const n of sc.posees) {
+    const k = aPlacer[n]; if (!k || k.tuile) continue;
+    const tu = jeu.tuiles.find((t2) => t2.etat === 'flotte' && !t2.piege && t2.ch === k.ch); if (!tu) continue;
+    k.tuile = tu; tu.etat = 'posee'; tu.rot = 0; const p = posCase(k); tu.x = p.x; tu.y = p.y;
+    jeu.posees++;
+  }
+  // Les lettres flottent une demi-seconde
+  for (let i = 0; i < 30; i++) maj(1 / 60);
+  const libre = premiereCaseLibre();
+  const voulue = libre ? jeu.tuiles.find((t2) => t2.etat === 'flotte' && !t2.piege && t2.ch === libre.ch) : null;
+  if (sc.choisie && voulue) jeu.choisie = voulue;
+  if (sc.tenue && voulue && libre) {
+    // Une lettre tirée au doigt, presque arrivée à sa case
+    const p = posCase(libre), Z = L.Z;
+    voulue.etat = 'tenue'; voulue.rot = 0; jeu.tenue = voulue;
+    voulue.x = p.x + 20; voulue.y = Math.min(Z.y + 30, p.y + 70);
+  }
+  if (sc.meteore) {
+    // Météorite qui arrive par la droite sur la première ligne de cases
+    const n0 = jeu.message.lignes[0], larg = n0 * L.s + (n0 - 1) * L.ecart;
+    const x = Math.min(W - 30, W / 2 + larg / 2 + L.s + 30);
+    jeu.meteores = [{ x, y: L.lignesY[0], vx: -100, r: 15, alerte: 0, rot: 0.7, cote: 1 }];
+  }
+  jeu.energie = sc.energie; jeu.temps = sc.temps; jeu.gresille = 0; secousse = 0;
+  particules.length = 0;
+  majHud();
+  // Partie figée sur ce moment, sans fenêtre de pause
+  jeu.pause = true;
+}
+
+const numeroApercu = Number(window.JEL_APERCU);
 redimensionner();
-allerTitre();
-requestAnimationFrame(boucle);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+} else {
+  allerTitre();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

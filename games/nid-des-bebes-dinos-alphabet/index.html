@@ -1836,7 +1836,7 @@
   try { sonActif = localStorage.getItem('nid-dinos-son') !== '0'; } catch (e) { /* pas de stockage */ }
 
   function contexte() {
-    if (!sonActif) return null;
+    if (!sonActif || MODE_VITRINE) return null;
     try {
       if (!audio) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -1885,7 +1885,9 @@
     mot: () => [659, 784, 988, 1175, 1319].forEach((f, i) => note(f, 0.18, 'sine', 0.15, null, i * 0.08)),
     pop: () => note(520, 0.1, 'sine', 0.14, 780)
   };
-  function jouer(nom, arg) { if (sonActif) SONS[nom](arg); }
+  // Affiche et images du jeu (posés par le robot seulement) : aucun son, aucune voix
+  const MODE_VITRINE = !!(window.JEL_AFFICHE || window.JEL_APERCU);
+  function jouer(nom, arg) { if (sonActif && !MODE_VITRINE) SONS[nom](arg); }
 
   // Voix de l'appareil, seulement si elle est locale (jamais de voix en ligne)
   const LANGUES_VOIX = { fr: 'fr', en: 'en', es: 'es', pt: 'pt', de: 'de' };
@@ -1899,7 +1901,7 @@
     } catch (e) { return null; }
   }
   function dire(texte) {
-    if (!sonActif || !texte) return;
+    if (!sonActif || !texte || MODE_VITRINE) return;
     const v = voix(); if (!v) return;
     try {
       window.speechSynthesis.cancel();
@@ -3059,11 +3061,12 @@
 
   // Pause automatique quand l'écran est caché
   document.addEventListener('visibilitychange', () => {
+    if (MODE_VITRINE) return;
     if (document.visibilityState === 'hidden' && S.actif && !S.fin && !S.pause) mettrePause();
   });
 
-  // Sauvegarde à la fermeture, seulement pendant une partie
-  if (window.JEL_SAVE) {
+  // Sauvegarde à la fermeture, seulement pendant une partie (jamais pour l'affiche ni les images du jeu)
+  if (window.JEL_SAVE && !MODE_VITRINE) {
     window.JEL_SAVE.surFermeture(() => {
       if (S.actif && !S.fin && $('ecran-jeu').classList.contains('actif')) sauver(S.n + 1);
     });
@@ -3075,6 +3078,200 @@
     S.taille = tailleOeuf(S.slots.length);
     S.oeufs.forEach((o) => o.el.style.setProperty('--l', S.taille + 'px'));
   });
+
+  // ====================================================================
+  // 17. Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU),
+  //     posés par le robot du site seulement
+  // ====================================================================
+  function cacherLangue() {
+    document.querySelectorAll('.jel-langue, jel-langue').forEach((e) => e.style.setProperty('display', 'none', 'important'));
+  }
+  // Un dessin SVG du jeu, posé dans l'affiche à la place et à la taille voulues
+  function poser(svg, x, y, l, h, retourne) {
+    const s = svg.replace('<svg ', `<svg x="${retourne ? -l / 2 : x}" y="${y}" width="${l}" height="${h}" overflow="visible" `);
+    return retourne ? `<g transform="translate(${x + l / 2} 0) scale(-1 1)">${s}</g>` : s;
+  }
+  function etincelle(x, y, r, coul) {
+    return `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y} Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r} Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y} Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z" fill="${coul}"/>`;
+  }
+  function sceneAffiche() {
+    let s = '<defs>';
+    s += '<linearGradient id="af-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset=".45" stop-color="#bfe9ff"/><stop offset=".62" stop-color="#fff2cf"/></linearGradient>';
+    s += '<radialGradient id="af-soleil"><stop offset="0" stop-color="#fff8d0"/><stop offset=".35" stop-color="#ffe27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>';
+    s += '<radialGradient id="af-eclat"><stop offset="0" stop-color="#fff0a0"/><stop offset=".45" stop-color="#ffc23d" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient>';
+    s += '<linearGradient id="af-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ee07c"/><stop offset="1" stop-color="#5cb04f"/></linearGradient>';
+    s += '<filter id="af-contour" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="4" dy="-3" stdDeviation="2.5" flood-color="#fff7c2" flood-opacity=".95"/><feDropShadow dx="-3" dy="8" stdDeviation="5" flood-color="#2a4a1e" flood-opacity=".35"/></filter>';
+    s += '<filter id="af-flou"><feGaussianBlur stdDeviation="2.5"/></filter>';
+    s += '</defs>';
+    // Ciel et soleil (source de lumière, en haut à droite)
+    s += '<rect x="-900" y="0" width="2400" height="800" fill="url(#af-ciel)"/>';
+    s += '<g opacity=".35" stroke="#fff6c0" stroke-width="22" stroke-linecap="round">';
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6 + 0.2;
+      s += `<path d="M${490 + Math.cos(a) * 95} ${110 + Math.sin(a) * 95} L${490 + Math.cos(a) * 210} ${110 + Math.sin(a) * 210}"/>`;
+    }
+    s += '</g><circle cx="490" cy="110" r="190" fill="url(#af-soleil)"/><circle cx="490" cy="110" r="58" fill="#fff4b0"/>';
+    // Nuages
+    s += '<g fill="#fff" opacity=".9"><ellipse cx="90" cy="95" rx="70" ry="22"/><ellipse cx="130" cy="80" rx="44" ry="24"/><ellipse cx="-160" cy="140" rx="80" ry="22"/><ellipse cx="780" cy="200" rx="90" ry="24"/><ellipse cx="330" cy="215" rx="54" ry="15"/></g>';
+    // Fond : montagnes pâles et volcan endormi qui fume
+    s += '<path d="M-900 420 L-700 300 L-520 390 L-380 290 L-200 380 L-60 300 L60 360 L170 250 L260 340 L420 270 L560 350 L700 280 L860 360 L1000 290 L1500 380 V800 H-900 Z" fill="#b8d6ee"/>';
+    s += '<path d="M-10 420 L105 250 Q125 238 145 250 L270 420 Z" fill="#c79d84"/><path d="M105 250 Q125 262 145 250 Q125 238 105 250 Z" fill="#ff9a5a"/>';
+    s += '<g fill="#fff" opacity=".8"><circle cx="128" cy="222" r="16"/><circle cx="140" cy="196" r="21"/><circle cx="122" cy="168" r="17"/></g>';
+    // Collines
+    s += '<path d="M-900 440 Q-500 370 -100 430 Q150 380 330 420 Q520 370 760 420 Q1100 380 1500 430 V800 H-900 Z" fill="#b3e597"/>';
+    s += '<path d="M-900 500 Q-400 450 0 490 Q300 450 620 495 Q1000 455 1500 495 V800 H-900 Z" fill="url(#af-sol)"/>';
+    // Petit ptérodactyle farceur qui arrive dans le ciel
+    s += `<g transform="rotate(-10 160 170)">${poser(pteroSVG(), 85, 112, 150, 112, false)}</g>`;
+    // Fougères du milieu (fond un peu flou)
+    s += `<g filter="url(#af-flou)" opacity=".85">${fougere(-40, 520, 170, -16, '#5aa652')}${fougere(640, 520, 180, 14, '#5aa652')}${fougere(565, 500, 120, -6, '#6cbb5c')}</g>`;
+    // Maman dino à long cou, éclairée par le soleil
+    s += `<g filter="url(#af-contour)">${poser(dinoSVG(1, COULEURS[0], 1, true), -55, 128, 480, 400, false)}</g>`;
+    // Le nid
+    s += '<g transform="translate(395 560)"><ellipse rx="215" ry="74" fill="#7a4e2c"/><ellipse rx="200" ry="62" cy="-8" fill="#b98352"/><ellipse rx="176" ry="46" cy="-16" fill="#d9a86c"/>';
+    s += '<g stroke="#a06b3c" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7">';
+    for (let k = 0; k < 11; k++) s += `<path d="M${-190 + k * 36} ${34 + (k % 2) * 10} q14 -16 30 -2"/>`;
+    s += '</g></g>';
+    // Œufs qui attendent (sans lettre sur l'affiche)
+    [[255, 470, 0, -8], [320, 458, 2, 4], [545, 470, 4, 10], [500, 500, 5, -4], [300, 520, 3, 6]].forEach(([x, y, c, r]) => {
+      s += `<g transform="rotate(${r} ${x} ${y})">${poser(oeufSVG(c), x - 38, y - 47, 76, 94, false)}</g>`;
+    });
+    // L'œuf qui éclot : lumière dorée, coquille qui éclate, étincelles
+    s += '<circle cx="425" cy="455" r="150" fill="url(#af-eclat)"/>';
+    s += '<g stroke="#ffe07a" stroke-width="7" stroke-linecap="round" opacity=".9">';
+    for (let k = 0; k < 9; k++) {
+      const a = -Math.PI * (0.1 + k * 0.1);
+      s += `<path d="M${425 + Math.cos(a) * 80} ${455 + Math.sin(a) * 80} L${425 + Math.cos(a) * 125} ${455 + Math.sin(a) * 125}"/>`;
+    }
+    s += '</g>';
+    s += poser(moitieSVG(1, false), 372, 430, 104, 129, false);
+    s += `<g transform="rotate(-34 505 300)">${poser(moitieSVG(1, true), 455, 245, 96, 119, false)}</g>`;
+    s += '<g fill="#dff1ff" stroke="rgba(0,0,0,.15)" stroke-width="2"><path d="M335 385 l18 -10 l6 16 Z"/><path d="M520 400 l20 4 l-12 14 Z"/><path d="M360 330 l12 -12 l8 12 Z"/></g>';
+    // Le bébé qui jaillit de sa coquille, tourné vers sa maman
+    s += `<g filter="url(#af-contour)" transform="rotate(-8 435 380)">${poser(dinoSVG(0, COULEURS[1], 1, false), 322, 278, 230, 192, true)}</g>`;
+    s += etincelle(300, 300, 20, '#fff6a8') + etincelle(560, 360, 16, '#ffd84d') + etincelle(470, 240, 12, '#fff') + etincelle(345, 455, 11, '#ffd84d') + etincelle(580, 460, 13, '#fff6a8');
+    // Un premier bébé déjà né, blotti contre maman, avec un cœur
+    s += `<g filter="url(#af-contour)">${poser(dinoSVG(2, COULEURS[4], 2, false), 150, 445, 130, 108, true)}</g>`;
+    s += '<path d="M178 462 s-15 -10 -15 -21 a8.5 8.5 0 0 1 15 -5 a8.5 8.5 0 0 1 15 5 c0 11 -15 21 -15 21 z" fill="#ff5f8a" stroke="#fff" stroke-width="3"/>';
+    // Premier plan : herbe, fleurs et grandes fougères coupées par les bords
+    s += '<path d="M-900 640 Q-300 600 100 630 Q400 600 700 635 Q1100 600 1500 640 V800 H-900 Z" fill="#4f9e4a"/>';
+    s += '<g>';
+    [[40, 660, '#ff8fb8'], [150, 690, '#ffd84d'], [470, 670, '#a7d6ff'], [560, 700, '#ff8fb8'], [300, 720, '#ffb36b']].forEach(([x, y, c]) => {
+      s += `<g transform="translate(${x} ${y})"><circle r="9" cx="-8" fill="${c}"/><circle r="9" cx="8" fill="${c}"/><circle r="9" cy="-8" fill="${c}"/><circle r="9" cy="8" fill="${c}"/><circle r="6" fill="#fff6c9"/></g>`;
+    });
+    s += '</g>';
+    s += fougere(-30, 820, 330, 24, '#2f7d3a') + fougere(640, 820, 340, -26, '#2f7d3a') + fougere(-60, 690, 230, 42, '#3f8f4e') + fougere(670, 700, 240, -44, '#3f8f4e');
+    return s;
+  }
+  function dessinerAffiche() {
+    const racine = document.createElement('div');
+    racine.id = 'affiche';
+    racine.style.cssText = 'position:fixed;inset:0;z-index:50;background:#8bcf6e;overflow:hidden';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.style.cssText = 'display:block;width:100%;height:100%';
+    svg.innerHTML = sceneAffiche();
+    racine.appendChild(svg);
+    document.body.appendChild(racine);
+    $('app').style.display = 'none';
+    // Sur écran large, le décor continue sur les côtés
+    const cadrer = () => {
+      const r = innerWidth / Math.max(1, innerHeight);
+      const ext = Math.max(0, (800 * r - 600) / 2);
+      svg.setAttribute('viewBox', `${-ext} 0 ${600 + 2 * ext} 800`);
+    };
+    cadrer();
+    window.addEventListener('resize', cadrer);
+    cacherLangue();
+    [100, 500, 1500].forEach((ms) => setTimeout(cacherLangue, ms));
+  }
+
+  // Images du jeu : une vraie partie posée, puis figée (rien ne se gagne ni ne se perd)
+  function ouvrirApercu(n) {
+    // hasard à graine fixe : la même image à chaque capture
+    let graine = 1234 + n * 77;
+    Math.random = () => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648; };
+    NIVEAUX.forEach((c) => { if (c.tuto) P.tutos[c.tuto] = true; });
+    if (n === 3) {
+      // Ordinateur : le jeu prend toute la largeur, nid et maman restent proportionnés
+      $('app').style.maxWidth = 'none';
+      const st = document.createElement('style');
+      st.textContent = '.haut{left:50%!important;right:auto!important;width:min(96%,900px);transform:translateX(-50%)}' +
+        '.bebes{left:50%!important;right:auto!important;width:min(92%,860px);transform:translateX(-50%)}' +
+        '.nid{left:50%!important;right:auto!important;width:min(96%,1000px);transform:translateX(-50%)}' +
+        '.maman{width:34%!important}';
+      document.head.appendChild(st);
+    }
+    const niveau = n === 1 ? 0 : n === 2 ? 8 : 18;
+    lancerNiveau(niveau);
+    minuteurs = [];
+    const cfg = S.cfg;
+    const ajouterBebes = (k) => {
+      for (let j = 0; j < k; j++) {
+        const d = document.createElement('div');
+        d.className = 'bb calin';
+        d.innerHTML = dinoSVG(cfg.coin, COULEURS[(j * 3 + 1) % COULEURS.length], j % 3, false);
+        bebesEl.appendChild(d);
+      }
+    };
+    if (n === 1) {
+      choisirCible(false);
+      minuteurs = [];
+      S.faits = 1; S.premierCoup = 1; S.pointsEtat = ['ok'];
+      ajouterBebes(1);
+      const bon = vivants().find((o) => o.lettre === S.cible);
+      if (bon) S.choix = S.oeufs.indexOf(bon);
+      majChoix();
+    } else if (n === 2) {
+      choisirCible(false);
+      minuteurs = [];
+      S.faits = 2; S.premierCoup = 1; S.pointsEtat = ['ok', 'moyen'];
+      S.vies = cfg.vies - 1;
+      ajouterBebes(2);
+      // le bon œuf éclot : coquille qui éclate, bébé qui court vers maman (figé en plein mouvement)
+      const bon = vivants().find((o) => o.lettre === S.cible);
+      setTimeout(() => {
+        if (bon) { reussite(bon); majVies(); }
+        S.pause = true;
+        setTimeout(figerAnimations, 230);
+      }, 700);
+    } else {
+      // grotte : un mot à moitié éclos, le ptérodactyle posé sur un œuf
+      const lettres = normaliser(S.mots[S.motNum]).split('');
+      S.motIdx = Math.min(2, lettres.length - 1);
+      for (let k = 0; k < S.motIdx; k++) {
+        const o = S.oeufs.find((x) => !x.eclos && x.lettre === lettres[k]);
+        if (o) { o.eclos = true; o.el.style.visibility = 'hidden'; }
+      }
+      S.cible = lettres[S.motIdx];
+      S.faits = 5 + S.motIdx; S.premierCoup = 4 + S.motIdx; S.vies = cfg.vies - 1;
+      S.pointsEtat = ['ok', 'ok', 'moyen', 'ok', 'ok'].concat(new Array(S.motIdx).fill('ok'));
+      ajouterBebes(S.faits);
+      afficherMot();
+      const o = vivants().find((x) => x.lettre !== S.cible);
+      if (o) {
+        const p = document.createElement('div');
+        p.className = 'ptero pose';
+        p.innerHTML = pteroSVG();
+        const larg = S.taille * 1.6;
+        p.style.width = larg + 'px'; p.style.height = (larg * 0.75) + 'px';
+        const pos = S.slots[o.slot];
+        p.style.left = pos.x + '%'; p.style.top = (pos.y - 6) + '%';
+        nidEl.appendChild(p);
+        o.cache = true; o.el.classList.add('cache');
+      }
+    }
+    majVies();
+    majPoints();
+    S.verrou = true;
+    S.pause = true; // temps du jeu arrêté, sans fenêtre de pause
+    if (n !== 2) setTimeout(figerAnimations, 900);
+    cacherLangue();
+    [100, 500, 1500].forEach((ms) => setTimeout(cacherLangue, ms));
+  }
+
+  if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
+  if (window.JEL_APERCU) { majBoutonsSon(); ouvrirApercu(Number(window.JEL_APERCU) || 1); return; }
 
   chargerProgression();
   majBoutonsSon();

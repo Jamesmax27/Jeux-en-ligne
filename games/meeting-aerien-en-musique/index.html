@@ -1753,6 +1753,10 @@
   const tr = (cle, vars) => I18N.t(cle, vars);
   const nombre = (x) => I18N.nombre(x);
   const $ = (id) => document.getElementById(id);
+  // Modes posés par le robot du site seulement (jamais par le jeu) : affiche de la
+  // jaquette (window.JEL_AFFICHE) et images du jeu de sa page (window.JEL_APERCU = 1, 2, 3).
+  const MODE_AFFICHE = !!window.JEL_AFFICHE;
+  const MODE_APERCU = MODE_AFFICHE ? 0 : ([1, 2, 3].indexOf(Number(window.JEL_APERCU)) + 1);
 
   // ------------------------------------------------------------------------
   // Petits outils
@@ -2689,7 +2693,7 @@
   // ------------------------------------------------------------------------
   // Une partie (un spectacle)
   // ------------------------------------------------------------------------
-  function lancerNiveau(n) {
+  function lancerNiveau(n, sansTuto) {
     arreterNoteTenue();
     particules = [];
     const comp = composerNiveau(n);
@@ -2707,6 +2711,7 @@
     $('hud-nom').textContent = tr('hud.spectacle', { n: n + 1, nom: tr('n.' + (n + 1)) });
     $('pause-nom').textContent = tr('hud.spectacle', { n: n + 1, nom: tr('n.' + (n + 1)) });
     majHud();
+    if (sansTuto) return; // images du jeu : la partie est posée par ouvrirApercu
     montrerTuto(partie.L.tu.slice(), demarrer);
   }
   function demarrer() {
@@ -2915,10 +2920,11 @@
   $('b-reprendre').addEventListener('click', () => reprendre());
   $('b-recommencer').addEventListener('click', () => { if (AC) try { AC.resume(); } catch (e) { /* rien */ } SON.clic(); lancerNiveau(partie ? partie.n : 0); });
   $('b-accueil-pause').addEventListener('click', () => { if (AC) try { AC.resume(); } catch (e) { /* rien */ } if (partie) sauver(partie.n + 1, partie.score); allerTitre(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && (etat === 'jeu' || etat === 'reprise')) mettrePause(); });
+  document.addEventListener('visibilitychange', () => { if (MODE_APERCU) return; if (document.hidden && (etat === 'jeu' || etat === 'reprise')) mettrePause(); });
 
   // Sauvegarde à la fermeture, seulement pendant un spectacle.
   window.JEL_SAVE.surFermeture(() => {
+    if (MODE_APERCU || MODE_AFFICHE) return; // rien n'est enregistré pour l'affiche et les images
     if (partie && (etat === 'jeu' || etat === 'pause' || etat === 'reprise' || etat === 'tuto')) sauver(partie.n + 1, partie.score);
   });
 
@@ -2957,6 +2963,8 @@
       if (n.juge) continue;
       if (n.auto) { if (st >= n.t) { n.juge = 'jumeau'; bouffee(p.jumeau.x - 6, p.jumeau.y, '#3fc7a8', 8); } continue; }
       if (n.enCours) continue;
+      // Images du jeu : l'avion joue seul, sans faute (ni victoire ni défaite avant la capture).
+      if (MODE_APERCU && st >= n.t) { if (n.type === 'hold' && n.h) commencerTenue(n, n.t, 'apercu'); else noter(n, 'parfait'); continue; }
       if (p.glisse && p.glisse.n === n) { if (st > p.glisse.t0 + 0.4) { p.glisse = null; noter(n, 'rate'); } continue; }
       if (st > n.t + p.bienF) noter(n, 'rate');
     }
@@ -3267,7 +3275,9 @@
   // Boucle principale
   // ------------------------------------------------------------------------
   let derniere = performance.now();
+  let apercuFige = false, apercuDebut = 0;
   function boucle(maintenant) {
+    if (apercuFige) return; // images du jeu : la dernière image reste telle quelle
     requestAnimationFrame(boucle);
     const dt = clamp((maintenant - derniere) / 1000, 0, 0.05);
     derniere = maintenant;
@@ -3280,16 +3290,257 @@
       }
       if (etat === 'tuto') dessinerTuto(dt);
       if (etat === 'hangar') dessinerApercu(dt);
+      if (MODE_APERCU && maintenant - apercuDebut > 900) apercuFige = true;
     } catch (e) {
       // une erreur ne doit pas figer le jeu : on la signale une seule fois
       if (!boucle.signale) { boucle.signale = true; setTimeout(() => { throw e; }, 0); }
     }
   }
 
+  // ------------------------------------------------------------------------
+  // Affiche du jeu (jaquette) : window.JEL_AFFICHE, posé par le robot du site
+  // seulement. Une scène composée, sans interface, sans texte, sans son :
+  // le biplan en grand qui sort d'un looping en fumée arc-en-ciel, une note
+  // dorée qui éclate sur son nez, l'avion jumeau au loin, feux d'artifice,
+  // plage et public en délire au premier plan.
+  // ------------------------------------------------------------------------
+  function demarrerAffiche() {
+    const cacher = () => document.querySelectorAll('.ecran, .voile, #hud, #banniere, button, .jel-langue, jel-langue')
+      .forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    cacher(); setTimeout(cacher, 300); setTimeout(cacher, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche); // après redimensionner (écouteur posé avant)
+  }
+  function dessinerAffiche() {
+    const c = cx;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+    // Cadre de référence 600 × 800 centré ; le décor continue jusqu'aux bords.
+    const u = Math.min(W / 600, H / 800), ox = W / 2, oy = H / 2 - 400 * u;
+    const X = (x) => ox + (x - 300) * u, Y = (y) => oy + y * u;
+    const rng = alea(20261208);
+    // Ciel
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2a86ff'); g.addColorStop(0.5, '#7cc8ff'); g.addColorStop(0.78, '#d8f1ff'); g.addColorStop(1, '#fff0c4');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // Soleil : rayons, halo, disque
+    const sx = X(482), sy = Y(118);
+    c.save(); c.translate(sx, sy);
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8 + 0.1, L = Math.max(W, H) * 1.2;
+      c.fillStyle = k % 2 ? 'rgba(255,250,210,.10)' : 'rgba(255,250,210,.18)';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.09) * L, Math.sin(a - 0.09) * L); c.lineTo(Math.cos(a + 0.09) * L, Math.sin(a + 0.09) * L); c.fill();
+    }
+    c.restore();
+    const halo = c.createRadialGradient(sx, sy, 0, sx, sy, 230 * u);
+    halo.addColorStop(0, 'rgba(255,250,215,.95)'); halo.addColorStop(0.3, 'rgba(255,243,180,.5)'); halo.addColorStop(1, 'rgba(255,243,180,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(sx, sy, 230 * u, 0, 7); c.fill();
+    c.fillStyle = '#ffe36a'; c.beginPath(); c.arc(sx, sy, 56 * u, 0, 7); c.fill();
+    c.fillStyle = '#fff8c8'; c.beginPath(); c.arc(sx, sy, 46 * u, 0, 7); c.fill();
+    // Nuages lointains (toute la largeur)
+    for (let i = 0; i < 9; i++) {
+      const x = W * (i / 8) - 60 * u + rng() * 60 * u, y = Y(60 + (i % 3) * 70 + rng() * 40);
+      nuageDessin(c, x, y, (0.9 + rng() * 0.8) * u, 0.55);
+    }
+    // Feux d'artifice
+    const feu = (x, y, R, teinte) => {
+      c.save(); c.lineCap = 'round';
+      for (let k = 0; k < 18; k++) {
+        const a = k / 18 * Math.PI * 2, col = 'hsl(' + ((teinte + k * 14) % 360) + ',100%,62%)';
+        c.strokeStyle = col; c.lineWidth = 3.5 * u; c.globalAlpha = 0.9;
+        c.beginPath(); c.moveTo(x + Math.cos(a) * R * 0.35, y + Math.sin(a) * R * 0.35); c.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.arc(x + Math.cos(a) * R * 1.12, y + Math.sin(a) * R * 1.12, 4.5 * u, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 6 * u, 0, 7); c.fill();
+      c.restore();
+    };
+    feu(X(105), Y(128), 62 * u, 320);
+    feu(X(300), Y(96), 40 * u, 40);
+    feu(X(-60), Y(330), 50 * u, 190);
+    feu(X(660), Y(300), 55 * u, 260);
+    // Avion jumeau au loin, avec sa fumée turquoise
+    for (let k = 0; k < 26; k++) {
+      const f = k / 25;
+      c.globalAlpha = 0.75 * (1 - f * 0.7); c.fillStyle = '#3fc7a8';
+      c.beginPath(); c.arc(X(214 - k * 9), Y(206 + Math.sin(k * 0.45) * 10 + k * 1.6), (7 + f * 9) * u, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    dessinerAvion(c, X(250), Y(200), -0.12, 2.1 * u, PEINTURE_JUMEAU, 0.3, 1);
+    // Mer et plage (toute la largeur)
+    const mer = c.createLinearGradient(0, Y(598), 0, Y(660));
+    mer.addColorStop(0, '#2b8fd6'); mer.addColorStop(1, '#58c0ec');
+    c.fillStyle = mer; c.fillRect(0, Y(598), W, Y(660) - Y(598));
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    for (let x = ((X(0) % (54 * u)) - 54 * u); x < W; x += 54 * u) { c.fillRect(x, Y(614), 26 * u, 3 * u); c.fillRect(x + 24 * u, Y(636), 22 * u, 3 * u); }
+    c.fillStyle = '#f3d89b'; c.fillRect(0, Y(656), W, H - Y(656));
+    c.fillStyle = '#ffe9b8'; c.fillRect(0, Y(656), W, 6 * u);
+    // Parasols
+    const parasol = (x, y, s, coul) => {
+      c.fillStyle = '#7a5a3a'; c.fillRect(x - 2.5 * s, y, 5 * s, 52 * s);
+      c.fillStyle = coul; c.beginPath(); c.arc(x, y, 40 * s, Math.PI, 0); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 40 * s, Math.PI * 1.33, Math.PI * 1.66); c.fill();
+    };
+    for (let x = X(150) - 300 * u * Math.ceil(X(150) / (300 * u)); x < W + 60; x += 300 * u) parasol(x, Y(668), u, '#ff6f8f');
+    for (let x = X(450) - 300 * u * Math.ceil(X(450) / (300 * u)); x < W + 60; x += 300 * u) parasol(x, Y(672), u, '#ffb02e');
+    // Fumée arc-en-ciel : arrivée d'en bas à gauche, looping, puis la queue de l'avion
+    const PX = 372, PY = 348, ANG = -0.32, S = 5.4;
+    const rot = (x, y) => [PX + (x * Math.cos(ANG) - y * Math.sin(ANG)) * S, PY + (x * Math.sin(ANG) + y * Math.cos(ANG)) * S];
+    const queue = rot(-38, 0);
+    const pts = [];
+    const bez = (a, b, c1, c2, n) => { for (let i = 0; i <= n; i++) { const t = i / n, m = 1 - t; pts.push([m * m * m * a[0] + 3 * m * m * t * c1[0] + 3 * m * t * t * c2[0] + t * t * t * b[0], m * m * m * a[1] + 3 * m * m * t * c1[1] + 3 * m * t * t * c2[1] + t * t * t * b[1]]); } };
+    const x0 = 62, y0 = 472, A = 10, R = 96;
+    bez([-40, 640], [x0, y0], [-10, 560], [x0 - 40, y0], 24);
+    for (let i = 1; i <= 70; i++) { const t = i / 70 * Math.PI * 2; pts.push([x0 + A * t + R * Math.sin(t), y0 - R * (1 - Math.cos(t))]); }
+    const fin = [x0 + A * Math.PI * 2, y0];
+    bez(fin, queue, [fin[0] + 40, fin[1]], [queue[0] - 40 * Math.cos(ANG), queue[1] - 40 * Math.sin(ANG)], 20);
+    for (let i = 0; i < pts.length; i++) {
+      const f = i / (pts.length - 1); // 0 = le plus ancien, 1 = la queue
+      c.globalAlpha = 0.45 + 0.5 * f;
+      c.fillStyle = 'hsl(' + Math.round((1 - f) * 330) + ',95%,63%)';
+      c.beginPath(); c.arc(X(pts[i][0]), Y(pts[i][1]), (26 - f * 13) * u, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    // Notes de musique qui flottent (dessinées, pas de caractères)
+    const croche = (x, y, s, coul, a) => {
+      c.save(); c.translate(X(x), Y(y)); c.rotate(a); c.scale(s * u, s * u);
+      c.fillStyle = coul; c.strokeStyle = 'rgba(30,40,110,.5)'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(0, 0, 11, 8, -0.4, 0, 7); c.fill(); c.stroke();
+      c.fillRect(8, -40, 4.5, 40);
+      c.beginPath(); c.moveTo(12.5, -40); c.quadraticCurveTo(30, -30, 24, -12); c.quadraticCurveTo(24, -24, 12.5, -28); c.fill();
+      c.restore();
+    };
+    croche(420, 205, 1.3, '#ffffff', 0.15);
+    croche(545, 445, 1.2, '#ffd84a', -0.2);
+    croche(40, 255, 1.1, '#ff9ac4', 0.2);
+    croche(228, 520, 1.0, '#b7f0ff', -0.1);
+    // Les notes du jeu qui arrivent sur le nez de l'avion
+    const nez = rot(31, 0);
+    dessinerNote(c, { type: 'hold', h: 1 }, X(586), Y(212), 28 * u, { temps: 0, xFin: X(760) });
+    dessinerNote(c, { type: 'tap' }, X(520), Y(150), 26 * u, { temps: 0 });
+    // Confettis (derrière le héros)
+    for (let i = 0; i < 60; i++) {
+      const x = rng() * W, y = Y(30 + rng() * 600);
+      c.save(); c.translate(x, y); c.rotate(rng() * 6);
+      c.fillStyle = 'hsl(' + Math.floor(rng() * 360) + ',90%,60%)'; c.fillRect(-5 * u, -2.5 * u, 10 * u, 5 * u);
+      c.restore();
+    }
+    // Le héros : le biplan, éclairé par le soleil
+    c.save();
+    c.shadowColor = 'rgba(255,252,225,.95)'; c.shadowBlur = 28 * u * DPR;
+    dessinerAvion(c, X(PX), Y(PY), ANG, S * u, PEINTURES[0], 0.5, 1);
+    c.restore();
+    dessinerAvion(c, X(PX), Y(PY), ANG, S * u, PEINTURES[0], 0.5, 1);
+    // Pilote : écharpe au vent, lunettes, grand sourire
+    c.save(); c.translate(X(PX), Y(PY)); c.rotate(ANG); c.scale(S * u, S * u);
+    c.fillStyle = '#ffd84a';
+    c.beginPath(); c.moveTo(-5.5, -10.5); c.quadraticCurveTo(-13, -15.5, -22, -12.5); c.quadraticCurveTo(-17, -11.5, -21, -9);
+    c.quadraticCurveTo(-12, -11, -5, -8.4); c.closePath(); c.fill();
+    c.strokeStyle = '#6b3d1f'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-2, -14.3); c.lineTo(-7.6, -14.8); c.stroke();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0.4, -14, 0.8, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,120,140,.6)'; c.beginPath(); c.arc(-1.2, -11.4, 1, 0, 7); c.fill();
+    c.strokeStyle = '#7a2f1a'; c.lineWidth = 0.6; c.lineCap = 'round';
+    c.beginPath(); c.arc(0.6, -11.8, 1.5, 0.2 * Math.PI, 0.85 * Math.PI); c.stroke();
+    c.restore();
+    // Bouffée et éclat de la note dorée attrapée, juste devant le nez
+    const nx = nez[0] + 26, ny = nez[1] - 8;
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * Math.PI * 2;
+      c.globalAlpha = 0.75; c.fillStyle = ['#ff6fa8', '#ffd84a', '#5ec8ff'][k % 3];
+      c.beginPath(); c.arc(X(nx + Math.cos(a) * 30), Y(ny + Math.sin(a) * 26), (12 + (k % 3) * 4) * u, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    dessinerNote(c, { type: 'tap', or: true }, X(nx), Y(ny), 26 * u, { temps: 0.2 });
+    c.fillStyle = '#fff6c0';
+    for (let k = 0; k < 10; k++) {
+      const a = k / 10 * Math.PI * 2 + 0.2, d = 56 + (k % 3) * 14;
+      etoileForme(c, X(nx + Math.cos(a) * d), Y(ny + Math.sin(a) * d), (k % 2 ? 7 : 11) * u, (k % 2 ? 3 : 4.5) * u);
+    }
+    // Palmiers du premier plan, coupés par les bords
+    const palmier = (bx, by, hx, hy, s, sens) => {
+      c.strokeStyle = '#8a5a2b'; c.lineWidth = 16 * s; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(X(bx), Y(by)); c.quadraticCurveTo(X((bx + hx) / 2 + 30 * sens), Y((by + hy) / 2), X(hx), Y(hy)); c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 3 * s;
+      for (let k = 1; k < 8; k++) { const t = k / 8; const x = lerp(bx, hx, t) + 30 * sens * 2 * t * (1 - t), y = lerp(by, hy, t); c.beginPath(); c.moveTo(X(x - 7 * s), Y(y)); c.lineTo(X(x + 7 * s), Y(y - 3)); c.stroke(); }
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI / 2 + (k - 3) * 0.55;
+        c.fillStyle = k % 2 ? '#2f9a4a' : '#45b85e';
+        c.save(); c.translate(X(hx), Y(hy)); c.rotate(a);
+        c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(60 * s * u, -22 * s * u, 112 * s * u, 18 * s * u); c.quadraticCurveTo(58 * s * u, 4 * s * u, 0, 0); c.fill();
+        c.restore();
+      }
+      c.fillStyle = '#7a4a1f'; c.beginPath(); c.arc(X(hx - 6), Y(hy + 8), 9 * s * u, 0, 7); c.arc(X(hx + 8), Y(hy + 10), 9 * s * u, 0, 7); c.fill();
+    };
+    palmier(30, 820, 8, 560, 1.1, 1);
+    palmier(590, 820, 610, 590, 1.0, -1);
+    // Le public en délire, bras levés
+    const couleurs = ['#ff8a65', '#ffd54f', '#81c784', '#64b5f6', '#ba68c8', '#f06292', '#4db6ac'];
+    const pasP = 30 * u;
+    for (let rang = 0; rang < 2; rang++) {
+      for (let i = 0, x = (X(0) % pasP) - pasP + rang * pasP / 2; x < W + pasP; i++, x += pasP) {
+        const y = Y(748 + rang * 30) - ((i * 7 + rang * 3) % 3) * 6 * u;
+        const col = couleurs[(i + rang * 3) % couleurs.length];
+        c.strokeStyle = col; c.lineWidth = 6 * u; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x - 9 * u, y); c.lineTo(x - 16 * u, y - 26 * u); c.moveTo(x + 9 * u, y); c.lineTo(x + 16 * u, y - 26 * u); c.stroke();
+        c.fillStyle = '#f4cfa8'; c.beginPath(); c.arc(x - 16 * u, y - 28 * u, 4 * u, 0, 7); c.arc(x + 16 * u, y - 28 * u, 4 * u, 0, 7); c.fill();
+        c.fillStyle = col; rr(c, x - 12 * u, y - 4 * u, 24 * u, 40 * u, 10 * u); c.fill();
+        c.fillStyle = (i + rang) % 3 ? '#f4cfa8' : '#c98e60'; c.beginPath(); c.arc(x, y - 14 * u, 11 * u, 0, 7); c.fill();
+        c.fillStyle = '#5a3418'; c.beginPath(); c.arc(x, y - 17 * u, 11 * u, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+        c.fillStyle = '#7a2f1a'; c.beginPath(); c.arc(x, y - 11 * u, 4 * u, 0, Math.PI); c.fill();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------
+  // Images du jeu (page du jeu) : window.JEL_APERCU = 1, 2 ou 3, posé par le
+  // robot du site seulement. Le jeu s'ouvre en plein spectacle, avec sa vraie
+  // interface (nom du spectacle, jauge d'ambiance, score, combo), sans écran
+  // titre, ni « Continuer », ni tutoriel. Les notes passées sont comptées
+  // comme réussies, l'avion joue seul une seconde, puis l'image est figée :
+  // ni victoire, ni défaite, ni son (aucun contexte audio), ni sauvegarde.
+  //   1 = spectacle 1 (plage) : les premières notes rondes ;
+  //   2 = spectacle 11 (désert) : le cœur à tracer en fumée ;
+  //   3 = spectacle 17 (ville la nuit) : l'avion jumeau et sa phrase à répéter.
+  // ------------------------------------------------------------------------
+  const SCENES_APERCU = {
+    1: { niveau: 0, battement: 27, fumee: 'rose', peinture: 'classique', ambiance: 0.74 },
+    2: { niveau: 10, battement: 43, fumee: 'jaune', peinture: 'rayures', ambiance: 0.84 },
+    3: { niveau: 16, battement: 39, fumee: 'arc', peinture: 'etoiles', ambiance: 0.9 },
+  };
+  function ouvrirApercu(k) {
+    const sc = SCENES_APERCU[k];
+    Math.random = alea(4242 + k * 977); // hasard fixe : la même image à chaque capture
+    P = progressionVierge(); // en mémoire seulement : rien n'est enregistré
+    P.fumee = sc.fumee; P.peinture = sc.peinture;
+    majBoutonsSon();
+    lancerNiveau(sc.niveau, true);
+    const p = partie;
+    const st0 = p.chrono.temps(sc.battement) - 0.9; // l'image est figée 0,9 s plus tard
+    let combo = 0;
+    p.notes.forEach((n) => {
+      if (n.t >= st0) return;
+      if (n.auto) { n.juge = 'jumeau'; return; }
+      const q = n.i % 9 === 4 ? 'bien' : 'parfait';
+      n.juge = q; p.comptes[q]++; p.credit += q === 'parfait' ? 1 : 0.6;
+      combo++;
+      p.score += Math.round((q === 'parfait' ? 100 : 60) * Math.min(3, 1 + Math.floor(combo / 10) * 0.5) * (n.or ? 3 : 1));
+      if (n.figure !== undefined) p.figures[n.figure].faits[n.segment] = true;
+    });
+    p.combo = combo; p.comboMax = combo;
+    p.figures.forEach((f) => { if (f.t1 + 0.2 < st0) { f.fini = true; p.score += 300; } });
+    p.ambiance = sc.ambiance;
+    p.ib = p.bannieres.filter((b) => b.t <= st0).length;
+    p.evenements = null;
+    p.base = performance.now() - st0 * 1000; p.st = st0;
+    etat = 'jeu'; montrer(null); majHud();
+    apercuDebut = performance.now();
+  }
+
   // Démarrage
   majBoutonsSon();
   majTitre();
   if (window.JEL_I18N.surChangement) window.JEL_I18N.surChangement(() => { majBoutonsSon(); majTitre(); });
+  if (MODE_AFFICHE) { demarrerAffiche(); return; }
+  if (MODE_APERCU) ouvrirApercu(MODE_APERCU);
   requestAnimationFrame(boucle);
 })();
 </script>
