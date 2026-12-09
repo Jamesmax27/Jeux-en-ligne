@@ -3819,6 +3819,194 @@
   }
 
   // ---------------------------------------------------------------------
+  //  Affiche (jaquette du jeu)
+  // ---------------------------------------------------------------------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) :
+  // une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5).
+  // Le renard pilote, en grand, montre du doigt la porte de garage qui vient
+  // de se lever sur la voiture dorée ; les tickets s'envolent, sa jumelle
+  // brille dans le parking derrière, la dépanneuse passe au premier plan.
+
+  function ticketDessin(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    c.fillStyle = '#ffb300'; c.strokeStyle = '#a66a00'; c.lineWidth = 2; rr(c, -14, -9, 28, 18, 3); c.fill(); c.stroke();
+    c.fillStyle = '#fff3c4'; rond(c, -14, 0, 4); c.fill(); rond(c, 14, 0, 4); c.fill();
+    c.strokeStyle = '#a66a00'; c.lineWidth = 1; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(-4, -8); c.lineTo(-4, 8); c.stroke(); c.setLineDash([]);
+    c.restore();
+  }
+
+  // Porte de garage (fermée, ou levée sur un véhicule) dans la boîte (x, y, w, h).
+  function boxAffiche(c, x, y, w, h, coul, type, t) {
+    c.fillStyle = '#59626e'; rr(c, x, y, w, h, Math.min(w, h) * 0.08); c.fill();
+    if (type >= 0) {
+      c.fillStyle = '#eef3f8'; rr(c, x + 2, y + 2, w - 4, h - 4, Math.min(w, h) * 0.07); c.fill();
+      vehicule(c, type, x + w * 0.04, y + h * 0.2, w * 0.92, h * 0.78, t);
+      c.fillStyle = coul[0]; c.fillRect(x, y, w, h * 0.16);
+      c.strokeStyle = coul[1]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + h * 0.16); c.lineTo(x + w, y + h * 0.16); c.stroke();
+    } else {
+      c.fillStyle = coul[0]; rr(c, x, y, w, h, Math.min(w, h) * 0.08); c.fill();
+      c.strokeStyle = coul[1]; c.lineWidth = 2;
+      for (let yy = y + h * 0.12; yy < y + h; yy += h * 0.12) { c.beginPath(); c.moveTo(x + 3, yy); c.lineTo(x + w - 3, yy); c.stroke(); }
+      c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, y, w * 0.12, h);
+      c.fillStyle = coul[1]; rr(c, x + w * 0.38, y + h * 0.86, w * 0.24, h * 0.05, 2); c.fill();
+    }
+  }
+
+  function dessinerAffiche() {
+    const cv = $('fond'), W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const c = cv.getContext('2d'), t = 1200;
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2f8fe6'); g.addColorStop(0.45, '#80c8f7'); g.addColorStop(0.8, '#dff3ff');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
+    const x0 = -ox / k, x1 = (W - ox) / k, y1 = (H - oy) / k;
+    c.lineJoin = 'round';
+
+    // Soleil et ses rayons, en haut à gauche
+    let gr = c.createRadialGradient(95, 105, 10, 95, 105, 280);
+    gr.addColorStop(0, 'rgba(255,250,205,.95)'); gr.addColorStop(0.4, 'rgba(255,240,170,.4)'); gr.addColorStop(1, 'rgba(255,240,170,0)');
+    c.fillStyle = gr; c.fillRect(x0, -200, x1 - x0, 700);
+    c.fillStyle = 'rgba(255,245,190,.32)';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.2; poly(c, [95, 105, 95 + Math.cos(a - 0.09) * 170, 105 + Math.sin(a - 0.09) * 170, 95 + Math.cos(a + 0.09) * 170, 105 + Math.sin(a + 0.09) * 170]); c.fill(); }
+    c.fillStyle = '#ffe066'; rond(c, 95, 105, 52); c.fill();
+    c.fillStyle = '#fff3a8'; rond(c, 85, 95, 30); c.fill();
+    // Nuages
+    c.fillStyle = 'rgba(255,255,255,.95)';
+    [[250, 70, 30], [470, 110, 36], [x1 - 40, 60, 26], [x0 + 20, 230, 24]].forEach((n) => {
+      [[0, 0, 1], [0.9, -0.35, 0.85], [1.8, 0, 0.9], [0.9, 0.25, 0.9]].forEach((p) => { rond(c, n[0] + p[0] * n[2], n[1] + p[1] * n[2], p[2] * n[2]); c.fill(); });
+    });
+
+    // Ville lointaine (continue jusqu'aux bords sur un écran large)
+    const al = graineHasard(77);
+    for (let x = x0 - 20; x < x1; x += 46 + al() * 30) {
+      const hb = 90 + al() * 150, wb = 40 + al() * 36;
+      c.fillStyle = '#a9c9e8'; c.fillRect(x, 640 - hb, wb, hb);
+      c.fillStyle = '#c9e2f6';
+      for (let yy = 640 - hb + 12; yy < 630; yy += 22) for (let xx = x + 7; xx < x + wb - 10; xx += 14) c.fillRect(xx, yy, 7, 10);
+    }
+
+    // Le parking à étages, derrière
+    const bx = 22, bw = 556, by = 150, bh = 495;
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(bx + 10, by + 10, bw, bh);
+    c.fillStyle = '#b8c3d1'; c.fillRect(bx, by, bw, bh);
+    c.fillStyle = '#8693a5'; c.fillRect(bx - 8, by - 14, bw + 16, 18);
+    const cw = bw / 4, ch = bh / 4;
+    // type -1 : porte fermée ; la voiture dorée (14) a sa jumelle en haut à gauche
+    const types = [[14, -1, -1, 9], [-1, 3, -1, -1], [6, -1, -1, -1], [-1, -1, 1, -1]];
+    for (let r = 0; r < 4; r++) {
+      const y = by + 8 + r * ch;
+      c.fillStyle = '#6f7d8f'; c.fillRect(bx, y - 6, bw, 6);
+      for (let q = 0; q < 4; q++) boxAffiche(c, bx + q * cw + 8, y + 4, cw - 16, ch - 18, PORTES[(r * 4 + q * 3) % PORTES.length], types[r][q], t);
+    }
+    // éclat de la jumelle dorée
+    c.fillStyle = '#fffbe0'; c.shadowColor = '#ffd84d'; c.shadowBlur = 16;
+    etincelle(c, bx + 26, by + 40, 13); etincelle(c, bx + cw - 22, by + 70, 9); c.shadowBlur = 0;
+    // voile de lointain sur le parking
+    c.fillStyle = 'rgba(215,236,255,.32)'; c.fillRect(bx - 8, by - 14, bw + 16, bh + 14);
+
+    // La grande porte levée sur la voiture dorée
+    const px = 286, py = 214, pw = 298, ph = 250;
+    gr = c.createRadialGradient(px + pw / 2, py + ph / 2, 20, px + pw / 2, py + ph / 2, 330);
+    gr.addColorStop(0, 'rgba(255,236,140,.95)'); gr.addColorStop(0.5, 'rgba(255,220,110,.35)'); gr.addColorStop(1, 'rgba(255,220,110,0)');
+    c.fillStyle = gr; c.fillRect(px - 330, py - 300, pw + 660, ph + 560);
+    c.fillStyle = 'rgba(255,240,160,.3)';
+    for (let i = 0; i < 14; i++) {
+      const a = i * Math.PI / 7 + 0.1, cx0 = px + pw / 2, cy0 = py + ph / 2;
+      poly(c, [cx0, cy0, cx0 + Math.cos(a - 0.08) * 340, cy0 + Math.sin(a - 0.08) * 340, cx0 + Math.cos(a + 0.08) * 340, cy0 + Math.sin(a + 0.08) * 340]); c.fill();
+    }
+    c.fillStyle = 'rgba(0,0,0,.25)'; rr(c, px + 10, py + 14, pw, ph, 22); c.fill();
+    c.fillStyle = '#3d4552'; rr(c, px - 10, py - 10, pw + 20, ph + 20, 24); c.fill();
+    gr = c.createRadialGradient(px + pw / 2, py + ph * 0.6, 10, px + pw / 2, py + ph * 0.6, pw * 0.7);
+    gr.addColorStop(0, '#fffbe6'); gr.addColorStop(1, '#ffe7a0');
+    c.fillStyle = gr; rr(c, px, py, pw, ph, 18); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, px + pw / 2, py + ph - 22, pw * 0.42, 12); c.fill();
+    vehicule(c, 14, px + 12, py + 58, pw - 24, ph - 66, t);
+    // la porte roulée en haut, encore en mouvement
+    c.fillStyle = '#64b5f6'; rr(c, px - 4, py - 4, pw + 8, 52, 10); c.fill();
+    c.strokeStyle = '#2f7fc1'; c.lineWidth = 3;
+    for (let yy = py + 8; yy < py + 46; yy += 11) { c.beginPath(); c.moveTo(px + 4, yy); c.lineTo(px + pw - 4, yy); c.stroke(); }
+    c.fillStyle = '#2f7fc1'; rr(c, px + pw * 0.4, py + 40, pw * 0.2, 9, 3); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.lineCap = 'round';
+    [[px + 30, py + 62], [px + pw - 30, py + 62]].forEach((p) => { c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0], p[1] + 22); c.stroke(); });
+    // étincelles autour de la voiture dorée
+    c.fillStyle = '#fffbe0'; c.shadowColor = '#ffcf33'; c.shadowBlur = 18;
+    [[px + 40, py + 100, 16], [px + pw - 34, py + 120, 13], [px + pw * 0.55, py + 82, 11], [px + pw + 18, py + 40, 18], [px - 14, py + 150, 12]].forEach((s) => etincelle(c, s[0], s[1], s[2]));
+    c.shadowBlur = 0;
+    // tickets qui s'envolent vers le renard
+    [[px + 70, py - 40, 1.8, -0.5], [px + 5, py - 70, 2.1, 0.3], [px - 70, py - 60, 2.3, -0.2], [px - 125, py - 10, 2.0, 0.5]].forEach((p) => ticketDessin(c, p[0], p[1], p[2], p[3]));
+
+    // Route et herbe, jusqu'aux bords
+    c.fillStyle = '#7cc95a'; c.fillRect(x0, 640, x1 - x0, 20);
+    c.fillStyle = '#5b6470'; c.fillRect(x0, 660, x1 - x0, Math.max(140, y1 - 660));
+    c.fillStyle = '#fff';
+    for (let x = x0 - 40 + ((-x0) % 90); x < x1; x += 90) c.fillRect(x, 728, 50, 8);
+
+    // Le renard pilote, en grand, à gauche
+    const fx = 170, fy = 432, s = 2.4;
+    gr = c.createRadialGradient(fx, fy, 40, fx, fy, 230);
+    gr.addColorStop(0, 'rgba(255,255,240,.7)'); gr.addColorStop(1, 'rgba(255,255,240,0)');
+    c.fillStyle = gr; c.fillRect(fx - 240, fy - 240, 480, 480);
+    // corps : veste de pilote bleue, ventre blanc
+    c.lineWidth = 5; c.strokeStyle = '#163d8f';
+    c.fillStyle = '#2f6fe0'; ell(c, fx, fy + 225, 120, 170); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; ell(c, fx, fy + 215, 52, 110); c.fill();
+    c.fillStyle = '#ffcf33'; rr(c, fx - 70, fy + 150, 22, 50, 6); c.fill();
+    // bras levé qui montre la voiture dorée
+    c.strokeStyle = '#163d8f'; c.lineCap = 'round'; c.lineWidth = 50;
+    c.beginPath(); c.moveTo(fx + 80, fy + 150); c.quadraticCurveTo(fx + 140, fy + 125, fx + 135, fy + 55); c.stroke();
+    c.strokeStyle = '#2f6fe0'; c.lineWidth = 40;
+    c.beginPath(); c.moveTo(fx + 80, fy + 150); c.quadraticCurveTo(fx + 140, fy + 125, fx + 135, fy + 55); c.stroke();
+    c.save(); c.translate(fx + 136, fy + 42); c.rotate(0.75);
+    c.fillStyle = '#fff'; c.strokeStyle = '#1f2a3a'; c.lineWidth = 3.5;
+    rr(c, -9, -52, 18, 46, 9); c.fill(); c.stroke();
+    rond(c, 0, 0, 27); c.fill(); c.stroke();
+    ell(c, -24, 4, 9, 14, 0.6); c.fill(); c.stroke();
+    c.restore();
+    // écharpe
+    c.fillStyle = '#ff7a00'; c.strokeStyle = '#7a3500'; c.lineWidth = 3;
+    rr(c, fx - 78, fy + 62, 156, 30, 14); c.fill(); c.stroke();
+    poly(c, [fx - 50, fy + 80, fx - 88, fy + 150, fx - 52, fy + 146, fx - 30, fy + 88]); c.fill(); c.stroke();
+    // tête, contour lumineux
+    c.save(); c.shadowColor = 'rgba(255,250,215,.95)'; c.shadowBlur = 26;
+    visage(c, 0, fx, fy, 50 * s); c.restore();
+    c.save(); c.translate(fx, fy); c.scale(s, s);
+    // bouche grande ouverte de joie
+    c.fillStyle = '#5a1a10'; c.beginPath(); c.moveTo(-11, 22); c.quadraticCurveTo(0, 40, 11, 22); c.closePath(); c.fill();
+    c.fillStyle = '#ff8fb0'; ell(c, 0, 29, 5, 3.5); c.fill();
+    c.fillStyle = '#2b1a10'; ell(c, 0, 18, 6, 4); c.fill();
+    // sourcils levés
+    c.strokeStyle = '#7a3a10'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.arc(-14, -14, 9, Math.PI * 1.15, Math.PI * 1.75); c.stroke();
+    c.beginPath(); c.arc(14, -14, 9, Math.PI * 1.25, Math.PI * 1.85); c.stroke();
+    c.fillStyle = 'rgba(255,120,90,.45)'; rond(c, -25, 10, 6); c.fill(); rond(c, 25, 10, 6); c.fill();
+    c.restore();
+
+    // La lapine qui passe la tête, à droite
+    visage(c, 1, 560, 585, 46);
+    // Premier plan : la dépanneuse coupée par le bord, un buisson à gauche
+    depanneuse(c, 470, 742, 300);
+    c.fillStyle = '#3f9a4f';
+    [[x0 + 10, 690, 70], [x0 + 70, 720, 55], [x0 + 20, 770, 60]].forEach((b) => { rond(c, b[0], b[1], b[2]); c.fill(); });
+    c.fillStyle = '#56b563'; rond(c, x0 + 30, 676, 34); c.fill();
+  }
+
+  function demarrerAffiche() {
+    ecran = 'affiche';
+    const cacher = () => {
+      document.querySelectorAll('.ecran, .voile, button, #toast, .jel-langue').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    };
+    cacher();
+    setTimeout(cacher, 300); setTimeout(cacher, 1200);
+    $('fond').style.display = 'block';
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------
   //  Partie : état de l'écran
   // ---------------------------------------------------------------------
 
@@ -3839,6 +4027,7 @@
   let dernierAttends = 0;
   let nouveauxGarage = [];    // véhicules gagnés pour la collection pendant ce niveau
   let fermeAuto = 0;          // minuterie de fermeture automatique de deux portes différentes
+  let apercu = null;          // images du jeu (window.JEL_APERCU) : moment préparé, sinon null
   const scene = nouvelleScene();
   const particules = [];
 
@@ -4051,6 +4240,7 @@
     scene.couleur = partie ? partie.siege : -1;
     scene.vise = monTour ? survol : -1;
     scene.curseur = clavier && monTour ? curseur : -1;
+    if (apercu) apercu.fige(c, w, h, geo, t);   // images du jeu : moment figé (JEL_APERCU)
     dessinerParking(c, scene, geo, t, dt, theme());
     // tickets qui s'envolent vers le pilote, étincelles
     for (let i = particules.length - 1; i >= 0; i--) {
@@ -5050,15 +5240,134 @@
     setTimeout(() => requestAnimationFrame(animerTitre), 80);
   })();
 
+  // ---------------------------------------------------------------------
+  //  Images du jeu (page du jeu)
+  // ---------------------------------------------------------------------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par
+  // le jeu) : le jeu s'ouvre directement en pleine partie solo, avec sa vraie
+  // interface (pilotes et tickets, niveau, message, klaxon), sans écran titre,
+  // ni « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). Le parking
+  // est tiré à graine fixe, quelques paires sont déjà prises, puis le moment
+  // est figé : pas de robot qui joue, ni son, ni sauvegarde, ni réseau.
+  //   1 = niveau 1 (marché) : une porte levée, ta paire qui part en balade ;
+  //   2 = niveau 9 (plage) : la voiture dorée trouvée, la station de lavage ;
+  //   3 = niveau 18 (la ville la nuit, sur ordinateur) : camions, klaxon qui
+  //       fait répondre une porte, dépanneuse qui échange deux portes.
+  const SCENES_APERCU = {
+    // prises : pilote (0 toi, 1 lapine, 2 ours, 3 chatte) de chaque paire déjà trouvée
+    1: { niveau: 1, graine: 11, prises: [1], partie: 0, ouverte: 'voiture' },
+    2: { niveau: 9, graine: 23, prises: [0, 1, 2, 3, 0], ouverte: 'doree', lavage: true },
+    3: { niveau: 18, graine: 37, prises: [0, 1, 2, 0, 3, 2], ouverte: 'camion', klaxon: true, depanneuse: true, nuit: true }
+  };
+
+  // Décor de la ville la nuit autour du parking (image 3, écran d'ordinateur).
+  function decorNuit(c, w, h, g) {
+    let gr = c.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#141a33'); gr.addColorStop(1, '#2b3358');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    const al = graineHasard(91);
+    c.fillStyle = '#fff';
+    for (let i = 0; i < 90; i++) { rond(c, al() * w, al() * h * 0.55, 0.6 + al() * 1.4); c.fill(); }
+    c.fillStyle = '#fff3a8'; rond(c, w * 0.88, h * 0.16, 34); c.fill();
+    c.fillStyle = '#141a33'; rond(c, w * 0.88 - 14, h * 0.16 - 8, 30); c.fill();
+    const g0 = g.ox - g.cw * 0.4, g1 = g.ox + g.cw * vue.W + g.cw * 0.4, sol = h - 26;
+    for (let x = -10; x < w; x += 70 + al() * 40) {
+      const bw = 60 + al() * 50;
+      if (x + bw > g0 && x < g1) continue;
+      const hb = h * (0.3 + al() * 0.45);
+      c.fillStyle = al() < 0.5 ? '#232a4d' : '#1c2242'; c.fillRect(x, sol - hb, bw, hb);
+      for (let yy = sol - hb + 12; yy < sol - 14; yy += 22) for (let xx = x + 8; xx < x + bw - 12; xx += 16) {
+        c.fillStyle = al() < 0.45 ? '#ffd84d' : '#3a4470'; c.fillRect(xx, yy, 8, 11);
+      }
+    }
+    c.fillStyle = '#121730'; c.fillRect(0, sol, w, h - sol);
+    c.fillStyle = '#ffd84d';
+    for (let x = 10; x < w; x += 70) if (x + 40 < g0 || x > g1) c.fillRect(x, sol + 12, 36, 4);
+    // réverbères et voitures qui attendent devant le parking
+    [[g0 - 70, 6, 1], [g0 - 250, 12, 1], [g1 + 40, 7, -1], [g1 + 230, 2, -1]].forEach((v) => {
+      if (v[0] < -120 || v[0] > w) return;
+      c.save();
+      if (v[2] < 0) { c.translate(v[0] * 2 + 130, 0); c.scale(-1, 1); }
+      vehicule(c, v[1], v[0], sol - 58, 130, 60, 0);
+      c.restore();
+    });
+    [g0 - 150, g1 + 150, g0 - 380, g1 + 380].forEach((x) => {
+      if (x < 0 || x > w) return;
+      gr = c.createRadialGradient(x, sol - 120, 2, x, sol - 120, 110);
+      gr.addColorStop(0, 'rgba(255,230,140,.45)'); gr.addColorStop(1, 'rgba(255,230,140,0)');
+      c.fillStyle = gr; c.fillRect(x - 110, sol - 230, 220, 230);
+      c.fillStyle = '#5a68a8'; c.fillRect(x - 3, sol - 120, 6, 120);
+      c.fillStyle = '#ffd84d'; rr(c, x - 14, sol - 128, 28, 10, 4); c.fill();
+    });
+  }
+
+  function ouvrirApercu(numero) {
+    const S = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 1234567 + numero * 7919;
+    Math.random = () => { graine = (graine * 1664525 + 1013904223) >>> 0; return graine / 4294967296; };
+    session = 'solo'; niveau = S.niveau; enPartie = false;
+    const e = R.depart(window.JEL_MULTI.hasard(S.graine), PLACES, { niveau: S.niveau });
+    // Les types de véhicules, dans l'ordre des places ; voitures ordinaires d'abord.
+    const vus = [];
+    e.c.forEach((t) => { if (vus.indexOf(t) < 0) vus.push(t); });
+    const simples = vus.filter((t) => t < O.DOREE), camions = vus.filter((t) => t >= O.CAMION);
+    const places = (t) => { const l = []; e.c.forEach((x, i) => { if (x === t && e.p[i] === -1) l.push(i); }); return l; };
+    let coup = 1;
+    const prendre = (t, qui) => {
+      places(t).slice(0, 2).forEach((i) => { e.p[i] = qui; e.vu[i] = coup++; });
+      e.sc[qui] += O.valeur(t); e.pa[qui] += 1;
+    };
+    let n = 0;
+    S.prises.forEach((qui) => prendre(simples[n++], qui));
+    let partantes = [];
+    if (S.partie !== undefined) { const t = simples[n++]; partantes = places(t).slice(0, 2); prendre(t, S.partie); }
+    // La porte levée par le joueur
+    let typeOuvert = S.ouverte === 'doree' ? O.DOREE : S.ouverte === 'camion' ? camions[0] : simples[n++];
+    const ouverte = places(typeOuvert)[0];
+    e.o = [ouverte]; e.vu[ouverte] = coup++;
+    e.tour = 0; e.att = 0; e.coup = coup; e.kh = -1;
+    if (S.klaxon) { const j = places(typeOuvert)[1]; e.vu[j] = 3; e.kh = j; e.kl[0] = 1; }
+    let lave = -1, echange = [];
+    const cachees = () => { const l = []; e.c.forEach((x, i) => { if (e.p[i] === -1 && e.o.indexOf(i) < 0 && i !== e.kh && O.largeur(x) === 1) l.push(i); }); return l; };
+    if (S.lavage) { const l = cachees().filter((i) => e.c[i] !== O.DOREE); lave = l[Math.floor(l.length / 2)]; }
+    if (S.depanneuse) { const l = cachees(); echange = [l[1], l[l.length - 3]]; }
+    // Une partie posée en mémoire seulement : aucun robot ne joue, rien n'est envoyé.
+    partie = {
+      siege: 0, phase: 'jeu', mode: 'solo', manche: 0, chef: -1, etat: e,
+      monTour: () => true, estChef: () => false, jouer: () => false, pause: () => {}, quitter: () => {},
+      recommencer: () => false, lancerManche: () => false,
+      sieges: () => [0, 1, 2, 3].map((s) => ({ humain: s === 0, moi: s === 0, chef: false }))
+    };
+    nouvelleVue(e);
+    apercu = {
+      fige(c, w, h, g, t) {
+        if (S.nuit) decorNuit(c, w, h, g);
+        partantes.forEach((i) => { scene.part[i] = t - 950; });
+        if (lave >= 0) scene.lav = { id: lave, t0: t - 300, fin: t + 5000 };
+        if (echange.length) scene.dep = { ids: echange, t0: t - 300 };
+      }
+    };
+    if (numero === 3) { $('places').style.maxWidth = '980px'; $('infos').style.maxWidth = '980px'; }
+    afficherEcran('jeu');
+    majInterface();
+  }
+
   document.title = tr('titre');
-  chargerProgression();
   construirePlaces();
   majBoutonsSon();
-  try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
-  afficherEcran('titre');
-  // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
-  // dans le salon de sa partie en ligne (le moteur la demande au serveur).
-  if (window.JEL_MULTI && window.JEL_MULTI.invitation()) lancerEnLigne();
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  else {
+    chargerProgression();
+    majBoutonsSon();
+    try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
+    afficherEcran('titre');
+    // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
+    // dans le salon de sa partie en ligne (le moteur la demande au serveur).
+    if (window.JEL_MULTI && window.JEL_MULTI.invitation()) lancerEnLigne();
+  }
 })();
 </script>
 </body>

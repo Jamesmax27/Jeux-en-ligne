@@ -2308,6 +2308,21 @@
   var I18N = window.JEL_I18N;
   var TAU = Math.PI * 2;
 
+  // Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU = 1, 2 ou 3) : posés seulement
+  // par le robot du site, jamais par le jeu (CONSIGNES-JEU.md, section 5). Hasard à graine fixe :
+  // la même image à chaque capture.
+  var AFFICHE = !!window.JEL_AFFICHE;
+  var apercu = !AFFICHE && [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+  if (AFFICHE || apercu) {
+    var graine = 20261 + apercu * 7919;
+    Math.random = function () {
+      graine = (graine + 0x6D2B79F5) | 0;
+      var x = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   // ---------------------------------------------------------------------
   // 1. Données du jeu
   // ---------------------------------------------------------------------
@@ -2549,7 +2564,8 @@
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    L = Math.min(W, 620); X0 = (W - L) / 2;
+    // (image 3 du jeu, sur ordinateur : comptoir plus large)
+    L = Math.min(W, apercu === 3 ? 1000 : 620); X0 = (W - L) / 2;
     zoneH = Math.max(150, Math.min(210, H * 0.22));
     trayH = H < 660 ? 128 : 150;
     wsY = HUD + zoneH;
@@ -3918,17 +3934,20 @@
   function dessinerPartie(c) {
     var p = partie, niv = p.niv;
     dessinerCiel(c, niv.saison, horloge);
+    // (image 3 du jeu, sur ordinateur : décor jusqu'aux bords de l'écran)
+    var fx = apercu === 3 ? 0 : X0, fl = apercu === 3 ? W : L, nbn = apercu === 3 ? Math.ceil(W / 70) : 8;
     // perchoir des clients : une longue rangée de nuages
     c.fillStyle = 'rgba(255,255,255,.85)';
-    for (var i = 0; i < 9; i++) { c.beginPath(); c.arc(X0 + L * (i / 8), HUD + zoneH - 14, 26 + (i % 3) * 6, 0, TAU); c.fill(); }
+    for (var i = 0; i <= nbn; i++) { c.beginPath(); c.arc(fx + fl * (i / nbn), HUD + zoneH - 14, 26 + (i % 3) * 6, 0, TAU); c.fill(); }
     // comptoir (plan de travail)
     var gr = c.createLinearGradient(0, wsY, 0, H);
     gr.addColorStop(0, '#fff6ee'); gr.addColorStop(1, '#ffe7ef');
-    c.fillStyle = gr; rr(c, X0 + 4, wsY, L - 8, H - wsY + 30, 26); c.fill();
-    c.fillStyle = '#ffd3e2'; c.fillRect(X0 + 4, wsY + 6, L - 8, 4);
+    c.fillStyle = gr; rr(c, fx + 4, wsY, fl - 8, H - wsY + 30, 26); c.fill();
+    c.fillStyle = '#ffd3e2'; c.fillRect(fx + 4, wsY + 6, fl - 8, 4);
     // étagère / plateau
-    c.fillStyle = '#f2c9a0'; rr(c, X0 + 6, trayY, L - 12, trayH - 4, 18); c.fill();
-    c.fillStyle = '#e3b385'; c.fillRect(X0 + 6, trayY + 6, L - 12, 3);
+    c.fillStyle = '#f2c9a0'; rr(c, fx + 6, trayY, fl - 12, trayH - 4, 18); c.fill();
+    c.fillStyle = '#e3b385'; c.fillRect(fx + 6, trayY + 6, fl - 12, 3);
+    if (apercu === 3) dessinerCotesApercu(c);
     // clients
     p.clients.forEach(function (cl) { if (cl.etat !== 'parti') dessinerClient(c, cl); });
     // plan de travail
@@ -4236,7 +4255,7 @@
   // --- Tutoriel animé ---
   var TUTO_EN_HAUT = { clients2: 0, clients3: 0, presse: 0, special: 0 };
   function demanderTuto(cle) {
-    if (!partie || partie.tutosVus[cle]) return;
+    if (apercu || !partie || partie.tutosVus[cle]) return;
     var niv = partie.niv;
     var liees = { remuer: 'remuer', ingredients: 'ingredients', glacage: 'glacage', deco: 'deco', cuisson: 'cuisson', quantites: 'quantites', moule: 'moule',
       etages: 'etages', etages3: 'etages3', presse: 'presse', sansrepere: 'sansrepere', clients2: 'clients2', clients3: 'clients3', capricieux: 'capricieux',
@@ -4925,6 +4944,7 @@
   }
   // Fermeture : seulement pendant une partie (pas depuis l'accueil ni ses écrans).
   JEL_SAVE.surFermeture(function () {
+    if (apercu) return; // image du jeu : rien n'est enregistré
     var enPartie = ['niveaux', 'intro', 'jeu', 'fin', 'bilan'].indexOf(etat) >= 0 ||
       ((etat === 'boutique' || etat === 'recettes') && retourBoutique === 'niveaux');
     if (enPartie) sauverPartie();
@@ -4932,7 +4952,7 @@
   var effacerAccueil = JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: document.getElementById('bas-accueil') });
 
   // Pause automatique quand l'écran est caché.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) mettrePause(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && !apercu) mettrePause(); });
   window.addEventListener('resize', miseEnPage);
 
   // ---------------------------------------------------------------------
@@ -4964,10 +4984,10 @@
   var dernier = performance.now();
   function boucle(maintenant) {
     var dt = Math.min(0.05, (maintenant - dernier) / 1000); dernier = maintenant;
-    horloge += dt;
+    if (!apercu) horloge += dt; // image du jeu : scène figée
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (etat === 'jeu' && partie) {
-      if (!pause && !tuto) { majPartie(dt); majEffets(dt); }
+      if (!pause && !tuto && !apercu) { majPartie(dt); majEffets(dt); }
       if (partie) dessinerPartie(ctx);
     } else if (etat === 'accueil' || !partie) {
       majEffets(dt);
@@ -4979,8 +4999,235 @@
     requestAnimationFrame(boucle);
   }
 
+  // ---------------------------------------------------------------------
+  // 13. Affiche (jaquette) et images du jeu (page du jeu)
+  // ---------------------------------------------------------------------
+  // Affiche (window.JEL_AFFICHE) : une scène composée, sans interface ni texte. La perruche,
+  // en grand et ravie, commande le gâteau de sa bulle ; fraise, étoile et cœur s'envolent du bol
+  // vers un grand gâteau en cœur aux bougies allumées ; la pâtisserie au toit rose, l'arc-en-ciel
+  // et le soleil derrière ; nuages, bol et ingrédients au premier plan.
+  function cacherInterfaceAffiche() {
+    document.querySelectorAll('.ecran, #hud, #consigne, #action, #tuto, button, .rond, .jel-langue, jel-langue').forEach(function (el) {
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+  function dessinerAffiche() {
+    miseEnPage();
+    var c = ctx, t = 1.7;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var k = Math.min(W / 600, H / 800), ox = W / 2 - 300 * k, oy = H / 2 - 400 * k;
+    function X(x) { return ox + x * k; }
+    function Y(y) { return oy + y * k; }
+    // ciel
+    var gr = c.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#6fc0ff'); gr.addColorStop(0.5, '#bfe6ff'); gr.addColorStop(1, '#ffd6ea');
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    // soleil (source de lumière)
+    var sx = X(475), sy = Y(150);
+    var so = c.createRadialGradient(sx, sy, 0, sx, sy, 320 * k);
+    so.addColorStop(0, 'rgba(255,252,215,1)'); so.addColorStop(0.22, 'rgba(255,238,160,.8)'); so.addColorStop(1, 'rgba(255,238,160,0)');
+    c.fillStyle = so; c.fillRect(0, 0, W, H);
+    disque(c, sx, sy, 46 * k, '#fff8d2');
+    // arc-en-ciel
+    c.save(); c.globalAlpha = 0.55;
+    ['#ff8a8a', '#ffc46b', '#fff07a', '#8fe39b', '#8fd3ff', '#b59bff'].forEach(function (col, i) {
+      c.strokeStyle = col; c.lineWidth = 17 * k; c.beginPath(); c.arc(X(300), Y(560), 340 * k - i * 17 * k, Math.PI, TAU); c.stroke();
+    });
+    c.restore();
+    // nuages lointains (jusqu'aux bords sur un écran large)
+    for (var nx = -2; nx <= 2; nx++) {
+      nuageFond(c, X(70 + nx * 600), Y(255), 1.5 * k, 'rgba(255,255,255,.85)');
+      nuageFond(c, X(330 + nx * 600), Y(95), 1.1 * k, 'rgba(255,255,255,.7)');
+      nuageFond(c, X(560 + nx * 600), Y(380), 1.3 * k, 'rgba(255,255,255,.8)');
+    }
+    // la pâtisserie, avec toute sa vitrine
+    var avant = sauvegarde.achats, auv = sauvegarde.auvent;
+    sauvegarde.achats = ['guirlande', 'lanterne', 'ballons', 'plantes', 'carillon']; sauvegarde.auvent = 'rose';
+    dessinerBoutique(c, X(430), Y(440), 290 * k, t);
+    sauvegarde.achats = avant; sauvegarde.auvent = auv;
+    // petits oiseaux qui volent, et le cygne royal qui arrive
+    dessinerOiseau(c, X(545), Y(108), 44 * k, ESPECES[1], 'joie', t, 2.2);
+    dessinerOiseau(c, X(95), Y(150), 40 * k, ESPECES[9], 'content', t, 0.4);
+    c.save(); c.translate(X(575), Y(290)); c.scale(-1, 1); dessinerOiseau(c, 0, 0, 62 * k, CYGNE, 'joie', t, 1.4); c.restore();
+    // banc de nuages sur lequel tout est posé
+    c.fillStyle = '#ffffff';
+    for (var nb2 = 0, bx = X(-40 - 62 * Math.ceil(ox / (62 * k))); bx < W + 70 * k; bx += 62 * k, nb2++) {
+      c.beginPath(); c.arc(bx, Y(665) + (nb2 % 2) * 10 * k, (58 + (nb2 % 3) * 12) * k, 0, TAU); c.fill();
+    }
+    c.fillRect(0, Y(680), W, H - Y(680));
+    var ombreBas = c.createLinearGradient(0, Y(700), 0, H);
+    ombreBas.addColorStop(0, 'rgba(255,214,234,0)'); ombreBas.addColorStop(1, 'rgba(255,190,220,.7)');
+    c.fillStyle = ombreBas; c.fillRect(0, Y(700), W, H - Y(700));
+    // perchoir de nuage de la perruche
+    c.fillStyle = '#ffffff';
+    [[100, 548, 62], [170, 538, 74], [245, 552, 58]].forEach(function (b) { c.beginPath(); c.arc(X(b[0]), Y(b[1]), b[2] * k, 0, TAU); c.fill(); });
+    // lueur chaude des bougies derrière le gâteau
+    var gx = X(395), gy = Y(520);
+    var lueur = c.createRadialGradient(gx, gy, 0, gx, gy, 230 * k);
+    lueur.addColorStop(0, 'rgba(255,224,140,.85)'); lueur.addColorStop(0.5, 'rgba(255,200,150,.3)'); lueur.addColorStop(1, 'rgba(255,200,150,0)');
+    c.fillStyle = lueur; c.fillRect(0, 0, W, H);
+    // le grand gâteau en cœur, deux étages, bougies allumées
+    var gateau = { forme: 'coeur', n: 2, offs: [0, 0], cuisson: 0.55, glacage: 'framboise',
+      decos: [{ type: 'bougie', x: -0.36, y: -0.12, allume: true }, { type: 'bougie', x: 0.36, y: -0.12, allume: true }, { type: 'bougie', x: 0, y: 0.05, allume: true },
+        { type: 'fraise', x: -0.22, y: 0.42 }, { type: 'fraise', x: 0.22, y: 0.42 }, { type: 'fleur', x: 0, y: 0.62 }] };
+    dessinerGateau(c, X(395), Y(575), 140 * k, gateau, t);
+    // décorations qui s'envolent du bol vers le gâteau, avec leur traînée d'étincelles (dessinées
+    // devant la perruche : appelée plus bas)
+    function envol() {
+      var x0 = X(110), y0 = Y(680), x1 = X(385), y1 = Y(505);
+      for (var e = 0; e < 16; e++) {
+        var q = 0.1 + e * 0.055, ex = x0 + (x1 - x0) * q, ey = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 110 * k;
+        disque(c, ex, ey, (3 + (e % 3) * 2) * k, e % 2 ? 'rgba(255,255,255,.95)' : '#ffd84d');
+      }
+      [['fraise', 0.42, 34], ['etoile', 0.64, 28], ['coeur', 0.85, 26]].forEach(function (d) {
+        var q = d[1], ex = x0 + (x1 - x0) * q, ey = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 110 * k;
+        var halo = c.createRadialGradient(ex, ey, 0, ex, ey, d[2] * 2.2 * k);
+        halo.addColorStop(0, 'rgba(255,255,255,.9)'); halo.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = halo; c.beginPath(); c.arc(ex, ey, d[2] * 2.2 * k, 0, TAU); c.fill();
+        dessinerDeco(c, d[0], ex, ey, d[2] * k, false, t);
+      });
+    }
+    // bulle de la commande au-dessus de la perruche (le gâteau qu'elle veut)
+    var bbx = X(218), bby = Y(118), bbw = 150 * k, bbh = 112 * k;
+    c.fillStyle = 'rgba(74,53,80,.14)'; rr(c, bbx + 5 * k, bby + 6 * k, bbw, bbh, 22 * k); c.fill();
+    c.fillStyle = '#ffffff'; rr(c, bbx, bby, bbw, bbh, 22 * k); c.fill();
+    c.beginPath(); c.moveTo(bbx + 26 * k, bby + bbh - 2); c.lineTo(bbx + 58 * k, bby + bbh - 2); c.lineTo(bbx + 12 * k, bby + bbh + 34 * k); c.closePath(); c.fill();
+    c.strokeStyle = '#ffb3cd'; c.lineWidth = 4 * k; rr(c, bbx, bby, bbw, bbh, 22 * k); c.stroke();
+    dessinerGateau(c, bbx + bbw / 2, bby + bbh * 0.47, 32 * k, gateau, t);
+    // la perruche, en grand, ravie, ailes levées
+    dessinerOiseau(c, X(165), Y(415), 250 * k, ESPECES[3], 'joie', t, 1.25);
+    // cœurs de joie autour d'elle
+    dessinerDeco(c, 'coeur', X(290), Y(265), 16 * k, false, t);
+    dessinerDeco(c, 'coeur', X(48), Y(300), 13 * k, false, t);
+    envol();
+    // premier plan : le bol (coupé par le bord), le fouet, un œuf et une fraise
+    var bolx = X(40), boly = Y(760), r = 125 * k;
+    c.fillStyle = 'rgba(80,50,70,.18)'; c.beginPath(); c.ellipse(bolx + 10 * k, boly + 14 * k, r * 1.05, r, 0, 0, TAU); c.fill();
+    disque(c, bolx, boly, r, '#5fb7ee'); disque(c, bolx, boly, r * 0.9, '#d8f0ff'); disque(c, bolx, boly, r * 0.8, '#bfe3fa');
+    disque(c, bolx, boly, r * 0.68, '#ff9fb4');
+    c.strokeStyle = '#ef7f9c'; c.lineWidth = 5 * k;
+    for (var s = 0; s < 3; s++) { c.beginPath(); c.arc(bolx, boly, r * (0.2 + s * 0.16), s, s + 2.3); c.stroke(); }
+    c.strokeStyle = '#9aa7b8'; c.lineWidth = 5 * k;
+    for (var f = -1; f <= 1; f++) { c.beginPath(); c.ellipse(bolx + 40 * k, boly - 20 * k, 16 * k + Math.abs(f) * 3 * k, 30 * k, 0.6 + f * 0.4, 0, TAU); c.stroke(); }
+    c.strokeStyle = '#e88f5a'; c.lineWidth = 15 * k; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(bolx + 52 * k, boly - 40 * k); c.lineTo(bolx + 105 * k, boly - 130 * k); c.stroke(); c.lineCap = 'butt';
+    dessinerIngredient(c, 'oeuf', X(565), Y(740), 110 * k);
+    dessinerIngredient(c, 'fraise', X(492), Y(770), 84 * k);
+    // pétales qui volent
+    for (var p = 0; p < 26; p++) {
+      var pxp = Math.random() * W, pyp = Math.random() * H * 0.85;
+      c.save(); c.translate(pxp, pyp); c.rotate(Math.random() * TAU);
+      c.fillStyle = 'rgba(255,150,190,.8)'; c.beginPath(); c.ellipse(0, 0, 7 * k, 4 * k, 0, 0, TAU); c.fill(); c.restore();
+    }
+  }
+  function demarrerAffiche() {
+    etat = 'affiche';
+    montrer(null);
+    cacherInterfaceAffiche();
+    dessinerAffiche();
+    // le bouton de langue est parfois créé après ce script : on le cache encore un peu plus tard
+    setTimeout(cacherInterfaceAffiche, 200);
+    setTimeout(cacherInterfaceAffiche, 1000);
+    window.addEventListener('resize', function () { cacherInterfaceAffiche(); dessinerAffiche(); });
+  }
+
+  // Images du jeu (window.JEL_APERCU) : le jeu s'ouvre en pleine partie, avec sa vraie interface,
+  // sans écran titre, ni fenêtre « Continuer », ni tutoriel. La scène est posée puis figée :
+  // ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = journée 1 : la perruche attend, deux ingrédients déjà dans le bol, l'œuf qui vole vers lui ;
+  //   2 = journée 6 : deux clients à la fois, un gâteau carré à deux étages qu'on nappe de glaçage ;
+  //   3 = journée 12, sur ordinateur : trois clients, le cygne royal, son gâteau nuage à trois étages
+  //       saupoudré de sucre glace, les décorations (avec intrus) qu'on pose, la pâtisserie en vitrine.
+  var SCENES_APERCU = {
+    1: { niveau: 0, etape: 'ingredients', pieces: 0, termines: 0 },
+    2: { niveau: 10, etape: 'glacage', pieces: 146, termines: 2, forme: 'carre', n: 2 },
+    3: { niveau: 23, etape: 'deco', pieces: 912, termines: 3, forme: 'nuage' }
+  };
+  function changerForme(cmd, forme) {
+    var avant = REDUC_FORME[cmd.forme] || 1, apres = REDUC_FORME[forme] || 1;
+    cmd.decos.forEach(function (d) { d.x = d.x / avant * apres; d.y = d.y / avant * apres; });
+    cmd.forme = forme;
+  }
+  function ouvrirApercu(numero) {
+    var sc = SCENES_APERCU[numero];
+    // progression en mémoire seulement (rien n'est enregistré)
+    sauvegarde.pieces = sc.pieces;
+    sauvegarde.debloque = sc.niveau + 1;
+    sauvegarde.achats = numero === 3 ? ['moule-etoile', 'moule-fleur', 'moule-nuage', 'guirlande'] : [];
+    horloge = 2.2;
+    niveauChoisi = sc.niveau;
+    lancerNiveau(sc.niveau);
+    var p = partie, niv = p.niv;
+    for (var i = 0; i < niv.sim; i++) faireArriver();
+    var ratios = [0.82, 0.48, 0.66];
+    p.clients.forEach(function (cl, i2) { cl.etat = 'attente'; cl.anim = 0; cl.humeur = 'attente'; cl.patience = cl.patienceMax * ratios[i2 % 3]; });
+    p.termines = sc.termines; p.prochaine = 1e9;
+    var actif = p.clients[numero === 3 ? p.clients.length - 1 : 0];
+    var cmd = actif.cmd;
+    if (sc.forme) changerForme(cmd, sc.forme);
+    if (sc.n) cmd.n = sc.n;
+    choisirClient(actif);
+    var w = actif.travail;
+    w.etapes = etapesPour(cmd, niv);
+    w.forme = cmd.forme;
+    var b = geoBol();
+    if (sc.etape !== 'ingredients') {
+      w.cuisson = 0.56; w.poses = cmd.n; w.offs = [0, 0.03, -0.02];
+      Object.keys(cmd.ingr).forEach(function (id) { w.ajoutes[id] = cmd.ingr[id]; });
+    }
+    w.i = w.etapes.indexOf(sc.etape);
+    entrerEtape();
+    if (numero === 1) {
+      // deux ingrédients déjà versés, le troisième qui vole vers le bol
+      var ids = Object.keys(cmd.ingr);
+      ids.slice(0, 2).forEach(function (id) { w.ajoutes[id] = 1; w.contenu.push({ id: id, x: hasard(-0.4, 0.4), y: hasard(-0.4, 0.4), r: hasard(0, TAU) }); });
+      var objets = objetsPlateau(), cel = cellulesPlateau(objets.length), idv = ids[2];
+      var ce = cel[objets.map(function (o) { return o.id; }).indexOf(idv)] || cel[0];
+      eclats(b.x, b.y, 12, ['#ffffff', '#fff6e0'], 'poudre', 70);
+      texteVolant('toast.bien', null, b.x, b.y - b.r - 10, '#34a886');
+      majEffets(0.25);
+      volants.push({ x0: ce.cx, y0: ce.cy, x1: b.x, y1: b.y, t: 0.22, duree: 0.35, arc: 60,
+        dessin: function (c, px, py) { dessinerIngredient(c, idv, px, py, 50); } });
+    } else if (numero === 2) {
+      // le glaçage coule sur le gâteau
+      w.glacage = cmd.glacage; w.glacageAnim = 0.45; w.sel = cmd.pots.indexOf(cmd.glacage);
+      var g2 = geoTravail();
+      eclats(g2.cx, g2.cy - g2.R * 0.3, 10, ['#ffcf3d', '#ffffff'], 'etincelle', 120);
+      texteVolant('toast.bien', null, g2.cx, g2.cy - g2.R * 1.2, '#34a886');
+      majEffets(0.3);
+    } else {
+      // gâteau glacé et saupoudré, la plupart des décorations posées, la suivante tenue au doigt
+      w.glacage = cmd.glacage; w.glacageAnim = null;
+      w.grille = { taille: 10, couvert: [], dedans: [], total: 0, faits: 0 };
+      w.coup = 1e9;
+      w.decos = cmd.decos.slice(0, Math.max(1, cmd.decos.length - 2)).map(function (d) { return { type: d.type, x: d.x, y: d.y, repere: false }; });
+      w.sel = choisirDecoSuivante();
+      var g3 = geoTravail(), cel3 = cellulesPlateau(objetsPlateau().length)[w.sel];
+      if (cel3) glisse = { objet: { genre: 'deco', id: cmd.plateauDecos[w.sel] }, index: w.sel, x: (cel3.cx + g3.cx) / 2 + 20, y: (cel3.cy + g3.cy + g3.R) / 2, x0: 0, y0: 0, bouge: true };
+    }
+    majConsigne();
+    majHud();
+  }
+  // Image 3 (ordinateur) : présentoirs de gâteaux et ingrédients sur les côtés du comptoir.
+  function dessinerCotesApercu(c) {
+    if (X0 < 70) return;
+    var y = (wsY + trayY) / 2 + 30, R = Math.min(56, X0 * 0.36);
+    [[X0 / 2, 'chocolat', 'etoile', 'rond', 'farine', 'lait'], [W - X0 / 2, 'rose', 'fraise', 'coeur', 'oeuf', 'sucre']].forEach(function (s) {
+      var x = s[0];
+      c.fillStyle = '#ffffff'; c.fillRect(x - 4, y, 8, R * 1.4);
+      c.beginPath(); c.ellipse(x, y + R * 1.4, R * 0.7, R * 0.16, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#e8d8e6'; c.lineWidth = 2; c.stroke();
+      dessinerGateau(c, x, y - R * 0.3, R, { forme: s[3], n: 2, cuisson: 0.55, glacage: s[1], sucre: s[1] === 'chocolat' ? true : null,
+        decos: [{ type: s[2], x: -0.4, y: 0 }, { type: s[2], x: 0.4, y: 0 }, { type: 'bougie', x: 0, y: 0, allume: true }] }, horloge);
+      dessinerIngredient(c, s[4], x - R * 0.6, trayY + trayH / 2 - 2, Math.min(60, X0 * 0.4));
+      dessinerIngredient(c, s[5], x + R * 0.6, trayY + trayH / 2 - 2, Math.min(60, X0 * 0.4));
+    });
+  }
+
   miseEnPage();
   majBoutonsSon();
+  if (AFFICHE) { demarrerAffiche(); return; }
+  if (apercu) { ouvrirApercu(apercu); requestAnimationFrame(boucle); return; }
   allerAccueil();
   requestAnimationFrame(boucle);
 })();
