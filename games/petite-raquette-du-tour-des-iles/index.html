@@ -2338,6 +2338,7 @@ function chargerProg() {
   } catch (e) { P = progVide(); }
 }
 function sauver(niveau) {
+  if (apercu) return; // image du jeu : rien n'est écrit dans la sauvegarde
   try {
     const donnees = { score: scoreTotal, options: { son: P.son }, prog: P };
     if (niveau) donnees.niveau = niveau;
@@ -2362,7 +2363,7 @@ function audio() {
   return AC;
 }
 function bip(f, duree, type, vol, glisse, retard) {
-  if (!P.son || !AC || enPause) return;
+  if (!P.son || !AC || enPause || apercu) return;
   try {
     const t0 = AC.currentTime + (retard || 0);
     const o = AC.createOscillator(), g = AC.createGain();
@@ -2377,7 +2378,7 @@ function bip(f, duree, type, vol, glisse, retard) {
   } catch (e) { /* rien */ }
 }
 function bruit(duree, vol, filtre, retard) {
-  if (!P.son || !AC || enPause) return;
+  if (!P.son || !AC || enPause || apercu) return;
   try {
     const t0 = AC.currentTime + (retard || 0);
     const n = Math.floor(AC.sampleRate * duree);
@@ -2470,6 +2471,7 @@ let particules = [];
 let secousse = 0;
 let tempsJeu = 0;
 let aideContact = null;  // où la balle arrivera chez Lou (rond d'aide)
+let apercu = 0;          // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 
 function nouveauMatch() {
   M = {
@@ -3292,7 +3294,7 @@ function dessinerCourt() {
     ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(q.x, q.y, p.taille * Math.min(1.4, q.s / 25), 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  if (nuit) { ctx.fillStyle = 'rgba(10, 20, 60, .18)'; ctx.fillRect(0, 0, W, H); }
+  if (nuit && !apercu) { ctx.fillStyle = 'rgba(10, 20, 60, .18)'; ctx.fillRect(0, 0, W, H); } // image du jeu : nuit un peu plus claire
 }
 function ellipseSol(x, y, r) {
   const c = proj(x, y, 0), a = proj(x + r, y, 0), b = proj(x, y + r, 0), b2 = proj(x, y - r, 0);
@@ -3493,7 +3495,7 @@ function majEtoilesEl(el, n, anime) {
 // Tutoriels animés : une ou plusieurs cartes, puis suite().
 let tutoFile = [], tutoSuite = null, tutoType = '';
 function montrerTutos(liste, suite) {
-  const aVoir = liste.filter((k) => !P.tutos[k]);
+  const aVoir = apercu ? [] : liste.filter((k) => !P.tutos[k]);
   if (!aVoir.length) { suite(); return; }
   tutoFile = aVoir; tutoSuite = suite;
   const etatAvant = etat;
@@ -3883,7 +3885,7 @@ window.addEventListener('keyup', (e) => {
   if (c === 'ArrowUp' || c === 'KeyW' || c === 'KeyZ') touches.haut = false;
   if (c === 'ArrowDown' || c === 'KeyS') touches.bas = false;
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) mettrePause(); });
 window.addEventListener('resize', redimensionner);
 
 // Boutons des écrans
@@ -3925,15 +3927,288 @@ btnSon.addEventListener('click', () => {
 
 // Sauvegarde à la fermeture de la page (jamais depuis l'écran titre)
 window.JEL_SAVE.surFermeture(() => {
-  if (etat === 'titre' || etat === 'vestiaire' || etat === 'balles') return;
+  if (apercu || etat === 'titre' || etat === 'vestiaire' || etat === 'balles') return;
   sauver(niveauCourant + 1);
 });
+
+// --------------------------------------------------------------------------
+// Affiche (jaquette du jeu)
+// --------------------------------------------------------------------------
+// Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : ni écran titre, ni
+// bouton, ni texte, ni son, ni boucle de jeu ; une scène composée plein écran (CONSIGNES-JEU.md,
+// section 5) : Lou en grand, à contre-jour du soleil, frappe un coup parfait ; la balle file vers
+// nous dans une gerbe d'étincelles ; derrière, le court de l'île, l'adversaire, le trophée, le phare.
+
+function dessinerAffiche() {
+  redimensionner();
+  const k = Math.min(H / 800, W / 600), cx = W / 2;
+  const X = (dx) => cx + dx * k, Y = (dy) => dy * k;
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  // Ciel lumineux de fin d'après-midi
+  let g = ctx.createLinearGradient(0, 0, 0, Y(340));
+  g.addColorStop(0, '#36b3f0'); g.addColorStop(0.65, '#9fe0ff'); g.addColorStop(1, '#ffe9b8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, Y(345));
+  // Soleil à gauche, avec ses rayons : il éclaire Lou de dos (contour doré)
+  const sx = X(-175), sy = Y(150);
+  ctx.save(); ctx.translate(sx, sy);
+  for (let i = 0; i < 14; i++) {
+    ctx.rotate(Math.PI * 2 / 14);
+    ctx.fillStyle = i % 2 ? 'rgba(255, 244, 190, .32)' : 'rgba(255, 255, 255, .22)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.max(W, H) * 1.2, -Y(34)); ctx.lineTo(Math.max(W, H) * 1.2, Y(34)); ctx.fill();
+  }
+  ctx.restore();
+  g = ctx.createRadialGradient(sx, sy, 0, sx, sy, Y(150));
+  g.addColorStop(0, 'rgba(255,250,215,1)'); g.addColorStop(0.35, 'rgba(255,236,140,.85)'); g.addColorStop(1, 'rgba(255,236,140,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, Y(150), 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff4b0'; ctx.beginPath(); ctx.arc(sx, sy, Y(52), 0, 7); ctx.fill();
+  // Nuages doux
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const [nx, ny, r] of [[150, 95, 26], [215, 120, 20], [-20, 60, 16], [260, 210, 14]]) {
+    ctx.beginPath(); ctx.arc(X(nx), Y(ny), Y(r), 0, 7); ctx.arc(X(nx + r * 1.1), Y(ny + 4), Y(r * 0.8), 0, 7); ctx.arc(X(nx - r * 1.1), Y(ny + 6), Y(r * 0.7), 0, 7); ctx.fill();
+  }
+  // Mer et îles lointaines, avec le phare
+  g = ctx.createLinearGradient(0, Y(330), 0, Y(430));
+  g.addColorStop(0, '#41b8e6'); g.addColorStop(1, '#168fc0');
+  ctx.fillStyle = g; ctx.fillRect(0, Y(330), W, Y(120));
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.5, 2 * k);
+  for (let i = 0; i < 6; i++) { const y = Y(342 + i * 13); ctx.beginPath(); for (let x = 0; x <= W; x += 20) { const yy = y + Math.sin(x * 0.04 + i * 1.7) * 2 * k; if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); } ctx.stroke(); }
+  ctx.fillStyle = '#8fcf8a';
+  ctx.beginPath(); ctx.ellipse(X(-230), Y(334), Y(120), Y(22), 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#74c27a';
+  ctx.beginPath(); ctx.ellipse(X(225), Y(334), Y(140), Y(30), 0, Math.PI, 0); ctx.fill();
+  phare(X(255), Y(322), Y(78), false);
+  // reflet du soleil sur l'eau
+  ctx.fillStyle = 'rgba(255, 250, 210, .55)';
+  for (let i = 0; i < 6; i++) ctx.fillRect(X(-175 - 30 + i * 4), Y(340 + i * 14), Y(60 - i * 6), Y(3));
+  // petit voilier
+  const vx = X(-70), vy = Y(352);
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(vx, vy - Y(4)); ctx.lineTo(vx, vy - Y(30)); ctx.lineTo(vx + Y(18), vy - Y(4)); ctx.fill();
+  ctx.fillStyle = '#ef476f'; ctx.beginPath(); ctx.moveTo(vx - Y(14), vy - Y(3)); ctx.lineTo(vx + Y(20), vy - Y(3)); ctx.lineTo(vx + Y(14), vy + Y(4)); ctx.lineTo(vx - Y(9), vy + Y(4)); ctx.fill();
+  // Mouettes
+  tempsJeu = 0.3;
+  mouette(X(60), Y(110), Y(12)); mouette(X(105), Y(140), Y(9)); mouette(X(-60), Y(230), Y(8));
+  // Plage et gazon de l'île
+  ctx.fillStyle = '#f6dca0';
+  ctx.beginPath(); ctx.moveTo(0, Y(400)); ctx.quadraticCurveTo(cx, Y(350), W, Y(398)); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#7ccf6b';
+  ctx.beginPath(); ctx.moveTo(0, Y(425)); ctx.quadraticCurveTo(cx, Y(372), W, Y(422)); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  // Palmiers au fond
+  palmier(X(-255), Y(430), Y(150), 1);
+  palmier(X(205), Y(420), Y(120), -1);
+  // Court en perspective (dur bleu de l'île des Mouettes)
+  const pt = (u, v) => { // u : -1 à 1 en largeur, v : 0 (fond) à 1 (devant)
+    const y = Y(400) + (Y(820) - Y(400)) * v * v * 0.55 + (Y(820) - Y(400)) * v * 0.45;
+    const demi = Y(105) + (Y(330) - Y(105)) * v;
+    return { x: cx + u * demi, y };
+  };
+  const quadP = (a, b, c, d) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); };
+  quadP(pt(-1.35, -0.02), pt(1.35, -0.02), pt(1.35, 1.05), pt(-1.35, 1.05)); ctx.fillStyle = '#5fa860'; ctx.fill();
+  quadP(pt(-1.1, 0), pt(1.1, 0), pt(1.1, 1.05), pt(-1.1, 1.05));
+  g = ctx.createLinearGradient(0, Y(400), 0, H); g.addColorStop(0, '#5aa3e0'); g.addColorStop(1, '#2f74b8');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, 3 * k);
+  const ligne = (u1, v1, u2, v2) => { const a = pt(u1, v1), b = pt(u2, v2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+  ligne(-1, 0.04, 1, 0.04); ligne(-1, 0.04, -1, 1.05); ligne(1, 0.04, 1, 1.05);
+  ligne(-1, 0.2, 1, 0.2); ligne(-1, 0.62, 1, 0.62); ligne(0, 0.2, 0, 0.62);
+  // Cible lumineuse dans le camp adverse
+  const ci = pt(-0.45, 0.13);
+  ctx.fillStyle = 'rgba(155, 246, 255, .45)'; ctx.beginPath(); ctx.ellipse(ci.x, ci.y, Y(40), Y(10), 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 160, .9)'; ctx.beginPath(); ctx.ellipse(ci.x, ci.y, Y(28), Y(7), 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffbe0b'; ctx.beginPath(); ctx.ellipse(ci.x, ci.y, Y(12), Y(3), 0, 0, 7); ctx.fill();
+  // Adversaire au loin, qui court vers la balle
+  const pa = pt(0.4, 0.12);
+  joueur(pa.x, pa.y, Y(46), { dos: false, peau: '#c68642', cheveux: '#1b1b1b', haut: '#f8961e', bas: '#f1faee', raq: '#333', swing: 0.15, court: true });
+  // Filet
+  const f1 = pt(-1.2, 0.33), f2 = pt(1.2, 0.33), hFilet = Y(30);
+  ctx.fillStyle = 'rgba(30,30,30,.4)';
+  ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f1.x, f1.y - hFilet); ctx.lineTo(f2.x, f2.y - hFilet); ctx.lineTo(f2.x, f2.y); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+  for (let x = f1.x; x <= f2.x; x += Y(9)) { ctx.beginPath(); ctx.moveTo(x, f1.y); ctx.lineTo(x, f1.y - hFilet); ctx.stroke(); }
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, 5 * k);
+  ctx.beginPath(); ctx.moveTo(f1.x, f1.y - hFilet); ctx.lineTo(f2.x, f2.y - hFilet); ctx.stroke();
+  ctx.strokeStyle = '#3d3d3d'; ctx.lineWidth = Math.max(3, 6 * k);
+  ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f1.x, f1.y - hFilet - Y(3)); ctx.moveTo(f2.x, f2.y); ctx.lineTo(f2.x, f2.y - hFilet - Y(3)); ctx.stroke();
+  // Trophée doré sur un rocher, qui brille
+  const tx = X(215), ty = Y(560);
+  ctx.fillStyle = '#8d99ae'; ctx.beginPath(); ctx.ellipse(tx, ty + Y(4), Y(56), Y(20), 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#a9b4c6'; ctx.beginPath(); ctx.ellipse(tx - Y(8), ty - Y(2), Y(40), Y(12), 0, 0, 7); ctx.fill();
+  g = ctx.createRadialGradient(tx, ty - Y(50), 0, tx, ty - Y(50), Y(75));
+  g.addColorStop(0, 'rgba(255, 230, 120, .75)'); g.addColorStop(1, 'rgba(255, 230, 120, 0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tx, ty - Y(50), Y(75), 0, 7); ctx.fill();
+  trophee(tx, ty, 1.9 * k);
+  etincelleAffiche(tx + Y(26), ty - Y(88), Y(13), '#ffffff');
+  etincelleAffiche(tx - Y(30), ty - Y(64), Y(8), '#fff3b0');
+  // Lou en grand, de face, en plein coup droit (contour doré du soleil)
+  const o = apparenceLou(0.62, false); o.dos = false;
+  o.haut = '#ffd166'; o.bas = '#ffffff'; o.raq = '#ef476f'; o.bandeau = '#ff70a6';
+  const lx = X(-55), ly = Y(615), ls = Y(238);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 236, 150, .95)'; ctx.shadowBlur = Y(28);
+  joueur(lx, ly, ls, o);
+  ctx.restore();
+  joueur(lx, ly, ls, o);
+  // Visage plus expressif : yeux qui brillent, grand sourire
+  ctx.save(); ctx.translate(lx, ly); ctx.scale(ls / 60, ls / 60);
+  ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.ellipse(-4.2, -77.5, 2.2, 2.7, 0, 0, 7); ctx.ellipse(4.2, -77.5, 2.2, 2.7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-3.5, -78.4, 0.8, 0, 7); ctx.arc(4.9, -78.4, 0.8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#9b2f3f'; ctx.beginPath(); ctx.arc(0, -73.2, 3.6, 0.05, Math.PI - 0.05); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff8fa3'; ctx.beginPath(); ctx.ellipse(0, -71.2, 1.8, 1, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-2.4, -73.2, 4.8, 0.9);
+  ctx.restore();
+  // Point de contact de la raquette (même calcul que joueur())
+  const kk = ls / 60, ang = 0.6 - 0.62 * 2.6;
+  const rxL = 38 * Math.cos(ang) - 22 * Math.sin(ang), ryL = 38 * Math.sin(ang) + 22 * Math.cos(ang);
+  const contact = { x: lx + (12 + rxL) * kk, y: ly + (-60 + ryL) * kk };
+  // La balle file vers nous : traînée, traits de vitesse, gerbe d'étincelles
+  const bx = X(178), by = Y(232), br = Y(34);
+  for (let i = 0; i < 12; i++) {
+    const t = i / 12;
+    const px = contact.x + (bx - contact.x) * t, py = contact.y + (by - contact.y) * t - Math.sin(t * Math.PI) * Y(30);
+    ctx.globalAlpha = 0.12 + t * 0.4;
+    ctx.fillStyle = '#e9ff70'; ctx.beginPath(); ctx.arc(px, py, Y(8) + (br - Y(8)) * t * 0.85, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(2, 4 * k); ctx.lineCap = 'round';
+  for (const [d, l] of [[-1.2, 70], [-0.6, 95], [0, 80], [0.6, 60]]) {
+    const ex = bx - Y(40) - Y(l) * 0.8, ey = by + Y(20) + d * Y(18) + Y(l) * 0.35;
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Y(l) * 0.55, ey - Y(l) * 0.24); ctx.stroke();
+  }
+  g = ctx.createRadialGradient(bx, by, br * 0.5, bx, by, br * 2.2);
+  g.addColorStop(0, 'rgba(255, 255, 200, .8)'); g.addColorStop(1, 'rgba(255, 255, 200, 0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, br * 2.2, 0, 7); ctx.fill();
+  dessinerBalleCtx(ctx, bx, by, br, ['#d4f04a', '#ffffff', 0]);
+  ctx.strokeStyle = 'rgba(90, 110, 0, .35)'; ctx.lineWidth = Math.max(1.5, 2 * k); ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.stroke();
+  // éclat du coup parfait au contact
+  g = ctx.createRadialGradient(contact.x, contact.y, 0, contact.x, contact.y, Y(62));
+  g.addColorStop(0, 'rgba(255, 255, 230, .95)'); g.addColorStop(0.4, 'rgba(255, 224, 102, .6)'); g.addColorStop(1, 'rgba(255, 224, 102, 0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(contact.x, contact.y, Y(62), 0, 7); ctx.fill();
+  etincelleAffiche(contact.x, contact.y, Y(30), '#fff6c0');
+  const couleurs = ['#ffe066', '#ff70a6', '#9bf6ff', '#80ed99', '#ffffff'];
+  for (let i = 0; i < 11; i++) {
+    const a = -2.6 + i * 0.42, d = Y(48 + (i * 37) % 40);
+    etincelleAffiche(contact.x + Math.cos(a) * d, contact.y + Math.sin(a) * d, Y(5 + (i % 3) * 3), couleurs[i % couleurs.length]);
+  }
+  // Premier plan : feuilles de palmier coupées par les bords, balles sur le sable
+  feuilleAffiche(W + Y(10), Y(-10), Y(260), 2.25, '#1f8a43');
+  feuilleAffiche(W + Y(30), Y(60), Y(210), 2.75, '#2d9c4a');
+  feuilleAffiche(Y(-20), Y(-15), Y(240), 0.95, '#1f8a43');
+  feuilleAffiche(Y(-30), Y(70), Y(180), 0.45, '#2d9c4a');
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ctx.beginPath(); ctx.ellipse(X(-250), Y(745), Y(36), Y(10), 0, 0, 7); ctx.ellipse(X(-195), Y(768), Y(30), Y(8), 0, 0, 7); ctx.fill();
+  dessinerBalleCtx(ctx, X(-250), Y(722), Y(28), ['#d4f04a', '#ffffff', 0]);
+  dessinerBalleCtx(ctx, X(-195), Y(748), Y(23), ['#ff8fab', '#ffffff', 1]);
+  dessinerBalleCtx(ctx, X(255), Y(735), Y(25), ['#4cc9f0', '#ffffff', 2]);
+  ctx.restore();
+}
+// Étoile à quatre branches (éclat de lumière)
+function etincelleAffiche(x, y, r, couleur) {
+  ctx.fillStyle = couleur;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, d = i % 2 ? r * 0.28 : r;
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); else ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath(); ctx.fill();
+}
+// Grande feuille de palmier au premier plan (angle en radians, depuis le coin).
+function feuilleAffiche(x, y, l, angle, couleur) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.strokeStyle = '#155c2c'; ctx.lineWidth = Math.max(2, l * 0.02); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(l * 0.5, l * 0.08, l, l * 0.22); ctx.stroke();
+  ctx.fillStyle = couleur;
+  for (let i = 1; i < 12; i++) {
+    const t = i / 12, px = l * t, py = l * 0.22 * t * t, f = l * 0.22 * (1 - t * 0.6);
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.quadraticCurveTo(px + f * 0.25, py + s * f * 0.6, px + f * 0.55, py + s * f);
+      ctx.quadraticCurveTo(px + f * 0.35, py + s * f * 0.3, px + l * 0.07, py + l * 0.01);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function cacherPourAffiche() {
+  for (const el of document.querySelectorAll('.ecran, .rond, #hud, #commandes, #annonce, #consigneJeu, .jel-langue, jel-langue, #placeLangue, #placeLanguePause')) el.style.setProperty('display', 'none', 'important');
+}
+function demarrerAffiche() {
+  etat = 'affiche';
+  cacherPourAffiche();
+  setTimeout(cacherPourAffiche, 100); setTimeout(cacherPourAffiche, 600);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+// --------------------------------------------------------------------------
+// Images du jeu (page du jeu)
+// --------------------------------------------------------------------------
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+// s'ouvre directement en plein échange, avec sa vraie interface (tableau de score, boutons
+// Frapper et Lob, son, pause), sans écran titre, ni fenêtre « Continuer », ni tutoriel
+// (CONSIGNES-JEU.md, section 5). Le point se joue moins d'une seconde, puis il est figé sans
+// fenêtre de pause : ni point gagné ni perdu, ni son, ni sauvegarde, ni FMG.
+//   1 = court 1 (île des Mouettes, dur) : la balle arrive, le rond d'aide montre où frapper ;
+//   2 = court 10 (île Verdoyante, gazon) : l'adversaire monte au filet, le bouton Lob apparaît ;
+//   3 = court 20 (île du Phare, de nuit) : le champion, le vent et la manche à air, la cible
+//       lumineuse, Lou qui vient de réussir un coup parfait (tenue gagnée au vestiaire).
+const SCENES_APERCU = {
+  1: { niveau: 0, pts: [1, 0], jeux: [0, 0], louX: -0.9, oppX: 1.0, coup: 'adv', tx: -1.9, ty: 3.4, T: 1.75, temps: 1.5 },
+  2: { niveau: 9, pts: [2, 1], jeux: [1, 1], louX: 0.7, oppX: -0.6, oppY: 14.6, filet: true, coup: 'adv', tx: 1.9, ty: 2.2, T: 0.95, temps: 0.6,
+    tenue: { raq: 1, band: 2, ten: 1 } },
+  3: { niveau: 19, pts: [2, 1], jeux: [2, 1], sets: [1, 0], louX: 1.1, oppX: 1.4, coup: 'lou', T: 1.05, temps: 0.36,
+    tenue: { raq: 3, band: 1, ten: 2, balle: 3 } },
+};
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 2468 + numero * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Progression neuve, en mémoire seulement (rien n'est enregistré).
+  P = progVide();
+  for (let i = 0; i < sc.niveau; i++) { P.gagnes[i] = true; P.etoiles[i] = 3; P.balles.push(i); }
+  if (sc.tenue) Object.assign(P, sc.tenue);
+  majSon();
+  lancerNiveau(sc.niveau);
+  // Le point en cours
+  M.pts = sc.pts.slice(); M.jeux = sc.jeux.slice(); M.totalJeux = sc.jeux.slice();
+  if (sc.sets) M.sets = sc.sets.slice();
+  M.pointsGagnes = 6 * (sc.jeux[0] + 1);
+  srv = { etape: 'parti', t: 0 }; consigne(null);
+  lou.x = lou.cibleX = sc.louX; lou.y = lou.cibleY = -0.6; lou.arme = null; lou.recup = 0;
+  opp.x = opp.cibleX = sc.oppX; opp.y = opp.cibleY = sc.oppY || 24.6; opp.auFilet = !!sc.filet;
+  vent = N.vent ? (N.rafales ? -N.vent * 0.8 : N.vent) : 0; ventAff = vent;
+  balle.service = false;
+  phase = 'echange';
+  if (sc.coup === 'adv') {
+    lancerBalle(opp.x - 0.3, opp.y, 1.3, sc.tx, sc.ty, sc.T, 1);
+    opp.swing = 1;
+    preparerLou();
+  } else {
+    // Coup parfait de Lou vers la cible lumineuse
+    const c = cibles[0] || { x: -2.4, y: 20 };
+    lancerBalle(lou.x + 0.5, lou.y + 0.1, 1.0, c.x, c.y, sc.T, 0);
+    lou.swing = 1; lou.dernierParfait = true; M.parfaits++;
+    adversaireReagit();
+  }
+  majHud();
+  // Le point se joue un instant…
+  for (let t = 0; t < sc.temps; t += 1 / 120) { tempsJeu += 1 / 120; maj(1 / 120); majParticules(1 / 120); }
+  // … puis il est figé sur ce moment, avec la vraie interface et sans fenêtre de pause.
+  secousse = 0;
+  enPause = true;
+}
 
 // Démarrage
 chargerProg();
 majSon();
 redimensionner();
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else {
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

@@ -2285,8 +2285,9 @@ function redimensionner() {
   const dw = demo.clientWidth || 300, dh = demo.clientHeight || 200;
   demo.width = Math.round(dw * DPR); demo.height = Math.round(dh * DPR);
 }
+let decorCotes = false;        // image du jeu sur ordinateur (JEL_APERCU = 3) : façade plus large, tours voisines
 function geometrie(L, w, h) {
-  const cw = Math.min(w * 0.88 / L.C, 118);
+  const cw = Math.min(w * 0.88 / L.C, decorCotes ? 150 : 118);
   const fh = Math.min(cw * 1.22, h / 5.4, 140);
   return { cw, fh, x0: (w - cw * L.C) / 2, w, h };
 }
@@ -2970,6 +2971,7 @@ function dessinerScene(c, w, h, L, B, cam, t, decor) {
   peindreCiel(c, w, h, th, cam, t);
   const yToit = ecranY(G, L.F, cam), ySol = ecranY(G, 0, cam);
   const xg = G.x0 - 8, largeur = G.cw * L.C + 16;
+  if (decorCotes) peindreToursVoisines(c, G, L, xg, largeur, w, h, cam);
   // Mur
   c.fillStyle = th.mur; c.fillRect(xg, yToit, largeur, ySol - yToit + h);
   for (let k = 0; k < L.C; k++) if (k % 2) { c.fillStyle = th.mur2; c.fillRect(G.x0 + k * G.cw, yToit, G.cw, ySol - yToit); }
@@ -3068,6 +3070,37 @@ function dessinerScene(c, w, h, L, B, cam, t, decor) {
   }
   c.globalAlpha = 1;
   return G;
+}
+/* Tours voisines de part et d'autre de la façade (image du jeu sur ordinateur seulement) */
+function peindreToursVoisines(c, G, L, xg, largeur, w, h, cam) {
+  const th = L.theme;
+  const ecart = 26;
+  const tours = [
+    { x0: -20, x1: xg - ecart, haut: L.F - 4, couleur: th.mur2 },
+    { x0: xg + largeur + ecart, x1: w + 20, haut: L.F + 1, couleur: th.mur2 },
+  ];
+  for (const T of tours) {
+    if (T.x1 - T.x0 < 40) continue;
+    const yHaut = ecranY(G, T.haut, cam);
+    c.fillStyle = T.couleur; c.fillRect(T.x0, yHaut, T.x1 - T.x0, h - yHaut + 10);
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(T.x0, yHaut, T.x1 - T.x0, h - yHaut + 10);
+    c.fillStyle = th.toit; c.fillRect(T.x0 - 6, yHaut - 10, T.x1 - T.x0 + 12, 12);
+    // Grandes baies vitrées, étage par étage, au même rythme que la façade
+    const pas = G.cw * 0.95;
+    const nb = Math.max(1, Math.floor((T.x1 - T.x0 - 16) / pas));
+    const marge = (T.x1 - T.x0 - nb * pas) / 2;
+    for (let f = 1; f < T.haut; f++) {
+      const yl = ecranY(G, f, cam);
+      if (yl < -G.fh || yl > h + G.fh) continue;
+      for (let k = 0; k < nb; k++) {
+        const wx = T.x0 + marge + k * pas + pas * 0.07, ww = pas * 0.86;
+        const wy = yl - G.fh * 0.84, wh = G.fh * 0.76;
+        peindreVitre(c, wx, wy, ww, wh, { theme: th, atteignable: false, sale: 0, max: 1, propre: false, coucou: -1, graine: k * 41 + f * 23 + (T.x0 > xg ? 7 : 3), t: 0, baie: true });
+        c.fillStyle = 'rgba(30,45,80,.18)'; c.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+        c.fillStyle = th.rebord; c.fillRect(wx - 4, yl - 4, ww + 8, 5);
+      }
+    }
+  }
 }
 function peindreToit(c, G, L, yToit, xg, largeur, t, decor) {
   const th = L.theme;
@@ -3809,6 +3842,223 @@ function boucle(maintenant) {
   requestAnimationFrame(boucle);
 }
 
+/* ==========================================================================
+   Affiche (window.JEL_AFFICHE, posé par le robot) : scène composée, sans texte
+   ========================================================================== */
+function cacherInterfaceAffiche() {
+  document.querySelectorAll('jel-langue, .jel-langue, #langue-titre, #langue-pause, button, .ecran, #hud, #commandes, .pilule, #bulle')
+    .forEach((el) => { el.style.setProperty('display', 'none', 'important'); });
+}
+/* Bulle de savon irisée (rond lumineux) */
+function bulleSavon(c, x, y, r) {
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.05, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.45, 'rgba(200,240,255,.25)');
+  g.addColorStop(0.85, 'rgba(255,180,240,.35)'); g.addColorStop(1, 'rgba(160,220,255,.7)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = Math.max(1.5, r * 0.08); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(x - r * 0.38, y - r * 0.4, r * 0.2, r * 0.12, -0.7, 0, Math.PI * 2); c.fill();
+}
+function dessinerAffiche(t) {
+  const w = W, h = H;
+  const c = ctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const th = THEMES.maisons;
+  // Ciel lumineux
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#4fb3f6'); g.addColorStop(0.55, '#a7dcfb'); g.addColorStop(1, '#fff3d6');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  // Échelle : la scène est pensée pour 600 × 800, et s'étend sur les côtés
+  const s = Math.min(w / 600, h / 800);
+  const cx = w / 2;
+  // Soleil et rayons (vraie source de lumière, en haut à droite)
+  const sx = cx + 190 * s, sy = h * 0.13;
+  c.save(); c.translate(sx, sy); c.rotate(t * 0.08);
+  c.fillStyle = 'rgba(255,245,190,.35)';
+  for (let k = 0; k < 12; k++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-26 * s, -Math.max(w, h)); c.lineTo(26 * s, -Math.max(w, h)); c.fill(); }
+  c.restore();
+  const halo = c.createRadialGradient(sx, sy, 10 * s, sx, sy, 170 * s);
+  halo.addColorStop(0, 'rgba(255,250,210,1)'); halo.addColorStop(0.3, 'rgba(255,236,150,.85)'); halo.addColorStop(1, 'rgba(255,236,150,0)');
+  c.fillStyle = halo; c.beginPath(); c.arc(sx, sy, 170 * s, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff4b8'; c.beginPath(); c.arc(sx, sy, 46 * s, 0, Math.PI * 2); c.fill();
+  // Nuages
+  c.fillStyle = 'rgba(255,255,255,.92)';
+  [[-0.38, 0.09, 1.3], [0.05, 0.05, 0.9], [-0.15, 0.2, 0.7]].forEach(([nx, ny, k], i) => {
+    const x = cx + nx * 600 * s + Math.sin(t * 0.4 + i) * 8 * s, y = h * ny, r = 26 * s * k;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.arc(x + r * 1.1, y - r * 0.5, r * 1.2, 0, Math.PI * 2); c.arc(x + r * 2.3, y, r * 0.9, 0, Math.PI * 2); c.fill();
+  });
+  // Ville lointaine, pâle, tout en bas
+  for (let k = -6; k < 14; k++) {
+    const bw = 70 * s, bx = cx - 600 * s + k * 80 * s;
+    const bh = (150 + ((k * 73 + 400) % 5) * 55) * s;
+    c.fillStyle = k % 2 ? '#b8d9ee' : '#c7e1f1';
+    c.fillRect(bx, h - bh, bw, bh);
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    for (let yy = h - bh + 12 * s; yy < h; yy += 22 * s) for (let xx = bx + 8 * s; xx < bx + bw - 12 * s; xx += 16 * s) c.fillRect(xx, yy, 7 * s, 10 * s);
+  }
+  // Façade de l'immeuble, en grand (déborde sur la gauche et la droite)
+  const fx0 = cx - 285 * s, fx1 = w + 10;
+  const colW = 330 * s;                   // largeur d'une colonne de fenêtres
+  const etH = 560 * s;                        // hauteur d'un étage
+  const yRebord = h * 0.735;                  // rebord où se tient Bulle
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(fx0 - 14 * s, 0, 14 * s, h);
+  c.fillStyle = th.mur; c.fillRect(fx0, 0, fx1 - fx0, h);
+  for (let k = 0; k * colW < fx1 - fx0; k++) if (k % 2) { c.fillStyle = th.mur2; c.fillRect(fx0 + k * colW, 0, colW, h); }
+  // Lumière du soleil sur la façade
+  const lum = c.createLinearGradient(fx1, 0, fx0, h);
+  lum.addColorStop(0, 'rgba(255,240,190,.35)'); lum.addColorStop(1, 'rgba(255,240,190,0)');
+  c.fillStyle = lum; c.fillRect(fx0, 0, fx1 - fx0, h);
+  // Fenêtres : trois étages visibles, colonnes jusqu'au bord droit
+  const fenetre = (col, etage) => {
+    const wx = fx0 + col * colW + colW * 0.12, ww = colW * 0.76;
+    const yl = yRebord - etage * etH;
+    return { wx, ww, wy: yl - etH * 0.7, wh: etH * 0.6, yl };
+  };
+  const nbCols = Math.ceil((fx1 - fx0) / colW);
+  // Étage du dessus (rebords et bas des vitres) et du dessous
+  for (let col = 0; col < nbCols; col++) for (const et of [1, -1]) {
+    const F = fenetre(col, et);
+    peindreVitre(c, F.wx, F.wy, F.ww, F.wh, { theme: th, atteignable: col !== 1, sale: 0, max: 1, propre: true, coucou: -1, graine: col * 31 + et * 17 + 40, t, baie: false });
+    if (et === 1 && col === 1) peindreJardiniere(c, fx0 + colW + colW * 0.12, F.yl, colW * 0.76, t);
+    else peindreRebord(c, fx0 + col * colW + colW * 0.06, F.yl, colW * 0.88, th);
+  }
+  // Fenêtre voisine : vitre déjà propre, un habitant fait coucou
+  for (let col = 1; col < nbCols; col++) {
+    const F = fenetre(col, 0);
+    peindreVitre(c, F.wx, F.wy, F.ww, F.wh, { theme: th, atteignable: true, sale: 0, max: 1, propre: true, coucou: col === 1 ? 1.2 + Math.sin(t * 1.5) * 0.05 : -1, graine: col === 1 ? 7 : 60 + col, t: 1.3, baie: false });
+    peindreRebord(c, fx0 + col * colW + colW * 0.06, F.yl, colW * 0.88, th);
+    c.fillStyle = '#fff'; etoile4(c, F.wx + F.ww * 0.8, F.wy + F.wh * 0.18, 20 * s + Math.sin(t * 5) * 5 * s); c.fill();
+  }
+  // Fenêtre de Bulle : sale, avec une grande traînée propre là où passe l'éponge
+  const FB = fenetre(0, 0);
+  const bx = FB.wx + FB.ww * 0.66, by = FB.yl;
+  const hb = 380 * s;
+  const tb = 0.25 + (t % 2.9);                // jamais les yeux fermés
+  // Main qui frotte : à gauche de la tête, sur la vitre sale (petit mouvement circulaire)
+  const ex = bx - hb * 0.4 + Math.cos(tb * 9) * hb * 0.04, ey = by - hb * 0.8 + Math.sin(tb * 9) * hb * 0.04;
+  peindreVitre(c, FB.wx, FB.wy, FB.ww, FB.wh, { theme: th, atteignable: true, sale: 2, max: 2, propre: false, coucou: -1, graine: 913, t, baie: false });
+  c.save();
+  c.beginPath();
+  const ax = bx - hb * 0.05, ay = by - hb * 0.45;
+  c.arc(ax, ay, hb * 0.5, Math.PI * 0.85, Math.PI * 1.55);
+  c.arc(ax, ay, hb * 0.2, Math.PI * 1.55, Math.PI * 0.85, true);
+  c.closePath(); c.clip();
+  peindreVitre(c, FB.wx, FB.wy, FB.ww, FB.wh, { theme: th, atteignable: true, sale: 0, max: 2, propre: true, coucou: -1, graine: 913, t: 0.5, baie: false });
+  c.restore();
+  // Mousse sur la vitre, au bout de l'éponge
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  for (let k = 0; k < 7; k++) { c.beginPath(); c.arc(ex - 30 * s + k * 10 * s, ey + 26 * s + Math.sin(k * 2.1) * 8 * s, (7 + (k % 3) * 4) * s, 0, Math.PI * 2); c.fill(); }
+  peindreRebord(c, fx0 + colW * 0.06, FB.yl, colW * 0.88, th);
+  // Corde de sécurité
+  c.strokeStyle = 'rgba(70,60,50,.7)'; c.lineWidth = 3 * s;
+  c.beginPath(); c.moveTo(bx, by - hb * 0.42); c.quadraticCurveTo(bx + 14 * s, by - hb * 1.4, bx - 4 * s, -10); c.stroke();
+  // Bulle, avec un contour lumineux (soleil derrière lui)
+  const tenue = { casquette: 0, eponge: 2, seau: 1 };
+  c.save();
+  c.shadowColor = 'rgba(255,250,215,.95)'; c.shadowBlur = 24 * s;
+  // t = π/2 : l'éponge du dessin d'origine reste cachée sous la casquette, les yeux ouverts
+  peindreBulle(c, bx, by, hb, { face: -1, frotte: true, t: Math.PI / 2, tenue });
+  c.restore();
+  peindreBulle(c, bx, by, hb, { face: -1, frotte: true, t: Math.PI / 2, tenue });
+  // Bras levé et grande éponge devant la vitre (même dessin que dans le jeu, en plus grand)
+  c.strokeStyle = '#ffffff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = hb * 0.09;
+  c.beginPath(); c.moveTo(bx - hb * 0.15, by - hb * 0.55); c.lineTo(bx - hb * 0.33, by - hb * 0.58); c.lineTo(ex + hb * 0.02, ey + hb * 0.03); c.stroke();
+  c.fillStyle = '#ffd2a8'; c.beginPath(); c.arc(ex + hb * 0.03, ey + hb * 0.04, hb * 0.045, 0, Math.PI * 2); c.fill();
+  c.save(); c.translate(ex, ey); c.rotate(-0.35 + Math.sin(tb * 9) * 0.1);
+  c.fillStyle = 'rgba(0,0,0,.18)'; rr(c, -hb * 0.12, -hb * 0.065, hb * 0.26, hb * 0.16, hb * 0.05); c.fill();
+  c.fillStyle = COULEURS[tenue.eponge]; rr(c, -hb * 0.14, -hb * 0.09, hb * 0.26, hb * 0.16, hb * 0.05); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.45)'; rr(c, -hb * 0.12, -hb * 0.08, hb * 0.22, hb * 0.035, hb * 0.015); c.fill();
+  c.fillStyle = 'rgba(160,110,0,.45)';
+  [[-0.07, -0.01, 0.018], [0.03, 0.03, 0.022], [0.07, -0.03, 0.014], [-0.02, 0.045, 0.012]].forEach(([px, py, r]) => { c.beginPath(); c.arc(px * hb, py * hb, r * hb, 0, Math.PI * 2); c.fill(); });
+  c.restore();
+  // Étincelles autour de l'éponge
+  for (let k = 0; k < 5; k++) {
+    const a = t * 1.5 + k * 1.3;
+    c.fillStyle = k % 2 ? '#fff6b0' : '#ffffff';
+    etoile4(c, ex + Math.cos(a) * 80 * s, ey + Math.sin(a) * 55 * s, (11 + (k % 2) * 7) * s); c.fill();
+  }
+  // Bulles de savon qui montent
+  const bulles = [[-0.2, 0.12, 22], [0.0, 0.08, 14], [0.12, 0.17, 30], [0.3, 0.1, 16], [-0.36, 0.2, 12], [0.22, 0.3, 11], [-0.05, 0.22, 10]];
+  bulles.forEach(([px, py, r], i) => {
+    const y = h * py - ((t * 22 + i * 9) % 30) * s;
+    bulleSavon(c, cx + px * 600 * s + Math.sin(t * 1.3 + i) * 8 * s, y, r * s);
+  });
+  // Premier plan : pigeon qui s'envole en haut à gauche, coupé par le bord
+  peindrePigeon(c, cx - 290 * s, h * 0.3, 150 * s, t * 0.6 + 0.3, 1, true);
+  // Premier plan : grosses bulles à droite
+  bulleSavon(c, cx + 275 * s, h * 0.7, 46 * s);
+  bulleSavon(c, cx + 215 * s, h * 0.78, 20 * s);
+  // Bas de l'image : rebord de l'étage du dessous et ombre douce (le bandeau du site s'y pose)
+  const bas = c.createLinearGradient(0, h * 0.8, 0, h);
+  bas.addColorStop(0, 'rgba(29,53,87,0)'); bas.addColorStop(1, 'rgba(29,53,87,.35)');
+  c.fillStyle = bas; c.fillRect(0, h * 0.8, w, h * 0.2);
+}
+function demarrerAffiche() {
+  cacherInterfaceAffiche();
+  setTimeout(cacherInterfaceAffiche, 300);
+  setTimeout(cacherInterfaceAffiche, 1200);
+  const zone = $('zone');
+  zone.style.position = 'fixed'; zone.style.inset = '0';
+  redimensionner();
+  window.addEventListener('resize', () => { redimensionner(); dessinerAffiche(tempsGlobal); });
+  const debut = performance.now();
+  const anim = (m) => { tempsGlobal = (m - debut) / 1000; dessinerAffiche(tempsGlobal); requestAnimationFrame(anim); };
+  requestAnimationFrame(anim);
+}
+
+/* ==========================================================================
+   Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot) :
+   une vraie partie, figée après sa mise en place ; aucun son, rien d'enregistré
+   ========================================================================== */
+const MOMENTS_APERCU = {
+  1: { niveau: 0, temps: 0.72, coeurs: 3 },
+  2: { niveau: 7, temps: 0.55, coeurs: 2 },
+  3: { niveau: 18, temps: 0.4, coeurs: 2, tenue: { casquette: 1, eponge: 3, seau: 4 } },
+};
+function ouvrirApercu(n) {
+  const M = MOMENTS_APERCU[n] || MOMENTS_APERCU[1];
+  const def = NIVEAUX[M.niveau];
+  if (def.nouveau) vusSession[def.nouveau] = true;
+  if (M.tenue) progres.tenue = M.tenue;
+  if (n === 3) decorCotes = true;
+  lancerNiveau(M.niveau);
+  partieEnCours = false;          // rien n'est écrit à la fermeture
+  etat = 'apercu';                // dessiné comme une partie, sans mise à jour du monde
+  $('bulle').classList.remove('visible');
+  // Vitres sales du chemin, de bas en haut
+  const vitres = lvl.vitres.slice().sort((a, b2) => a.f - b2.f || a.c - b2.c);
+  // Bulle frotte une vitre sale au-dessus des premières déjà propres
+  const iBulle = n === 1 ? 1 : n === 2 ? Math.floor(vitres.length * 0.45) : Math.floor(vitres.length * 0.55);
+  const vb = vitres[Math.min(iBulle, vitres.length - 1)];
+  vitres.forEach((v, k) => { if (k < iBulle) { v.sale = 0; v.propre = true; } });
+  vb.sale = vb.max > 1 ? 1.4 : 0.55;
+  // Un habitant fait coucou derrière la dernière vitre lavée
+  const derniere = vitres[iBulle - 1];
+  if (derniere) derniere.coucou = 1.2;
+  b.c = vb.c; b.fi = vb.f; b.x = vb.c; b.f = vb.f; b.etat = 'pose'; b.face = n === 2 ? -1 : 1; b.frotte = 1;
+  for (let k = 0; k < 5; k++) ajouterParticule('bulle', b.c + 0.25 + k * 0.1, b.fi + 0.95 + k * 0.12);
+  if (derniere) for (let k = 0; k < 5; k++) ajouterParticule('etincelle', derniere.c + 0.38 - (k % 3) * 0.1, derniere.f + 0.62 + k * 0.05);
+  particules.forEach((p) => { p.vie = 0.8; p.duree = 1e6; });
+  if (n === 2) {
+    // Un pigeon s'agite sur le rebord voisin, un volet tremble
+    let p = lvl.pigeons.find((q) => Math.abs(q.f - b.fi) <= 3) || lvl.pigeons[0];
+    if (p) { p.etat = 'alerte'; p.t = 0.35; p.dir = b.c > p.c ? 1 : -1; }
+    lvl.ledges.forEach((R) => { if (R.volet && Math.abs(R.f - b.fi) <= 3) R.volet.etat = 'tremble'; });
+  }
+  if (n === 3) {
+    // Une averse arrive sur la tour de verre ; une nacelle monte à côté
+    pluie = { etat: 'pluie', t: 2 };
+    lvl.nacelles.forEach((q) => { q.f = borne(b.fi, q.fa, q.fb); });
+  }
+  tempsRestant = lvl.limite * M.temps;
+  coeurs = M.coeurs;
+  majHud();
+  // Caméra sur Bulle
+  const G = geometrie(lvl, W, H);
+  camY = cibleCamera(G, lvl, b.f); camPrete = true;
+  window.addEventListener('resize', () => { redimensionner(); camY = cibleCamera(geometrie(lvl, W, H), lvl, b.f); });
+  requestAnimationFrame(boucle);
+}
+
 /* ---------- Démarrage ---------- */
 chargerProgres();
 redimensionner();
@@ -3816,7 +4066,9 @@ window.addEventListener('resize', redimensionner);
 majBoutonsSon();
 majTitre();
 if (window.JEL_I18N && JEL_I18N.surChangement) JEL_I18N.surChangement(() => { majBoutonsSon(); majTitre(); majHud(); });
-requestAnimationFrame(boucle);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (window.JEL_APERCU) ouvrirApercu(Number(window.JEL_APERCU));
+else requestAnimationFrame(boucle);
 </script>
 </body>
 </html>

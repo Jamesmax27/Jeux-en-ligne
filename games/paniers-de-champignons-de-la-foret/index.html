@@ -3343,6 +3343,11 @@
   @media (max-height: 700px) {
     #grand canvas { width: 44px; height: 36px; }
   }
+  /* Image du jeu sur ordinateur (JEL_APERCU = 3 seulement) : rangée plus grande. */
+  body.apercu-large #rangee { max-width: 860px; gap: 8px; }
+  body.apercu-large .champ { max-width: 96px; height: 136px; }
+  body.apercu-large .champ canvas { max-width: 84px; }
+  body.apercu-large .champ .num { font-size: 1.6rem; }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 </style>
 </head>
@@ -5291,6 +5296,189 @@
   });
 
   // ---------------------------------------------------------------------
+  //  Affiche du jeu (window.JEL_AFFICHE, posé par le robot du site seulement)
+  //  Une scène composée sans interface ni texte, d'où le site tire la jaquette :
+  //  le hérisson à l'écharpe rouge, en grand, attrape au vol un champignon doré
+  //  dans son panier, devant le tronc moussu de la clairière d'automne.
+  // ---------------------------------------------------------------------
+
+  function cacherPourAffiche() {
+    document.querySelectorAll('.ecran, .voile, #toast, #fx, .rond, button, .jel-langue, jel-langue').forEach((el) => {
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+
+  function etincelle(c, x, y, s, coul) {
+    c.fillStyle = coul;
+    c.beginPath(); c.moveTo(x, y - s * 2); c.lineTo(x + s * 0.5, y - s * 0.5); c.lineTo(x + s * 2, y); c.lineTo(x + s * 0.5, y + s * 0.5);
+    c.lineTo(x, y + s * 2); c.lineTo(x - s * 0.5, y + s * 0.5); c.lineTo(x - s * 2, y); c.lineTo(x - s * 0.5, y - s * 0.5); c.fill();
+  }
+
+  function dessinerAffiche() {
+    const cv = $('fond'), w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.display = 'block';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Cadre de 600 × 800 au centre ; le décor continue jusqu'aux bords.
+    const k = Math.min(w / 600, h / 800), ox = (w - 600 * k) / 2, oy = (h - 800 * k) / 2;
+    const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+    const sa = SAISONS[1];
+    const ySol = Y(330);
+    // Ciel chaud, arbres d'automne et sol de la clairière.
+    clairiere(c, w, h, sa, ySol);
+    // Soleil couchant derrière les arbres : la source de lumière.
+    let g = c.createRadialGradient(X(440), Y(170), 6 * k, X(440), Y(170), 330 * k);
+    g.addColorStop(0, '#fffbe0'); g.addColorStop(0.18, '#ffe6a0cc'); g.addColorStop(0.5, '#ffc06a55'); g.addColorStop(1, '#ffc06a00');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // Rayons de lumière.
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const a = 1.75 + i * 0.22;
+      c.fillStyle = i % 2 ? '#ffe7a018' : '#fff2c014';
+      c.beginPath(); c.moveTo(X(440), Y(170));
+      c.lineTo(X(440) + Math.cos(a - 0.06) * 900 * k, Y(170) + Math.sin(a - 0.06) * 900 * k);
+      c.lineTo(X(440) + Math.cos(a + 0.06) * 900 * k, Y(170) + Math.sin(a + 0.06) * 900 * k);
+      c.fill();
+    }
+    c.restore();
+    gardeManger(c, X(540), ySol + 8 * k, 80 * k);
+    // Tronc moussu, couvert de champignons, au second plan.
+    const yL = Y(388);
+    c.fillStyle = '#7a4e2a'; rr(c, -20 * k + Math.min(0, ox), yL - 20 * k, w + 40 * k, 42 * k, 20 * k); c.fill();
+    c.fillStyle = '#00000022'; rr(c, -20 * k + Math.min(0, ox), yL + 4 * k, w + 40 * k, 18 * k, 9 * k); c.fill();
+    c.fillStyle = '#5fa64a'; rr(c, -10 * k + Math.min(0, ox), yL - 25 * k, w + 20 * k, 12 * k, 6 * k); c.fill();
+    const espT = ['rose', 'girolle', 'tachete', 'coulemelle', 'morille', 'cepe', 'girolle', 'rose', 'tachete', 'pied'];
+    for (let i = 0, x = X(20) - Math.ceil(ox / (62 * k)) * 62 * k; x < w; i++, x += 62 * k) {
+      champ(c, x, yL - 27 * k, 15 * k, espT[((i % espT.length) + espT.length) % espT.length]);
+    }
+    escargot(c, X(250), yL - 58 * k, 10 * k);
+    // Deux autres hérissons, plus loin, sur le tronc.
+    herisson(c, X(70), yL - 28 * k, 34 * k, COUL[1], 3, { plein: 0.7, joie: true });
+    herisson(c, X(430), yL - 30 * k, 30 * k, COUL[2], 2, { plein: 0.5, joie: true });
+    // Lueur dorée autour du héros (contour éclairé).
+    const hx = X(165), hy = Y(590), r = 192 * k;
+    g = c.createRadialGradient(hx + r * 0.6, hy - r * 0.6, r * 0.2, hx + r * 0.6, hy - r * 0.6, r * 1.9);
+    g.addColorStop(0, '#fff3c070'); g.addColorStop(1, '#fff3c000');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // Ombre au sol sous le héros.
+    c.fillStyle = '#00000030'; c.beginPath(); c.ellipse(hx + r * 0.4, hy + r * 0.05, r * 1.7, r * 0.17, 0, 0, Math.PI * 2); c.fill();
+    // Le héros : hérisson à l'écharpe rouge ; son panier est tenu devant lui.
+    herisson(c, hx, hy, r, COUL[0], null, {});
+    // En grand : le pan de l'écharpe repasse devant la patte, sourire fin.
+    c.fillStyle = '#4a2e16';
+    c.beginPath(); c.ellipse(hx + r * 0.42, hy + r * 0.03, r * 0.2, r * 0.08, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = COUL[0];
+    c.beginPath(); c.ellipse(hx + r * 0.35, hy - r * 0.12, r * 0.42, r * 0.14, -0.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffffff30';
+    c.beginPath(); c.ellipse(hx + r * 0.45, hy - r * 0.2, r * 0.22, r * 0.05, -0.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = COUL[0];
+    c.beginPath(); c.moveTo(hx + r * 0.15, hy - r * 0.1); c.lineTo(hx - r * 0.05, hy + r * 0.25); c.lineTo(hx + r * 0.2, hy + r * 0.2); c.closePath(); c.fill();
+    c.strokeStyle = '#2a1c10'; c.lineWidth = Math.max(1.5, r * 0.03); c.lineCap = 'round';
+    c.beginPath(); c.arc(hx + r * 1.1, hy - r * 0.24, r * 0.1, 0.4, 2.3); c.stroke();
+    // Joue rose et sourcil levé : il est ravi.
+    c.fillStyle = '#f59a8a88'; rond(c, hx + r * 0.62, hy - r * 0.36, r * 0.09); c.fill();
+    c.strokeStyle = '#2a1c10'; c.lineWidth = Math.max(1.5, r * 0.035); c.lineCap = 'round';
+    c.beginPath(); c.arc(hx + r * 0.76, hy - r * 0.6, r * 0.12, 3.6, 5.2); c.stroke();
+    const bx = hx + r * 1.8, by = hy - r * 0.42;
+    // Le champignon doré qui tombe dans le panier, avec sa traînée d'étincelles.
+    const mx = bx - 4 * k, my = by - 118 * k;
+    c.save();
+    c.strokeStyle = '#ffe9805a'; c.lineWidth = 18 * k; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(X(300), Y(205)); c.quadraticCurveTo(X(500), Y(170), mx, my - 20 * k); c.stroke();
+    c.strokeStyle = '#fff6c890'; c.lineWidth = 7 * k;
+    c.beginPath(); c.moveTo(X(330), Y(198)); c.quadraticCurveTo(X(500), Y(170), mx, my - 20 * k); c.stroke();
+    c.restore();
+    [[320, 222, 5], [370, 180, 7], [430, 168, 5], [480, 190, 8], [545, 250, 6], [470, 228, 4], [405, 205, 4], [560, 330, 5]].forEach((p, i) => {
+      etincelle(c, X(p[0]), Y(p[1]), p[2] * k, i % 2 ? '#fffbe0' : '#ffd45a');
+    });
+    g = c.createRadialGradient(mx, my - 10 * k, 4 * k, mx, my - 10 * k, 80 * k);
+    g.addColorStop(0, '#fff6c0dd'); g.addColorStop(1, '#fff6c000');
+    c.fillStyle = g; c.fillRect(mx - 90 * k, my - 100 * k, 180 * k, 180 * k);
+    c.save(); c.translate(mx, my); c.rotate(0.3);
+    champ(c, 0, 0, 34 * k, 'dore', { t: 400 });
+    c.restore();
+    panier(c, bx, by, r * 0.42, 0, 1);
+    // Deux autres champignons en l'air, qui suivent.
+    c.save(); c.translate(X(330), Y(240)); c.rotate(-0.4); champ(c, 0, 0, 20 * k, 'cepe'); c.restore();
+    c.save(); c.translate(X(400), Y(278)); c.rotate(0.5); champ(c, 0, 0, 17 * k, 'girolle'); c.restore();
+    // Premier plan : grands champignons coupés par les bords, feuilles.
+    champ(c, X(-10), Y(770), 78 * k, 'tachete');
+    champ(c, X(590), Y(760), 70 * k, 'cepe');
+    champ(c, X(500), Y(790), 40 * k, 'rose');
+    const fe = [[60, 120, 14, 0.6], [150, 70, 11, 2.2], [560, 330, 12, 1.1], [40, 520, 13, 2.8], [330, 470, 10, 0.4], [520, 560, 12, 1.9], [270, 150, 9, 2.5], [590, 470, 10, 0.9]];
+    fe.forEach((f, i) => feuille(c, X(f[0]), Y(f[1]), f[2] * k, f[3], sa.feuilles[i % 3]));
+    // Feuilles au-delà du cadre sur écran large.
+    if (ox > 0) {
+      for (let i = 0; i < 10; i++) {
+        feuille(c, (i % 2 ? w - ox * ((i * 37) % 90) / 100 : ox * ((i * 53) % 90) / 100), Y((i * 83) % 700), 12 * k, i, sa.feuilles[i % 3]);
+      }
+    }
+  }
+
+  function demarrerAffiche() {
+    ecran = 'affiche';
+    cacherPourAffiche();
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+    // Le bouton de langue peut être ajouté après ce script : on le cache encore un peu plus tard.
+    [100, 500, 1200].forEach((ms) => setTimeout(cacherPourAffiche, ms));
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot du site)
+  //  Le jeu s'ouvre en pleine partie solo, avec sa vraie interface : rangée de
+  //  champignons, suite choisie et calcul, paniers des 4 hérissons. Aucun robot ne
+  //  joue (partie de vitrine), aucun son, rien n'est sauvegardé.
+  //    1 = niveau 1, printemps : premiers paniers de 10 ;
+  //    2 = niveau 8, été : champignon tacheté qui retire, escargot qui grignote ;
+  //    3 = niveau 20, hiver : givre, pomme de pin, champignon doré, pluie, escargots.
+  // ---------------------------------------------------------------------
+
+  const SCENES_APERCU = {
+    1: {
+      niveau: 1, rd: 2, c: [6, 3, 8, 0], pp: [1, 0, 1, 0], sel: [2, 3],
+      row: [['c', 2], ['c', 1], ['c', 3], ['c', 1], ['c', 4], ['c', 2]]
+    },
+    2: {
+      niveau: 8, rd: 4, c: [9, 12, 4, 7], pp: [2, 1, 1, 2], sel: [1, 2, 3], esc: [5],
+      row: [['c', 4], ['c', 5], ['t', 2], ['c', 3], ['c', 6], ['c', 2, 0, 1], ['t', 1], ['c', 5]]
+    },
+    3: {
+      niveau: 20, rd: 7, c: [11, 16, 5, 13], pp: [3, 2, 3, 1], sel: [4, 5], esc: [1, 6], plc: 1,
+      row: [['c', 6, 1], ['c', 3, 0, 1], ['t', 2], ['p', 3, 1], ['o', 5], ['c', 4], ['c', 7, 0, 1], ['t', 3]]
+    }
+  };
+
+  function ouvrirApercu(n) {
+    const sc = SCENES_APERCU[n] || SCENES_APERCU[1];
+    const d = NIVEAUX[sc.niveau - 1];
+    session = 'solo';
+    niveau = sc.niveau;
+    enPartie = false;                       // rien n'est écrit à la fermeture
+    vue = {
+      n: sc.niveau - 1, T: d.T, ln: d.ln, tours: d.tours, rd: sc.rd,
+      row: sc.row.map((x) => ({ k: x[0], v: x[1], g: x[2] || 0, m: x[3] || 0 })),
+      esc: (sc.esc || []).slice(), plc: d.pl ? (sc.plc || d.pl) : 0,
+      c: sc.c.slice(), pp: sc.pp.slice(), rv: [0, 1, 0, 1], tour: 0, prem: 0, fini: false, der: null, ev: null, coups: sc.rd * 4, fr: d.fr
+    };
+    // Partie de vitrine : c'est le tour du joueur (place 0), aucun robot ne joue.
+    partie = {
+      siege: 0, phase: 'jeu', mode: 'solo', manche: 0, chef: -1, etat: vue,
+      sieges: () => [0, 1, 2, 3].map((s) => ({ humain: s === 0, moi: s === 0, chef: false })),
+      monTour: () => true, estChef: () => false, pause: () => {}, quitter: () => {}, recommencer: () => false, jouer: () => {}, lancerManche: () => false
+    };
+    sel = sc.sel.slice();
+    curseur = sel[0];
+    document.body.classList.toggle('apercu-large', n === 3);
+    afficherEcran('jeu');
+    majInterface();
+    // Le jeu reste vivant (feuilles qui tombent) mais rien ne se gagne ni ne se perd.
+    setTimeout(() => { decorCle = ''; majInterface(); }, 300);
+  }
+
+  // ---------------------------------------------------------------------
   //  Boutons et démarrage
   // ---------------------------------------------------------------------
 
@@ -5339,6 +5527,9 @@
   construirePlaces();
   majBoutonsSon();
   try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
+  // Affiche (jaquette) et images du jeu : seulement quand le robot du site les demande.
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (window.JEL_APERCU) { ouvrirApercu(Number(window.JEL_APERCU)); return; }
   afficherEcran('titre');
   // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
   // dans le salon de sa partie en ligne (le moteur la demande au serveur).

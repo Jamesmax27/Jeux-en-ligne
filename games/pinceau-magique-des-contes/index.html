@@ -1616,6 +1616,14 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
   .consigne { font-size: 15px; }
   .btn.principal { padding: 10px 36px; font-size: 22px; }
 }
+/* Image du jeu sur ordinateur (window.JEL_APERCU = 3 seulement) : le livre ouvert sur toute la largeur */
+body.apercu-large .barre { max-width: 1180px; }
+body.apercu-large #palette { max-width: 1180px; }
+body.apercu-large #zone-dessin { width: min(1200px, calc(100% - 24px)); margin: 4px auto; padding: 12px 14px 16px; gap: 0;
+  background: linear-gradient(#b77a46, #8a5630); border: 4px solid var(--encre); border-radius: 22px; box-shadow: 0 8px 0 rgba(0,0,0,.3); }
+body.apercu-large #dessin, body.apercu-large .apercu-page { width: auto; height: 100%; max-width: none; aspect-ratio: 1 / 1; flex: 0 1 auto; }
+body.apercu-large .apercu-page { display: block; filter: brightness(.97); box-shadow: inset -18px 0 22px -14px rgba(61,47,82,.5); border-radius: 14px 0 0 14px; }
+body.apercu-large #dessin { box-shadow: -10px 0 18px -10px rgba(61,47,82,.55); border-radius: 0 14px 14px 0; }
 @media (prefers-reduced-motion: reduce) {
   .fini .groupe { animation-duration: 6s !important; }
   .confetti { display: none; }
@@ -3155,7 +3163,7 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
 
   // ---------- Pause ----------
   function ouvrirPause() {
-    if (!etat || enPause || !$('ov-fin').classList.contains('cache')) return;
+    if (!etat || enPause || modeApercu || !$('ov-fin').classList.contains('cache')) return;
     enPause = true;
     document.body.classList.add('en-pause');
     $('ov-pause').classList.remove('cache');
@@ -3443,10 +3451,204 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
     if (ecranActif === 'ecran-tresors') afficherTresors();
   });
 
+  // ---------- Affiche (jaquette du jeu) ----------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le dragon gentil de la page 8,
+  // en grand, s'envole du livre ouvert ; le pinceau magique finit de lui rendre ses couleurs (la queue est
+  // encore effacée), sous un arc-en-ciel, avec le château et les pots de peinture au premier plan.
+  function svgAffiche() {
+    const TR = '#3d2f52';
+    const pot = (x, y, s, c, rot) => `<g transform="translate(${x} ${y}) rotate(${rot || 0}) scale(${s})">`
+      + `<rect x="9" y="4" width="24" height="8" rx="2.5" fill="#e8dcc4" stroke="${TR}" stroke-width="2.2"/>`
+      + `<path d="M7 12 h28 v4 q5 4 5 13 v9 q0 7 -7 7 h-24 q-7 0 -7 -7 v-9 q0 -9 5 -13z" fill="${COUL[c]}" stroke="${TR}" stroke-width="2.4" stroke-linejoin="round"/>`
+      + `<path d="M10 22 q0 -4 3 -6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>`
+      + `<path d="M12 12 q2 7 5 2 q3 9 6 1 q3 6 6 -3" fill="${COUL[c]}" stroke="${TR}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+    // Formes du dragon (dessin de la page 8, détaillé), dans les unités du livre (0–300)
+    const dragon = (f) => `<path d="M160 150 Q172 62 242 72 Q218 102 228 132 Q194 124 160 160 Z" fill="${f('P')}"/>`
+      + `<path d="M100 205 Q48 214 42 176 Q60 192 98 182 Z" fill="${f('V')}"/>`
+      + `<path d="M46 180 L26 168 L38 156 L56 172 Z" fill="${f('O')}"/>`
+      + `<polygon points="92,170 104,142 118,162 130,136 144,158 158,138 168,162" fill="${f('O')}"/>`
+      + `<ellipse cx="116" cy="230" rx="13" ry="10" fill="${f('V')}"/><ellipse cx="168" cy="230" rx="13" ry="10" fill="${f('V')}"/>`
+      + `<ellipse cx="140" cy="192" rx="56" ry="38" fill="${f('V')}"/>`
+      + `<ellipse cx="148" cy="208" rx="30" ry="17" fill="${f('J')}"/>`
+      + `<path d="M190 128 L191 104 L204 123 Z M207 122 L216 100 L220 125 Z" fill="${f('O')}"/>`
+      + `<circle cx="205" cy="148" r="27" fill="${f('V')}"/>`
+      + `<ellipse cx="226" cy="157" rx="14" ry="11" fill="${f('V')}"/>`
+      + `<path d="M135 175 Q122 108 78 100 Q98 128 90 152 Q114 150 135 182 Z" fill="${f('P')}"/>`;
+    const efface = () => 'url(#aff-efface)';
+    const couleur = (c) => COUL[c];
+    const etincelles = [[470, 120, 2.2], [230, 175, 1.6], [520, 330, 1.4], [70, 210, 1.8], [420, 560, 1.3], [300, 120, 1.1], [560, 470, 1.6]]
+      .map(([x, y, s]) => `<path d="M${x} ${y - 9 * s} l${2.4 * s} ${6.6 * s} ${6.6 * s} ${2.4 * s} ${-6.6 * s} ${2.4 * s} ${-2.4 * s} ${6.6 * s} ${-2.4 * s} ${-6.6 * s} ${-6.6 * s} ${-2.4 * s} ${6.6 * s} ${-2.4 * s}z" fill="#fff27a" stroke="${TR}" stroke-width="1.8"/>`).join('');
+    const gouttes = [[330, 512, 'V', 9], [306, 540, 'V', 7], [378, 520, 'P', 6], [296, 494, 'J', 6], [398, 546, 'V', 5]]
+      .map(([x, y, c, r]) => `<path d="M${x} ${y - r * 1.8} Q${x + r} ${y - r * .4} ${x + r} ${y + r * .2} A${r} ${r} 0 0 1 ${x - r} ${y + r * .2} Q${x - r} ${y - r * .4} ${x} ${y - r * 1.8}Z" fill="${COUL[c]}" stroke="${TR}" stroke-width="2"/>`).join('');
+    const arcs = ['R', 'O', 'J', 'V', 'B', 'P'].map((c, i) => {
+      const r = 430 - i * 28;
+      return `<path d="M${300 - r} 720 A${r} ${r} 0 0 1 ${300 + r} 720" fill="none" stroke="${COUL[c]}" stroke-width="29"/>`;
+    }).join('');
+    const nuageAff = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" stroke="${TR}" stroke-width="3"><path d="M0 0 Q-6 -26 20 -22 Q30 -46 56 -32 Q80 -42 84 -16 Q100 -6 86 0 Z"/></g>`;
+    return `<svg xmlns="${SVGNS}" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;overflow:visible" aria-hidden="true">
+<defs>
+  <linearGradient id="aff-ciel" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="800"><stop offset="0" stop-color="#7d6cf2"/><stop offset=".42" stop-color="#b9a6ff"/><stop offset=".72" stop-color="#ffcbe7"/><stop offset="1" stop-color="#ffe6b5"/></linearGradient>
+  <radialGradient id="aff-lueur" gradientUnits="userSpaceOnUse" cx="330" cy="430" r="400"><stop offset="0" stop-color="#fff8c8" stop-opacity=".95"/><stop offset=".45" stop-color="#fff3b0" stop-opacity=".45"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="aff-pointe" gradientUnits="userSpaceOnUse" cx="350" cy="470" r="95"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff27a" stop-opacity=".7"/><stop offset="1" stop-color="#fff27a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="aff-rayon" gradientUnits="userSpaceOnUse" x1="0" y1="640" x2="0" y2="200"><stop offset="0" stop-color="#fff6b0" stop-opacity=".85"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></linearGradient>
+  <pattern id="aff-efface" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#f7f1e3"/><line x1="0" y1="0" x2="0" y2="9" stroke="#e4d9c3" stroke-width="3"/></pattern>
+  <clipPath id="aff-peint"><path d="M108 0 Q100 70 114 120 Q102 165 112 205 Q104 245 110 300 L340 300 L340 0 Z"/><path d="M135 175 Q122 108 78 100 Q98 128 90 152 Q114 150 135 182 Z"/></clipPath>
+</defs>
+<rect x="-3000" y="-600" width="6600" height="2000" fill="url(#aff-ciel)"/>
+<rect x="-3000" y="-600" width="6600" height="2000" fill="url(#aff-lueur)"/>
+<circle cx="90" cy="120" r="46" fill="#ffd43b" stroke="${TR}" stroke-width="4"/>
+<path d="M90 50 V62 M90 178 V190 M20 120 H32 M148 120 H160 M41 71 L49 79 M131 161 L139 169 M139 71 L131 79 M49 161 L41 169" stroke="${TR}" stroke-width="5" stroke-linecap="round"/>
+<g opacity=".92">${arcs}</g>
+${nuageAff(-70, 300, 1.5)}${nuageAff(470, 250, 1.3)}${nuageAff(640, 360, 1.6)}${nuageAff(-260, 210, 1.4)}
+<path d="M-3000 1400 V610 L-80 610 Q80 548 240 600 Q420 540 680 604 L3600 604 V1400 Z" fill="#8fd685" stroke="${TR}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-3000 1400 V690 L3600 690 V1400 Z" fill="#6a4fb3" stroke="${TR}" stroke-width="4"/>
+<path d="M300 640 L120 160 L230 150 Z M300 640 L330 130 L420 150 Z M300 640 L520 200 L590 260 Z" fill="url(#aff-rayon)"/>
+<path d="M-12 748 L-12 716 Q150 684 300 722 Q450 684 612 716 L612 748 Q450 720 300 760 Q150 720 -12 748 Z" fill="#a0673a" stroke="${TR}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M300 716 Q170 666 4 694 L4 592 Q170 564 300 614 Z" fill="#fffaf0" stroke="${TR}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M300 716 Q430 666 596 694 L596 592 Q430 564 300 614 Z" fill="#fffaf0" stroke="${TR}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M40 660 Q150 640 270 676 M330 676 Q450 640 560 660 M380 650 Q470 628 560 640" fill="none" stroke="#e4d9c3" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(-44 318) scale(1.75)" stroke="${TR}" stroke-width="2.5" stroke-linejoin="round">
+  <rect x="52" y="128" width="20" height="44" fill="#b9bfd0"/><rect x="112" y="132" width="20" height="44" fill="#b9bfd0"/>
+  <rect x="70" y="140" width="44" height="40" fill="#ff9ec7"/>
+  <path d="M48 130 L62 106 L76 130 Z M108 134 L122 110 L136 134 Z" fill="#9b5de5"/>
+  <path d="M66 142 L92 112 L118 142 Z" fill="#3b7ddd"/>
+  <path d="M85 180 L85 165 Q92 156 99 165 L99 180 Z" fill="#a0673a" stroke-width="2"/>
+  <rect x="58" y="140" width="8" height="10" fill="#ffd43b" stroke-width="1.6"/><rect x="118" y="144" width="8" height="10" fill="#ffd43b" stroke-width="1.6"/>
+  <path d="M62 106 V94 M122 110 V98" stroke-width="2"/><path d="M62 94 L74 98 L62 102 Z M122 98 L134 102 L122 106 Z" fill="#e5484d" stroke-width="1.6"/>
+</g>
+<ellipse cx="290" cy="600" rx="150" ry="18" fill="#3d2f52" opacity=".18"/>
+<g transform="translate(578 60) scale(-2.1 2.1)" stroke="${TR}" stroke-width="2.6" stroke-linejoin="round">
+  ${dragon(efface)}
+  <g clip-path="url(#aff-peint)">${dragon(couleur)}</g>
+  <path d="M168 146 Q192 106 236 76 M176 140 Q204 118 226 128 M128 170 Q112 130 84 104 M118 168 Q106 140 92 136" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M130 203 Q148 211 166 203 M132 214 Q148 221 164 214" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M110 236 V242 M118 238 V244 M162 236 V242 M170 238 V244" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="211" cy="139" rx="9" ry="10" fill="#fff"/>
+  <circle cx="213" cy="141" r="5.2" fill="${TR}" stroke="none"/>
+  <circle cx="215.5" cy="138" r="1.9" fill="#fff" stroke="none"/>
+  <path d="M202 126 Q211 121 220 127" fill="none" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="204" cy="160" r="5.5" fill="#ff9ec7" stroke="none" opacity=".85"/>
+  <path d="M206 165 Q218 176 232 165" fill="#e5484d" stroke-width="2"/>
+  <circle cx="234" cy="152" r="1.8" fill="${TR}" stroke="none"/>
+  <path d="M100 172 q-3 9 1 15 q4 -7 -1 -15Z M104 206 q-3 8 1 13 q4 -6 -1 -13Z" fill="${COUL.V}" stroke-width="1.4"/>
+</g>
+${gouttes}
+<circle cx="350" cy="470" r="95" fill="url(#aff-pointe)"/>
+<g transform="translate(350 470) rotate(31)" stroke="${TR}" stroke-width="4" stroke-linejoin="round">
+  <rect x="-22" y="-640" width="44" height="490" rx="20" fill="#9b5de5"/>
+  <path d="M-12 -600 V-180" stroke="#c9b8ff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M0 -420 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z M0 -300 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#ffd43b" stroke-width="1.6"/>
+  <rect x="-28" y="-162" width="56" height="46" rx="6" fill="#ffd43b"/>
+  <path d="M-28 -146 H28 M-28 -132 H28" stroke-width="2.5"/>
+  <path d="M-26 -118 Q-32 -50 0 4 Q32 -50 26 -118 Z" fill="${COUL.V}"/>
+  <path d="M-14 -108 Q-16 -60 -3 -24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <path d="M10 -100 Q12 -60 4 -30" fill="none" stroke="#2f8a42" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+${etincelles}
+${pot(392, 588, 2.6, 'J', 8)}${pot(-52, 598, 3.4, 'R', -6)}${pot(480, 608, 3.3, 'B', 5)}
+</svg>`;
+  }
+  function cacherPourAffiche() {
+    document.querySelectorAll('.ecran, .voile, #main, #effets-ecran, .jel-langue, jel-langue, jel-sauvegarde, button')
+      .forEach((n) => n.style.setProperty('display', 'none', 'important'));
+  }
+  function demarrerAffiche() {
+    cacherPourAffiche();
+    setTimeout(cacherPourAffiche, 200);
+    setTimeout(cacherPourAffiche, 1200);
+    const boite = document.createElement('div');
+    boite.id = 'affiche';
+    boite.setAttribute('style', 'position:fixed;inset:0;z-index:40;overflow:hidden;background:#b9a6ff');
+    boite.innerHTML = svgAffiche(); // le SVG suit la taille de l'écran (redimensionnement compris)
+    document.body.appendChild(boite);
+  }
+
+  // ---------- Images du jeu (page du jeu) ----------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : la page s'ouvre
+  // directement en pleine partie, avec sa vraie interface (barre, gouttes, étoiles, pots, coupelle),
+  // sans écran titre, ni fenêtre « Continuer », ni tutoriel. Des zones sont déjà coloriées, puis la page est
+  // figée : rien ne se gagne ni ne se perd, aucun son, rien n'est écrit dans la sauvegarde.
+  //   1 : page 1 (soleil et colline), 2 : page 8 (dragon, mélange dans la coupelle),
+  //   3 : page 15 (licorne : arc-en-ciel révélé, nuages en miroir), vue sur ordinateur en livre ouvert.
+  const MOMENTS_APERCU = {
+    1: { page: 0, faits: ['ciel', 'colline'], sel: 'J', curseur: 'soleil' },
+    2: { page: 7, faits: ['ciel', 'soleil', 'nuage', 'herbe', 'aile1', 'aile2', 'tete', 'corps'], coupe: 'V', bulle: ['B', 'J', 'V'] },
+    3: { page: 14, faits: ['ciel', 'soleil', 'arc1', 'arc2', 'nuageG', 'nuageD', 'herbe', 'corps', 'tete', 'criniere'], sel: 'B', curseur: 'arc3', gauche: 13 },
+  };
+  let modeApercu = false;
+  function ouvrirApercu(n) {
+    const m = MOMENTS_APERCU[n];
+    modeApercu = true;
+    remiseAZero();
+    for (let k = 0; k < m.page; k++) prog.etoiles[k] = 3; // pages précédentes réussies (trésors ouverts)
+    prog.debloque = m.page + 1;
+    if (n === 3) document.body.classList.add('apercu-large');
+    demarrerNiveau(m.page);
+    taches = []; // pas de tutoriel
+    partieEnCours = false; // rien d'écrit à la fermeture
+    // Zones déjà coloriées (et leurs jumelles en miroir), zones cachées révélées
+    const peintes = {};
+    m.faits.forEach((id) => {
+      const z = etat.parId[id];
+      if (!z || z.fait) return;
+      z.fait = true; z.cache = false; etat.fait++;
+      if (z.pastille) z.pastille.remove();
+      const nd = etat.refs[z.z];
+      nd.classList.remove('cachee');
+      nd.setAttribute('fill', COUL[z.c]);
+      nd.classList.add('fait');
+      couches(z, nd);
+      if (!z.m) peintes[z.c] = (peintes[z.c] || 0) + 1;
+    });
+    etat.zones.forEach((z) => {
+      if (z.cache && etat.parId[z.h] && etat.parId[z.h].fait) {
+        z.cache = false;
+        etat.refs[z.z].classList.remove('cachee');
+        z.pastille.classList.remove('cachee');
+      }
+    });
+    etat.svg.querySelectorAll('.deco.cachee').forEach((d) => {
+      const h = etat.parId[d.getAttribute('data-h')];
+      if (h && h.fait) d.classList.remove('cachee');
+    });
+    // Gouttes utilisées (pots et mélanges), comme une vraie partie sans erreur
+    if (m.coupe) peintes[m.coupe] = (peintes[m.coupe] || 0) + 2;
+    const pris = demande(peintes, etat.potsSet);
+    for (const c in pris) {
+      etat.used += pris[c];
+      if (etat.limite) etat.doses[c] = Math.max(0, (etat.doses[c] || 0) - pris[c]);
+    }
+    if (m.coupe) { etat.coupe = { a: null, mix: m.coupe, n: 2 }; etat.sel = 'coupe'; }
+    else if (m.sel) etat.sel = m.sel;
+    majPalette();
+    if (m.curseur && etat.refs[m.curseur]) {
+      etat.refs[m.curseur].classList.add('curseur');
+      const z = etat.parId[m.curseur];
+      if (z && z.pastille) z.pastille.classList.add('curseur');
+    }
+    if (m.bulle) {
+      const [a, b, c] = m.bulle;
+      $('bulle').textContent = T('msg.melange', { a: T('couleur.' + a), b: T('couleur.' + b), c: T('couleur.' + c) });
+      $('bulle').classList.add('vue');
+    }
+    // Ordinateur : le livre ouvert, page précédente terminée à gauche, page en cours à droite
+    if (typeof m.gauche === 'number') {
+      const g = vignette(m.gauche, true);
+      g.id = 'apercu-gauche';
+      g.setAttribute('class', 'apercu-page');
+      $('zone-dessin').insertBefore(g, $('dessin'));
+    }
+    etat.verrou = true; // page figée pour la capture
+  }
+
   // ---------- Démarrage ----------
   lireProg();
   majBoutonsSon();
   majTitre();
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
 
 })();
 </script>
