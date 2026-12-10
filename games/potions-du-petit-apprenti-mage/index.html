@@ -2134,6 +2134,21 @@ body.en-pause .ecran *, body.en-pause .ecran *::before, body.en-pause .ecran *::
 @media (prefers-reduced-motion: reduce) {
   .bulle, .flamme, .queue, .etoile-ciel, .scintille { animation: none; }
 }
+
+/* Affiche du jeu (window.JEL_AFFICHE, posé par le robot seulement) */
+#affiche { position: fixed; inset: 0; overflow: hidden; background: #3a2858; --liquide: #7fe8ff; }
+#affiche > svg { width: 100%; height: 100%; overflow: visible; }
+
+/* Image du jeu sur ordinateur (window.JEL_APERCU = 3) : la partie occupe toute la largeur */
+body.apercu-ordi #app { max-width: none; }
+body.apercu-ordi #ecran-jeu.actif {
+  display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto auto auto 1fr auto;
+}
+body.apercu-ordi .barre-haut { grid-column: 1 / -1; grid-row: 1; }
+body.apercu-ordi #scene-jeu { grid-column: 1; grid-row: 2 / 6; margin: 0 6px 12px 12px; min-height: 0; }
+body.apercu-ordi .carte-recette { grid-column: 2; grid-row: 2; margin: 0 12px 8px 6px; }
+body.apercu-ordi .etagere { grid-column: 2; grid-row: 3; margin: 6px 12px 0 6px; }
+body.apercu-ordi .barre-bas { grid-column: 2; grid-row: 5; }
 </style>
 </head>
 <body>
@@ -3659,12 +3674,172 @@ function init() {
   });
 
   // Pause automatique quand l'écran est caché.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && etat.ecran === 'ecran-jeu' && etat.enPartie) ouvrirPause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && etat.ecran === 'ecran-jeu' && etat.enPartie && !MODE_VITRINE) ouvrirPause(); });
 
-  // Sauvegarde à la fermeture de la page, seulement pendant une partie.
-  window.JEL_SAVE.surFermeture(() => { if (etat.enPartie) window.JEL_SAVE.save(JEU, donneesSauvegarde(etat.niveau + 1)); });
+  // Sauvegarde à la fermeture de la page, seulement pendant une partie (jamais pour l'affiche ou les images du jeu).
+  window.JEL_SAVE.surFermeture(() => { if (etat.enPartie && !MODE_VITRINE) window.JEL_SAVE.save(JEU, donneesSauvegarde(etat.niveau + 1)); });
+
+  // Affiche et images du jeu : posées par le robot seulement.
+  if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
+  if (window.JEL_APERCU) { ouvrirApercu(Number(window.JEL_APERCU)); return; }
 
   allerTitre();  requestAnimationFrame(boucle);
+}
+
+// --------------------------------------------------------------------------
+// Affiche du jeu (window.JEL_AFFICHE) : scène composée, sans texte ni bouton
+// --------------------------------------------------------------------------
+const MODE_VITRINE = !!(window.JEL_AFFICHE || window.JEL_APERCU);
+
+// Place un dessin SVG du jeu (chaîne <svg viewBox…>) dans la scène de l'affiche.
+const placer = (svg, x, y, w, h) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
+
+function svgAffiche() {
+  const r = alea(2027);
+  let s = `<defs>
+    <linearGradient id="af-mur" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="800"><stop offset="0" stop-color="#5b3f8e"/><stop offset=".75" stop-color="#4a3276"/><stop offset="1" stop-color="#3a2858"/></linearGradient>
+    <linearGradient id="af-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f2f86"/><stop offset="1" stop-color="#4a63c8"/></linearGradient>
+    <linearGradient id="af-sol" gradientUnits="userSpaceOnUse" x1="0" y1="610" x2="0" y2="800"><stop offset="0" stop-color="#5a3f6e"/><stop offset="1" stop-color="#2e2040"/></linearGradient>
+    <radialGradient id="af-lueur"><stop offset="0" stop-color="#bff8ff" stop-opacity=".95"/><stop offset=".35" stop-color="#7fe8ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fe8ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="af-halo-lune"><stop offset="0" stop-color="#fff6d0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="af-chaud"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="af-rayon" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#bff8ff" stop-opacity=".55"/><stop offset="1" stop-color="#bff8ff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="af-vignette" gradientUnits="userSpaceOnUse" cx="300" cy="420" r="560"><stop offset=".55" stop-color="#140a2a" stop-opacity="0"/><stop offset="1" stop-color="#140a2a" stop-opacity=".55"/></radialGradient>
+    <filter id="af-contour" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="5" dy="0" stdDeviation="3" flood-color="#9ff4ff" flood-opacity=".9"/></filter>
+    <filter id="af-flou"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>`;
+  // Mur de pierres, prolongé loin autour du cadre (écrans larges ou hauts).
+  s += '<rect x="-1400" y="-1400" width="3400" height="3600" fill="url(#af-mur)"/>';
+  for (let y = -238, l = 0; y < 610; y += 34, l++) {
+    for (let x = -1400 + (l % 2) * 34; x < 2000; x += 68) s += `<rect x="${x + 3}" y="${y + 3}" width="62" height="28" rx="6" fill="#6a4c9e" opacity=".45"/>`;
+  }
+  // Grande fenêtre en arc : ciel étoilé et lune souriante (source de lumière).
+  s += '<path d="M168 380 V180 A132 132 0 0 1 432 180 V380 Z" fill="#7d66ad"/>';
+  s += '<path d="M182 368 V182 A118 118 0 0 1 418 182 V368 Z" fill="url(#af-ciel)"/>';
+  for (let k = 0; k < 26; k++) s += `<circle class="etoile-ciel" cx="${195 + r() * 210}" cy="${80 + r() * 280}" r="${1 + r() * 2}" fill="#fff6e8"/>`;
+  s += '<circle cx="338" cy="148" r="95" fill="url(#af-halo-lune)"/>';
+  s += placer(PARTS.lune(), 290, 100, 96, 96);
+  s += '<line x1="300" y1="64" x2="300" y2="368" stroke="#7d66ad" stroke-width="8"/><line x1="182" y1="236" x2="418" y2="236" stroke="#7d66ad" stroke-width="8"/>';
+  s += '<rect x="158" y="372" width="284" height="18" rx="6" fill="#8e78bd"/>';
+  // Rayon de lune jusqu'au sol.
+  s += '<polygon points="200,380 410,380 560,800 60,800" fill="#fff6d0" opacity=".07"/>';
+  // Étagère de gauche et ses pots.
+  s += '<rect x="-400" y="262" width="580" height="14" rx="4" fill="#8a5a36"/><rect x="-400" y="274" width="580" height="6" fill="#5c3a22"/>';
+  const pots = ['#ff8fb8', '#ffd45e', '#9be37a', '#8cc8ff', '#d6a6ff'];
+  pots.forEach((c, k) => {
+    const x = 12 + k * 32, h = 34 + (k % 2) * 12;
+    s += `<rect x="${x}" y="${262 - h}" width="24" height="${h}" rx="7" fill="${c}"/><rect x="${x + 6}" y="${256 - h}" width="12" height="8" rx="2" fill="#b07a45"/><rect x="${x + 4}" y="${268 - h}" width="5" height="${h - 14}" rx="2.5" fill="#fff" opacity=".45"/>`;
+  });
+  // Étagère de droite : le chat farceur pousse une fiole qui bascule.
+  s += '<rect x="430" y="236" width="900" height="14" rx="4" fill="#8a5a36"/><rect x="430" y="248" width="900" height="6" fill="#5c3a22"/>';
+  s += placer(svgFlacon('#ffd45e'), 540, 182, 44, 54);
+  s += `<g transform="rotate(-38 470 220)">${placer(svgFlacon('#ff8fb8'), 446, 180, 46, 56)}</g>`;
+  s += '<circle cx="452" cy="252" r="5" fill="#ff8fb8"/><circle cx="446" cy="272" r="4" fill="#ff8fb8" opacity=".8"/>';
+  s += placer(svgChatFarceur(), 468, 130, 112, 112);
+  // Le vieux mage, au fond à droite, à demi caché par le chaudron.
+  s += `<g opacity=".95">${placer(svgMage(), 452, 300, 196, 322)}</g>`;
+  // Sol de planches.
+  s += '<rect x="-1400" y="608" width="3400" height="1400" fill="url(#af-sol)"/>';
+  for (let x = -1400; x < 2000; x += 70) s += `<line x1="${x}" y1="608" x2="${x + 40}" y2="1400" stroke="#2a1d3a" stroke-width="3" opacity=".6"/>`;
+  s += '<rect x="-1400" y="604" width="3400" height="8" fill="#6e4f86"/>';
+  // Lueur du chaudron et rayons qui montent.
+  s += '<ellipse cx="365" cy="520" rx="290" ry="250" fill="url(#af-lueur)" opacity=".85"/>';
+  s += '<polygon points="268,520 462,520 520,250 210,250" fill="url(#af-rayon)" opacity=".7"/>';
+  s += '<ellipse cx="365" cy="700" rx="200" ry="34" fill="url(#af-chaud)"/>';
+  // Le chaudron, en grand.
+  s += placer(svgChaudron(false), 200, 412, 330, 297);
+  // Fiole qui flotte, ensorcelée par la baguette, et verse ses gouttes de lune.
+  s += `<g transform="translate(398 322) rotate(145)" filter="url(#af-contour)">${placer(svgFiole('l', 10), -45, -52, 90, 105)}</g>`;
+  const goutte = (x, y, t) => `<g transform="translate(${x} ${y}) scale(${t})"><path d="M0 -14C0 -14 -9 -2 -9 4a9 9 0 0 0 18 0C9 -2 0 -14 0 -14z" fill="#8cc8ff" stroke="#2f6fd0" stroke-width="1.6"/><ellipse cx="-3" cy="1" rx="2.2" ry="3.4" fill="#fff" opacity=".8"/></g>`;
+  [[424, 392, 1], [428, 426, 1.15], [420, 458, 1], [432, 490, 1.2], [414, 506, .8]].forEach(([x, y, t]) => { s += goutte(x, y, t); });
+  // Éclaboussures dans le liquide.
+  s += '<ellipse cx="424" cy="526" rx="22" ry="6" fill="none" stroke="#e6fbff" stroke-width="3" opacity=".9"/>';
+  // Courant magique de la baguette jusqu'à la fiole.
+  s += '<path d="M244 330 C 280 250 330 240 370 292" stroke="#ffd36b" stroke-width="10" fill="none" stroke-linecap="round" opacity=".35" filter="url(#af-flou)"/>';
+  s += '<path d="M244 330 C 280 250 330 240 370 292" stroke="#fff3c4" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-dasharray="2 12"/>';
+  [[262, 286, 22], [296, 254, 26], [336, 250, 20], [358, 272, 16]].forEach(([x, y, t]) => { s += placer(PARTS.etoile('#ffd36b'), x - t / 2, y - t / 2, t, t); });
+  s += '<circle cx="243" cy="333" r="22" fill="url(#af-halo-lune)"/><circle cx="243" cy="333" r="6" fill="#fffbe8"/>';
+  // L'apprenti, en grand, éclairé par le chaudron.
+  s += `<g filter="url(#af-contour)">${placer(svgApprenti(0, 0), 4, 212, 245, 385)}</g>`;
+  // Étincelles et bulles qui montent du chaudron.
+  const couleurs = ['#ffd36b', '#ff8fb8', '#9ff4ff', '#d6a6ff', '#9be37a', '#fff3c4'];
+  for (let k = 0; k < 14; k++) {
+    const t = 12 + r() * 20, x = 250 + r() * 240, y = 300 + r() * 190;
+    if (x > 380 && x < 450 && y > 360) continue;
+    s += placer(PARTS.etoile(couleurs[k % couleurs.length]), x, y, t, t);
+  }
+  for (let k = 0; k < 7; k++) { const t = 14 + r() * 18; s += placer(PARTS.bulle(couleurs[(k + 2) % couleurs.length]), 270 + r() * 200, 400 + r() * 100, t, t); }
+  // Premier plan : grosse fiole de soleil et pile de grimoires, coupées par les bords.
+  s += placer(svgFiole('s', 20), -44, 596, 176, 205);
+  s += '<g transform="rotate(-4 560 740)"><rect x="470" y="690" width="190" height="40" rx="6" fill="#a83a3a"/><rect x="476" y="696" width="180" height="6" fill="#f3d98a" opacity=".7"/>' +
+    '<rect x="490" y="652" width="170" height="40" rx="6" fill="#3a6aa8"/><rect x="496" y="658" width="160" height="6" fill="#f3d98a" opacity=".7"/>' +
+    '<rect x="480" y="730" width="200" height="44" rx="6" fill="#3a8a5a"/><rect x="486" y="736" width="190" height="6" fill="#f3d98a" opacity=".7"/></g>';
+  // Vignette douce sur les bords.
+  s += '<rect x="-1400" y="-1400" width="3400" height="3600" fill="url(#af-vignette)" pointer-events="none"/>';
+  return `<svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`;
+}
+
+function dessinerAffiche() {
+  $('#app').style.display = 'none';
+  const zone = document.createElement('div');
+  zone.id = 'affiche';
+  zone.innerHTML = svgAffiche();
+  document.body.appendChild(zone);
+  // Le bouton de langue est parfois créé après ce script : on le cache aussi un peu plus tard.
+  const cacherLangue = () => $$('.jel-langue, jel-langue, button').forEach((e) => { e.style.setProperty('display', 'none', 'important'); });
+  cacherLangue();
+  [50, 300, 900, 1600].forEach((ms) => setTimeout(cacherLangue, ms));
+}
+
+// --------------------------------------------------------------------------
+// Images du jeu (window.JEL_APERCU = 1, 2 ou 3) : vraie partie, figée
+// --------------------------------------------------------------------------
+const MOMENTS_APERCU = {
+  // Atelier, niveau 1 : la fiole de 2 verse vers 5 gouttes de lune.
+  1: { niveau: 0, recette: 1, compte: { l: 3 }, usages: null, fioles: 4, coeurs: 3, verse: 1 },
+  // Serre, niveau 9 : recette à deux ingrédients (lune et soleil).
+  2: { niveau: 8, recette: 1, compte: { l: 6, s: 5 }, usages: null, fioles: 9, coeurs: 2, verse: 4 },
+  // Observatoire, niveau 20 : trois ingrédients, fioles limitées, et le chat qui vient renverser une fiole.
+  3: { niveau: 19, recette: 1, compte: { l: 20, s: 7, t: 15 }, usages: [1, null, 1, null, 1, 0, 4, null], fioles: 15, coeurs: 3, chat: 3 },
+};
+function ouvrirApercu(n) {
+  const m = MOMENTS_APERCU[n] || MOMENTS_APERCU[1];
+  Math.random = alea(4242 + n); // hasard à graine fixe : la capture est toujours la même
+  prog.tutos = Object.keys(TUTOS); // aucun tutoriel
+  if (n === 3) document.body.classList.add('apercu-ordi');
+  lancerNiveau(m.niveau);
+  etat.recette = m.recette;
+  etat.points = Array(m.recette).fill(100);
+  commencerRecette();
+  Object.assign(etat.compte, m.compte);
+  if (m.usages) etat.usages = m.usages.slice();
+  etat.fiolesUtilisees = m.fioles;
+  etat.coeurs = m.coeurs;
+  etat.verrou = true; // rien ne se gagne ni ne se perd avant la capture
+  majTout(); majCoeurs();
+  const scene = $('#scene-jeu');
+  if (m.verse !== undefined) {
+    const fi = niv().fioles[m.verse];
+    $(`#etagere .fiole-case[data-j="${m.verse}"] .fiole`).classList.add('verse');
+    // Gouttes en train de tomber dans le chaudron (dessinées immobiles).
+    const c = centreChaudron(scene), zone = scene.querySelector('.effets');
+    [[-0.12, 0], [0.08, 26], [-0.02, 52], [0.15, 14]].forEach(([dx, dy]) => {
+      const g = document.createElement('div');
+      g.className = 'goutte-vol';
+      g.style.background = ING[fi.i].clair;
+      g.style.left = (c.x + dx * c.l) + 'px';
+      g.style.top = (c.y - 70 + dy) + 'px';
+      zone.appendChild(g);
+    });
+  }
+  if (m.chat !== undefined) {
+    const b = document.createElement('div');
+    b.className = 'chat-farceur';
+    b.style.animation = 'none';
+    b.innerHTML = `<span class="anneau" style="animation:none;opacity:1;transform:scale(.9)"></span>${svgChatFarceur()}`;
+    $(`#etagere .fiole-case[data-j="${m.chat}"]`).appendChild(b);
+    const perche = scene.querySelector('.chat-perche'); if (perche) perche.classList.add('parti');
+  }
 }
 init();
 </script>

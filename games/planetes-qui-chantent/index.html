@@ -1705,6 +1705,12 @@
   const nb = (x) => I18N.nombre(x);
   const $ = (id) => document.getElementById(id);
 
+  // Affiche (window.JEL_AFFICHE) et images du jeu (window.JEL_APERCU = 1, 2 ou 3) :
+  // posés par le robot seulement, jamais par le jeu.
+  const AFFICHE = !!window.JEL_AFFICHE;
+  const APERCU = AFFICHE ? 0 : ([1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0);
+  let fige = false;   // image du jeu : partie figée après sa mise en place
+
   // ---------------------------------------------------------------------
   //  Données du jeu
   // ---------------------------------------------------------------------
@@ -1832,6 +1838,7 @@
 
   let ac = null, maitre = null;
   function audio() {
+    if (AFFICHE || APERCU) return null;   // affiche et images du jeu : aucun son
     if (!ac) {
       try {
         const A = window.AudioContext || window.webkitAudioContext;
@@ -3057,6 +3064,7 @@
   // ---------------------------------------------------------------------
 
   function ouvrirPause() {
+    if (AFFICHE || APERCU) return;
     if (etat.ecran !== 'jeu' || etat.mode === 'fini' || etat.pause) return;
     if ($('voile-fin').classList.contains('actif')) return;
     if (etat.tutoMain) fermerTutoMain();
@@ -3259,7 +3267,7 @@
   function boucle(maintenant) {
     const dt = Math.min(0.05, Math.max(0, (maintenant - derniere) / 1000));
     derniere = maintenant;
-    if (!etat.pause) {
+    if (!etat.pause && !fige) {
       tempsAnim += dt;
       if (etat.ecran === 'jeu') {
         avancerLecture(dt);
@@ -3279,9 +3287,159 @@
     requestAnimationFrame(boucle);
   }
 
-  window.addEventListener('resize', redimensionner);
+  // ---------------------------------------------------------------------
+  //  Affiche du jeu (window.JEL_AFFICHE) : scène sans interface ni texte
+  // ---------------------------------------------------------------------
+
+  function cacherInterface() {
+    document.querySelectorAll('.ecran, .voile, #toast').forEach((e) => { e.classList.remove('actif'); e.style.display = 'none'; });
+    document.querySelectorAll('jel-langue, .jel-langue, button').forEach((e) => { e.style.setProperty('display', 'none', 'important'); });
+  }
+
+  function dessinerAffiche() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    FW = window.innerWidth; FH = window.innerHeight;
+    fond.width = Math.round(FW * dpr); fond.height = Math.round(FH * dpr); gf.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = FW, H = FH, gg = gf;
+    // composition pensée en 600 × 800, centrée ; le ciel continue jusqu'aux bords
+    const s = Math.min(W / 600, H / 800), ox = W / 2 - 300 * s, oy = H / 2 - 400 * s;
+    const X = (x) => ox + x * s, Y = (y) => oy + y * s, S = (v) => v * s;
+
+    // ciel : nuit violette qui rosit vers le bas
+    const ciel = gg.createLinearGradient(0, 0, 0, H);
+    ciel.addColorStop(0, '#2a2478'); ciel.addColorStop(0.45, '#5b3cae'); ciel.addColorStop(0.78, '#b4589f'); ciel.addColorStop(1, '#4b2370');
+    gg.fillStyle = ciel; gg.fillRect(0, 0, W, H);
+    // nébuleuses douces
+    [[0.15, 0.3, '255,130,200', 0.55], [0.88, 0.55, '140,170,255', 0.5], [0.5, 0.1, '190,140,255', 0.45], [0.2, 0.85, '255,170,120', 0.4], [0.85, 0.9, '255,120,180', 0.4]].forEach((n) => {
+      const x = W * n[0], y = H * n[1], r = Math.max(W, H) * n[3];
+      const ng = gg.createRadialGradient(x, y, 0, x, y, r);
+      ng.addColorStop(0, 'rgba(' + n[2] + ',0.35)'); ng.addColorStop(1, 'rgba(' + n[2] + ',0)');
+      gg.fillStyle = ng; gg.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    // voie lactée en diagonale
+    gg.save(); gg.translate(W / 2, H * 0.4); gg.rotate(-0.55);
+    const v = gg.createLinearGradient(0, -S(110), 0, S(110));
+    v.addColorStop(0, 'rgba(230,210,255,0)'); v.addColorStop(0.5, 'rgba(240,225,255,0.22)'); v.addColorStop(1, 'rgba(230,210,255,0)');
+    gg.fillStyle = v; gg.fillRect(-W * 2, -S(110), W * 4, S(220)); gg.restore();
+    // étoiles
+    ETOILES.forEach((e, i) => {
+      gg.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(e.p));
+      gg.fillStyle = '#ffffff'; gg.fillRect(e.x * W, e.y * H, e.r * 1.6, e.r * 1.6);
+      if (i % 23 === 0) { gg.fillStyle = '#fff6d0'; etoile(gg, e.x * W, e.y * H, 5 + e.r * 3, 4, 0.25); gg.fill(); }
+    });
+    gg.globalAlpha = 1;
+
+    // soleil (source de lumière) et son rayon qui frappe la planète héroïne
+    const sx = X(455), sy = Y(170), hx = X(270), hy = Y(410);
+    gg.save();
+    const lum = gg.createRadialGradient(sx, sy, S(20), sx, sy, S(330));
+    lum.addColorStop(0, 'rgba(255,235,160,0.65)'); lum.addColorStop(1, 'rgba(255,200,120,0)');
+    gg.fillStyle = lum; cercle(gg, sx, sy, S(330)); gg.fill();
+    gg.restore();
+    // grandes orbites en perspective autour du soleil
+    gg.save(); gg.translate(sx, sy); gg.rotate(0.32);
+    [[150, 55], [250, 95], [360, 140]].forEach((o, i) => {
+      gg.beginPath(); gg.ellipse(0, 0, S(o[0]), S(o[1]), 0, 0, Math.PI * 2);
+      gg.strokeStyle = i === 2 ? 'rgba(190,240,255,0.45)' : 'rgba(255,255,255,0.35)'; gg.lineWidth = S(2.5);
+      if (i === 2) gg.setLineDash([S(10), S(12)]);
+      gg.stroke(); gg.setLineDash([]);
+    });
+    gg.restore();
+    // rayon : de soleil vers la planète
+    gg.save(); gg.translate(sx, sy); gg.rotate(Math.atan2(-(hx - sx), hy - sy));
+    dessinerRayon(gg, 0, 0, Math.hypot(hx - sx, hy - sy) + S(60), S(120), true, false, 0.9);
+    gg.restore();
+
+    // planètes lointaines
+    dessinerPlanete(gg, X(105), Y(205), S(28), 5, { anneau: 'etoiles' });
+    dessinerPlanete(gg, X(530), Y(395), S(24), 3, { anneau: 'simple', chante: 0.4 });
+    dessinerPlanete(gg, X(330), Y(125), S(17), 1, { anneau: 'aucun' });
+    // comète glacée
+    dessinerComete(gg, X(170), Y(110), S(15), 0.5, { chante: 0.5 });
+
+    dessinerSoleil(gg, sx, sy, S(58), 0.35, 'rgba(255,240,180,1)');
+
+    // héroïne : grande planète bleue qui chante sur le rayon
+    dessinerPlanete(gg, hx, hy, S(122), 4, { anneau: 'double', chante: 1 });
+    // notes qui s'envolent de sa bouche
+    [[400, 330, 24, '#ffe27a'], [445, 270, 18, '#ffb3e0'], [150, 300, 20, '#9fe3ff'], [110, 380, 15, '#b9f5b5'], [420, 430, 15, '#ffffff'], [500, 230, 13, '#ffe27a'], [200, 235, 14, '#ffd3a1']].forEach((n) => {
+      gg.save(); gg.shadowColor = 'rgba(255,255,255,0.8)'; gg.shadowBlur = S(10);
+      dessinerNoteMusique(gg, X(n[0]), Y(n[1]), S(n[2]), n[3]); gg.restore();
+    });
+    // étincelles dorées autour
+    [[355, 220, 11], [180, 520, 9], [470, 520, 12], [85, 470, 8], [520, 120, 9]].forEach((e) => {
+      gg.fillStyle = '#fff3b0'; etoile(gg, X(e[0]), Y(e[1]), S(e[2]), 4, 0.25); gg.fill();
+    });
+
+    // premier plan : planète rouge souriante et astéroïdes coupés par les bords
+    dessinerPlanete(gg, X(560), Y(690), S(115), 0, { anneau: 'simple' });
+    dessinerCaillou(gg, X(30), Y(625), S(36), 3);
+    dessinerCaillou(gg, X(105), Y(700), S(24), 6);
+    dessinerCaillou(gg, X(5), Y(765), S(48), 1);
+  }
+
+  function demarrerAffiche() {
+    etat.ecran = 'affiche';
+    cacherInterface();
+    // le bouton de langue peut être créé après ce script : on le cache encore un peu après
+    [50, 300, 1000].forEach((ms) => setTimeout(cacherInterface, ms));
+    dessinerAffiche();
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (window.JEL_APERCU) : vraie partie, figée, sans son
+  // ---------------------------------------------------------------------
+
+  // p : [note, orbite, place] (note 7 = comète)
+  const SCENES_APERCU = {
+    // Niveau 2 : on écoute la mélodie en posant la planète rouge
+    1: { n: 1, mode: 'ecoute', t: 3.2, tests: 0, poses: [[2, 1, 1]], glisse: { c: 0, o: 3, s: 2, f: 0.8 } },
+    // Nébuleuse rose : un essai avec une planète mal placée (notes rouges)
+    2: { n: 7, mode: 'test', t: 6.2, tests: 2, poses: [[0, 4, 0], [2, 4, 6], [3, 3, 4], [4, 2, 1]] },
+    // Trou noir doux : deux rayons, voix basse, lune, comète, astéroïdes
+    3: { n: 18, mode: 'test', t: 10.2, tests: 3, poses: [[1, 3, 0], [5, 4, 6], [0, 4, 10], [3, 4, 15], [NOTE_DING, PISTE, 2]] }
+  };
+
+  function ouvrirApercu(k) {
+    const sc = SCENES_APERCU[k];
+    const niv = NIVEAUX[sc.n];
+    etat.n = sc.n;
+    etat.objs = niv.sol.map((o) => ({ type: o.type, c: o.c, lune: o.lune, o: null, s: null, chante: null, luneChante: null }))
+      .sort((a, b) => (a.type === b.type ? (a.c - b.c) || (a.lune - b.lune) : (a.type === 'comete' ? 1 : -1)));
+    etat.cible = evenements(niv.sol, niv);
+    etat.tests = sc.tests; etat.res = null; etat.sel = null; etat.tenu = null; etat.drag = null;
+    etat.fantomes = null; etat.lueurs = {}; etat.particules = []; etat.secousse = 0;
+    etat.enPartie = false; etat.pause = false; etat.produits = null; etat.mode = 'pose';
+    montrer('jeu');
+    sc.poses.forEach((p) => {
+      const obj = etat.objs.find((x) => x.o == null && x.c === p[0]);
+      if (obj) { obj.o = p[1]; obj.s = p[2]; }
+    });
+    if (sc.mode === 'test') {
+      etat.produits = evenements(etat.objs, niv);
+      etat.res = { justes: new Set(), faux: [], fini: false };
+    }
+    etat.mode = sc.mode; etat.t = -0.3;
+    const dt = 1 / 60;
+    let garde = 0;
+    while (etat.t < sc.t && garde++ < 5000) { tempsAnim += dt; avancerLecture(dt); majParticules(dt); }
+    majHud();
+    if (sc.glisse) {
+      const obj = etat.objs.find((x) => x.o == null && x.c === sc.glisse.c);
+      const depart = placesPlateau().get(obj), cible = { o: sc.glisse.o, s: sc.glisse.s };
+      const arrivee = position(cible.o, cible.s, 0), f = sc.glisse.f;
+      const x = depart.x + (arrivee.x - depart.x) * f, y = depart.y + (arrivee.y - depart.y) * f + 6;
+      etat.drag = { obj: obj, x: x, y: y, sx: depart.x, sy: depart.y, bouge: true, cible: cible };
+      etat.fantomes = fantomesPour(obj, cible);
+    }
+    fige = true;
+  }
+
+  window.addEventListener('resize', () => { if (AFFICHE) dessinerAffiche(); else redimensionner(); });
   chargerProgression();
+  if (AFFICHE) { demarrerAffiche(); return; }
   majBoutonsSon();
+  if (APERCU) { ouvrirApercu(APERCU); requestAnimationFrame(boucle); return; }
   ouvrirTitre();
   requestAnimationFrame(boucle);
 })();

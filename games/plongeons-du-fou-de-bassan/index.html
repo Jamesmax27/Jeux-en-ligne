@@ -1674,6 +1674,19 @@
   const t = (cle, vars) => I18N.t(cle, vars);
   const nombre = (x) => I18N.nombre(x);
 
+  // Images du jeu (window.JEL_APERCU = 1, 2 ou 3) et affiche (window.JEL_AFFICHE), posés par le
+  // robot du site seulement : hasard à graine fixe, pour que les captures soient toujours les mêmes.
+  const APERCU = [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
+  if (APERCU || window.JEL_AFFICHE) {
+    let graine = 20261210 + APERCU * 977;
+    Math.random = function () {
+      graine = (graine + 0x6D2B79F5) | 0;
+      let x = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   // --- Endroits (un tous les 5 niveaux) ----------------------------------
   // 0 falaises, 1 port, 2 récif, 3 haute mer par gros temps
   const CIELS = [['#6fc0ee', '#d4f0fd'], ['#f7a77a', '#ffe7c4'], ['#4fbdf0', '#dcf7ff'], ['#3b4658', '#7d8a9e']];
@@ -1841,7 +1854,7 @@
     DPR = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     S = clamp(Math.min(W / 400, H / 760), 0.72, 1.5);
-    FW = Math.min(W, H * 0.85); FX0 = (W - FW) / 2;
+    FW = APERCU === 3 ? W * 0.94 : Math.min(W, H * 0.85); FX0 = (W - FW) / 2;
     disposition();
   }
   // L'écran titre a sa propre disposition (mer plus basse, grand oiseau)
@@ -2966,7 +2979,7 @@
 
   // Sauvegarde à la fermeture de la page, seulement pendant une partie
   if (window.JEL_SAVE) window.JEL_SAVE.surFermeture(() => {
-    if (jeu && (mode === 'jeu' || mode === 'pause' || mode === 'intro')) enregistrer({ niveau: niv + 1 });
+    if (!APERCU && jeu && (mode === 'jeu' || mode === 'pause' || mode === 'intro')) enregistrer({ niveau: niv + 1 });
   });
 
   // =========================================================================
@@ -3050,8 +3063,195 @@
   }
   I18N.surChangement(rafraichirTextes);
 
+  // =========================================================================
+  // AFFICHE (jaquette du jeu)
+  // =========================================================================
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le fou de Bassan, en grand,
+  // bascule en piqué vers un banc de poissons dorés ; un autre plonge en flèche au loin, la falaise de la
+  // colonie au premier plan, le soleil derrière.
+  function nuageAffiche(c, x, y, s, a) {
+    c.fillStyle = 'rgba(255,255,255,' + a + ')';
+    c.beginPath();
+    c.ellipse(x, y, 52 * s, 16 * s, 0, 0, Math.PI * 2);
+    c.ellipse(x + 24 * s, y - 11 * s, 30 * s, 18 * s, 0, 0, Math.PI * 2);
+    c.ellipse(x - 20 * s, y - 6 * s, 24 * s, 14 * s, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  function fouAuNid(c, x, y, s, dir) {
+    c.save(); c.translate(x, y); c.scale(s * dir, s);
+    c.fillStyle = '#fbfbf6'; c.beginPath(); c.ellipse(0, 0, 9, 5, -0.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1f2329'; c.beginPath(); c.moveTo(-9, 1); c.lineTo(-14, 3); c.lineTo(-7, 3); c.closePath(); c.fill();
+    c.fillStyle = '#f1cf72'; c.beginPath(); c.arc(7, -5, 3.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#9fb4c8'; c.beginPath(); c.moveTo(10, -6); c.lineTo(17, -4); c.lineTo(10, -3); c.closePath(); c.fill();
+    c.restore();
+  }
+  function dessinerAffiche() {
+    dimensions();
+    const c = ctx, P = PLUMAGES[0];
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    c.save(); c.translate(ox, oy); c.scale(k, k);
+    const VL = -ox / k - 2, VR = (W - ox) / k + 2, VT = -oy / k - 2, VB = (H - oy) / k + 2;
+    const MER = 500;
+    // ciel
+    let g = c.createLinearGradient(0, VT, 0, MER);
+    g.addColorStop(0, '#47a6e6'); g.addColorStop(0.55, '#9cd5f6'); g.addColorStop(1, '#fff0cc');
+    c.fillStyle = g; c.fillRect(VL, VT, VR - VL, MER - VT + 2);
+    // soleil et ses rayons
+    const sx = 470, sy = 125;
+    c.save(); c.translate(sx, sy); c.globalAlpha = 0.16; c.fillStyle = '#fff8d2';
+    for (let i = 0; i < 14; i++) { c.rotate(Math.PI * 2 / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(700, -32); c.lineTo(700, 32); c.closePath(); c.fill(); }
+    c.restore();
+    g = c.createRadialGradient(sx, sy, 8, sx, sy, 230);
+    g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.17, 'rgba(255,246,175,.97)'); g.addColorStop(0.45, 'rgba(255,228,140,.38)'); g.addColorStop(1, 'rgba(255,228,140,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 230, 0, Math.PI * 2); c.fill();
+    // nuages
+    [[-150, 90, 1, 0.85], [-30, 175, 1.2, 0.9], [110, 78, 0.85, 0.85], [300, 48, 1.1, 0.8], [590, 235, 1, 0.9], [700, 110, 1.2, 0.85], [860, 190, 1, 0.85]]
+      .forEach(([x, y, s, a]) => nuageAffiche(c, x, y, s, a));
+    // falaise lointaine de la colonie (à droite)
+    c.fillStyle = '#c7d0d4';
+    c.beginPath(); c.moveTo(372, MER + 2); c.lineTo(405, 425); c.lineTo(470, 396); c.lineTo(560, 388); c.lineTo(VR, 378); c.lineTo(VR, MER + 2); c.closePath(); c.fill();
+    c.fillStyle = '#a9d18a';
+    c.beginPath(); c.moveTo(405, 425); c.lineTo(470, 394); c.lineTo(560, 386); c.lineTo(VR, 376); c.lineTo(VR, 386); c.lineTo(560, 395); c.lineTo(470, 402); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.95)';
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9 + r; i++) { const x = 445 + i * 22 + r * 9, y = 418 + r * 24; if (x < VR) { c.beginPath(); c.ellipse(x, y, 3.4, 2.1, 0, 0, Math.PI * 2); c.fill(); } }
+    // fous lointains : deux qui planent, un qui plonge en flèche, une gerbe d'eau
+    dessinerFou(c, 535, 300, -0.08, 0.95, 'plane', 1.4, P, false, -1);
+    dessinerFou(c, 640, 250, 0.05, 0.75, 'plane', 2.6, P, false, -1);
+    dessinerFou(c, 150, 238, 0.1, 0.7, 'plane', 0.6, P, false, 1);
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2.5; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(196 + i * 6 - 10, 330 - i * 8); c.lineTo(205 + i * 6 - 10, 400 - i * 8); c.stroke(); }
+    dessinerFou(c, 212, 432, 1.42, 1.5, 'plonge', 0, P, false);
+    // mer
+    g = c.createLinearGradient(0, MER, 0, VB);
+    g.addColorStop(0, '#27a4df'); g.addColorStop(0.55, '#1474b6'); g.addColorStop(1, '#0d4f86');
+    c.fillStyle = g; c.beginPath(); c.moveTo(VL, VB);
+    for (let x = VL; x <= VR + 8; x += 8) c.lineTo(x, MER + Math.sin(x * 0.03) * 3 + Math.sin(x * 0.011) * 2);
+    c.lineTo(VR, VB); c.closePath(); c.fill();
+    // reflets du soleil sur l'eau
+    c.fillStyle = 'rgba(255,250,210,.55)';
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(455 + Math.sin(i * 2.1) * 40, MER + 8 + i * 7, 30 - i * 2.5, 1.8, 0, 0, Math.PI * 2); c.fill(); }
+    // rayons sous l'eau
+    c.fillStyle = 'rgba(255,255,255,.08)';
+    for (let i = -2; i < 7; i++) { const x = 40 + i * 120; c.beginPath(); c.moveTo(x - 16, MER); c.lineTo(x + 16, MER); c.lineTo(x + 90, VB); c.lineTo(x + 30, VB); c.closePath(); c.fill(); }
+    // fond de sable, algues
+    c.fillStyle = '#d9c48c'; c.beginPath(); c.moveTo(VL, VB);
+    for (let x = VL; x <= VR + 10; x += 10) c.lineTo(x, 768 + Math.sin(x * 0.04) * 6);
+    c.lineTo(VR, VB); c.closePath(); c.fill();
+    c.strokeStyle = '#2f9a58'; c.lineWidth = 5;
+    for (let x = Math.floor(VL / 70) * 70 + 20; x < VR; x += 70) { c.beginPath(); c.moveTo(x, 775); c.quadraticCurveTo(x + 14, 735, x - 4, 700); c.stroke(); }
+    // gerbe d'eau d'un plongeon (à gauche, derrière la falaise)
+    c.fillStyle = 'rgba(240,250,255,.95)';
+    c.beginPath(); c.moveTo(150, MER + 2); c.quadraticCurveTo(160, 455, 168, 440); c.quadraticCurveTo(176, 455, 186, MER + 2); c.closePath(); c.fill();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i - 4.5) * 0.25; c.beginPath(); c.arc(168 + Math.cos(a) * 34, 470 + Math.sin(a) * 34, 3.2, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.ellipse(168, MER + 3, 32, 6, 0, 0, Math.PI * 2); c.stroke();
+    // banc de poissons, juste sous la cible du héros
+    const banc = [];
+    for (let i = 0; i < 15; i++) { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / 15); banc.push([Math.cos(a) * r * 92, Math.sin(a) * r * 40, i % 5 === 2]); }
+    g = c.createRadialGradient(420, 590, 10, 420, 590, 140);
+    g.addColorStop(0, 'rgba(255,240,170,.35)'); g.addColorStop(1, 'rgba(255,240,170,0)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(420, 590, 150, 80, 0, 0, Math.PI * 2); c.fill();
+    banc.forEach(([dx, dy, rare], i) => dessinerPoisson(c, 420 + dx, 590 + dy, -1, 3.1, rare ? ESP.lancon : ESP.hareng, i * 0.9));
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(300 + ((i * 53) % 240), 540 + ((i * 37) % 120), 2 + (i % 3), 0, Math.PI * 2); c.fill(); }
+    // falaise au premier plan (à gauche, coupée par le bord) et ses nids
+    c.fillStyle = '#5e5240';
+    c.beginPath(); c.moveTo(VL, VB); c.lineTo(VL, 520); c.lineTo(122, 520); c.lineTo(110, 600); c.lineTo(70, 680); c.lineTo(VL, 700); c.closePath(); c.fill();
+    g = c.createLinearGradient(0, 0, 130, 0);
+    g.addColorStop(0, '#7d6c55'); g.addColorStop(0.7, '#a89273'); g.addColorStop(1, '#e2cfa8');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(VL, 525); c.lineTo(VL, 268); c.lineTo(38, 262); c.lineTo(78, 300); c.lineTo(104, 372); c.lineTo(92, 440); c.lineTo(126, 525); c.closePath(); c.fill();
+    c.fillStyle = '#6cbf48';
+    c.beginPath(); c.moveTo(VL, 274); c.quadraticCurveTo(10, 250, 44, 258); c.quadraticCurveTo(64, 268, 80, 298); c.lineTo(66, 292); c.quadraticCurveTo(40, 272, VL, 284); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(70,56,40,.45)'; c.lineWidth = 3;
+    [[322, 88], [384, 98], [452, 92]].forEach(([y, x]) => { c.beginPath(); c.moveTo(VL, y); c.lineTo(x, y + 4); c.stroke(); });
+    [[22, 317, 1], [56, 318, -1], [78, 380, 1], [36, 379, -1], [64, 447, 1]].forEach(([x, y, d]) => fouAuNid(c, x, y, 1.6, d));
+    // le héros : grand fou de Bassan qui bascule en piqué, ailes levées, contour lumineux
+    const hx = 300, hy = 288, ha = 0.5, hs = 4.3;
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const off = (i - 2.5) * 26, px = hx - Math.sin(ha) * off - Math.cos(ha) * 150, py = hy + Math.cos(ha) * off - Math.sin(ha) * 150;
+      const lg = 70 + (i % 3) * 30; c.lineWidth = 3 + (i % 2) * 2;
+      c.beginPath(); c.moveTo(px, py); c.lineTo(px - Math.cos(ha) * lg, py - Math.sin(ha) * lg); c.stroke();
+    }
+    c.save(); c.shadowColor = 'rgba(255,250,215,.95)'; c.shadowBlur = 34;
+    dessinerFou(c, hx, hy, ha, hs, 'plane', Math.PI / 2, P, false, 1);
+    c.restore();
+    dessinerFou(c, hx, hy, ha, hs, 'plane', Math.PI / 2, P, false, 1);
+    // éclaboussures et gros poisson flou au premier plan (en bas à droite)
+    c.save(); c.globalAlpha = 0.85; dessinerPoisson(c, 590, 705, -1, 7, ESP.hareng, 2); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    [[540, 660, 7], [568, 620, 5], [510, 700, 4], [30, 730, 6], [60, 760, 4]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+    c.restore();
+  }
+  function cacherInterface() {
+    document.querySelectorAll('.ecran, #hud, #message, #astuce, button, .jel-langue, jel-langue').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+  function demarrerAffiche() {
+    cacherInterface();
+    setTimeout(cacherInterface, 300); setTimeout(cacherInterface, 1000);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // =========================================================================
+  // IMAGES DU JEU (page du jeu)
+  // =========================================================================
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en pleine partie, avec sa vraie barre (niveau, poissons, plongeons, score), sans écran
+  // titre, ni fenêtre « Continuer », ni carte de consignes (CONSIGNES-JEU.md, section 5). La scène est
+  // posée, tourne un instant, puis elle est figée (mode « apercu ») : ni victoire, ni défaite, ni son,
+  // ni sauvegarde. 1 : falaises, le fou vise le premier banc ; 2 : le port, il remonte avec sa prise et
+  // une mouette fonce pour la voler, méduses en vue ; 3 : la haute mer dans la tempête, le vent souffle,
+  // un dauphin rabat un banc et le fou plonge dessus (écran d'ordinateur, zone de jeu élargie).
+  function ouvrirApercu(n) {
+    nouvellePartie(n === 1 ? 0 : (n === 2 ? 7 : 17));
+    const o = jeu.o;
+    if (n === 1) {
+      jeu.poissons = 2; jeu.score = 20; jeu.plongeons = 6; jeu.streak = 1;
+      const b = jeu.bancs[0]; b.cx = FX0 + FW * 0.68; b.cy = seaY + D * 0.24; b.vx = -Math.abs(b.vx);
+      o.x = FX0 + FW * 0.28; o.y = birdY; o.dir = 1; o.etat = 'vise'; visee.clavier = true;
+      visee.angle = clamp(Math.atan2(b.cy - o.y, (b.cx - 45 * S) - o.x), ANGLE_MIN, ANGLE_MAX);
+    } else if (n === 2) {
+      jeu.poissons = 7; jeu.score = 150; jeu.plongeons = 5; jeu.streak = 2;
+      const b1 = jeu.bancs[0]; b1.cx = FX0 + FW * 0.24; b1.cy = seaY + D * 0.58;
+      const b2 = nouveauBanc(true); b2.cx = FX0 + FW * 0.78; b2.cy = seaY + D * 0.36; jeu.bancs.push(b2);
+      jeu.meduses.forEach((m, i) => { m.x = FX0 + FW * (i ? 0.82 : 0.2); m.y0 = seaY + D * (i ? 0.72 : 0.3); m.y = m.y0; });
+      o.etat = 'remonte'; o.x = FX0 + FW * 0.52; o.y = seaY + D * 0.3; o.prise = ['sardine', 'sardine', 'maquereau']; o.flapV = 0;
+      const x0 = W + 30, y0 = birdY - 30 * S;
+      jeu.mouette = { x: x0, y: y0, x0, y0, t: L.mouettes * 0.45, T: L.mouettes, etat: 'fonce', porte: 0, ph: 0, dir: -1 };
+      decouvrir('mouette');
+    } else {
+      jeu.poissons = 14; jeu.score = 610; jeu.plongeons = 5; jeu.streak = 3;
+      const b = jeu.bancs[0]; b.cx = FX0 + FW * 0.62; b.cy = seaY + D * 0.3; b.rabat = 5; b.vie = 40; b.comp = 0.7; b.split = false;
+      const b2 = nouveauBanc(true); b2.cx = FX0 + FW * 0.2; b2.cy = seaY + D * 0.62; b2.vie = 40; b2.split = false; jeu.bancs.push(b2);
+      jeu.meduses.forEach((m, i) => { m.x = FX0 + FW * (0.08 + i * 0.27); m.y0 = seaY + D * (i % 2 ? 0.78 : 0.5); m.y = m.y0; });
+      jeu.dauphins = [{ x: b.cx + 40 * S, y: b.cy + 40 * S, dir: -1, banc: b, etat: 'pousse', t: 0.4, ph: 1 }];
+      jeu.dauphinT = 99; decouvrir('dauphin');
+      o.etat = 'chute'; o.x = FX0 + FW * 0.5; o.y = birdY + (seaY - birdY) * 0.3;
+      const a = clamp(Math.atan2(b.cy - o.y, b.cx - o.x), ANGLE_MIN, ANGLE_MAX), v = 820 * S;
+      o.angle = a; o.vx = Math.cos(a) * v; o.vy = Math.sin(a) * v; o.prise = [];
+      jeu.vent = L.vent * S * 0.6;
+      for (let i = 0; i < 8; i++) particule(o.x - Math.cos(a) * i * 12 * S, o.y - Math.sin(a) * i * 12 * S, 0, 0, 0.3 - i * 0.03, 'trainee', 'rgba(255,255,255,.6)', 2 * S);
+      for (let i = 0; i < 14; i++) particule(rand(0, W), rand(birdY * 0.5, seaY - 12), jeu.vent * 2.2 + 80, 0, 1.4, 'vent', 'rgba(255,255,255,.55)', 1);
+    }
+    // bulles dans toute l'eau (restes des plongeons d'avant), traînée du dernier plongeon
+    for (let i = 0; i < 70; i++) particule(FX0 + FW * Math.random(), seaY + D * rand(0.08, 0.95), rand(-8, 8), rand(-40, -15) * S, 10, 'bulle', 'rgba(255,255,255,.7)', rand(1.5, 4) * S);
+    const bx = FX0 + FW * (n === 2 ? 0.3 : 0.75);
+    for (let i = 0; i < 18; i++) particule(bx + rand(-12, 12) * S, seaY + D * (0.05 + i * 0.03), rand(-6, 6), rand(-30, -10) * S, 10, 'bulle', 'rgba(255,255,255,.8)', rand(2, 4.5) * S);
+    if (n === 1) eclaboussure(bx, seaY, 0.8);
+    mode = 'jeu'; montrer(null); majHUD(); astuce('');
+    setTimeout(() => { mode = 'apercu'; }, n === 3 ? 60 : 450);
+  }
+
   dimensions(); majSon();
-  requestAnimationFrame(boucle);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else {
+    if (APERCU) ouvrirApercu(APERCU);
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

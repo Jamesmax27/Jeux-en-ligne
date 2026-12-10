@@ -1659,6 +1659,16 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const dans = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
+// ---------- Affiche et images du jeu (posés par le robot du site seulement) ----------
+// JEL_AFFICHE : scène composée pour la jaquette ; JEL_APERCU = 1, 2, 3 : moment de partie figé.
+const MODE_AFFICHE = !!window.JEL_AFFICHE;
+const MODE_APERCU = [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
+if (MODE_AFFICHE || MODE_APERCU) {
+  // Hasard à graine fixe : la capture est toujours la même.
+  let graineFixe = 20261;
+  Math.random = () => (graineFixe = (graineFixe * 16807) % 2147483647) / 2147483647;
+}
+
 // ---------- Sauvegarde (le cadre peut refuser le stockage) ----------
 const CLE = 'potager-express-v1';
 const sauvegarde = { niveauMax: 1, etoiles: [], records: [], muet: false, vus: [] };
@@ -1677,12 +1687,14 @@ try {
   });
 } catch (e) { /* sauvegarde illisible : rien */ }
 function sauver() {
+  if (MODE_AFFICHE || MODE_APERCU) return;   // rien d'écrit pendant une capture
   try { localStorage.setItem(CLE, JSON.stringify(sauvegarde)); } catch (e) { /* tant pis */ }
 }
 
 // ---------- Sons (Web Audio, créés après la première action) ----------
 let audio = null;
 function initAudio() {
+  if (MODE_AFFICHE || MODE_APERCU) return;   // aucun son pendant une capture
   if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; }
 }
@@ -2100,7 +2112,8 @@ function miseEnPage() {
     bas = Z.animaux.y;
   }
   Z.champ = { x: 0, y: Z.hud.h, w: W, h: bas - Z.hud.h };
-  const n = conf.parc, cols = n <= 4 ? 2 : (n === 6 || n === 9 ? 3 : 4), rangs = Math.ceil(n / cols), gap = 10;
+  const n = conf.parc, large = MODE_APERCU === 3 && W > H;   // image 3 (écran d'ordinateur) : parcelles en largeur
+  const cols = large ? Math.min(n, 6) : (n <= 4 ? 2 : (n === 6 || n === 9 ? 3 : 4)), rangs = Math.ceil(n / cols), gap = 10;
   const s = Math.min(150,(W - 32 - (cols - 1) * gap) / cols, (Z.champ.h - 20 - (rangs - 1) * gap) / rangs);
   const x0 = (W - (cols * s + (cols - 1) * gap)) / 2, y0 = Z.champ.y + (Z.champ.h - (rangs * s + (rangs - 1) * gap)) / 2;
   Z.cols = cols;
@@ -2110,7 +2123,7 @@ function miseEnPage() {
   // Touffes d'herbe décoratives (toujours au même endroit)
   let graine = 7;
   const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
-  Z.touffes = Array.from({ length: 26 }, () => ({ x: alea() * W, y: Z.champ.y + alea() * Z.champ.h, f: alea() < 0.3 }));
+  Z.touffes = Array.from({ length: large ? 90 : 26 },() => ({ x: alea() * W, y: Z.champ.y + alea() * Z.champ.h, f: alea() < 0.3 }));
 }
 
 function redimensionner() {
@@ -3070,6 +3083,7 @@ function jouer() {
   });
 }
 JEL_SAVE.surFermeture(() => {
+  if (MODE_AFFICHE || MODE_APERCU) return;
   if ((etat === 'jeu' || etat === 'pause') && partie && !partie.fini) JEL_SAVE.save(JEU, { niveau: partie.n, score: partie.pieces });
 });
 const zoneEffacer = document.createElement('div');
@@ -3098,18 +3112,207 @@ $('#b-son').addEventListener('click', () => {
   jouerSon('clic');
   $('#b-son').blur();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) mettreEnPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !MODE_APERCU) mettreEnPause(); });
+
+// ---------- Images du jeu (window.JEL_APERCU = 1, 2 ou 3) ----------
+// Une vraie partie, avec son interface, posée à un moment vivant puis figée.
+// 1 = premier niveau, 2 = niveau 6 (marché, poule, saisons), 3 = niveau 11 (lapins, vache, commandes, automne).
+function ouvrirApercu(n) {
+  const niv = n === 1 ? 1 : n === 2 ? 6 : 11;
+  partie = nouvellePartie(niv);
+  const P = partie;
+  miseEnPage();
+  etat = 'jeu'; tuto = null;
+  montrerEcran(null);
+  $('#b-pause').style.display = 'flex';
+  const pose = (liste) => liste.forEach((o, i) => { if (o) P.parcelles[i] = faux(o); });
+  const prix = (o) => { for (const k in o) if (P.prix[k]) { P.prix[k].f = o[k][0]; P.prix[k].tend = o[k][1]; } };
+  if (n === 1) {
+    P.temps = 21;
+    pose([{ culture: 'carotte', pousse: 1 }, { culture: 'carotte', pousse: 0.7 }, null, { culture: 'carotte', pousse: 0.28 }]);
+    const ct = centre(Z.parcelles[2]);
+    eclat(ct.x, ct.y, ['#ffd740', '#ffffff', '#8bc34a'], 14, 'etoile', 170);
+    gagner(9, ct.x, ct.y);
+    P.parcelles[2].pulse = 0.6;
+    P.pieces = P.aff = 38;
+  } else if (n === 2) {
+    P.temps = 31; P.saison = 1; P.graine = 'tomate';
+    pose([
+      { culture: 'tomate', pousse: 1 }, { culture: 'mais', pousse: 0.62, soif: true, soifT: 4.2 },
+      { culture: 'radis', pousse: 1 }, { culture: 'carotte', pousse: 0.5 },
+      { culture: 'ble', pousse: 0.85 }, null,
+      { culture: 'chou', pousse: 0.35, soif: true, soifT: 2 }, { culture: 'tomate', pousse: 0.15 },
+    ]);
+    Object.assign(P.panier, { radis: 2, tomate: 1, oeuf: 1, carotte: 3 });
+    prix({ tomate: [1.75, 1], radis: [0.8, -1], mais: [1.2, 1], carotte: [1.1, 1], ble: [0.9, -1], chou: [0.95, 0], oeuf: [1, 0] });
+    P.oeufs = [{ age: 0 }, { age: 0 }, null];
+    P.etoile = { t: 2, d: 6, x: W * 0.72, y: Z.champ.y + Z.champ.h * 0.3, y0: 0 };
+    const ct = centre(Z.parcelles[5]), cible = centre(Z.tuiles.carotte);
+    eclat(ct.x, ct.y, ['#ffd740', '#ffffff', '#8bc34a'], 14, 'etoile', 170);
+    vols.push({ type: 'carotte', x0: ct.x, y0: ct.y, x1: cible.x, y1: cible.y, t: 0.1, d: 0.55 });
+    P.pieces = P.aff = 164;
+    banniere(t('superPrix', { nom: PRODUITS.tomate.nom }), '#2e7d32');
+  } else {
+    P.temps = 58; P.saison = 2; P.graine = 'pasteque';
+    pose([
+      { culture: 'pasteque', pousse: 1 }, { culture: 'mais', pousse: 1 },
+      { culture: 'carotte', pousse: 0.65, mange: true }, { culture: 'chou', pousse: 0.45, soif: true, soifT: 3.5 },
+      { culture: 'radis', pousse: 1 }, { culture: 'ble', pousse: 0.9 },
+      { culture: 'pasteque', pousse: 0.5 }, null,
+      { culture: 'carotte', pousse: 0.4, fanee: true }, { culture: 'mais', pousse: 0.3 },
+      { culture: 'chou', pousse: 0.8 }, { culture: 'ble', pousse: 1 },
+    ]);
+    const r = Z.parcelles[2];
+    P.lapins = [
+      { x: r.x + r.w / 2 + r.w * 0.28, y: r.y + r.h * 0.62, cible: 2, etat: 'mange', t: 1, dir: -1, vit: 70 },
+      { x: W - Math.max(60, (W - Z.parcelles[5].x - Z.parcelles[5].w) / 2), y: Z.champ.y + Z.champ.h * 0.55, cible: 9, etat: 'va', t: 0, dir: -1, vit: 70 },
+    ];
+    P.vache = { etat: 'mange', t: 2 };
+    P.oeufs = [{ age: 0 }, { age: 0 }, null];
+    Object.assign(P.panier, { pasteque: 1, ble: 2, mais: 2, oeuf: 2, lait: 1, radis: 1 });
+    prix({ pasteque: [1.6, 1], mais: [0.7, -1], radis: [1.3, 1], lait: [1.2, 1], chou: [0.85, -1], ble: [1.1, 0], carotte: [1, 0], oeuf: [1.4, 1] });
+    P.commande = { items: { pasteque: 1, ble: 2 }, prime: 77, t: 24, d: 40 };
+    const ct = centre(Z.parcelles[7]);
+    eclat(ct.x, ct.y, ['#ffd740', '#ffffff', '#8bc34a'], 14, 'etoile', 170);
+    const tu = centre(Z.tuiles.radis);
+    gagner(17, tu.x, tu.y);
+    P.pieces = P.aff = 318;
+    banniere(t('clientCommande'), '#6a1b9a');
+  }
+  majEffets(0.22);
+  if (banniereActive) banniereActive.age = 0.6;
+  fige = true;
+}
+
+// ---------- Affiche (window.JEL_AFFICHE) : la jaquette du jeu ----------
+// Scène composée, sans texte ni bouton : une carotte géante sort de terre à la récolte,
+// les pièces jaillissent, un lapin gourmand la guette, la poule et la vache regardent.
+function cacherPourAffiche() {
+  for (const el of document.querySelectorAll('.jel-langue, jel-langue, button, .ecran')) el.style.setProperty('display', 'none', 'important');
+}
+function demarrerAffiche() {
+  etat = 'affiche'; partie = null; tuto = null;
+  cacherPourAffiche();
+  setTimeout(cacherPourAffiche, 300); setTimeout(cacherPourAffiche, 1000);
+  window.addEventListener('resize', dessinerAffiche);
+  dessinerAffiche();
+}
+function nuage(c, x, y, k) {
+  for (const [dx, dy, rx, ry] of [[-50, 8, 42, 26], [0, -6, 52, 36], [50, 8, 40, 26], [10, 16, 70, 20]]) ell(c, x + dx * k, y + dy * k, rx * k, ry * k, 'rgba(255,255,255,.95)');
+}
+function dessinerAffiche() {
+  const c = cs;
+  cf.setTransform(DPR, 0, 0, DPR, 0, 0); cf.clearRect(0, 0, W, H);
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
+  // Scène pensée en 600 × 800, centrée ; le décor continue jusqu'aux bords.
+  const s = Math.min(W / 600, H / 800), ox = (W - 600 * s) / 2, oy = (H - 800 * s) / 2;
+  c.setTransform(DPR * s, 0, 0, DPR * s, DPR * ox, DPR * oy);
+  const x0 = -ox / s, x1 = (W - ox) / s, y0 = -oy / s, y1 = (H - oy) / s, L = x1 - x0;
+  // Ciel
+  let g = c.createLinearGradient(0, y0, 0, 430);
+  g.addColorStop(0, '#3aa8ea'); g.addColorStop(0.55, '#9fdcff'); g.addColorStop(1, '#e6f8ff');
+  c.fillStyle = g; c.fillRect(x0, y0, L, 430 - y0);
+  // Soleil : halo et rayons
+  const sx = 475, sy = 118;
+  c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(255,250,205,.22)';
+  for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(700, -50); c.lineTo(700, 50); c.closePath(); c.fill(); }
+  c.restore();
+  g = c.createRadialGradient(sx, sy, 10, sx, sy, 240);
+  g.addColorStop(0, 'rgba(255,246,170,1)'); g.addColorStop(0.35, 'rgba(255,232,120,.5)'); g.addColorStop(1, 'rgba(255,232,120,0)');
+  c.fillStyle = g; c.fillRect(x0, y0, L, 560 - y0);
+  dessinerSaison(c, 1, sx, sy, 72);
+  nuage(c, 120, 120, 0.9); nuage(c, x1 - 60, 250, 0.6); nuage(c, x0 + 60, 260, 0.55);
+  // Collines lointaines, grange et clôture
+  ell(c, 110, 440, 330, 90, '#a6de84'); ell(c, 520, 430, 340, 80, '#98d777');
+  for (let x = Math.floor(x0 / 600) * 600 - 600; x < x1 + 600; x += 600) { if (x !== 0) { ell(c, x + 110, 440, 330, 90, '#a6de84'); ell(c, x + 520, 430, 340, 80, '#98d777'); } }
+  // grange
+  c.fillStyle = '#c8473a'; c.fillRect(48, 336, 96, 66);
+  c.beginPath(); c.moveTo(38, 340); c.lineTo(96, 296); c.lineTo(154, 340); c.closePath(); c.fillStyle = '#8e2f26'; c.fill();
+  c.fillStyle = '#f4e6d0'; c.fillRect(80, 360, 32, 42);
+  c.strokeStyle = '#f4e6d0'; c.lineWidth = 3; c.beginPath(); c.moveTo(80, 360); c.lineTo(112, 402); c.moveTo(112, 360); c.lineTo(80, 402); c.stroke();
+  // Sol
+  g = c.createLinearGradient(0, 420, 0, y1);
+  g.addColorStop(0, '#8fd16a'); g.addColorStop(0.5, '#72bd4c'); g.addColorStop(1, '#4f9a34');
+  c.fillStyle = g; c.fillRect(x0, 420, L, y1 - 420);
+  c.fillStyle = '#a0764a';
+  c.fillRect(x0, 428, L, 5); c.fillRect(x0, 442, L, 5);
+  for (let x = Math.floor(x0 / 46) * 46; x < x1; x += 46) c.fillRect(x, 420, 7, 34);
+  // Fleurs (toujours au même endroit)
+  let gr = 11;
+  const alea = () => (gr = (gr * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) {
+    const fx = x0 + alea() * L, fy = 460 + alea() * (y1 - 460);
+    ell(c, fx, fy, 4, 4, alea() < 0.5 ? '#ffffff' : '#ffd1e3'); ell(c, fx, fy, 1.8, 1.8, '#ffd54f');
+  }
+  // Second plan : vache et poule
+  dessinerVache(c, 535, 470, 110, 0, false);
+  dessinerPoule(c, 82, 520, 104, 0, 0);
+  dessinerProduit(c, 'oeuf', 146, 552, 34);
+  // Grande parcelle en bois
+  ell(c, 300, 646, 210, 26, 'rgba(0,0,0,.18)');
+  rr(c, 128, 486, 344, 160, 38); c.fillStyle = '#6b4226'; c.fill();
+  rr(c, 128, 480, 344, 160, 38); c.fillStyle = '#8b5a36'; c.fill(); c.strokeStyle = '#5b3a22'; c.lineWidth = 6; c.stroke();
+  c.strokeStyle = 'rgba(60,35,20,.4)'; c.lineWidth = 4;
+  for (const yy of [512, 548, 584, 616]) { c.beginPath(); c.moveTo(158, yy); c.lineTo(442, yy); c.stroke(); }
+  // Petites pousses de part et d'autre
+  feuilles(c, 2, 182, 600, 34, '#66bb6a'); feuilles(c, 2, 418, 600, 34, '#66bb6a');
+  dessinerProduit(c, 'radis', 196, 540, 62); dessinerProduit(c, 'salade', 410, 546, 66);
+  // Halo derrière la carotte
+  g = c.createRadialGradient(300, 340, 20, 300, 340, 250);
+  g.addColorStop(0, 'rgba(255,248,180,.95)'); g.addColorStop(0.45, 'rgba(255,236,130,.45)'); g.addColorStop(1, 'rgba(255,236,130,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(300, 340, 250, 0, Math.PI * 2); c.fill();
+  // Trou dans la terre
+  ell(c, 300, 556, 92, 24, '#4a2c17');
+  // Héros : la carotte géante qui sort de terre (dessin du jeu, en grand, avec un visage)
+  c.save(); c.translate(300, 392); c.rotate(0.1);
+  dessinerProduit(c, 'carotte', 0, 0, 330);
+  // visage
+  ell(c, -21, -60, 10, 12, '#3b2314'); ell(c, 21, -60, 10, 12, '#3b2314');
+  ell(c, -18, -64, 3.5, 4, '#ffffff'); ell(c, 24, -64, 3.5, 4, '#ffffff');
+  ell(c, -38, -40, 9, 6, 'rgba(230,80,60,.45)'); ell(c, 38, -40, 9, 6, 'rgba(230,80,60,.45)');
+  c.beginPath(); c.arc(0, -46, 16, 0.25, Math.PI - 0.25); c.strokeStyle = '#3b2314'; c.lineWidth = 5; c.stroke();
+  ell(c, -26, -2, 10, 32, 'rgba(255,255,255,.28)', 0.15);
+  c.restore();
+  // Bord de terre devant la carotte, mottes qui volent
+  c.beginPath(); c.ellipse(300, 556, 98, 30, 0, 0, Math.PI); c.fillStyle = '#8b5a36'; c.fill();
+  c.strokeStyle = '#5b3a22'; c.lineWidth = 4; c.beginPath(); c.ellipse(300, 556, 98, 30, 0, 0.15, Math.PI - 0.15); c.stroke();
+  for (const [mx, my, mr] of [[196, 500, 10], [222, 470, 7], [404, 494, 11], [384, 462, 7], [178, 456, 6], [422, 440, 6]]) ell(c, mx, my, mr, mr * 0.8, '#7b4a28', 0.4, '#5b3a22', 2);
+  // Gouttes d'eau
+  dessinerGoutte(c, 236, 228, 13); dessinerGoutte(c, 210, 268, 10); dessinerGoutte(c, 252, 300, 8);
+  // Pièces qui jaillissent
+  c.strokeStyle = 'rgba(255,240,170,.8)'; c.lineWidth = 4; c.setLineDash([2, 10]);
+  for (const [ax, ay, bx, by] of [[250, 420, 150, 300], [350, 420, 450, 290], [330, 440, 500, 380]]) { c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, by - 50, bx, by); c.stroke(); }
+  c.setLineDash([]);
+  dessinerPiece(c, 150, 300, 22); dessinerPiece(c, 112, 356, 15); dessinerPiece(c, 450, 290, 24); dessinerPiece(c, 500, 380, 17); dessinerPiece(c, 400, 222, 13);
+  // Étincelles
+  for (const [ex, ey, er] of [[200, 170, 16], [418, 160, 12], [470, 230, 9], [140, 230, 10], [360, 120, 9], [240, 120, 7]]) {
+    cheminEtoile(c, ex, ey, er, 0.4, 4, 0); c.fillStyle = '#fff59d'; c.fill(); c.strokeStyle = '#ffb300'; c.lineWidth = 2; c.stroke();
+  }
+  // Le lapin gourmand guette la carotte
+  dessinerLapin(c, 488, 588, 132, 0, -1, false);
+  // Premier plan : parcelles coupées par les bords
+  dessinerParcelle(c, faux({ culture: 'tomate', pousse: 1 }), { x: -70, y: 660, w: 220, h: 220 }, 0, false);
+  dessinerParcelle(c, faux({ culture: 'fraise', pousse: 1 }), { x: 450, y: 672, w: 220, h: 220 }, 0, false);
+  dessinerParcelle(c, faux({ culture: 'potiron', pousse: 1 }), { x: 196, y: 712, w: 208, h: 208 }, 0, false);
+  // Côtés d'un écran large : d'autres parcelles mûres
+  const types = ['mais', 'pasteque', 'chou', 'aubergine'];
+  let ix = 0;
+  for (let x = -300; x > x0 - 240; x -= 250) dessinerParcelle(c, faux({ culture: types[ix++ % 4], pousse: 1 }), { x, y: 560 + (ix % 2) * 90, w: 200, h: 200 }, 0, false);
+  for (let x = 680; x < x1 + 40; x += 250) dessinerParcelle(c, faux({ culture: types[ix++ % 4], pousse: 1 }), { x, y: 560 + (ix % 2) * 90, w: 200, h: 200 }, 0, false);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
 
 // ---------- Boucle principale ----------
 let dernier = performance.now();
+let fige = false;   // image du jeu : la partie ne bouge plus (rien à gagner ni à perdre avant la capture)
 function boucle(m) {
   const dt = Math.min(0.05, Math.max(0, (m - dernier) / 1000)); dernier = m; T += dt;
   if (tuto) {
     tuto.t += dt;
     const e = tuto.etapes[tuto.i];
     if (tuto.t > (e.duree || 4.5)) etapeSuivante();
-  } else if (etat === 'jeu' && partie && !partie.fini) majPartie(dt);
-  majEffets(dt);
+  } else if (etat === 'jeu' && partie && !partie.fini && !fige) majPartie(dt);
+  if (!fige) majEffets(dt);
   cs.setTransform(DPR, 0, 0, DPR, 0, 0); cs.clearRect(0, 0, W, H);
   if (partie) dessinerPartie(cs, T); else dessinerDecor(cs, T);
   cf.setTransform(DPR, 0, 0, DPR, 0, 0); cf.clearRect(0, 0, W, H);
@@ -3118,10 +3321,15 @@ function boucle(m) {
   requestAnimationFrame(boucle);
 }
 
+if (MODE_AFFICHE || MODE_APERCU === 3) jeu.style.maxWidth = 'none';   // décor jusqu'aux bords
 redimensionner();
 majBoutonSon();
-allerAccueil();
-requestAnimationFrame(boucle);
+if (MODE_AFFICHE) demarrerAffiche();
+else if (MODE_APERCU) { ouvrirApercu(MODE_APERCU); requestAnimationFrame(boucle); }
+else {
+  allerAccueil();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

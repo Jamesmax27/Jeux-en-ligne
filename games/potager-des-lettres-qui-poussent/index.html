@@ -3249,7 +3249,7 @@ button:focus-visible { outline: 3px solid #fff3a0; outline-offset: 2px; }
   $('b-compris').addEventListener('click', () => { SON.clic(); tutoSuivant(); });
   $('v-tuto').addEventListener('pointerup', (e) => { if (e.target === $('v-tuto')) tutoSuivant(); });
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !window.JEL_APERCU) pause(); });
   // Clavier sur les graines du panier et l'arrosoir (Entrée ou Espace sur le bouton)
   $('panier').addEventListener('click', (e) => {
     if (e.detail !== 0 || !G) return;
@@ -3259,7 +3259,7 @@ button:focus-visible { outline: 3px solid #fff3a0; outline-offset: 2px; }
     if (e.detail !== 0 || !enJeu() || G.arrosoirs <= 0) return;
     G.modeArrosoir = !G.modeArrosoir; majBarre(); if (G.modeArrosoir) bulle(t('arrosoirMode'));
   });
-  JEL_SAVE.surFermeture(() => { if (G && !G.fini) JEL_SAVE.save(JEU, donneesSauvegarde(G.n + 1)); });
+  JEL_SAVE.surFermeture(() => { if (G && !G.fini && !window.JEL_APERCU) JEL_SAVE.save(JEU, donneesSauvegarde(G.n + 1)); });
 
   let attenteTaille = 0;
   window.addEventListener('resize', () => {
@@ -3275,10 +3275,239 @@ button:focus-visible { outline: 3px solid #fff3a0; outline-offset: 2px; }
     if (G && ecranActif === 'jeu') { $('info-niveau').textContent = t('niveauN', { n: nb(G.n + 1), max: nb(NIVEAUX.length) }); }
   });
 
-  lireProgression();
-  majBoutonsSon();
-  tailleCanvas();
-  requestAnimationFrame(boucle);
+  // ------------------------------------------------------------------------
+  // Affiche (jaquette du jeu)
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+  // sans interface ni texte (CONSIGNES-JEU.md, section 5). L'épouvantail du jardin, en grand,
+  // lance une volée de graines dorées vers les carrés du potager et arrose de l'autre main ;
+  // un rang fleurit, une abeille farceuse arrive et un escargot gourmand rampe au premier plan.
+  // ------------------------------------------------------------------------
+  function dessinerAffiche() {
+    const W = innerWidth || 600, H = innerHeight || 800;
+    // Zone utile 600 × 800 ; sur écran large, le décor continue sur les côtés.
+    const vbW = Math.max(600, 800 * W / H), vbH = Math.max(800, 600 * H / W);
+    const vx = 300 - vbW / 2, vy = 400 - vbH / 2;
+    const ic = (mot, x, y, s, rot) => '<g transform="translate(' + x + ' ' + y + ')' + (rot ? ' rotate(' + rot + ')' : '') + ' scale(' + s + ') translate(-20 -20)">' + D[mot] + '</g>';
+    const graine = (x, y, s, rot, pousse) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + (rot || 0) + ') scale(' + s + ')">' +
+      '<ellipse cx="0" cy="2" rx="11" ry="13" fill="#000" opacity=".12"/>' +
+      '<ellipse cx="0" cy="0" rx="11" ry="13" fill="url(#gGraine)" stroke="#c49a52" stroke-width="1.6"/>' +
+      '<ellipse cx="-4" cy="-5" rx="3.5" ry="4.5" fill="#fffbe8" opacity=".85"/>' +
+      (pousse ? '<path d="M0 -12q-2-12 8-16" stroke="#3f9a35" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 -24q10-6 14 0q-8 6-14 0z" fill="#5fc24a"/>' : '') + '</g>';
+    const etincelle = (x, y, r) => '<path d="M' + x + ' ' + (y - r) + 'Q' + (x + r * .18) + ' ' + (y - r * .18) + ' ' + (x + r) + ' ' + y + 'Q' + (x + r * .18) + ' ' + (y + r * .18) + ' ' + x + ' ' + (y + r) + 'Q' + (x - r * .18) + ' ' + (y + r * .18) + ' ' + (x - r) + ' ' + y + 'Q' + (x - r * .18) + ' ' + (y - r * .18) + ' ' + x + ' ' + (y - r) + 'z" fill="#fff6b0"/>';
+    const fleur = (x, y, s, c) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
+      [0, 72, 144, 216, 288].map((a) => '<ellipse cx="0" cy="-9" rx="6" ry="9" fill="' + c + '" transform="rotate(' + a + ')"/>').join('') +
+      '<circle r="5.5" fill="#ffd94d"/><circle cx="-1.5" cy="-1.5" r="2" fill="#fff8c0"/></g>';
+    // Case de terre du potager (comme dans le jeu), vue légèrement de face
+    const caseTerre = (x, y, s, fini) => '<g transform="translate(' + x + ' ' + y + ')">' +
+      '<rect x="0" y="0" width="' + s + '" height="' + s * .8 + '" rx="' + s * .2 + '" fill="' + (fini ? '#4f8f3a' : '#6b4324') + '"/>' +
+      '<rect x="2" y="2" width="' + (s - 4) + '" height="' + (s * .8 - 8) + '" rx="' + s * .18 + '" fill="' + (fini ? '#6fb453' : '#8a5a33') + '"/>' +
+      '<rect x="' + s * .22 + '" y="' + s * .38 + '" width="' + s * .56 + '" height="' + s * .06 + '" rx="2" fill="' + (fini ? '#4f8f3a' : '#6b4324') + '" opacity=".55"/></g>';
+
+    let h = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vx + ' ' + vy + ' ' + vbW + ' ' + vbH + '" preserveAspectRatio="xMidYMid slice" style="position:fixed;inset:0;width:100%;height:100%;display:block">';
+    h += '<defs>' +
+      '<linearGradient id="gCiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fc0f2"/><stop offset=".55" stop-color="#a8e2ff"/><stop offset="1" stop-color="#e8f8ff"/></linearGradient>' +
+      '<radialGradient id="gSoleil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff9d0"/><stop offset=".35" stop-color="#ffe680" stop-opacity=".9"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="gGraine" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d8"/><stop offset=".6" stop-color="#efd394"/><stop offset="1" stop-color="#d7b06a"/></radialGradient>' +
+      '<radialGradient id="gOr" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd94d"/><stop offset="1" stop-color="#e3a919"/></radialGradient>' +
+      '<linearGradient id="gColline1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6e58c"/><stop offset="1" stop-color="#8fcf6a"/></linearGradient>' +
+      '<linearGradient id="gColline2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86c95e"/><stop offset="1" stop-color="#5fa844"/></linearGradient>' +
+      '<linearGradient id="gSol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fa844"/><stop offset="1" stop-color="#3f7f2c"/></linearGradient>' +
+      '<linearGradient id="gChemise" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8382c"/><stop offset=".6" stop-color="#e2523f"/><stop offset="1" stop-color="#ff7a5e"/></linearGradient>' +
+      '<linearGradient id="gChapeau" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a64b8"/><stop offset=".65" stop-color="#4f86dc"/><stop offset="1" stop-color="#7fb0ff"/></linearGradient>' +
+      '<radialGradient id="gTete" cx=".62" cy=".38" r=".7"><stop offset="0" stop-color="#fff3c4"/><stop offset=".7" stop-color="#f3dfa0"/><stop offset="1" stop-color="#d9bd72"/></radialGradient>' +
+      '</defs>';
+    // Ciel, soleil, nuages
+    h += '<rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#gCiel)"/>';
+    h += '<circle cx="500" cy="110" r="190" fill="url(#gSoleil)"/>';
+    h += '<g stroke="#ffe066" stroke-width="10" stroke-linecap="round" opacity=".9">' +
+      [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => { const r = Math.PI * a / 180; return '<path d="M' + (500 + Math.cos(r) * 72) + ' ' + (110 + Math.sin(r) * 72) + 'L' + (500 + Math.cos(r) * 100) + ' ' + (110 + Math.sin(r) * 100) + '"/>'; }).join('') + '</g>';
+    h += '<circle cx="500" cy="110" r="58" fill="#ffd94d"/><circle cx="488" cy="98" r="40" fill="#ffe680"/>';
+    h += '<g fill="#fff" opacity=".95"><ellipse cx="80" cy="90" rx="70" ry="26"/><ellipse cx="120" cy="72" rx="44" ry="30"/><ellipse cx="40" cy="80" rx="34" ry="22"/>' +
+      '<ellipse cx="300" cy="60" rx="52" ry="18"/><ellipse cx="330" cy="48" rx="30" ry="20"/>' +
+      '<ellipse cx="-180" cy="120" rx="80" ry="24"/><ellipse cx="760" cy="200" rx="70" ry="22"/><ellipse cx="800" cy="186" rx="40" ry="22"/></g>';
+    // Collines lointaines, arbres, clôture
+    h += '<path d="M-2000 400Q-300 300 0 360Q150 300 320 350Q470 300 650 340Q900 300 2600 380V2000H-2000z" fill="url(#gColline1)"/>';
+    h += '<g>' + [[-160, 330], [40, 340], [140, 318], [560, 322], [700, 318], [860, 330]].map(([x, y]) =>
+      '<rect x="' + (x - 5) + '" y="' + y + '" width="10" height="26" fill="#8a5a33"/><circle cx="' + x + '" cy="' + (y - 10) + '" r="24" fill="#5aa64c"/><circle cx="' + (x + 8) + '" cy="' + (y - 18) + '" r="14" fill="#7cc36a"/>').join('') + '</g>';
+    h += '<path d="M-2000 450Q-200 380 100 420Q300 380 520 410Q700 380 2600 440V2000H-2000z" fill="url(#gColline2)"/>';
+    h += '<g stroke="#c99a62" stroke-width="7" stroke-linecap="round">' +
+      [-500, -440, -380, -320, -260, -200, -140, -80, -20, 40, 100, 520, 580, 640, 700, 760, 820, 880, 940, 1000, 1060].map((x) => '<path d="M' + x + ' 452V418"/>').join('') +
+      '<path d="M-520 428H130M500 426H1100M-520 444H130M500 442H1100" stroke-width="5"/></g>';
+    // Grand tournesol derrière, à droite
+    h += '<path d="M560 520Q550 380 548 300" stroke="#3f9a35" stroke-width="10" fill="none"/><path d="M552 420q-36-20-46-4q26 18 46 4zM551 370q34-18 44-2q-24 16-44 2z" fill="#4fae3f"/>' +
+      '<g transform="translate(548 270)">' + [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => '<ellipse cx="0" cy="-36" rx="12" ry="24" fill="#ffcf1f" transform="rotate(' + a + ')"/>').join('') +
+      '<circle r="26" fill="#7a4a1f"/><circle r="18" fill="#5e3816"/><g fill="#a06a2a">' + [[-8, -6], [6, -9], [9, 5], [-4, 9], [0, 0]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3"/>').join('') + '</g></g>';
+    // Sol et carrés du potager (plan moyen)
+    h += '<path d="M-2000 470Q300 445 2600 470V2000H-2000z" fill="url(#gSol)"/>';
+    // Carré de gauche : un rang en fleurs, un rang qui pousse
+    h += '<g><rect x="-60" y="486" width="250" height="132" rx="24" fill="#5d3a1a"/><rect x="-52" y="492" width="234" height="116" rx="20" fill="#7a4f2e"/></g>';
+    [0, 1, 2, 3].forEach((i) => { h += caseTerre(-30 + i * 52, 500, 48, true); });
+    [0, 1, 2, 3].forEach((i) => { h += caseTerre(-30 + i * 52, 556, 48, false); });
+    h += fleur(-6 + 52, 508, 1.15, '#ff8ab8') + fleur(46 + 52, 506, 1.2, '#fff') + fleur(98 + 52, 508, 1.15, '#c78ae0');
+    h += ic('CAROTTE', 0, 512, 1.15, -8);
+    h += graine(46, 574, 1.1, -6, true) + graine(98, 574, 1.1, 8, false) + graine(150, 574, 1.1, 0, true);
+    // Carré de droite : les graines lancées vont s'y poser
+    h += '<g><rect x="340" y="482" width="320" height="136" rx="24" fill="#5d3a1a"/><rect x="348" y="488" width="304" height="120" rx="20" fill="#7a4f2e"/></g>';
+    [0, 1, 2, 3, 4].forEach((i) => { h += caseTerre(362 + i * 56, 498, 52, false); h += caseTerre(362 + i * 56, 554, 52, false); });
+    h += ic('TOMATE', 388, 516, 1.15, 0) + ic('CHOU', 388, 572, 1.15, 0);
+    h += '<g transform="translate(444 518)"><g fill="#ffd94d" opacity=".5"><circle r="22"/></g></g>';
+    h += graine(444, 518, 1.1, -10, true) + graine(500, 518, 1.1, 6, true) + graine(556, 520, 1.05, -4, false);
+    h += graine(444, 574, 1.1, 4, false);
+    h += '<g transform="translate(500 574)"><ellipse rx="12" ry="14" fill="url(#gOr)" stroke="#e3a919" stroke-width="1.6"/></g>';
+    // Ombre de l'épouvantail
+    h += '<ellipse cx="262" cy="612" rx="120" ry="20" fill="#2f5d24" opacity=".45"/>';
+    // --- Le héros : l'épouvantail du jardin ---
+    h += '<g transform="rotate(-5 260 420)">';
+    // Poteau
+    h += '<rect x="250" y="330" width="22" height="290" rx="6" fill="#7a4f2e"/><rect x="264" y="330" width="6" height="290" fill="#a0703a"/>';
+    // Bras gauche (arrosoir) : manche et main de paille
+    h += '<path d="M190 330Q130 330 92 372" stroke="#b8382c" stroke-width="44" fill="none" stroke-linecap="round"/>';
+    h += '<path d="M190 330Q130 330 92 372" stroke="#e2523f" stroke-width="30" fill="none" stroke-linecap="round"/>';
+    h += '<g stroke="#e8c45a" stroke-width="5" stroke-linecap="round"><path d="M78 382l-16 14M84 390l-10 20M74 374l-22 4M90 392l2 20"/></g>';
+    // Arrosoir bleu qui arrose le carré de gauche
+    h += '<g transform="translate(70 398) rotate(28) scale(2.2) translate(-20 -22)">' +
+      '<path d="M8 16h18v16a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#4a9ad8"/><path d="M10 18h5v14h-5z" fill="#7fc0ff" opacity=".7"/>' +
+      '<path d="M8 20l-8 8 2 3 8-7" fill="#3a7ab8"/><path d="M26 18q6 0 6 6t-6 6" stroke="#3a7ab8" stroke-width="3" fill="none"/>' +
+      '<path d="M10 16q7-8 14 0" stroke="#2a5a8a" stroke-width="2.5" fill="none"/></g>';
+    h += '<g fill="#6cc4ff">' + [[24, 450, 5], [36, 470, 4], [14, 474, 4], [44, 492, 5], [22, 496, 4], [6, 456, 3]].map(([x, y, r]) => '<path d="M' + x + ' ' + (y - r * 2) + 'q' + r + ' ' + r * 2 + ' 0 ' + r * 3 + 'q-' + r + ' -' + r + ' 0 -' + r * 3 + 'z"/>').join('') + '</g>';
+    // Bras droit levé : il lance les graines
+    h += '<path d="M330 325Q390 300 410 230" stroke="#b8382c" stroke-width="44" fill="none" stroke-linecap="round"/>';
+    h += '<path d="M330 325Q390 300 410 230" stroke="#ff6e55" stroke-width="30" fill="none" stroke-linecap="round"/>';
+    h += '<g stroke="#e8c45a" stroke-width="5" stroke-linecap="round"><path d="M410 214l-6-20M418 216l8-18M402 218l-16-10M420 226l18-6"/></g>';
+    // Sachet de graines dans la main
+    h += '<g transform="translate(418 196) rotate(-30)"><path d="M-22 -8h44l-5 40h-34z" fill="#e7c98b"/><path d="M-24 -14h48v10h-48z" fill="#c49a52"/><ellipse cx="0" cy="14" rx="8" ry="10" fill="#ff8a1f"/><path d="M0 4q-2-8 6-10" stroke="#3f9a35" stroke-width="3" fill="none"/></g>';
+    // Chemise
+    h += '<path d="M182 300Q260 286 338 300L350 466Q260 482 170 466z" fill="url(#gChemise)"/>';
+    h += '<path d="M206 298l54 46 54-46z" fill="#f1c35a"/><path d="M222 298l38 32 38-32" fill="#ffd97a"/>';
+    h += '<rect x="196" y="380" width="42" height="40" rx="6" fill="#4a7bd1" transform="rotate(-8 217 400)"/><g stroke="#fff8e1" stroke-width="2.4" stroke-dasharray="5 4" fill="none"><rect x="200" y="384" width="34" height="32" rx="4" transform="rotate(-8 217 400)"/></g>';
+    h += '<g fill="#7a2418"><circle cx="262" cy="370" r="6"/><circle cx="262" cy="404" r="6"/><circle cx="262" cy="438" r="6"/></g>';
+    h += '<path d="M330 312L346 460" stroke="#ffb09a" stroke-width="6" opacity=".7"/>';
+    h += '<g stroke="#e8c45a" stroke-width="5" stroke-linecap="round"><path d="M182 466l-6 22M206 472l-2 24M232 476l2 22M290 476l2 22M316 472l6 22M340 466l10 18"/></g>';
+    // Tête
+    h += '<g stroke="#e8c45a" stroke-width="5" stroke-linecap="round"><path d="M196 204l-18 6M194 222l-20 14M326 204l18 6M328 224l20 12"/></g>';
+    h += '<circle cx="260" cy="230" r="72" fill="url(#gTete)"/>';
+    h += '<path d="M318 190a72 72 0 0 1 10 70" stroke="#fffbe0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>';
+    // Yeux grands ouverts, sourcils levés
+    h += '<g><ellipse cx="232" cy="226" rx="14" ry="18" fill="#fff"/><ellipse cx="288" cy="226" rx="14" ry="18" fill="#fff"/>' +
+      '<circle cx="236" cy="228" r="9" fill="#4a2f17"/><circle cx="292" cy="228" r="9" fill="#4a2f17"/>' +
+      '<circle cx="239" cy="224" r="3.5" fill="#fff"/><circle cx="295" cy="224" r="3.5" fill="#fff"/>' +
+      '<path d="M214 198q16-10 32-2M272 196q16-8 32 2" stroke="#8a5a2a" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
+    h += '<circle cx="214" cy="256" r="11" fill="#ff9a8a" opacity=".65"/><circle cx="308" cy="256" r="11" fill="#ff9a8a" opacity=".65"/>';
+    h += '<path d="M228 254q32 38 66 0z" fill="#7a2f1a"/><path d="M244 274q18 10 34 0q-6-10-17-10t-17 10z" fill="#ff8a8a"/>';
+    h += '<g stroke="#a0703a" stroke-width="2.4" fill="none"><path d="M318 244l12 4M320 252l10-6"/></g>';
+    // Chapeau
+    h += '<path d="M150 182Q260 150 370 182Q376 196 360 200Q260 178 160 200Q144 196 150 182z" fill="#2e5aa8"/>';
+    h += '<path d="M196 178Q200 100 262 96Q322 100 326 178Q262 164 196 178z" fill="url(#gChapeau)"/>';
+    h += '<path d="M198 166Q262 152 324 166L326 180Q262 166 196 180z" fill="#f1c35a"/>';
+    h += fleur(308, 162, 1.25, '#ff8ab8');
+    h += '<path d="M300 106q20 14 22 56" stroke="#a8ccff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>';
+    h += '</g>';
+    // Volée de graines : de la main levée jusqu'au carré de droite
+    const arc = [];
+    for (let i = 0; i < 11; i++) {
+      const tt = i / 10, x = 420 + (480 - 420) * tt + Math.sin(tt * Math.PI) * 120, y = 150 + (470 - 150) * tt * tt - Math.sin(tt * Math.PI) * 40;
+      arc.push([x, y, tt]);
+    }
+    h += '<path d="M420 160Q600 130 500 470" stroke="#fff6b0" stroke-width="22" fill="none" stroke-linecap="round" opacity=".35"/>';
+    arc.forEach(([x, y, tt], i) => {
+      if (i === 0) return;
+      if (i % 3 === 1) h += '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="' + 12 * (0.75 + tt * 0.3) + '" ry="' + 14 * (0.75 + tt * 0.3) + '" fill="url(#gOr)" stroke="#e3a919" stroke-width="1.6" transform="rotate(' + (i * 37) + ')"/></g>';
+      else h += graine(x, y, 0.75 + tt * 0.3, i * 41, i % 4 === 0);
+      if (i % 2) h += etincelle(x + 18, y - 14, 9);
+    });
+    h += etincelle(452, 140, 14) + etincelle(560, 250, 11) + etincelle(470, 330, 10) + etincelle(380, 120, 9);
+    // Abeille farceuse qui arrive
+    h += '<g transform="translate(84 236) rotate(-12) scale(2.3) translate(-20 -20)">' + SVG.abeille.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>';
+    h += '<path d="M40 200q-24 -10 -36 4" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="6 6" opacity=".9"/>';
+    // Premier plan : herbe, gros chou coupé par le bord, escargot gourmand
+    h += '<path d="M-2000 640Q300 610 2600 640V2000H-2000z" fill="#3f8a2e"/>';
+    h += '<g fill="#5fb446">' + Array.from({ length: 60 }, (_, i) => { const x = -900 + i * 42, y = 640 + (i % 3) * 6; return '<path d="M' + x + ' ' + (y + 20) + 'q4-34 14-44q-2 26 6 44z"/>'; }).join('') + '</g>';
+    h += ic('CHOU', 6, 690, 5.4, -10);
+    h += ic('CAROTTE', 620, 640, 4.2, 20);
+    h += '<g transform="translate(470 650) scale(3.6) translate(-20 -20)">' + SVG.escargot.replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>';
+    h += graine(560, 604, 1.2, 12, false);
+    h += fleur(340, 690, 1.6, '#fff') + fleur(120, 610, 1.3, '#ffcf1f') + fleur(250, 700, 1.4, '#ff8ab8');
+    h += '</svg>';
+    let boite = $('affiche-potager');
+    if (!boite) { boite = document.createElement('div'); boite.id = 'affiche-potager'; boite.style.cssText = 'position:fixed;inset:0;z-index:100;background:#5fc0f2'; document.body.appendChild(boite); }
+    boite.innerHTML = h;
+  }
+  function cacherInterfaceAffiche() {
+    document.querySelectorAll('.ecran, .voile, button, #particules, #fantome, .jel-langue, jel-langue').forEach((e) => e.style.setProperty('display', 'none', 'important'));
+  }
+  function demarrerAffiche() {
+    cacherInterfaceAffiche();
+    dessinerAffiche();
+    setTimeout(cacherInterfaceAffiche, 300); setTimeout(cacherInterfaceAffiche, 1200);
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ------------------------------------------------------------------------
+  // Images du jeu (page du jeu)
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+  // s'ouvre directement en pleine partie, avec sa vraie interface, sans écran titre, ni fenêtre
+  // « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La partie est posée par le code
+  // (hasard à graine fixe), puis figée sans fenêtre de pause : ni son, ni sauvegarde, ni FMG.
+  // ------------------------------------------------------------------------
+  const MOMENTS_APERCU = {
+    // [niveau (index), mots finis, lettres justes semées par mot, graine fausse, épouvantail]
+    1: { n: 2, finis: [0], semees: { 1: 3, 2: 2 }, fausse: [1, 3, 'A'], esc: 0, abe: 0, epou: 0 },
+    2: { n: 8, finis: [1], semees: { 0: 3, 2: 5 }, fausse: null, esc: 1, abe: 0, epou: 2 },
+    3: { n: 23, finis: [0], semees: { 1: 3, 2: 4 }, fausse: null, esc: 1, abe: 1, epou: 4 },
+  };
+  function ouvrirApercu(num) {
+    const m = MOMENTS_APERCU[num];
+    // Hasard à graine fixe : la capture est toujours la même
+    let graineH = 12345 + num * 777;
+    Math.random = () => { graineH = (graineH * 1103515245 + 12345) & 0x7fffffff; return graineH / 0x80000000; };
+    progressionVide();
+    P.son = false;
+    P.tutos = ['semer', 'leurres', 'retirer', 'escargot', 'abeille', 'arrosoir', 'croise', 'printemps', 'automne', 'hiver', 'escargotVu', 'herbeVue'];
+    P.epou = m.epou; P.epous = [0, 1, 2, 3, 4, 5];
+    majBoutonsSon();
+    tailleCanvas();
+    bulle = () => {};
+    demarrerNiveau(m.n);
+    const semerIci = (c, l) => {
+      if (c.etat !== 'vide' || c.herbe || c.gel) return;
+      if (G.panier[l] > 0) G.panier[l]--;
+      G.budget--; G.utilises++;
+      c.l = l; c.etat = 'semee';
+    };
+    m.finis.forEach((wi) => {
+      const w = G.mots[wi]; w.feuilles = 0;
+      w.cles.forEach((k) => { const c = G.cases.get(k); c.herbe = false; c.gel = 0; semerIci(c, c.sol); });
+      fleurir(w);
+    });
+    Object.keys(m.semees).forEach((wi) => {
+      const w = G.mots[+wi]; let n = m.semees[wi];
+      for (const k of w.cles) { if (n <= 0) break; const c = G.cases.get(k); if (c.etat === 'vide' && !c.herbe && !c.gel && !sousFeuilles(c)) { semerIci(c, c.sol); n--; } else if (c.etat !== 'vide') n--; }
+    });
+    if (m.fausse) {
+      const w = G.mots[m.fausse[0]], c = G.cases.get(w.cles[m.fausse[1]]);
+      if (c && c.etat === 'vide') semerIci(c, m.fausse[2]);
+    }
+    G.sel = premiereCaseVide();
+    // Une bête en route vers les graines
+    if (m.esc && lancerEscargot()) { const b = G.betes[G.betes.length - 1], p = centreCase(b.cible); b.x = b.x + (p.x - b.x) * 0.55; b.y = p.y; }
+    if (m.abe && lancerAbeille()) { const b = G.betes[G.betes.length - 1]; b.x = b.tx + 0.15; b.y = b.ty - 0.15; b.etat = 'pose'; }
+    majTout();
+    // Partie figée, sans fenêtre de pause
+    G.pause = true;
+    requestAnimationFrame(boucle);
+  }
+
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) {
+    demarrerAffiche();
+  } else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+  } else {
+    lireProgression();
+    majBoutonsSon();
+    tailleCanvas();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>
