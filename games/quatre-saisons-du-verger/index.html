@@ -3324,7 +3324,7 @@
     if (L.lanterne) {
       const lx = jeu.lumiere.x, ly = jeu.lumiere.y;
       const g = c.createRadialGradient(lx, ly, 20, lx, ly, 118);
-      g.addColorStop(0, 'rgba(4,8,30,0)'); g.addColorStop(0.55, 'rgba(4,8,30,0.15)'); g.addColorStop(1, 'rgba(4,8,30,0.84)');
+      g.addColorStop(0, 'rgba(4,8,30,0)'); g.addColorStop(0.55, 'rgba(4,8,30,0.15)'); g.addColorStop(1, apercu ? 'rgba(4,8,30,0.62)' : 'rgba(4,8,30,0.84)');   // image du jeu : nuit un peu plus claire
       c.fillStyle = g; c.fillRect(-5, -5, W + 10, H + 10);
       lueur(c, lx, ly, 60, 'rgba(255,225,150,0.16)');
       dessinerLueursObjets(c, liste.filter((o) => o.k !== 'maison'), sa, t, anime, now);
@@ -3627,7 +3627,7 @@
 
   /* ---------- Pause ---------- */
   function pause() {
-    if (etat !== 'jeu') return;
+    if (etat !== 'jeu' || apercu) return;
     etat = 'pause'; touchesAppuyees.clear(); pointeurs.clear(); pincer = null;
     if (ac && ac.state === 'running') ac.suspend().catch(() => {});
     $('pause-objectif').textContent = objectifTexte(jeu.L);
@@ -3818,13 +3818,152 @@
 
   // Sauvegarde à la fermeture de la page, seulement pendant un tableau
   if (window.JEL_SAVE) window.JEL_SAVE.surFermeture(() => {
+    if (apercu) return; // images du jeu : rien n'est écrit
     if (jeu && (etat === 'intro' || etat === 'jeu' || etat === 'pause')) sauver(jeu.i + 1);
   });
 
+  /* ---------- Affiche (jaquette du jeu) ---------- */
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le grand pommier aux quatre
+  // saisons, et devant lui le lièvre resté tout blanc dans le verger d'automne : la trouvaille vient
+  // d'être touchée (cercle vert, étincelles), comme dans le jeu.
+  let cvAffiche = null;
+  function dessinerAffiche() {
+    const cv = cvAffiche; const c = cv.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth || 600, h = window.innerHeight || 800;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const k = Math.min(cv.width / 600, cv.height / 800);
+    const VL = cv.width / k, VH = cv.height / k, dx = (VL - 600) / 2, dy = (VH - 800) / 2;
+    REND.nuit = false; REND.cote = 'd';
+    c.setTransform(k, 0, 0, k, 0, 0);
+    // ciel
+    let g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#46a9ea'); g.addColorStop(0.5, '#bfe6ff'); g.addColorStop(1, '#fff1cf');
+    c.fillStyle = g; c.fillRect(0, 0, VL, VH);
+    c.translate(dx, dy);
+    // soleil et sa lumière
+    lueur(c, 505, 120, 260, 'rgba(255,244,190,0.85)');
+    c.save(); c.translate(505, 120); c.scale(2.6, 2.6); K.soleil.d(c, {}, 'ete'); c.restore();
+    for (const n of [[110, 120, 1.9], [330, 70, 1.4], [600, 230, 1.6], [-20, 260, 1.5]]) { c.save(); c.translate(n[0], n[1]); c.scale(n[2], n[2]); K.nuage.d(c, {}, 'printemps'); c.restore(); }
+    // collines lointaines : hiver, printemps, été, automne de gauche à droite
+    const bande = (y0, a1, f1, a2, alpha) => {
+      g = c.createLinearGradient(-dx, 0, 600 + dx, 0);
+      g.addColorStop(0, '#f4f8fc'); g.addColorStop(0.22, '#e9f1f8'); g.addColorStop(0.3, '#9be06f'); g.addColorStop(0.5, '#8fcf5a'); g.addColorStop(0.66, '#d9b062'); g.addColorStop(1, '#cf8f3c');
+      c.globalAlpha = alpha; c.beginPath(); c.moveTo(-dx - 5, VH);
+      for (let x = -dx - 5; x <= 600 + dx + 10; x += 10) c.lineTo(x, y0 + a1 * Math.sin(x * f1) + a2 * Math.sin(x * f1 * 3.1 + 1));
+      c.lineTo(600 + dx + 10, VH); c.closePath(); c.fillStyle = g; c.fill(); c.globalAlpha = 1;
+    };
+    bande(470, 18, 0.011, 6, 0.55);
+    for (let i = 0; i < 12; i++) {
+      const x = -dx + (i + 0.5) * (VL / 12); const y = 478 + 18 * Math.sin(x * 0.011);
+      if (x < 600 * 0.25) { ligne(c, [x, y + 4, x, y - 16], '#9aa3ad', 2); ligne(c, [x, y - 8, x - 6, y - 15], '#9aa3ad', 1.4); }
+      else cercle(c, x, y - 8, 10, x < 330 ? '#6fb94e' : '#c46f2a');
+    }
+    bande(530, 10, 0.017, 4, 1);
+    // neige sur la gauche
+    c.beginPath(); c.moveTo(-dx - 5, 545); c.quadraticCurveTo(60, 520, 150, 560); c.quadraticCurveTo(190, 640, 120, VH); c.lineTo(-dx - 5, VH); c.closePath();
+    c.fillStyle = '#ffffff'; c.fill();
+    // le grand pommier, chaque quart de la couronne dans sa saison
+    const s = 3.3, bx = 240, by = 575, cx = bx, cy = by - 78 * s;
+    const arbre = { k: 'arbre', g: 777, type: 'pommier' };
+    lueur(c, cx, cy, 230, 'rgba(255,255,230,0.45)');
+    for (const q of [['printemps', Math.PI, 1.5 * Math.PI], ['ete', 1.5 * Math.PI, 2 * Math.PI], ['automne', 0, 0.5 * Math.PI], ['hiver', 0.5 * Math.PI, Math.PI]]) {
+      c.save(); c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, 700, q[1], q[2]); c.closePath(); c.clip();
+      c.translate(bx, by); c.scale(s, s); K.arbre.d(c, arbre, q[0]); c.restore();
+    }
+    const pose = (kk, x, y, sc, sa, o, p) => { c.save(); c.translate(x, y); c.scale(sc * ((o && o.f) ? -1 : 1), sc); K[kk].d(c, Object.assign({ g: 5, ph: 0 }, o || {}), sa, 0, p || {}); c.restore(); };
+    pose('rougegorge', cx - 70, cy - 20, 3.2, 'ete', { c: 4 });
+    pose('oiseauVol', 150, 205, 3.2, 'ete', { c: 1 }, { bat: 0.9 });
+    pose('papillon', 70, 440, 3.4, 'ete', { c: 3 }, { bat: 0.7 });
+    pose('papillon', 560, 395, 2.6, 'ete', { c: 5 }, { bat: -0.4 });
+    // plan du milieu
+    pose('bonhomme', 70, 600, 4.4, 'hiver', { c: 0 });
+    pose('tulipes', 175, 612, 4, 'printemps', { n: 3, c: 3 });
+    pose('panier', 300, 640, 4, 'ete', { n: 4 });
+    // neige à gauche, pétales au milieu, feuilles à droite (derrière le héros)
+    const R = rngDe(2024);
+    for (let i = 0; i < 70; i++) {
+      const x = -dx + R() * VL, y = R() * 760, r = 2 + R() * 3, ph = R() * 6;
+      if (x < 160) cercle(c, x, y, r, 'rgba(255,255,255,0.95)');
+      else if (x < 330) ovale(c, x, y, r * 1.6, r * 0.9, '#f8bbd0', ph);
+      else ovale(c, x, y, r * 2.2, r, ['#e67e22', '#d35400', '#f1c40f'][i % 3], ph);
+    }
+    // le héros : le lièvre resté tout blanc, cercle vert de la trouvaille
+    const hx = 398, hy = 615, hs = 9.2;
+    lueur(c, hx + 20, hy - 130, 200, 'rgba(255,250,215,0.75)');
+    pose('lievre', hx, hy, hs, 'hiver');
+    const rx = hx + 22, ry = hy - 138, rr = 140;
+    c.beginPath(); c.arc(rx, ry, rr, 0, 6.2832); c.strokeStyle = '#ffffff'; c.lineWidth = 16; c.stroke(); c.strokeStyle = '#2eaa4a'; c.lineWidth = 9; c.stroke();
+    const cols = ['#ffd54f', '#81c784', '#ffffff', '#f48fb1'];
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * 6.2832 + 0.2; const d = rr + 22 + (i % 3) * 14;
+      etoileForme(c, rx + Math.cos(a) * d, ry + Math.sin(a) * d, 9 + (i % 2) * 6, cols[i % 4]);
+    }
+    // premier plan, coupé par les bords
+    pose('ecureuil', 555, 735, 5.2, 'automne', { f: true });
+    pose('tulipes', 20, 830, 7.5, 'printemps', { n: 3, c: 0 });
+    pose('citrouille', 610, 830, 7, 'automne', { c: 4 });
+    pose('tasFeuilles', 470, 812, 4.5, 'automne', { g: 9 });
+    pose('champignons', 395, 800, 4, 'automne', { n: 2, c: 0 });
+  }
+  function demarrerAffiche() {
+    const cacher = () => { for (const el of document.querySelectorAll('.ecran, .voile, .rond, .btn, #effets, .jel-langue, jel-langue')) el.style.setProperty('display', 'none', 'important'); };
+    cacher(); setTimeout(cacher, 300); setTimeout(cacher, 1200);
+    cvAffiche = document.createElement('canvas');
+    cvAffiche.setAttribute('aria-hidden', 'true');
+    cvAffiche.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
+    document.body.appendChild(cvAffiche);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  /* ---------- Images du jeu (page du jeu) ---------- */
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // directement en plein tableau, avec sa vraie interface, sans écran titre, ni fenêtre « Continuer »,
+  // ni carte d'arrivée. 1 = premier tableau du printemps ; 2 = « Avant : hiver / Maintenant : été »,
+  // avec ce qui ne va pas avec la saison ; 3 = la nuit d'automne à la lanterne. Quelques trouvailles
+  // sont déjà faites, puis le tableau est figé : ni victoire, ni défaite, ni son, ni sauvegarde.
+  let apercu = 0;
+  function ouvrirApercu(n) {
+    apercu = n; sonActif = false;
+    const reglages = {
+      1: { i: 0, trouvees: 1, indice: true },
+      2: { i: 9, trouvees: 2, reste: 0.7 },
+      3: { i: 16, trouvees: 2, lumiere: { x: 205, y: 205 }, curseur: true }
+    }[n];
+    lancerNiveau(reglages.i);
+    montrerVoile(null); demo = null; etat = 'jeu';
+    const tab = jeu.tab; const now = performance.now();
+    // trouvailles déjà faites : de préférence celles qui se voient bien
+    const lum = reglages.lumiere;
+    const dist = (ci) => { const z = zoneCible(ci, 0, false); return Math.hypot(z.x - lum.x, z.y - lum.y); };
+    const ordre = tab.cibles.slice().sort(lum ? (a, b) => dist(a) - dist(b) : (a, b) => (K[b.o.k].r || 0) - (K[a.o.k].r || 0));
+    let dernier = null;
+    for (const ci of ordre.slice(0, reglages.trouvees)) { ci.trouve = true; ci.quand = now - 1000; dernier = ci; }
+    jeu.trouvees = reglages.trouvees;
+    if (reglages.indice) { const reste = tab.cibles.find((ci) => !ci.trouve); if (reste) { reste.indice = now + 600000; jeu.indices--; jeu.indicesUtilises++; } }
+    if (reglages.reste && jeu.L.temps) { jeu.reste = jeu.L.temps * reglages.reste; $('barre-temps').firstElementChild.style.transform = 'scaleX(' + reglages.reste + ')'; }
+    if (reglages.lumiere) { jeu.lumiere = reglages.lumiere; jeu.cur = { x: reglages.lumiere.x, y: reglages.lumiere.y + 30 }; }
+    jeu.curseur = !!reglages.curseur;
+    jeu.fini = true;   // plus rien ne se gagne ni ne se perd avant la capture
+    majHud();
+    let txt = tr('msg.bravo.' + (1 + (jeu.trouvees % 5)));
+    if (dernier && dernier.cat === 'intrus') txt = dernier.type === 'arbre' ? tr('pourquoi.arbre.' + dernier.saisonArbre) : tr('pourquoi.' + dernier.type);
+    else if (dernier && dernier.cat === 'pelage') txt = tr('pelage.' + dernier.type);
+    message(txt, 600000);
+  }
+
   /* ---------- Démarrage ---------- */
-  lireSauvegarde();
-  majBoutonsSon();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    lireSauvegarde();
+    majBoutonsSon();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

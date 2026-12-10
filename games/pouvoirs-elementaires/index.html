@@ -2067,6 +2067,7 @@ let grisou = null, grisouT = 0, dodo = { elem: null, t: 0, touches: 0 }, dodoT =
 let particules = [], textes = [], vols = [], tirs = [];
 let tutoT = 0;
 const tutoVus = new Set();
+let apercu = 0;                  // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 
 /* ---------- Mise en page (s'adapte à l'écran) ---------- */
 function mise() {
@@ -2432,6 +2433,7 @@ function jouer() {
   });
 }
 JEL_SAVE.surFermeture(() => {
+  if (apercu) return; // image du jeu : rien n'est enregistré
   if (etat === 'jeu' || etat === 'tuto' || etat === 'pause') JEL_SAVE.save(JEU, { niveau: nivIdx + 1, score });
 });
 brancher('btn-jouer', () => { son('clic'); jouer(); });
@@ -2446,11 +2448,12 @@ brancher('btn-quitter', () => { son('clic'); ouvrirNiveaux(); });
 brancher('btn-suivant', () => { son('clic'); lancerNiveau(nivIdx + 1); });
 brancher('btn-rejouer', () => { son('clic'); lancerNiveau(nivIdx); });
 brancher('btn-bilan-niveaux', () => { son('clic'); ouvrirNiveaux(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) ouvrirPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) ouvrirPause(); });
 
 /* ---------- Toucher et souris ---------- */
 cv.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  if (apercu) return;
   const x = e.clientX, y = e.clientY;
   if (etat === 'tuto') { if (tutoT > 0.5) finirTuto(); return; }
   if (etat !== 'jeu') return;
@@ -2465,6 +2468,7 @@ cv.addEventListener('pointerdown', (e) => {
 /* ---------- Clavier : 1 à 4 = esprits, flèches = choisir, Entrée = envoyer ---------- */
 document.addEventListener('keydown', (e) => {
   const k = e.key;
+  if (apercu) return;
   if (etat === 'accueil') { if (k === 'Enter' || k === ' ') { e.preventDefault(); $('btn-jouer').click(); } return; }
   if (etat === 'tuto') { if (tutoT > 0.5) { e.preventDefault(); finirTuto(); } return; }
   if (etat === 'bilan') {
@@ -2624,6 +2628,8 @@ function dessinerCarte(g, T) {
    ===================================================================== */
 function maj(dt) {
   temps += dt;
+  // Image du jeu : la partie est figée (seules les petites animations suivent temps).
+  if (apercu) return;
   if (etat === 'tuto') tutoT += dt;
   if (etat === 'jeu') {
     if (banniere > 0) banniere -= dt;
@@ -2960,9 +2966,228 @@ function boucle(now) {
   requestAnimationFrame(boucle);
 }
 
+/* ---------- Hasard à graine fixe (affiche et images du jeu : toujours la même image) ---------- */
+function hasardFixe(graine) {
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ---------- Affiche (jaquette du jeu) ----------
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+   sans interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Au lever du
+   soleil, Flammèche et Gouttine, en grand, lancent leurs pouvoirs dans l'orbe magique : la vapeur
+   jaillit vers le petit train du village ; Zéphyr chasse Grisou, Caillou saute de joie. */
+function rubanMagique(g, x0, y0, cx1, cy1, x1, y1, couleur, epaisseur) {
+  g.save(); g.lineCap = 'round';
+  g.shadowColor = couleur; g.shadowBlur = epaisseur * 1.6;
+  g.strokeStyle = couleur; g.lineWidth = epaisseur;
+  g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx1, cy1, x1, y1); g.stroke();
+  g.shadowBlur = 0; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = epaisseur * 0.32;
+  g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx1, cy1, x1, y1); g.stroke();
+  // étincelles le long du ruban
+  for (let i = 1; i < 8; i++) {
+    const p = i / 8, q = 1 - p;
+    const x = q * q * x0 + 2 * q * p * cx1 + p * p * x1, y = q * q * y0 + 2 * q * p * cy1 + p * p * y1;
+    g.fillStyle = i % 2 ? '#ffffff' : couleur;
+    etoileForme(g, x + Math.sin(i * 2.3) * epaisseur, y + Math.cos(i * 1.7) * epaisseur, epaisseur * (0.35 + 0.1 * (i % 3)), i);
+  }
+  g.restore();
+}
+function espritBrillant(g, e, x, y, r) {
+  // ombre sur l'herbe, contour clair, puis l'esprit joyeux
+  g.save();
+  g.shadowColor = 'rgba(255,255,255,.95)'; g.shadowBlur = r * 0.35;
+  esprit(g, e, x, y, r, false, true);
+  g.restore();
+  esprit(g, e, x, y, r, false, true);
+}
+function dessinerAffiche() {
+  mise();
+  hasardFixe(20261210);
+  const g = ctx;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  temps = 1.3;
+  const k = Math.min(W / 600, H / 800);
+  const ox = W / 2 - 300 * k, oy = H / 2 - 400 * k;
+  const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+  const hz = Y(372);
+  // Ciel du matin, doré près de l'horizon
+  const ciel = g.createLinearGradient(0, Y(0), 0, hz);
+  ciel.addColorStop(0, '#62b6ff'); ciel.addColorStop(0.55, '#a9dcff'); ciel.addColorStop(1, '#ffe7b0');
+  g.fillStyle = ciel; g.fillRect(0, 0, W, hz + 2);
+  // Grande lumière derrière l'orbe, avec ses rayons
+  const ocx = X(300), ocy = Y(220);
+  g.save();
+  g.translate(ocx, ocy);
+  for (let i = 0; i < 16; i++) {
+    g.rotate(PI / 8);
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,.16)' : 'rgba(255,236,160,.2)';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-40 * k, -900 * k); g.lineTo(40 * k, -900 * k); g.closePath(); g.fill();
+  }
+  g.restore();
+  const halo = g.createRadialGradient(ocx, ocy, 10 * k, ocx, ocy, 330 * k);
+  halo.addColorStop(0, 'rgba(255,252,220,1)'); halo.addColorStop(0.3, 'rgba(255,236,170,.6)'); halo.addColorStop(1, 'rgba(255,236,170,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  // Petits nuages blancs
+  g.globalAlpha = 0.9;
+  nuage(g, X(80), Y(120), 34 * k, '#ffffff', '#ffffff');
+  nuage(g, X(-120), Y(190), 28 * k, '#ffffff', '#ffffff');
+  nuage(g, X(720), Y(230), 30 * k, '#ffffff', '#ffffff');
+  g.globalAlpha = 1;
+  // Collines au loin (jusqu'aux bords sur un écran large)
+  g.fillStyle = '#9ed784'; ellipse(g, X(120), hz + 4 * k, Math.max(W, 600 * k) * 0.55, 34 * k); g.fill();
+  g.fillStyle = '#8fcf74'; ellipse(g, X(520), hz + 8 * k, Math.max(W, 600 * k) * 0.5, 26 * k); g.fill();
+  // Le village sur l'horizon, déjà réveillé par la magie
+  const village = [['brique', -260, 0.85], ['pousse', -170, 1.1], ['air', 40, 1.15], ['brique', 150, 0.8], ['eclair', 240, 0.85],
+    ['pousse', 590, 1.05], ['brique', 690, 0.85], ['air', 800, 1.1], ['pousse', 900, 1.0]];
+  for (const [type, x, u] of village) objet(g, type, X(x), hz + 6 * k, u * k, 1, temps + x);
+  // Rails et petit train (la vapeur magique arrive dans sa cheminée)
+  objet(g, 'vapeur', X(470), hz + 8 * k, 1.35 * k, 1, temps);
+  // Herbe
+  const herbe = g.createLinearGradient(0, hz, 0, H);
+  herbe.addColorStop(0, '#b4e48e'); herbe.addColorStop(0.5, '#8fd06c'); herbe.addColorStop(1, '#6cb854');
+  g.fillStyle = herbe; g.fillRect(0, hz + 8 * k, W, H - hz);
+  for (let i = 0; i < 60; i++) {
+    const x = Math.random() * W, y = hz + 20 * k + Math.random() * (H - hz);
+    g.fillStyle = i % 3 ? 'rgba(60,130,50,.3)' : (i % 2 ? 'rgba(255,255,255,.9)' : 'rgba(255,210,63,.9)');
+    rond(g, x, y, (i % 3 ? 3 : 4) * k); g.fill();
+  }
+  // Vapeur magique de l'orbe jusqu'au train
+  for (let i = 0; i < 9; i++) {
+    const p = i / 8, x = ocx + (X(436) - ocx) * p, y = ocy + (hz - 52 * k - ocy) * p - Math.sin(p * PI) * 60 * k;
+    g.fillStyle = `rgba(255,255,255,${0.95 - p * 0.25})`;
+    nuage(g, x, y, (22 + 10 * Math.sin(p * PI)) * k, 'rgba(200,220,240,.9)', '#ffffff');
+  }
+  // Grisou soufflé par Zéphyr, qui file en haut à droite
+  dessinerGrisou(g, { x: X(572), y: Y(108), etat: 'part', souffle: true, t: 0 }, 112 * k, temps);
+  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5 * k; g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    g.beginPath(); g.moveTo(X(470 + i * 14), Y(178 - i * 6)); g.quadraticCurveTo(X(480 + i * 16), Y(150 - i * 8), X(500 + i * 16), Y(138 - i * 10)); g.stroke();
+  }
+  espritBrillant(g, 'air', X(522), Y(222), 56 * k);
+  // Rubans de feu et d'eau qui montent dans l'orbe
+  rubanMagique(g, X(400), Y(355), X(420), Y(250), ocx + 30 * k, ocy + 30 * k, '#ff7a2f', 16 * k);
+  rubanMagique(g, X(185), Y(340), X(170), Y(250), ocx - 30 * k, ocy + 28 * k, '#2f9bff', 16 * k);
+  // L'orbe magique
+  const orbeHalo = g.createRadialGradient(ocx, ocy, 4, ocx, ocy, 110 * k);
+  orbeHalo.addColorStop(0, 'rgba(255,255,255,1)'); orbeHalo.addColorStop(0.45, 'rgba(200,180,255,.55)'); orbeHalo.addColorStop(1, 'rgba(160,140,255,0)');
+  g.fillStyle = orbeHalo; rond(g, ocx, ocy, 110 * k); g.fill();
+  const verre = g.createRadialGradient(ocx - 18 * k, ocy - 20 * k, 4, ocx, ocy, 58 * k);
+  verre.addColorStop(0, '#ffffff'); verre.addColorStop(0.6, '#e4dcff'); verre.addColorStop(1, '#a898f5');
+  g.fillStyle = verre; g.strokeStyle = '#ffffff'; g.lineWidth = 5 * k;
+  rond(g, ocx, ocy, 56 * k); g.fill(); g.stroke();
+  // tourbillon feu + eau dans l'orbe
+  g.lineCap = 'round'; g.lineWidth = 11 * k;
+  g.strokeStyle = '#ff7a2f'; g.beginPath(); g.arc(ocx, ocy, 30 * k, 0.3, 2.6); g.stroke();
+  g.strokeStyle = '#2f9bff'; g.beginPath(); g.arc(ocx, ocy, 30 * k, 3.45, 5.75); g.stroke();
+  icone(g, 'vapeur', ocx, ocy - 2 * k, 24 * k);
+  g.fillStyle = 'rgba(255,255,255,.8)'; ellipse(g, ocx - 22 * k, ocy - 28 * k, 13 * k, 7 * k, -0.6); g.fill();
+  // étoiles dorées autour de l'orbe
+  g.save(); g.shadowColor = '#ffd23f'; g.shadowBlur = 12 * k;
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7 + 0.4, d = (78 + (i % 3) * 22) * k;
+    g.fillStyle = i % 3 ? '#ffd23f' : '#ffffff';
+    etoileForme(g, ocx + Math.cos(a) * d, ocy + Math.sin(a) * d * 0.8, (7 + (i % 3) * 3) * k, a);
+  }
+  g.restore();
+  // Ombres des esprits sur l'herbe
+  g.fillStyle = 'rgba(40,90,30,.28)';
+  ellipse(g, X(195), Y(575), 80 * k, 16 * k); g.fill();
+  ellipse(g, X(400), Y(628), 110 * k, 20 * k); g.fill();
+  // Gouttine et Flammèche, les héros, en grand
+  espritBrillant(g, 'eau', X(190), Y(450), 112 * k);
+  espritBrillant(g, 'feu', X(400), Y(478), 142 * k);
+  // Caillou saute de joie au premier plan, à gauche
+  g.fillStyle = 'rgba(40,90,30,.3)'; ellipse(g, X(78), Y(680), 60 * k, 11 * k); g.fill();
+  espritBrillant(g, 'terre', X(80), Y(606), 66 * k);
+  // Premier plan : grandes fleurs et herbes coupées par les bords
+  const fleurs = [[X(-10), 1.9, '#ff6fa8'], [X(560), 2.3, '#ffcf33'], [X(615), 1.6, '#ff7a2f'], [X(-80), 2.0, '#8f7cff'], [X(700), 2.0, '#2f9bff']];
+  fleurs.forEach(([fx, f, coul]) => {
+    const base = Y(800) + 10 * k;
+    g.strokeStyle = '#2f8a35'; g.lineWidth = 6 * k * f / 1.6;
+    g.beginPath(); g.moveTo(fx, base); g.quadraticCurveTo(fx - 12 * k, base - 50 * k * f, fx + 6 * k, base - 80 * k * f); g.stroke();
+    g.fillStyle = '#4cb84a'; ellipse(g, fx - 14 * k * f, base - 38 * k * f, 16 * k * f, 6 * k * f, -0.5); g.fill();
+    const hx = fx + 6 * k, hy = base - 80 * k * f;
+    g.fillStyle = coul;
+    for (let p = 0; p < 6; p++) { const a = p * 1.047; rond(g, hx + Math.cos(a) * 14 * k * f, hy + Math.sin(a) * 14 * k * f, 10 * k * f); g.fill(); }
+    g.fillStyle = '#fff3a0'; rond(g, hx, hy, 9 * k * f); g.fill();
+  });
+  g.strokeStyle = '#4c9e3a'; g.lineWidth = 4 * k;
+  for (let i = 0; i < 26; i++) {
+    const x = X(-200) + i * 40 * k, b = Y(800) + 4 * k, h = (30 + (i * 37) % 40) * k;
+    g.beginPath(); g.moveTo(x, b); g.quadraticCurveTo(x + 6 * k, b - h * 0.6, x + 14 * k, b - h); g.stroke();
+  }
+}
+function demarrerAffiche() {
+  const cacher = () => { for (const el of document.querySelectorAll('.ecran, #barre, button, .jel-langue')) el.style.setProperty('display', 'none', 'important'); };
+  cacher(); setTimeout(cacher, 200); setTimeout(cacher, 1000);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+/* ---------- Images du jeu (page du jeu) ----------
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+   s'ouvre directement en pleine partie, avec sa vraie interface (barre, cœurs, score, orbe,
+   esprits), sans écran d'accueil, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md,
+   section 5). La partie est figée : ni victoire, ni défaite, ni son, ni sauvegarde.
+     1 = niveau 1 : la plante a soif, l'eau est dans l'orbe, le feu de camp vient d'être allumé ;
+     2 = niveau 4 : feu + eau = vapeur pour le petit train, l'arbre pousse, une série ;
+     3 = niveau 11 : Grisou, bulle dorée, bulle double, esprit endormi, sur un écran d'ordinateur. */
+const SCENES_APERCU = {
+  1: { niv: 0, coeurs: 3, score: 248, faits: 2, orbe: ['eau'],
+    spots: [{ i: 2, besoin: ['eau'], reste: 0.7 }, { i: 1, fini: 'feu', pts: 148 }, { i: 5, fini: 'eau', pts: 131, fige: 0.45 }] },
+  2: { niv: 3, coeurs: 3, score: 1236, faits: 6, orbe: ['feu', 'eau'], serie: 4, selection: 0,
+    spots: [{ i: 0, besoin: ['vapeur'], reste: 0.82 }, { i: 1, besoin: ['air'], reste: 0.22 }, { i: 4, besoin: ['pousse'], reste: 0.55 }, { i: 3, fini: 'pousse', pts: 172, tir: true }] },
+  3: { niv: 10, coeurs: 2, score: 3460, faits: 11, orbe: ['feu', 'air'], dodo: 'terre', serie: 3,
+    spots: [{ i: 0, besoin: ['eclair'], reste: 0.62 }, { i: 1, besoin: ['brique'], reste: 0.5, dore: true }, { i: 2, besoin: ['pluie', 'graines'], reste: 0.75 },
+      { i: 3, besoin: ['eau'], reste: 0.8, grisou: true }, { i: 4, fini: 'pluie', pts: 296, tir: true }, { i: 5, besoin: ['pousse'], reste: 0.3 }] },
+};
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  hasardFixe(4242 + numero * 7919);
+  nivIdx = sc.niv; cfg = NIVEAUX[nivIdx];
+  document.body.classList.remove('accueil');
+  cacherEcrans(); mise(); remiseAZero();
+  etat = 'jeu'; banniere = 0;
+  coeurs = sc.coeurs; score = sc.score; scoreAff = sc.score; faits = sc.faits; apparus = sc.faits + sc.spots.length;
+  serie = sc.serie || 0;
+  orbe = sc.orbe.slice();
+  for (const d of sc.spots) {
+    const s = spots[d.i];
+    if (d.besoin) {
+      const T = cfg.pat * (d.besoin.length > 1 ? 1.6 : 1) * (d.dore ? 0.55 : 1);
+      s.besoin = { pouvoirs: d.besoin.slice(), i: 0, t: T * d.reste, T, dore: !!d.dore, app: 1, indice: false };
+      s.objet = d.besoin[0];
+      if (d.grisou) grisou = { cible: d.i, x: s.cx + 3, y: s.cy - s.s * 0.1, etat: 'boude', t: 2 };
+    } else {
+      // objet qui vient d'être aidé : il reprend vie, avec ses étincelles et ses points
+      s.fini = 0.6; s.objet = d.fini; faits = Math.max(faits, 1);
+      if (d.fige) { s.fini = d.fige; continue; } // aidé un peu plus tôt : il a déjà repris vie
+      etincelles(s.cx, s.sol - s.s * 0.25, COUL[d.fini], 18);
+      etincelles(s.cx, s.sol - s.s * 0.25, '#ffe066', 8, 'etoile');
+      for (let n = 0; n < 12; n++) for (const p of particules) { p.vy += p.grav * 0.02; p.x += p.vx * 0.02; p.y += p.vy * 0.02; if (p.rot !== undefined) p.rot += p.vr * 0.02; }
+      texte(s.cx, s.by - s.rb, '+' + d.pts, '#ffffff', 1.2);
+      if (serie >= 3) texte(s.cx, s.by - s.rb - 26, t('serie', { n: serie }), '#7ef0c8', 1.2);
+      if (d.tir) tirs.push({ x0: orbeP.x, y0: orbeP.y, x1: s.cx, y1: s.by, t: 0.72, c: COUL[d.fini] });
+    }
+  }
+  if (sc.dodo) dodo = { elem: sc.dodo, t: 4, touches: 1 };
+  if (sc.selection !== undefined) selection = sc.selection;
+  majBarre();
+  $('score').textContent = String(score);
+}
+
 /* ---------- Démarrage ---------- */
-majSon(); mise(); allerAccueil();
-requestAnimationFrame(boucle);
+majSon(); mise();
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+} else {
+  allerAccueil();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>
