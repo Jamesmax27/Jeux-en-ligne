@@ -1,0 +1,160 @@
+# « Qui a jeté le sort ? » — cadrage (jeu de l'imposteur à l'Académie de magie, 4 à 8 personnages, temps réel)
+
+> Cahier des charges du propriétaire collé le 11 décembre 2026 (« Jeu de l'imposteur », jeu de déduction sociale en 2D vue de dessus, en temps réel). Il demandait une étape zéro (étude, questions, cadrage) ; le propriétaire a ensuite demandé : « toutes les questions au début, puis le jeu d'une traite jusqu'au bout ».
+> À lire avec `docs/cadrage-temps-reel.md` (moteur temps réel, sections 5, 16, 17, 20 et 21), `CONSIGNES-JEU.md` et `CLAUDE.md`.
+> Sources du jeu : `sources/qui-a-jete-le-sort/` ; ne jamais modifier `games/qui-a-jete-le-sort/index.html` à la main (`node sources/qui-a-jete-le-sort/assembler.mjs`, puis `node scripts/tester-qui-a-jete-le-sort.mjs`).
+> On ne reprend que les mécaniques du genre (rôles secrets, tâches, réunions, vote) : aucun nom, personnage, carte, son ni texte d'un jeu existant.
+
+## 1. Décisions du propriétaire (11 et 12 décembre 2026, listes à cocher)
+
+| Sujet | Décision |
+| --- | --- |
+| Univers | **Académie de magie** : apprentis sorciers à grand chapeau pointu ; l'imposteur est un **farfadet déguisé** ; l'élimination est une **transformation en grenouille** (pouf de fumée, la grenouille garde le chapeau) ; les conduits sont des **miroirs magiques** |
+| Titre | **Qui a jeté le sort ?** (`qui-a-jete-le-sort`). Le jeu « Imposteur » (Pompons, cartes) existe déjà au catalogue : rien de commun |
+| Rôles secrets et triche | **Lockstep accepté** (option A) : le moteur temps réel actuel, sans serveur arbitre. Un joueur qui ouvre les outils de développement d'un ordinateur peut lire les rôles |
+| Places | **8** (maximum du moteur), 4 à 8 personnages par partie |
+| Robots | **Cachés pendant la partie** : le salon dit « 3 joueurs + 5 robots », rien ne distingue un robot en jeu, tout est révélé au bilan |
+| Âge | **7+** |
+| Parties en ligne | **Partie rapide** (inconnus) **et partie privée** par code, dès le lancement |
+| Débat | **Phrases toutes faites à boutons**, conformes à la règle « aucun chat » (liste fermée, précédent : signaux de Marmoria) ; phrase ajoutée à la politique de confidentialité |
+| Rôles spéciaux | **Dès la v1, en option** (désactivés par défaut ; jamais en partie rapide) |
+| Durée | **6 à 10 minutes** (débat 45 s, vote 25 s ; arrêt forcé à 14 minutes, aux points) ; cache-cache : 3 à 5 minutes |
+| Budget Cloudflare | **Rester gratuit** : garde-fous du Budget inchangés |
+| Catalogue | genre `strategie`, genre secondaire `aventure`, univers `fantasy` |
+| Identité | **Couleurs seulement** (« Rouge », « Bleu »…) : ni pseudo ni « Joueur 2 ». Pseudos et bouton « Rejoindre » : plus tard, pour tous les jeux temps réel d'un coup |
+| Salon entre deux parties | **Sans toucher au serveur** (section 5) |
+| Fusion | **Par Claude**, dès que tous les contrôles sont verts (CLAUDE.md, section 12) |
+
+Rappels du cahier des charges qui restent décidés : robots à toute place vide ; les vrais joueurs ne remplacent les robots qu'**au début** d'une partie ; un joueur qui part est remplacé par un robot qui garde son rôle ; élimination sans violence ; aucun texte à taper ; jouable entièrement hors ligne ; les limites de niveaux et de taille du site ne sont pas un plafond pour ce jeu (les minimums restent obligatoires).
+
+## 2. Étude préalable (sujets 0.3 du cahier des charges)
+
+Ce qui est **sûr** est lu dans le code ou mesuré ; ce qui est **supposé** est dit tel.
+
+### 2.1 Information cachée et moteur temps réel
+
+- Sûr : `jel-tr` est un lockstep ; chaque appareil (et le Duel en relais) fait tourner toute la simulation ; les rôles sont dans l'état (`docs/cadrage-temps-reel.md`, section 11, point 6).
+- Option A (retenue) : rôles dans l'état, cachés par l'affichage. Coût : aucun changement du moteur, du lanceur ni du Worker. Risque : triche possible avec les outils de développement d'un ordinateur.
+- Option B (écartée) : serveur arbitre. Toutes les parties seraient relayées : 75 à 90 Go-s pour 10 à 12 minutes, soit environ 50 parties en ligne par jour **au total** dans le budget actuel (`BUDGET_RELAIS_GOS` 6 000, refus à 80 %), ou le plan payant ; nouveau mode de moteur à écrire dans le Worker ; le solo hors ligne resterait à faire à part.
+- Option C (écartée) : secrets distribués à part (chaque appareil ne recevrait que son rôle). Elle casse le principe du moteur : la simulation ne serait plus la même partout, ni rejouable, ni reprise par un robot ou par le Duel.
+
+### 2.2 Places et tenue du réseau
+
+- Sûr : `CAMPS_MAX = 8` (moteur), `places` de 2 à 8 accepté par `validate-games.mjs`, `build-catalog.mjs`, `pages-seo.mjs` ; un Duel relayé est **un seul** Durable Object quel que soit le nombre de joueurs (150 Go-s réservés, le reste rendu à la fin).
+- Supposé : à 8 vrais joueurs, le pair-à-pair en étoile (7 liens à ouvrir en 5 s, sans TURN) échouera souvent sur réseau mobile ; le relais sera le cas courant des grandes tablées. L'usage attendu (famille dans la même pièce, même wifi) est le cas favorable.
+- Requêtes (le Budget ne compte que la durée) : le jeu n'envoie **que des changements de direction et des actions** (section 4), jamais sa position en continu. Estimé : 1 à 2 ordres par seconde et par joueur qui marche, rien pendant les réunions ; soit 200 à 400 requêtes Durable Objects pour une partie relayée de 10 minutes à 8 vrais joueurs (hachages compris), loin des 100 000 par jour.
+- Estimé par jour (plan gratuit) : environ 50 parties relayées de 10 à 12 minutes (budget partagé avec les autres jeux temps réel) ; pair-à-pair : des milliers ; contre les robots : sans limite.
+- 10 places : écarté (moteur, lanceur et Worker à modifier, moteur à recopier dans 6 jeux).
+
+### 2.3 Salon et remplacement des robots
+
+- Sûr : la Rencontre réunit par ordre d'arrivée, connaît les codes de salon (`salon-inconnu`, `salon-pris`), lance à partir de 2 joueurs, ferme les connexions au départ de la partie et **n'écrit rien**. Les vrais joueurs sont fixés à la création du Duel : personne n'entre en cours de partie (c'est exactement la règle voulue).
+- Manque : un salon qui reste ouvert entre deux parties. Solution retenue, côté jeu seulement (section 5).
+
+### 2.4 Débat sans message libre
+
+Phrases bâties par boutons (famille de phrase, puis couleur, salle ou tâche) : seuls des **numéros** circulent (ordre `DIRE`), chaque appareil écrit la phrase dans sa langue. Liste fermée : aucun mot tapé, aucune information personnelle possible. Nombre limité par joueur et par réunion. Conforme à la règle du site (décision du propriétaire), comme les signaux fixes de Marmoria.
+
+### 2.5 Robots qui déduisent et mentent
+
+Le plus gros risque du jeu. Principes : la **mémoire de chaque personnage** (qui il a vu, où, quand ; preuves ; soupçons ; ce qui s'est dit) est tenue par la simulation pour **tous** les camps, humains compris : un robot qui remplace un joueur parti hérite de ce que son personnage a vu. Les robots parlent avec les mêmes phrases que les joueurs et lisent celles des autres. Trois niveaux, trois profils (prudent, agressif, suiveur). Équilibre mesuré en parties entre robots (section 9).
+
+### 2.6 Téléphone à 8
+
+Canvas 2D ; décor dessiné une fois dans une image hors écran ; champ de vision par lancer de rayons sur la grille (180 rayons) ; 8 personnages et quelques effets : léger. Portrait **et** paysage (aucune dérogation). Réunion : grille de 8 vignettes, phrase en 2 ou 3 touches.
+
+### 2.7 Pseudos et « Rejoindre »
+
+Sûr (lu le 11 décembre 2026) : ni `moteur.js`, ni `lanceur.js`, ni la Rencontre, ni le Duel ne transportent de pseudo ou de ticket ; `/partie` (rejoindre un ami) ne connaît que le tour par tour. Chiffrage : ticket signé à la recherche, pseudo vérifié par la Rencontre, transmis par `trouve`, moteur recopié dans 7 jeux, tests réseau de tous à refaire : lot à part (décision du propriétaire).
+
+## 3. Le jeu
+
+Des apprentis sorciers rangent l'Académie avant l'inspection. Un ou deux **farfadets** se sont déguisés en apprentis : ils transforment les autres en grenouilles et détraquent le château. À chaque grenouille trouvée (ou au son de la cloche), tout le monde se réunit dans la Grande Salle, débat par phrases toutes faites et vote pour renvoyer un suspect.
+
+| Mécanique du genre | Ici |
+| --- | --- |
+| Équipage, imposteurs | **Apprentis**, **farfadets** (ils se connaissent) |
+| Élimination | **Sort de grenouille** à courte portée, avec recharge ; la grenouille reste là, chapeau sur la tête |
+| Fantômes | **Esprits follets** : traversent les murs, voient tout, invisibles des vivants ; les apprentis finissent leurs tâches, les farfadets sabotent encore |
+| Conduits | **Miroirs magiques** reliés entre eux (farfadets seulement) ; être vu en sortir est une preuve |
+| Réunion d'urgence | **Cloche** de la Grande Salle (nombre limité, délai au début, interdite pendant le chaudron) |
+| Exclusion | le plus de voix est **renvoyé** (il s'envole sur un balai) ; égalité ou majorité de « passer » : personne |
+| Sabotages | **chandelles soufflées** (vision des apprentis réduite), **chaudron qui déborde** (compte à rebours ; deux leviers à tenir en même temps), **hiboux embrouillés** (tâches, plan et outils brouillés), **portes ensorcelées** (une salle fermée quelques secondes) |
+| Outils d'information | **plan enchanté** (nombre de personnes par salle), **tableaux-espions** (vues de quelques salles), **registre des chapeaux** (qui est grenouille) |
+| Tâches | courtes, longues (plusieurs salles), communes ; mini-jeux de 3 à 15 s ; quelques tâches **visibles** (preuve qu'on est apprenti) |
+| Victoire des apprentis | toutes les tâches finies, ou tous les farfadets renvoyés |
+| Victoire des farfadets | autant de farfadets que d'apprentis, ou chaudron non réparé |
+| Cache-cache | le farfadet est connu, plus rapide par moments ; les apprentis fuient et font baisser le sablier avec leurs tâches ; ni réunion ni vote |
+
+**Rôles spéciaux** (option, originaux) : **Devin** (apprenti : quand un sort est jeté, il sait dans quelle salle), **Gardien** (apprenti : pose un bouclier sur un camarade ; le sort échoue et se recharge), **Métamorphe** (farfadet : prend quelques secondes l'apparence d'un autre).
+
+**Réglages** (partie privée et partie libre) : carte, mode, personnages (4 à 8), farfadets (auto, 1 à 3), niveau des robots, vitesse, vision des apprentis et des farfadets, recharge du sort, tâches communes, longues et courtes, cloches par joueur, durées du débat et du vote, votes anonymes, rôle révélé au renvoi, barre des tâches (toujours, aux réunions, jamais), rôles spéciaux. La partie rapide a des réglages fixes.
+
+**Solo** : parcours de missions contre les robots (tutoriels, étoiles, sauvegarde), partie libre avec tous les réglages. **Personnalisation** : couleur préférée, chapeaux et familiers débloqués en jouant (aucun achat).
+
+## 4. Architecture
+
+```text
+games/qui-a-jete-le-sort/index.html      (assemblé par sources/qui-a-jete-le-sort/assembler.mjs)
+├─ jel-i18n-textes, jel-i18n, jel-sauvegarde, jel-tr     modules communs (i18n-jeu.mjs)
+├─ jel-sim     sources/…/sim/*.js   : données, cartes, règles, mémoire, robots (contrat jel-sim, état ENTIER)
+└─ script du jeu
+   ├─ jeu/10-base.js      outils, sauvegarde, réglages, progression
+   ├─ jeu/20-dessin.js    décor, personnages, champ de vision (canvas 2D)
+   ├─ jeu/30-taches.js    mini-jeux des tâches (QJS_TACHES)
+   ├─ jeu/40-son.js       sons et musique (Web Audio, QJS_SON)
+   ├─ jeu/50-partie.js    partie en cours : commandes, prédiction, HUD, réunion, outils
+   ├─ jeu/60-menus.js     écran titre, missions, partie libre, en ligne (salon), bilan, vestiaire
+   └─ jeu/90-fin.js       démarrage, affiche, images du jeu
+```
+
+- **Simulation entièrement entière** : tick de 100 ms, délai d'entrée d'un tick. Positions en 1/256 de case. Cartes en données (salles et couloirs rectangulaires sur une grille, portes, postes) ; la grille bâtie, les champs de distance (un par poste) et les tables de vision sont dans un **cache hors de l'état**, indexé par la carte seulement.
+- **Déplacement par changements de direction** (ordre `ALLER`, 32 directions ou arrêt) : la simulation déplace tout le monde, robots et humains par le même code. L'appareil du joueur **prédit** son propre personnage (même fonction de déplacement) pour un retour immédiat ; les autres sont interpolés entre deux ticks.
+- **Les mini-jeux des tâches restent dans l'interface** : la simulation valide le poste, la portée et une durée minimale (`TACHE` début, puis fin).
+- **Robots dans le pas** (`bot()` ne renvoie rien) : chaque personnage a un cerveau dans l'état (but, mémoire, soupçons) ; pour un camp tenu par un robot, ses ordres sont appliqués ; pour un humain, seule la mémoire est tenue.
+- **Phases** : préparation (6 s : réglages, couleurs, puis tirage des rôles), jeu, réunion (annonce, débat, vote, verdict), fin.
+- **Réglages par ordre** : la configuration donnée par la Rencontre ne porte que le mode et les places ; l'hôte envoie ses réglages pendant la préparation (ordre `REGLER`, avec un rang : créateur du salon, héritier, défaut). Une mission solo est dans `config.mission`.
+- **Couleurs tirées de la graine** (robots compris) ; chacun peut demander sa couleur préférée et son chapeau pendant la préparation (ordre `STYLE`).
+- **Un seul mode en ligne** (`partie` : 8 camps, tous dans la même « équipe » pour le moteur) ; `fin()` renvoie `gagnant: -1`, `camp` (0 apprentis, 1 farfadets), `raison`, un score par camp.
+
+Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]`, `SIGNALER [4]`, `CLOCHE [5]`, `DIRE [6, famille, a, b]`, `VOTER [7, cible]`, `SABOTER [8, genre, salle]`, `REPARER [9, poste, tenir]`, `MIROIR [10, action, vers]`, `POUVOIR [11, cible]`, `STYLE [12, couleur, chapeau, familier]`, `REGLER [13, rang, …valeurs]`, `PRET [14]`.
+
+## 5. Salon qui reste ouvert, sans toucher au serveur
+
+- **Partie privée** : le créateur tire le code, ses proches le saisissent (pavé de touches). À la fin d'une partie, chaque appareil **retourne seul au salon du même code** : il tente de le rejoindre ; si personne ne l'a rouvert (`salon-inconnu`), il le rouvre ; si un autre vient de le rouvrir (`salon-pris`), il le rejoint.
+- **Arrivant pendant une partie** : le serveur répond « personne n'attend avec ce code » (il ne sait pas dire « partie en cours »). Le jeu propose alors **« Attendre ici »** : l'arrivant ouvre le salon et les autres l'y retrouvent à la fin de leur partie ; il prend la place d'un robot à la partie suivante. Limite connue : un code mal tapé donne le même message.
+- **Lancement** : le créateur a le bouton « Lancer la partie » ; entre deux parties, départ automatique au bout de 30 s dès que deux joueurs sont réunis. Seul dans le salon : rien ne part (bouton « Jouer avec des robots »).
+- Les réglages suivent le salon : chaque appareil garde ceux de la dernière partie et les renvoie avec son rang.
+- **Partie rapide** : « Rejouer » relance une recherche ; les arrivants se retrouvent dans le même groupe.
+- Le salon montre le nombre de vrais joueurs réunis et le nombre de robots, jamais lesquels (robots cachés).
+- Hors connexion, site de test, serveur absent, budget atteint, personne : la même partie démarre sur l'appareil avec des robots.
+
+## 6. Écarts avec le cahier des charges
+
+| Sujet | Cahier | Fait | Raison |
+| --- | --- | --- | --- |
+| Étapes | validation avant le code, points d'étape | questions d'abord, puis d'une traite | demande du propriétaire du 11 décembre |
+| Robots | pictogramme (convention du site) à confirmer | cachés en partie, révélés au bilan | décision du propriétaire |
+| Salon | places avec « Toi », vrai joueur ou robot | nombre de joueurs et de robots seulement | robots cachés ; le serveur ne donne que le nombre |
+| Arrivant en cours de partie | attend dans le salon | « Attendre ici » après le message du serveur | sans retouche du serveur (décision) |
+| Pseudos, « Rejoindre » | si le moteur le permet | non | le moteur ne les transporte pas (décision : plus tard) |
+| Durée | 8 à 12 minutes | 6 à 10 minutes | décision du propriétaire |
+| Position | « quelques fois par seconde » | changements de direction | moins de requêtes en relais, triche de position impossible |
+
+## 7. Contrôles
+
+- `node scripts/tester-qui-a-jete-le-sort.mjs` : cartes (salles reliées, postes atteignables, miroirs), règles (tirage équitable des rôles, victoires, votes, sabotages, fantômes, rien de visible à travers un mur), équilibre entre robots, robots de chaque niveau.
+- `node scripts/tester-temps-reel.mjs qui-a-jete-le-sort` : déterminisme, rejeu, reprise, Worker. Le jeu s'annonce par `essais: { cooperatif: true, rolesCaches: true }` (`docs/cadrage-temps-reel.md`, section 21).
+- Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
+
+## 8. Plan (d'une traite)
+
+1. Simulation et outils Node (cartes, règles, robots), équilibre.
+2. Interface : dessin, partie, réunion, tâches, sons.
+3. Menus : missions, partie libre, en ligne et salon, bilan, vestiaire.
+4. Textes (5 langues), affiche, images du jeu, fiche, référencement.
+5. Contrôles, politique de confidentialité, documentation, pull request, fusion.
+
+## 9. État et mesures
+
+À remplir en fin de chantier.
