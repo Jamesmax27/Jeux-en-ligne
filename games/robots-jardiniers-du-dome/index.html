@@ -2374,6 +2374,8 @@
     effets: [],       // rayons, souffles, bulles lancées (en cases)
   };
   const L = { W: 0, H: 0, dpr: 1, cell: 40, ox: 0, oy: 0 };
+  // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU, posé par le robot du site), sinon 0.
+  let apercu = 0;
   const particules = []; // en pixels
   const gouttesVol = []; // gouttes qui volent vers le compteur
 
@@ -2869,6 +2871,8 @@
       const a = Math.PI + i * Math.PI / 10;
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); c.stroke();
     }
+    // Image du jeu sur ordinateur : le jardin continue sur les côtés du plateau.
+    if (apercu === 3) decorCotes(c, sec, k);
 
     // Plateau du jardin.
     const x0 = gx(0), y0 = gy(0), w = COLS * k, hh = (LIGNES + 1) * k;
@@ -2945,6 +2949,39 @@
       c.fillStyle = '#5b6a82'; for (let a = 0; a < 4; a++) { c.beginPath(); c.arc(X + Math.cos(a * Math.PI / 2 + 0.78) * k * 0.31, Y + Math.sin(a * Math.PI / 2 + 0.78) * k * 0.31, 1.6, 0, TAU); c.fill(); }
     }
     cacheValide = true;
+  }
+
+  // Côtés du plateau (image du jeu sur ordinateur seulement) : allées de serre,
+  // décor du secteur, robots au repos et suite du parterre de fleurs.
+  function decorCotes(c, sec, k) {
+    const colMin = Math.floor(-L.ox / k) - 1, colMax = Math.ceil((L.W - L.ox) / k) + 1;
+    const hd = hasard(4242 + S.niv.s);
+    const repos = ['solaire', 'aspi', 'arroseur', 'brosse', 'ventilo', 'bulles'];
+    let nRepos = 0;
+    for (let r = 0; r < LIGNES; r++) for (let col = colMin; col <= colMax; col++) {
+      if (col >= -1 && col <= COLS) continue;
+      c.fillStyle = (r + col) % 2 ? sec.sol : sec.sol2;
+      c.fillRect(gx(col), gy(r), k + 0.5, k + 0.5);
+    }
+    // Bordures de verre entre la serre et le plateau.
+    c.fillStyle = hexa(sec.reflet, 0.12);
+    c.fillRect(gx(-1), gy(0), k, LIGNES * k); c.fillRect(gx(COLS), gy(0), k, LIGNES * k);
+    for (let r = 0; r < LIGNES; r++) for (let col = colMin; col <= colMax; col++) {
+      if (col >= -1 && col <= COLS) continue;
+      const tirage = hd(), rr = hd();
+      if (tirage < 0.42) dessinerDecor(c, sec.decor, gx(col + 0.5), gy(r + 0.5), k, rr, sec);
+      else if (tirage < 0.53 && nRepos < 16) {
+        nRepos++;
+        dessinerRobot(c, gx(col + 0.5), gy(r + 0.5), k, repos[nRepos % repos.length], 1 + (nRepos % 3), couleurRobot(0), Math.PI * (0.25 + rr), rr * 9, 0, 0);
+      }
+    }
+    // Le parterre de fleurs continue.
+    const jy = gy(LIGNES);
+    c.fillStyle = '#33251a'; c.fillRect(0, jy + 2, L.W, k);
+    c.strokeStyle = hexa(sec.reflet, 0.35); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, jy + 2); c.lineTo(L.W, jy + 2); c.stroke();
+    for (let x = gx(-0.4); x > -k; x -= k * 0.69) dessinerFleur(c, x, jy + k * 0.5, k, PROG.fleur, true, 0, x, 0.5);
+    for (let x = gx(COLS + 0.4); x < L.W + k; x += k * 0.69) dessinerFleur(c, x, jy + k * 0.5, k, PROG.fleur, true, 0, x, 0.5);
   }
 
   function dessinerDecor(c, type, x, y, k, r, sec) {
@@ -3321,7 +3358,8 @@
     // Nuit : voile bleu, puis lueur des fleurs.
     if (nk > 0) {
       ctx.fillStyle = 'rgba(4,8,36,' + (0.5 * nk) + ')';
-      rrect(ctx, gx(0) - 7, gy(0) - 7, COLS * k + 14, (LIGNES + 1) * k + 14, 20); ctx.fill();
+      if (apercu === 3) ctx.fillRect(0, gy(0) - 7, L.W, (LIGNES + 1) * k + 14); // jardin élargi (image sur ordinateur)
+      else { rrect(ctx, gx(0) - 7, gy(0) - 7, COLS * k + 14, (LIGNES + 1) * k + 14, 20); ctx.fill(); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const f of S.fleurs) {
         if (!f.ok) continue;
@@ -3724,7 +3762,7 @@
   function etoilesPour(fleurs) { return fleurs >= FLEURS_MAX ? 3 : fleurs >= 7 ? 2 : fleurs >= 1 ? 1 : 0; }
 
   function victoire() {
-    if (S.fin) return;
+    if (S.fin || apercu) return;
     S.fin = true; S.phase = 'fini';
     if (window.FMG) window.FMG.reportEnd({ completed: true, level: S.n + 1 });
     const fl = fleursIntactes();
@@ -3754,7 +3792,7 @@
   }
 
   function defaite() {
-    if (S.fin) return;
+    if (S.fin || apercu) return;
     S.fin = true; S.phase = 'fini';
     if (window.FMG) window.FMG.reportEnd({ completed: false, level: S.n + 1 });
     S.score = S.gouttes;
@@ -4191,11 +4229,11 @@
   $('voile-nouveaute').addEventListener('click', (e) => { if (e.target === $('voile-nouveaute')) { son('toucher'); carteSuivante(); } });
 
   // Pause automatique quand l'écran est caché.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) ouvrirPause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) ouvrirPause(); });
 
-  // Sauvegarde à la fermeture, seulement pendant une partie.
+  // Sauvegarde à la fermeture, seulement pendant une partie (jamais pour une image du jeu).
   JEL_SAVE.surFermeture(() => {
-    if (S.ecran !== 'jeu' || S.demo) return;
+    if (S.ecran !== 'jeu' || S.demo || apercu) return;
     try { localStorage.setItem(CLE_LOCALE, JSON.stringify(PROG)); } catch (e) { /* stockage refusé */ }
     const niveau = S.fin && S.phase === 'fini' && PROG.etoiles[S.n] && fleursIntactes() > 0 ? Math.min(S.n + 2, NIVEAUX.length) : S.n + 1;
     JEL_SAVE.save(JEU, { niveau, score: totalScore(), options: { prog: copieProg() } });
@@ -4222,15 +4260,313 @@
   }
 
   // ---------------------------------------------------------------------------
+  // AFFICHE (jaquette du site)
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une
+  // scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5). Sous la
+  // grande lampe du dôme, le robot aspirateur, en grand et tout content, aspire un
+  // gros mouton de poussière ; d'autres moutons roulent sur l'allée, un robot
+  // arroseur les mouille, les fleurs lumineuses brillent au premier plan.
+  // ---------------------------------------------------------------------------
+  function moutonAffiche(type, rot, extra) {
+    return Object.assign({ type, def: MOUTONS[type], nait: 0, rot: rot || 0, dx: 0, dy: 1, mouille: 0, touche: 0, bouclier: 0, bulle: 0, pv: 0, pvMax: 0 }, extra || {});
+  }
+  function robotAffiche(c, x, y, e, id, angle, actif, anim) {
+    c.save(); c.translate(x, y); c.scale(e, e);
+    dessinerRobot(c, 0, 0, 100, id, 1, '#5fe0c0', angle, anim || 0, actif || 0, 0);
+    c.restore();
+  }
+  // Allée en perspective : courbe de l'horizon vers le spectateur (coordonnées 600 × 800).
+  const ALLEE_AFFICHE = [[215, 425], [140, 520], [130, 640], [260, 900]];
+  function alleeAffiche(tt) {
+    const [a, b, cc, d] = ALLEE_AFFICHE, u = 1 - tt;
+    const p = (i) => u * u * u * a[i] + 3 * u * u * tt * b[i] + 3 * u * tt * tt * cc[i] + tt * tt * tt * d[i];
+    const q = (i) => 3 * u * u * (b[i] - a[i]) + 6 * u * tt * (cc[i] - b[i]) + 3 * tt * tt * (d[i] - cc[i]);
+    const dx = q(0), dy = q(1), l = Math.hypot(dx, dy) || 1;
+    return { x: p(0), y: p(1), nx: -dy / l, ny: dx / l, w: 18 + 330 * Math.pow(tt, 1.6) };
+  }
+
+  function dessinerAffiche() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = window.innerWidth || 600, H = window.innerHeight || 800;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const c = ctx;
+    const s = Math.min(W / 600, H / 800);
+    const ox = (W - 600 * s) / 2, oy = (H - 800 * s) / 2;
+    const ecran = () => c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const compo = () => c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    const hor = oy + 425 * s;
+    ecran();
+
+    // Ciel lumineux sous le verre du dôme.
+    let g = c.createLinearGradient(0, 0, 0, hor);
+    g.addColorStop(0, '#174f86'); g.addColorStop(0.45, '#2c9bc8'); g.addColorStop(1, '#c4f5ff');
+    c.fillStyle = g; c.fillRect(0, 0, W, hor + 2);
+    const h = hasard(2026);
+    for (let i = 0; i < 70; i++) {
+      c.fillStyle = 'rgba(255,255,255,' + (0.3 + h() * 0.5) + ')';
+      const t2 = h() < 0.2 ? 2.6 : 1.5;
+      c.fillRect(h() * W, h() * hor * 0.55, t2, t2);
+    }
+    // Grande lampe du dôme et ses rayons.
+    const lx = ox + 300 * s, ly = oy + 62 * s;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * (0.18 + i * 0.08);
+      c.fillStyle = 'rgba(255,240,180,' + (i % 2 ? 0.05 : 0.08) + ')';
+      c.beginPath(); c.moveTo(lx, ly);
+      c.lineTo(lx + Math.cos(a - 0.035) * 900 * s, ly + Math.sin(a - 0.035) * 900 * s);
+      c.lineTo(lx + Math.cos(a + 0.035) * 900 * s, ly + Math.sin(a + 0.035) * 900 * s);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+    g = c.createRadialGradient(lx, ly, 0, lx, ly, 360 * s);
+    g.addColorStop(0, 'rgba(255,252,225,1)'); g.addColorStop(0.1, 'rgba(255,240,170,.9)');
+    g.addColorStop(0.35, 'rgba(255,226,122,.28)'); g.addColorStop(1, 'rgba(255,226,122,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // Nervures du verre.
+    const dcx = ox + 300 * s, dcy = oy + 1050 * s;
+    c.strokeStyle = 'rgba(225,252,255,.38)'; c.lineWidth = 3 * s;
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(dcx, dcy, (1010 - i * 150) * s, Math.PI, TAU); c.stroke(); }
+    c.lineWidth = 2 * s;
+    for (let i = 1; i < 12; i++) {
+      const a = Math.PI + i * Math.PI / 12;
+      c.beginPath(); c.moveTo(dcx + Math.cos(a) * 410 * s, dcy + Math.sin(a) * 410 * s); c.lineTo(dcx + Math.cos(a) * 1600 * s, dcy + Math.sin(a) * 1600 * s); c.stroke();
+    }
+    c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(lx, ly, 22 * s, 0, TAU); c.fill();
+    c.strokeStyle = '#7ff7e0'; c.lineWidth = 4 * s; c.beginPath(); c.arc(lx, ly, 32 * s, 0, TAU); c.stroke();
+
+    // Collines et arbres de la serre, au loin.
+    c.fillStyle = '#93e0c6';
+    c.beginPath(); c.moveTo(0, hor + 4);
+    for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, hor - (18 + 14 * Math.sin(x / (60 * s)) + 10 * Math.sin(x / (23 * s))) * s);
+    c.lineTo(W, hor + 4); c.closePath(); c.fill();
+    for (let i = 0; i < 16; i++) {
+      const x = h() * W, r2 = (10 + h() * 14) * s;
+      c.fillStyle = '#8a6a50'; c.fillRect(x - 1.5 * s, hor - r2 * 1.2, 3 * s, r2 * 1.2);
+      c.fillStyle = i % 3 ? '#6fcba5' : '#ffb3c6'; c.beginPath(); c.arc(x, hor - r2 * 1.4, r2, 0, TAU); c.fill();
+    }
+
+    // Sol du jardin, avec ses rangées.
+    g = c.createLinearGradient(0, hor, 0, H);
+    g.addColorStop(0, '#6ad89a'); g.addColorStop(1, '#2d8c5a');
+    c.fillStyle = g; c.fillRect(0, hor, W, H - hor);
+    c.strokeStyle = 'rgba(20,90,60,.25)'; c.lineWidth = 2 * s;
+    for (let i = -14; i <= 14; i++) { c.beginPath(); c.moveTo(lx, hor); c.lineTo(lx + i * 110 * s, H); c.stroke(); }
+
+    compo();
+    // Petites fleurs lumineuses semées dans l'herbe (plus grandes en approchant).
+    const hf = hasard(77);
+    for (let i = 0; i < 46; i++) {
+      const p = hf(), y = 440 + Math.pow(p, 1.4) * 360;
+      const xMin = -ox / s - 40, xMax = (W - ox) / s + 40;
+      const xc = xMin + hf() * (xMax - xMin);
+      const tA = (y - 425) / 475, pa = alleeAffiche(clamp(tA, 0, 1));
+      if (Math.abs(xc - pa.x) < pa.w * 0.7 + 30) continue;
+      if (xc > 300 && xc < 560 && y < 520) continue; // derrière le héros
+      dessinerFleur(c, xc, y, 30 + p * 110, Math.floor(hf() * 5), true, 0, hf() * 6, 0.9);
+    }
+
+    // L'allée en perspective.
+    const bord = [], dedans = [];
+    for (let i = 0; i <= 60; i++) {
+      const p = alleeAffiche(i / 60);
+      bord.push([p.x + p.nx * p.w / 2, p.y + p.ny * p.w / 2, p.x - p.nx * p.w / 2, p.y - p.ny * p.w / 2]);
+      dedans.push([p.x + p.nx * p.w * 0.4, p.y + p.ny * p.w * 0.4, p.x - p.nx * p.w * 0.4, p.y - p.ny * p.w * 0.4]);
+    }
+    const ruban = (l, coul) => {
+      c.fillStyle = coul; c.beginPath();
+      l.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+      for (let i = l.length - 1; i >= 0; i--) c.lineTo(l[i][2], l[i][3]);
+      c.closePath(); c.fill();
+    };
+    ruban(bord, '#8fc4b4'); ruban(dedans, '#e6f6f0');
+    c.fillStyle = 'rgba(127,168,156,.7)';
+    for (let i = 2; i < 60; i += 3) {
+      const p = alleeAffiche(i / 60);
+      c.beginPath(); c.ellipse(p.x, p.y, Math.max(1.5, p.w * 0.03), Math.max(1, p.w * 0.012), 0, 0, TAU); c.fill();
+    }
+    // Moutons de poussière qui roulent vers nous.
+    [[0.06, 'R', 10], [0.16, 'p', 15], [0.3, 'r', 21]].forEach(([tt, type, R], i) => {
+      const p = alleeAffiche(tt);
+      const m = moutonAffiche(type, i * 1.3, { dx: 0.3, dy: 1, mouille: type === 'l' ? 1 : 0 });
+      dessinerMouton(c, p.x + p.nx * p.w * (i % 2 ? 0.12 : -0.1), p.y - R * 0.6, R, m, 0.4 + i * 0.2);
+    });
+
+    // Robot arroseur, en arrière, qui mouille un mouton.
+    robotAffiche(c, 92, 470, 2.1, 'arroseur', 0, 0.5, 0.3);
+    c.fillStyle = 'rgba(120,200,255,.9)';
+    for (let i = 0; i < 16; i++) {
+      const a = -Math.PI * 0.05 + i * TAU / 16, q = 0.45 + (i % 3) * 0.22;
+      dessinerGoutte(c, 92 + Math.cos(a) * 115 * q, 440 + Math.sin(a) * 70 * q, 4.2, c.fillStyle);
+    }
+    // Un robot à bulles au loin, à droite, et sa bulle.
+    robotAffiche(c, 566, 452, 1.15, 'bulles', 0, 0, 0.8);
+    c.strokeStyle = 'rgba(235,252,255,.95)'; c.fillStyle = 'rgba(190,235,255,.35)'; c.lineWidth = 2;
+    c.beginPath(); c.arc(526, 404, 13, 0, TAU); c.fill(); c.stroke();
+
+    // Le héros : le robot aspirateur, en grand, avec un halo de lumière.
+    const hx = 420, hy = 372, e = 4.4, r = 30 * e;
+    const cible = { x: 168, y: 596 };
+    const angle = Math.atan2(cible.y - hy, cible.x - hx);
+    g = c.createRadialGradient(hx, hy, 10, hx, hy, 260);
+    g.addColorStop(0, 'rgba(255,255,235,.75)'); g.addColorStop(0.5, 'rgba(160,255,230,.28)'); g.addColorStop(1, 'rgba(160,255,230,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 260, 0, TAU); c.fill();
+    // Aspiration : cône de lumière, filets d'air et poussière aspirée.
+    const bx = hx + Math.cos(angle) * r * 1.62, by = hy - 4 * e + Math.sin(angle) * r * 1.62;
+    const nx = -Math.sin(angle), ny = Math.cos(angle);
+    g = c.createLinearGradient(cible.x, cible.y, bx, by);
+    g.addColorStop(0, 'rgba(127,247,224,.2)'); g.addColorStop(1, 'rgba(127,247,224,.75)');
+    c.fillStyle = g; c.beginPath();
+    c.moveTo(bx + nx * 16, by + ny * 16); c.lineTo(cible.x + nx * 72, cible.y + ny * 72);
+    c.lineTo(cible.x - nx * 72, cible.y - ny * 72); c.lineTo(bx - nx * 16, by - ny * 16); c.closePath(); c.fill();
+    c.lineCap = 'round';
+    for (let passe = 0; passe < 2; passe++) for (let i = -2; i <= 2; i++) {
+      c.strokeStyle = passe ? '#ffffff' : 'rgba(20,120,110,.45)'; c.lineWidth = passe ? 4 : 8;
+      c.beginPath(); c.moveTo(cible.x + nx * i * 22, cible.y + ny * i * 22);
+      c.quadraticCurveTo((cible.x + bx) / 2 + nx * i * 18 + ny * 10, (cible.y + by) / 2 + ny * i * 18 - nx * 10, bx + nx * i * 3, by + ny * i * 3);
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(190,190,205,.95)';
+    for (let i = 0; i < 14; i++) {
+      const q = (i * 0.137) % 1, off = ((i * 37) % 9 - 4) * 7 * (1 - q);
+      c.beginPath(); c.arc(lerp(cible.x, bx, q) + nx * off, lerp(cible.y, by, q) + ny * off, 7 * (1 - q) + 2, 0, TAU); c.fill();
+    }
+    // Le gros mouton aspiré, étiré vers le robot.
+    c.save(); c.translate(cible.x, cible.y); c.rotate(angle + Math.PI / 2 - 0.2); c.scale(0.9, 1.18); c.rotate(-(angle + Math.PI / 2 - 0.2));
+    dessinerMouton(c, 0, 0, 50, moutonAffiche('g', 0.6, { dx: Math.cos(angle), dy: Math.sin(angle), touche: 0.05 }), 0);
+    c.restore();
+    // Le robot lui-même, et son grand sourire.
+    robotAffiche(c, hx, hy, e, 'aspi', angle, 0, 0);
+    c.save(); c.translate(hx, hy - 4 * e);
+    c.strokeStyle = '#7ff7e0'; c.lineWidth = 7; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, 0.02 * r, r * 0.2, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+    c.fillStyle = 'rgba(255,140,170,.55)';
+    c.beginPath(); c.arc(-r * 0.5, r * 0.08, r * 0.09, 0, TAU); c.arc(r * 0.5, r * 0.08, r * 0.09, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-r * 0.22, -r * 0.16, r * 0.04, 0, TAU); c.arc(r * 0.28, -r * 0.16, r * 0.04, 0, TAU); c.fill();
+    c.restore();
+    // Reflet clair sur le haut du robot (contre-jour de la lampe).
+    c.strokeStyle = 'rgba(255,255,240,.85)'; c.lineWidth = 6;
+    c.beginPath(); c.arc(hx, hy - 4 * e, r - 3, -Math.PI * 0.85, -Math.PI * 0.35); c.stroke();
+
+    // Gouttes d'énergie et étoiles qui jaillissent.
+    [[250, 470, 9], [292, 430, 11], [228, 410, 8], [320, 520, 7], [196, 470, 10]].forEach(([x, y, rr], i) => {
+      dessinerGoutte(c, x, y, rr, i % 2 ? '#ffe27a' : '#5ff2d0');
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x - rr * 0.3, y, rr * 0.25, 0, TAU); c.fill();
+    });
+    [[150, 520, 12], [262, 560, 9], [330, 455, 8], [120, 610, 8]].forEach(([x, y, rr]) => dessinerEtoile(c, x, y, rr, '#fff6b0'));
+
+    // Premier plan : grandes fleurs lumineuses coupées par les bords.
+    dessinerFleur(c, 22, 660, 430, 1, true, 0.4, 0, 1);
+    dessinerFleur(c, 590, 650, 400, 0, true, 0.8, 2, 1);
+    dessinerFleur(c, 520, 770, 300, 3, true, 0.2, 4, 1);
+    ecran();
+  }
+
+  function demarrerAffiche() {
+    const cacher = () => {
+      for (const el of document.querySelectorAll('.ecran, .voile, #hud, #panneau, #toast, button, .jel-langue, jel-langue, jel-sauvegarde')) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    };
+    cacher();
+    setTimeout(cacher, 100); setTimeout(cacher, 600);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------------
+  // IMAGES DU JEU (page du jeu)
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le
+  // jeu) : le jeu s'ouvre directement en pleine vague, avec sa vraie interface
+  // (gouttes, fleurs, vague, panneau du bas), sans écran titre ni fenêtre. La
+  // partie tourne moins d'une seconde puis se fige : ni victoire, ni défaite, ni
+  // son, ni sauvegarde.
+  //   1 = niveau 1 : une allée, les robots aspirateurs, un robot choisi ;
+  //   2 = niveau 9 : arroseurs, ventilateur, gros moutons, choix d'un robot ;
+  //   3 = niveau 19 (ordinateur, jardin élargi sur les côtés) : trois allées, le roi des moutons,
+  //       robots améliorés, lance-bulles et brosse tourbillon.
+  // Robots : [type, amélioration, case visée] ; moutons : [type, allée, distance].
+  // ---------------------------------------------------------------------------
+  const SCENES_APERCU = {
+    1: { n: 0, vague: 1, energie: 64, couleur: 0, fleur: 0, couvertes: 0,
+      robots: [['aspi', 1, [2, 1]], ['aspi', 1, [0, 4]], ['aspi', 1, [3, 6.5]], ['aspi', 1, [5.5, 8.5]]],
+      moutons: [['p', 0, 1.4], ['p', 0, 3.6], ['p', 0, 5.9], ['p', 0, 7.6], ['p', 0, 10.4]],
+      choisir: 2 },
+    2: { n: 8, vague: 2, energie: 95, couleur: 1, fleur: 1, couvertes: 1,
+      robots: [['arroseur', 1, [3.5, 1]], ['aspi', 1, [1, 3.5]], ['ventilo', 1, [3.5, 4]], ['aspi', 1, [5, 6.5]], ['arroseur', 1, [2.5, 7.5]], ['aspi', 1, [0.5, 9]]],
+      moutons: [['g', 0, 2.2], ['p', 0, 4.4, true], ['p', 0, 5.6, true], ['r', 0, 8.8], ['g', 0, 11.6], ['p', 0, 13.8]],
+      choisirLibre: [5.5, 3.5] },
+    3: { n: 18, vague: 4, energie: 180, couleur: 3, fleur: 4, couvertes: 2,
+      robots: [['aspi', 3, [0, 2]], ['bulles', 2, [2, 4]], ['brosse', 2, [4, 6.5]], ['arroseur', 2, [2, 7]], ['ventilo', 1, [4.5, 1.5]], ['solaire', 2, [6.5, 0.5]], ['aspi', 2, [6, 8]], ['aspi', 3, [2, 9.5]]],
+      moutons: [['R', 0, 3.6], ['r', 1, 2.2], ['r', 1, 5.2], ['g', 2, 4.2], ['l', 2, 7.4, true], ['p', 0, 7.8], ['l', 1, 9]],
+      choisir: 1 },
+  };
+  // Socle le plus proche de la case (x, y), libre seulement si demandé.
+  function socleProche(x, y, libre) {
+    let mieux = -1, d0 = 1e9;
+    S.socles.forEach((so, i) => {
+      if (libre && so.robot) return;
+      const d = Math.hypot(so.x - x - 0.5, so.y - y - 0.5);
+      if (d < d0) { d0 = d; mieux = i; }
+    });
+    return mieux;
+  }
+  function ouvrirApercu(numero) {
+    apercu = numero;
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 20261211 + numero * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    // Progression en mémoire seulement (rien n'est enregistré) : nouveautés déjà vues, sans son.
+    PROG.vus = { tuto: 1 };
+    NIVEAUX.forEach((nv) => (nv.nouveautes || []).forEach((cle) => { PROG.vus[cle] = 1; }));
+    PROG.son = false; PROG.couleur = sc.couleur; PROG.fleur = sc.fleur;
+    majSon();
+    lancerNiveau(sc.n);
+    S.energie = sc.energie;
+    const poses = [];
+    sc.robots.forEach(([id, niv, [x, y]]) => {
+      const i = socleProche(x, y, true);
+      poses.push(i);
+      if (i < 0) return;
+      const rob = nouveauRobot(ROBOT[id]);
+      rob.niv = niv; rob.flash = 0;
+      S.socles[i].robot = rob;
+    });
+    for (let k = 0; k < FLEURS_MAX && k < sc.couvertes; k++) S.fleurs[3 + k * 4].ok = false;
+    S.vague = sc.vague;
+    lancerVague(true);
+    sc.moutons.forEach(([type, ch, d, mouille]) => {
+      const m = apparaitre(type, ch, d);
+      m.nait = 0;
+      if (mouille) { m.mouille = 2; m.lentT = 2; m.lentF = 0.5; }
+    });
+    if (sc.choisir !== undefined && poses[sc.choisir] >= 0) selectionner(poses[sc.choisir]);
+    else if (sc.choisirLibre) selectionner(socleProche(sc.choisirLibre[0], sc.choisirLibre[1], true));
+    majHud();
+    $('toast').classList.remove('visible');
+    // Une seconde de vie, puis la scène est figée (sans fenêtre de pause).
+    setTimeout(() => { S.pause = true; $('toast').classList.remove('visible'); }, 900);
+  }
+
+  // ---------------------------------------------------------------------------
   // DÉMARRAGE
   // ---------------------------------------------------------------------------
   document.title = t('titre');
-  chargerProg();
-  majSon();
+  const numeroApercu = Number(window.JEL_APERCU);
   let effacerTitre = null;
-  try { effacerTitre = JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('titre-effacer') }); } catch (e) { effacerTitre = null; }
-  allerTitre();
-  requestAnimationFrame(boucle);
+  if (window.JEL_AFFICHE) {
+    demarrerAffiche();
+  } else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    chargerProg();
+    majSon();
+    try { effacerTitre = JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('titre-effacer') }); } catch (e) { effacerTitre = null; }
+    allerTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

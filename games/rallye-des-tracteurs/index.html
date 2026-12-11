@@ -1811,7 +1811,7 @@ try {
     if (isFinite(e) && e > (sauve.etoiles[n] || 0)) sauve.etoiles[n] = Math.min(3, Math.round(e));
   }
 } catch (e) { /* sauvegarde illisible : valeurs par défaut */ }
-function enregistrer() { try { localStorage.setItem(CLE, JSON.stringify(sauve)); } catch (e) { /* sans stockage */ } }
+function enregistrer() { if (apercu) return; try { localStorage.setItem(CLE, JSON.stringify(sauve)); } catch (e) { /* sans stockage */ } }
 function totalEtoiles() { let t = 0; for (const k in sauve.etoiles) t += sauve.etoiles[k] || 0; return t; }
 function niveauOuvert(n) {
   if (n === 0) return true;
@@ -1823,6 +1823,8 @@ function niveauOuvert(n) {
    SONS (Web Audio, créés seulement après le premier toucher)
    ===================================================================== */
 let AC = null, maitre = null, moteur = null;
+// Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot seulement) : ni son, ni sauvegarde.
+let apercu = 0;
 function audio() {
   if (!AC) {
     try {
@@ -1834,7 +1836,7 @@ function audio() {
   return AC;
 }
 function bip(f, dur, type = 'sine', vol = .15, f2 = 0, delai = 0) {
-  if (!AC || !sauve.son || demo) return;
+  if (!AC || !sauve.son || demo || apercu) return;
   const t = AC.currentTime + delai, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -1843,7 +1845,7 @@ function bip(f, dur, type = 'sine', vol = .15, f2 = 0, delai = 0) {
   o.connect(g); g.connect(maitre); o.start(t); o.stop(t + dur + .05);
 }
 function bruit(dur, vol = .2, freq = 800, q = 1, delai = 0, freq2 = 0) {
-  if (!AC || !sauve.son || demo) return;
+  if (!AC || !sauve.son || demo || apercu) return;
   const t = AC.currentTime + delai, n = Math.floor(AC.sampleRate * dur);
   const buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -1985,7 +1987,7 @@ function redimensionner() {
   const r = $('#app').getBoundingClientRect();
   W = r.width; H = r.height; DPR = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  K = W / 400; PY = H * .76;
+  K = apercu === 3 ? H / 700 : W / 400; PY = H * .76;
 }
 window.addEventListener('resize', redimensionner);
 
@@ -2437,7 +2439,9 @@ function dessinerArbre(x, y, r) {
   rond(x + r * .25 * K, y - r * .4 * K, r * .3 * K, '#5aa83f');
 }
 function dessinerVignes(b, s) {
-  for (let j = 0; j < 4; j++) {
+  // 4 rangées sur un téléphone ; jusqu'aux bords sur un écran large (image du jeu d'ordinateur)
+  const rangs = Math.max(4, Math.ceil((W / 2 / K + 80 - C.hw - 34) / 42));
+  for (let j = 0; j < rangs; j++) {
     const o = s * (C.hw + 34 + j * 42);
     const x = ecranX(b * 140, o), y = ecranY(b * 140), x2 = ecranX(b * 140 + 140, o), y2 = ecranY(b * 140 + 140);
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 2 * K; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
@@ -2688,7 +2692,7 @@ function jouer() {
 }
 // Fermeture de la page pendant une course : on reprendra ce circuit.
 JEL_SAVE.surFermeture(() => {
-  if (['tuto', 'decompte', 'course', 'arrivee', 'pause'].includes(etat)) JEL_SAVE.save(JEU, { niveau: niveauCourant + 1 });
+  if (!apercu && ['tuto', 'decompte', 'course', 'arrivee', 'pause'].includes(etat)) JEL_SAVE.save(JEU, { niveau: niveauCourant + 1 });
 });
 
 /* ---------- HUD ---------- */
@@ -2832,11 +2836,256 @@ sur('#b-suivant', () => lancerNiveau(niveauCourant + 1));
 sur('#b-rejouer', () => lancerNiveau(niveauCourant));
 sur('#b-carte', () => { allerAccueil(); montrerEcran('carte'); });
 
+/* =====================================================================
+   AFFICHE (jaquette du jeu)
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) :
+   une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5).
+   Le tracteur rouge, en grand, fonce sur le chemin de terre : il percute une
+   botte de foin (turbo), éclabousse la boue ; les rivaux sont devant, des
+   vaches traversent au loin, le soleil brille sur le champ de blé.
+   ===================================================================== */
+function dessinerAffiche() {
+  const r = $('#app').getBoundingClientRect();
+  W = r.width; H = r.height; DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  temps = 0.35;
+  const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+  const X = x => ox + x * k, Y = y => oy + y * k;
+  const h = hasard;
+  // milieu et demi-largeur du chemin selon la hauteur (unités de l'affiche 600 × 800)
+  const cx = y => 285 + 70 * Math.sin(y / 800 * 3.4 + 0.3);
+  const hw = y => 78 + 105 * (y / 800);
+
+  // Herbe
+  const fond = ctx.createLinearGradient(0, 0, 0, H);
+  fond.addColorStop(0, '#8fd05a'); fond.addColorStop(.55, '#62ad44'); fond.addColorStop(1, '#3f8a2f');
+  ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = -6; i < 30; i += 2) { ctx.beginPath(); ctx.moveTo(X(-400), Y(i * 50)); ctx.lineTo(X(1000), Y(i * 50 - 260)); ctx.lineTo(X(1000), Y(i * 50 - 210)); ctx.lineTo(X(-400), Y(i * 50 + 50)); ctx.fill(); }
+
+  // Champ de blé doré à droite, en haut
+  ctx.fillStyle = '#e8c65c';
+  ctx.beginPath(); ctx.moveTo(X(cx(0) + hw(0) + 14), -10);
+  for (let y = 0; y <= 430; y += 20) ctx.lineTo(X(cx(y) + hw(y) + 14 + y * .1), Y(y));
+  ctx.lineTo(W + 10, Y(470)); ctx.lineTo(W + 10, -10); ctx.fill();
+  ctx.strokeStyle = '#c9a43b'; ctx.lineWidth = 2.4 * k; ctx.lineCap = 'round';
+  for (let i = 0; i < 260; i++) {
+    const y = h(i) * 440, xg = cx(y) + hw(y) + 26 + y * .1 + h(i + 500) * 360;
+    if (xg > 600 + ox / k + 20) continue;
+    ctx.beginPath(); ctx.moveTo(X(xg), Y(y)); ctx.lineTo(X(xg + 3), Y(y - 10)); ctx.stroke();
+  }
+
+  // Clôture le long du chemin, à gauche
+  ctx.strokeStyle = '#a8763e'; ctx.lineWidth = 4 * k;
+  for (const dec of [-5, 5]) { ctx.beginPath(); for (let y = 60; y <= 820; y += 40) ctx.lineTo(X(cx(y) - hw(y) - 30 + dec), Y(y)); ctx.stroke(); }
+  for (let y = 60; y <= 820; y += 80) rond(X(cx(y) - hw(y) - 30), Y(y), (4 + y / 160) * k, '#6b4423');
+
+  // Le chemin de terre
+  ctx.fillStyle = '#c99c62';
+  ctx.beginPath();
+  for (let y = -20; y <= 840; y += 20) ctx.lineTo(X(cx(y) - hw(y)), Y(y));
+  for (let y = 840; y >= -20; y -= 20) ctx.lineTo(X(cx(y) + hw(y)), Y(y));
+  ctx.fill();
+  for (const [s, coul, l] of [[-1, 'rgba(70,110,40,.55)', 7], [1, 'rgba(70,110,40,.55)', 7], [-.5, 'rgba(120,80,40,.24)', 14], [.5, 'rgba(120,80,40,.24)', 14]]) {
+    ctx.strokeStyle = coul; ctx.lineWidth = l * k;
+    ctx.beginPath(); for (let y = -20; y <= 840; y += 20) ctx.lineTo(X(cx(y) + s * hw(y)), Y(y)); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(90,60,30,.35)';
+  for (let i = 0; i < 90; i++) { const y = h(i + 40) * 820, o = (h(i + 90) * 2 - 1) * (hw(y) - 12); rond(X(cx(y) + o), Y(y), (1.5 + y / 300) * k, 'rgba(90,60,30,.35)'); }
+
+  // Flaques de boue (dont celle que le héros vient de traverser)
+  const flaque = (x, y, w, hh) => {
+    ctx.fillStyle = '#6b4423'; ctx.beginPath(); ctx.ellipse(X(x), Y(y), w * k, hh * k, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#7d5430'; ctx.beginPath(); ctx.ellipse(X(x - 4), Y(y + 3), w * .65 * k, hh * .6 * k, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(X(x + w * .35), Y(y - hh * .35), w * .18 * k, hh * .14 * k, -.4, 0, 6.28); ctx.fill();
+  };
+  flaque(cx(150) - 30, 150, 34, 14);
+  flaque(cx(640) + 40, 640, 80, 34);
+
+  // Dessins du jeu à une autre échelle
+  const aEchelle = (e, f) => { const k0 = K; K = e * k; f(); K = k0; };
+
+  // Vaches qui traversent au loin (venues du blé)
+  aEchelle(1.5, () => { for (let i = 0; i < 3; i++) dessinerAnimal(X(cx(150) + 30 + i * 46), Y(150 + (i % 2) * 12), -1, 'vache', i); });
+  // Les rivaux devant
+  aEchelle(1.3, () => dessinerTracteur(X(cx(70) - 30), Y(70), '#f2c230', -.08, false, 0, false, false));
+  aEchelle(1.8, () => dessinerTracteur(X(cx(190) - 100), Y(190), '#2f7de0', -.12, false, 0, false, false));
+
+  // Arbre lointain à droite du blé, et grand arbre de premier plan coupé par le coin en haut à gauche
+  aEchelle(1, () => { dessinerArbre(X(70), Y(250), 46 * k); dessinerArbre(X(30), Y(470), 38 * k); dessinerArbre(-20 * k + Math.min(0, ox), Y(10), 130 * k); });
+
+  // Soleil en haut à droite : grande lueur chaude et rayons
+  const sx = X(560), sy = Y(30);
+  const lueur = ctx.createRadialGradient(sx, sy, 10 * k, sx, sy, 520 * k);
+  lueur.addColorStop(0, 'rgba(255,252,220,1)'); lueur.addColorStop(.1, 'rgba(255,240,170,.8)'); lueur.addColorStop(.35, 'rgba(255,225,140,.2)'); lueur.addColorStop(1, 'rgba(255,225,140,0)');
+  ctx.fillStyle = lueur; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,248,210,.16)';
+  for (let i = 0; i < 7; i++) {
+    const a = 1.75 + i * .22;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * 900 * k, sy + Math.sin(a) * 900 * k); ctx.lineTo(sx + Math.cos(a + .08) * 900 * k, sy + Math.sin(a + .08) * 900 * k); ctx.fill();
+  }
+
+  // Le héros : le tracteur rouge, en grand, en plein turbo
+  const hx = X(cx(440) - 10), hy = Y(440), E = 4.6, ang = -.2;
+  // traits de vitesse derrière lui
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const dx = (i - 2.5) * 26 * k, l = (60 + h(i + 7) * 70) * k;
+    ctx.lineWidth = (4 + (i % 2) * 3) * k;
+    ctx.beginPath(); ctx.moveTo(hx + dx - 30 * k, hy + 175 * k); ctx.lineTo(hx + dx - 30 * k - l * .2, hy + 175 * k + l); ctx.stroke();
+  }
+  // boue qui gicle des grandes roues
+  for (let i = 0; i < 16; i++) {
+    const cote = i % 2 ? 1 : -1, a = h(i + 30), d = 40 + a * 90;
+    rond(hx + cote * (95 + a * 70) * k + Math.sin(i) * 10 * k, hy + (110 + d) * k, (5 + h(i + 60) * 8) * k, i % 3 ? '#6b4423' : '#8a5a2f');
+  }
+  aEchelle(E, () => dessinerTracteur(hx, hy, '#e0402a', ang, false, 0, true, false));
+  // contour lumineux côté soleil
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(E * k, E * k); ctx.rotate(ang);
+  ctx.strokeStyle = 'rgba(255,250,215,.85)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-6, -34); ctx.arcTo(11, -34, 11, -20, 7); ctx.lineTo(11, -8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, -4); ctx.arcTo(16, -4, 16, 10, 6); ctx.lineTo(16, 22); ctx.stroke();
+  // le petit fermier : chapeau de paille vu d'en haut, bras levé qui salue
+  ctx.fillStyle = '#2f7de0'; ctx.strokeStyle = '#2f7de0'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(10, 10); ctx.lineTo(24, 2); ctx.lineTo(31, -9); ctx.stroke();
+  rond(32, -11, 4.2, '#f2c29a');
+  ctx.strokeStyle = '#d99a6c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(32, -11, 4.2, 0, 6.28); ctx.stroke();
+  rond(1, 11, 12.5, 'rgba(0,0,0,.18)');
+  rond(0, 10, 12.5, '#f2d27a');
+  ctx.strokeStyle = '#c9a43b'; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(0, 10, 10.5, 0, 6.28); ctx.stroke();
+  rond(0, 10, 7.5, '#e9c25e');
+  ctx.strokeStyle = '#e0402a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 10, 7.6, 0, 6.28); ctx.stroke();
+  rond(-2, 8, 3.5, 'rgba(255,255,255,.45)');
+  ctx.restore();
+
+  // La botte de foin qui éclate devant le capot : brins, éclats et étincelles (turbo !)
+  const bx = hx - 30 * k, by = hy - 195 * k;
+  const burst = ctx.createRadialGradient(bx, by, 4 * k, bx, by, 95 * k);
+  burst.addColorStop(0, 'rgba(255,250,200,.95)'); burst.addColorStop(.4, 'rgba(255,220,90,.4)'); burst.addColorStop(1, 'rgba(255,220,90,0)');
+  ctx.fillStyle = burst; ctx.beginPath(); ctx.arc(bx, by, 95 * k, 0, 6.28); ctx.fill();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * 6.28 + h(i) * .3, d0 = (20 + h(i + 3) * 25) * k, d1 = d0 + (25 + h(i + 9) * 45) * k;
+    ctx.strokeStyle = i % 3 ? '#f2c94c' : '#d9a92b'; ctx.lineWidth = (3 + h(i + 2) * 2) * k;
+    ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * d0, by + Math.sin(a) * d0); ctx.lineTo(bx + Math.cos(a + .15) * d1, by + Math.sin(a + .15) * d1); ctx.stroke();
+  }
+  for (const [dx, dy, rot, e] of [[-62, -30, -.5, 1], [58, -42, .6, .9], [-10, -70, .2, .8]]) {
+    ctx.save(); ctx.translate(bx + dx * k, by + dy * k); ctx.rotate(rot); ctx.scale(e * 1.5 * k, e * 1.5 * k);
+    ctx.fillStyle = '#f2c94c'; rr(-17, -13, 34, 26, 7); ctx.fill();
+    ctx.strokeStyle = '#c99a1c'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); for (const lx of [-7, 0, 7]) { ctx.moveTo(lx, -12); ctx.lineTo(lx, 12); } ctx.stroke();
+    ctx.restore();
+  }
+  const etincelle = (x, y, r2) => {
+    ctx.fillStyle = '#fffbe0';
+    ctx.beginPath(); ctx.moveTo(x, y - r2); ctx.quadraticCurveTo(x, y, x + r2, y); ctx.quadraticCurveTo(x, y, x, y + r2); ctx.quadraticCurveTo(x, y, x - r2, y); ctx.quadraticCurveTo(x, y, x, y - r2); ctx.fill();
+  };
+  for (const [dx, dy, r2] of [[-90, 10, 14], [80, 20, 11], [30, -95, 13], [-50, -100, 9], [100, -60, 8]]) etincelle(bx + dx * k, by + dy * k, r2 * k);
+
+  // Premier plan : la troisième rivale (violette) juste derrière, coupée par le bas
+  aEchelle(3.4, () => dessinerTracteur(X(cx(760) - 120), Y(760), '#8a4fd8', -.1, false, 0, false, true));
+  // grandes herbes et fleurs dans les coins du bas, botte de foin coupée par le bord droit
+  ctx.save(); ctx.translate(X(600) + Math.max(0, ox) - 20 * k, Y(720)); ctx.rotate(-.25); ctx.scale(4 * k, 4 * k);
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; rr(-14, -9, 32, 24, 6); ctx.fill();
+  ctx.fillStyle = '#f2c94c'; rr(-17, -13, 34, 26, 7); ctx.fill();
+  ctx.strokeStyle = '#c99a1c'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); for (const lx of [-7, 0, 7]) { ctx.moveTo(lx, -12); ctx.lineTo(lx, 12); } ctx.stroke();
+  ctx.restore();
+  const bordG = Math.min(0, -ox / k);
+  ctx.strokeStyle = '#2f7a34'; ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const x0 = bordG - 10 + i * 9, l = 90 + h(i + 200) * 120;
+    ctx.lineWidth = (5 + h(i) * 3) * k;
+    ctx.beginPath(); ctx.moveTo(X(x0), Y(820)); ctx.quadraticCurveTo(X(x0 + 10), Y(820 - l * .6), X(x0 + 25 + h(i + 5) * 20), Y(820 - l)); ctx.stroke();
+  }
+  [[bordG + 40, 640, '#ffd34d'], [bordG + 95, 690, '#f065a8'], [bordG + 15, 715, '#fff']].forEach(([fx, fy, c]) => {
+    for (let p = 0; p < 6; p++) { const a = p * 1.047; rond(X(fx) + Math.cos(a) * 13 * k, Y(fy) + Math.sin(a) * 13 * k, 9 * k, c); }
+    rond(X(fx), Y(fy), 8 * k, c === '#ffd34d' ? '#b8860b' : '#ffd34d');
+  });
+}
+function demarrerAffiche() {
+  $('#app').style.maxWidth = 'none';
+  const cacher = () => { for (const el of document.querySelectorAll('.ecran, #hud, .voile, button, .jel-langue, jel-langue')) el.style.setProperty('display', 'none', 'important'); };
+  cacher(); setTimeout(cacher, 300); setTimeout(cacher, 1200);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+/* =====================================================================
+   IMAGES DU JEU (page du jeu)
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le
+   jeu) : le jeu s'ouvre en pleine course, avec sa vraie interface, puis il est
+   figé sans fenêtre de pause ; ni son, ni sauvegarde, ni fin de partie.
+     1 = circuit 1 : premier virage, les trois rivaux tout près ;
+     2 = circuit 6 : boue, bottes de foin, turbo, et les vaches qui traversent ;
+     3 = circuit bonus, sur ordinateur : les vignes au coucher du soleil, les oies.
+   ===================================================================== */
+const SCENES_APERCU = {
+  // d : distance du joueur ; rivaux : [écart devant (+) ou derrière (−), décalage en fraction du chemin]
+  1: { niveau: 0, d: 3900, o: .15, rivaux: [[160, -.45], [-35, -.5], [330, .4]], foin: 0, depasse: true },
+  2: { niveau: 5, troupeau: 330, o: -.15, rivaux: [[170, .45], [-150, .4], [420, -.3]], foin: 3, turbo: true,
+       objets: [['foin', 120, .5], ['boue', 230, -.45], ['foin', 520, .1]] },
+  3: { niveau: 12, troupeau: 360, o: .1, rivaux: [[120, -.5], [-100, .5], [250, .45]], foin: 7,
+       objets: [['foin', 190, -.2], ['foin', 470, .4]] }
+};
+function ouvrirApercu(n) {
+  apercu = n;
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 98765 + n * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  if (n === 3) $('#app').style.maxWidth = 'none';
+  redimensionner(); majSon();
+  const sc = SCENES_APERCU[n];
+  for (const e of ecrans) $('#' + e).hidden = true;
+  preparerCourse(sc.niveau, false);
+  niveauCourant = sc.niveau;
+  const N = NIVEAUX[sc.niveau];
+  P.d = sc.troupeau ? C.troupeaux[0].d - sc.troupeau : sc.d;
+  // aucun raccourci dans le champ de l'image (le blé couvrirait les vignes)
+  C.raccourcis = C.raccourcis.filter(rc => rc.d1 + 300 < P.d - 400 || rc.d0 - 300 > P.d + 900);
+  P.o = P.cible = sc.o * C.hw; P.v = .95; P.foin = sc.foin;
+  if (sc.turbo) P.turboT = 1;
+  R.forEach((r, i) => { r.d = P.d + sc.rivaux[i][0]; r.o = r.voie = sc.rivaux[i][1] * C.hw; r.v = .9; });
+  if (sc.troupeau) { const tr = C.troupeaux[0]; tr.base = tr.dir > 0 ? -C.hw * .2 : C.hw * .2; }
+  // objets placés près du joueur (et ceux d'origine écartés de la scène)
+  if (sc.objets) {
+    C.objets = C.objets.filter(o => o.d < P.d - 300 || o.d > P.d + 800);
+    for (const [type, dd, oo] of sc.objets) C.objets.push(type === 'boue'
+      ? { type, d: P.d + dd, o: oo * C.hw, w: 84, h: 52, touche: false }
+      : { type, d: P.d + dd, o: oo * C.hw, pris: false });
+  }
+  temps = 30;
+  cam.d = P.d; cam.x = C.centre(P.d) + P.o * .45;
+  if (sc.turbo) for (let i = 0; i < 16; i++) partMonde.push({ d: P.d + 30, o: P.o + 6, vd: Math.cos(i) * 60, vo: Math.sin(i * 1.7) * 70, vie: .8, coul: i % 2 ? '#ffe066' : '#fff', t: 3 });
+  // L'interface de la course, comme pendant une vraie partie
+  $('#hud').hidden = false;
+  $('#foin').hidden = !N.foin; $('#jauge').hidden = !N.remorque;
+  const pr = $('#progres'); pr.querySelectorAll('i').forEach(i => i.remove());
+  for (const v of [...R, P]) { const i = document.createElement('i'); i.style.background = v.coul; if (v === P) { i.style.width = i.style.height = '17px'; i.style.top = '0'; i.style.zIndex = 2; } pr.appendChild(i); v.point = i; }
+  placeAff = 1 + R.filter(r => r.d > P.d).length;
+  hudPlace = hudFoin = -1;
+  majHud();
+  if (sc.turbo) partEcran.push({ x: clamp(ecranX(P.d, P.o), 90, W - 90), y: PY - 95, txt: t('turbo'), coul: '#ffd34d', vie: 1 });
+  if (sc.depasse) partEcran.push({ x: clamp(ecranX(P.d, P.o), 90, W - 90), y: PY - 95, txt: t('depasse'), coul: '#9cff7a', vie: 1 });
+  // poussière soulevée par les grandes roues
+  for (let i = 0; i < 10; i++) partMonde.push({ d: P.d - 40 - i * 6, o: P.o + (i % 2 ? 22 : -22), vd: 0, vo: 0, vie: .4 + i * .02, coul: 'rgba(222,196,150,.8)', t: 4 + i % 3 });
+  // Figé sur ce moment, sans fenêtre de pause
+  etat = 'pause';
+}
+
 // Démarrage : démonstration silencieuse derrière l'écran d'accueil
-redimensionner();
-majSon();
-allerAccueil();
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+} else {
+  redimensionner();
+  majSon();
+  allerAccueil();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

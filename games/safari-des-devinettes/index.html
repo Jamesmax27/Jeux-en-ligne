@@ -3013,6 +3013,17 @@ svg { display: block; }
   #guide { width: 86px; } #guide svg { width: 86px; height: 103px; }
   #bulle { min-height: 112px; }
 }
+/* Affiche (JEL_AFFICHE) : aucune interface ; image 3 du jeu (JEL_APERCU = 3) sur toute la largeur */
+html.mode-affiche jel-langue, html.mode-affiche .jel-langue, html.mode-affiche #app { display: none !important; }
+html.apercu-3 .ecran { max-width: none; }
+html.apercu-3 .zone-indice { padding: 4px 24px 0; }
+html.apercu-3 #guide { width: 112px; }
+html.apercu-3 #guide svg { width: 112px; height: 134px; }
+html.apercu-3 #bulle { min-height: 124px; padding: 10px 18px 12px; }
+html.apercu-3 #indice { font-size: 1.4rem; }
+html.apercu-3 #invite { font-size: 1.1rem; }
+html.apercu-3 #scene { margin: 8px 24px 14px; }
+html.apercu-3 #chrono { margin: 6px 24px 0; }
 </style>
 </head>
 <body>
@@ -3147,6 +3158,9 @@ svg { display: block; }
      Réglages et outils
      ====================================================================== */
   var JEU = 'safari-des-devinettes';
+  // Affiche (jaquette) et images du jeu de sa page : modes posés par le robot seulement.
+  var MODE_AFFICHE = !!window.JEL_AFFICHE;
+  var MODE_APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
   var I18N = window.JEL_I18N;
   function T(cle, vars) { return I18N.t(cle, vars); }
   function NB(x) { return I18N.nombre(x); }
@@ -3704,7 +3718,7 @@ svg { display: block; }
     return Math.min(NIVEAUX.length, m);
   }
   function enregistrer(extra) {
-    if (!window.JEL_SAVE) return;
+    if (!window.JEL_SAVE || MODE_AFFICHE || MODE_APERCU) return;
     var d = donneesProg();
     if (extra) for (var k in extra) d[k] = extra[k];
     try { window.JEL_SAVE.save(JEU, d); } catch (e) { /* stockage indisponible : on continue */ }
@@ -3721,7 +3735,7 @@ svg { display: block; }
      ====================================================================== */
   var ac = null, aInteragi = false;
   function audio() {
-    if (!aInteragi || !prog.son) return null;
+    if (!aInteragi || !prog.son || MODE_AFFICHE || MODE_APERCU) return null;
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
     if (ac && ac.state === 'suspended' && !etat.pause) { try { ac.resume(); } catch (e) { /* rien */ } }
     return ac;
@@ -4689,10 +4703,10 @@ svg { display: block; }
       ordre[k].el.focus();
     }
   });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') mettrePause(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && !MODE_APERCU) mettrePause(); });
 
   // Sauvegarde à la fermeture de la page, seulement pendant une partie.
-  if (window.JEL_SAVE) {
+  if (window.JEL_SAVE && !MODE_AFFICHE && !MODE_APERCU) {
     window.JEL_SAVE.surFermeture(function () {
       if (etat.ecran === 'jeu' && (etat.enJeu || $('voile-fin').classList.contains('actif'))) {
         var n = etat.enJeu ? etat.niv + 1 : Math.max(etat.niv + 1, prog.niveauSauve);
@@ -4703,8 +4717,172 @@ svg { display: block; }
   }
 
   /* ======================================================================
+     Affiche du jeu (window.JEL_AFFICHE, posé par le robot) : une scène
+     composée plein écran, sans interface ni texte, d'où sort la jaquette.
+     Tiko montre l'ombre d'un lion dans sa bulle ; le lion sort des herbes.
+     ====================================================================== */
+  // Place un dessin du jeu (svg avec viewBox) dans la grande scène.
+  function poser(dessin, x, y, w, h, miroir) {
+    var s = dessin.replace('<svg ', '<svg x="' + (miroir ? 0 : x) + '" y="' + y + '" width="' + w + '" height="' + h + '" overflow="visible" ');
+    return miroir ? '<g transform="translate(' + (x + w) + ' 0) scale(-1 1)">' + s + '</g>' : s;
+  }
+  function brin(x, y, h, pente, larg, c) {
+    return P('M' + (x - larg) + ' ' + y + ' Q' + (x + pente * .4) + ' ' + (y - h * .55) + ' ' + (x + pente) + ' ' + (y - h) + ' Q' + (x + pente * .3 + larg * .4) + ' ' + (y - h * .5) + ' ' + (x + larg) + ' ' + y + 'Z', c);
+  }
+  function eclat(x, y, r, c) {
+    var k = r * .28;
+    return P('M' + x + ' ' + (y - r) + ' Q' + (x + k) + ' ' + (y - k) + ' ' + (x + r) + ' ' + y + ' Q' + (x + k) + ' ' + (y + k) + ' ' + x + ' ' + (y + r) + ' Q' + (x - k) + ' ' + (y + k) + ' ' + (x - r) + ' ' + y + ' Q' + (x - k) + ' ' + (y - k) + ' ' + x + ' ' + (y - r) + 'Z', c);
+  }
+  function sceneAffiche() {
+    var s = '<defs>' +
+      '<linearGradient id="af-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset=".45" stop-color="#ffc463"/><stop offset="1" stop-color="#fff0c2"/></linearGradient>' +
+      '<radialGradient id="af-soleil"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#ffe58a"/><stop offset=".7" stop-color="#ffc24d" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="af-halo"><stop offset="0" stop-color="#fff59d" stop-opacity=".95"/><stop offset=".55" stop-color="#ffd54f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="af-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b85a"/><stop offset="1" stop-color="#b77a2c"/></linearGradient>' +
+      '<filter id="af-ombre" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#5a3010" flood-opacity=".35"/></filter>' +
+      '</defs>';
+    // Ciel (prolongé loin sur les côtés pour les écrans larges) et soleil derrière Tiko
+    s += R(-3000, -400, 6600, 900, 0, 'url(#af-ciel)');
+    var rayons = '';
+    for (var k = 0; k < 16; k++) {
+      var a1 = k * Math.PI / 8, a2 = a1 + Math.PI / 20;
+      rayons += P('M300 330 L' + (300 + Math.cos(a1) * 900) + ' ' + (330 + Math.sin(a1) * 900) + ' L' + (300 + Math.cos(a2) * 900) + ' ' + (330 + Math.sin(a2) * 900) + 'Z', '#fff6cf', 'opacity=".22"');
+    }
+    s += rayons + C(300, 330, 230, 'url(#af-soleil)') + C(300, 330, 105, '#fff3b8') + C(300, 330, 88, '#ffe27a');
+    // Oiseaux lointains
+    s += L('M88 150 q10 -10 20 0 q10 -10 20 0', '#8a4a1e', 3) + L('M140 118 q7 -7 14 0 q7 -7 14 0', '#8a4a1e', 2.5) + L('M60 200 q6 -6 12 0 q6 -6 12 0', '#8a4a1e', 2);
+    // Collines et acacias lointains
+    s += P('M-3000 420 L-200 400 Q0 360 150 392 Q300 420 450 380 Q560 356 700 392 L3600 400 L3600 900 L-3000 900Z', '#f0c77a') +
+      P('M-3000 460 Q100 420 300 452 Q480 478 900 440 L3600 450 L3600 900 L-3000 900Z', '#e3ad5c');
+    s += P('M-62 420 L-58 360 L-52 420Z', '#9a6a36') + E(-57, 356, 44, 10, '#8aa043') + P('M690 412 L694 368 L700 412Z', '#9a6a36') + E(695, 364, 34, 8, '#8aa043');
+    // Sol de la savane
+    s += P('M-3000 500 Q300 470 3600 505 L3600 1200 L-3000 1200Z', 'url(#af-sol)');
+    // Éléphant (fond à droite) et girafe (fond à gauche, tournée vers le centre)
+    s += '<g opacity=".97">' + poser(dessinAnimal('elephant'), 430, 300, 230, 230) + '</g>';
+    s += poser(dessinAnimal('girafe'), -60, 150, 330, 330, true);
+    // Bulle de Tiko : l'ombre de l'animal à deviner
+    s += '<g filter="url(#af-ombre)">' + R(360, 70, 222, 178, 34, '#ffffff') + P('M392 236 L352 300 L432 238Z', '#ffffff') + '</g>' +
+      R(372, 82, 198, 154, 26, '#fff6e0') +
+      poser(dessinAnimal('lion').replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, '$1="#3a2414"'), 392, 86, 158, 158);
+    s += eclat(560, 70, 16, '#ffffff') + eclat(352, 96, 10, '#fff59d');
+    // Tiko en grand, au centre, contre le soleil
+    s += C(300, 450, 190, 'url(#af-halo)', 'opacity=".55"');
+    s += '<g filter="url(#af-ombre)">' + poser(dessinTiko('casque', 'classiques', true), 140, 240, 320, 384) + '</g>';
+    // Le lion trouvé : il sort des hautes herbes, entouré d'une lueur dorée
+    s += C(428, 566, 130, 'url(#af-halo)');
+    s += poser(dessinAnimal('lion'), 330, 420, 290, 290);
+    s += eclat(330, 500, 22, '#fff59d') + eclat(560, 470, 16, '#ffffff') + eclat(520, 610, 12, '#fff59d') + eclat(372, 640, 10, '#ffffff');
+    // Suricate curieux au premier plan à gauche
+    s += poser(dessinAnimal('suricate'), 0, 470, 190, 190);
+    // Hautes herbes du premier plan, coupées par les bords
+    var herbes = '', cols = ['#a8741f', '#c48a2a', '#8f5f18', '#d09a35'];
+    for (var i = -40; i < 70; i++) {
+      var x = i * 14 + (i % 3) * 5, h = 90 + ((i * 37) % 70), p = ((i * 53) % 40) - 20;
+      herbes += brin(x, 720 + (i % 2) * 14, h, p, 6, cols[(i + 400) % 4]);
+    }
+    s += herbes + P('M-3000 690 Q300 670 3600 696 L3600 1200 L-3000 1200Z', '#8f5f18');
+    var devant = '';
+    for (var j = -40; j < 70; j++) {
+      var xx = j * 19 + (j % 4) * 6, hh = 120 + ((j * 29) % 90), pp = ((j * 41) % 50) - 25;
+      devant += brin(xx, 830, hh, pp, 9, ['#6e4612', '#7d5216', '#5e3b0f'][(j + 300) % 3]);
+    }
+    s += devant;
+    return s;
+  }
+  function dessinerAffiche() {
+    var hote = $('affiche');
+    if (!hote) {
+      hote = document.createElement('div');
+      hote.id = 'affiche';
+      hote.setAttribute('aria-hidden', 'true');
+      hote.style.cssText = 'position:fixed;inset:0;z-index:50;background:#ffc463;overflow:hidden';
+      hote.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid meet">' + sceneAffiche() + '</svg>';
+      document.body.appendChild(hote);
+    }
+    // Écran plus large que 3:4 : la scène s'étend sur les côtés (décor prolongé).
+    var w = window.innerWidth || 600, h = window.innerHeight || 800, vb;
+    if (w / h > .75) { var vw = 800 * w / h; vb = [(600 - vw) / 2, 0, vw, 800]; }
+    else { var vh = 600 * h / w; vb = [0, (800 - vh) / 2, 600, vh]; }
+    hote.firstChild.setAttribute('viewBox', vb.join(' '));
+  }
+  function cacherLangue() {
+    document.querySelectorAll('.jel-langue, jel-langue').forEach(function (el) { el.style.setProperty('display', 'none', 'important'); });
+  }
+  function demarrerAffiche() {
+    document.documentElement.classList.add('mode-affiche');
+    $('app').style.display = 'none';
+    dessinerAffiche();
+    cacherLangue(); setTimeout(cacherLangue, 50); setTimeout(cacherLangue, 400); setTimeout(cacherLangue, 1200);
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  /* ======================================================================
+     Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot) :
+     une vraie partie déjà en cours, figée (aucun son, rien d'enregistré).
+     ====================================================================== */
+  function graine(n) { var s = n >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  var MOMENTS_APERCU = {
+    // 1 : savane, premier niveau, devinette écrite
+    1: { niv: 0, qi: 2, res: [true, true], score: 200, coeurs: 3, serie: 2, chapeau: 'casque', jumelles: 'classiques',
+      q: { type: 'texte', indice: 'texte', cible: 'zebre', animaux: ['girafe', 'zebre', 'lion'], devinette: 'animal.zebre.d1' } },
+    // 2 : banquise, animaux cachés sous la glace, indice des empreintes
+    2: { niv: 7, qi: 4, res: [true, true, false, true], score: 410, coeurs: 2, serie: 1, chapeau: 'paille', jumelles: 'rouges',
+      q: { type: 'cache', indice: 'empreinte', cible: 'ours', animaux: ['manchot', null, 'ours', 'renardpolaire', null, 'phoque'] }, ouverts: [0] },
+    // 3 : forêt, devinette qui se dévoile peu à peu, chrono, série (sur ordinateur)
+    3: { niv: 20, qi: 5, res: [true, true, true, false, true], score: 1150, coeurs: 2, serie: 3, chapeau: 'plume', jumelles: 'dorees', chrono: .58,
+      q: { type: 'progressif', indice: 'progressif', cible: 'renard', animaux: ['hibou', 'renard', 'cerf', 'herisson'] } }
+  };
+  function ouvrirApercu(n) {
+    Math.random = graine(20261211 + n * 97);
+    progVide(); prog.son = false;
+    var m = MOMENTS_APERCU[n], niv = NIVEAUX[m.niv];
+    document.documentElement.classList.add('apercu', 'apercu-' + n);
+    prog.chapeau = m.chapeau; prog.jumelles = m.jumelles;
+    prog.carnet = LISTE_ANIMAUX.slice(0, 4 + m.niv);
+    etat.niv = m.niv; etat.questions = genererQuestions(niv); etat.qi = m.qi;
+    etat.coeurs = m.coeurs; etat.score = m.score; etat.serie = m.serie; etat.serieMax = m.serie; etat.erreurs = 3 - m.coeurs; etat.bonnes = m.qi - etat.erreurs;
+    etat.nouveaux = []; etat.enJeu = true; etat.pause = false; etat.bloque = false;
+    m.res.forEach(function (r, k) { etat.questions[k].resultat = r; });
+    var q = m.q;
+    if (q.type === 'progressif') {
+      var t = ANIMAUX[q.cible].tags;
+      q.etapes = [T('tag.' + t[2]), T('tag.' + t[1]), T('animal.' + q.cible + '.d1')];
+    }
+    etat.questions[m.qi] = q; etat.q = q;
+    montrerEcran('jeu');
+    $('decor-jeu').innerHTML = decor(niv.m);
+    $('info-niveau').textContent = T('niveauN', { n: NB(m.niv + 1) });
+    $('info-milieu').textContent = T('milieu.' + niv.m);
+    $('guide').innerHTML = dessinTiko(prog.chapeau, prog.jumelles, false);
+    majCoeurs(); majPoints(); majSerie(); majBoutonsSon();
+    $('zone-vf').classList.remove('vu');
+    construireSlots(q.animaux, q.type === 'cache');
+    (m.ouverts || []).forEach(function (k) { ouvrirSlot(etat.slots[k], false); });
+    afficherIndice(q);
+    if (q.type === 'progressif') { q.montrees = 2; $('indice').insertAdjacentHTML('beforeend', ligne(q.etapes[1], true)); }
+    etat.phase = q.type === 'cache' ? 'repondre' : 'repondre';
+    if (m.chrono) {
+      $('chrono').classList.add('visible');
+      $('chrono').querySelector('i').style.transform = 'scaleX(' + m.chrono + ')';
+    }
+    // Sur ordinateur : les animaux sur une seule ligne, plus grands, sur toute la largeur.
+    if (n === 3) {
+      var sc = $('scene'), w = sc.clientWidth, h = sc.clientHeight, xs = [13, 37, 63, 87], ys = [86, 94, 88, 95];
+      var taille = Math.round(Math.min(w * .21, h * .7));
+      etat.slots.forEach(function (s, k) {
+        s.x = xs[k]; s.y = ys[k];
+        s.el.style.left = xs[k] + '%'; s.el.style.top = ys[k] + '%';
+        s.el.style.setProperty('--taille', taille + 'px');
+      });
+    }
+    // Figé : la boucle du jeu ne tourne pas, rien ne se gagne ni ne se perd.
+  }
+
+  /* ======================================================================
      Démarrage
      ====================================================================== */
+  if (MODE_AFFICHE) { demarrerAffiche(); return; }
+  if (MODE_APERCU) { ouvrirApercu(MODE_APERCU); return; }
   chargerProg();
   majBoutonsSon();
   montrerEcran('titre');

@@ -945,10 +945,22 @@
   .rep.bon{background:#6fd48a;box-shadow:0 5px 0 #3d9d57}
   .rep.mauvais{background:#ff9a9a;box-shadow:0 5px 0 #c85a5a}
   #msg{min-height:1.6em;font-weight:700;font-size:1.2rem}
+  /* Image du jeu n° 3 (écran d'ordinateur, window.JEL_APERCU = 3 seulement) : horloge à gauche, réponses à droite */
+  body.apercu-large #app{max-width:1180px;padding:24px 48px}
+  body.apercu-large #jeu.actif{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;
+    grid-template-areas:"horloge haut" "horloge msg" "horloge choix";column-gap:56px;row-gap:22px;align-items:center}
+  body.apercu-large #haut{grid-area:haut;font-size:1.6rem}
+  body.apercu-large #horloge{grid-area:horloge;display:flex;justify-content:center}
+  body.apercu-large #msg{grid-area:msg;font-size:1.8rem}
+  body.apercu-large #choix{grid-area:choix;align-self:start;gap:18px}
+  body.apercu-large .rep{min-height:110px;font-size:2.6rem}
+  body.apercu-large svg.horloge{width:min(44vw,80vh,560px)}
+  #affiche{display:none;position:fixed;inset:0;width:100%;height:100%}
   .etoiles{font-size:2.4rem}
 </style>
 </head>
 <body>
+<canvas id="affiche" aria-hidden="true"></canvas>
 <div id="app">
   <section id="accueil" class="ecran actif">
     <h1 data-i18n-html="titreHtml">Quelle heure<br>est-il ?</h1>
@@ -1006,6 +1018,7 @@ function texte(h, m) { return t("heure", { h: String(h), m: deux(m) }); }
 function alea(n) { return Math.floor(Math.random() * n); }
 
 var q = 0, score = 0, bonne = null, verrou = false, derniere = "", minuteur = null;
+var apercu = 0; // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 
 // Minutes possibles selon la progression : pile, demie, quarts, puis tous les 5 min
 function minutesPossibles(num) {
@@ -1095,7 +1108,7 @@ function lancer() {
 }
 // Fermeture pendant une question : on la reprendra (réponse déjà donnée : déjà enregistrée)
 JEL_SAVE.surFermeture(function () {
-  if ($("jeu").classList.contains("actif") && !verrou) JEL_SAVE.save(JEU, { niveau: q + 1, score: score });
+  if (!apercu && $("jeu").classList.contains("actif") && !verrou) JEL_SAVE.save(JEU, { niveau: q + 1, score: score });
 });
 $("jouer").addEventListener("click", lancer);
 JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $("accueil") });
@@ -1103,6 +1116,7 @@ $("rejouer").addEventListener("click", demarrer);
 $("horlogeAccueil").innerHTML = horlogeSVG(10, 10);
 // Clavier : touches 1 à 4 pour répondre, Entrée pour jouer / rejouer
 document.addEventListener("keydown", function (ev) {
+  if (apercu || window.JEL_AFFICHE) return; // image figée ou affiche : aucune touche
   if (ev.key >= "1" && ev.key <= "4" && $("jeu").classList.contains("actif")) {
     var b = document.querySelectorAll(".rep")[Number(ev.key) - 1];
     if (b) b.click();
@@ -1113,6 +1127,230 @@ document.addEventListener("keydown", function (ev) {
     demarrer();
   }
 });
+
+/* ---------- Images du jeu (page du jeu) ---------- */
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+// directement en pleine partie, avec sa vraie interface (question, score, horloge, 4 réponses), sans
+// écran titre ni fenêtre « Continuer » (CONSIGNES-JEU.md, section 5). Hasard à graine fixe, partie
+// figée aussitôt (verrou) : ni son, ni sauvegarde, ni FMG.
+//   1 = question 1 : une heure pile, rien de choisi encore ;
+//   2 = question 6 : un quart d'heure, une erreur corrigée (rouge, bonne heure en vert) ;
+//   3 = question 9 : les minutes de 5 en 5, la bonne réponse vient d'être touchée (verte, « Bravo ! »), sur ordinateur.
+var MOMENTS_APERCU = { 1: { q: 0, score: 0 }, 2: { q: 5, score: 4, faux: true }, 3: { q: 8, score: 6, juste: true } };
+function ouvrirApercu(numero) {
+  var mo = MOMENTS_APERCU[numero];
+  if (!mo) return;
+  apercu = numero;
+  var graine = 424242 + numero * 7919;
+  Math.random = function () {
+    graine = (graine + 0x6D2B79F5) | 0;
+    var a = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+    a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a;
+    return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+  };
+  if (numero === 3) document.body.classList.add("apercu-large");
+  q = mo.q; score = mo.score; derniere = "";
+  montrer("jeu");
+  question();
+  verrou = true; // plus aucun choix : rien ne se gagne ni ne s'enregistre
+  var boutons = Array.prototype.slice.call(document.querySelectorAll(".rep"));
+  var bon = boutons.filter(function (b) { return b.textContent === bonne; })[0];
+  if (mo.juste && bon) { score++; bon.classList.add("bon"); $("msg").textContent = t("bravo"); }
+  if (mo.faux && bon) {
+    var faux = boutons.filter(function (b) { return b !== bon; })[0];
+    if (faux) faux.classList.add("mauvais");
+    bon.classList.add("bon");
+    $("msg").textContent = t("cetait", { r: bonne });
+  }
+  $("score").textContent = "⭐ " + score;
+}
+
+/* ---------- Affiche (jaquette du jeu) ---------- */
+// Avec window.JEL_AFFICHE (posé seulement par le robot) : une scène sans interface ni texte.
+// L'horloge du jeu devient un personnage : elle saute de joie, aiguilles levées en V (dix heures dix),
+// et brandit la carte verte de la bonne réponse ; petites horloges amies dans le ciel, soleil, étoiles.
+function dessinerAffiche() {
+  var cv = $("affiche"), r = window.devicePixelRatio || 1;
+  var W = window.innerWidth || 600, H = window.innerHeight || 800;
+  cv.width = Math.round(W * r); cv.height = Math.round(H * r);
+  var c = cv.getContext("2d"), TAU = Math.PI * 2;
+  c.setTransform(r, 0, 0, r, 0, 0);
+  // Fond : ciel du jeu (jaune, orange, rose), jusqu'aux bords
+  var g = c.createLinearGradient(0, 0, W * 0.4, H);
+  g.addColorStop(0, "#fff2b8"); g.addColorStop(0.55, "#ffb98a"); g.addColorStop(1, "#f58fa0");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // Scène de 600 × 800 centrée, agrandie autant que possible
+  var k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+  c.setTransform(r * k, 0, 0, r * k, r * ox, r * oy);
+  var gx = -ox / k, gw = W / k; // bords de l'écran en coordonnées de la scène
+
+  // Rayons du soleil derrière le héros
+  c.save(); c.translate(300, 330);
+  for (var i = 0; i < 18; i++) {
+    c.rotate(TAU / 18);
+    c.fillStyle = i % 2 ? "rgba(255,255,255,0.20)" : "rgba(255,240,170,0.28)";
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-70, -900); c.lineTo(70, -900); c.closePath(); c.fill();
+  }
+  c.restore();
+  var halo = c.createRadialGradient(300, 330, 40, 300, 330, 330);
+  halo.addColorStop(0, "rgba(255,255,230,0.95)"); halo.addColorStop(1, "rgba(255,255,230,0)");
+  c.fillStyle = halo; c.fillRect(gx, 0, gw, 800);
+
+  // Horloge (même dessin que le jeu : bord orange, cadran crème, traits, aiguilles rose et bleue)
+  function horloge(x, y, R, h, m, opts) {
+    opts = opts || {};
+    c.save(); c.translate(x, y);
+    if (opts.ombre) { c.shadowColor = "rgba(90,30,40,0.35)"; c.shadowBlur = R * 0.25; c.shadowOffsetY = R * 0.08; }
+    c.fillStyle = opts.bord || "#f6a23c"; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+    c.shadowColor = "transparent";
+    var fg = c.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R * 0.92);
+    fg.addColorStop(0, "#ffffff"); fg.addColorStop(1, "#fff6e2");
+    c.fillStyle = fg; c.beginPath(); c.arc(0, 0, R * 0.917, 0, TAU); c.fill();
+    c.strokeStyle = "#1d2b4f"; c.lineCap = "round";
+    for (var i = 1; i <= 60; i++) {
+      var a = i * 6 * Math.PI / 180, grand = i % 5 === 0;
+      if (!grand && R < 60) continue;
+      var r1 = R * (grand ? 0.77 : 0.855), r2 = R * 0.895;
+      c.lineWidth = R * (grand ? 0.032 : 0.011);
+      c.beginPath(); c.moveTo(r1 * Math.sin(a), -r1 * Math.cos(a)); c.lineTo(r2 * Math.sin(a), -r2 * Math.cos(a)); c.stroke();
+    }
+    // À la place des nombres (aucun chiffre dessiné) : des pastilles colorées
+    if (R >= 60) {
+      var teintes = ["#f6a23c", "#e0457b", "#2a6fdb", "#3fb56a"];
+      for (var n = 1; n <= 12; n++) {
+        if (opts.visage && (n === 4 || n === 8)) continue; // place des joues
+        var b = n * 30 * Math.PI / 180;
+        c.fillStyle = teintes[n % 4];
+        c.beginPath(); c.arc(R * 0.64 * Math.sin(b), -R * 0.64 * Math.cos(b), R * (n % 3 === 0 ? 0.06 : 0.04), 0, TAU); c.fill();
+      }
+    }
+    if (opts.visage) {
+      // Yeux, joues et sourire, sous le centre (les aiguilles montent en V au-dessus)
+      var ey = R * 0.24, ex = R * 0.3;
+      [-1, 1].forEach(function (s) {
+        c.fillStyle = "#1d2b4f"; c.beginPath(); c.ellipse(s * ex, ey, R * 0.075, R * 0.1, 0, 0, TAU); c.fill();
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(s * ex + R * 0.025, ey - R * 0.035, R * 0.03, 0, TAU); c.fill();
+        c.fillStyle = "rgba(240,110,140,0.45)"; c.beginPath(); c.ellipse(s * R * 0.5, ey + R * 0.13, R * 0.09, R * 0.055, 0, 0, TAU); c.fill();
+      });
+      c.fillStyle = "#7a2a3c";
+      c.beginPath(); c.moveTo(-R * 0.2, R * 0.4); c.quadraticCurveTo(0, R * 0.72, R * 0.2, R * 0.4); c.closePath(); c.fill();
+      c.fillStyle = "#ff8fa6";
+      c.beginPath(); c.ellipse(0, R * 0.52, R * 0.09, R * 0.05, 0, 0, TAU); c.fill();
+    }
+    var angH = ((h % 12) + m / 60) * Math.PI / 6, angM = m * Math.PI / 30;
+    c.lineCap = "round";
+    c.strokeStyle = "#e0457b"; c.lineWidth = R * 0.07;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(R * 0.46 * Math.sin(angH), -R * 0.46 * Math.cos(angH)); c.stroke();
+    c.strokeStyle = "#2a6fdb"; c.lineWidth = R * 0.04;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(R * 0.72 * Math.sin(angM), -R * 0.72 * Math.cos(angM)); c.stroke();
+    c.fillStyle = "#1d2b4f"; c.beginPath(); c.arc(0, 0, R * 0.06, 0, TAU); c.fill();
+    // Reflet de lumière sur le bord (le soleil est derrière, en haut)
+    c.strokeStyle = "rgba(255,255,255,0.65)"; c.lineWidth = R * 0.03;
+    c.beginPath(); c.arc(0, 0, R * 0.96, Math.PI * 1.1, Math.PI * 1.55); c.stroke();
+    c.restore();
+  }
+  function etoile(x, y, R, couleur, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    c.fillStyle = couleur; c.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rr = i % 2 ? R * 0.45 : R, a = i * Math.PI / 5 - Math.PI / 2;
+      c.lineTo(rr * Math.cos(a), rr * Math.sin(a));
+    }
+    c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,255,255,0.7)"; c.lineWidth = R * 0.08; c.stroke();
+    c.restore();
+  }
+  function nuage(x, y, s) {
+    c.fillStyle = "rgba(255,255,255,0.85)";
+    c.beginPath(); c.arc(x, y, 26 * s, 0, TAU); c.arc(x + 30 * s, y - 14 * s, 32 * s, 0, TAU);
+    c.arc(x + 64 * s, y, 24 * s, 0, TAU); c.rect(x, y - 4 * s, 64 * s, 28 * s); c.fill();
+  }
+  function carte(x, y, rot, haut, bas) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = bas; c.beginPath(); c.roundRect(-62, -40, 124, 84, 18); c.fill();
+    c.fillStyle = haut; c.beginPath(); c.roundRect(-62, -46, 124, 82, 18); c.fill();
+    c.restore();
+  }
+  // Arrière-plan : nuages et petites horloges amies, plus pâles
+  nuage(30, 120, 1.1); nuage(450, 80, 0.9); nuage(gx + 20, 300, 0.8); nuage(500, 520, 0.8);
+  c.globalAlpha = 0.75;
+  horloge(95, 210, 46, 3, 0, {});
+  horloge(110, 500, 40, 6, 30, { bord: "#e0457b" });
+  horloge(530, 420, 30, 9, 15, { bord: "#2a6fdb" });
+  c.globalAlpha = 1;
+  // Colline du sol (supporte le bandeau du titre)
+  var sol = c.createLinearGradient(0, 600, 0, 800);
+  sol.addColorStop(0, "#ffd36e"); sol.addColorStop(1, "#f58f6a");
+  c.fillStyle = sol;
+  c.beginPath(); c.moveTo(gx, 640); c.quadraticCurveTo(300, 560, gx + gw, 650); c.lineTo(gx + gw, 800); c.lineTo(gx, 800); c.closePath(); c.fill();
+  // Ombre du héros qui saute
+  c.fillStyle = "rgba(120,50,40,0.25)"; c.beginPath(); c.ellipse(300, 622, 120, 18, 0, 0, TAU); c.fill();
+
+  // Héros : jambes et baskets
+  c.lineCap = "round"; c.lineJoin = "round";
+  c.strokeStyle = "#1d2b4f"; c.lineWidth = 16;
+  c.beginPath(); c.moveTo(250, 470); c.quadraticCurveTo(225, 520, 210, 545); c.stroke();
+  c.beginPath(); c.moveTo(350, 470); c.quadraticCurveTo(375, 515, 400, 530); c.stroke();
+  [[198, 552, -0.35], [410, 536, 0.4]].forEach(function (p) {
+    c.save(); c.translate(p[0], p[1]); c.rotate(p[2]);
+    c.fillStyle = "#e0457b"; c.beginPath(); c.ellipse(0, 0, 34, 17, 0, 0, TAU); c.fill();
+    c.fillStyle = "#fff"; c.fillRect(-30, 4, 60, 8);
+    c.restore();
+  });
+  // Clochettes du réveil, sur le dessus
+  [-1, 1].forEach(function (s) {
+    c.save(); c.translate(300 + s * 105, 192); c.rotate(s * 0.5);
+    c.fillStyle = "#f6a23c"; c.beginPath(); c.arc(0, 0, 40, Math.PI, 0); c.closePath(); c.fill();
+    c.fillStyle = "rgba(255,255,255,0.55)"; c.beginPath(); c.arc(-12, -18, 10, 0, TAU); c.fill();
+    c.restore();
+  });
+  // Bras gauche qui salue
+  c.strokeStyle = "#1d2b4f"; c.lineWidth = 15;
+  c.beginPath(); c.moveTo(152, 330); c.quadraticCurveTo(95, 320, 80, 250); c.stroke();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(78, 240, 22, 0, TAU); c.fill();
+  c.strokeStyle = "#1d2b4f"; c.lineWidth = 4; c.stroke();
+  // Le corps : la grande horloge du jeu, à dix heures dix
+  horloge(300, 330, 160, 10, 10, { visage: true, ombre: true });
+  // Bras droit qui brandit la carte verte de la bonne réponse, coche blanche
+  c.strokeStyle = "#1d2b4f"; c.lineWidth = 15;
+  c.beginPath(); c.moveTo(452, 320); c.quadraticCurveTo(505, 300, 505, 235); c.stroke();
+  c.save(); c.shadowColor = "rgba(30,80,40,0.35)"; c.shadowBlur = 14; c.shadowOffsetY = 6;
+  carte(500, 185, 0.18, "#6fd48a", "#3d9d57");
+  c.restore();
+  c.save(); c.translate(500, 185); c.rotate(0.18);
+  c.strokeStyle = "#fff"; c.lineWidth = 13; c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(-26, -6); c.lineTo(-6, 14); c.lineTo(30, -26); c.stroke();
+  c.restore();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(505, 228, 22, 0, TAU); c.fill();
+  c.strokeStyle = "#1d2b4f"; c.lineWidth = 4; c.stroke();
+  // Étoiles qui jaillissent de la bonne réponse
+  etoile(565, 105, 22, "#ffd23c", 0.2); etoile(425, 100, 16, "#ffd23c", -0.3); etoile(585, 250, 13, "#fff3a0", 0.5);
+  etoile(150, 120, 14, "#fff3a0", 0.1);
+  // Confettis
+  [[115, 420, "#2a6fdb"], [470, 470, "#e0457b"], [60, 370, "#3fb56a"], [555, 340, "#2a6fdb"], [215, 115, "#e0457b"], [385, 130, "#3fb56a"]]
+    .forEach(function (p, i) { c.save(); c.translate(p[0], p[1]); c.rotate(i); c.fillStyle = p[2]; c.fillRect(-8, -4, 16, 8); c.restore(); });
+  // Premier plan coupé par les bords : grosse étoile, carte de réponse blanche, petite horloge verte
+  etoile(gx + 20, 700, 60, "#ffd23c", 0.3);
+  c.save(); c.translate(gx + gw - 40, 690); c.rotate(-0.25);
+  c.fillStyle = "#c9a77a"; c.beginPath(); c.roundRect(-90, -50, 180, 110, 26); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.roundRect(-90, -58, 180, 108, 26); c.fill();
+  c.restore();
+  horloge(gx + gw - 30, 600, 52, 4, 45, { bord: "#3fb56a" });
+}
+function demarrerAffiche() {
+  $("app").style.display = "none";
+  $("affiche").style.display = "block";
+  function cacher() {
+    Array.prototype.forEach.call(document.querySelectorAll(".jel-langue, button"), function (el) { el.style.setProperty("display", "none", "important"); });
+  }
+  cacher(); setTimeout(cacher, 50); setTimeout(cacher, 400);
+  dessinerAffiche();
+  window.addEventListener("resize", dessinerAffiche);
+}
+
+// Démarrage spécial du robot du site : affiche ou image du jeu (sinon, écran titre normal)
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (window.JEL_APERCU) ouvrirApercu(Number(window.JEL_APERCU));
 </script>
 </body>
 </html>

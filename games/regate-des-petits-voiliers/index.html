@@ -1917,11 +1917,18 @@ const toile = $('toile');
 const ctx = toile.getContext('2d');
 const jeuEl = $('jeu');
 let W = 360, H = 640, DPR = 1, ECH = 1;
+// Vue large (image du jeu n° 3, sur un écran d'ordinateur) : la course reste au milieu, à l'échelle
+// de la hauteur, et les rives continuent jusqu'aux bords (OX : décalage, EXT : terre dessinée en plus).
+let VUE_LARGE = false, OX = 0, EXT = 30;
+// Affiche (window.JEL_AFFICHE) ou image du jeu (window.JEL_APERCU = 1, 2, 3) : posés par le robot du site seulement.
+const NUMERO_APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+const MODE_ROBOT = !!window.JEL_AFFICHE || NUMERO_APERCU > 0;
 function redimensionner() {
   W = jeuEl.clientWidth || 360; H = jeuEl.clientHeight || 640;
   DPR = Math.min(2, window.devicePixelRatio || 1);
   toile.width = Math.round(W * DPR); toile.height = Math.round(H * DPR);
-  ECH = W / LARG;
+  if (VUE_LARGE && W > H) { ECH = H / 560; OX = (W - LARG * ECH) / 2; } else { ECH = W / LARG; OX = 0; }
+  EXT = Math.max(30, OX / ECH + 40);
 }
 window.addEventListener('resize', redimensionner);
 redimensionner();
@@ -2731,7 +2738,7 @@ function dessinerLigne(g, y, x1, x2, arrivee) {
 }
 // Mer : couleur et petits reflets qui défilent
 function dessinerMer(g, mer, haut, bas, t) {
-  g.fillStyle = mer.eau; g.fillRect(-20, haut, LARG + 40, bas - haut);
+  g.fillStyle = mer.eau; g.fillRect(-Math.max(20, EXT), haut, LARG + 2 * Math.max(20, EXT), bas - haut);
   g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.6; g.lineCap = 'round';
   const p = 46;
   for (let y = Math.floor(haut / p) * p; y < bas; y += p) {
@@ -2748,7 +2755,7 @@ function dessinerRives(g, c, haut, bas, t) {
   const kB = clamp(Math.floor((Y_BAS - bas) / PAS) - 1, 0, c.bg.length - 1);
   const mer = c.mer;
   for (const cote of [0, 1]) {
-    const tab = cote ? c.bd : c.bg, bordX = cote ? LARG + 30 : -30, sens = cote ? 1 : -1;
+    const tab = cote ? c.bd : c.bg, bordX = cote ? LARG + EXT : -EXT, sens = cote ? 1 : -1;
     // eau peu profonde
     g.strokeStyle = mer.bord; g.lineWidth = 16; g.lineJoin = 'round';
     g.beginPath(); for (let k = kB; k <= kH; k++) g.lineTo(tab[k], Y_BAS - k * PAS); g.stroke();
@@ -2786,6 +2793,26 @@ function dessinerRives(g, c, haut, bas, t) {
     if (type === 'rocher' && d.t > 0.85) type = 'phare';
     decoration(g, type, x, d.y, d.s, t, d.t * 6);
   }
+  // vue large : le décor continue sur la terre, jusqu'aux bords de l'écran
+  if (OX > 0) {
+    const pasY = 44, pasX = 40;
+    const arbre = mer.deco === 'palmier' || mer.deco === 'phare' ? 'palmier' : 'sapin';
+    for (let y = Math.floor(haut / pasY) * pasY; y < bas + pasY; y += pasY) {
+      for (const cote of [0, 1]) {
+        for (let k = 1; k * pasX < EXT + 10; k++) {
+          const h = Math.abs(Math.sin(y * 12.9898 + k * 78.233 + cote * 37.7) * 43758.5453) % 1;
+          // bosquets : des arbres serrés par endroits, des clairières ailleurs
+          const bosquet = Math.sin(y * 0.011 + k * 0.9 + cote * 2.1) + Math.sin(y * 0.023 - k * 0.5);
+          if (h < 0.25 || (bosquet < -0.2 && h < 0.85)) continue;
+          const yy = y + (h - 0.5) * 30;
+          const x = cote ? bordD(c, yy) + 40 + k * pasX + (h - 0.5) * 16 : bordG(c, yy) - 40 - k * pasX - (h - 0.5) * 16;
+          let type = arbre;
+          if (h > 0.93) type = 'rocher';
+          decoration(g, type, x, yy, 1 + h * 0.7, t, h * 6);
+        }
+      }
+    }
+  }
 }
 
 // ---------- Dessin : la course ----------
@@ -2795,6 +2822,7 @@ function dessinerCourse() {
   const camY = J.y - visH * 0.7;
   const haut = camY - 60, bas = camY + visH + 60;
   ctx.save();
+  if (OX) ctx.translate(OX, 0);
   ctx.scale(ECH, ECH);
   if (J.secousse > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
   ctx.translate(0, -camY);
@@ -3299,7 +3327,7 @@ function reprendre() {
   if (!enPause) return;
   enPause = false; afficherEcran(null); derniere = performance.now();
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') mettrePause(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !MODE_ROBOT) mettrePause(); });
 
 // ---------- Commandes ----------
 let glisse = null;
@@ -3387,10 +3415,195 @@ window.JEL_SAVE.surFermeture(() => {
 // Aperçu de l'atelier animé
 (function animerAtelier() { dessinerApercuBateau(); requestAnimationFrame(animerAtelier); })();
 
+/* ---------- Affiche (jaquette du jeu) ---------- */
+// Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+// interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le petit voilier rouge, en
+// grand, file sous le soleil avec la voile gonflée ; un dauphin saute à côté de lui, Capitaine Canard et
+// Mamie Théière le poursuivent, Grenouille Noisette est loin devant ; îles à palmiers et phare autour.
+function cacherInterface() {
+  for (const el of document.querySelectorAll('.ecran, #hud, #bandeau, #decompte, .jel-langue, button')) el.style.setProperty('display', 'none', 'important');
+}
+function dessinerAffiche() {
+  jeuEl.style.maxWidth = 'none';
+  redimensionner();
+  cacherInterface();
+  const g = ctx, t = 0.6, mer = MERS[0];
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+  // Mer : du turquoise clair (soleil, en haut à droite) au bleu du large (en bas)
+  const fond = g.createLinearGradient(0, 0, 0, H);
+  fond.addColorStop(0, '#5fe0e6'); fond.addColorStop(0.55, '#33c0d0'); fond.addColorStop(1, '#1f8fb5');
+  g.fillStyle = fond; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(ox, oy); g.scale(k, k);
+  // reflets de la mer, dans le style du jeu (plus grands)
+  g.save(); g.scale(1.6, 1.6);
+  const ext = (ox / k) / 1.6 + 30;
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 1.8; g.lineCap = 'round';
+  for (let y = -40; y < 800 / 1.6 + 40; y += 34) {
+    const ry = Math.abs(Math.floor(y / 34)) % 7;
+    for (let x = ((ry * 23) % 52) - ext; x < 600 / 1.6 + ext; x += 52) { g.beginPath(); g.arc(x, y, 7, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+  }
+  g.restore();
+  // soleil : grande lumière chaude en haut à droite, éclats sur l'eau
+  const sol = g.createRadialGradient(520, 60, 10, 520, 60, 520);
+  sol.addColorStop(0, 'rgba(255,252,220,0.95)'); sol.addColorStop(0.18, 'rgba(255,240,170,0.6)'); sol.addColorStop(0.5, 'rgba(255,230,160,0.18)'); sol.addColorStop(1, 'rgba(255,230,160,0)');
+  g.fillStyle = sol; g.fillRect(-ox / k, -oy / k, W / k, H / k);
+  g.fillStyle = 'rgba(255,255,240,0.9)';
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.39, r = 60 + (i * 37) % 260;
+    const x = 520 - Math.abs(Math.cos(a)) * r, y = 60 + Math.abs(Math.sin(a)) * r * 0.8;
+    etoileForme(g, x, y, 3 + (i % 3) * 2);
+  }
+  // îles : au loin à gauche (petite), phare à droite, grande île au premier plan en bas à gauche
+  const ile = (x, y, r, deco, s) => {
+    g.fillStyle = mer.bord; g.beginPath(); g.arc(x, y, r + 16, 0, 7); g.fill();
+    g.fillStyle = mer.sable; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.fillStyle = mer.herbe; g.beginPath(); g.arc(x - 4, y - 4, r * 0.66, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke();
+    if (deco) decoration(g, deco, x - 4, y - 4, s, t, x);
+  };
+  ile(92, 118, 40, 'palmier', 2.2);
+  // phare : faisceau qui balaie la mer
+  g.save(); g.translate(560, 300); g.rotate(2.4);
+  const fx = g.createLinearGradient(0, 0, 260, 0); fx.addColorStop(0, 'rgba(255,245,170,0.7)'); fx.addColorStop(1, 'rgba(255,245,170,0)');
+  g.fillStyle = fx; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 260, -0.18, 0.18); g.closePath(); g.fill(); g.restore();
+  ile(590, 300, 58, null);
+  g.save(); g.translate(586, 296); g.scale(3, 3);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
+  g.strokeStyle = '#e63946'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 6.5, 0, 7); g.stroke();
+  g.fillStyle = '#ffe066'; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.restore();
+  // bouée rouge et sa flèche verte, coquillages à ramasser
+  g.save(); g.translate(235, 125); g.scale(2.4, 2.4); dessinerBouee(g, { x: 0, y: 0, cote: 1, passee: false }, 0); g.restore();
+  for (const [x, y, s] of [[440, 175, 2.2], [95, 390, 2], [470, 520, 2.2]]) { g.save(); g.translate(x, y); g.scale(s, s); dessinerCoquillage(g, { x: 0, y: 0, ph: 1.2 }, 0); g.restore(); }
+  // Grenouille Noisette, loin devant (petite)
+  dessinerBateau(g, { x: 150, y: 225, cap: 0.35, eff: 0.9, type: 'noisette', voile: RIVAUX[2].voile }, t, 0.55, 2.1);
+  // traits de vent
+  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 4; g.lineCap = 'round';
+  for (const [x, y, l] of [[60, 230, 60], [170, 420, 50], [440, 250, 70], [520, 450, 55], [40, 520, 45]]) {
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.3, y - l * 0.6, x + l * 0.6, y - l); g.stroke();
+  }
+  // sillage du héros : grandes vagues blanches derrière lui
+  const hx = 300, hy = 430, cap = 0.28;
+  g.save(); g.translate(hx, hy); g.rotate(cap);
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineCap = 'round';
+  for (let i = 1; i <= 6; i++) { g.lineWidth = 9 - i; g.beginPath(); g.arc(0, 90 + i * 34, 30 + i * 22, Math.PI * 0.18, Math.PI * 0.82); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  for (let i = 0; i < 16; i++) { const a = i * 1.7; g.beginPath(); g.arc(Math.cos(a) * (60 + i * 4), 70 + Math.abs(Math.sin(a)) * 80, 3 + (i % 3) * 2, 0, 7); g.fill(); }
+  g.restore();
+  // Capitaine Canard et Mamie Théière à la poursuite (plus bas)
+  dessinerBateau(g, { x: 115, y: 585, cap: 0.3, eff: 0.9, type: 'canard', voile: RIVAUX[0].voile }, t, 0.55, 3.6);
+  dessinerBateau(g, { x: 500, y: 640, cap: 0.18, eff: 0.9, type: 'theiere', voile: RIVAUX[1].voile }, t, 0.55, 3.2);
+  // le dauphin qui saute à côté du voilier
+  g.save(); g.translate(470, 360); g.scale(3.2, 3.2); g.rotate(-0.5);
+  dessinerDauphin(g, { x: 0, y: 0, ph: 0.27, pris: true, t: 0 }, 0); g.restore();
+  // halo de lumière derrière le héros, puis le héros en grand (voile gonflée, bien dans le vent)
+  const halo = g.createRadialGradient(hx, hy - 90, 20, hx, hy - 90, 260);
+  halo.addColorStop(0, 'rgba(255,255,235,0.75)'); halo.addColorStop(0.5, 'rgba(255,255,235,0.25)'); halo.addColorStop(1, 'rgba(255,255,235,0)');
+  g.fillStyle = halo; g.fillRect(hx - 280, hy - 380, 560, 560);
+  g.save(); g.shadowColor = 'rgba(255,255,230,0.9)'; g.shadowBlur = 24;
+  dessinerBateau(g, { x: hx, y: hy, cap, eff: 1, type: 'joueur', look: { c: 0, v: 0, f: 3 } }, t, 0.55, 7.2);
+  g.restore();
+  // étincelles vertes : la voile est bien placée
+  g.fillStyle = '#c8ffd0';
+  for (const [x, y, r] of [[230, 210, 9], [395, 250, 7], [255, 140, 6], [375, 170, 8]]) etoileForme(g, x, y, r);
+  // premier plan : grande île coupée par le bord, en bas à gauche, et nuage en haut à gauche
+  ile(-30, 745, 120, null);
+  decoration(g, 'palmier', 40, 690, 5.2, t, 1.3);
+  g.fillStyle = 'rgba(0,30,60,0.08)'; nuageForme(g, 40, 70, 46);
+  g.fillStyle = 'rgba(255,255,255,0.85)'; nuageForme(g, 10, 20, 46);
+  g.fillStyle = 'rgba(255,255,255,0.7)'; nuageForme(g, 600, 720, 40);
+  g.restore();
+}
+function demarrerAffiche() {
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+  setTimeout(cacherInterface, 300); setTimeout(cacherInterface, 1200);
+}
+
+/* ---------- Images du jeu (page du jeu) ---------- */
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+// directement en pleine course, avec sa vraie interface (place, chrono, coquillages, flèche du vent,
+// carte de la course), sans écran titre, ni fenêtre « Continuer », ni carte de consignes
+// (CONSIGNES-JEU.md, section 5). La course tourne un peu moins d'une seconde, puis elle est figée sans
+// fenêtre de pause : ni arrivée, ni son, ni sauvegarde.
+//   1 = course 1, le lagon : coquillages, rivaux au coude à coude ;
+//   2 = course 7, le fjord : grosses vagues et dauphin ;
+//   3 = course 18, le grand large (écran d'ordinateur) : bouées, portes jaunes, courants, remous.
+const SCENES_APERCU = {
+  1: { niveau: 0, depuis: 0.15, pas: 50, poids: { coqs: 2, bouees: 0, portes: 0, dauphins: 0, vagues: 0, remous: 0, courants: 0, rochers: 1 }, rivaux: [-80, 70, 30] },
+  2: { niveau: 6, depuis: 0.3, pas: 45, poids: { coqs: 1, bouees: 2, portes: 0, dauphins: 4, vagues: 3, remous: 0, courants: 0, rochers: 2 }, rivaux: [-140, 90, 190] },
+  3: { niveau: 17, depuis: 0.35, pas: 40, poids: { coqs: 1, bouees: 3, portes: 3, dauphins: 1, vagues: 1, remous: 3, courants: 2, rochers: 1 }, rivaux: [-110, 60, 160] },
+};
+function ouvrirApercu(numero) {
+  const sc = SCENES_APERCU[numero];
+  // Hasard fixe : la même image à chaque capture.
+  let graine = 4242 + numero * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  if (numero === 3) { VUE_LARGE = true; jeuEl.style.maxWidth = 'none'; }
+  redimensionner();
+  reinitialiserProgres(); // progression neuve, en mémoire seulement (rien n'est enregistré)
+  niv = sc.niveau;
+  course = genererCourse(niv);
+  const c = course;
+  // Choix du moment : l'endroit de la course où il y a le plus de choses à voir devant le bateau.
+  const vue = H / ECH, devant = vue * 0.65;
+  const compter = (y) => {
+    const dedans = (yy) => yy < y - 60 && yy > y - devant * 0.88;
+    let n = 0;
+    for (const cle of ['coqs', 'bouees', 'portes', 'dauphins', 'remous', 'rochers']) n += sc.poids[cle] * c[cle].filter((o) => dedans(o.y)).length;
+    n += sc.poids.vagues * c.vagues.filter((v) => dedans((v.y1 + v.y2) / 2)).length;
+    n += sc.poids.courants * c.courants.filter((v) => dedans((v.y1 + v.y2) / 2)).length;
+    return n;
+  };
+  const libre = (y) => {
+    const x = routeX(c, y);
+    return !dansVagues(c, x, y) && c.remous.every((o) => Math.hypot(x - o.x, y - o.y) > o.r + 30) && c.rochers.every((o) => Math.hypot(x - o.x, y - o.y) > o.r + 30);
+  };
+  const depart = Math.min(-300, -c.long * sc.depuis);
+  let jy = depart, meilleur = -1;
+  for (let y = depart; y > -c.long + devant; y -= 20) { const n = compter(y); if (n > meilleur && libre(y)) { meilleur = n; jy = y; } }
+  J = nouveauJoueur();
+  J.y = jy; J.x = routeX(c, jy);
+  // ce qui est derrière le bateau a déjà été passé (bouées réussies, coquillages ramassés…)
+  for (const q of c.coqs) if (q.y > jy) { q.pris = true; J.coq++; }
+  for (const b of c.bouees) if (b.y > jy) { b.passee = true; b.ok = true; }
+  for (const p of c.portes) if (p.y > jy) { p.passee = true; p.ok = true; }
+  for (const d of c.dauphins) if (d.y > jy) { d.pris = true; d.t = 9; }
+  let dir = NIVEAUX[niv].vent;
+  for (const f of c.rafales) if (f.y > jy) { f.annonce = f.faite = true; dir = f.dir; } else if (f.y > jy - 330) f.annonce = true;
+  vent = { dir, cible: dir, force: 1, forceT: 0 };
+  J.voile = J.cap = clamp(dir + 0.06, -VOILE_MAX, VOILE_MAX); J.v = VMAX * 0.9; J.eff = efficacite(J.cap);
+  rivaux = c.rivaux.map((R, k) => {
+    const y = jy + sc.rivaux[k];
+    const x = clamp(routeX(c, y) + (k - 1) * 28, bordG(c, y) + 16, bordD(c, y) - 16);
+    return { ...R, x, x0: x, y, v: VMAX * R.f, temps: null, k, lane: (k - 1) * 28, cap: 0 };
+  });
+  chrono = Math.round((40 - jy) / (VMAX * 0.8) * 10) / 10;
+  finT = 0; resultat = null; particules = []; confettis = []; traits = [];
+  creerNuages();
+  etat = 'course'; enPause = false; partieEnCours = false;
+  afficherEcran(null);
+  $('hud').hidden = false;
+  majBoutonsSon();
+  // La course tourne un peu moins d'une seconde (sillages, vagues, rivaux qui avancent)…
+  for (let i = 0; i < sc.pas; i++) maj(1 / 60);
+  // …puis elle est figée sur ce moment, avec la vraie interface et sans fenêtre de pause.
+  J.secousse = 0;
+  majHud();
+  enPause = true;
+}
+
 // Départ
-majTitre();
-creerNuages();
-requestAnimationFrame(boucle);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (NUMERO_APERCU) {
+  ouvrirApercu(NUMERO_APERCU);
+  requestAnimationFrame(boucle);
+} else {
+  majTitre();
+  creerNuages();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>
