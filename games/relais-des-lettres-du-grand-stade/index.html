@@ -3288,6 +3288,16 @@
     .lettre { width: 58px; height: 64px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+  /* Image 3 du jeu (JEL_APERCU = 3, écran d'ordinateur) : piste et réserve agrandies. */
+  @media (min-width: 1000px) {
+    html.apercu-3 #places, html.apercu-3 #infos, html.apercu-3 #zone-main { max-width: 980px; }
+    html.apercu-3 #piste, html.apercu-3 #envue, html.apercu-3 #derniers { max-width: 900px; }
+    html.apercu-3 .case { font-size: 3rem; }
+    html.apercu-3 #coureur { width: 58px; height: 68px; }
+    html.apercu-3 .lettre { width: 74px; height: 80px; font-size: 2.3rem; }
+    html.apercu-3 #envue .titre, html.apercu-3 #derniers .titre { font-size: 1rem; }
+    html.apercu-3 #envue .puce, html.apercu-3 #derniers .puce { font-size: 1.15rem; }
+  }
 </style>
 </head>
 <body>
@@ -5082,6 +5092,259 @@
   });
 
   // ---------------------------------------------------------------------
+  //  Affiche du jeu (window.JEL_AFFICHE, posé par le robot) : la jaquette.
+  //  Scène sans texte, ni bouton, ni son : le coureur bleu file vers la
+  //  ligne et tend le témoin, les cases du mot s'envolent derrière lui.
+  // ---------------------------------------------------------------------
+
+  function cacherInterfacePourImage() {
+    document.querySelectorAll('.ecran').forEach((e) => e.classList.remove('actif'));
+    document.querySelectorAll('button, .jel-langue, #toast, #bandeau').forEach((b) => { b.style.display = 'none'; });
+  }
+
+  // Case vierge du mot (aucune lettre dessinée) : carte crème, bord coloré, étoile.
+  function caseVierge(c, x, y, t, coul, rot, doree) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    c.fillStyle = 'rgba(0,0,0,.22)'; rr(c, -t / 2 + t * 0.06, -t * 0.6 + t * 0.08, t, t * 1.2, t * 0.2); c.fill();
+    c.fillStyle = doree ? '#ffd23d' : '#fffdf6'; rr(c, -t / 2, -t * 0.6, t, t * 1.2, t * 0.2); c.fill();
+    c.strokeStyle = coul; c.lineWidth = Math.max(2, t * 0.08); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; rr(c, -t * 0.36, -t * 0.5, t * 0.72, t * 0.12, t * 0.06); c.fill();
+    c.fillStyle = doree ? '#fff3a8' : coul + '66'; etoile(c, 0, t * 0.04, t * 0.26); c.fill();
+    c.restore();
+  }
+
+  function dessinerAffiche() {
+    const cv = $('fond'), w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // repère de composition 600 × 800, centré ; le décor va jusqu'aux bords
+    const k = Math.min(w / 600, h / 800), ox = (w - 600 * k) / 2, oy = (h - 800 * k) / 2;
+    const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+    const hasard = graineHasard(2026);
+    const couleurs = ['#ff5a5a', '#ffe066', '#4fd36b', '#3ea0ff', '#ffffff', '#ff9a3c', '#c87bff'];
+
+    // ciel lumineux de fin d'après-midi
+    let g = c.createLinearGradient(0, 0, 0, Y(330));
+    g.addColorStop(0, '#1f6fe0'); g.addColorStop(0.6, '#7cc8ff'); g.addColorStop(1, '#ffe7a8');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // soleil et rayons (la source de lumière, derrière le héros)
+    const sx = X(400), sy = Y(150);
+    c.save(); c.translate(sx, sy);
+    for (let i = 0; i < 16; i++) {
+      c.rotate(Math.PI / 8);
+      c.fillStyle = i % 2 ? 'rgba(255,248,200,.22)' : 'rgba(255,255,255,.10)';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.max(w, h) * 1.2, -60 * k); c.lineTo(Math.max(w, h) * 1.2, 60 * k); c.closePath(); c.fill();
+    }
+    c.restore();
+    g = c.createRadialGradient(sx, sy, 0, sx, sy, 150 * k);
+    g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(0.35, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,230,150,0)');
+    c.fillStyle = g; rond(c, sx, sy, 150 * k); c.fill();
+    c.fillStyle = '#fffbe0'; rond(c, sx, sy, 46 * k); c.fill();
+
+    // projecteurs du stade sur les côtés
+    [[X(40), -1], [X(560), 1]].forEach((p) => {
+      const px = p[0], py = Y(70);
+      c.strokeStyle = '#3a4d78'; c.lineWidth = 7 * k; c.beginPath(); c.moveTo(px, py + 30 * k); c.lineTo(px + p[1] * 10 * k, Y(330)); c.stroke();
+      c.fillStyle = '#3a4d78'; rr(c, px - 34 * k, py - 16 * k, 68 * k, 46 * k, 8 * k); c.fill();
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { c.fillStyle = '#fff9d6'; rond(c, px - 20 * k + i * 20 * k, py - 4 * k + j * 20 * k, 7 * k); c.fill(); }
+      g = c.createRadialGradient(px, py + 6 * k, 0, px, py + 6 * k, 90 * k);
+      g.addColorStop(0, 'rgba(255,255,220,.75)'); g.addColorStop(1, 'rgba(255,255,220,0)');
+      c.fillStyle = g; rond(c, px, py + 6 * k, 90 * k); c.fill();
+    });
+
+    // gradins pleins, en arc, avec le public qui agite des fanions
+    const hy = Y(255), by = Y(470);
+    c.fillStyle = '#34466f'; c.beginPath(); c.moveTo(-10, by); c.lineTo(-10, hy + 40 * k); c.quadraticCurveTo(w / 2, hy - 50 * k, w + 10, hy + 40 * k); c.lineTo(w + 10, by); c.closePath(); c.fill();
+    const rangs = 8;
+    for (let r = 0; r < rangs; r++) {
+      const y = hy + 20 * k + r * (by - hy - 20 * k) / rangs;
+      c.fillStyle = r % 2 ? '#47608f' : '#516c9e'; c.fillRect(0, y, w, (by - hy) / rangs - 3 * k);
+      const ray = (3 + r * 0.45) * k;
+      for (let x = 4 * k; x < w; x += ray * 2.6 + hasard() * ray) {
+        const yy = y + (by - hy) / rangs * 0.45;
+        c.fillStyle = couleurs[Math.floor(hasard() * couleurs.length)];
+        rond(c, x, yy, ray); c.fill();
+        if (hasard() < 0.08) { c.strokeStyle = '#e9eef4'; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(x, yy); c.lineTo(x, yy - ray * 4); c.stroke(); c.fillStyle = COUL[Math.floor(hasard() * 4)]; c.beginPath(); c.moveTo(x, yy - ray * 4); c.lineTo(x + ray * 3, yy - ray * 3.3); c.lineTo(x, yy - ray * 2.6); c.fill(); }
+      }
+    }
+    // lumière chaude qui baigne le haut des gradins
+    g = c.createLinearGradient(0, hy, 0, by);
+    g.addColorStop(0, 'rgba(255,230,160,.25)'); g.addColorStop(1, 'rgba(255,230,160,0)');
+    c.fillStyle = g; c.fillRect(0, hy - 40 * k, w, by - hy + 40 * k);
+
+    // pelouse, puis la piste rouge en perspective (couloirs vers le fond)
+    g = c.createLinearGradient(0, by, 0, h);
+    g.addColorStop(0, '#6cc46a'); g.addColorStop(1, '#2f7f3c');
+    c.fillStyle = g; c.fillRect(0, by, w, h - by);
+    const ty = Y(520);
+    g = c.createLinearGradient(0, ty, 0, h);
+    g.addColorStop(0, '#d9664a'); g.addColorStop(1, '#a8402c');
+    c.fillStyle = g; c.fillRect(0, ty, w, h - ty);
+    c.save(); c.beginPath(); c.rect(0, ty, w, h - ty); c.clip();
+    const vx = X(300), vy = Y(330);
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3 * k;
+    for (let i = -16; i <= 16; i++) {
+      c.beginPath(); c.moveTo(vx + i * 48 * k, ty); c.lineTo(vx + i * 230 * k, h + 10); c.stroke();
+    }
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2 * k;
+    c.beginPath(); c.moveTo(0, ty + 1); c.lineTo(w, ty + 1); c.stroke();
+    c.restore();
+
+    // trophée doré sur son socle, au fond à droite, et médaille d'or à gauche
+    c.fillStyle = '#e9eef4'; rr(c, X(478), Y(400), 100 * k, 42 * k, 6 * k); c.fill();
+    c.fillStyle = '#c9d2df'; c.fillRect(X(478), Y(430), 100 * k, 12 * k);
+    g = c.createRadialGradient(X(528), Y(340), 0, X(528), Y(340), 80 * k);
+    g.addColorStop(0, 'rgba(255,230,120,.8)'); g.addColorStop(1, 'rgba(255,230,120,0)');
+    c.fillStyle = g; rond(c, X(528), Y(340), 80 * k); c.fill();
+    dessinerCoupe(c, X(528), Y(402), 110 * k, '#ffc21a', true);
+    const mx = X(78), my = Y(300);
+    c.strokeStyle = '#2f6fe0'; c.lineWidth = 12 * k; c.beginPath(); c.moveTo(mx - 18 * k, my - 74 * k); c.lineTo(mx, my - 22 * k); c.stroke();
+    c.strokeStyle = '#e5484d'; c.beginPath(); c.moveTo(mx + 18 * k, my - 74 * k); c.lineTo(mx, my - 22 * k); c.stroke();
+    c.fillStyle = '#ffc21a'; rond(c, mx, my, 30 * k); c.fill(); c.strokeStyle = '#b07800'; c.lineWidth = 5 * k; c.stroke();
+    c.fillStyle = '#fff3a8'; etoile(c, mx, my, 15 * k); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.8)'; etoile(c, mx + 22 * k, my - 24 * k, 8 * k, 4); c.fill();
+
+    // deux coureurs au loin (jaune et vert) sur la piste
+    coureur(c, 2, X(120), Y(545), 1.05 * k, 2.2, MOTIF_PLACE[2], false);
+    coureur(c, 3, X(40), Y(560), 1.15 * k, 0.6, MOTIF_PLACE[3], false);
+
+    // traits de vitesse derrière le héros
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineCap = 'round';
+    [[150, 360, 110], [120, 410, 150], [160, 470, 120], [110, 520, 160], [170, 580, 90]].forEach((s, i) => {
+      c.lineWidth = (6 - i * 0.5) * k; c.beginPath(); c.moveTo(X(s[0] - s[2]), Y(s[1])); c.lineTo(X(s[0]), Y(s[1])); c.stroke();
+    });
+
+    // le coureur rouge, devant, qui attend le témoin (bras tendu en arrière)
+    const zr = 2.55 * k, rx = X(470), ryy = Y(585);
+    coureur(c, 1, rx, ryy, zr, Math.PI * 0.15, MOTIF_PLACE[1], false);
+    c.save(); c.translate(rx, ryy); c.scale(zr, zr);
+    c.strokeStyle = PEAU[1]; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-2, -66); c.lineTo(-16, -58); c.lineTo(-30, -56); c.stroke();
+    c.fillStyle = PEAU[1]; rond(c, -31, -56, 4); c.fill();
+    c.restore();
+
+    // halo de lumière derrière le héros (contour clair)
+    const hx = X(255), hyp = Y(605), zh = 3.75 * k;
+    g = c.createRadialGradient(hx, hyp - 50 * zh, 0, hx, hyp - 50 * zh, 60 * zh);
+    g.addColorStop(0, 'rgba(255,255,235,.5)'); g.addColorStop(1, 'rgba(255,255,235,0)');
+    c.fillStyle = g; rond(c, hx, hyp - 50 * zh, 60 * zh); c.fill();
+
+    // les cases du mot s'envolent en arc depuis le témoin
+    const cases = [[150, 255, 46, -0.35, 0], [218, 205, 52, -0.2, 1], [296, 178, 58, -0.05, 2], [378, 190, 54, 0.12, 3], [92, 320, 40, -0.5, 0]];
+    cases.forEach((p, i) => caseVierge(c, X(p[0]), Y(p[1]), p[2] * k, COUL[p[4]], p[3], i === 2));
+    // étincelles autour de la case dorée
+    c.fillStyle = '#fffbe0';
+    [[330, 140, 9], [262, 150, 6], [350, 225, 7]].forEach((p) => { etoile(c, X(p[0]), Y(p[1]), p[2] * k, 4); c.fill(); });
+
+    // le héros : coureur bleu en pleine foulée, témoin d'or tendu
+    c.save();
+    c.shadowColor = 'rgba(255,250,215,.8)'; c.shadowBlur = 7 * k;
+    coureur(c, 0, hx, hyp, zh, Math.PI / 2, 'eclair', true, 'or');
+    c.restore();
+    // visage : grand sourire décidé et joues roses
+    c.save(); c.translate(hx, hyp); c.scale(zh, zh);
+    c.fillStyle = '#7a2b1f'; c.beginPath(); c.arc(7.5, -80.5, 3.2, 0.1, Math.PI - 0.1); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(5.2, -80.4, 4.6, 1.1);
+    c.fillStyle = 'rgba(255,110,110,.45)'; rond(c, 3, -81, 2.4); c.fill();
+    c.fillStyle = '#ffffff'; rond(c, 8.5, -84.6, 0.7); c.fill();
+    c.restore();
+
+    // confettis dans le ciel
+    const conf = graineHasard(77);
+    for (let i = 0; i < 46; i++) {
+      const x = conf() * w, y = conf() * Y(470), a = conf() * 6, t = (5 + conf() * 6) * k;
+      c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = COUL[i % 4]; c.fillRect(-t / 2, -t / 4, t, t / 2); c.restore();
+    }
+
+    // premier plan : une haie coupée par le bord gauche et une grande case en bas à droite
+    const hb = Y(735);
+    c.fillStyle = '#3a4d78';
+    c.fillRect(X(-10), hb, 16 * k, 110 * k); c.fillRect(X(190), hb, 16 * k, 110 * k);
+    c.fillStyle = '#ffffff'; rr(c, X(-60), hb - 14 * k, 290 * k, 30 * k, 8 * k); c.fill();
+    c.strokeStyle = '#3a4d78'; c.lineWidth = 4 * k; c.stroke();
+    c.fillStyle = '#e5484d';
+    for (let i = 0; i < 5; i++) c.fillRect(X(-40 + i * 56), hb - 12 * k, 28 * k, 26 * k);
+    caseVierge(c, X(585), Y(760), 120 * k, COUL[3], 0.3, false);
+    // léger assombrissement du bas (le site y pose le titre)
+    g = c.createLinearGradient(0, Y(640), 0, h);
+    g.addColorStop(0, 'rgba(20,10,30,0)'); g.addColorStop(1, 'rgba(20,10,30,.35)');
+    c.fillStyle = g; c.fillRect(0, Y(640), w, h - Y(640));
+  }
+
+  function demarrerAffiche() {
+    ecran = 'affiche';
+    cacherInterfacePourImage();
+    $('fond').style.display = 'block';
+    dessinerAffiche();
+    // le bouton de langue est parfois créé après ce script : on le recache
+    const cacher = () => document.querySelectorAll('.jel-langue, button').forEach((b) => { b.style.display = 'none'; });
+    [50, 300, 1000, 1800].forEach((d) => setTimeout(cacher, d));
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot) :
+  //  une vraie course en cours, à ton tour, puis figée. Le mot sur la piste
+  //  est obtenu en faisant jouer les robots avec une graine fixe.
+  // ---------------------------------------------------------------------
+
+  const MOMENTS_APERCU = {
+    1: { niveau: 1, graine: 11, mots: 1, lettres: 2 },                       // piste d'athlétisme
+    2: { niveau: 9, graine: 23, mots: 2, lettres: 2 },                       // piscine, sifflet et haie
+    3: { niveau: 19, graine: 41, mots: 3, lettres: 2, maillot: 'flammes', temoin: 'arc' }  // neige, haies, sprint, échange
+  };
+
+  function etatApercu(m) {
+    for (let essai = 0; essai < 40; essai++) {
+      const alea = graineHasard(m.graine * 101 + essai * 7);
+      let e = R.depart(alea, PLACES, { niveau: m.niveau });
+      for (let n = 0; n < 400 && !R.fin(e); n++) {
+        const s = R.aQui(e);
+        const pret = e.faits >= m.mots && e.faits < e.cfg.mx - 1 && s === 0 && e.m.length >= m.lettres && e.m.length < 6 &&
+          e.sc[0] > 0 && new Set(e.mains[0].map((x) => x.l)).size >= 4 &&
+          e.mains[0].some((x) => O.jouables(e).indexOf(x.l) >= 0);
+        if (pret) { e.der = null; return e; }
+        let a = R.bot(e, s, alea, 0.7);
+        if (!R.valide(e, s, a)) a = { p: 1 };
+        e = R.jouer(e, s, a, alea);
+      }
+    }
+    return null;
+  }
+
+  function ouvrirApercu(n) {
+    const m = MOMENTS_APERCU[n] || MOMENTS_APERCU[1];
+    // hasard fixe : la capture est toujours la même (décor animé compris)
+    Math.random = graineHasard(500 + n);
+    remettreAZero();
+    prog.options.son = false;
+    if (m.maillot) prog.options.maillot = m.maillot;
+    if (m.temoin) prog.options.temoin = m.temoin;
+    document.documentElement.classList.add('apercu-' + n);
+    const etat = etatApercu(m);
+    niveau = m.niveau;
+    session = 'solo';
+    afficherEcran('jeu');
+    lancerNiveau();              // partie solo contre les robots, sans tutoriel ni réseau
+    enPartie = false;            // rien n'est sauvegardé
+    if (partie) {
+      partie.pause(true);        // les robots ne jouent plus : rien ne se gagne ni ne se perd
+      if (etat) { partie.etat = etat; partie.n = 30; }
+      partie.file = [];
+      partie.phase = 'jeu';
+      partie.attendEcho = false;
+      vue = JSON.parse(JSON.stringify(partie.etat));
+    }
+    // la lettre que le joueur s'apprête à poser est mise en avant
+    const main = maMain(), jou = vue ? O.jouables(vue) : '';
+    sel = main.findIndex((x) => jou.indexOf(x.l) >= 0);
+    majInterface();
+    document.querySelectorAll('.jel-langue').forEach((b) => { b.style.display = 'none'; });
+  }
+
+  // ---------------------------------------------------------------------
   //  Boutons et démarrage
   // ---------------------------------------------------------------------
 
@@ -5116,12 +5379,13 @@
 
   // Écran caché : pause automatique.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && ecran === 'jeu' && !enPause && !$('voile-fin').classList.contains('actif') && !salonOuvert() && !attenteTuto) ouvrirPause();
+    if (document.visibilityState === 'hidden' && !window.JEL_APERCU && ecran === 'jeu' && !enPause && !$('voile-fin').classList.contains('actif') && !salonOuvert() && !attenteTuto) ouvrirPause();
   });
 
-  // Sauvegarde à la fermeture de la page, seulement pendant une partie solo.
+  // Sauvegarde à la fermeture de la page, seulement pendant une partie solo
+  // (jamais pendant les images du jeu, JEL_APERCU).
   window.JEL_SAVE.surFermeture(() => {
-    if (enPartie && session === 'solo') sauver(niveau, vue && partie && partie.siege >= 0 ? vue.sc[partie.siege] : 0);
+    if (enPartie && session === 'solo' && !window.JEL_APERCU) sauver(niveau, vue && partie && partie.siege >= 0 ? vue.sc[partie.siege] : 0);
   });
 
   window.addEventListener('resize', () => { if (ecran === 'titre') dessinerTitre(); });
@@ -5132,6 +5396,9 @@
   construirePiste();
   majBoutonsSon();
   try { boutonEffacer = window.JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('place-effacer'), apres: () => { remettreAZero(); majTitre(); } }); } catch (e) { boutonEffacer = null; }
+  // Affiche (jaquette) et images du jeu : posés seulement par le robot du site.
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU); return; }
   afficherEcran('titre');
   // Ouvert par le bouton « Rejoindre » d'un ami (docs/consigne-amis.md) : directement
   // dans le salon de sa partie en ligne (le moteur la demande au serveur).
