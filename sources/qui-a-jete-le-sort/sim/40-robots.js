@@ -195,7 +195,8 @@
       var M = C.miroirs[J.mi];
       if (!b.q && M.liens.length) { b.q = 1; b.fu = 15 + alea(30); o.push([O_MIROIR, 2, M.liens[alea(M.liens.length)]]); return o; }
       var vu = false;
-      for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI && voitPoint(E, x, J.x, J.y)) vu = true;
+      // Il ne juge que d'après ceux qu'il voit lui-même depuis le miroir.
+      for (x = 0; x < E.n; x++) if (E.j[x].r === APPRENTI && voit(E, c, x) && voitPoint(E, x, J.x, J.y)) vu = true;
       if (!vu || niv === 1 || b.bl++ > 80) { o.push([O_MIROIR, 0, 0]); b.o = B_RIEN; b.bl = 0; b.q = 0; b.fu = 10; }
       return o;
     }
@@ -327,10 +328,10 @@
       return o;
     }
     if (b.o === B_CHASSE && b.c >= 0) { if (b.fu-- > 0 && !aller(o, C, J, b.c)) return o; b.o = B_RIEN; b.c = -1; }
-    // Patrouille : les postes où les apprentis ont encore à faire (niveau 3), sinon une salle au hasard.
+    // Patrouille : les postes de tâche de la carte (connus de tous ; niveaux 2 et 3), sinon une salle au hasard.
     if (b.o !== B_FLANER || b.c < 0) {
       var l = [];
-      if (niv >= 2) for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI) for (var k = 0; k < E.j[x].tl.length; k++) { var T = E.j[x].tl[k]; if (!T[2]) l.push(C.postes[C.taches[T[0]].e[T[1]]].cell); }
+      if (niv >= 2) for (var k = 0; k < C.postes.length; k++) if (C.postes[k].g < G_CLOCHE) l.push(C.postes[k].cell);
       b.o = B_FLANER; b.c = l.length && alea(100) < (niv === 3 ? 80 : 45) ? l[alea(l.length)] : C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = niv === 1 ? 20 + alea(30) : 4 + alea(10);
     }
     if (aller(o, C, J, b.c)) { if (b.fu-- <= 0) b.c = -1; }

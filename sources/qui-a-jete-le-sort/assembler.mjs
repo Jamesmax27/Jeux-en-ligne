@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+// ==========================================================================
+// assembler.mjs — produit games/qui-a-jete-le-sort/index.html à partir de sources/qui-a-jete-le-sort/
+//
+//   node sources/qui-a-jete-le-sort/assembler.mjs
+//
+// 1. Recopie dans gabarit.html la simulation (sim/*.js, à la suite : bloc jel-sim) et le jeu
+//    (jeu/NN-*.js, à la suite : dessins, mini-jeux, sons, partie, menus).
+// 2. Lance scripts/i18n-jeu.mjs --assembler qui-a-jete-le-sort --sources sources/qui-a-jete-le-sort/textes :
+//    textes des 5 langues, modules communs du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
+// 3. Affiche le poids de index.html (limite du site : 2 Mo).
+// On ne modifie jamais games/qui-a-jete-le-sort/index.html à la main (validate.yml réassemble et compare).
+// ==========================================================================
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ID = 'qui-a-jete-le-sort';
+const ICI = path.dirname(fileURLToPath(import.meta.url));
+const RACINE = path.resolve(ICI, '..', '..');
+const SORTIE = path.join(RACINE, 'games', ID, 'index.html');
+const lire = async (f) => (await readFile(path.join(ICI, f), 'utf8')).replace(/\r\n/g, '\n');
+async function suite(dossier) {
+  const fichiers = (await readdir(path.join(ICI, dossier))).filter((f) => /^\d.*\.js$/.test(f)).sort();
+  let texte = '';
+  for (const f of fichiers) texte += (await lire(path.join(dossier, f))).replace(/\s+$/, '') + '\n';
+  return texte;
+}
+
+const morceaux = { SIM: await suite('sim'), JEU: await suite('jeu') };
+for (const [nom, contenu] of Object.entries(morceaux)) {
+  if (/<\/script/i.test(contenu)) throw new Error(`${nom} contient « </script » : la page serait coupée`);
+  if (/https?:\/\//i.test(contenu)) throw new Error(`${nom} contient une adresse Internet (interdit dans un jeu)`);
+}
+let html = await lire('gabarit.html');
+for (const [nom, contenu] of Object.entries(morceaux)) {
+  const marque = `/*QJS:${nom}*/`;
+  if (!html.includes(marque)) throw new Error(`gabarit.html : marque ${marque} absente`);
+  html = html.split(marque).join(`\n${contenu.trim()}\n`);
+}
+await mkdir(path.dirname(SORTIE), { recursive: true });
+await writeFile(SORTIE, html, 'utf8');
+
+const r = spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'i18n-jeu.mjs'), '--assembler', ID, '--sources', path.join('sources', ID, 'textes')], { cwd: RACINE, stdio: 'inherit' });
+if (r.status !== 0) process.exit(r.status || 1);
+const final = await readFile(SORTIE, 'utf8');
+console.log(`✓ games/${ID}/index.html : ${(Buffer.byteLength(final, 'utf8') / 1024).toFixed(0)} Ko (limite : 2 048 Ko)`);

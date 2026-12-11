@@ -218,10 +218,10 @@
     if (dist2(A.x, A.y, x, y) > r * r) return false;
     return ligneLibre(carteDe(E), E, A.x, A.y, x, y);
   }
-  // a (vivant, hors d'un miroir) voit-il b (vivant, hors d'un miroir) ?
+  // a (vivant ; même caché dans un miroir, il regarde la salle) voit-il b (vivant, hors d'un miroir) ?
   function voit(E, a, b) {
     var A = E.j[a], B = E.j[b];
-    if (a === b || A.v !== V_VIVANT || B.v !== V_VIVANT || A.mi >= 0 || B.mi >= 0) return false;
+    if (a === b || A.v !== V_VIVANT || B.v !== V_VIVANT || B.mi >= 0) return false;
     if (voitPoint(E, a, B.x, B.y)) return true;
     // Tableaux-espions : celui qui les regarde voit les salles surveillées.
     if (A.ou === G_TABLEAUX && E.sab.g !== S_HIBOUX) {

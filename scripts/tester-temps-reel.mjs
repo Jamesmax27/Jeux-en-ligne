@@ -253,8 +253,51 @@ function placesVides(sim, sujet, mode) {
 
 // Robots d'un jeu coopératif : la partie entre robots finit par une défaite (jamais d'équipe
 // gagnante), les robots de niveau 3 vont plus loin que ceux de niveau 1, les débuts de partie varient.
+// Jeu à rôles cachés (sim.essais.rolesCaches = true, ex. qui-a-jete-le-sort) : pour le moteur, tous les camps
+// sont dans la même équipe (gagnant −1) et le camp qui gagne est dans fin().camp (0 ou 1). Comparer des scores
+// par niveau n'a pas de sens (les robots jouent dans les deux camps). À la place : les parties entre robots
+// finissent aux trois niveaux, avec un score par camp ; chacun des deux camps gagne au moins une fois ;
+// les débuts de partie varient.
+function rolesCaches(sim, sujet, mode) {
+  const P = (sim.essais && sim.essais.parties) || 4;
+  const limite = (sim.essais && sim.essais.ticksFin) || 60000;
+  const tickMs = (sim.reglages && sim.reglages.tickMs) || TR.REGLAGES.tickMs;
+  const gagnes = [0, 0], raisons = new Map();
+  let finies = 0, ticks = 0;
+  for (let niveau = 1; niveau <= 3; niveau++) for (let g = 1; g <= P; g++) {
+    const cfg = TR.configMode(sim, { mode, niveau }, 1, g);
+    cfg.ctl = cfg.ctl.map(() => niveau);
+    const s = new TR.Simulation(sim, ((g + niveau * 31) * 2654435761) >>> 0, cfg);
+    while (!s.resultat && s.k() < limite) s.avancer([]);
+    const r = s.resultat;
+    if (!r) { probleme(sujet, `rôles cachés, robots de niveau ${niveau} : la partie ne finit pas (${s.k()} ticks)`); continue; }
+    if (r.gagnant !== -1) probleme(sujet, `rôles cachés : pas d'équipe gagnante pour le moteur (gagnant ${r.gagnant}, −1 attendu)`);
+    if (r.camp !== 0 && r.camp !== 1) probleme(sujet, `rôles cachés : fin().camp doit dire quel camp gagne (0 ou 1), reçu ${JSON.stringify(r.camp)}`);
+    else gagnes[r.camp]++;
+    if (!Array.isArray(r.scores) || r.scores.length !== cfg.ctl.length) probleme(sujet, `rôles cachés : un score par camp attendu (${JSON.stringify(r.scores)})`);
+    const nonFini = premierNonFini(s.instantane().etat);
+    if (nonFini) probleme(sujet, `rôles cachés : nombre non fini dans l'état à la fin (${nonFini})`);
+    finies++; ticks += s.k();
+    raisons.set(r.raison || 'fin', (raisons.get(r.raison || 'fin') || 0) + 1);
+  }
+  if (finies && (!gagnes[0] || !gagnes[1])) probleme(sujet, `rôles cachés : un camp ne gagne jamais entre robots (camp 0 : ${gagnes[0]}, camp 1 : ${gagnes[1]} sur ${finies} parties)`);
+  if (finies) ok(`${sujet} : rôles cachés — ${finies} parties entre robots (niveaux 1 à 3), toutes finies ; camp 0 : ${gagnes[0]}, camp 1 : ${gagnes[1]} (${[...raisons].map(([k, v]) => `${k} × ${v}`).join(', ')}) ; ${Math.round(ticks / finies * tickMs / 1000)} s en moyenne`);
+  const empreintes = new Set();
+  for (let g = 1; g <= 6; g++) {
+    const cfg = TR.configMode(sim, { mode, niveau: 3 }, 1, g);
+    cfg.ctl = cfg.ctl.map(() => 3);
+    const sm = new TR.Simulation(sim, g * 104729, cfg);
+    for (let k = 0; k < 600 && !sm.resultat; k++) sm.avancer([]);
+    empreintes.add(TR.hacher(typeof sim.essais.variete === 'function' ? sim.essais.variete(sm.etat) : sm.instantane().etat));
+  }
+  if (empreintes.size < 5) probleme(sujet, 'rôles cachés : les parties se ressemblent trop (débuts identiques)');
+  else ok(`${sujet} : variété — ${empreintes.size} débuts de partie différents sur 6 graines`);
+  return sim;
+}
+
 function robotsCooperatifs(sim, sujet, mode) {
   if (sim.essais && sim.essais.placesVides === true) return placesVides(sim, sujet, mode);
+  if (sim.essais && sim.essais.rolesCaches === true) return rolesCaches(sim, sujet, mode);
   const P = (sim.essais && sim.essais.parties) || 4;
   const limite = (sim.essais && sim.essais.ticksFin) || 60000;
   const tickMs = (sim.reglages && sim.reglages.tickMs) || TR.REGLAGES.tickMs;

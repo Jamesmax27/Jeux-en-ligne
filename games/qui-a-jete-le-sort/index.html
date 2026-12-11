@@ -1,0 +1,3530 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Qui a jeté le sort ?</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="zone-langue zone-langue-pause">
+{
+ "fr": {
+  "titre": "Qui a jeté le sort ?"
+ },
+ "en": {
+  "titre": "Who Cast the Spell?"
+ },
+ "es": {
+  "titre": "¿Quién lanzó el hechizo?"
+ },
+ "pt": {
+  "titre": "Quem lançou o feitiço?"
+ },
+ "de": {
+  "titre": "Wer hat den Zauber gewirkt?"
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<script id="jel-tr">
+/* ==========================================================================
+   Free Micro Games — moteur commun des jeux en temps réel          jel-tr v2
+   JavaScript pur, sans dépendance. Cadrage : docs/cadrage-temps-reel.md.
+
+   Le même fichier sert à quatre endroits :
+     - dans chaque jeu temps réel, recopié tel quel dans index.html (bloc
+       jel-tr, juste après jel-sauvegarde) par node scripts/i18n-jeu.mjs :
+       window.JEL_TR ;
+     - dans le lanceur du site (public/temps-reel/lanceur.js), qui l'importe
+       pour le cadenceur du pair horloge ;
+     - dans le Worker Cloudflare commun (multijoueur/src/temps-reel/), qui fait
+       tourner le cadenceur et la simulation des parties relayées ;
+     - dans les tests (scripts/tester-temps-reel.mjs).
+
+   La simulation d'un jeu (bloc jel-sim, objet window.JEL_SIM) est faite de
+   fonctions pures sur un état entièrement entier (ou, avec flottants: true, en
+   nombres à virgule calculés seulement avec + − × ÷ et JEL_TR.flottant) :
+     camps          nombre de camps, au plus (2 à 8) ; une partie peut en avoir
+                    moins (config.camps) ; le camp « système » vaut toujours camps
+     periodeBot     un robot réfléchit tous les periodeBot ticks
+     depart(graine, config)          état de départ (graine : entier 32 bits)
+     valide(etat, camp, ordre)       ordre permis ? (ordre : [type, a, b, …], entiers, type ≥ 1, ORDRE_MAX au plus)
+     ordre(etat, camp, ordre)        applique un ordre déjà validé
+     pas(etat, alea)                 avance d'un tick
+     bot(etat, camp, niveau, alea)   ordres d'un robot (niveau 1 facile, 2 moyen, 3 difficile)
+     fin(etat)                       null, ou { gagnant, scores }
+   Facultatif, pour un état qui n'est pas un simple objet JSON (grilles, index…) :
+     flottants: true                 l'état contient des nombres à virgule (voir JEL_TR.flottant)
+     exporter(etat)                  objet JSON de l'état (instantané : envoyé, gardé, rejoué)
+     importer(donnees)               état rebâti depuis exporter(etat)
+     empreinte(etat)                 ce qui est haché pour comparer deux appareils
+     modes                           modes de partie en ligne (plus de 2 joueurs, équipes) :
+                                     { <id>: { equipes: [équipe de chaque camp], robots: [camps
+                                     toujours tenus par un robot] } } ; le premier est le mode par
+                                     défaut ; sans modes : 1 contre 1 (configMode)
+     cartes                          cartes qu'un joueur peut choisir en ligne (identifiants)
+   alea(n) donne un entier de 0 à n − 1 tiré du hasard gardé DANS l'état
+   (etat.a) : deux appareils partis du même état tirent la même suite.
+   Le moteur gère lui-même etat.k (numéro du tick) et etat.ctl (qui tient
+   chaque camp : 0 = un humain, 1 à 3 = un robot de ce niveau).
+
+   Un tick se joue toujours ainsi (ordre fixe, le même partout) :
+     1. ordres de contrôle (camp « système » = camps) : etat.ctl change ;
+     2. ordres des humains, triés par camp puis numéro de séquence ;
+        un ordre d'un camp tenu par un robot ou refusé par valide est ignoré ;
+     3. robots, dans l'ordre des camps, tous les periodeBot ticks ;
+     4. pas(etat).
+   Paquet d'un tick : { t: 'k', k, o: [[camp, seq, type, a, b, c], …] }.
+
+   Le CADENCEUR est l'horloge d'une partie : il numérote les ticks, donne à
+   chaque ordre reçu le tick courant + delai (délai d'entrée) et diffuse un
+   paquet par tick, même vide. Il tourne sur l'appareil (partie contre le
+   robot), chez le pair horloge (pair-à-pair) ou dans le Durable Object
+   (partie relayée) : les appareils, eux, ne font que jouer les paquets.
+
+   Ce fichier ne doit contenir aucune balise script (ni ouverture ni fermeture) :
+   il est recopié dans le jeu.
+   ========================================================================== */
+(function (racine) {
+  'use strict';
+  if (racine.JEL_TR) return;
+
+  var PROTOCOLE = 2;                 // 2 : modes à plusieurs joueurs (recherche, pair-à-pair en étoile)
+  var CAMPS_MAX = 8;
+  var T_CONTROLE = 0;                // type réservé aux ordres de contrôle (camp système)
+  var ORDRE_MAX = 200;               // nombres d'un ordre, au plus (type compris : unités choisies d'un jeu de stratégie)
+
+  // Réglages communs (tous paramétrables par la partie ou le jeu).
+  var REGLAGES = {
+    tickMs: 100,                     // durée d'un tick
+    delaiEntree: 2,                  // un ordre reçu au tick k est joué au tick k + delaiEntree
+    hashTous: 50,                    // hachage de l'état tous les N ticks
+    instantaneTous: 300,             // instantané gardé tous les N ticks (30 s)
+    rattrapageMax: 50,               // ticks rejoués au plus par appel de la boucle (jamais de gel)
+    reserve: 2,                      // paquets gardés d'avance pour lisser le réseau
+    rechercheMs: 15000,              // recherche d'un adversaire, au plus
+    connexionMs: 12000,              // adversaire trouvé, mais aucune partie au bout de ce délai : robot
+    lancementMs: 4000,               // partie à plus de 2 lancée : réponse du serveur attendue au plus ce délai
+    salonMs: 600000,                 // partie privée (code de salon) : attente des amis, au plus
+  };
+
+  // --- Outils entiers --------------------------------------------------------
+
+  function copie(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+
+  // Hasard gardé dans l'état (mulberry32 sur etat.a) : renvoie un entier 32 bits non signé.
+  function tirer(etat) {
+    var a = ((etat.a >>> 0) + 0x6D2B79F5) >>> 0;
+    etat.a = a;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return (t ^ (t >>> 14)) >>> 0;
+  }
+
+  // alea(n) : entier de 0 à n − 1 (n ≥ 1), tiré du hasard de l'état.
+  function aleaDe(etat) {
+    return function (n) { n = n | 0; return n > 1 ? tirer(etat) % n : 0; };
+  }
+
+  // Racine carrée entière (Newton), sans Math.sqrt : même résultat partout.
+  function racineEntiere(n) {
+    if (!(n > 0)) return 0;
+    var x = n, y = Math.floor((x + 1) / 2);
+    while (y < x) { x = y; y = Math.floor((x + Math.floor(n / x)) / 2); }
+    return x;
+  }
+
+  // Division entière tronquée (vers zéro).
+  function div(a, b) { return b ? Math.trunc(a / b) : 0; }
+
+  // Sinus et cosinus entiers : table de 64 directions, valeurs × 1024 (calculées une fois,
+  // écrites en dur : aucune fonction trigonométrique, dont le résultat varie d'un moteur à l'autre).
+  var SINUS = [0, 100, 200, 297, 392, 483, 569, 650, 724, 792, 851, 903, 946, 980, 1004, 1019, 1024,
+    1019, 1004, 980, 946, 903, 851, 792, 724, 650, 569, 483, 392, 297, 200, 100, 0,
+    -100, -200, -297, -392, -483, -569, -650, -724, -792, -851, -903, -946, -980, -1004, -1019, -1024,
+    -1019, -1004, -980, -946, -903, -851, -792, -724, -650, -569, -483, -392, -297, -200, -100];
+  function sinus(i) { return SINUS[((i % 64) + 64) % 64]; }
+  function cosinus(i) { return SINUS[(((i + 16) % 64) + 64) % 64]; }
+
+  // --- Nombres à virgule garantis identiques partout --------------------------
+  // + − × ÷ sur les nombres à virgule donnent exactement le même résultat sur tous les
+  // moteurs JavaScript (norme IEEE 754, imposée par le langage). Math.sin, Math.cos,
+  // Math.atan2, Math.sqrt, Math.hypot, Math.pow, ** … ne sont qu'« approchés » et peuvent
+  // différer d'un téléphone à l'autre (Android, iPhone, serveur). Ces versions n'utilisent
+  // que les quatre opérations (et Math.round) : même résultat partout. Précision : 1e-15 environ.
+
+  var DEMI_PI = 1.5707963267948966, PI = 3.141592653589793;
+  var UN_6 = 1 / 6, UN_120 = 1 / 120, UN_5040 = 1 / 5040, UN_9F = 1 / 362880, UN_11F = 1 / 39916800,
+    UN_13F = 1 / 6227020800, UN_15F = 1 / 1307674368000, UN_17F = 1 / 355687428096000;
+  var UN_24 = 1 / 24, UN_720 = 1 / 720, UN_8F = 1 / 40320, UN_10F = 1 / 3628800, UN_12F = 1 / 479001600,
+    UN_14F = 1 / 87178291200, UN_16F = 1 / 20922789888000;
+
+  // sin (cos = true : cos) : quart de tour le plus proche, puis série de Taylor sur |r| ≤ π/4.
+  function sinCos(x, cos) {
+    if (x !== x || x === Infinity || x === -Infinity) return NaN;
+    var q = Math.round(x / DEMI_PI);
+    var r = x - q * DEMI_PI;
+    q = ((q % 4) + 4 + (cos ? 1 : 0)) % 4;
+    var r2 = r * r;
+    if (q === 0 || q === 2) {
+      var s = r * (1 + r2 * (-UN_6 + r2 * (UN_120 + r2 * (-UN_5040 + r2 * (UN_9F + r2 * (-UN_11F + r2 * (UN_13F + r2 * (-UN_15F + r2 * UN_17F))))))));
+      return q === 0 ? s : -s;
+    }
+    var c = 1 + r2 * (-0.5 + r2 * (UN_24 + r2 * (-UN_720 + r2 * (UN_8F + r2 * (-UN_10F + r2 * (UN_12F + r2 * (-UN_14F + r2 * UN_16F)))))));
+    return q === 1 ? c : -c;
+  }
+
+  // atan sur [0, 1] : atan(z) = atan(c) + atan((z − c) / (1 + z·c)), c = k/8 (valeurs écrites en dur).
+  var ATAN_HUITIEMES = [0, 0.12435499454676144, 0.24497866312686414, 0.3587706702705722, 0.4636476090008061,
+    0.5585993153435624, 0.6435011087932844, 0.7188299996216245, 0.7853981633974483];
+  function arcTan01(z) {
+    var k = Math.round(z * 8), c = k / 8;
+    var t = (z - c) / (1 + z * c), t2 = t * t;
+    return ATAN_HUITIEMES[k] + t * (1 + t2 * (-1 / 3 + t2 * (0.2 + t2 * (-1 / 7 + t2 * (1 / 9 + t2 * (-1 / 11 + t2 / 13))))));
+  }
+  function arcTan2(y, x) {
+    if (x !== x || y !== y) return NaN;
+    if (x === 0 && y === 0) return 0;
+    var ax = x < 0 ? -x : x, ay = y < 0 ? -y : y;
+    var a = ay <= ax ? arcTan01(ay / ax) : DEMI_PI - arcTan01(ax / ay);
+    if (x < 0) a = PI - a;
+    return y < 0 ? -a : a;
+  }
+
+  // Racine carrée : x = m × 4^e (m dans [1, 4[, multiplications exactes), puis 5 pas de Newton.
+  function racineF(x) {
+    if (!(x > 0)) return x === 0 ? 0 : NaN;
+    if (x === Infinity) return x;
+    var m = x, s = 1;
+    while (m >= 4294967296) { m *= 2.3283064365386963e-10; s *= 65536; }
+    while (m < 2.3283064365386963e-10) { m *= 4294967296; s *= 0.0000152587890625; }
+    while (m >= 4) { m *= 0.25; s *= 2; }
+    while (m < 1) { m *= 4; s *= 0.5; }
+    var y = (m + 2) / 3;
+    y = 0.5 * (y + m / y); y = 0.5 * (y + m / y); y = 0.5 * (y + m / y); y = 0.5 * (y + m / y); y = 0.5 * (y + m / y);
+    return y * s;
+  }
+
+  var flottant = {
+    sin: function (x) { return sinCos(x, false); },
+    cos: function (x) { return sinCos(x, true); },
+    atan2: arcTan2,
+    sqrt: racineF,
+    hypot: function (x, y) { return racineF(x * x + y * y); },
+    carre: function (x) { return x * x; },
+  };
+
+  // --- Hachage et contrôle de l'état ----------------------------------------
+
+  // Empreinte d'un état (deux hachages FNV-1a de 32 bits). Les clés des objets sont
+  // parcourues triées : le résultat ne dépend jamais de l'ordre d'insertion.
+  var VUE = typeof DataView === 'function' ? new DataView(new ArrayBuffer(8)) : null;
+  function hacher(x) {
+    var h1 = 0x811c9dc5 | 0, h2 = 0x050c5d1f | 0;
+    function melanger(v) {
+      v = v | 0;
+      for (var i = 0; i < 4; i++) {
+        var o = (v >>> (i * 8)) & 0xff;
+        h1 = Math.imul(h1 ^ o, 16777619);
+        h2 = Math.imul(h2 ^ o, 0x01000193) ^ (h2 >>> 15);
+      }
+    }
+    function parcourir(y) {
+      if (y === null || y === undefined) { melanger(1); return; }
+      if (typeof y === 'function') { melanger(8); return; }
+      if (typeof y === 'boolean') { melanger(y ? 2 : 3); return; }
+      if (typeof y === 'number') {
+        melanger(4);
+        if (Number.isInteger(y)) { melanger(y % 4294967296); melanger(Math.floor(y / 4294967296)); }
+        else if (y !== y || !VUE) { melanger(0x7fc00000); }
+        // nombre à virgule : ses 64 bits exacts (« + 0 » : −0 et 0 donnent la même empreinte)
+        else { VUE.setFloat64(0, y + 0); melanger(VUE.getUint32(0)); melanger(VUE.getUint32(4)); }
+        return;
+      }
+      if (typeof y === 'string') { melanger(5); melanger(y.length); for (var c = 0; c < y.length; c++) melanger(y.charCodeAt(c)); return; }
+      if (Array.isArray(y)) { melanger(6); melanger(y.length); for (var i = 0; i < y.length; i++) parcourir(y[i]); return; }
+      var cles = Object.keys(y).filter(function (c) { return y[c] !== undefined; }).sort();
+      melanger(7); melanger(cles.length);
+      for (var j = 0; j < cles.length; j++) { parcourir(cles[j]); parcourir(y[cles[j]]); }
+    }
+    parcourir(x);
+    return ('0000000' + (h1 >>> 0).toString(16)).slice(-8) + ('0000000' + (h2 >>> 0).toString(16)).slice(-8);
+  }
+
+  // Chemin du premier nombre non entier (ou non fini) de l'état, ou null. Sert aux tests.
+  function premierFlottant(x, chemin) {
+    chemin = chemin || 'etat';
+    if (typeof x === 'number') return Number.isInteger(x) && Math.abs(x) <= 9007199254740991 ? null : chemin + ' = ' + x;
+    if (!x || typeof x !== 'object') return null;
+    if (Array.isArray(x)) {
+      for (var i = 0; i < x.length; i++) { var p = premierFlottant(x[i], chemin + '[' + i + ']'); if (p) return p; }
+      return null;
+    }
+    var cles = Object.keys(x).sort();
+    for (var j = 0; j < cles.length; j++) { var q = premierFlottant(x[cles[j]], chemin + '.' + cles[j]); if (q) return q; }
+    return null;
+  }
+
+  // Un ordre de joueur bien formé : [type ≥ 1, a, b, …] (entiers, ORDRE_MAX au plus).
+  function ordreBienForme(o) {
+    if (!Array.isArray(o) || o.length < 1 || o.length > ORDRE_MAX) return false;
+    for (var i = 0; i < o.length; i++) if (!Number.isInteger(o[i]) || o[i] < -1000000 || o[i] > 1000000) return false;
+    return o[0] >= 1;
+  }
+
+  // Tri des ordres d'un tick : camp, puis numéro de séquence (le camp système en dernier
+  // ne gêne pas : les contrôles sont joués à part, avant).
+  function trierOrdres(liste) {
+    return liste.slice().sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+  }
+
+  // Problèmes d'une simulation (liste vide = bonne). Sert au robot de contrôle.
+  function problemesSim(s) {
+    if (!s || typeof s !== 'object') return ['window.JEL_SIM absent ou qui n\'est pas un objet'];
+    var p = [];
+    if (!(Number.isInteger(s.camps) && s.camps >= 2 && s.camps <= CAMPS_MAX)) p.push('"camps" : entier de 2 à ' + CAMPS_MAX);
+    if (!(Number.isInteger(s.periodeBot) && s.periodeBot >= 1 && s.periodeBot <= 50)) p.push('"periodeBot" : entier de 1 à 50');
+    ['depart', 'valide', 'ordre', 'pas', 'bot', 'fin'].forEach(function (f) { if (typeof s[f] !== 'function') p.push('fonction "' + f + '" absente'); });
+    if (s.modes !== undefined) {
+      var ids = s.modes && typeof s.modes === 'object' ? Object.keys(s.modes) : [];
+      if (!ids.length) p.push('"modes" : objet non vide { id: { equipes, robots } }');
+      ids.forEach(function (id) {
+        var m = s.modes[id];
+        if (!/^[a-z0-9]{1,12}$/.test(id)) p.push('mode "' + id + '" : identifiant de 1 à 12 lettres minuscules ou chiffres');
+        if (!m || !Array.isArray(m.equipes) || m.equipes.length < 2 || m.equipes.length > s.camps || !m.equipes.every(function (e) { return Number.isInteger(e) && e >= 0 && e < s.camps; })) { p.push('mode "' + id + '" : "equipes" (une équipe de 0 à camps − 1 par camp, 2 à camps camps)'); return; }
+        var robots = m.robots || [];
+        if (!Array.isArray(robots) || !robots.every(function (c) { return Number.isInteger(c) && c >= 0 && c < m.equipes.length; })) p.push('mode "' + id + '" : "robots" (numéros de camps)');
+        else if (m.equipes.length - robots.length < 2) p.push('mode "' + id + '" : il faut au moins 2 places pour de vrais joueurs');
+        else if (robots.indexOf(0) >= 0) p.push('mode "' + id + '" : le camp 0 est toujours un vrai joueur (le premier arrivé)');
+      });
+    }
+    if (s.cartes !== undefined && !(Array.isArray(s.cartes) && s.cartes.length && s.cartes.every(function (c) { return typeof c === 'string' && /^[a-z0-9]{1,16}$/.test(c); }))) p.push('"cartes" : liste d\'identifiants (lettres minuscules et chiffres)');
+    return p;
+  }
+
+  // --- Modes de partie (plus de 2 joueurs, équipes, robots) ------------------
+  // Mode d'une simulation, ou celui par défaut (sans modes : 1 contre 1).
+  function modeDe(sim, id) {
+    if (!sim.modes) return { id: '1v1', equipes: [0, 1], robots: [] };
+    var ids = Object.keys(sim.modes);
+    var cle = Object.prototype.hasOwnProperty.call(sim.modes, id) ? id : ids[0];
+    var m = sim.modes[cle];
+    return { id: cle, equipes: m.equipes.slice(), robots: (m.robots || []).slice() };
+  }
+
+  // Places des vrais joueurs d'un mode, dans l'ordre d'arrivée (le premier arrivé a le camp 0).
+  function placesHumaines(sim, id) {
+    var m = modeDe(sim, id), l = [];
+    for (var c = 0; c < m.equipes.length; c++) if (m.robots.indexOf(c) < 0) l.push(c);
+    return l;
+  }
+
+  // Configuration d'une partie d'après les choix des joueurs (le même calcul dans le jeu, pour la
+  // partie contre les robots, et dans le Worker, pour la partie en ligne).
+  //   choix   : { mode, carte ('*' ou absente : au hasard), niveau (robots : 1 à 3) }
+  //   humains : nombre de vrais joueurs (1 : partie contre les robots sur l'appareil) ; ils prennent
+  //             les places humaines du mode dans l'ordre, les places restantes sont des robots
+  // Renvoie { ligne: 1, mode, carte, niveau, camps, ctl } (sans modes : { ligne: 1, ctl }).
+  function configMode(sim, choix, humains, graine) {
+    choix = choix || {};
+    var niveau = Number.isInteger(choix.niveau) && choix.niveau >= 1 && choix.niveau <= 3 ? choix.niveau : 2;
+    var m = modeDe(sim, choix.mode), places = placesHumaines(sim, m.id), n = Math.max(1, Math.min(humains | 0, places.length));
+    var ctl = [];
+    for (var c = 0; c < m.equipes.length; c++) ctl.push(places.indexOf(c) >= 0 && places.indexOf(c) < n ? 0 : niveau);
+    if (!sim.modes) return { ligne: 1, ctl: ctl };
+    var cartes = Array.isArray(sim.cartes) ? sim.cartes : [];
+    var carte = cartes.indexOf(choix.carte) >= 0 ? choix.carte : cartes.length ? cartes[(graine >>> 0) % cartes.length] : null;
+    return { ligne: 1, mode: m.id, carte: carte, niveau: niveau, camps: m.equipes.length, ctl: ctl };
+  }
+
+  // --- Partie privée : code de salon ------------------------------------------
+  // 4 caractères parmi 31 lettres et chiffres qu'on ne confond pas (ni I, L, O, ni 0, 1), tirés sur
+  // l'appareil de celui qui ouvre le salon et donnés de vive voix à ses amis.
+  var ALPHABET_SALON = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var RE_SALON = /^[A-HJKMNP-Z2-9]{4}$/;
+  function salonValide(code) { return typeof code === 'string' && RE_SALON.test(code); }
+  // hasard() : nombre de 0 à 1 (Math.random par défaut ; jamais dans une simulation).
+  function codeSalon(hasard) {
+    var h = typeof hasard === 'function' ? hasard : Math.random, code = '';
+    for (var i = 0; i < 4; i++) code += ALPHABET_SALON.charAt(Math.min(ALPHABET_SALON.length - 1, Math.floor(h() * ALPHABET_SALON.length)));
+    return code;
+  }
+
+  // --- Simulation : état, ticks, journal, instantanés -----------------------
+  // Instantané, rebâti et empreinte d'un état (crochets facultatifs de la simulation).
+  function exporterEtat(sim, etat) { return typeof sim.exporter === 'function' ? sim.exporter(etat) : copie(etat); }
+  function importerEtat(sim, donnees) { return typeof sim.importer === 'function' ? sim.importer(copie(donnees)) : copie(donnees); }
+  function empreinte(sim, etat) { return hacher(typeof sim.empreinte === 'function' ? sim.empreinte(etat) : etat); }
+  // État précédent (interpolation du rendu) : seulement pour un état JSON simple.
+  function precedent(sim, etat) { return typeof sim.exporter === 'function' ? null : copie(etat); }
+  // config : { camps (nombre de camps de cette partie, sim.camps par défaut), ctl: [0 | 1..3 par
+  // camp], … (propre au jeu : mode, carte, niveau…) }
+  function campsDe(sim, config) {
+    var n = config && config.camps;
+    return Number.isInteger(n) && n >= 2 && n <= sim.camps ? n : sim.camps;
+  }
+
+  function Simulation(sim, graine, config, reglages) {
+    this.sim = sim;
+    this.r = Object.assign({}, REGLAGES, reglages || {});
+    this.config = copie(config || {});
+    var etat = sim.depart(graine >>> 0, copie(this.config));
+    etat.k = 0;
+    if (!Number.isInteger(etat.a)) etat.a = graine >>> 0;
+    etat.ctl = [];
+    for (var c = 0; c < campsDe(sim, this.config); c++) etat.ctl.push(Array.isArray(this.config.ctl) && Number.isInteger(this.config.ctl[c]) && this.config.ctl[c] >= 0 && this.config.ctl[c] <= 3 ? this.config.ctl[c] : 0);
+    this.etat = etat;
+    this.prec = precedent(sim, etat);
+    this.resultat = sim.fin(etat);
+    this.journal = [];               // [[k, ordres], …] depuis le plus ancien instantané gardé
+    this.instantanes = [{ k: 0, etat: exporterEtat(sim, etat) }];
+    this.hashes = [];                // [[k, h], …] (les 20 derniers)
+  }
+
+  Simulation.prototype.k = function () { return this.etat.k; };
+
+  // Joue le tick suivant avec ses ordres. Renvoie le hachage si c'est un tick de contrôle.
+  Simulation.prototype.avancer = function (ordres) {
+    // systeme : camp des ordres de contrôle (toujours sim.camps) ; camps : ceux de cette partie.
+    var sim = this.sim, etat = this.etat, systeme = sim.camps, camps = etat.ctl.length;
+    var k = etat.k + 1;
+    this.prec = precedent(sim, etat);
+    var liste = trierOrdres(Array.isArray(ordres) ? ordres : []);
+    var alea = aleaDe(etat);
+    var i, o;
+    // 1. contrôles
+    for (i = 0; i < liste.length; i++) {
+      o = liste[i];
+      if (o[0] === systeme && o[2] === T_CONTROLE && Number.isInteger(o[3]) && o[3] >= 0 && o[3] < camps && Number.isInteger(o[4]) && o[4] >= 0 && o[4] <= 3) etat.ctl[o[3]] = o[4];
+    }
+    // 2. humains
+    for (i = 0; i < liste.length; i++) {
+      o = liste[i];
+      if (!Array.isArray(o) || !Number.isInteger(o[0]) || o[0] < 0 || o[0] >= camps || etat.ctl[o[0]] !== 0) continue;
+      var ordre = o.slice(2);
+      if (!ordreBienForme(ordre)) continue;
+      var ok = false;
+      try { ok = sim.valide(etat, o[0], ordre) === true; } catch (e) { ok = false; }
+      if (ok) sim.ordre(etat, o[0], ordre);
+    }
+    // 3. robots
+    for (var c = 0; c < camps; c++) {
+      if (etat.ctl[c] === 0 || (k + c * 3) % sim.periodeBot !== 0) continue;
+      var siens = [];
+      try { siens = sim.bot(etat, c, etat.ctl[c], alea) || []; } catch (e) { siens = []; }
+      for (var j = 0; j < siens.length && j < 8; j++) {
+        if (ordreBienForme(siens[j]) && sim.valide(etat, c, siens[j]) === true) sim.ordre(etat, c, siens[j]);
+      }
+    }
+    // 4. un pas
+    sim.pas(etat, alea);
+    etat.k = k;
+    this.journal.push([k, liste]);
+    var h = null;
+    if (k % this.r.hashTous === 0) {
+      h = empreinte(sim, etat);
+      this.hashes.push([k, h]);
+      if (this.hashes.length > 20) this.hashes.shift();
+    }
+    if (k % this.r.instantaneTous === 0) {
+      this.instantanes.push({ k: k, etat: exporterEtat(sim, etat) });
+      if (this.instantanes.length > 2) {
+        this.instantanes.shift();
+        var depuis = this.instantanes[0].k;
+        while (this.journal.length && this.journal[0][0] <= depuis) this.journal.shift();
+      }
+    }
+    if (!this.resultat) this.resultat = sim.fin(etat);
+    return h;
+  };
+
+  Simulation.prototype.instantane = function () { return { k: this.etat.k, etat: exporterEtat(this.sim, this.etat) }; };
+
+  // Empreinte de l'état courant (comparaison de deux appareils, tests).
+  Simulation.prototype.hachage = function () { return empreinte(this.sim, this.etat); };
+
+  // Remplace l'état (resynchronisation, reprise). Le journal repart de cet instantané.
+  Simulation.prototype.restaurer = function (snap) {
+    if (!snap || !snap.etat || !Number.isInteger(snap.k)) return false;
+    this.etat = importerEtat(this.sim, snap.etat);
+    this.etat.k = snap.k;
+    this.prec = precedent(this.sim, this.etat);
+    this.journal = [];
+    this.instantanes = [{ k: snap.k, etat: copie(snap.etat) }];
+    this.hashes = [];
+    this.resultat = this.sim.fin(this.etat);
+    return true;
+  };
+
+  Simulation.prototype.hashDe = function (k) {
+    for (var i = this.hashes.length - 1; i >= 0; i--) if (this.hashes[i][0] === k) return this.hashes[i][1];
+    return null;
+  };
+
+  // Rejoue un journal de paquets [[k, ordres], …] depuis un état de départ (tests, reprise).
+  function rejouer(sim, graine, config, journal, reglages) {
+    var s = new Simulation(sim, graine, config, reglages);
+    for (var i = 0; i < journal.length; i++) s.avancer(journal[i][1]);
+    return s;
+  }
+
+  // --- Cadenceur : l'horloge d'une partie -----------------------------------
+  // o : { camps (de la partie), systeme (camp des ordres de contrôle : sim.camps ; camps par
+  //       défaut), delai, depart (dernier tick déjà joué), envoyer(paquet) }
+
+  function Cadenceur(o) {
+    this.camps = o.camps;
+    this.systeme = Number.isInteger(o.systeme) ? o.systeme : o.camps;
+    this.delai = Number.isInteger(o.delai) ? o.delai : REGLAGES.delaiEntree;
+    this.k = Number.isInteger(o.depart) ? o.depart : 0;
+    this.envoyer = o.envoyer || function () {};
+    this.attente = [];                    // [kApplication, ordre complet]
+    this.seqs = [];
+    for (var c = 0; c < this.camps; c++) this.seqs.push(-1);
+    this.seqSys = 0;
+  }
+
+  // Ordre d'un joueur : joué au tick courant + délai. Les numéros de séquence ne font que
+  // croître (un ordre en double ou rejoué est ignoré). false si l'ordre est refusé.
+  Cadenceur.prototype.recevoir = function (camp, seq, ordre) {
+    if (!Number.isInteger(camp) || camp < 0 || camp >= this.camps) return false;
+    if (!Number.isInteger(seq) || seq <= this.seqs[camp] || !ordreBienForme(ordre)) return false;
+    this.seqs[camp] = seq;
+    this.attente.push([this.k + this.delai, [camp, seq].concat(ordre)]);
+    return true;
+  };
+
+  // Le camp passe à un robot (niveau 1 à 3) ou revient à un humain (0), au tick suivant.
+  Cadenceur.prototype.controle = function (camp, niveau) {
+    this.seqSys += 1;
+    this.attente.push([this.k + 1, [this.systeme, this.seqSys, T_CONTROLE, camp, niveau]]);
+  };
+
+  // Tick suivant : paquet des ordres arrivés à échéance, diffusé (même vide).
+  Cadenceur.prototype.pas = function () {
+    this.k += 1;
+    var k = this.k, garde = [], o = [];
+    for (var i = 0; i < this.attente.length; i++) {
+      if (this.attente[i][0] <= k) o.push(this.attente[i][1]); else garde.push(this.attente[i]);
+    }
+    this.attente = garde;
+    var paquet = { t: 'k', k: k, o: trierOrdres(o) };
+    this.envoyer(paquet);
+    return paquet;
+  };
+
+  // --- Partie, côté jeu ------------------------------------------------------
+  // o : {
+  //   sim           window.JEL_SIM
+  //   surEvenement  function (e) :
+  //                   { type: 'recherche', reste, n, max } recherche en cours (reste : ms ; n : joueurs réunis pour
+  //                                                        cette partie, ou null ; max : vrais joueurs au plus)
+  //                   { type: 'connexion' }                adversaire trouvé, connexion en cours
+  //                   { type: 'debut', mode, camp, raison } partie commencée : mode 'local' (robot) ou 'p2p' / 'relais'
+  //                   { type: 'controle', camp, niveau }   un camp passe au robot (niveau ≥ 1) ou revient à l'humain (0)
+  //                   { type: 'fin', resultat }            partie finie (fin(etat) de la simulation)
+  //                   { type: 'info', code }               'coupe' (avec raison ; retour : reconnexion encore tentée),
+  //                                                        'reprise', 'reconnecte'…
+  //                   { type: 'reseau', qui, camp, ok, fin } problème de réseau : qui = 'moi' (cet appareil) ou
+  //                                                        'adversaire' (un autre joueur : camp) ; ok = true quand il est réglé ; fin = true
+  //                                                        quand on renonce à se reconnecter (la partie reste contre le robot)
+  //                   { type: 'attente', n }               réponse à partie.attente() : joueurs qui cherchent
+  //   reglages      remplace des valeurs de REGLAGES
+  // }
+  //                   { type: 'salon', raison }            partie privée refusée : 'inconnu' (aucune partie n'attend avec ce
+  //                                                        code) ou 'pris' (code déjà utilisé : en tirer un autre) ; la
+  //                                                        recherche est arrêtée, sans partie contre le robot
+  // Commandes : local({ graine, config, camp, snap }), chercher({ config, repli }), lancer() (partie à plus
+  // de 2 : commencer tout de suite avec les joueurs déjà réunis, robots aux places libres), jouerRobot(),
+  // ordre([type, a, b, c]), pause(oui), quitter(), attente().
+  // Lecture : mode ('arret', 'recherche', 'connexion', 'local', 'en-ligne', 'fin'), camp, etat (tick
+  // courant), prec (tick précédent), alpha() (0 à 1, pour l'interpolation du rendu), resultat,
+  // connexion ('p2p' | 'relais' | null).
+
+  function dansLanceur() {
+    try { return racine.parent && racine.parent !== racine; } catch (e) { return false; }
+  }
+
+  function horloge() {
+    return racine.performance && typeof racine.performance.now === 'function' ? racine.performance.now() : Date.now();
+  }
+
+  function Partie(o) {
+    this.o = o || {};
+    this.sim = this.o.sim;
+    this.r = Object.assign({}, REGLAGES, this.sim && this.sim.reglages, this.o.reglages || {});
+    this.mode = 'arret';
+    this.camp = 0;
+    this.connexion = null;
+    this.s = null;                 // Simulation
+    this.cad = null;               // cadenceur local (partie contre le robot)
+    this.file = [];                // paquets reçus, pas encore joués (en ligne)
+    this.seq = 0;
+    this.tDernier = 0;             // heure du dernier tick joué
+    this.minuteur = 0;
+    this.minuteurRecherche = 0;
+    this.finRecherche = 0;
+    this.nRecherche = null;
+    this.enPause = false;
+    this.attendSnap = false;
+    this.retour = false;           // partie continuée contre le robot après une coupure, retour en ligne possible
+    this.repli = null;             // { graine, config } de la partie contre le robot si personne n'est trouvé
+    this.ecoute = this.recevoirLanceur.bind(this);
+    this.battement = this.boucle.bind(this);
+  }
+
+  Object.defineProperty(Partie.prototype, 'etat', { get: function () { return this.s ? this.s.etat : null; } });
+  Object.defineProperty(Partie.prototype, 'prec', { get: function () { return this.s ? this.s.prec : null; } });
+  Object.defineProperty(Partie.prototype, 'resultat', { get: function () { return this.s ? this.s.resultat : null; } });
+
+  Partie.prototype.signaler = function (e) {
+    var f = this.o.surEvenement;
+    if (typeof f !== 'function') return;
+    try { f(e); } catch (erreur) { setTimeout(function () { throw erreur; }, 0); }
+  };
+
+  Partie.prototype.alpha = function () {
+    if (!this.s || this.enPause) return 1;
+    var a = (horloge() - this.tDernier) / this.r.tickMs;
+    return a < 0 ? 0 : a > 1 ? 1 : a;
+  };
+
+  Partie.prototype.versLanceur = function (m) {
+    m.type = 'jel-tr';
+    try { racine.parent.postMessage(m, '*'); } catch (e) { /* pas de lanceur */ }
+  };
+
+  // Arrête tout sans rien annoncer.
+  Partie.prototype.arreter = function () {
+    clearTimeout(this.minuteur);
+    clearInterval(this.minuteurRecherche);
+    racine.removeEventListener('message', this.ecoute);
+    if (this.mode === 'recherche' || this.mode === 'connexion' || this.mode === 'en-ligne' || (this.mode === 'local' && this.retour)) this.versLanceur({ op: 'quitter' });
+    this.mode = 'arret';
+    this.file = [];
+    this.cad = null;
+    this.connexion = null;
+    this.attendSnap = false;
+    this.retour = false;
+  };
+
+  Partie.prototype.quitter = function () { this.arreter(); };
+
+  // Partie contre le robot, entièrement sur l'appareil (aucune requête réseau).
+  // p : { graine, config (ctl compris), camp, snap (facultatif : instantané { k, etat } d'une partie
+  // gardée, donné par partie.s.instantane() : la partie reprend à ce tick) }.
+  Partie.prototype.local = function (p, raison) {
+    this.arreter();
+    racine.JEL_TR.derniere = this;       // pour le robot de contrôle (scripts/tester-temps-reel.mjs)
+    p = p || {};
+    this.camp = Number.isInteger(p.camp) ? p.camp : 0;
+    this.s = new Simulation(this.sim, (p.graine >>> 0) || 1, p.config || {}, this.r);
+    if (p.snap) this.s.restaurer(copie(p.snap));
+    this.seq = 0;
+    var moi = this;
+    this.cad = new Cadenceur({ camps: this.s.etat.ctl.length, systeme: this.sim.camps, delai: this.r.delaiEntree, depart: this.s.k(), envoyer: function (paquet) { moi.jouerPaquet(paquet); } });
+    this.mode = 'local';
+    this.enPause = false;
+    this.tDernier = horloge();
+    this.signaler({ type: 'debut', mode: 'local', camp: this.camp, raison: raison || 'choix' });
+    this.minuteur = setTimeout(this.battement, 16);
+  };
+
+  // Recherche d'adversaires en ligne (par le lanceur), robot si personne n'est trouvé dans
+  // rechercheMs. p : { config ({ mode, carte, niveau } : choix du joueur, voir configMode),
+  // repli: { graine, config, camp } }. Partie à plus de 2 : au bout de rechercheMs, si au moins
+  // deux joueurs sont réunis, la partie commence avec eux (robots aux places libres).
+  // Partie privée : config.salon (code de 4 caractères, voir codeSalon) réunit seulement les joueurs
+  // qui ont le même code ; config.creer = 1 pour celui qui ouvre le salon ; l'attente dure salonMs.
+  Partie.prototype.chercher = function (p) {
+    this.arreter();
+    racine.JEL_TR.derniere = this;
+    p = p || {};
+    this.repli = p.repli || { graine: 1, config: {} };
+    if (!dansLanceur()) { this.local(this.repli, 'seul'); return; }
+    this.mode = 'recherche';
+    this.nRecherche = null;
+    this.maxRecherche = null;
+    this.lance = false;
+    this.finRecherche = horloge() + (p.config && p.config.salon ? this.r.salonMs : this.r.rechercheMs);
+    racine.addEventListener('message', this.ecoute);
+    // tickMs et delai : l'horloge du pair horloge (lanceur) bat au rythme de cette simulation.
+    this.versLanceur({ op: 'chercher', proto: PROTOCOLE, config: copie(p.config || {}), tickMs: this.r.tickMs, delai: this.r.delaiEntree });
+    var moi = this;
+    var annoncer = function () {
+      if (moi.mode !== 'recherche') return;
+      var brut = moi.finRecherche - horloge(), reste = Math.max(0, brut);
+      moi.signaler({ type: 'recherche', reste: reste, n: moi.nRecherche, max: moi.maxRecherche });
+      if (reste > 0) return;
+      // Délai écoulé : avec au moins un autre joueur, la partie commence (sinon, robots sur l'appareil).
+      if (moi.nRecherche >= 2 && !moi.lance) moi.lancer();
+      else if (!moi.lance || brut <= -moi.r.lancementMs) moi.basculerLocal('personne');
+    };
+    this.minuteurRecherche = setInterval(annoncer, 250);
+    annoncer();
+  };
+
+  // Partie à plus de 2 joueurs : commencer tout de suite avec les joueurs déjà réunis (bouton
+  // « Lancer la partie », ou fin de la recherche). Le serveur répond « trouve », ou « solo ».
+  Partie.prototype.lancer = function () {
+    if (this.mode !== 'recherche' || this.lance) return false;
+    this.lance = true;
+    this.finRecherche = Math.min(this.finRecherche, horloge());
+    this.versLanceur({ op: 'lancer' });
+    return true;
+  };
+
+  // Bouton « Jouer contre un robot maintenant » (ou délai écoulé).
+  Partie.prototype.jouerRobot = function () {
+    if (this.mode === 'recherche' || this.mode === 'connexion') this.basculerLocal('choix');
+  };
+
+  Partie.prototype.basculerLocal = function (raison) {
+    var repli = this.repli || { graine: 1, config: {} };
+    this.local(repli, raison);
+  };
+
+  // Joueurs en recherche, demandés au lanceur (fin d'une partie contre le robot) : événement 'attente'.
+  Partie.prototype.attente = function () {
+    if (!dansLanceur()) return false;
+    racine.removeEventListener('message', this.ecoute);
+    racine.addEventListener('message', this.ecoute);
+    this.versLanceur({ op: 'attente' });
+    return true;
+  };
+
+  // Messages du lanceur : { type: 'jel-tr', etat: … } ou { type: 'jel-tr', paquet | snap | journal | demande }.
+  Partie.prototype.recevoirLanceur = function (e) {
+    if (e.source !== racine.parent) return;
+    var d = e.data;
+    if (!d || d.type !== 'jel-tr') return;
+    if (d.etat === 'attente') {
+      if (this.mode === 'recherche') { this.nRecherche = Number.isInteger(d.n) ? d.n : null; this.maxRecherche = Number.isInteger(d.max) ? d.max : null; }
+      else this.signaler({ type: 'attente', n: Number.isInteger(d.n) ? d.n : 0 });
+      return;
+    }
+    if (d.etat === 'solo') {
+      // Partie privée refusée (code inconnu, ou déjà pris) : au jeu de le dire, sans partie contre le robot.
+      if (this.mode === 'recherche' && (d.raison === 'salon-inconnu' || d.raison === 'salon-pris')) {
+        this.arreter();
+        this.signaler({ type: 'salon', raison: d.raison === 'salon-pris' ? 'pris' : 'inconnu' });
+        return;
+      }
+      if (this.mode === 'recherche' || this.mode === 'connexion') this.basculerLocal(d.raison || 'reseau');
+      return;
+    }
+    if (d.etat === 'trouve') {
+      if (this.mode !== 'recherche') return;
+      clearInterval(this.minuteurRecherche);
+      this.mode = 'connexion';
+      var cfg = copie(d.config || {});
+      var n = campsDe(this.sim, cfg);
+      this.camp = Number.isInteger(d.camp) && d.camp >= 0 && d.camp < n ? d.camp : 0;
+      if (!Array.isArray(cfg.ctl) || cfg.ctl.length !== n) { cfg.ctl = []; for (var c = 0; c < n; c++) cfg.ctl.push(0); }
+      this.s = new Simulation(this.sim, d.graine >>> 0, cfg, this.r);
+      this.seq = 0;
+      this.file = [];
+      this.signaler({ type: 'connexion' });
+      this.versLanceur({ op: 'pret' });
+      var moi = this;
+      clearTimeout(this.minuteur);
+      this.minuteur = setTimeout(function () { if (moi.mode === 'connexion') moi.basculerLocal('connexion'); }, this.r.connexionMs);
+      return;
+    }
+    if (d.etat === 'mode') { this.connexion = d.mode === 'p2p' ? 'p2p' : 'relais'; return; }
+    if (d.etat === 'info') { this.signaler({ type: 'info', code: String(d.code || '') }); return; }
+    if (d.etat === 'reseau') {
+      if (d.fin) this.retour = false;
+      this.signaler({ type: 'reseau', qui: d.qui === 'adversaire' ? 'adversaire' : 'moi', camp: Number.isInteger(d.camp) ? d.camp : null, ok: d.ok === true, fin: d.fin === true });
+      return;
+    }
+    if (d.etat === 'coupe') { this.continuerSeul(d.raison || 'coupe', d.retour === true); return; }
+    if (d.demande === 'snap') {
+      if (this.s) this.versLanceur({ op: 'snap', snap: this.s.instantane() });
+      return;
+    }
+    if (d.snap) {
+      // Coupure longue : la partie continuait contre le robot ; le réseau revient → retour en ligne.
+      if (this.mode === 'local' && this.retour) this.revenirEnLigne(d.snap);
+      else if (this.mode === 'en-ligne' || this.mode === 'connexion') this.recevoirSnap(d.snap);
+      return;
+    }
+    if (d.paquet) {
+      if (this.mode !== 'connexion' && this.mode !== 'en-ligne') return;
+      this.file.push(d.paquet);
+      if (this.mode === 'connexion') {
+        clearTimeout(this.minuteur);
+        this.mode = 'en-ligne';
+        this.tDernier = horloge();
+        this.signaler({ type: 'debut', mode: this.connexion || 'relais', camp: this.camp, raison: 'en-ligne' });
+        this.minuteur = setTimeout(this.battement, 0);
+      }
+    }
+  };
+
+  // Instantané reçu (désynchronisation, reprise, secours) : l'état est remplacé. Les paquets
+  // déjà en file sont jetés : ceux qui suivent l'instantané arrivent toujours après lui (même
+  // canal), et ceux d'avant peuvent venir d'une autre horloge (secours).
+  Partie.prototype.recevoirSnap = function (snap) {
+    if (!this.s || !snap || !Number.isInteger(snap.k)) return;
+    this.s.restaurer(snap);
+    this.attendSnap = false;
+    this.file = [];
+    this.tDernier = horloge();
+    this.signaler({ type: 'info', code: 'reprise' });
+  };
+
+  // Plus de réseau : la partie continue sur l'appareil, au même tick, les autres camps tenus
+  // par le robot (niveau moyen). retour : le lanceur essaie encore de se reconnecter ; s'il y
+  // arrive, l'état de la vraie partie arrive (instantané) et on y revient (revenirEnLigne).
+  Partie.prototype.continuerSeul = function (raison, retour) {
+    if (this.mode === 'recherche' || this.mode === 'connexion') { this.basculerLocal(raison); return; }
+    if (this.mode !== 'en-ligne' || !this.s) return;
+    clearTimeout(this.minuteur);
+    this.retour = !!retour;
+    if (!this.retour) racine.removeEventListener('message', this.ecoute);
+    var moi = this;
+    // Les paquets déjà reçus sont joués d'abord (dans l'ordre), puis l'horloge locale prend la suite.
+    while (this.file.length && this.file[0].k === this.s.k() + 1) this.jouerPaquet(this.file.shift());
+    this.file = [];
+    var camps = this.s.etat.ctl.length;
+    this.cad = new Cadenceur({ camps: camps, systeme: this.sim.camps, delai: this.r.delaiEntree, depart: this.s.k(), envoyer: function (p) { moi.jouerPaquet(p); } });
+    for (var c = 0; c < camps; c++) if (c !== this.camp && this.s.etat.ctl[c] === 0) this.cad.controle(c, 2);
+    this.mode = 'local';
+    this.connexionAvant = this.connexion;
+    this.connexion = null;
+    this.tDernier = horloge();
+    this.signaler({ type: 'info', code: 'coupe', raison: raison, retour: this.retour });
+    this.minuteur = setTimeout(this.battement, 16);
+  };
+
+  // Retour dans la partie en ligne après une coupure : l'état de la vraie partie remplace
+  // celui joué contre le robot pendant l'absence.
+  Partie.prototype.revenirEnLigne = function (snap) {
+    if (!this.s || !snap || !Number.isInteger(snap.k)) return;
+    clearTimeout(this.minuteur);
+    this.cad = null;
+    this.retour = false;
+    this.mode = 'en-ligne';
+    this.connexion = this.connexion || this.connexionAvant || 'relais';
+    this.enPause = false;
+    this.file = [];
+    this.s.restaurer(snap);
+    this.attendSnap = false;
+    this.tDernier = horloge();
+    this.signaler({ type: 'info', code: 'reconnecte' });
+    this.minuteur = setTimeout(this.battement, 0);
+  };
+
+  // Ordre du joueur de l'appareil : [type, a, b, c]. Renvoie true s'il part.
+  Partie.prototype.ordre = function (ordre) {
+    if (!ordreBienForme(ordre) || !this.s || this.s.resultat) return false;
+    if (this.mode === 'local') {
+      if (this.enPause) return false;
+      this.seq += 1;
+      return this.cad.recevoir(this.camp, this.seq, ordre.slice());
+    }
+    if (this.mode === 'en-ligne' || this.mode === 'connexion') {
+      this.seq += 1;
+      this.versLanceur({ op: 'ordre', seq: this.seq, o: ordre.slice() });
+      return true;
+    }
+    return false;
+  };
+
+  // Pause : seulement contre le robot (en ligne, la partie continue ; le moteur rattrape
+  // les ticks au retour).
+  Partie.prototype.pause = function (oui) {
+    oui = !!oui;
+    if (oui === this.enPause) return;
+    this.enPause = oui;
+    if (!oui) { this.tDernier = horloge(); clearTimeout(this.minuteur); this.minuteur = setTimeout(this.battement, 0); }
+  };
+
+  Partie.prototype.jouerPaquet = function (paquet) {
+    var s = this.s;
+    if (!s || !paquet || paquet.k !== s.k() + 1) return false;
+    var avaitFin = !!s.resultat;
+    var ctlAvant = s.etat.ctl.slice();
+    var h = s.avancer(paquet.o);
+    for (var c = 0; c < ctlAvant.length; c++) {
+      if (s.etat.ctl[c] !== ctlAvant[c]) this.signaler({ type: 'controle', camp: c, niveau: s.etat.ctl[c] });
+    }
+    if (h && this.mode === 'en-ligne') this.versLanceur({ op: 'hash', k: paquet.k, h: h });
+    if (!avaitFin && s.resultat) {
+      this.signaler({ type: 'fin', resultat: s.resultat });
+      if (this.mode === 'en-ligne') this.versLanceur({ op: 'fin', k: paquet.k, resultat: s.resultat });
+    }
+    return true;
+  };
+
+  // Boucle (minuterie courte, découplée du rendu) : joue les ticks dus, sans jamais en
+  // jouer plus de rattrapageMax d'un coup (l'affichage ne gèle pas ; un onglet revenu
+  // d'arrière-plan rattrape en quelques images).
+  Partie.prototype.boucle = function () {
+    clearTimeout(this.minuteur);
+    var s = this.s;
+    if (!s || (this.mode !== 'local' && this.mode !== 'en-ligne')) return;
+    var maintenant = horloge(), tick = this.r.tickMs, joues = 0;
+    if (this.mode === 'local') {
+      if (this.enPause || s.resultat) {
+        this.tDernier = maintenant;
+        if (s.resultat) {
+          // Partie finie pendant une coupure : le lanceur arrête de chercher à se reconnecter.
+          if (this.retour) { this.retour = false; this.versLanceur({ op: 'quitter' }); }
+          this.mode = 'fin';
+          return;
+        }
+      }
+      else {
+        var dus = Math.floor((maintenant - this.tDernier) / tick);
+        // Contre le robot, un long retard (appareil endormi) n'est pas rattrapé : la partie reprend où elle était.
+        if (dus > this.r.rattrapageMax) { dus = 1; this.tDernier = maintenant - tick; }
+        while (dus > 0 && !s.resultat) { this.cad.pas(); this.tDernier += tick; dus--; joues++; }
+      }
+    } else {
+      // En ligne : on suit l'horloge distante, avec une petite réserve pour lisser le réseau.
+      this.file.sort(function (a, b) { return a.k - b.k; });
+      while (this.file.length && this.file[0].k <= s.k()) this.file.shift();
+      if (this.file.length && this.file[0].k !== s.k() + 1 && !this.attendSnap && maintenant - (this.repriseA || 0) > 1000) {
+        this.attendSnap = true;      // paquet manquant : on redemande l'état (une fois par seconde au plus)
+        this.repriseA = maintenant;
+        this.versLanceur({ op: 'reprise', depuis: s.k() });
+      }
+      // Demande restée sans réponse (message perdu pendant une coupure) : on pourra redemander.
+      if (this.attendSnap && maintenant - (this.repriseA || 0) > 3000) this.attendSnap = false;
+      var aJouer = Math.floor((maintenant - this.tDernier) / tick);
+      if (this.file.length > this.r.reserve) aJouer = Math.max(aJouer, this.file.length - this.r.reserve);
+      aJouer = Math.min(aJouer, this.r.rattrapageMax);
+      while (aJouer > 0 && this.file.length && this.file[0].k === s.k() + 1) {
+        this.jouerPaquet(this.file.shift());
+        this.tDernier = Math.max(this.tDernier + tick, maintenant - tick);
+        aJouer--; joues++;
+      }
+      if (!this.file.length && maintenant - this.tDernier > tick) this.tDernier = maintenant - tick;
+      if (s.resultat && !this.file.length) { this.mode = 'fin'; this.versLanceur({ op: 'quitter' }); return; }
+    }
+    this.minuteur = setTimeout(this.battement, joues > 1 ? 0 : 16);
+  };
+
+  racine.JEL_TR = {
+    PROTOCOLE: PROTOCOLE,
+    CAMPS_MAX: CAMPS_MAX,
+    modeDe: modeDe,
+    placesHumaines: placesHumaines,
+    configMode: configMode,
+    campsDe: campsDe,
+    ALPHABET_SALON: ALPHABET_SALON,
+    salonValide: salonValide,
+    codeSalon: codeSalon,
+    T_CONTROLE: T_CONTROLE,
+    ORDRE_MAX: ORDRE_MAX,
+    flottant: flottant,
+    empreinte: empreinte,
+    REGLAGES: REGLAGES,
+    copie: copie,
+    tirer: tirer,
+    aleaDe: aleaDe,
+    racineEntiere: racineEntiere,
+    div: div,
+    sinus: sinus,
+    cosinus: cosinus,
+    hacher: hacher,
+    premierFlottant: premierFlottant,
+    ordreBienForme: ordreBienForme,
+    trierOrdres: trierOrdres,
+    problemesSim: problemesSim,
+    Simulation: Simulation,
+    rejouer: rejouer,
+    Cadenceur: Cadenceur,
+    Partie: Partie,
+    creer: function (o) { return new Partie(o); },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="jel-sim">
+/*
+ * Qui a jeté le sort ? : la simulation (contrat jel-sim du moteur temps réel du site) -> window.JEL_SIM
+ *
+ * Tout ce qui décide du jeu est ici : cartes, déplacements, champ de vision, tâches, sort de grenouille,
+ * signalement, cloche, réunion (phrases et vote), sabotages, miroirs, rôles, robots, victoire.
+ * Le même code tourne sur l'appareil de chaque joueur, sur le serveur (partie relayée) et dans les
+ * contrôles : aucun accès à la page, aucune horloge, hasard tiré de l'état (alea), état ENTIER.
+ *
+ * REPÈRE
+ *   Grille de cases ; x vers l'est, y vers le sud. Une case (cx, cy) a l'indice cy * W + cx.
+ *   Positions en 1/256 de case (U = 256). Directions : 0 = arrêt, 1 à 64 = angle (d − 1) sur 64
+ *   (tables entières du moteur : JEL_TR.cosinus, JEL_TR.sinus, × 1024).
+ *
+ * LA CARTE BÂTIE (cache, hors de l'état) : carte(i) -> C (voir 10-cartes.js) ; elle ne dépend que de i.
+ * L'ÉTAT ne contient que ce qui bouge (voir 20-regles.js).
+ *
+ * Fichiers recopiés à la suite dans le bloc jel-sim par sources/qui-a-jete-le-sort/assembler.mjs.
+ */
+(function () {
+  'use strict';
+
+  var TR = window.JEL_TR;
+  var U = 256;
+  var CAMPS = 8;
+
+  // Phases
+  var PH_PREP = 0, PH_JEU = 1, PH_REUNION = 2, PH_FIN = 3;
+  // Sous-phases d'une réunion
+  var RE_ANNONCE = 0, RE_DEBAT = 1, RE_VOTE = 2, RE_VERDICT = 3;
+
+  // Ordres (premier entier)
+  var O_ALLER = 1, O_TACHE = 2, O_SORT = 3, O_SIGNALER = 4, O_CLOCHE = 5, O_DIRE = 6, O_VOTER = 7, O_SABOTER = 8,
+    O_REPARER = 9, O_MIROIR = 10, O_POUVOIR = 11, O_STYLE = 12, O_REGLER = 13, O_PRET = 14, O_OUTIL = 15, O_VERS = 16;
+
+  // Genres de postes : 1 à 16 = mini-jeux des tâches (TYPES), puis les postes de service.
+  var G_CLOCHE = 20, G_PLAN = 21, G_TABLEAUX = 22, G_REGISTRE = 23, G_CANDELABRE = 24, G_PERCHOIR = 25, G_LEVIER_A = 26, G_LEVIER_B = 27;
+
+  // Sabotages
+  var S_CHANDELLES = 1, S_CHAUDRON = 2, S_HIBOUX = 3, S_PORTES = 4;
+
+  // Rôles
+  var APPRENTI = 0, FARFADET = 1;
+  var SP_AUCUN = 0, SP_DEVIN = 1, SP_GARDIEN = 2, SP_METAMORPHE = 3;
+  // Vie : 0 vivant, 1 grenouille (devenu esprit), 2 renvoyé (esprit), 3 absent (place non jouée)
+  var V_VIVANT = 0, V_GRENOUILLE = 1, V_RENVOYE = 2, V_ABSENT = 3;
+
+  // Événements (pour l'interface : sons, effets, messages). [t, type, a, b, c]
+  var EV_ROLES = 1, EV_SORT = 2, EV_BOUCLIER = 3, EV_TACHE = 4, EV_VISIBLE = 5, EV_REUNION = 6, EV_DIT = 7, EV_VOTE = 8,
+    EV_VERDICT = 9, EV_SABOTAGE = 10, EV_REPARE = 11, EV_MIROIR = 12, EV_FIN = 13, EV_JEU = 14, EV_DEVIN = 15,
+    EV_METAMORPHE = 16, EV_GARDE = 17, EV_PORTES = 18, EV_RUEE = 19, EV_ETAPE = 20;
+
+  // Familles de phrases du débat : [genre du 1er choix, genre du 2e choix] ; 0 rien, 1 couleur, 2 salle, 3 tâche.
+  var F_J_ETAIS = 1, F_J_AI_VU = 2, F_SUSPECT = 3, F_INNOCENT = 4, F_ACCUSE_SORT = 5, F_ACCUSE_MIROIR = 6, F_AVEC = 7,
+    F_OU_ETAIS = 8, F_CORPS = 9, F_TACHE = 10, F_PERSONNE = 11, F_PASSER = 12, F_VOTE_POUR = 13, F_D_ACCORD = 14,
+    F_MENT = 15, F_SUIVAIT = 16, F_PAS_MOI = 17, G_BRAVO = 20, G_OH_NON = 21, G_COURAGE = 22, G_SAVAIS = 23;
+  var FAMILLES = [];
+  FAMILLES[F_J_ETAIS] = [2, 0]; FAMILLES[F_J_AI_VU] = [1, 2]; FAMILLES[F_SUSPECT] = [1, 0]; FAMILLES[F_INNOCENT] = [1, 0];
+  FAMILLES[F_ACCUSE_SORT] = [1, 0]; FAMILLES[F_ACCUSE_MIROIR] = [1, 0]; FAMILLES[F_AVEC] = [1, 0]; FAMILLES[F_OU_ETAIS] = [1, 0];
+  FAMILLES[F_CORPS] = [2, 0]; FAMILLES[F_TACHE] = [3, 0]; FAMILLES[F_PERSONNE] = [0, 0]; FAMILLES[F_PASSER] = [0, 0];
+  FAMILLES[F_VOTE_POUR] = [1, 0]; FAMILLES[F_D_ACCORD] = [1, 0]; FAMILLES[F_MENT] = [1, 0]; FAMILLES[F_SUIVAIT] = [1, 0];
+  FAMILLES[F_PAS_MOI] = [0, 0];
+  FAMILLES[G_BRAVO] = [0, 0]; FAMILLES[G_OH_NON] = [0, 0]; FAMILLES[G_COURAGE] = [0, 0]; FAMILLES[G_SAVAIS] = [0, 0];
+  var PHRASES_MAX = 5;                 // phrases par personnage et par réunion
+
+  // Mini-jeux des tâches : durée minimale acceptée par la simulation (ticks), durée d'un robot (ticks).
+  // L'ordre est celui des écrans de l'interface (jeu/30-taches.js) et des textes « tache.N ».
+  var TYPES = [null,
+    { id: 'constellation', min: 20, bot: 60 },   // 1 relier les étoiles
+    { id: 'baguette', min: 15, bot: 45 },        // 2 tracer le geste
+    { id: 'poussiere', min: 15, bot: 50 },       // 3 chasser les moutons de poussière
+    { id: 'runes', min: 25, bot: 70 },           // 4 répéter la suite de runes
+    { id: 'potion', min: 15, bot: 50 },          // 5 doser la potion
+    { id: 'chaudron', min: 25, bot: 60 },        // 6 remuer le chaudron
+    { id: 'livres', min: 20, bot: 60 },          // 7 ranger les livres volants
+    { id: 'mandragores', min: 30, bot: 60 },     // 8 arroser les mandragores (visible)
+    { id: 'hiboux', min: 20, bot: 55 },          // 9 nourrir les hiboux
+    { id: 'chandelles', min: 15, bot: 45 },      // 10 allumer les chandelles
+    { id: 'miroir', min: 20, bot: 55 },          // 11 frotter le miroir
+    { id: 'paires', min: 25, bot: 75 },          // 12 retrouver les paires
+    { id: 'etoile', min: 20, bot: 50 },          // 13 lancer l'étoile filante (visible)
+    { id: 'cristaux', min: 20, bot: 60 },        // 14 accorder les cristaux
+    { id: 'parchemins', min: 15, bot: 45 },      // 15 tamponner les parchemins
+    { id: 'clef', min: 15, bot: 45 },            // 16 trouver la bonne clef
+  ];
+  var VISIBLES = [8, 13];              // tâches dont l'effet se voit de tous (preuve qu'on est apprenti)
+
+  var NB_CHAPEAUX = 12, NB_FAMILIERS = 8;
+
+  // Réglages d'une partie : [identifiant, minimum, maximum, valeur par défaut (partie rapide)]
+  var REG = [
+    ['carte', 0, 3, 3],        // 0 tour, 1 aile, 2 château, 3 selon le nombre de personnages
+    ['mode', 0, 1, 0],         // 0 classique, 1 cache-cache
+    ['persos', 4, 8, 8],
+    ['farfadets', 0, 3, 0],    // 0 = selon le nombre de personnages
+    ['niveau', 1, 3, 2],       // robots
+    ['vitesse', 75, 150, 100],
+    ['visionA', 50, 150, 100],
+    ['visionF', 50, 150, 100],
+    ['recharge', 0, 90, 0],    // délai du sort en secondes (0 : auto, selon le nombre de personnages)
+    ['communes', 0, 2, 1],
+    ['longues', 0, 3, 2],
+    ['courtes', 1, 6, 4],
+    ['cloches', 0, 3, 1],
+    ['debat', 15, 120, 45],
+    ['vote', 15, 60, 25],
+    ['anonyme', 0, 1, 0],
+    ['reveler', 0, 1, 1],
+    ['barre', 0, 2, 0],        // 0 toujours, 1 aux réunions, 2 jamais
+    ['speciaux', 0, 1, 0],
+    ['sabotages', 0, 15, 15],  // bits : 1 chandelles, 2 chaudron, 4 hiboux, 8 portes
+    ['miroirs', 0, 1, 1],
+  ];
+  var R_CARTE = 0, R_MODE = 1, R_PERSOS = 2, R_FARFADETS = 3, R_NIVEAU = 4, R_VITESSE = 5, R_VISION_A = 6, R_VISION_F = 7,
+    R_RECHARGE = 8, R_COMMUNES = 9, R_LONGUES = 10, R_COURTES = 11, R_CLOCHES = 12, R_DEBAT = 13, R_VOTE = 14,
+    R_ANONYME = 15, R_REVELER = 16, R_BARRE = 17, R_SPECIAUX = 18, R_SABOTAGES = 19, R_MIROIRS = 20;
+
+  // Réglages de mouvement et de portée (en 1/256 de case, en ticks de 100 ms)
+  var VITESSE = 100;                   // par tick à 100 %
+  var RAYON = 72;                      // demi-largeur d'un personnage
+  var PORTEE = 400;                    // poste, grenouille à signaler, miroir
+  var PORTEE_SORT = 380;
+  var PORTEE_POUVOIR = 640;
+  var PARTAGE = 100;                   // % du délai du sort imposé aux autres farfadets quand l'un d'eux jette un sort
+  var CHERCHE = [20, 38, 100];         // cache-cache : dixièmes de seconde pour trouver un caché, par carte (sablier)
+  var ENTEND = 7 * U;                  // une grenouille coasse : on l'entend de là, même à travers un mur
+  var VISION_A = 5 * U + 128, VISION_F = 7 * U, VISION_NOIR = 420, VISION_CHASSE = 4 * U;
+  var T_MAX = 8400;                    // 14 minutes : arrêt aux points
+  var T_PREP = 60, T_PREP_LOCAL = 15;
+
+  function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function abs(v) { return v < 0 ? -v : v; }
+  function copie(x) { return JSON.parse(JSON.stringify(x)); }
+  function remplir(n, v) { var l = []; for (var i = 0; i < n; i++) l.push(v); return l; }
+  // Mélange une liste avec le hasard donné.
+  function melanger(l, alea) {
+    for (var i = l.length - 1; i > 0; i--) { var j = alea(i + 1), x = l[i]; l[i] = l[j]; l[j] = x; }
+    return l;
+  }
+  // Direction (1 à 64) la plus proche du vecteur (dx, dy) ; 0 si nul.
+  function dirVers(dx, dy) {
+    if (!dx && !dy) return 0;
+    var m = -2000000000, mi = 0;
+    for (var i = 0; i < 64; i++) {
+      var p = dx * TR.cosinus(i) + dy * TR.sinus(i);
+      if (p > m) { m = p; mi = i; }
+    }
+    return mi + 1;
+  }
+  function dist2(x1, y1, x2, y2) { var dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; }
+
+  // ==========================================================================
+  // CARTES : trois ailes de l'Académie, en données.
+  //   salles   : [identifiant, x, y, largeur, hauteur] (intérieur) ; la salle 1 est toujours la Grande Salle
+  //   couloirs : [x, y, largeur, hauteur]
+  //   portes   : [salle, x, y, largeur, hauteur] (cases percées dans un mur ; « portes ensorcelées » les ferme)
+  //   murs     : [x, y, largeur, hauteur] (obstacles dans une salle)
+  //   postes   : [genre, x, y] (genre 1 à 16 : mini-jeu d'une tâche ; 20 et plus : service)
+  //   miroirs  : [x, y, [miroirs reliés]]
+  //   taches   : [sorte (0 courte, 1 longue, 2 commune), poste, poste…]
+  //   cameras  : salles montrées par les tableaux-espions
+  //   table    : centre de la table de la Grande Salle (réunions, départ)
+  // ==========================================================================
+  var PLANS = [
+    {
+      id: 'tour', W: 34, H: 28,
+      salles: [['hall', 12, 10, 10, 8], ['observatoire', 12, 1, 10, 5], ['cave', 12, 22, 10, 5], ['bibliotheque', 1, 9, 7, 10],
+        ['voliere', 26, 9, 7, 10], ['potions', 1, 1, 10, 5], ['serre', 23, 22, 10, 5]],
+      couloirs: [[9, 7, 16, 2], [9, 19, 16, 2], [9, 7, 2, 14], [23, 7, 2, 14]],
+      portes: [[1, 16, 9, 2, 1], [1, 16, 18, 2, 1], [1, 11, 13, 1, 2], [1, 22, 13, 1, 2], [2, 16, 6, 2, 1], [3, 16, 21, 2, 1],
+        [4, 8, 13, 1, 2], [5, 25, 13, 1, 2], [6, 9, 6, 2, 1], [7, 23, 21, 2, 1]],
+      murs: [],
+      postes: [[20, 17, 13], [23, 12, 10], [10, 21, 10], [24, 12, 17], [21, 21, 17],
+        [13, 13, 1], [1, 20, 1], [14, 21, 4], [22, 12, 4],
+        [6, 17, 25], [26, 12, 26], [16, 21, 26],
+        [7, 1, 10], [15, 1, 17], [4, 4, 18], [12, 4, 9],
+        [9, 32, 10], [25, 32, 17], [11, 29, 18], [2, 29, 9],
+        [5, 2, 1], [3, 1, 5],
+        [8, 31, 22], [27, 32, 26], [3, 24, 26]],
+      miroirs: [[7, 10, [1]], [26, 10, [0]], [5, 1, [3]], [27, 26, [2]]],
+      taches: [[0, 5], [0, 6], [0, 7], [0, 11], [0, 12], [0, 14], [0, 16], [0, 18], [0, 19], [0, 21], [0, 22], [0, 24],
+        [1, 20, 9], [1, 13, 16], [1, 12, 7],
+        [2, 2], [2, 15]],
+      cameras: [4, 5],
+      table: [17, 14],
+    },
+    {
+      id: 'aile', W: 48, H: 28,
+      salles: [['hall', 19, 10, 10, 10], ['dortoir', 2, 6, 7, 7], ['bibliotheque', 10, 6, 7, 7], ['potions', 2, 17, 7, 7],
+        ['reserve', 10, 17, 7, 7], ['musique', 31, 6, 7, 7], ['voliere', 39, 6, 7, 7], ['serre', 31, 17, 7, 7],
+        ['infirmerie', 39, 17, 7, 7], ['cave', 19, 21, 10, 6]],
+      couloirs: [[2, 14, 16, 2], [30, 14, 16, 2], [12, 3, 24, 2], [23, 5, 2, 4]],
+      portes: [[1, 18, 14, 1, 2], [1, 29, 14, 1, 2], [1, 23, 9, 2, 1], [2, 5, 13, 1, 1], [3, 13, 13, 1, 1], [3, 13, 5, 1, 1],
+        [4, 5, 16, 1, 1], [5, 13, 16, 1, 1], [6, 34, 13, 1, 1], [6, 34, 5, 1, 1], [7, 42, 13, 1, 1], [8, 34, 16, 1, 1],
+        [9, 42, 16, 1, 1], [10, 23, 20, 2, 1], [10, 17, 23, 2, 1], [10, 29, 23, 2, 1]],
+      murs: [],
+      postes: [[20, 23, 14], [23, 19, 10], [21, 28, 10], [24, 19, 19], [10, 28, 19],
+        [3, 2, 6], [12, 8, 6], [16, 2, 12],
+        [7, 10, 6], [4, 16, 9], [15, 10, 12],
+        [5, 2, 23], [6, 5, 20], [26, 8, 23],
+        [2, 10, 19], [11, 13, 23],
+        [14, 31, 6], [2, 37, 9], [22, 36, 6],
+        [9, 45, 6], [25, 45, 12], [13, 39, 6],
+        [8, 37, 20], [3, 31, 17],
+        [5, 45, 23], [27, 39, 23], [15, 45, 17],
+        [6, 24, 25], [1, 19, 26], [14, 28, 26],
+        [1, 26, 3]],
+      miroirs: [[5, 6, [1]], [42, 23, [0]], [2, 17, [3]], [42, 6, [2]]],
+      taches: [[0, 5], [0, 7], [0, 8], [0, 9], [0, 14], [0, 15], [0, 16], [0, 17], [0, 19], [0, 21], [0, 22], [0, 23],
+        [0, 26], [0, 28], [0, 29], [0, 30],
+        [1, 11, 27, 24], [1, 10, 19], [1, 22, 12],
+        [2, 4], [2, 6]],
+      cameras: [3, 8, 10],
+      table: [24, 15],
+    },
+    {
+      id: 'chateau', W: 64, H: 40,
+      salles: [['hall', 25, 4, 14, 8], ['cour', 24, 16, 16, 12], ['bibliotheque', 8, 10, 12, 8], ['potions', 8, 19, 12, 8],
+        ['reserve', 8, 28, 12, 8], ['musique', 44, 10, 12, 8], ['infirmerie', 44, 19, 12, 8], ['atelier', 44, 28, 12, 8],
+        ['dortoir', 10, 2, 14, 7], ['observatoire', 40, 2, 14, 7], ['cave', 25, 32, 14, 7], ['serre', 1, 12, 6, 22],
+        ['voliere', 57, 12, 6, 22]],
+      couloirs: [[21, 13, 22, 2], [21, 29, 22, 2], [21, 13, 2, 18], [41, 13, 2, 18], [20, 33, 5, 2], [39, 33, 5, 2]],
+      portes: [[1, 31, 12, 2, 1], [1, 24, 6, 1, 2], [1, 39, 6, 1, 2],
+        [2, 31, 15, 2, 1], [2, 31, 28, 2, 1], [2, 23, 21, 1, 2], [2, 40, 21, 1, 2],
+        [3, 20, 15, 1, 2], [9, 14, 9, 2, 1], [4, 20, 22, 1, 2], [5, 20, 29, 1, 2],
+        [6, 43, 15, 1, 2], [10, 48, 9, 2, 1], [7, 43, 22, 1, 2], [8, 43, 29, 1, 2], [11, 31, 31, 2, 1],
+        [12, 7, 13, 1, 2], [12, 7, 31, 1, 2], [13, 56, 13, 1, 2], [13, 56, 31, 1, 2]],
+      murs: [[31, 21, 2, 2]],
+      postes: [[20, 31, 7], [23, 25, 4], [21, 38, 4], [10, 25, 11], [24, 38, 11],
+        [3, 24, 16], [13, 39, 27], [2, 24, 27],
+        [7, 8, 10], [4, 8, 17], [15, 19, 10], [12, 12, 17],
+        [5, 8, 19], [6, 13, 23], [16, 8, 26],
+        [16, 8, 35], [3, 14, 35], [26, 8, 28],
+        [14, 55, 10], [2, 44, 10], [12, 50, 17],
+        [5, 55, 19], [15, 55, 26], [11, 50, 19],
+        [2, 55, 28], [16, 55, 35], [27, 50, 35],
+        [3, 10, 2], [11, 17, 2], [12, 10, 8],
+        [1, 46, 2], [13, 53, 2], [14, 53, 8], [22, 40, 2],
+        [6, 31, 36], [4, 25, 38], [1, 38, 38],
+        [8, 1, 14], [8, 1, 30], [3, 6, 22],
+        [9, 62, 14], [9, 62, 30], [25, 62, 22], [15, 57, 22]],
+      miroirs: [[23, 2, [1]], [44, 26, [0, 2]], [19, 35, [1]], [40, 8, [4]], [19, 26, [3]]],
+      taches: [[0, 5], [0, 7], [0, 8], [0, 9], [0, 11], [0, 14], [0, 15], [0, 16], [0, 18], [0, 19], [0, 20], [0, 23],
+        [0, 24], [0, 25], [0, 27], [0, 28], [0, 30], [0, 32], [0, 35], [0, 36], [0, 39], [0, 41], [0, 31], [0, 37],
+        [1, 12, 13, 21], [1, 10, 40], [1, 38, 34], [1, 22, 43, 40], [1, 8, 30, 6],
+        [2, 3], [2, 29]],
+      cameras: [3, 6, 11, 2],
+      table: [32, 8],
+    },
+  ];
+  var CARTES = PLANS.map(function (p) { return p.id; });
+
+  // Carte bâtie (cache : ne dépend que de l'indice).
+  var BATIES = [];
+  function carte(i) {
+    if (BATIES[i]) return BATIES[i];
+    var P = PLANS[i], W = P.W, H = P.H, n = W * H, k, x, y;
+    var C = { i: i, id: P.id, W: W, H: H, n: n, sol: new Uint8Array(n), sa: new Int8Array(n), pc: new Uint8Array(n),
+      salles: [{ id: 'couloir', x: 0, y: 0, w: 0, h: 0, cell: -1, portes: [] }], postes: [], miroirs: [], taches: [], cameras: P.cameras.slice(),
+      cloche: -1, plan: -1, tableaux: -1, registre: -1, candelabre: -1, perchoir: -1, levA: -1, levB: -1, champs: {}, nc: 0 };
+    for (k = 0; k < n; k++) C.sa[k] = -1;
+    function creuser(r, salle, porte) {
+      for (y = r[1]; y < r[1] + r[3]; y++) for (x = r[0]; x < r[0] + r[2]; x++) {
+        var c = y * W + x;
+        C.sol[c] = 1;
+        if (porte) { C.pc[c] = salle; C.sa[c] = salle; C.salles[salle].portes.push(c); } else if (C.sa[c] < 1) C.sa[c] = salle;
+      }
+    }
+    for (k = 0; k < P.salles.length; k++) {
+      var s = P.salles[k];
+      C.salles.push({ id: s[0], x: s[1], y: s[2], w: s[3], h: s[4], cell: -1, portes: [] });
+      creuser([s[1], s[2], s[3], s[4]], k + 1, false);
+    }
+    for (k = 0; k < P.couloirs.length; k++) creuser(P.couloirs[k], 0, false);
+    for (k = 0; k < P.portes.length; k++) creuser(P.portes[k].slice(1), P.portes[k][0], true);
+    for (k = 0; k < P.murs.length; k++) {
+      var m = P.murs[k];
+      for (y = m[1]; y < m[1] + m[3]; y++) for (x = m[0]; x < m[0] + m[2]; x++) { C.sol[y * W + x] = 0; C.sa[y * W + x] = -1; }
+    }
+    // Case centrale de chaque salle (un sol : le centre peut être un obstacle).
+    for (k = 1; k < C.salles.length; k++) {
+      var S = C.salles[k], cx = S.x + (S.w >> 1), cy = S.y + (S.h >> 1), trouve = -1;
+      for (var r2 = 0; r2 < 4 && trouve < 0; r2++) for (y = cy - r2; y <= cy + r2 && trouve < 0; y++) for (x = cx - r2; x <= cx + r2; x++) {
+        if (C.sol[y * W + x] && C.sa[y * W + x] === k) { trouve = y * W + x; break; }
+      }
+      S.cell = trouve;
+    }
+    for (k = 0; k < P.postes.length; k++) {
+      var p = P.postes[k], cell = p[2] * W + p[1];
+      C.postes.push({ g: p[0], x: p[1], y: p[2], cell: cell, s: C.sa[cell] < 0 ? 0 : C.sa[cell], px: p[1] * U + 128, py: p[2] * U + 128 });
+      if (p[0] === G_CLOCHE) C.cloche = k; else if (p[0] === G_PLAN) C.plan = k; else if (p[0] === G_TABLEAUX) C.tableaux = k;
+      else if (p[0] === G_REGISTRE) C.registre = k; else if (p[0] === G_CANDELABRE) C.candelabre = k; else if (p[0] === G_PERCHOIR) C.perchoir = k;
+      else if (p[0] === G_LEVIER_A) C.levA = k; else if (p[0] === G_LEVIER_B) C.levB = k;
+    }
+    for (k = 0; k < P.miroirs.length; k++) {
+      var mi = P.miroirs[k], mc = mi[1] * W + mi[0];
+      C.miroirs.push({ x: mi[0], y: mi[1], cell: mc, s: C.sa[mc] < 0 ? 0 : C.sa[mc], px: mi[0] * U + 128, py: mi[1] * U + 128, liens: mi[2].slice() });
+    }
+    for (k = 0; k < P.taches.length; k++) C.taches.push({ k: P.taches[k][0], e: P.taches[k].slice(1) });
+    C.table = { x: P.table[0] * U + 128, y: P.table[1] * U + 128, cell: P.table[1] * W + P.table[0] };
+    BATIES[i] = C;
+    return C;
+  }
+
+  function caseDe(C, x, y) { return (y >> 8) * C.W + (x >> 8); }
+  function salleEn(C, x, y) { var s = C.sa[caseDe(C, x, y)]; return s < 0 ? 0 : s; }
+  // Une case arrête-t-elle les pas et le regard ? (mur, ou porte ensorcelée de l'état E)
+  function bloque(C, E, c) {
+    if (!C.sol[c]) return true;
+    var p = C.pc[c];
+    return p > 0 && !!E && E.pf[p] > 0;
+  }
+  // Rien entre deux points ? (échantillons tous les quarts de case)
+  function ligneLibre(C, E, x0, y0, x1, y1) {
+    var dx = x1 - x0, dy = y1 - y0, n = (Math.max(abs(dx), abs(dy)) >> 6) + 1;
+    for (var i = 1; i < n; i++) {
+      var x = x0 + ((dx * i / n) | 0), y = y0 + ((dy * i / n) | 0);
+      if (bloque(C, E, (y >> 8) * C.W + (x >> 8))) return false;
+    }
+    return true;
+  }
+  // Un personnage tient-il en (x, y) ? ici : case où il se trouve (une porte qui se referme sur lui ne le coince pas).
+  function tient(C, E, x, y, ici) {
+    for (var k = 0; k < 4; k++) {
+      var c = (((y + (k < 2 ? -RAYON : RAYON)) >> 8) * C.W) + ((x + (k & 1 ? RAYON : -RAYON)) >> 8);
+      if (!C.sol[c]) return false;
+      if (E && c !== ici && C.pc[c] > 0 && E.pf[C.pc[c]] > 0) return false;
+    }
+    return true;
+  }
+  // Passage assez large pour un personnage entre deux points ? (robots : raccourcis en ligne droite)
+  function passageLibre(C, E, x0, y0, x1, y1) {
+    var dx = x1 - x0, dy = y1 - y0, n = (Math.max(abs(dx), abs(dy)) >> 6) + 1;
+    for (var i = 1; i <= n; i++) {
+      if (!tient(C, E, x0 + ((dx * i / n) | 0), y0 + ((dy * i / n) | 0), -1)) return false;
+    }
+    return true;
+  }
+
+  // Champ de distances (en cases, 4 voisins) vers une case ; −1 : inatteignable. Cache par carte et par case.
+  function champ(C, cible) {
+    var f = C.champs[cible];
+    if (f) return f;
+    if (C.nc > 400) { C.champs = {}; C.nc = 0; }
+    f = new Int16Array(C.n);
+    var k, W = C.W;
+    for (k = 0; k < C.n; k++) f[k] = -1;
+    if (cible >= 0 && cible < C.n && C.sol[cible]) {
+      var file = [cible], t = 0;
+      f[cible] = 0;
+      while (t < file.length) {
+        var c = file[t++], d = f[c] + 1;
+        if (C.sol[c - 1] && f[c - 1] < 0) { f[c - 1] = d; file.push(c - 1); }
+        if (C.sol[c + 1] && f[c + 1] < 0) { f[c + 1] = d; file.push(c + 1); }
+        if (C.sol[c - W] && f[c - W] < 0) { f[c - W] = d; file.push(c - W); }
+        if (C.sol[c + W] && f[c + W] < 0) { f[c + W] = d; file.push(c + W); }
+      }
+    }
+    C.champs[cible] = f;
+    C.nc++;
+    return f;
+  }
+  // Direction à prendre depuis (x, y) pour aller à la case cible ; 0 : arrivé (ou inatteignable).
+  function versCase(C, E, x, y, cible) {
+    var W = C.W, moi = (y >> 8) * W + (x >> 8), tx, ty;
+    if (moi === cible) {
+      tx = (cible % W) * U + 128; ty = ((cible / W) | 0) * U + 128;
+      return dist2(x, y, tx, ty) < 2500 ? 0 : dirVers(tx - x, ty - y);
+    }
+    var f = champ(C, cible);
+    if (f[moi] < 0) return 0;
+    var cur = moi, visee = -1;
+    for (var pas = 0; pas < 5 && cur !== cible; pas++) {
+      var d = f[cur], suiv = -1;
+      if (f[cur - W] >= 0 && f[cur - W] < d) { suiv = cur - W; d = f[suiv]; }
+      if (f[cur + 1] >= 0 && f[cur + 1] < d) { suiv = cur + 1; d = f[suiv]; }
+      if (f[cur + W] >= 0 && f[cur + W] < d) { suiv = cur + W; d = f[suiv]; }
+      if (f[cur - 1] >= 0 && f[cur - 1] < d) { suiv = cur - 1; d = f[suiv]; }
+      if (suiv < 0) break;
+      if (pas > 0 && !passageLibre(C, null, x, y, (suiv % W) * U + 128, ((suiv / W) | 0) * U + 128)) break;
+      cur = suiv; visee = suiv;
+    }
+    if (visee < 0) return 0;
+    return dirVers((visee % W) * U + 128 - x, ((visee / W) | 0) * U + 128 - y);
+  }
+  // Place autour de la table de la Grande Salle (réunion, départ) : i sur n.
+  function placeTable(C, i, n, loin) {
+    var a = ((i * 64) / n) | 0, r = loin ? 760 : 600;
+    return [C.table.x + ((TR.cosinus(a) * r) >> 10), C.table.y + ((TR.sinus(a) * r) >> 10)];
+  }
+
+  // ==========================================================================
+  // MISSIONS DU PARCOURS SOLO (le joueur est toujours le camp 0)
+  //   c carte, m mode, n personnages, f farfadets, r rôle du joueur (0 apprenti, 1 farfadet, −1 au hasard),
+  //   nv niveau des robots, s rôle spécial du joueur, sp rôles spéciaux, sab sabotages permis (bits),
+  //   mir miroirs, clo cloches, cm / lg / ct tâches communes, longues, courtes, re recharge du sort,
+  //   tut leçon montrée avant la mission (interface).
+  // ==========================================================================
+  var MISSIONS = [null,
+    { c: 0, m: 0, n: 4, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 2, re: 35, tut: 'taches' },
+    { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 3, re: 30, tut: 'reunion' },
+    { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 0, ct: 3, re: 30, tut: 'cloche' },
+    { c: 0, m: 0, n: 5, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 0, ct: 3, re: 20, tut: 'farfadet' },
+    { c: 0, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 0, clo: 1, cm: 1, lg: 1, ct: 3, re: 28, tut: 'chandelles' },
+    { c: 1, m: 0, n: 6, f: 1, r: 1, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 22, tut: 'miroirs' },
+    { c: 1, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 3, re: 28, tut: 'plan' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 28, tut: 'deux' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 28, tut: 'chaudron' },
+    { c: 0, m: 1, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'cache' },
+    { c: 0, m: 1, n: 6, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'chasse' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 26, tut: 'hiboux' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 26, tut: 'chateau' },
+    { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'complice' },
+    { c: 1, m: 0, n: 7, f: 2, r: 1, nv: 2, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 22, tut: 'portes' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 15, mir: 1, clo: 1, cm: 2, lg: 2, ct: 3, re: 25, tut: 'preuve' },
+    { c: 1, m: 1, n: 7, f: 1, r: 0, nv: 2, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 1, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 25, tut: 'devin' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 2, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 25, tut: 'gardien' },
+    { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, s: 3, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'metamorphe' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
+    { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
+    { c: 2, m: 1, n: 8, f: 1, r: 1, nv: 3, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
+    { c: 2, m: 0, n: 8, f: 2, r: -1, nv: 3, sp: 1, sab: 15, mir: 1, clo: 2, cm: 2, lg: 2, ct: 4, re: 25, tut: 'final' },
+  ];
+
+  function reglagesDefaut() { return REG.map(function (r) { return r[3]; }); }
+  // Réglages rendus valides (chaque valeur dans ses bornes).
+  function reglagesSurs(l) {
+    var R = reglagesDefaut();
+    if (Array.isArray(l)) for (var i = 0; i < REG.length; i++) if (Number.isInteger(l[i])) R[i] = borne(l[i], REG[i][1], REG[i][2]);
+    return R;
+  }
+  function reglagesMission(M) {
+    var R = reglagesDefaut();
+    R[R_CARTE] = M.c; R[R_MODE] = M.m; R[R_PERSOS] = M.n; R[R_FARFADETS] = M.f; R[R_NIVEAU] = M.nv;
+    R[R_RECHARGE] = M.re; R[R_COMMUNES] = M.cm; R[R_LONGUES] = M.lg; R[R_COURTES] = M.ct; R[R_CLOCHES] = M.clo;
+    R[R_SPECIAUX] = M.sp ? 1 : 0; R[R_SABOTAGES] = M.sab; R[R_MIROIRS] = M.mir;
+    R[R_DEBAT] = 40; R[R_VOTE] = 25;
+    return R;
+  }
+
+  function personnage() {
+    return {
+      x: 0, y: 0, d: 0, ds: -1, co: 0, cq: 8, ch: 0, fa: 0, r: APPRENTI, sp: SP_AUCUN, v: V_VIVANT,
+      rc: 0, cl: 0, tl: [], tc: -1, td: 0, te: -1, mi: -1, mr: 0, pv: 0, bo: 0, bg: -1, ap: -1, at: 0,
+      vo: -2, pr: 0, np: 0, pt: 0, h0: 0, ou: 0, ki: 0, vf: 0, sr: 0, mt: 0, tu: -1,
+      m: { vt: remplir(CAMPS, -9999), vs: remplir(CAMPS, 0), su: remplir(CAMPS, 0), tm: remplir(CAMPS, 0) },
+      b: cerveauNeuf(),
+    };
+  }
+  function cerveauNeuf() {
+    return { a: 0, o: 0, c: -1, p: -1, w: 0, f: 0, q: 0, s: [], li: 0, vt: 0, pl: -1, bx: 0, by: 0, bl: 0, cu: 0, km: 0, dr: 0, dt: -9999, lr: 0, sa: 0, sn: 0, fu: 0, ch: -1, en: 0 };
+  }
+
+  // ==========================================================================
+  // DÉPART : la partie commence par une courte préparation (réglages de l'hôte, couleurs demandées),
+  // puis les rôles sont tirés (tirage). config : celle du moteur ({ ctl, … }) ; sur l'appareil, le jeu
+  // peut y ajouter mission (1 à 24), ou r (réglages) et role (−1, 0, 1 : rôle du camp 0).
+  // ==========================================================================
+  function depart(graine, config) {
+    config = config || {};
+    var E = {
+      a: graine >>> 0, ph: PH_PREP, t: 0, pd: T_PREP, R: reglagesDefaut(), rg: 0, rq: CAMPS, ms: 0, fr: -1, fs: 0,
+      ca: -1, n: CAMPS, nf: 0, j: [], co: [], sab: { g: 0, t: 0, rc: 0, p: 0, s: 0, n: 0 }, pf: remplir(16, 0),
+      cd: 0, nr: 0, reu: null, tf: 0, tt: 0, sb: 0, sm: 0, gel: 0, ru: 0, ev: [], hi: [], fi: null, sc: remplir(CAMPS, 0),
+    };
+    for (var c = 0; c < CAMPS; c++) E.j.push(personnage());
+    var M = Number.isInteger(config.mission) && config.mission >= 1 && config.mission < MISSIONS.length ? MISSIONS[config.mission] : null;
+    if (M) {
+      E.ms = config.mission; E.R = reglagesMission(M); E.fr = M.r; E.fs = M.s || 0; E.rg = 9; E.pd = T_PREP_LOCAL;
+    } else if (Array.isArray(config.r)) {
+      E.R = reglagesSurs(config.r); E.rg = 9; E.pd = T_PREP_LOCAL;
+      if (config.role === 0 || config.role === 1) E.fr = config.role;
+    }
+    return E;
+  }
+
+  function evenement(E, type, a, b, c) {
+    E.ev.push([E.t, type, a === undefined ? 0 : a, b === undefined ? 0 : b, c === undefined ? 0 : c]);
+    if (E.ev.length > 60) E.ev.shift();
+  }
+  function histoire(E, type, a, b) { if (E.hi.length < 60) E.hi.push([E.t, type, a, b]); }
+
+  // Délai du sort « auto » : réglé d'après les parties entre robots (outils/equilibre.mjs), pour que chaque
+  // camp garde ses chances quel que soit le nombre de personnages. k : sorts qu'il faut aux farfadets.
+  function rechargeAuto(n, nf, ca) {
+    var k = n - 2 * nf;
+    if (nf === 1) return (k <= 2 ? 44 : k === 3 ? 28 : k === 4 ? 18 : k === 5 ? 16 : 14) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -3 : 0);
+    if (nf === 2) return (k <= 2 ? 60 : k === 3 ? 54 : 32) + (ca === 2 ? (k === 3 ? 16 : 8) : 0);
+    return 70;
+  }
+
+  // Tirage des rôles, des couleurs, des tâches ; tout le monde autour de la table.
+  function tirage(E, alea) {
+    var c, k, R = E.R, dernier = -1;
+    for (c = 0; c < CAMPS; c++) if (E.ctl[c] === 0) dernier = c;
+    var n = borne(Math.max(R[R_PERSOS], dernier + 1), 4, Math.min(CAMPS, E.ctl.length));
+    var mode = R[R_MODE];
+    var nf = mode === 1 ? 1 : R[R_FARFADETS] > 0 ? R[R_FARFADETS] : (n >= 7 ? 2 : 1);
+    nf = borne(nf, 1, (n - 1) >> 1);
+    if (R[R_CARTE] > 2) R[R_CARTE] = n <= 5 ? 0 : n <= 6 ? 1 : 1 + alea(2);
+    R[R_PERSOS] = n; R[R_FARFADETS] = nf;
+    if (mode === 1) {
+      // Cache-cache : le sablier laisse au chasseur à peu près le temps d'attraper tout le monde (délai du sort,
+      // temps de recherche selon la carte, temps que les tâches retirent au sablier) ; réglé par les parties entre robots.
+      if (R[R_RECHARGE] < 5) R[R_RECHARGE] = R[R_CARTE] === 2 ? 22 : 25;
+      E.sm = 80 + (n - 2) * R[R_RECHARGE] * 10 + (n - 1) * (CHERCHE[R[R_CARTE]] + 25 * (R[R_COURTES] + 1));
+    } else if (R[R_RECHARGE] < 10) R[R_RECHARGE] = R[R_RECHARGE] > 0 ? 10 : rechargeAuto(n, nf, R[R_CARTE]);
+    E.n = n; E.nf = nf; E.ca = R[R_CARTE];
+    var C = carte(E.ca);
+
+    // Rôles : tirage équitable parmi les personnages présents (robots et joueurs confondus).
+    var ordre = [];
+    for (c = 0; c < n; c++) ordre.push(c);
+    melanger(ordre, alea);
+    var i0 = ordre.indexOf(0), x;
+    if (E.fr === 1 && i0 >= nf) { k = alea(nf); x = ordre[k]; ordre[k] = 0; ordre[i0] = x; }
+    if (E.fr === 0 && i0 < nf) { k = nf + alea(n - nf); x = ordre[k]; ordre[k] = 0; ordre[i0] = x; }
+    for (k = 0; k < n; k++) E.j[ordre[k]].r = k < nf ? FARFADET : APPRENTI;
+    if (R[R_SPECIAUX] && mode === 0) {
+      var app = ordre.slice(nf), far = ordre.slice(0, nf);
+      // Le joueur d'une mission à rôle spécial le reçoit ; les autres au hasard.
+      if (E.fs === SP_DEVIN || E.fs === SP_GARDIEN) { app.splice(app.indexOf(0), 1); E.j[0].sp = E.fs; }
+      if (E.fs === SP_METAMORPHE) { far.splice(far.indexOf(0), 1); E.j[0].sp = E.fs; }
+      if (E.fs !== SP_DEVIN && app.length >= 3) E.j[app.shift()].sp = SP_DEVIN;
+      if (E.fs !== SP_GARDIEN && app.length >= 3) E.j[app.shift()].sp = SP_GARDIEN;
+      if (E.fs !== SP_METAMORPHE && far.length >= 1) E.j[far[0]].sp = SP_METAMORPHE;
+    }
+
+    // Couleurs : tirées au hasard ; chaque couleur demandée est donnée si elle est libre.
+    var couleurs = melanger([0, 1, 2, 3, 4, 5, 6, 7], alea), dem = [], servi = remplir(CAMPS, 0);
+    for (c = 0; c < CAMPS; c++) { E.j[c].co = couleurs[c]; if (c < n && E.j[c].cq < 8) dem.push(c); }
+    melanger(dem, alea);
+    for (k = 0; k < dem.length; k++) {
+      c = dem[k];
+      var veut = E.j[c].cq, qui = -1;
+      for (x = 0; x < CAMPS; x++) if (E.j[x].co === veut) qui = x;
+      if (qui === c) { servi[c] = 1; continue; }
+      if (qui < 0 || servi[qui]) continue;
+      E.j[qui].co = E.j[c].co; E.j[c].co = veut; servi[c] = 1;
+    }
+
+    // Tâches
+    var communes = [], longues = [], courtes = [];
+    for (k = 0; k < C.taches.length; k++) (C.taches[k].k === 2 ? communes : C.taches[k].k === 1 ? longues : courtes).push(k);
+    melanger(communes, alea);
+    communes = communes.slice(0, mode === 1 ? 0 : R[R_COMMUNES]);
+    E.tf = 0; E.tt = 0;
+    for (c = 0; c < CAMPS; c++) {
+      var J = E.j[c];
+      J.h0 = E.ctl[c] === 0 ? 1 : 0;
+      if (c >= n) { J.v = V_ABSENT; J.x = U; J.y = U; continue; }
+      if (E.ctl[c] !== 0 || J.ch >= NB_CHAPEAUX) { J.ch = alea(NB_CHAPEAUX); J.fa = alea(3) === 0 ? 1 + alea(NB_FAMILIERS) : 0; }
+      var pris = {}, liste = [];
+      var prendre = function (source, combien) {
+        var l = melanger(source.slice(), alea), fait = 0;
+        for (var q = 0; q < l.length && fait < combien; q++) {
+          var e = C.taches[l[q]].e, libre = true;
+          for (var z = 0; z < e.length; z++) if (pris[e[z]]) libre = false;
+          if (!libre) continue;
+          for (z = 0; z < e.length; z++) pris[e[z]] = 1;
+          liste.push([l[q], 0, 0]); fait++;
+        }
+      };
+      for (k = 0; k < communes.length; k++) { liste.push([communes[k], 0, 0]); pris[C.taches[communes[k]].e[0]] = 1; }
+      if (mode === 0) prendre(longues, R[R_LONGUES]);
+      prendre(courtes, R[R_COURTES] + (mode === 1 ? 1 : 0));
+      J.tl = liste;
+      if (J.r === APPRENTI) for (k = 0; k < liste.length; k++) E.tt += C.taches[liste[k][0]].e.length;
+      var p = placeTable(C, c, n, false);
+      J.x = p[0]; J.y = p[1];
+      J.cl = R[R_CLOCHES];
+      J.rc = J.r === FARFADET && mode === 0 ? R[R_RECHARGE] * 10 : 0;
+      J.pv = J.sp ? 100 : 0;
+      J.b = cerveauNeuf();
+      J.b.f = alea(3);
+    }
+    E.cd = 150;
+    E.sab.rc = 200;
+    if (mode === 1) {
+      // Cache-cache : le farfadet est connu de tous ; il attend quelques secondes avant de partir en chasse.
+      E.sb = E.sm; E.gel = 80;
+    }
+    E.ph = PH_JEU;
+    evenement(E, EV_ROLES, n, nf, E.ca);
+  }
+
+  // ==========================================================================
+  // LECTURES COMMUNES (règles, robots, interface)
+  // ==========================================================================
+  function carteDe(E) { return carte(E.ca < 0 ? 0 : E.ca); }
+  function present(E, c) { return c >= 0 && c < E.n && E.j[c].v !== V_ABSENT; }
+  function vivant(E, c) { return c >= 0 && c < E.n && E.j[c].v === V_VIVANT; }
+  function compte(E, role) { var n = 0; for (var c = 0; c < E.n; c++) if (E.j[c].v === V_VIVANT && E.j[c].r === role) n++; return n; }
+  // Celui dont c a l'air (un métamorphe peut avoir pris l'apparence d'un autre).
+  function apparent(E, c) { var J = E.j[c]; return J.ap >= 0 && J.at > 0 ? J.ap : c; }
+  // Rayon du regard (1/256 de case).
+  function rayon(E, c) {
+    var J = E.j[c], R = E.R;
+    if (R[R_MODE] === 1) return J.r === FARFADET ? VISION_CHASSE : ((VISION_A * R[R_VISION_A] / 100) | 0);
+    if (J.r === FARFADET) return (VISION_F * R[R_VISION_F] / 100) | 0;
+    if (E.sab.g === S_CHANDELLES) return VISION_NOIR;
+    return (VISION_A * R[R_VISION_A] / 100) | 0;
+  }
+  // a voit-il le point (x, y) ?
+  function voitPoint(E, a, x, y) {
+    var A = E.j[a], r = rayon(E, a);
+    if (dist2(A.x, A.y, x, y) > r * r) return false;
+    return ligneLibre(carteDe(E), E, A.x, A.y, x, y);
+  }
+  // a (vivant, hors d'un miroir) voit-il b (vivant, hors d'un miroir) ?
+  function voit(E, a, b) {
+    var A = E.j[a], B = E.j[b];
+    if (a === b || A.v !== V_VIVANT || B.v !== V_VIVANT || A.mi >= 0 || B.mi >= 0) return false;
+    if (voitPoint(E, a, B.x, B.y)) return true;
+    // Tableaux-espions : celui qui les regarde voit les salles surveillées.
+    if (A.ou === G_TABLEAUX && E.sab.g !== S_HIBOUX) {
+      var C = carteDe(E), s = salleEn(C, B.x, B.y);
+      if (s > 0 && C.cameras.indexOf(s) >= 0) return true;
+    }
+    return false;
+  }
+  function aPortee(J, x, y, portee) { return dist2(J.x, J.y, x, y) <= portee * portee; }
+  function pres(E, c, P) { var J = E.j[c]; return aPortee(J, P.px, P.py, PORTEE) && ligneLibre(carteDe(E), E, J.x, J.y, P.px, P.py); }
+
+  // Étape en cours d'une tâche de la liste d'un personnage : indice dans J.tl dont le poste attendu est p, ou −1.
+  function tacheAuPoste(E, c, p) {
+    var J = E.j[c], C = carteDe(E);
+    for (var k = 0; k < J.tl.length; k++) {
+      var T = J.tl[k];
+      if (!T[2] && C.taches[T[0]].e[T[1]] === p) return k;
+    }
+    return -1;
+  }
+  function peutTache(E, c, p) {
+    var J = E.j[c];
+    if (E.ph !== PH_JEU || !present(E, c) || J.mi >= 0 || p < 0 || p >= carteDe(E).postes.length) return false;
+    if (tacheAuPoste(E, c, p) < 0) return false;
+    // Un esprit farfadet ne fait plus semblant ; un esprit apprenti finit ses tâches.
+    if (J.v !== V_VIVANT && J.r === FARFADET) return false;
+    return J.v !== V_VIVANT ? aPortee(J, carteDe(E).postes[p].px, carteDe(E).postes[p].py, PORTEE) : pres(E, c, carteDe(E).postes[p]);
+  }
+  // Grenouille à signaler à portée de c (indice dans E.co), ou −1.
+  function corpsProche(E, c) {
+    var J = E.j[c];
+    if (E.ph !== PH_JEU || J.v !== V_VIVANT || J.mi >= 0 || E.R[R_MODE] === 1) return -1;
+    for (var k = 0; k < E.co.length; k++) {
+      var B = E.co[k];
+      if (aPortee(J, B.x, B.y, PORTEE) && ligneLibre(carteDe(E), E, J.x, J.y, B.x, B.y)) return k;
+    }
+    return -1;
+  }
+  function peutCloche(E, c) {
+    var J = E.j[c], C = carteDe(E);
+    return E.ph === PH_JEU && E.R[R_MODE] === 0 && J.v === V_VIVANT && J.mi < 0 && J.cl > 0 && E.cd <= 0 && E.sab.g !== S_CHAUDRON && C.cloche >= 0 && pres(E, c, C.postes[C.cloche]);
+  }
+  function peutSort(E, c, x) {
+    var J = E.j[c];
+    if (E.ph !== PH_JEU || J.v !== V_VIVANT || J.r !== FARFADET || J.rc > 0 || J.mi >= 0 || E.gel > 0) return false;
+    if (!vivant(E, x) || x === c || E.j[x].r === FARFADET || E.j[x].mi >= 0) return false;
+    var X = E.j[x];
+    return aPortee(J, X.x, X.y, PORTEE_SORT) && ligneLibre(carteDe(E), E, J.x, J.y, X.x, X.y);
+  }
+  // Apprenti le plus proche que c peut transformer, ou −1.
+  function cibleSort(E, c) {
+    var m = -1, md = 0;
+    for (var x = 0; x < E.n; x++) {
+      if (!peutSort(E, c, x)) continue;
+      var d = dist2(E.j[c].x, E.j[c].y, E.j[x].x, E.j[x].y);
+      if (m < 0 || d < md) { m = x; md = d; }
+    }
+    return m;
+  }
+  // Miroir à portée de c, ou −1.
+  function miroirProche(E, c) {
+    var J = E.j[c], C = carteDe(E);
+    for (var k = 0; k < C.miroirs.length; k++) if (pres(E, c, C.miroirs[k])) return k;
+    return -1;
+  }
+  function peutMiroir(E, c) {
+    var J = E.j[c];
+    return E.ph === PH_JEU && E.R[R_MODE] === 0 && E.R[R_MIROIRS] === 1 && J.v === V_VIVANT && J.r === FARFADET && J.mr <= 0;
+  }
+  // Poste de réparation utile à portée de c, ou −1.
+  function posteReparation(E, c) {
+    var J = E.j[c], C = carteDe(E), g = E.sab.g, l = [];
+    if (E.ph !== PH_JEU || J.v !== V_VIVANT || J.mi >= 0 || !g) return -1;
+    if (g === S_CHANDELLES) l = [C.candelabre]; else if (g === S_HIBOUX) l = [C.perchoir]; else if (g === S_CHAUDRON) l = [C.levA, C.levB];
+    for (var k = 0; k < l.length; k++) if (l[k] >= 0 && pres(E, c, C.postes[l[k]])) return l[k];
+    return -1;
+  }
+  function peutSaboter(E, c, genre, salle) {
+    var J = E.j[c], C = carteDe(E);
+    if (E.ph !== PH_JEU || E.R[R_MODE] === 1 || !present(E, c) || J.r !== FARFADET || E.sab.rc > 0 || E.sab.g) return false;
+    if (genre < 1 || genre > 4 || !(E.R[R_SABOTAGES] & (1 << (genre - 1)))) return false;
+    if (genre === S_CHANDELLES) return C.candelabre >= 0;
+    if (genre === S_HIBOUX) return C.perchoir >= 0;
+    if (genre === S_CHAUDRON) return C.levA >= 0 && C.levB >= 0;
+    return salle >= 1 && salle < C.salles.length && C.salles[salle].portes.length > 0 && !(E.pf[salle] > 0);
+  }
+  function peutPouvoir(E, c, x) {
+    var J = E.j[c];
+    if (E.ph !== PH_JEU || J.v !== V_VIVANT || J.mi >= 0 || J.pv > 0 || !vivant(E, x) || x === c) return false;
+    if (J.sp === SP_GARDIEN) return E.j[x].mi < 0 && aPortee(J, E.j[x].x, E.j[x].y, PORTEE_POUVOIR) && ligneLibre(carteDe(E), E, J.x, J.y, E.j[x].x, E.j[x].y);
+    return J.sp === SP_METAMORPHE;
+  }
+  // Barre des tâches (0 à 100).
+  function avancement(E) { return E.tt > 0 ? ((E.tf * 100) / E.tt) | 0 : 0; }
+
+  // ==========================================================================
+  // ORDRES : valide(etat, camp, ordre) puis ordre(etat, camp, ordre). Les robots passent par les mêmes.
+  // ==========================================================================
+  function valide(E, c, o) {
+    if (!Array.isArray(o) || !o.length || !Number.isInteger(c) || c < 0 || c >= CAMPS) return false;
+    for (var i = 0; i < o.length; i++) if (!Number.isInteger(o[i])) return false;
+    var J = E.j[c], t = o[0], n = o.length;
+    if (E.ph === PH_FIN) return false;
+    if (E.ph === PH_PREP) {
+      if (t === O_STYLE) return n === 4 && o[1] >= 0 && o[1] <= 8 && o[2] >= 0 && o[2] < NB_CHAPEAUX && o[3] >= 0 && o[3] <= NB_FAMILIERS;
+      if (t === O_REGLER) return n === 2 + REG.length && o[1] >= 0 && o[1] <= 2 && E.rg < 9;
+      return false;
+    }
+    if (!present(E, c)) return false;
+    var C = carteDe(E);
+    if (E.ph === PH_REUNION) {
+      var re = E.reu;
+      if (t === O_DIRE) {
+        if (n !== 4 || J.np <= 0 || (re.ph !== RE_DEBAT && re.ph !== RE_VOTE)) return false;
+        var F = FAMILLES[o[1]];
+        if (!F || (o[1] >= G_BRAVO) !== (J.v !== V_VIVANT)) return false;
+        return choixValide(E, C, F[0], o[2], c) && choixValide(E, C, F[1], o[3], c);
+      }
+      if (t === O_VOTER) return n === 2 && re.ph === RE_VOTE && J.v === V_VIVANT && J.vo === -2 && (o[1] === CAMPS || (vivant(E, o[1])));
+      if (t === O_PRET) return n === 1 && re.ph === RE_DEBAT && J.v === V_VIVANT && !J.pr;
+      return false;
+    }
+    switch (t) {
+      case O_ALLER: return n === 2 && o[1] >= 0 && o[1] <= 64;
+      case O_VERS: return n === 2 && o[1] >= 0 && o[1] < C.n && C.sol[o[1]] === 1;
+      case O_TACHE:
+        if (n !== 3) return false;
+        if (o[2] === 1) return J.tc < 0 && J.te < 0 && peutTache(E, c, o[1]);
+        if (o[2] === 0) return J.tc >= 0 && J.tc === o[1];
+        return o[2] === 2 && J.tc >= 0 && J.tc === o[1] && E.t - J.td >= TYPES[C.postes[o[1]].g].min;
+      case O_SORT: return n === 2 && peutSort(E, c, o[1]);
+      case O_SIGNALER: return n === 1 && corpsProche(E, c) >= 0;
+      case O_CLOCHE: return n === 1 && peutCloche(E, c);
+      case O_SABOTER: return n === 3 && peutSaboter(E, c, o[1], o[2]);
+      case O_REPARER:
+        if (n !== 3) return false;
+        if (o[2] === 1) return o[1] >= 0 && posteReparation(E, c) === o[1];
+        return o[2] === 0 && J.te >= 0 && J.te === o[1];
+      case O_MIROIR:
+        if (n !== 3) return false;
+        if (o[1] === 1) return J.mi < 0 && peutMiroir(E, c) && o[2] >= 0 && miroirProche(E, c) === o[2];
+        if (o[1] === 2) return J.mi >= 0 && C.miroirs[J.mi].liens.indexOf(o[2]) >= 0;
+        return o[1] === 0 && o[2] === 0 && J.mi >= 0;
+      case O_POUVOIR: return n === 2 && peutPouvoir(E, c, o[1]);
+      case O_OUTIL:
+        if (n !== 2) return false;
+        return o[1] === 0 || (o[1] === G_TABLEAUX && J.v === V_VIVANT && J.mi < 0 && C.tableaux >= 0 && pres(E, c, C.postes[C.tableaux]));
+    }
+    return false;
+  }
+  // Un choix de phrase est-il permis ? genre : 0 rien, 1 couleur (un personnage de la partie, pas soi), 2 salle, 3 tâche.
+  function choixValide(E, C, genre, v, c) {
+    if (genre === 0) return v === 0;
+    if (genre === 1) return v !== c && present(E, v);
+    if (genre === 2) return v >= 0 && v < C.salles.length;
+    return v >= 1 && v < TYPES.length;
+  }
+
+  function ordre(E, c, o) {
+    var J = E.j[c], C = E.ca >= 0 ? carteDe(E) : null, a, k, x, X;
+    switch (o[0]) {
+      case O_STYLE: J.cq = o[1]; J.ch = o[2]; J.fa = o[3]; break;
+      case O_REGLER:
+        if (o[1] > E.rg || (o[1] === E.rg && c < E.rq)) { E.R = reglagesSurs(o.slice(2)); E.rg = o[1]; E.rq = c; }
+        break;
+      case O_ALLER:
+        J.d = o[1]; J.ds = -1;
+        if (o[1]) { J.tc = -1; J.te = -1; J.ou = 0; }
+        break;
+      case O_VERS: J.ds = o[1]; J.d = 0; break;
+      case O_TACHE:
+        if (o[2] === 1) { J.tc = o[1]; J.td = E.t; J.d = 0; J.ds = -1; J.ou = 0; } else if (o[2] === 0) J.tc = -1; else finirTache(E, c, o[1]);
+        break;
+      case O_SORT: sort(E, c, o[1]); break;
+      case O_SIGNALER:
+        k = corpsProche(E, c);
+        reunion(E, c, E.co[k].c, E.co[k].s, E.t - E.co[k].t);
+        break;
+      case O_CLOCHE: J.cl--; reunion(E, c, -1, 0, 9999); break;
+      case O_DIRE: dire(E, c, o[1], o[2], o[3]); break;
+      case O_VOTER: J.vo = o[1] === CAMPS ? -1 : o[1]; evenement(E, EV_VOTE, c); break;
+      case O_PRET: J.pr = 1; break;
+      case O_SABOTER:
+        E.sab.n++;
+        if (o[1] === S_PORTES) { E.pf[o[2]] = 100; E.sab.rc = 150; evenement(E, EV_PORTES, o[2]); break; }
+        E.sab.g = o[1]; E.sab.p = 0; E.sab.t = o[1] === S_CHAUDRON ? 450 : 0;
+        evenement(E, EV_SABOTAGE, o[1]);
+        break;
+      case O_REPARER:
+        if (o[2] === 1) { J.te = o[1]; J.d = 0; J.ds = -1; J.tc = -1; J.ou = 0; } else J.te = -1;
+        break;
+      case O_MIROIR:
+        if (o[1] === 1) {
+          vuAuMiroir(E, c);
+          J.mi = o[2]; J.x = C.miroirs[o[2]].px; J.y = C.miroirs[o[2]].py; J.d = 0; J.ds = -1; J.tc = -1; J.te = -1; J.ou = 0;
+        } else if (o[1] === 2) {
+          J.mi = o[2]; J.x = C.miroirs[o[2]].px; J.y = C.miroirs[o[2]].py;
+        } else {
+          J.mi = -1; J.mr = 30;
+          vuAuMiroir(E, c);
+        }
+        evenement(E, EV_MIROIR, c, o[1]);
+        break;
+      case O_POUVOIR:
+        x = o[1]; X = E.j[x];
+        if (J.sp === SP_GARDIEN) { X.bo = 150; X.bg = c; J.pv = 300; evenement(E, EV_GARDE, c, x); }
+        else { J.ap = x; J.at = 120; J.pv = 350; evenement(E, EV_METAMORPHE, c, x); }
+        break;
+      case O_OUTIL: J.ou = o[1]; if (o[1]) { J.d = 0; J.ds = -1; } break;
+    }
+  }
+
+  // Ceux qui voient c entrer dans un miroir ou en sortir savent que c'est un farfadet.
+  function vuAuMiroir(E, c) {
+    var ap = apparent(E, c);
+    for (var a = 0; a < E.n; a++) if (a !== ap && voit(E, a, c) && E.j[a].m.tm[ap] !== 2) E.j[a].m.tm[ap] = 3;
+  }
+
+  function finirTache(E, c, p) {
+    var J = E.j[c], C = carteDe(E), k = tacheAuPoste(E, c, p), a;
+    J.tc = -1;
+    if (k < 0) return;
+    var T = J.tl[k];
+    T[1]++;
+    if (T[1] >= C.taches[T[0]].e.length) T[2] = 1;
+    var vraie = J.r === APPRENTI;
+    if (vraie) {
+      E.tf++; J.pt += 10;
+      if (E.R[R_MODE] === 1) E.sb -= 30;
+      evenement(E, EV_ETAPE, c, p, T[2]);
+      if (VISIBLES.indexOf(C.postes[p].g) >= 0 && J.v === V_VIVANT) {
+        evenement(E, EV_VISIBLE, c, p);
+        for (a = 0; a < E.n; a++) if (voit(E, a, c)) E.j[a].m.tm[c] = 1;
+      }
+    }
+    if (J.v !== V_VIVANT) return;
+    // Ceux qui regardent : la barre a bougé (vraie tâche) ou non (on a fait semblant).
+    if (E.R[R_BARRE] === 0 && E.R[R_MODE] === 0) {
+      var ap = apparent(E, c);
+      for (a = 0; a < E.n; a++) if (a !== ap && voit(E, a, c)) E.j[a].m.su[ap] = borne(E.j[a].m.su[ap] + (vraie ? -6 : 7), -100, 200);
+    }
+  }
+
+  function sort(E, c, x) {
+    var J = E.j[c], X = E.j[x], C = carteDe(E), R = E.R, a, ap = apparent(E, c);
+    var salle = salleEn(C, X.x, X.y), recharge = R[R_RECHARGE] * 10;
+    // Témoins : ils savent (ils accuseront celui dont le farfadet a l'air).
+    for (a = 0; a < E.n; a++) if (a !== x && a !== ap && E.j[a].r === APPRENTI && voit(E, a, c)) E.j[a].m.tm[ap] = 2;
+    J.rc = recharge;
+    // Les farfadets puisent à la même magie : un sort jeté fait aussi attendre les autres farfadets.
+    if (R[R_MODE] === 0) for (a = 0; a < E.n; a++) if (a !== c && E.j[a].r === FARFADET && E.j[a].rc < ((recharge * PARTAGE) / 100 | 0)) E.j[a].rc = (recharge * PARTAGE) / 100 | 0;
+    if (X.bo > 0) {
+      X.bo = 0;
+      if (X.bg >= 0) E.j[X.bg].pt += 30;
+      evenement(E, EV_BOUCLIER, c, x, X.bg);
+      X.m.tm[ap] = 2;
+      return;
+    }
+    X.v = V_GRENOUILLE; X.mt = E.t; X.tu = c; X.tc = -1; X.te = -1; X.d = 0; X.ds = -1; X.ou = 0; X.bo = 0;
+    J.ki++; J.pt += 40;
+    if (R[R_MODE] === 0) E.co.push({ c: x, x: X.x, y: X.y, t: E.t, s: salle });
+    histoire(E, 1, c, x);
+    evenement(E, EV_SORT, c, x, salle);
+    for (a = 0; a < E.n; a++) if (E.j[a].sp === SP_DEVIN && E.j[a].v === V_VIVANT) { E.j[a].b.dr = salle; E.j[a].b.dt = E.t; evenement(E, EV_DEVIN, a, salle); }
+  }
+
+  // ==========================================================================
+  // RÉUNION
+  // ==========================================================================
+  function reunion(E, par, corps, salle, age) {
+    var C = carteDe(E), c, o, J, viv = 0, esp = 0;
+    E.ph = PH_REUNION;
+    E.reu = { id: ++E.nr, ph: RE_ANNONCE, t: 0, t0: E.t, par: par, co: corps, sa: salle, fr: corps >= 0 && age < 120 ? 1 : 0, dit: [], res: -2, eg: 0, vx: remplir(CAMPS + 1, 0) };
+    // Ce que chacun retient du moment : qui il a vu près de la grenouille, qui était ailleurs avec lui.
+    if (corps >= 0) {
+      for (c = 0; c < E.n; c++) {
+        J = E.j[c];
+        if (J.v !== V_VIVANT) continue;
+        for (o = 0; o < E.n; o++) {
+          if (o === c || o === par || !vivant(E, o) || J.m.tm[o] === 1) continue;
+          if (salle > 0 && J.m.vt[o] >= E.t - 150 && J.m.vs[o] === salle) J.m.su[o] = borne(J.m.su[o] + 22, -100, 200);
+          else if (E.reu.fr && J.m.vt[o] >= E.t - 60) J.m.su[o] = borne(J.m.su[o] - 12, -100, 200);
+          // « La dernière fois que j'ai vu la victime, il était avec elle. »
+          if (J.m.vt[corps] >= E.t - 400 && abs(J.m.vt[o] - J.m.vt[corps]) <= 30 && J.m.vs[o] === J.m.vs[corps]) J.m.su[o] = borne(J.m.su[o] + 26, -100, 200);
+        }
+        // Le devin : le sort a été jeté dans une salle qu'il connaît.
+        if (J.sp === SP_DEVIN && J.b.dt >= E.t - 600) {
+          for (o = 0; o < E.n; o++) if (o !== c && vivant(E, o) && abs(J.m.vt[o] - J.b.dt) < 60 && J.m.vs[o] === J.b.dr && J.b.dr > 0) J.m.su[o] = borne(J.m.su[o] + 30, -100, 200);
+        }
+      }
+    }
+    for (c = 0; c < E.n; c++) {
+      J = E.j[c];
+      if (J.v === V_ABSENT) continue;
+      J.sr = salleEn(C, J.x, J.y);
+      J.tc = -1; J.te = -1; J.ou = 0; J.d = 0; J.ds = -1; J.mi = -1; J.ap = -1; J.at = 0; J.vo = -2; J.pr = 0; J.np = PHRASES_MAX;
+      J.b.pl = -1; J.b.s = []; J.b.li = 0; J.b.fu = 0;
+      var p = J.v === V_VIVANT ? placeTable(C, c, E.n, false) : placeTable(C, c, E.n, true);
+      J.x = p[0]; J.y = p[1];
+      if (J.v === V_VIVANT) viv++; else esp++;
+    }
+    E.co = [];
+    for (c = 0; c < E.pf.length; c++) E.pf[c] = 0;
+    if (E.sab.g === S_CHAUDRON) { E.sab.g = 0; E.sab.rc = 200; E.sab.p = 0; }
+    histoire(E, 2, par, corps);
+    evenement(E, EV_REUNION, par, corps, salle);
+  }
+
+  // Une phrase du débat : inscrite au journal de la réunion, et entendue par tous (mémoire des soupçons).
+  function dire(E, s, f, a, b) {
+    var re = E.reu, S = E.j[s], l, L, m;
+    S.np--;
+    if (re.dit.length < 90) re.dit.push([s, f, a, b, re.t]);
+    evenement(E, EV_DIT, s, re.dit.length - 1);
+    if (S.v !== V_VIVANT) return;
+    var plus = function (qui, x, v) { if (qui !== x) E.j[qui].m.su[x] = borne(E.j[qui].m.su[x] + v, -100, 200); };
+    for (l = 0; l < E.n; l++) {
+      L = E.j[l];
+      if (l === s || L.v !== V_VIVANT) continue;
+      m = L.m;
+      var foi = m.tm[s] === 1 ? 2 : m.su[s] >= 40 || m.tm[s] >= 2 ? 0 : 1;
+      switch (f) {
+        case F_ACCUSE_SORT: case F_ACCUSE_MIROIR:
+          if (l === a) plus(l, s, 60);
+          else if (m.tm[a] === 1) plus(l, s, 40);
+          else plus(l, a, foi === 2 ? 55 : foi === 1 ? 32 : 8);
+          break;
+        case F_SUSPECT: case F_VOTE_POUR:
+          if (l === a) plus(l, s, 10); else if (m.tm[a] !== 1) plus(l, a, foi === 2 ? 15 : foi === 1 ? 8 : 0);
+          break;
+        case F_INNOCENT:
+          if (l !== a) plus(l, a, foi === 2 ? -18 : foi === 1 ? -8 : 0);
+          break;
+        case F_AVEC:
+          if (l === a) plus(l, s, m.vt[s] >= re.t0 - 100 ? -8 : 35);
+          else plus(l, a, foi === 2 ? -10 : foi === 1 ? -4 : 0);
+          break;
+        case F_J_ETAIS:
+          if (m.vt[s] >= re.t0 - 50 && m.vs[s] > 0 && a > 0) plus(l, s, m.vs[s] === a ? -6 : 30);
+          break;
+        case F_J_AI_VU:
+          if (l === a) plus(l, s, L.sr === b ? 0 : 30);
+          else if (m.vt[a] >= re.t0 - 50 && m.vs[a] > 0 && m.vs[a] !== b) plus(l, s, 15);
+          else if (re.co >= 0 && b === re.sa && m.tm[a] !== 1) plus(l, a, foi === 2 ? 12 : foi === 1 ? 6 : 0);
+          break;
+        case F_MENT: plus(l, a, foi === 2 ? 6 : foi === 1 ? 3 : 0); break;
+        case F_SUIVAIT: plus(l, a, foi === 2 ? 10 : foi === 1 ? 5 : 0); break;
+      }
+    }
+  }
+
+  // Nombre d'accusations publiques contre chacun pendant la réunion en cours.
+  function accusations(E) {
+    var n = remplir(CAMPS, 0), d = E.reu.dit;
+    for (var i = 0; i < d.length; i++) {
+      var f = d[i][1];
+      if (E.j[d[i][0]].v !== V_VIVANT) continue;
+      if (f === F_ACCUSE_SORT || f === F_ACCUSE_MIROIR) n[d[i][2]] += 2;
+      else if (f === F_SUSPECT || f === F_VOTE_POUR || f === F_SUIVAIT) n[d[i][2]]++;
+    }
+    return n;
+  }
+
+  function depouiller(E) {
+    var re = E.reu, c, J, voix = remplir(CAMPS + 1, 0), max = 0, qui = -1, egal = 0;
+    for (c = 0; c < E.n; c++) {
+      J = E.j[c];
+      if (J.v !== V_VIVANT) continue;
+      if (J.vo >= 0) voix[J.vo]++; else if (J.vo === -1) voix[CAMPS]++;
+    }
+    for (c = 0; c < CAMPS; c++) { if (voix[c] > max) { max = voix[c]; qui = c; egal = 0; } else if (voix[c] === max && max > 0) egal = 1; }
+    if (egal || max === 0 || voix[CAMPS] >= max) qui = -1;
+    re.res = qui; re.eg = egal && max > 0 && voix[CAMPS] < max ? 1 : 0; re.vx = voix;
+    if (qui >= 0) {
+      var X = E.j[qui], d = re.dit, i, l;
+      X.v = V_RENVOYE; X.mt = E.t;
+      histoire(E, 3, qui, max);
+      for (c = 0; c < E.n; c++) if (E.j[c].v === V_VIVANT && E.j[c].vo === qui && X.r === FARFADET && E.j[c].r === APPRENTI) { E.j[c].pt += 30; E.j[c].vf++; }
+      // Le rôle révélé apprend quelque chose sur ceux qui ont poussé au renvoi.
+      if (E.R[R_REVELER]) {
+        var pousse = remplir(CAMPS, 0);
+        for (i = 0; i < d.length; i++) if (d[i][2] === qui && (d[i][1] === F_ACCUSE_SORT || d[i][1] === F_ACCUSE_MIROIR || d[i][1] === F_SUSPECT || d[i][1] === F_VOTE_POUR)) pousse[d[i][0]] = 1;
+        for (l = 0; l < E.n; l++) {
+          if (E.j[l].v !== V_VIVANT) continue;
+          for (c = 0; c < E.n; c++) if (pousse[c] && c !== l) E.j[l].m.su[c] = borne(E.j[l].m.su[c] + (X.r === FARFADET ? -25 : 14), -100, 200);
+        }
+      }
+    } else histoire(E, 4, voix[CAMPS], egal);
+    evenement(E, EV_VERDICT, qui, re.eg);
+  }
+
+  function pasReunion(E) {
+    var re = E.reu, R = E.R, c, J, tous;
+    re.t++;
+    if (re.ph === RE_ANNONCE) { if (re.t >= 30) { re.ph = RE_DEBAT; re.t = 0; } return; }
+    if (re.ph === RE_DEBAT) {
+      tous = re.t >= 40;
+      for (c = 0; c < E.n && tous; c++) if (E.j[c].v === V_VIVANT && !E.j[c].pr) tous = false;
+      if (tous || re.t >= R[R_DEBAT] * 10) { re.ph = RE_VOTE; re.t = 0; }
+      return;
+    }
+    if (re.ph === RE_VOTE) {
+      tous = re.t >= 10;
+      for (c = 0; c < E.n && tous; c++) if (E.j[c].v === V_VIVANT && E.j[c].vo === -2) tous = false;
+      if (tous || re.t >= R[R_VOTE] * 10) { depouiller(E); re.ph = RE_VERDICT; re.t = 0; }
+      return;
+    }
+    if (re.t >= (re.res >= 0 ? 70 : 45)) {
+      // Les soupçons s'estompent d'une réunion à l'autre.
+      for (c = 0; c < E.n; c++) { J = E.j[c]; for (var o = 0; o < CAMPS; o++) J.m.su[o] = ((J.m.su[o] * 3) / 4) | 0; }
+      if (verifierFin(E)) return;
+      E.ph = PH_JEU;
+      E.reu = null;
+      for (c = 0; c < E.n; c++) { J = E.j[c]; if (J.r === FARFADET) J.rc = R[R_RECHARGE] * 10; J.b.o = 0; J.b.c = -1; J.b.w = 0; }
+      E.cd = 200;
+      if (E.sab.rc < 150) E.sab.rc = 150;
+      evenement(E, EV_JEU);
+    }
+  }
+
+  // ==========================================================================
+  // FIN DE PARTIE. Camp gagnant : 0 apprentis, 1 farfadets.
+  // Raisons : 1 farfadets renvoyés, 2 farfadets aussi nombreux, 3 tâches finies, 4 chaudron, 5 sablier (cache-cache),
+  // 6 tous attrapés (cache-cache), 7 temps écoulé (aux points).
+  // ==========================================================================
+  function finir(E, camp, raison) {
+    E.ph = PH_FIN;
+    E.fi = { c: camp, r: raison };
+    for (var c = 0; c < CAMPS; c++) {
+      var J = E.j[c];
+      E.sc[c] = J.v === V_ABSENT || c >= E.n ? 0 : J.pt + (J.r === camp ? 100 : 20) + (J.v === V_VIVANT ? 30 : 0);
+      J.d = 0; J.ds = -1;
+    }
+    evenement(E, EV_FIN, camp, raison);
+  }
+  function verifierFin(E) {
+    if (E.ph === PH_FIN) return true;
+    var f = compte(E, FARFADET), a = compte(E, APPRENTI);
+    if (E.R[R_MODE] === 1) {
+      if (a === 0) finir(E, FARFADET, 6); else if (E.sb <= 0) finir(E, APPRENTI, 5);
+    } else if (f === 0) finir(E, APPRENTI, 1);
+    else if (f >= a) finir(E, FARFADET, 2);
+    else if (E.tt > 0 && E.tf >= E.tt) finir(E, APPRENTI, 3);
+    return E.ph === PH_FIN;
+  }
+
+  // ==========================================================================
+  // PAS : un tick de 100 ms
+  // ==========================================================================
+  function bouger(E, C, J, v) {
+    var dir = J.d;
+    if (J.ds >= 0) {
+      if (J.v !== V_VIVANT) {
+        var tx = (J.ds % C.W) * U + 128, ty = ((J.ds / C.W) | 0) * U + 128;
+        dir = dist2(J.x, J.y, tx, ty) <= v * v ? 0 : dirVers(tx - J.x, ty - J.y);
+      } else dir = versCase(C, E, J.x, J.y, J.ds);
+      if (!dir) J.ds = -1;
+    }
+    if (!dir) return;
+    var dx = ((TR.cosinus(dir - 1) * v) / 1024) | 0, dy = ((TR.sinus(dir - 1) * v) / 1024) | 0;
+    if (J.v !== V_VIVANT) {
+      J.x = borne(J.x + dx, U, (C.W - 1) * U); J.y = borne(J.y + dy, U, (C.H - 1) * U);
+      return;
+    }
+    var ici = caseDe(C, J.x, J.y), hx = (dx / 2) | 0, hy = (dy / 2) | 0;
+    for (var s = 0; s < 2; s++) {
+      if (hx && tient(C, E, J.x + hx, J.y, ici)) J.x += hx;
+      if (hy && tient(C, E, J.x, J.y + hy, ici)) J.y += hy;
+    }
+  }
+
+  function reparer(E) {
+    var g = E.sab.g;
+    E.sab.g = 0; E.sab.p = 0; E.sab.t = 0; E.sab.rc = 250;
+    for (var c = 0; c < E.n; c++) if (E.j[c].te >= 0) { E.j[c].te = -1; E.j[c].pt += 15; }
+    evenement(E, EV_REPARE, g);
+  }
+
+  function pasJeu(E) {
+    var C = carteDe(E), R = E.R, c, J, a, b, k;
+    var v0 = (VITESSE * R[R_VITESSE] / 100) | 0;
+    if (E.cd > 0) E.cd--;
+    if (E.sab.rc > 0 && !E.sab.g) E.sab.rc--;
+    if (E.gel > 0) E.gel--;
+    for (k = 1; k < C.salles.length; k++) if (E.pf[k] > 0) E.pf[k]--;
+    for (c = 0; c < E.n; c++) {
+      J = E.j[c];
+      if (J.v === V_ABSENT) continue;
+      if (J.rc > 0 && J.mi < 0) J.rc--;
+      if (J.pv > 0) J.pv--;
+      if (J.mr > 0) J.mr--;
+      if (J.bo > 0) J.bo--;
+      if (J.at > 0) { J.at--; if (!J.at) J.ap = -1; }
+      if (J.mi >= 0 || J.tc >= 0 || J.te >= 0) {
+        // On reste au poste ; s'en éloigner (poussé par rien, mais une porte, une réunion…) annule.
+        if (J.tc >= 0 && J.v === V_VIVANT && !aPortee(J, C.postes[J.tc].px, C.postes[J.tc].py, PORTEE + 60)) J.tc = -1;
+        continue;
+      }
+      if (E.gel > 0 && J.r === FARFADET && R[R_MODE] === 1) continue;
+      var v = J.v !== V_VIVANT ? ((v0 * 5) / 4) | 0 : (R[R_MODE] === 1 && J.r === FARFADET) ? ((v0 * (E.ru ? 125 : 100)) / 100) | 0 : v0;
+      bouger(E, C, J, v);
+      if (J.ou && !pres(E, c, C.postes[C.tableaux])) J.ou = 0;
+    }
+    // Ce que chacun voit (mémoire : qui, où, quand).
+    for (a = 0; a < E.n; a++) {
+      var A = E.j[a];
+      if (A.v !== V_VIVANT || A.mi >= 0) continue;
+      for (b = 0; b < E.n; b++) {
+        if (!voit(E, a, b)) continue;
+        var ap = apparent(E, b);
+        if (ap === a) continue;
+        A.m.vt[ap] = E.t; A.m.vs[ap] = salleEn(C, E.j[b].x, E.j[b].y);
+      }
+    }
+    // Sabotage en cours : réparations (rester au poste), compte à rebours du chaudron.
+    var g = E.sab.g;
+    if (g) {
+      var tA = 0, tB = 0, t1 = 0, poste = g === S_CHANDELLES ? C.candelabre : C.perchoir;
+      for (c = 0; c < E.n; c++) {
+        J = E.j[c];
+        if (J.te < 0) continue;
+        if (J.v !== V_VIVANT || !pres(E, c, C.postes[J.te])) { J.te = -1; continue; }
+        if (J.te === C.levA) tA++; else if (J.te === C.levB) tB++;
+        if (J.te === poste) t1++;
+      }
+      if (g === S_CHAUDRON) {
+        if (tA && tB) E.sab.p++; else E.sab.p = 0;
+        if (E.sab.p >= 10) reparer(E);
+        else if (--E.sab.t <= 0) { finir(E, FARFADET, 4); return; }
+      } else {
+        E.sab.p += t1;
+        if (E.sab.p >= 30) reparer(E);
+      }
+    } else {
+      for (c = 0; c < E.n; c++) E.j[c].te = -1;
+    }
+    if (R[R_MODE] === 1) {
+      E.sb--;
+      if (!E.ru && E.sb < (E.sm >> 2)) { E.ru = 1; evenement(E, EV_RUEE); }
+    }
+    if (verifierFin(E)) return;
+    if (E.t >= T_MAX) {
+      // Arrêt aux points : part des tâches faites contre part des apprentis transformés ou renvoyés.
+      var app = 0, hors = 0;
+      for (c = 0; c < E.n; c++) if (E.j[c].r === APPRENTI) { app++; if (E.j[c].v !== V_VIVANT) hors++; }
+      finir(E, app && (hors * 100) / app > avancement(E) ? FARFADET : APPRENTI, 7);
+    }
+  }
+
+  function pas(E, alea) {
+    // Les événements restent lisibles une seconde (l'interface peut sauter des ticks).
+    while (E.ev.length && E.ev[0][0] < E.t - 10) E.ev.shift();
+    if (E.ph === PH_PREP) {
+      if (E.t >= E.pd) tirage(E, alea);
+      E.t++;
+      return;
+    }
+    if (E.ph === PH_FIN) { E.t++; return; }
+    // Les robots : mêmes ordres que les joueurs, validés de la même façon.
+    for (var c = 0; c < E.n; c++) {
+      if (E.ctl[c] === 0 || E.j[c].v === V_ABSENT) { E.j[c].b.a = 0; continue; }
+      var l = cerveau(E, c, alea);
+      for (var i = 0; i < l.length && E.ph !== PH_FIN; i++) if (valide(E, c, l[i])) ordre(E, c, l[i]);
+    }
+    if (E.ph === PH_REUNION) pasReunion(E);
+    else if (E.ph === PH_JEU) pasJeu(E);
+    E.t++;
+  }
+
+  function fin(E) {
+    if (E.ph !== PH_FIN || !E.fi) return null;
+    return { gagnant: -1, camp: E.fi.c, raison: 'r' + E.fi.r, scores: E.sc.slice(0, E.ctl ? E.ctl.length : CAMPS) };
+  }
+
+  // ==========================================================================
+  // ROBOTS. Un robot ne sait que ce que son personnage a vu : la mémoire (J.m : qui, où, quand, preuves,
+  // soupçons) est tenue par la simulation pour TOUS les personnages, si bien qu'un robot qui remplace un
+  // joueur parti hérite de sa situation. Le cerveau (J.b) ne sert qu'au robot.
+  // cerveau(E, c, alea) -> liste d'ordres (les mêmes que ceux d'un joueur, validés de la même façon).
+  // Niveau : E.R[R_NIVEAU] (1 facile, 2 moyen, 3 fort). Profil : J.b.f (0 prudent, 1 agressif, 2 suiveur).
+  // ==========================================================================
+  var B_RIEN = 0, B_FLANER = 2, B_CORPS = 3, B_CLOCHE = 4, B_CHASSE = 6, B_FUITE = 7, B_MIROIR = 8, B_OUTIL = 9, B_SIGNALE = 10;
+
+  function cerveau(E, c, alea) {
+    var J = E.j[c], b = J.b, niv = E.R[R_NIVEAU];
+    if (!b.a) { var f = b.f; J.b = b = cerveauNeuf(); b.f = f; b.a = 1; b.bx = J.x; b.by = J.y; }
+    if (E.ph === PH_REUNION) return cerveauReunion(E, c, alea, niv);
+    if (E.ph !== PH_JEU) return [];
+    var o = [];
+    if (J.v !== V_VIVANT) return cerveauEsprit(E, c, alea, niv, o);
+    // Coincé (porte fermée, coin de mur) : on change d'idée.
+    if ((E.t + c) % 25 === 0) {
+      if (J.ds >= 0 && dist2(J.x, J.y, b.bx, b.by) < 1600) { b.bl++; if (b.bl >= 2) { b.o = B_RIEN; b.c = -1; b.p = -1; b.bl = 0; o.push([O_ALLER, 1 + alea(64)]); return o; } } else b.bl = 0;
+      b.bx = J.x; b.by = J.y;
+    }
+    if (E.R[R_MODE] === 1) return J.r === FARFADET ? cerveauChasseur(E, c, alea, niv, o) : cerveauCache(E, c, alea, niv, o);
+    return J.r === FARFADET ? cerveauFarfadet(E, c, alea, niv, o) : cerveauApprenti(E, c, alea, niv, o);
+  }
+
+  // Aller à une case. Renvoie true si on y est.
+  function aller(o, C, J, cell) {
+    if (cell < 0) return false;
+    if (J.v !== V_VIVANT) {
+      if (dist2(J.x, J.y, (cell % C.W) * U + 128, ((cell / C.W) | 0) * U + 128) < 40000) return true;
+    } else if (caseDe(C, J.x, J.y) === cell && dist2(J.x, J.y, (cell % C.W) * U + 128, ((cell / C.W) | 0) * U + 128) < 8100) return true;
+    if (J.ds !== cell || J.d) o.push([O_VERS, cell]);
+    return false;
+  }
+  function dureeRobot(g, niv, alea) { return ((TYPES[g].bot * (niv === 1 ? 120 : niv === 2 ? 110 : 95)) / 100 | 0) + alea(25); }
+
+  // Poste de la prochaine tâche : le plus proche (parfois un autre, pour ne pas tous suivre le même chemin).
+  function prochainPoste(E, c, alea, niv) {
+    var J = E.j[c], C = carteDe(E), moi = caseDe(C, J.x, J.y), l = [], m = -1, md = 0;
+    for (var k = 0; k < J.tl.length; k++) {
+      var T = J.tl[k];
+      if (T[2]) continue;
+      var p = C.taches[T[0]].e[T[1]];
+      l.push(p);
+      var d = J.v === V_VIVANT ? champ(C, C.postes[p].cell)[moi] : 1;
+      if (d >= 0 && (m < 0 || d < md)) { m = p; md = d; }
+    }
+    if (!l.length) return -1;
+    if (alea(100) < (niv === 1 ? 50 : 25)) return l[alea(l.length)];
+    return m;
+  }
+  // Travail aux postes de sa liste (vrai pour un apprenti, semblant pour un farfadet). true : occupé.
+  function travailler(E, c, alea, niv, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E);
+    if (J.tc >= 0) {
+      if (E.t - J.td >= b.w) { o.push([O_TACHE, J.tc, 2]); b.fu = niv === 1 ? 25 + alea(40) : niv === 2 ? 20 + alea(40) : 10 + alea(30); b.lr = C.postes[J.tc].s; b.p = -1; }
+      return true;
+    }
+    if (b.fu > 0) { b.fu--; return true; }
+    if (b.p < 0 || tacheAuPoste(E, c, b.p) < 0) b.p = prochainPoste(E, c, alea, niv);
+    if (b.p < 0) return false;
+    if (aller(o, C, J, C.postes[b.p].cell)) {
+      if (peutTache(E, c, b.p)) { o.push([O_TACHE, b.p, 1]); b.w = dureeRobot(C.postes[b.p].g, niv, alea); }
+      else if ((E.t & 31) === 0) b.p = -1;
+    }
+    return true;
+  }
+  function flaner(E, c, alea, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E);
+    if (b.o !== B_FLANER || b.c < 0) { b.o = B_FLANER; b.c = C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = 20 + alea(60); }
+    if (aller(o, C, J, b.c)) { if (b.fu-- <= 0) b.c = -1; }
+  }
+  function grenouilleEnVue(E, c) {
+    for (var k = 0; k < E.co.length; k++) if (voitPoint(E, c, E.co[k].x, E.co[k].y)) return k;
+    return -1;
+  }
+  // Une grenouille coasse : on l'entend à travers les murs, de près.
+  function grenouilleEntendue(E, c) {
+    var J = E.j[c];
+    for (var k = 0; k < E.co.length; k++) if (aPortee(J, E.co[k].x, E.co[k].y, ENTEND)) return k;
+    return -1;
+  }
+  function choisirLevier(E, c) {
+    var J = E.j[c], b = J.b, C = carteDe(E), moi = caseDe(C, J.x, J.y), x;
+    var tA = false, tB = false;
+    for (x = 0; x < E.n; x++) if (x !== c) { if (E.j[x].te === C.levA) tA = true; if (E.j[x].te === C.levB) tB = true; }
+    if (b.ch < 0) {
+      var dA = champ(C, C.postes[C.levA].cell)[moi], dB = champ(C, C.postes[C.levB].cell)[moi];
+      b.ch = abs(dA - dB) < 6 ? ((c & 1) ? C.levA : C.levB) : dA < dB ? C.levA : C.levB;
+    }
+    if (J.te < 0) {
+      if (b.ch === C.levA && tA && !tB) b.ch = C.levB; else if (b.ch === C.levB && tB && !tA) b.ch = C.levA;
+    }
+    return b.ch;
+  }
+
+  // --- Apprenti ---------------------------------------------------------------
+  function cerveauApprenti(E, c, alea, niv, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E), x, k;
+    var coupable = -1;
+    for (x = 0; x < E.n; x++) if (x !== c && J.m.tm[x] >= 2 && vivant(E, x)) coupable = x;
+    // 1. Une grenouille en vue : on va la signaler.
+    k = grenouilleEnVue(E, c);
+    if (k >= 0) {
+      if (b.o !== B_CORPS) {
+        b.o = B_CORPS; b.q = niv === 1 ? 12 + alea(18) : niv === 2 ? 5 + alea(8) : 2 + alea(4);
+        for (x = 0; x < E.n; x++) {
+          if (x === c || !voit(E, c, x) || dist2(E.j[x].x, E.j[x].y, E.co[k].x, E.co[k].y) > 640000) continue;
+          var ap = apparent(E, x);
+          if (ap !== c && J.m.tm[ap] !== 1) J.m.su[ap] = borne(J.m.su[ap] + 32, -100, 200);
+        }
+      }
+      if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+      if (b.q > 0) { b.q--; return o; }
+      if (corpsProche(E, c) >= 0) o.push([O_SIGNALER]); else aller(o, C, J, caseDe(C, E.co[k].x, E.co[k].y));
+      return o;
+    }
+    if (b.o === B_CORPS) b.o = B_RIEN;
+    // 1 bis. Un coassement tout près : aller voir.
+    k = grenouilleEntendue(E, c);
+    if (k >= 0 && E.sab.g !== S_CHAUDRON && (niv > 1 || ((E.t >> 6) + c) % 2 === 0)) {
+      if (J.tc >= 0) { if (E.t - J.td >= b.w) o.push([O_TACHE, J.tc, 2]); return o; }
+      aller(o, C, J, caseDe(C, E.co[k].x, E.co[k].y));
+      return o;
+    }
+    // 2. Sabotage : réparer.
+    var g = E.sab.g;
+    if (g) {
+      if (b.sn !== E.sab.n) { b.sn = E.sab.n; b.ch = -1; b.sa = g === S_CHAUDRON || alea(100) < (g === S_CHANDELLES ? 45 : 55) ? 1 : 0; }
+      if (b.sa) {
+        var poste = g === S_CHANDELLES ? C.candelabre : g === S_HIBOUX ? C.perchoir : choisirLevier(E, c);
+        if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+        if (J.te === poste) return o;
+        if (posteReparation(E, c) === poste) o.push([O_REPARER, poste, 1]); else aller(o, C, J, C.postes[poste].cell);
+        return o;
+      }
+    }
+    // 3. On sait qui est le farfadet : la cloche.
+    if ((coupable >= 0 && niv >= 2) || b.o === B_CLOCHE) {
+      if (J.cl > 0 && C.cloche >= 0 && E.sab.g !== S_CHAUDRON) {
+        if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+        if (peutCloche(E, c)) o.push([O_CLOCHE]); else aller(o, C, J, C.postes[C.cloche].cell);
+        return o;
+      }
+      b.o = B_RIEN;
+    }
+    // 4. Les outils d'information (de temps en temps, quand on flâne).
+    if (b.o === B_OUTIL) {
+      if (E.sab.g === S_HIBOUX || b.p < 0) { b.o = B_RIEN; b.p = -1; return o; }
+      if (aller(o, C, J, C.postes[b.p].cell)) {
+        if (b.p === C.registre) {
+          b.o = E.co.length > 0 && J.cl > 0 ? B_CLOCHE : B_RIEN; b.p = -1;
+        } else if (!J.ou) { o.push([O_OUTIL, G_TABLEAUX]); b.fu = 50 + alea(40); }
+        else if (b.fu-- <= 0) { o.push([O_OUTIL, 0]); b.o = B_RIEN; b.p = -1; }
+      }
+      return o;
+    }
+    // 5. Les tâches, puis la promenade.
+    if (travailler(E, c, alea, niv, o)) return o;
+    if (niv >= 2 && b.o !== B_FLANER && alea(100) < 30) {
+      b.p = alea(2) && C.tableaux >= 0 ? C.tableaux : C.registre;
+      if (b.p >= 0) { b.o = B_OUTIL; return o; }
+    }
+    flaner(E, c, alea, o);
+    return o;
+  }
+
+  // --- Farfadet ---------------------------------------------------------------
+  // Nombre d'apprentis (parmi ceux que le farfadet voit) qui verraient le sort jeté sur t.
+  function temoins(E, c, t, vus) {
+    var n = 0, C = carteDe(E), J = E.j[c], T = E.j[t];
+    for (var i = 0; i < vus.length; i++) {
+      var w = vus[i];
+      if (w === t) continue;
+      var W = E.j[w], r = rayon(E, w);
+      if ((dist2(W.x, W.y, J.x, J.y) <= r * r && ligneLibre(C, E, W.x, W.y, J.x, J.y)) || (dist2(W.x, W.y, T.x, T.y) <= r * r && ligneLibre(C, E, W.x, W.y, T.x, T.y))) n++;
+    }
+    return n;
+  }
+  function saboter(E, c, alea, niv, o) {
+    if (E.sab.rc > 0 || E.sab.g || (E.t + c * 7) % 10 !== 0) return;
+    if (alea(100) >= (niv === 1 ? 3 : niv === 2 ? 6 : 9)) return;
+    var J = E.j[c], C = carteDe(E), l = [S_CHANDELLES, S_CHANDELLES, S_CHANDELLES, S_HIBOUX, S_HIBOUX, S_PORTES, S_PORTES];
+    if (E.t > 900) { l.push(S_CHAUDRON, S_CHAUDRON); if (avancement(E) > 60) l.push(S_CHAUDRON, S_CHAUDRON); }
+    var g = l[alea(l.length)], salle = 0;
+    if (g === S_PORTES) { salle = salleEn(C, J.x, J.y); if (salle < 1 || J.v !== V_VIVANT) salle = 1 + alea(C.salles.length - 1); }
+    o.push([O_SABOTER, g, salle]);
+  }
+  function cerveauFarfadet(E, c, alea, niv, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E), x, k, vus = [];
+    // Dans un miroir : passer de l'autre côté, sortir quand personne ne regarde.
+    if (J.mi >= 0) {
+      if (b.fu > 0) { b.fu--; return o; }
+      var M = C.miroirs[J.mi];
+      if (!b.q && M.liens.length) { b.q = 1; b.fu = 15 + alea(30); o.push([O_MIROIR, 2, M.liens[alea(M.liens.length)]]); return o; }
+      var vu = false;
+      for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI && voitPoint(E, x, J.x, J.y)) vu = true;
+      if (!vu || niv === 1 || b.bl++ > 80) { o.push([O_MIROIR, 0, 0]); b.o = B_RIEN; b.bl = 0; b.q = 0; b.fu = 10; }
+      return o;
+    }
+    for (x = 0; x < E.n; x++) if (E.j[x].r === APPRENTI && voit(E, c, x)) vus.push(x);
+    var fa = compte(E, FARFADET), ap = compte(E, APPRENTI);
+    // Le sort : sur un apprenti isolé. Un farfadet hésite un peu une fois son sort prêt (plus longtemps
+    // au niveau facile), sauf quand un seul sort suffit à gagner.
+    var decisif = fa >= ap - 1;
+    if (J.rc > 0) b.en = 0;
+    else if (!b.en) b.en = E.t + (niv === 1 ? 100 + alea(200) : niv === 2 ? 30 + alea(90) : alea(60)) * (b.f === 1 ? 1 : 2) / 2 | 0;
+    if (J.rc <= 0 && vus.length && (decisif || E.t >= b.en)) {
+      var cible = -1, md = 0;
+      for (k = 0; k < vus.length; k++) {
+        var t = vus[k], n = temoins(E, c, t, vus);
+        if (n > 0 && !decisif && !(niv === 1 && n === 1 && ((E.t >> 5) + c) % 3 === 0)) continue;
+        var d = dist2(J.x, J.y, E.j[t].x, E.j[t].y);
+        if (cible < 0 || d < md) { cible = t; md = d; }
+      }
+      if (cible >= 0) {
+        if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+        if (peutSort(E, c, cible)) {
+          o.push([O_SORT, cible]);
+          // Et après : se signaler soi-même, filer par un miroir, ou s'éloigner.
+          var m = miroirLePlusProche(E, c);
+          if (niv >= 2 && alea(100) < (b.f === 1 ? 28 : 8)) { b.o = B_SIGNALE; b.q = 12 + alea(20); }
+          else if (niv >= 2 && m >= 0 && peutMiroir(E, c) && alea(100) < 60) { b.o = B_MIROIR; b.p = m; b.fu = 100; }
+          else { b.o = B_FUITE; b.c = C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = 60 + alea(60); }
+        } else aller(o, C, J, caseDe(C, E.j[cible].x, E.j[cible].y));
+        return o;
+      }
+    }
+    if (b.o === B_SIGNALE) {
+      if (b.q-- > 0) return o;
+      if (corpsProche(E, c) >= 0) { o.push([O_SIGNALER]); return o; }
+      b.o = B_FUITE; b.c = C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = 60;
+    }
+    if (b.o === B_MIROIR) {
+      if (b.fu-- <= 0 || !peutMiroir(E, c)) b.o = B_RIEN;
+      else {
+        if (aller(o, C, J, C.miroirs[b.p].cell) || miroirProche(E, c) === b.p) { o.push([O_MIROIR, 1, b.p]); b.q = 0; b.fu = 15 + alea(25); b.bl = 0; }
+        return o;
+      }
+    }
+    if (b.o === B_FUITE) {
+      if (b.fu-- <= 0 || aller(o, C, J, b.c)) b.o = B_RIEN;
+      else return o;
+    }
+    // Une grenouille en vue : la signaler si des apprentis regardent (faire l'innocent).
+    k = grenouilleEnVue(E, c);
+    if (k >= 0 && vus.length && (niv >= 2 || alea(100) < 3)) {
+      if (corpsProche(E, c) >= 0) o.push([O_SIGNALER]); else aller(o, C, J, caseDe(C, E.co[k].x, E.co[k].y));
+      return o;
+    }
+    saboter(E, c, alea, niv, o);
+    // Le chaudron déborde : faire semblant d'y courir.
+    if (E.sab.g === S_CHAUDRON) {
+      if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+      aller(o, C, J, C.postes[(c & 1) ? C.levA : C.levB].cell);
+      return o;
+    }
+    // Le sort est prêt : aller là où l'on a vu quelqu'un.
+    if (b.o === B_CHASSE) {
+      if (b.fu-- <= 0 || aller(o, C, J, b.c)) b.o = B_RIEN;
+      else return o;
+    }
+    if (J.rc <= 20 && J.tc < 0 && alea(100) < (niv === 1 ? 2 : 5)) {
+      var qui = -1, quand = -9999;
+      for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI && J.m.vt[x] > quand && J.m.vs[x] > 0) { qui = x; quand = J.m.vt[x]; }
+      if (qui >= 0) { b.o = B_CHASSE; b.c = C.salles[J.m.vs[qui]].cell; b.fu = 120; return o; }
+    }
+    // Sinon : faire semblant de travailler.
+    if (travailler(E, c, alea, niv, o)) return o;
+    flaner(E, c, alea, o);
+    return o;
+  }
+  function miroirLePlusProche(E, c) {
+    var J = E.j[c], C = carteDe(E), moi = caseDe(C, J.x, J.y), m = -1, md = 14;
+    for (var k = 0; k < C.miroirs.length; k++) {
+      var d = champ(C, C.miroirs[k].cell)[moi];
+      if (d >= 0 && d < md) { m = k; md = d; }
+    }
+    return m;
+  }
+
+  // --- Esprit -----------------------------------------------------------------
+  function cerveauEsprit(E, c, alea, niv, o) {
+    var J = E.j[c];
+    if (J.r === FARFADET) { if (E.R[R_MODE] === 0) saboter(E, c, alea, niv, o); return o; }
+    travailler(E, c, alea, niv, o);
+    return o;
+  }
+
+  // --- Cache-cache --------------------------------------------------------------
+  function cerveauCache(E, c, alea, niv, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E), x, far = -1;
+    for (x = 0; x < E.n; x++) if (E.j[x].r === FARFADET && vivant(E, x)) far = x;
+    if (far >= 0 && voit(E, c, far) && (niv > 1 || ((E.t >> 4) + c) % 3 !== 0)) {
+      // Fuir : la salle la plus loin du farfadet, pas trop loin de soi.
+      if (b.o !== B_FUITE || b.fu-- <= 0) {
+        var fF = champ(C, caseDe(C, E.j[far].x, E.j[far].y)), fM = champ(C, caseDe(C, J.x, J.y)), m = -1, ms = -9999;
+        for (var s = 1; s < C.salles.length; s++) {
+          var cell = C.salles[s].cell, sc = fF[cell] * 2 - fM[cell] * 3 + alea(6);
+          if (fM[cell] >= fF[cell]) sc -= 60;
+          if (sc > ms) { ms = sc; m = cell; }
+        }
+        b.o = B_FUITE; b.c = m; b.fu = 25;
+      }
+      if (J.tc >= 0) o.push([O_TACHE, J.tc, 0]);
+      aller(o, C, J, b.c);
+      return o;
+    }
+    if (b.o === B_FUITE) { if (b.fu-- > 0 && !aller(o, C, J, b.c)) return o; b.o = B_RIEN; }
+    if (travailler(E, c, alea, niv, o)) return o;
+    flaner(E, c, alea, o);
+    return o;
+  }
+  function cerveauChasseur(E, c, alea, niv, o) {
+    var J = E.j[c], b = J.b, C = carteDe(E), x, cible = -1, md = 0;
+    if (E.gel > 0) return o;
+    for (x = 0; x < E.n; x++) {
+      if (E.j[x].r !== APPRENTI || !voit(E, c, x)) continue;
+      var d = dist2(J.x, J.y, E.j[x].x, E.j[x].y);
+      if (cible < 0 || d < md) { cible = x; md = d; }
+    }
+    if (cible >= 0) {
+      if (peutSort(E, c, cible)) o.push([O_SORT, cible]);
+      else aller(o, C, J, caseDe(C, E.j[cible].x, E.j[cible].y));
+      b.o = B_CHASSE; b.c = caseDe(C, E.j[cible].x, E.j[cible].y); b.fu = 30;
+      return o;
+    }
+    if (b.o === B_CHASSE && b.c >= 0) { if (b.fu-- > 0 && !aller(o, C, J, b.c)) return o; b.o = B_RIEN; b.c = -1; }
+    // Patrouille : les postes où les apprentis ont encore à faire (niveau 3), sinon une salle au hasard.
+    if (b.o !== B_FLANER || b.c < 0) {
+      var l = [];
+      if (niv >= 2) for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI) for (var k = 0; k < E.j[x].tl.length; k++) { var T = E.j[x].tl[k]; if (!T[2]) l.push(C.postes[C.taches[T[0]].e[T[1]]].cell); }
+      b.o = B_FLANER; b.c = l.length && alea(100) < (niv === 3 ? 80 : 45) ? l[alea(l.length)] : C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = niv === 1 ? 20 + alea(30) : 4 + alea(10);
+    }
+    if (aller(o, C, J, b.c)) { if (b.fu-- <= 0) b.c = -1; }
+    return o;
+  }
+
+  // --- Réunion : parler, écouter, voter ---------------------------------------
+  function meilleurSuspect(E, c) {
+    var J = E.j[c], m = -1, ms = -999;
+    for (var x = 0; x < E.n; x++) {
+      if (x === c || !vivant(E, x) || J.m.tm[x] === 1) continue;
+      if (J.m.su[x] > ms) { ms = J.m.su[x]; m = x; }
+    }
+    return m;
+  }
+  function prevoir(b, quand, f, p1, p2) {
+    b.s.push([quand, f, p1 || 0, p2 || 0]);
+    b.s.sort(function (u, v) { return u[0] - v[0]; });
+  }
+  function discours(E, c, alea, niv) {
+    var J = E.j[c], b = J.b, re = E.reu, C = carteDe(E), x, t = 15 + alea(55);
+    var dis = function (f, p1, p2) { prevoir(b, t, f, p1, p2); t += 22 + alea(45); };
+    b.s = []; b.ch = -1;
+    if (J.r === APPRENTI) {
+      var coupable = -1;
+      for (x = 0; x < E.n; x++) if (x !== c && J.m.tm[x] >= 2 && vivant(E, x)) coupable = x;
+      if (re.par === c && re.co >= 0) dis(F_CORPS, re.sa);
+      if (coupable >= 0) { dis(J.m.tm[coupable] === 3 ? F_ACCUSE_MIROIR : F_ACCUSE_SORT, coupable); dis(F_VOTE_POUR, coupable); return; }
+      if (niv >= 2 || alea(2)) dis(F_J_ETAIS, J.sr);
+      var s = meilleurSuspect(E, c);
+      if (s >= 0 && J.m.su[s] >= 28) {
+        if (re.co >= 0 && re.sa > 0 && J.m.vs[s] === re.sa && J.m.vt[s] >= re.t0 - 200) dis(F_J_AI_VU, s, re.sa);
+        dis(F_SUSPECT, s);
+      }
+      for (x = 0; x < E.n; x++) if (x !== c && vivant(E, x) && J.m.tm[x] === 1 && alea(2)) { dis(F_INNOCENT, x); break; }
+      for (x = 0; x < E.n; x++) if (x !== c && vivant(E, x) && J.m.vt[x] >= re.t0 - 40 && J.m.su[x] < 20 && alea(3) === 0) { dis(F_AVEC, x); break; }
+      if (b.s.length <= 1 && alea(2)) dis(re.co >= 0 ? F_PERSONNE : F_PASSER);
+      if (niv === 1 && b.s.length > 2) b.s.length = 2;
+      return;
+    }
+    // Farfadet : un alibi, parfois un coupable tout trouvé.
+    var app = [], complice = -1;
+    for (x = 0; x < E.n; x++) if (x !== c && vivant(E, x)) { if (E.j[x].r === APPRENTI) app.push(x); else complice = x; }
+    var ailleurs = J.sr;
+    if (re.co >= 0 && J.sr === re.sa && re.par !== c) ailleurs = b.lr > 0 && b.lr !== re.sa ? b.lr : 1 + ((re.sa + alea(C.salles.length - 2)) % (C.salles.length - 1));
+    if (re.par === c && re.co >= 0) { dis(F_CORPS, re.sa); if (alea(2)) dis(F_PERSONNE); }
+    else dis(F_J_ETAIS, ailleurs);
+    var envie = b.f === 1 ? 75 : b.f === 0 ? 30 : 15;
+    if (niv === 1) envie >>= 1;
+    if (app.length && alea(100) < envie) {
+      var y = re.co >= 0 && niv >= 2 && re.par !== c && E.j[re.par].r === APPRENTI && vivant(E, re.par) && alea(100) < 40 ? re.par : app[alea(app.length)];
+      if (re.co >= 0 && re.sa > 0 && alea(2)) dis(F_J_AI_VU, y, re.sa);
+      dis(F_SUSPECT, y);
+      b.ch = y;
+    }
+    if (complice >= 0 && alea(100) < 18) dis(F_AVEC, complice);
+  }
+  function reagir(E, c, alea, niv, d) {
+    var J = E.j[c], b = J.b, re = E.reu, s = d[0], f = d[1], a = d[2];
+    if (s === c || E.j[s].v !== V_VIVANT || re.ph !== RE_DEBAT) return;
+    var t = re.t + 10 + alea(28);
+    if ((f === F_ACCUSE_SORT || f === F_ACCUSE_MIROIR || f === F_SUSPECT || f === F_VOTE_POUR) && a === c) {
+      if (!(b.km & (1 << s))) {
+        b.km |= 1 << s;
+        var ment = alea(3) > 0;
+        prevoir(b, t, ment ? F_MENT : F_PAS_MOI, ment ? s : 0);
+        if (J.r === FARFADET ? niv >= 2 : J.m.su[s] >= 40) prevoir(b, t + 20 + alea(20), F_SUSPECT, s);
+      }
+      return;
+    }
+    if (f === F_OU_ETAIS && a === c) { prevoir(b, t, F_J_ETAIS, J.r === FARFADET && J.sr === re.sa && re.co >= 0 && b.lr > 0 ? b.lr : J.sr); return; }
+    if ((f === F_VOTE_POUR || f === F_ACCUSE_SORT || f === F_ACCUSE_MIROIR) && a !== c && !b.fu) {
+      var daccord = J.r === FARFADET ? E.j[a].r === APPRENTI && alea(100) < 55 : (b.f === 2 && J.m.su[a] >= 15) || J.m.tm[a] >= 2;
+      if (daccord) { b.fu = 1; prevoir(b, t, F_D_ACCORD, s); if (J.r === FARFADET) b.ch = a; }
+      else if (J.r === FARFADET && E.j[a].r === FARFADET && niv <= 2 && alea(100) < 30) { b.fu = 1; prevoir(b, t, F_MENT, s); }
+    }
+  }
+  function choisirVote(E, c, alea, niv) {
+    var J = E.j[c], b = J.b, x, acc = accusations(E), m = -1, ms = -999;
+    if (J.r === APPRENTI) {
+      for (x = 0; x < E.n; x++) if (x !== c && vivant(E, x) && J.m.tm[x] >= 2) return x;
+      for (x = 0; x < E.n; x++) {
+        if (x === c || !vivant(E, x) || J.m.tm[x] === 1) continue;
+        var s = J.m.su[x] + acc[x] * (b.f === 2 ? 10 : 5) + (niv === 1 ? alea(41) - 20 : niv === 2 ? alea(17) - 8 : 0);
+        if (s > ms) { ms = s; m = x; }
+      }
+      var seuil = (b.f === 0 ? 40 : b.f === 1 ? 24 : 30) - (niv === 3 ? 4 : 0);
+      // Urgence : au prochain sort les farfadets seront aussi nombreux ; il faut renvoyer quelqu'un.
+      var viv = 0, reste = E.nf;
+      for (x = 0; x < E.n; x++) { if (vivant(E, x)) viv++; else if (E.j[x].v === V_RENVOYE && E.j[x].r === FARFADET && E.R[R_REVELER]) reste--; }
+      if (viv <= 2 * reste + 1 && (niv >= 2 || alea(2))) seuil = -200;
+      return m >= 0 && ms >= seuil ? m : CAMPS;
+    }
+    var complice = -1, app = [];
+    for (x = 0; x < E.n; x++) {
+      if (x === c || !vivant(E, x)) continue;
+      if (E.j[x].r === FARFADET) { complice = x; continue; }
+      app.push(x);
+      if (acc[x] > ms) { ms = acc[x]; m = x; }
+    }
+    if (complice >= 0 && acc[complice] >= 4 && niv === 3 && alea(2)) return complice;
+    if (m >= 0 && ms >= 1 && alea(100) < 85) return m;
+    if (b.ch >= 0 && vivant(E, b.ch) && alea(100) < 60) return b.ch;
+    if (app.length && alea(100) < 25) return app[alea(app.length)];
+    return CAMPS;
+  }
+  function cerveauReunion(E, c, alea, niv) {
+    var re = E.reu, J = E.j[c], b = J.b, o = [];
+    if (re.ph === RE_ANNONCE || re.ph === RE_VERDICT) return o;
+    if (J.v !== V_VIVANT) {
+      if (b.pl !== re.id) { b.pl = re.id; b.s = alea(3) === 0 ? [[40 + alea(200), G_BRAVO + alea(4), 0, 0]] : []; }
+      if (re.ph === RE_DEBAT && b.s.length && re.t >= b.s[0][0] && J.np > 0) { var g = b.s.shift(); o.push([O_DIRE, g[1], 0, 0]); }
+      return o;
+    }
+    if (b.pl !== re.id) {
+      b.pl = re.id; b.li = 0; b.km = 0; b.fu = 0;
+      discours(E, c, alea, niv);
+      b.vt = 15 + alea(niv === 1 ? 110 : 75);
+      b.q = 60 + alea(60);
+    }
+    while (b.li < re.dit.length) reagir(E, c, alea, niv, re.dit[b.li++]);
+    if (re.ph === RE_DEBAT) {
+      if (b.s.length && re.t >= b.s[0][0]) {
+        var p = b.s.shift();
+        if (J.np > 0) o.push([O_DIRE, p[1], p[2], p[3]]);
+        if (!b.s.length && b.q < re.t + 25) b.q = re.t + 25 + alea(30);
+      } else if (!b.s.length && !J.pr && re.t >= b.q) o.push([O_PRET]);
+    } else if (re.ph === RE_VOTE && J.vo === -2 && re.t >= b.vt) o.push([O_VOTER, choisirVote(E, c, alea, niv)]);
+    return o;
+  }
+
+  // ==========================================================================
+  // JOUEUR D'ESSAI (contrôles seulement) : il joue comme un robot, par les mêmes ordres. Ne modifie jamais
+  // l'état (il réfléchit sur une copie) ; son hasard (alea) n'est pas celui de l'état.
+  // ==========================================================================
+  function ordresEssai(etat, camp, alea, paisible) {
+    if (etat.ph === PH_PREP) {
+      var l = [];
+      if (alea(4) === 0) l.push([O_STYLE, alea(9), alea(NB_CHAPEAUX), alea(NB_FAMILIERS + 1)]);
+      if (camp === 0 && alea(3) === 0) l.push([O_REGLER, 1].concat(REG.map(function (x) { return x[1] + alea(x[2] - x[1] + 1); })));
+      return l;
+    }
+    if (paisible) return etat.ph === PH_JEU ? [[O_ALLER, alea(65)]] : [];
+    if (etat.ph === PH_FIN || !present(etat, camp)) return [];
+    var E = copie(etat);
+    E.j[camp].b.a = 0;
+    return cerveau(E, camp, alea);
+  }
+
+  // Étoiles d'une mission pour le camp c (0 à 3) : gagner, puis deux défis selon le rôle.
+  function etoiles(E, c) {
+    if (E.ph !== PH_FIN || !E.fi) return [false, false, false];
+    var J = E.j[c], gagne = E.fi.c === J.r, k, tout = true;
+    for (k = 0; k < J.tl.length; k++) if (!J.tl[k][2]) tout = false;
+    if (E.R[R_MODE] === 1) {
+      if (J.r === FARFADET) return [gagne, gagne && J.ki >= 2, gagne && E.sb * 4 >= E.sm];
+      return [gagne, gagne && J.v === V_VIVANT, gagne && tout];
+    }
+    if (J.r === FARFADET) return [gagne, gagne && J.v !== V_RENVOYE, gagne && J.ki >= 2];
+    return [gagne, gagne && tout, gagne && (J.v === V_VIVANT || J.vf > 0)];
+  }
+
+  // Ce que le personnage c peut faire là où il est (boutons de l'interface).
+  function actions(E, c) {
+    var A = { tache: -1, outil: -1, cloche: false, reparer: -1, signaler: false, sort: -1, miroir: -1, pouvoir: -1 };
+    if (E.ph !== PH_JEU || !present(E, c)) return A;
+    var J = E.j[c], C = carteDe(E), k, x, md = 0, d;
+    for (k = 0; k < C.postes.length; k++) {
+      var P = C.postes[k];
+      if (!aPortee(J, P.px, P.py, PORTEE)) continue;
+      d = dist2(J.x, J.y, P.px, P.py);
+      if (P.g < G_CLOCHE) { if (peutTache(E, c, k) && (A.tache < 0 || d < md)) { A.tache = k; md = d; } }
+      else if ((P.g === G_PLAN || P.g === G_TABLEAUX || P.g === G_REGISTRE) && J.v === V_VIVANT && J.mi < 0 && pres(E, c, P)) A.outil = k;
+    }
+    A.cloche = peutCloche(E, c);
+    A.reparer = posteReparation(E, c);
+    A.signaler = corpsProche(E, c) >= 0;
+    A.sort = cibleSort(E, c);
+    if (J.mi < 0 && peutMiroir(E, c)) A.miroir = miroirProche(E, c);
+    if (J.sp === SP_GARDIEN || J.sp === SP_METAMORPHE) {
+      md = 0;
+      for (x = 0; x < E.n; x++) {
+        if (!peutPouvoir(E, c, x)) continue;
+        if (J.sp === SP_METAMORPHE && !voit(E, c, x)) continue;
+        d = dist2(J.x, J.y, E.j[x].x, E.j[x].y);
+        if (A.pouvoir < 0 || d < md) { A.pouvoir = x; md = d; }
+      }
+    }
+    return A;
+  }
+
+  // ==========================================================================
+  // CONTRAT jel-sim (docs/cadrage-temps-reel.md, sections 5, 16, 17 et 21)
+  // Rôles cachés : pour le moteur, les huit camps sont dans la même « équipe » (gagnant −1) ; le camp qui
+  // gagne (apprentis ou farfadets) est dans fin().camp. Les robots jouent dans le pas (bot() ne renvoie rien).
+  // ==========================================================================
+  var SIM = {
+    camps: CAMPS,
+    periodeBot: 10,
+    reglages: { tickMs: 100, delaiEntree: 1 },
+    modes: { partie: { equipes: [0, 0, 0, 0, 0, 0, 0, 0], robots: [] } },
+    depart: depart,
+    valide: valide,
+    ordre: ordre,
+    pas: pas,
+    bot: function () { return []; },
+    fin: fin,
+    essais: {
+      cooperatif: true, rolesCaches: true, parties: 6, ticksFin: T_MAX + 200,
+      ordres: ordresEssai,
+      variete: function (etat) { return [etat.ca, etat.j.map(function (J) { return [J.r, J.co, J.x >> 6, J.y >> 6]; })]; },
+    },
+  };
+  // Lecture seule pour le jeu (dessin, commandes, interface) et les outils : jamais lue par la simulation elle-même.
+  SIM.donnees = {
+    U: U, CAMPS: CAMPS, PLANS: PLANS, CARTES: CARTES, TYPES: TYPES, VISIBLES: VISIBLES, REG: REG, MISSIONS: MISSIONS, FAMILLES: FAMILLES,
+    PHRASES_MAX: PHRASES_MAX, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
+    PH: { PREP: PH_PREP, JEU: PH_JEU, REUNION: PH_REUNION, FIN: PH_FIN },
+    RE: { ANNONCE: RE_ANNONCE, DEBAT: RE_DEBAT, VOTE: RE_VOTE, VERDICT: RE_VERDICT },
+    O: { ALLER: O_ALLER, TACHE: O_TACHE, SORT: O_SORT, SIGNALER: O_SIGNALER, CLOCHE: O_CLOCHE, DIRE: O_DIRE, VOTER: O_VOTER, SABOTER: O_SABOTER,
+      REPARER: O_REPARER, MIROIR: O_MIROIR, POUVOIR: O_POUVOIR, STYLE: O_STYLE, REGLER: O_REGLER, PRET: O_PRET, OUTIL: O_OUTIL, VERS: O_VERS },
+    G: { CLOCHE: G_CLOCHE, PLAN: G_PLAN, TABLEAUX: G_TABLEAUX, REGISTRE: G_REGISTRE, CANDELABRE: G_CANDELABRE, PERCHOIR: G_PERCHOIR, LEVIER_A: G_LEVIER_A, LEVIER_B: G_LEVIER_B },
+    S: { CHANDELLES: S_CHANDELLES, CHAUDRON: S_CHAUDRON, HIBOUX: S_HIBOUX, PORTES: S_PORTES },
+    ROLE: { APPRENTI: APPRENTI, FARFADET: FARFADET, DEVIN: SP_DEVIN, GARDIEN: SP_GARDIEN, METAMORPHE: SP_METAMORPHE },
+    V: { VIVANT: V_VIVANT, GRENOUILLE: V_GRENOUILLE, RENVOYE: V_RENVOYE, ABSENT: V_ABSENT },
+    EV: { ROLES: EV_ROLES, SORT: EV_SORT, BOUCLIER: EV_BOUCLIER, TACHE: EV_TACHE, VISIBLE: EV_VISIBLE, REUNION: EV_REUNION, DIT: EV_DIT, VOTE: EV_VOTE,
+      VERDICT: EV_VERDICT, SABOTAGE: EV_SABOTAGE, REPARE: EV_REPARE, MIROIR: EV_MIROIR, FIN: EV_FIN, JEU: EV_JEU, DEVIN: EV_DEVIN,
+      METAMORPHE: EV_METAMORPHE, GARDE: EV_GARDE, PORTES: EV_PORTES, RUEE: EV_RUEE, ETAPE: EV_ETAPE },
+    F: { J_ETAIS: F_J_ETAIS, J_AI_VU: F_J_AI_VU, SUSPECT: F_SUSPECT, INNOCENT: F_INNOCENT, ACCUSE_SORT: F_ACCUSE_SORT, ACCUSE_MIROIR: F_ACCUSE_MIROIR,
+      AVEC: F_AVEC, OU_ETAIS: F_OU_ETAIS, CORPS: F_CORPS, TACHE: F_TACHE, PERSONNE: F_PERSONNE, PASSER: F_PASSER, VOTE_POUR: F_VOTE_POUR,
+      D_ACCORD: F_D_ACCORD, MENT: F_MENT, SUIVAIT: F_SUIVAIT, PAS_MOI: F_PAS_MOI, G_BRAVO: G_BRAVO, G_OH_NON: G_OH_NON, G_COURAGE: G_COURAGE, G_SAVAIS: G_SAVAIS },
+    R: { CARTE: R_CARTE, MODE: R_MODE, PERSOS: R_PERSOS, FARFADETS: R_FARFADETS, NIVEAU: R_NIVEAU, VITESSE: R_VITESSE, VISION_A: R_VISION_A,
+      VISION_F: R_VISION_F, RECHARGE: R_RECHARGE, COMMUNES: R_COMMUNES, LONGUES: R_LONGUES, COURTES: R_COURTES, CLOCHES: R_CLOCHES, DEBAT: R_DEBAT,
+      VOTE: R_VOTE, ANONYME: R_ANONYME, REVELER: R_REVELER, BARRE: R_BARRE, SPECIAUX: R_SPECIAUX, SABOTAGES: R_SABOTAGES, MIROIRS: R_MIROIRS },
+  };
+  SIM.outils = {
+    carte: carte, carteDe: carteDe, caseDe: caseDe, salleEn: salleEn, bloque: bloque, ligneLibre: ligneLibre, tient: tient, champ: champ, versCase: versCase,
+    placeTable: placeTable, reglagesDefaut: reglagesDefaut, reglagesSurs: reglagesSurs, reglagesMission: reglagesMission,
+    present: present, vivant: vivant, compte: compte, apparent: apparent, rayon: rayon, voit: voit, voitPoint: voitPoint, pres: pres,
+    tacheAuPoste: tacheAuPoste, peutTache: peutTache, corpsProche: corpsProche, peutCloche: peutCloche, peutSort: peutSort, cibleSort: cibleSort,
+    miroirProche: miroirProche, peutMiroir: peutMiroir, posteReparation: posteReparation, peutSaboter: peutSaboter, peutPouvoir: peutPouvoir,
+    avancement: avancement, accusations: accusations, etoiles: etoiles, actions: actions, cerveau: cerveau, dirVers: dirVers, bouger: bouger,
+  };
+  window.JEL_SIM = SIM;
+})();
+</script>
+</head>
+<body>
+<script id="qjs-jeu">
+// (à venir)
+</script>
+</body>
+</html>
