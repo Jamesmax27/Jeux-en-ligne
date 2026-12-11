@@ -2103,8 +2103,17 @@ function genererNiveau(i) {
   }
   for (let a = 0; a < (n.blocs || 0); a++) {
     const y = place(16); if (y === null) continue;
-    const q = largeur(y), r = 1.5 + rnd() * 1.1;
-    const x = q.c + (rnd() < 0.5 ? -1 : 1) * (1 + rnd() * Math.max(0.5, q.w / 2 - r - 5));
+    const q = largeur(y);
+    let r = 1.5 + rnd() * 1.1;
+    let x = q.c + (rnd() < 0.5 ? -1 : 1) * (1 + rnd() * Math.max(0.5, q.w / 2 - r - 5));
+    // Passage d'au moins 2 m entre le bloc et chaque paroi, sur toute la hauteur où le sauteur peut le
+    // toucher : sinon, repoussé par le bloc contre une paroi trop proche, il restait coincé dans la roche.
+    const passage = 2 * PH.r + 0.8, portee = r + PH.r + 2.2;
+    let bordG = -Infinity, bordD = Infinity;
+    for (let yy = y - portee; yy <= y + portee; yy += 0.5) { const p = paroiA(geo, yy); bordG = Math.max(bordG, p[0]); bordD = Math.min(bordD, p[1]); }
+    const xMin = bordG + passage + r, xMax = bordD - passage - r;
+    if (xMin <= xMax) x = clamp(x, xMin, xMax);
+    else { x = (bordG + bordD) / 2; r = Math.max(1, (bordD - bordG) / 2 - passage); }
     geo.obs.push({ t: 'bloc', y, x, r, f: rnd() * 10 });
   }
   for (let a = 0; a < (n.oiseaux || 0); a++) {
@@ -2996,10 +3005,15 @@ function dessinerTextes() {
     // Toujours entier à l'écran, sous le bandeau du haut, sans chevaucher un autre texte
     const demi = ctx.measureText(tx.txt).width / 2 + 10;
     const px = demi * 2 > W ? W / 2 : clamp(sx(tx.x), demi, W - demi);
+    // Descend sous chaque texte déjà posé qu'il chevauche. Nombre de passages borné, et marge d'un
+    // demi-pixel : sans elle, l'arrondi de q.y + ecart pouvait garder le chevauchement et la boucle
+    // ne finissait jamais (page gelée dès que deux textes étaient affichés ensemble, selon l'écran).
+    const ecart = taille * 1.15;
     let py = Math.max(sy(tx.y), H * 0.24);
-    for (let k = 0; k < places.length; k++) {
-      const q = places[k];
-      if (Math.abs(q.y - py) < taille * 1.15 && Math.abs(q.x - px) < q.d + demi) { py = q.y + taille * 1.15; k = -1; }
+    for (let passe = 0; passe <= places.length; passe++) {
+      const q = places.find((p) => Math.abs(p.y - py) < ecart - 0.5 && Math.abs(p.x - px) < p.d + demi);
+      if (!q) break;
+      py = q.y + ecart;
     }
     places.push({ x: px, y: py, d: demi });
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(tx.txt, px, py);
