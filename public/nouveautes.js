@@ -30,8 +30,9 @@
 // sinon l'anglais, sinon le français.
 // Mémoire sur l'appareil (stockage technique, politique de cookies) :
 // fmg-nouveautes = { masquees: { <id>: ms jusqu'auquel elle est cachée, ou -1 : pour
-// toujours }, montree: <id> | null } (montree : la bannière était là ; sa place est
-// gardée à la visite suivante par le script de tête de l'accueil, classe avec-nouveaute).
+// toujours }, montree: <id> | null, hauteur: px, largeur: px } (montree : la bannière
+// était là ; sa place est gardée à la visite suivante par le script de tête de l'accueil,
+// classe avec-nouveaute, à sa hauteur mesurée si la largeur de l'écran n'a pas changé).
 // ==========================================================================
 
 import * as R from './profil-reglages.js';
@@ -144,21 +145,33 @@ function peindre(n) {
   banniere.querySelector('.nouveaute-texte').textContent = x.texte;
   banniere.querySelector('[data-nouveaute="plus"]').hidden = !x.details;
   peindreAction(banniere.querySelector('[data-nouveaute="action"]'), n, lang);
+  // Ni bouton ni « En savoir plus » : pas de ligne vide sous le texte (téléphone).
+  banniere.querySelector('.nouveaute-actions').hidden = !x.details && !adresseAction(n.action, lang);
   fenetre.querySelector('.nouveaute-fenetre-titre').textContent = x.titre;
   fenetre.querySelector('.nouveaute-fenetre-texte').textContent = x.texte;
   peindreDetails(fenetre.querySelector('.nouveaute-details'), x.details);
   peindreAction(fenetre.querySelector('[data-nouveaute="action"]'), n, lang);
 }
 
+// Hauteur de la bannière à cette largeur d'écran : le script de tête garde exactement
+// cette place à la visite suivante (le texte de l'annonce n'est pas dans la page).
+function noterHauteur() {
+  if (banniere.hidden) return;
+  ecrire({ hauteur: Math.round(banniere.getBoundingClientRect().height), largeur: window.innerWidth });
+}
+
 function montrer(n) {
   actuelle = n;
   peindre(n);
-  if (!banniere.hidden && lire().montree === n.id) return;
+  if (!banniere.hidden && lire().montree === n.id) { noterHauteur(); return; }
   banniere.hidden = false;
   banniere.dataset.id = String(n.id);
   racine.classList.remove('avec-nouveaute'); // place gardée : la vraie bannière la prend
+  racine.style.removeProperty('--nouveaute-hauteur');
   racine.dataset.encart = 'nouveaute';
   ecrire({ montree: n.id });
+  noterHauteur();
+  if (document.fonts?.ready) document.fonts.ready.then(noterHauteur).catch(() => {});
   // « Choisis ton pseudo » et « Installer l'appli » laissent la place (un seul encart à la fois).
   document.dispatchEvent(new CustomEvent('fmg-nouveaute'));
 }
@@ -168,6 +181,7 @@ function cacher() {
   actuelle = null;
   banniere.hidden = true;
   racine.classList.remove('avec-nouveaute');
+  racine.style.removeProperty('--nouveaute-hauteur');
   if (lire().montree != null) ecrire({ montree: null });
 }
 

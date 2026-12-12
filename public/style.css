@@ -5386,7 +5386,7 @@ html.avec-invite-pseudo #invite-pseudo[hidden] { display: flex !important; visib
    -------------------------------------------------------------------------- */
 
 .nouveaute-banniere { border-color: rgba(255, 216, 138, .55); }
-html.avec-nouveaute #nouveaute-banniere[hidden] { display: flex !important; visibility: hidden; }
+html.avec-nouveaute #nouveaute-banniere[hidden] { display: flex !important; visibility: hidden; min-height: var(--nouveaute-hauteur, 64px); }
 
 .nouveaute-icone {
   display: grid;
@@ -5399,23 +5399,40 @@ html.avec-nouveaute #nouveaute-banniere[hidden] { display: flex !important; visi
 }
 .nouveaute-icone svg { width: 24px; height: 24px; fill: var(--or); }
 
-/* « En savoir plus » : petit lien sous la phrase (44 px de haut au doigt, sans pousser la bannière). */
+.nouveaute-titre,
+.nouveaute-texte { overflow-wrap: break-word; }
+
+/* Bouton d'action et « En savoir plus » : à droite du texte sur une seule ligne
+   (dès 760 px) ; sur téléphone, sur leur propre ligne sous le texte (sinon la
+   phrase s'écrase dans une colonne étroite et la bannière triple de hauteur). */
+.nouveaute-actions { display: flex; flex: none; align-items: center; gap: 12px; }
+.nouveaute-actions[hidden] { display: none; }
 .nouveaute-plus {
-  align-self: flex-start;
-  min-height: 32px;
-  margin: -4px 0 -6px;
-  padding: 0;
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: var(--lavande);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
 }
 .nouveaute-plus[hidden] { display: none; }
-@media (pointer: coarse) { .nouveaute-plus { min-height: 44px; margin: -10px 0 -12px; } }
+@media (min-width: 760px) {
+  .nouveaute-plus { order: -1; }
+}
+@media (max-width: 759px) {
+  .nouveaute-banniere { flex-wrap: wrap; row-gap: 4px; padding-bottom: 10px; }
+  .nouveaute-banniere .installer-banniere-texte { order: 1; flex: 1 1 0; }
+  .nouveaute-banniere .installer-croix { order: 2; align-self: flex-start; }
+  .nouveaute-actions { order: 3; flex-basis: 100%; }
+}
+@media (min-width: 480px) and (max-width: 759px) {
+  .nouveaute-actions { padding-left: 50px; } /* sous le texte, après l'étoile */
+}
 
 /* Le bouton d'action est un lien vers une page du site. */
 a.installer-banniere-bouton {
@@ -5428,6 +5445,7 @@ a.installer-banniere-bouton {
 }
 a.installer-banniere-bouton[hidden] { display: none; }
 
+.nouveaute-fenetre .installer-tete { align-items: flex-start; } /* étoile et croix en haut, à côté du titre */
 .nouveaute-fenetre .installer-tete h2 { line-height: 1.2; }
 .nouveaute-fenetre .installer-tete p { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--craie); }
 .nouveaute-details p { margin: 0 0 10px; color: var(--craie-douce); font-size: 15px; line-height: 1.5; white-space: pre-line; }

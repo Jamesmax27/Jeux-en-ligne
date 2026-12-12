@@ -50,7 +50,11 @@
               && !(masquee === -1 || masquee > maintenant);
           }
         }
-        if (nouveaute) document.documentElement.classList.add('avec-nouveaute');
+        if (nouveaute) {
+          document.documentElement.classList.add('avec-nouveaute');
+          // Hauteur mesurée à la visite précédente (même largeur d'écran) : rien ne bouge.
+          if (nv.hauteur > 0 && nv.hauteur < 400 && nv.largeur === window.innerWidth) document.documentElement.style.setProperty('--nouveaute-hauteur', nv.hauteur + 'px');
+        }
       } catch (e) { /* stockage refusé */ }
       // Bannière « Choisis ton pseudo » (invite-pseudo.js) : sa place est gardée si
       // elle était montrée à la visite précédente, que le pseudo est toujours celui
@@ -96,9 +100,11 @@
     <div class="installer-banniere-texte">
       <strong class="nouveaute-titre" id="nouveaute-banniere-titre"></strong>
       <span class="nouveaute-texte"></span>
+    </div>
+    <div class="nouveaute-actions" hidden>
+      <a class="installer-banniere-bouton" data-nouveaute="action" hidden></a>
       <button type="button" class="nouveaute-plus" data-nouveaute="plus" data-i18n="nouveautes.plus" hidden>{{t:nouveautes.plus}}</button>
     </div>
-    <a class="installer-banniere-bouton" data-nouveaute="action" hidden></a>
     <button type="button" class="installer-croix" data-nouveaute="masquer" aria-label="{{t:profil.fermer}}" data-i18n-aria="profil.fermer">✕</button>
   </aside>
 
