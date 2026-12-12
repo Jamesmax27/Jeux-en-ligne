@@ -35,9 +35,8 @@
 #     l'autre (profil.js,      API du profil, base en mémoire ; docs/cadrage-fidelisation.md,
 #     play.js, API du profil)  section 14.13) ;
 #   - bannière « Choisis     → accueil construit et vraie API du profil dans le navigateur
-#     ton pseudo » et        (scripts/tester-invite-pseudo.mjs : jours de visite, fenêtre,
-#     nouveautés (accueil,     croix, nouveauté avant le pseudo, « Installer l'appli » ;
-#     pastille, installer)     docs/cadrage-fidelisation.md, 14.14 et 14.15) ;
+#     ton pseudo » (accueil,   (scripts/tester-invite-pseudo.mjs : jours de visite, fenêtre,
+#     pastille, installer)     croix, « Installer l'appli » ; docs/cadrage-fidelisation.md, 14.14) ;
 #   - multijoueur (Worker,   → parties simulées, Worker avec de faux Durable Objects et jeux
 #     moteur, lanceur ou jeu   multijoueurs dans le lanceur (scripts/tester-multijoueur.mjs
 #     multijoueur)             --navigateur, docs/multijoueur.md) ; moteur modifié : les jeux
@@ -73,7 +72,6 @@ on:
       - "public/save.js"
       - "public/sauvegardes-nuage.js"
       - "public/invite-pseudo.js"
-      - "public/nouveautes.js"
       - "public/installer.js"
       - "public/stockage.js"
       - "public/stockage-lanceur.js"
@@ -134,7 +132,6 @@ on:
       - "public/profil*.js"
       - "public/avatars*.js"
       - "public/classement.js"
-      - "public/classement-*.js"
       - "public/amis*.js"
       - "scripts/multijoueur.mjs"
       - "scripts/tester-multijoueur.mjs"
@@ -265,7 +262,7 @@ jobs:
           # site construit, vraie API du profil, dans le navigateur.
           pseudo=0
           if [ "${{ github.event_name }}" != "pull_request" ]; then pseudo=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(public/(invite-pseudo|installer|nouveautes)\.js|public/style\.css|public/(profil|avatars)[a-z-]*\.js|gabarits/accueil\.html|public/i18n/site/[a-z]+\.json|functions/(_profil|_nouveautes|api/profil)\.js|scripts/(tester-invite-pseudo|d1-local|build-catalog|pages-seo)\.mjs)$'; then pseudo=1; fi
+          if printf '%s\n' "$fichiers" | grep -Eq '^(public/(invite-pseudo|installer)\.js|public/style\.css|public/(profil|avatars)[a-z-]*\.js|gabarits/accueil\.html|public/i18n/site/[a-z]+\.json|functions/(_profil|api/profil)\.js|scripts/(tester-invite-pseudo|d1-local|build-catalog|pages-seo)\.mjs)$'; then pseudo=1; fi
           # Saisons et tendances de la boucle de nuit (file d'idées, calendrier) : tests sans navigateur.
           inspirations=0
           if [ "${{ github.event_name }}" != "pull_request" ]; then inspirations=1; fi
