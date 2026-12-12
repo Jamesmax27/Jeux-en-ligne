@@ -2163,6 +2163,7 @@ let partieEnCours = false; // une partie est ouverte (pour la sauvegarde)
 let enPause = false;
 let tutoOuvert = false;
 let fini = false;
+let apercu = 0;            // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 let cases = [];            // boutons des cases
 let boutonsChevaux = [];
 
@@ -2965,12 +2966,12 @@ $('b-carotte').addEventListener('click', carotte);
 $('tuto').addEventListener('click', (e) => { e.stopPropagation(); suiteTuto(); });
 document.querySelectorAll('.son').forEach((b) => b.addEventListener('click', basculerSon));
 
-// Pause automatique quand l'écran est caché
-document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+// Pause automatique quand l'écran est caché (sauf image du jeu figée pour sa page)
+document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) mettrePause(); });
 
-// Sauvegarde à la fermeture de la page, seulement pendant une partie
+// Sauvegarde à la fermeture de la page, seulement pendant une partie (jamais pour une image du jeu)
 JEL_SAVE.surFermeture(() => {
-  if (partieEnCours && !fini) JEL_SAVE.save(JEU, donneesSauvegarde(N + 1));
+  if (partieEnCours && !fini && !apercu) JEL_SAVE.save(JEU, donneesSauvegarde(N + 1));
 });
 
 // Textes refaits après un changement de langue (sur place)
@@ -2987,6 +2988,218 @@ function rafraichirTextes() {
 }
 window.JEL_I18N.surChangement(rafraichirTextes);
 
+// ==========================================================================
+// Petits dessins communs à l'affiche et au décor des images du jeu
+// ==========================================================================
+// Tête de cheval posée dans un dessin SVG (x, y : coin haut-gauche ; t : taille ; tr2 : transformation en plus).
+function gCheval(i, x, y, t, tr2) {
+  return `<g transform="translate(${x} ${y})${tr2 ? ' ' + tr2 : ''} scale(${t / 100})">${svgCheval(i).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`;
+}
+function svgFleur(x, y, r, c) {
+  return `<g fill="${c}"><circle cx="${x - r}" cy="${y}" r="${r}"/><circle cx="${x + r}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y - r}" r="${r}"/><circle cx="${x}" cy="${y + r}" r="${r}"/></g><circle cx="${x}" cy="${y}" r="${r * 0.75}" fill="#fff59d"/>`;
+}
+function svgBarriere(x0, x1, y, k) {
+  let s = `<g fill="#c68642" stroke="#7a4a1f" stroke-width="${2.5 * k}">`;
+  for (let x = x0; x < x1; x += 72 * k) s += `<rect x="${x}" y="${y}" width="${13 * k}" height="${66 * k}" rx="${3 * k}"/>`;
+  s += `<rect x="${x0}" y="${y + 12 * k}" width="${x1 - x0}" height="${11 * k}" rx="${4 * k}"/><rect x="${x0}" y="${y + 38 * k}" width="${x1 - x0}" height="${11 * k}" rx="${4 * k}"/></g>`;
+  return s;
+}
+function svgEclat(x, y, r, c) { // étincelle à 4 branches
+  return `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="${c}"/>`;
+}
+function svgEtoile5(x, y, r, c, bord) {
+  let d = '';
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; d += (k ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); }
+  return `<path d="${d}Z" fill="${c}" stroke="${bord}" stroke-width="${r * 0.12}" stroke-linejoin="round"/>`;
+}
+const svgFerOr = (x, y, t, rot) => `<g transform="translate(${x} ${y}) rotate(${rot || 0}) scale(${t / 40}) translate(-20 -20)">${SVG_FER.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g>`;
+
+// ==========================================================================
+// Affiche (jaquette du jeu) : avec window.JEL_AFFICHE (posé par le robot du
+// site, jamais par le jeu), une scène composée sans interface ni texte
+// (CONSIGNES-JEU.md, section 5). Cannelle, en grand, regarde Neige sauter
+// dans la case qui brille de la grande grille en bois, au soleil du pré.
+// ==========================================================================
+function dessinerAffiche() {
+  const W = innerWidth, H = innerHeight;
+  // Cadre de 600 × 800 ; sur un écran plus large ou plus haut, le pré continue jusqu'aux bords.
+  let vx = 0, vy = 0, vw = 600, vh = 800;
+  if (W / H > 0.75) { vw = 800 * W / H; vx = (600 - vw) / 2; } else { vh = 600 * H / W; vy = (800 - vh) / 2; }
+  const X0 = vx - 20, X1 = vx + vw + 20, Y1 = vy + vh + 20, Y0 = vy - 20;
+  let s = `<svg viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" style="display:block">`;
+  s += '<defs>'
+    + '<linearGradient id="af-ciel" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="470"><stop offset="0" stop-color="#4fb0f2"/><stop offset=".65" stop-color="#b9e6ff"/><stop offset="1" stop-color="#fff1c4"/></linearGradient>'
+    + '<radialGradient id="af-halo"><stop offset="0" stop-color="#fffbe0" stop-opacity="1"/><stop offset=".35" stop-color="#fff0a8" stop-opacity=".7"/><stop offset="1" stop-color="#fff0a8" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="af-case"><stop offset="0" stop-color="#fffbd6"/><stop offset=".6" stop-color="#ffe680"/><stop offset="1" stop-color="#ffc940"/></radialGradient>'
+    + '<linearGradient id="af-faisceau" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff7b0" stop-opacity=".85"/><stop offset="1" stop-color="#fff7b0" stop-opacity="0"/></linearGradient>'
+    + '<linearGradient id="af-pre" gradientUnits="userSpaceOnUse" x1="0" y1="470" x2="0" y2="820"><stop offset="0" stop-color="#9fd86a"/><stop offset="1" stop-color="#4f9e33"/></linearGradient>'
+    + '<filter id="af-lueur" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#fff8d8" flood-opacity="1"/><feDropShadow dx="6" dy="14" stdDeviation="8" flood-color="#3a2410" flood-opacity=".35"/></filter>'
+    + '<filter id="af-ombre" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="4" dy="12" stdDeviation="7" flood-color="#3a2410" flood-opacity=".4"/></filter>'
+    + '</defs>';
+  // Ciel, rayons et soleil (la lumière vient d'en haut à droite)
+  s += `<rect x="${X0}" y="${Y0}" width="${X1 - X0}" height="${520 - Y0}" fill="url(#af-ciel)"/>`;
+  const sx = 485, sy = 120;
+  s += '<g fill="#fffbe0" opacity=".3">';
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, b = a + 0.09; s += `<path d="M${sx} ${sy} L${sx + Math.cos(a) * 900} ${sy + Math.sin(a) * 900} L${sx + Math.cos(b) * 900} ${sy + Math.sin(b) * 900} Z"/>`; }
+  s += '</g>';
+  s += `<circle cx="${sx}" cy="${sy}" r="230" fill="url(#af-halo)"/><circle cx="${sx}" cy="${sy}" r="60" fill="#ffd54f"/><circle cx="${sx}" cy="${sy}" r="46" fill="#ffe98a"/>`;
+  // Nuages
+  const nuage = (x, y, k) => `<g fill="#fff" opacity=".95"><ellipse cx="${x}" cy="${y}" rx="${60 * k}" ry="${20 * k}"/><ellipse cx="${x - 22 * k}" cy="${y - 14 * k}" rx="${30 * k}" ry="${22 * k}"/><ellipse cx="${x + 18 * k}" cy="${y - 20 * k}" rx="${34 * k}" ry="${26 * k}"/></g>`;
+  for (let x = 90 - 640 * 3; x < X1 + 300; x += 640) { s += nuage(x, 112, 1.1) + nuage(x + 210, 62, 0.7); }
+  // Collines, pré, barrière
+  s += `<path d="M${X0} 470 C${X0 + 200} 420 80 445 200 438 C330 430 420 405 ${X1} 440 V${Y1} H${X0} Z" fill="#b3e07e"/>`;
+  s += `<rect x="${X0}" y="500" width="${X1 - X0}" height="${Y1 - 500}" fill="url(#af-pre)"/>`;
+  // Chevaux du bord du pré, visibles seulement sur un écran large
+  s += gCheval(3, -230, 330, 170) + gCheval(7, 660, 335, 165) + gCheval(1, -420, 350, 150) + gCheval(6, 840, 348, 150);
+  s += svgBarriere(X0, X1, 432, 1);
+  for (let x = X0; x < X1; x += 46) s += svgFleur(x + ((x * 7) % 23), 560 + ((x * 13) % 40), 5, ['#ec407a', '#ffca28', '#ab47bc', '#29b6f6', '#ff7043'][Math.abs(Math.round(x / 46)) % 5]);
+  // Grande grille en bois (4 × 4), un peu penchée
+  const pat = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
+  const vides = { '0,3': 'fer', '2,3': 1, '3,1': 1 };
+  const cx0 = 268, cy0 = 300, pas = 72;
+  let b = '<g transform="rotate(7 420 450)">';
+  b += '<ellipse cx="425" cy="625" rx="175" ry="24" fill="#2e5a1c" opacity=".35"/>';
+  b += `<rect x="${cx0 - 14}" y="${cy0 - 14}" width="${4 * pas + 24}" height="${4 * pas + 24}" rx="24" fill="#8b5a2b" stroke="#5a3412" stroke-width="6" filter="url(#af-ombre)"/>`;
+  b += `<rect x="${cx0 - 14}" y="${cy0 + 4 * pas + 6}" width="${4 * pas + 24}" height="14" rx="7" fill="#5a3412"/>`;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const x = cx0 + c * pas, y = cy0 + r * pas;
+    const cible = r === 1 && c === 2;
+    b += `<rect x="${x}" y="${y}" width="${pas - 4}" height="${pas - 4}" rx="9" fill="${cible ? 'url(#af-case)' : ((c >> 1) + (r >> 1)) % 2 ? '#eef7df' : '#fff7e6'}"${cible ? ' stroke="#ff6f00" stroke-width="5"' : ''}/>`;
+  }
+  b += `<path d="M${cx0 + 2 * pas - 2} ${cy0 - 6} V${cy0 + 4 * pas + 2} M${cx0 - 6} ${cy0 + 2 * pas - 2} H${cx0 + 4 * pas + 2}" stroke="#5a3412" stroke-width="6" stroke-linecap="round"/>`;
+  // éclats de lumière autour de la case qui brille (sous les têtes voisines)
+  const tx = cx0 + 2 * pas + 34, ty = cy0 + pas + 34;
+  b += '<g stroke="#fff3a0" stroke-width="5" stroke-linecap="round">';
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; b += `<path d="M${tx + Math.cos(a) * 44} ${ty + Math.sin(a) * 44} L${tx + Math.cos(a) * 60} ${ty + Math.sin(a) * 60}"/>`; }
+  b += '</g>';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const x = cx0 + c * pas, y = cy0 + r * pas, cle = r + ',' + c;
+    if (r === 1 && c === 2) continue;
+    if (vides[cle] === 'fer') { b += svgFerOr(x + 34, y + 34, 46, -10); continue; }
+    if (vides[cle]) continue;
+    b += gCheval(pat[r][c], x + 3, y + 2, 62);
+  }
+  // Case qui brille : faisceau et Neige qui saute dedans
+  b += `<path d="M${tx - 40} ${ty + 30} L${tx - 70} ${ty - 190} L${tx + 70} ${ty - 190} L${tx + 40} ${ty + 30} Z" fill="url(#af-faisceau)"/>`;
+  b += gCheval(0, tx - 58, ty - 92, 116, 'rotate(-8 58 58)');
+  b += '</g>';
+  s += b;
+  // Traînée d'étincelles : Neige arrive en sautant du haut du ciel
+  const tr0 = [[300, 200], [335, 215], [368, 236], [396, 262], [418, 292]];
+  tr0.forEach(([x, y], i) => { s += svgEclat(x, y, 9 + i * 2.5, i % 2 ? '#fff59d' : '#ffffff'); });
+  // Cannelle, le héros, en grand, penchée vers la grille
+  s += `<g filter="url(#af-lueur)">${gCheval(5, -18, 168, 350, 'rotate(9 175 175)')}</g>`;
+  // Étoiles de réussite et fer d'or qui s'envole
+  s += svgEtoile5(330, 150, 30, '#ffc107', '#c88a00') + svgEtoile5(545, 300, 22, '#ffc107', '#c88a00') + svgEtoile5(70, 150, 18, '#ffe082', '#c88a00');
+  s += `<g filter="url(#af-ombre)">${svgFerOr(232, 108, 74, 18)}</g>`;
+  s += svgEclat(262, 80, 14, '#fff') + svgEclat(560, 230, 12, '#fff') + svgEclat(40, 250, 10, '#fff9c4');
+  // Premier plan : grandes fleurs et herbes, coupées par les bords
+  const herbe = (x, y, k) => `<path d="M${x} ${y} q${-8 * k} ${-50 * k} ${-26 * k} ${-74 * k} q${22 * k} ${20 * k} ${30 * k} ${54 * k} q${4 * k} ${-44 * k} ${20 * k} ${-80 * k} q${-2 * k} ${40 * k} ${6 * k} ${78 * k} q${12 * k} ${-30 * k} ${34 * k} ${-52 * k} q${-14 * k} ${30 * k} ${-18 * k} ${74 * k} Z" fill="#3f8f2a"/>`;
+  for (let x = X0 - 20; x < X1; x += 120) s += herbe(x + 40, Y1, 1.3);
+  [[22, 742, 22, '#ec407a'], [96, 790, 16, '#ffca28'], [575, 735, 24, '#ab47bc'], [505, 800, 17, '#29b6f6'], [300, 805, 14, '#ff7043']].forEach(([x, y, r, c]) => {
+    s += `<path d="M${x} ${Y1} Q${x - 6} ${y + 40} ${x} ${y}" stroke="#2f7a24" stroke-width="${r * 0.4}" fill="none"/>` + svgFleur(x, y, r, c);
+  });
+  s += '</svg>';
+  let el = $('affiche');
+  if (!el) { el = document.createElement('div'); el.id = 'affiche'; el.style.cssText = 'position:fixed;inset:0;z-index:50;background:#9fd86a'; document.body.appendChild(el); }
+  el.innerHTML = s;
+}
+function cacherPourAffiche() {
+  for (const e of document.querySelectorAll('.ecran, .ov, #tuto, #fx, .jel-langue, button')) e.style.setProperty('display', 'none', 'important');
+}
+function demarrerAffiche() {
+  cacherPourAffiche();
+  dessinerAffiche();
+  // le bouton de langue peut arriver après ce script : on recache un peu après
+  setTimeout(cacherPourAffiche, 200); setTimeout(cacherPourAffiche, 1000);
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+// ==========================================================================
+// Images du jeu (page du jeu) : avec window.JEL_APERCU = 1, 2 ou 3 (posé par
+// le robot du site, jamais par le jeu), le jeu s'ouvre en pleine partie, avec
+// sa vraie interface, sans écran titre, ni « Continuer », ni tutoriel
+// (CONSIGNES-JEU.md, section 5). La grille est en partie remplie, puis le
+// jeu est figé sans fenêtre : ni victoire, ni défaite, ni son, ni sauvegarde.
+//   1 = niveau 1 : petite grille de 4 chevaux, une case choisie ;
+//   2 = niveau 11 : 6 chevaux, prés biscornus, fers d'or, crayon et notes, un cœur perdu ;
+//   3 = niveau 24, sur ordinateur : 8 chevaux, diagonales dorées, écuries, prés biscornus.
+// ==========================================================================
+const SCENES_APERCU = {
+  1: { niv: 0, remplir: 1, notes: 0, choisir: 'vide', aide: 'aideCheval' },
+  2: { niv: 10, remplir: 7, notes: 3, fers: 1, vies: 2, carottes: 2, crayon: true, choisir: 'notes', aide: 'aideNotes' },
+  3: { niv: 23, remplir: 12, notes: 2, carottes: 3, choisir: 'plein', aide: 'aideMeme' },
+};
+// Décor du pré sur les côtés de l'écran d'ordinateur (image 3) : la partie remplit toute la largeur.
+function decorApercu() {
+  const W = innerWidth, H = innerHeight;
+  let el = $('decor-apercu');
+  if (!el) { el = document.createElement('div'); el.id = 'decor-apercu'; el.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none'; document.body.insertBefore(el, document.body.firstChild); }
+  const k = Math.max(0.6, Math.min(1.3, H / 720));
+  const cote = Math.max(0, (W - 700) / 2); // largeur libre de chaque côté
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-hidden="true" focusable="false" style="display:block">`;
+  s += `<defs><radialGradient id="dc-halo"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#fff0a8" stop-opacity=".6"/><stop offset="1" stop-color="#fff0a8" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<circle cx="${W - cote * 0.35}" cy="${H * 0.14}" r="${150 * k}" fill="url(#dc-halo)"/><circle cx="${W - cote * 0.35}" cy="${H * 0.14}" r="${42 * k}" fill="#ffd54f"/><circle cx="${W - cote * 0.35}" cy="${H * 0.14}" r="${32 * k}" fill="#ffe98a"/>`;
+  const nuage = (x, y, q) => `<g fill="#fff" opacity=".95"><ellipse cx="${x}" cy="${y}" rx="${60 * q}" ry="${20 * q}"/><ellipse cx="${x - 22 * q}" cy="${y - 14 * q}" rx="${30 * q}" ry="${22 * q}"/><ellipse cx="${x + 18 * q}" cy="${y - 20 * q}" rx="${34 * q}" ry="${26 * q}"/></g>`;
+  s += nuage(cote * 0.45, H * 0.12, k) + nuage(cote * 0.8, H * 0.24, 0.7 * k) + nuage(W - cote * 0.75, H * 0.3, 0.8 * k);
+  s += `<path d="M0 ${H * 0.64} C${W * 0.2} ${H * 0.58} ${W * 0.35} ${H * 0.62} ${W * 0.5} ${H * 0.6} C${W * 0.7} ${H * 0.58} ${W * 0.85} ${H * 0.62} ${W} ${H * 0.6} V${H} H0 Z" fill="#9bd165"/>`;
+  s += `<path d="M0 ${H * 0.8} C${W * 0.3} ${H * 0.76} ${W * 0.7} ${H * 0.82} ${W} ${H * 0.77} V${H} H0 Z" fill="#78bb4b"/>`;
+  if (cote > 120) {
+    const t = Math.min(cote * 0.85, 300 * k);
+    s += gCheval(5, cote * 0.5 - t * 0.55, H * 0.6 - t * 0.78, t, `rotate(-6 ${t / 2} ${t / 2})`);
+    s += gCheval(4, W - cote * 0.5 - t * 0.5, H * 0.6 - t * 0.76, t * 0.95, `rotate(6 ${t / 2} ${t / 2})`);
+    s += svgBarriere(0, cote - 10, H * 0.6, k) + svgBarriere(W - cote + 10, W, H * 0.6, k);
+    s += gCheval(2, cote * 0.08, H * 0.74, t * 0.45) + gCheval(6, W - cote * 0.42, H * 0.75, t * 0.42);
+    s += svgFerOr(cote * 0.72, H * 0.88, 46 * k, -14) + svgFerOr(W - cote * 0.8, H * 0.9, 40 * k, 16);
+    [[0.18, 0.92, '#ec407a'], [0.52, 0.95, '#ffca28'], [0.85, 0.86, '#ab47bc']].forEach(([fx, fy, c], i) => {
+      s += svgFleur(cote * fx, H * fy, 9 * k, c) + svgFleur(W - cote * fx, H * (fy - 0.02 * i), 9 * k, ['#29b6f6', '#ff7043', '#ec407a'][i]);
+    });
+  }
+  s += '</svg>';
+  el.innerHTML = s;
+}
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  // progression neuve en mémoire seulement (rien n'est enregistré), tutoriels déjà vus
+  prog = progVide();
+  prog.tutos = NIVEAUX.filter((x) => x.intro).map((x) => x.intro);
+  if (numero === 3) decorApercu();
+  lancerNiveau(sc.niv);
+  // Hasard fixe : la même image à chaque capture.
+  const rnd = graine(4242 + numero * 97);
+  const nn = G.n * G.n;
+  const vides = () => [...Array(nn).keys()].filter((c) => E.val[c] < 0);
+  // fers d'or déjà ramassés
+  for (let f = 0; f < (sc.fers || 0) && f < G.fers.length; f++) {
+    const c = G.fers[f]; E.val[c] = G.sol[c]; E.fers.delete(c); E.fersPris++; E.points += 50;
+  }
+  // cases déjà remplies par le joueur (hors cases à fer encore à ramasser, hors écuries)
+  const libres = vides().filter((c) => !E.fers.has(c) && !G.paires.some((p) => p[0] === c || p[1] === c));
+  for (let i = libres.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = libres[i]; libres[i] = libres[j]; libres[j] = t; }
+  const posees = libres.slice(0, sc.remplir);
+  posees.forEach((c) => { E.val[c] = G.sol[c]; E.points += 10; });
+  // notes au crayon dans quelques cases vides
+  const avecNotes = vides().filter((c) => !E.fers.has(c) && compter(candidats(c)) > 1).slice(0, sc.notes);
+  avecNotes.forEach((c) => { E.notes[c] = candidats(c); });
+  if (sc.vies) { E.vies = sc.vies; E.erreurs = E.viesMax - sc.vies; }
+  if (sc.carottes != null && N >= NIVEAU_CAROTTES) E.carottes = sc.carottes;
+  modeNotes = !!sc.crayon;
+  if (sc.choisir === 'notes' && avecNotes.length) sel = avecNotes[0];
+  else if (sc.choisir === 'plein') sel = posees.length ? posees[0] : 0;
+  else sel = vides().find((c) => !E.fers.has(c));
+  if (sel == null) sel = -1;
+  majTout();
+  mettreEnPage();
+  aide(sc.aide, { nom: sel >= 0 && E.val[sel] >= 0 ? nomCheval(E.val[sel]) : '' });
+  // le dernier cheval posé saute en place (seulement l'animation, sans son)
+  const dernier = posees[posees.length - 1];
+  if (dernier != null && dernier !== sel) cases[dernier].classList.add('joue');
+  // figé : ni minuterie, ni geste, ni fenêtre de pause
+  enPause = true;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+
 // ---------- Démarrage ----------
 $('b-pause').innerHTML = SVG_PAUSE;
 $('b-niv-retour').innerHTML = SVG_RETOUR;
@@ -2997,8 +3210,13 @@ document.querySelector('#b-carotte .ico').innerHTML = SVG_CAROTTE;
 dessinerTitre();
 rafraichirTextes();
 tailleFx();
-window.addEventListener('resize', () => { tailleFx(); mettreEnPage(); if (tutoOuvert && tuto) afficherEtape(); });
-requestAnimationFrame(boucle);
+window.addEventListener('resize', () => { tailleFx(); mettreEnPage(); if (apercu === 3) decorApercu(); if (tutoOuvert && tuto) afficherEtape(); });
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else {
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

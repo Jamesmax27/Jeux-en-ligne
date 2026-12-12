@@ -1896,6 +1896,12 @@ const nb = (x) => window.JEL_I18N.nombre(x);
 const $ = (id) => document.getElementById(id);
 const borner = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
+// Affiche et images du jeu (window.JEL_AFFICHE, window.JEL_APERCU, posés par le robot du site
+// seulement) : hasard à graine fixe, pour que la capture soit toujours la même.
+if (window.JEL_AFFICHE || window.JEL_APERCU) {
+  let graine = 20261212 + (Number(window.JEL_APERCU) || 0) * 7919;
+  Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 
 const LW = 360, LH = 640;        // taille du monde
 const PIEDS = 12;                // distance centre du taxi → patins
@@ -2147,8 +2153,10 @@ function chargerProg() {
   return nettoyerProg(p);
 }
 function garderProg() {
+  if (apercu) return; // image du jeu : rien n'est enregistré
   try { localStorage.setItem(CLE_PROG, JSON.stringify(prog)); } catch (e) { /* stockage refusé : la partie continue */ }
 }
+let apercu = 0; // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 let prog = chargerProg();
 const totalEtoiles = () => prog.etoiles.reduce((a, b) => a + b, 0);
 const totalPieces = () => prog.record.reduce((a, b) => a + b, 0);
@@ -2547,6 +2555,7 @@ function redimensionner() {
 /* ---------- Messages ---------- */
 let toastMinuteur = 0;
 function toast(texte, duree) {
+  if (apercu) return; // image du jeu : pas de message par-dessus la partie
   const el = $('toast');
   el.textContent = texte; el.classList.add('vu');
   clearTimeout(toastMinuteur);
@@ -3003,6 +3012,7 @@ function dessinerPad(p, G, t, ctx = canvas.getContext('2d')) {
 function dessinerNiveau() {
   const J = jeu, G = GALAXIES[J.def.gal], t = horloge;
   dessinerFond(J.def.gal, t);
+  if (apercu === 3) dessinerCotesApercu(G, t);
   versMonde();
   // bords du ciel (lignes pointillées discrètes)
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.setLineDash([4, 8]);
@@ -3792,11 +3802,252 @@ if (window.JEL_I18N && window.JEL_I18N.surChangement) {
   });
 }
 
+/* =========================================================================
+   AFFICHE (jaquette du jeu)
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+   sans interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le taxi jaune en
+   grand, réacteur allumé et trois passagers sous son dôme, descend vers une planète rose où des
+   petits extraterrestres lui font signe ; un soleil brille derrière, des pièces s'envolent.
+   ========================================================================= */
+// Plateforme dessinée à une autre échelle (x, y : coin haut gauche de la plateforme)
+function padAffiche(c, x, y, s, w, coul, R, i, G, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  dessinerPad({ i, x: 0, y: 0, w, c: coul, R }, G, t, c);
+  c.restore();
+}
+function pieceAffiche(c, x, y, r, tour) {
+  c.fillStyle = '#ffd34d'; c.strokeStyle = '#b88a0c'; c.lineWidth = r * 0.22;
+  c.beginPath(); c.ellipse(x, y, r * Math.abs(Math.cos(tour)) + r * 0.15, r, 0, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - r * 0.25, y - r * 0.35, r * 0.18, r * 0.3, 0, 0, TAU); c.fill();
+}
+function dessinerAffiche() {
+  redimensionner();
+  const c = ctx, t = 1.15, G = GALAXIES[0];
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // Ciel violet lumineux, sur toute la largeur de l'écran
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#8a3fb4'); g.addColorStop(0.5, '#56208a'); g.addColorStop(1, '#231044');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  [[0.12, 0.22, 0.6, 'rgba(255,111,174,.5)'], [0.92, 0.5, 0.55, 'rgba(255,184,107,.38)'], [0.55, 0.88, 0.5, 'rgba(127,224,255,.22)']].forEach(([x, y, r, col]) => {
+    const rg = c.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * Math.max(W, H));
+    rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  });
+  etoilesFond.forEach((e) => {
+    c.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(t * e.v + e.p));
+    c.fillStyle = '#ffffff'; c.fillRect(e.x * W, e.y * H, e.r * 1.6, e.r * 1.6);
+  });
+  c.globalAlpha = 1;
+  // Scène composée en 600 × 800, centrée
+  const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+  c.setTransform(DPR * k, 0, 0, DPR * k, DPR * ox, DPR * oy);
+  // Soleil (la source de lumière), en haut à droite
+  const sol = c.createRadialGradient(495, 135, 0, 495, 135, 300);
+  sol.addColorStop(0, 'rgba(255,255,240,1)'); sol.addColorStop(0.12, 'rgba(255,240,170,.95)');
+  sol.addColorStop(0.35, 'rgba(255,200,120,.4)'); sol.addColorStop(1, 'rgba(255,180,120,0)');
+  c.fillStyle = sol; c.fillRect(-W, -H, 600 + 2 * W, 800 + 2 * H);
+  // Rayons qui s'effacent en s'éloignant
+  const rayons = c.createRadialGradient(0, 0, 0, 0, 0, 290);
+  rayons.addColorStop(0, 'rgba(255,246,201,.5)'); rayons.addColorStop(1, 'rgba(255,246,201,0)');
+  c.save(); c.translate(495, 135); c.fillStyle = rayons;
+  for (let r = 0; r < 12; r++) { c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, -6); c.lineTo(290, -20); c.lineTo(290, 20); c.closePath(); c.fill(); }
+  c.restore();
+  // Planète à anneau au loin (en haut à gauche, sous les badges du site) et petite lune
+  c.save(); c.translate(120, 205); c.rotate(-0.35);
+  c.strokeStyle = 'rgba(255,211,77,.6)'; c.lineWidth = 7; c.beginPath(); c.ellipse(0, 0, 92, 20, 0, Math.PI, TAU); c.stroke(); c.restore();
+  dessinerPlanete(c, 120, 205, 54, ['#c9a8ff', '#6a44c8'], 3);
+  c.save(); c.translate(120, 205); c.rotate(-0.35);
+  c.strokeStyle = 'rgba(255,221,110,.95)'; c.lineWidth = 7; c.beginPath(); c.ellipse(0, 0, 92, 20, 0, 0, Math.PI); c.stroke(); c.restore();
+  dessinerPlanete(c, 255, 118, 20, ['#bdefff', '#5aa6c9'], 5);
+  // Plan moyen à droite : planète bleue, sa plateforme et un passager qui attend
+  padAffiche(c, 412, 505, 1.75, 100, 1, 45, 1, G, t);
+  dessinerAlien(c, 548, 505, 3.2, 4, 2, t + 0.4, { salue: true, graine: 2 });
+  // Astéroïdes : un gros au premier plan, coupé par le bord droit, un petit à gauche
+  dessinerRocher(c, 585, 330, 46, 0.6, G.rocher);
+  dessinerRocher(c, 34, 420, 22, 1.7, G.rocher);
+  // Halo clair derrière le taxi
+  const tx = 318, ty = 305;
+  const halo = c.createRadialGradient(tx, ty - 20, 20, tx, ty - 20, 250);
+  halo.addColorStop(0, 'rgba(255,250,215,.85)'); halo.addColorStop(0.4, 'rgba(255,225,150,.35)'); halo.addColorStop(1, 'rgba(255,225,150,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, 600, 800);
+  // Traînée du vol : le taxi arrive d'en haut à droite
+  for (let i = 0; i < 8; i++) {
+    c.fillStyle = 'rgba(255,240,210,' + (0.36 - i * 0.04) + ')';
+    c.beginPath(); c.arc(tx + 160 + i * 20, ty - 60 - i * 15, 15 - i, 0, TAU); c.fill();
+  }
+  // Premier plan : la grande planète rose et sa plateforme (coupées par les bords), passagers qui font signe
+  padAffiche(c, -55, 598, 2.7, 130, 0, 80, 0, G, t);
+  dessinerAlien(c, 52, 598, 4.6, 1, 0, t, { salue: true, graine: 0 });
+  dessinerAlien(c, 128, 598, 4.2, 0, 0, t + 0.9, { salue: true, graine: 1.3 });
+  dessinerAlien(c, 196, 598, 3.8, 6, 0, t + 1.6, { salue: true, graine: 2.7 });
+  // Le taxi, en grand, qui descend se poser en douceur
+  dessinerTaxi(c, tx, ty, -0.17, 7.6, 0, 1, t,
+    [{ esp: 3, coul: 3 }, { esp: 5, coul: 4 }, { esp: 2, coul: 5 }]);
+  // Pièces de pourboire qui s'envolent et étincelles
+  [[205, 205, 14, 0.4], [168, 300, 11, 1.2], [470, 250, 13, 2.1], [440, 175, 10, 0.9], [235, 140, 9, 2.6], [505, 400, 11, 0.2]].forEach(([x, y, r, a]) => pieceAffiche(c, x, y, r, a));
+  [[150, 400, 9, '#fff6a8'], [470, 330, 8, '#7fe0ff'], [270, 95, 7, '#ffffff'], [395, 470, 7, '#ff8fc4'], [80, 520, 8, '#fff6a8'], [560, 455, 7, '#ffffff']].forEach(([x, y, r, col]) => {
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 12; cheminEtoile(c, x, y, r, r * 0.35, 4); c.fill();
+  });
+  c.shadowBlur = 0;
+}
+function cacherInterfaceAffiche() {
+  for (const el of document.querySelectorAll('.ecran, #hud, #toast, button, .jel-langue')) el.style.setProperty('display', 'none', 'important');
+}
+function demarrerAffiche() {
+  cacherInterfaceAffiche();
+  setTimeout(cacherInterfaceAffiche, 200);
+  setTimeout(cacherInterfaceAffiche, 1000);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+/* =========================================================================
+   IMAGES DU JEU (page du jeu)
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+   s'ouvre directement en pleine partie, avec sa vraie barre de jeu, sans écran titre, ni
+   fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La scène est posée, la partie
+   tourne un court instant, puis elle est figée sans fenêtre de pause : ni victoire, ni défaite,
+   ni son, ni sauvegarde.
+     1 = niveau 1 : le taxi descend se poser, passager rose à bord, un autre attend en faisant signe ;
+     2 = niveau 8 : zones de gravité, astéroïdes, carburant et station, pourboire qui s'envole ;
+     3 = niveau 20 (sur ordinateur) : porte magnétique à minuterie, plateforme mobile, vent solaire,
+         passagers pressés, décor de la galaxie prolongé sur les côtés.
+   ========================================================================= */
+const SCENES_APERCU = {
+  1: {
+    niveau: 0, carr: 0, t: 1.2, livres: 0, pieces: 0,
+    taxi: { x: 92, y: 420, vx: -6, vy: 16, a: -0.06, flamme: 0.55 },
+    abord: [[1, 0, 0]], attente: [[0, 1, 1]],
+  },
+  2: {
+    niveau: 7, carr: 1, t: 3.14, livres: 1, pieces: 10, carbu: 46,
+    taxi: { x: 172, y: 372, vx: -20, vy: -30, a: -0.3, flamme: 1 },
+    abord: [[0, 2, 2]], attente: [[2, 1, 3]],
+    pourboire: [58, 505, 10],
+  },
+  3: {
+    niveau: 19, carr: 0, t: 0.45, livres: 3, pieces: 34, carbu: 62, boucliers: 2,
+    taxi: { x: 196, y: 292, vx: 18, vy: -40, a: 0.24, flamme: 1 },
+    abord: [[1, 4, 8, 45, 27], [3, 0, 10]], attente: [[0, 3, 6, 40, 31]],
+    porte: 6,
+  },
+};
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  prog = progVide(); // progression neuve en mémoire seulement (rien n'est enregistré)
+  Object.keys(TUTOS_TOUS).forEach((k) => { prog.tutos[k] = true; });
+  prog.carrosserie = sc.carr;
+  lancerNiveau(sc.niveau);
+  partieEnCours = false; // pas d'écriture à la fermeture
+  etat = 'jeu'; afficher('');
+  const J = jeu;
+  J.t = sc.t;
+  J.livres = sc.livres; J.pieces = sc.pieces;
+  if (sc.carbu) J.carbu = sc.carbu;
+  if (sc.boucliers) J.boucliers = sc.boucliers;
+  const passager = ([de, a, esp, presse, reste], k) => ({
+    de, a, esp, coul: J.pads[a].c, presse: presse || 0, reste: reste || 0, retard: false,
+    graine: k * 2.3, tPrise: J.t - 2, priseDouce: true,
+  });
+  J.abord = sc.abord.map(passager);
+  J.attente = sc.attente.map(passager);
+  J.prochaine = Math.min(J.courses.length, sc.livres + J.abord.length + J.attente.length);
+  J.prochainDans = 99;
+  if (sc.porte) J.portes.forEach((p) => { p.ouvert = true; p.reste = sc.porte; p.ouv = 1; });
+  const T = J.taxi;
+  Object.assign(T, sc.taxi, { pose: -1, visible: true, invincible: 0 });
+  // La partie tourne un court instant (plateformes, astéroïdes, vent, fumée du réacteur)…
+  entree.cP = false;
+  const boucliers = J.boucliers;
+  for (let i = 0; i < 12; i++) {
+    maj(1 / 60);
+    T.flamme = sc.taxi.flamme;
+    if (T.flamme > 0.5) fumee(T);
+  }
+  for (let i = 0; i < 10; i++) fumee(T);
+  majParticules(0.05);
+  if (sc.pourboire) {
+    const [x, y, n] = sc.pourboire;
+    J.textes.push({ x, y, t: 0.35, txt: tr('pourboire', { n }) });
+    for (let i = 0; i < 6; i++) piece(x, y + 10);
+    majParticules(0.22);
+  }
+  // … puis elle est figée sur ce moment, avec la vraie barre de jeu et sans fenêtre de pause.
+  J.boucliers = boucliers; J.fin = null; J.reapparition = 0; J.secousse = 0;
+  T.visible = true; T.flamme = sc.taxi.flamme;
+  majHud();
+  etat = 'pause';
+}
+// Toutes les cartes du tutoriel, marquées comme vues dans la progression en mémoire de l'image
+const TUTOS_TOUS = {};
+NIVEAUX.forEach((n) => (n.tuto || []).forEach((k) => { TUTOS_TOUS[k] = true; }));
+
+// Image 3, sur un écran d'ordinateur : le décor de la galaxie continue de chaque côté du ciel de jeu
+function dessinerCotesApercu(G, t) {
+  const c = ctx;
+  const gauche = OX, droite = W - (OX + LW * S);
+  if (gauche < 40 && droite < 40) return;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const u = Math.max(1, S);
+  const xd = OX + LW * S; // début de la bande de droite
+  // Grande planète à anneau, coupée par le bord gauche
+  const p1x = gauche * 0.3, p1y = H * 0.36, r1 = Math.min(gauche * 0.48, H * 0.3);
+  c.save(); c.translate(p1x, p1y); c.rotate(-0.3);
+  c.strokeStyle = 'rgba(255,211,77,.55)'; c.lineWidth = r1 * 0.09; c.beginPath(); c.ellipse(0, 0, r1 * 1.5, r1 * 0.34, 0, Math.PI, TAU); c.stroke(); c.restore();
+  dessinerPlanete(c, p1x, p1y, r1, ['#ffc58f', '#c46a2c'], 4);
+  c.save(); c.translate(p1x, p1y); c.rotate(-0.3);
+  c.strokeStyle = 'rgba(255,221,110,.9)'; c.lineWidth = r1 * 0.09; c.beginPath(); c.ellipse(0, 0, r1 * 1.5, r1 * 0.34, 0, 0, Math.PI); c.stroke(); c.restore();
+  // Petite planète avec une plateforme et deux passagers, en bas à gauche
+  const s1 = 1.35 * u;
+  c.save(); c.translate(gauche * 0.5 - 50 * s1, H * 0.7); c.scale(s1, s1);
+  dessinerPad({ i: 3, x: 0, y: 0, w: 100, c: 1, R: 48 }, G, t, c);
+  dessinerAlien(c, 30, 0, 1.25, 8, 4, t, { salue: true, graine: 1 });
+  dessinerAlien(c, 70, 0, 1.25, 9, 2, t + 1, { salue: true, graine: 2 });
+  c.restore();
+  // Lune bleue et astéroïdes qui dérivent
+  dessinerPlanete(c, gauche * 0.78, H * 0.12, 26 * u, ['#bdefff', '#5aa6c9'], 2);
+  dessinerRocher(c, gauche * 0.86, H * 0.52, 16 * u, 0.7, G.rocher);
+  dessinerRocher(c, gauche * 0.1, H * 0.86, 24 * u, 2.1, G.rocher);
+  // À droite : grande planète violette coupée par le bord, station de carburant flottante, comète
+  const p2x = W - droite * 0.18, p2y = H * 0.74, r2 = Math.min(droite * 0.55, H * 0.32);
+  dessinerPlanete(c, p2x, p2y, r2, ['#c3a6ff', '#6e4fc0'], 6);
+  const s2 = 1.4 * u;
+  c.save(); c.translate(xd + droite * 0.42 - 45 * s2, H * 0.3); c.scale(s2, s2);
+  dessinerPad({ i: 5, x: 0, y: 0, w: 90, c: 'S', R: 0 }, G, t, c);
+  c.restore();
+  const s3 = 1.25 * u;
+  c.save(); c.translate(xd + droite * 0.2 - 40 * s3, H * 0.55); c.scale(s3, s3);
+  dessinerPad({ i: 4, x: 0, y: 0, w: 80, c: 5, R: 0 }, G, t, c);
+  dessinerAlien(c, 55, 0, 1.2, 11, 5, t, { salue: true, graine: 3 });
+  c.restore();
+  // Comète
+  const cx0 = xd + droite * 0.75, cy0 = H * 0.12;
+  const cg = c.createLinearGradient(cx0, cy0, cx0 - 140 * u, cy0 + 60 * u);
+  cg.addColorStop(0, 'rgba(255,246,200,.9)'); cg.addColorStop(1, 'rgba(255,200,120,0)');
+  c.strokeStyle = cg; c.lineWidth = 8 * u; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(cx0, cy0); c.lineTo(cx0 - 140 * u, cy0 + 60 * u); c.stroke();
+  c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(cx0, cy0, 6 * u, 0, TAU); c.fill();
+  dessinerRocher(c, xd + droite * 0.85, H * 0.45, 18 * u, 1.1, G.rocher);
+  // Étincelles
+  for (let i = 0; i < 14; i++) {
+    const x = i % 2 ? (i * 97) % Math.max(1, gauche) : xd + (i * 131) % Math.max(1, droite);
+    c.fillStyle = i % 3 ? '#fff6b0' : '#ffffff';
+    cheminEtoile(c, x, (i * 173) % H, 4 * u, 1.4 * u, 4); c.fill();
+  }
+}
+
+/* ---------- Démarrage ---------- */
 window.addEventListener('resize', redimensionner);
 redimensionner();
 majBoutonsSon();
-afficher('ecran-titre');
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else {
+  afficher('ecran-titre');
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) ouvrirApercu(numeroApercu);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>
