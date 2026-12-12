@@ -84,7 +84,7 @@
   // Lecture seule pour le jeu (dessin, commandes, interface) et les outils : jamais lue par la simulation elle-même.
   SIM.donnees = {
     U: U, CAMPS: CAMPS, PLANS: PLANS, CARTES: CARTES, TYPES: TYPES, VISIBLES: VISIBLES, REG: REG, MISSIONS: MISSIONS, FAMILLES: FAMILLES,
-    PHRASES_MAX: PHRASES_MAX, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
+    PHRASES_MAX: PHRASES_MAX, ENTEND: ENTEND, PORTEE_SORT: PORTEE_SORT, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
     PH: { PREP: PH_PREP, JEU: PH_JEU, REUNION: PH_REUNION, FIN: PH_FIN },
     RE: { ANNONCE: RE_ANNONCE, DEBAT: RE_DEBAT, VOTE: RE_VOTE, VERDICT: RE_VERDICT },
     O: { ALLER: O_ALLER, TACHE: O_TACHE, SORT: O_SORT, SIGNALER: O_SIGNALER, CLOCHE: O_CLOCHE, DIRE: O_DIRE, VOTER: O_VOTER, SABOTER: O_SABOTER,
@@ -109,7 +109,7 @@
     present: present, vivant: vivant, compte: compte, apparent: apparent, rayon: rayon, voit: voit, voitPoint: voitPoint, pres: pres,
     tacheAuPoste: tacheAuPoste, peutTache: peutTache, corpsProche: corpsProche, peutCloche: peutCloche, peutSort: peutSort, cibleSort: cibleSort,
     miroirProche: miroirProche, peutMiroir: peutMiroir, posteReparation: posteReparation, peutSaboter: peutSaboter, peutPouvoir: peutPouvoir,
-    avancement: avancement, accusations: accusations, etoiles: etoiles, actions: actions, cerveau: cerveau, dirVers: dirVers, bouger: bouger,
+    avancement: avancement, accusations: accusations, etoiles: etoiles, actions: actions, cerveau: cerveau, dirVers: dirVers, bouger: bouger, vitesseDe: vitesseDe, valide: valide,
   };
   window.JEL_SIM = SIM;
 })();

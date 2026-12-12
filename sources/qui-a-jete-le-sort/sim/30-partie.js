@@ -375,6 +375,13 @@
     }
   }
 
+  // Vitesse d'un personnage (1/256 de case par tick) : les esprits vont plus vite ; en cache-cache, le chasseur accélère à la ruée.
+  function vitesseDe(E, J) {
+    var v0 = (VITESSE * E.R[R_VITESSE] / 100) | 0;
+    if (J.v !== V_VIVANT) return ((v0 * 5) / 4) | 0;
+    return E.R[R_MODE] === 1 && J.r === FARFADET && E.ru ? ((v0 * 125) / 100) | 0 : v0;
+  }
+
   function reparer(E) {
     var g = E.sab.g;
     E.sab.g = 0; E.sab.p = 0; E.sab.t = 0; E.sab.rc = 250;
@@ -384,7 +391,6 @@
 
   function pasJeu(E) {
     var C = carteDe(E), R = E.R, c, J, a, b, k;
-    var v0 = (VITESSE * R[R_VITESSE] / 100) | 0;
     if (E.cd > 0) E.cd--;
     if (E.sab.rc > 0 && !E.sab.g) E.sab.rc--;
     if (E.gel > 0) E.gel--;
@@ -403,8 +409,7 @@
         continue;
       }
       if (E.gel > 0 && J.r === FARFADET && R[R_MODE] === 1) continue;
-      var v = J.v !== V_VIVANT ? ((v0 * 5) / 4) | 0 : (R[R_MODE] === 1 && J.r === FARFADET) ? ((v0 * (E.ru ? 125 : 100)) / 100) | 0 : v0;
-      bouger(E, C, J, v);
+      bouger(E, C, J, vitesseDe(E, J));
       if (J.ou && !pres(E, c, C.postes[C.tableaux])) J.ou = 0;
     }
     // Ce que chacun voit (mémoire : qui, où, quand).

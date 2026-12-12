@@ -2365,10 +2365,10 @@
     if (dist2(A.x, A.y, x, y) > r * r) return false;
     return ligneLibre(carteDe(E), E, A.x, A.y, x, y);
   }
-  // a (vivant, hors d'un miroir) voit-il b (vivant, hors d'un miroir) ?
+  // a (vivant ; même caché dans un miroir, il regarde la salle) voit-il b (vivant, hors d'un miroir) ?
   function voit(E, a, b) {
     var A = E.j[a], B = E.j[b];
-    if (a === b || A.v !== V_VIVANT || B.v !== V_VIVANT || A.mi >= 0 || B.mi >= 0) return false;
+    if (a === b || A.v !== V_VIVANT || B.v !== V_VIVANT || B.mi >= 0) return false;
     if (voitPoint(E, a, B.x, B.y)) return true;
     // Tableaux-espions : celui qui les regarde voit les salles surveillées.
     if (A.ou === G_TABLEAUX && E.sab.g !== S_HIBOUX) {
@@ -2840,6 +2840,13 @@
     }
   }
 
+  // Vitesse d'un personnage (1/256 de case par tick) : les esprits vont plus vite ; en cache-cache, le chasseur accélère à la ruée.
+  function vitesseDe(E, J) {
+    var v0 = (VITESSE * E.R[R_VITESSE] / 100) | 0;
+    if (J.v !== V_VIVANT) return ((v0 * 5) / 4) | 0;
+    return E.R[R_MODE] === 1 && J.r === FARFADET && E.ru ? ((v0 * 125) / 100) | 0 : v0;
+  }
+
   function reparer(E) {
     var g = E.sab.g;
     E.sab.g = 0; E.sab.p = 0; E.sab.t = 0; E.sab.rc = 250;
@@ -2849,7 +2856,6 @@
 
   function pasJeu(E) {
     var C = carteDe(E), R = E.R, c, J, a, b, k;
-    var v0 = (VITESSE * R[R_VITESSE] / 100) | 0;
     if (E.cd > 0) E.cd--;
     if (E.sab.rc > 0 && !E.sab.g) E.sab.rc--;
     if (E.gel > 0) E.gel--;
@@ -2868,8 +2874,7 @@
         continue;
       }
       if (E.gel > 0 && J.r === FARFADET && R[R_MODE] === 1) continue;
-      var v = J.v !== V_VIVANT ? ((v0 * 5) / 4) | 0 : (R[R_MODE] === 1 && J.r === FARFADET) ? ((v0 * (E.ru ? 125 : 100)) / 100) | 0 : v0;
-      bouger(E, C, J, v);
+      bouger(E, C, J, vitesseDe(E, J));
       if (J.ou && !pres(E, c, C.postes[C.tableaux])) J.ou = 0;
     }
     // Ce que chacun voit (mémoire : qui, où, quand).
@@ -3139,7 +3144,8 @@
       var M = C.miroirs[J.mi];
       if (!b.q && M.liens.length) { b.q = 1; b.fu = 15 + alea(30); o.push([O_MIROIR, 2, M.liens[alea(M.liens.length)]]); return o; }
       var vu = false;
-      for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI && voitPoint(E, x, J.x, J.y)) vu = true;
+      // Il ne juge que d'après ceux qu'il voit lui-même depuis le miroir.
+      for (x = 0; x < E.n; x++) if (E.j[x].r === APPRENTI && voit(E, c, x) && voitPoint(E, x, J.x, J.y)) vu = true;
       if (!vu || niv === 1 || b.bl++ > 80) { o.push([O_MIROIR, 0, 0]); b.o = B_RIEN; b.bl = 0; b.q = 0; b.fu = 10; }
       return o;
     }
@@ -3271,10 +3277,10 @@
       return o;
     }
     if (b.o === B_CHASSE && b.c >= 0) { if (b.fu-- > 0 && !aller(o, C, J, b.c)) return o; b.o = B_RIEN; b.c = -1; }
-    // Patrouille : les postes où les apprentis ont encore à faire (niveau 3), sinon une salle au hasard.
+    // Patrouille : les postes de tâche de la carte (connus de tous ; niveaux 2 et 3), sinon une salle au hasard.
     if (b.o !== B_FLANER || b.c < 0) {
       var l = [];
-      if (niv >= 2) for (x = 0; x < E.n; x++) if (vivant(E, x) && E.j[x].r === APPRENTI) for (var k = 0; k < E.j[x].tl.length; k++) { var T = E.j[x].tl[k]; if (!T[2]) l.push(C.postes[C.taches[T[0]].e[T[1]]].cell); }
+      if (niv >= 2) for (var k = 0; k < C.postes.length; k++) if (C.postes[k].g < G_CLOCHE) l.push(C.postes[k].cell);
       b.o = B_FLANER; b.c = l.length && alea(100) < (niv === 3 ? 80 : 45) ? l[alea(l.length)] : C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = niv === 1 ? 20 + alea(30) : 4 + alea(10);
     }
     if (aller(o, C, J, b.c)) { if (b.fu-- <= 0) b.c = -1; }
@@ -3491,7 +3497,7 @@
   // Lecture seule pour le jeu (dessin, commandes, interface) et les outils : jamais lue par la simulation elle-même.
   SIM.donnees = {
     U: U, CAMPS: CAMPS, PLANS: PLANS, CARTES: CARTES, TYPES: TYPES, VISIBLES: VISIBLES, REG: REG, MISSIONS: MISSIONS, FAMILLES: FAMILLES,
-    PHRASES_MAX: PHRASES_MAX, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
+    PHRASES_MAX: PHRASES_MAX, ENTEND: ENTEND, PORTEE_SORT: PORTEE_SORT, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
     PH: { PREP: PH_PREP, JEU: PH_JEU, REUNION: PH_REUNION, FIN: PH_FIN },
     RE: { ANNONCE: RE_ANNONCE, DEBAT: RE_DEBAT, VOTE: RE_VOTE, VERDICT: RE_VERDICT },
     O: { ALLER: O_ALLER, TACHE: O_TACHE, SORT: O_SORT, SIGNALER: O_SIGNALER, CLOCHE: O_CLOCHE, DIRE: O_DIRE, VOTER: O_VOTER, SABOTER: O_SABOTER,
@@ -3516,7 +3522,7 @@
     present: present, vivant: vivant, compte: compte, apparent: apparent, rayon: rayon, voit: voit, voitPoint: voitPoint, pres: pres,
     tacheAuPoste: tacheAuPoste, peutTache: peutTache, corpsProche: corpsProche, peutCloche: peutCloche, peutSort: peutSort, cibleSort: cibleSort,
     miroirProche: miroirProche, peutMiroir: peutMiroir, posteReparation: posteReparation, peutSaboter: peutSaboter, peutPouvoir: peutPouvoir,
-    avancement: avancement, accusations: accusations, etoiles: etoiles, actions: actions, cerveau: cerveau, dirVers: dirVers, bouger: bouger,
+    avancement: avancement, accusations: accusations, etoiles: etoiles, actions: actions, cerveau: cerveau, dirVers: dirVers, bouger: bouger, vitesseDe: vitesseDe, valide: valide,
   };
   window.JEL_SIM = SIM;
 })();
@@ -3524,7 +3530,567 @@
 </head>
 <body>
 <script id="qjs-jeu">
-// (à venir)
+/*
+ * Qui a jeté le sort ? — le jeu (menus, salon en ligne, partie, réunion, sauvegarde).
+ * Les fichiers de jeu/ sont recopiés à la suite dans le bloc qjs-jeu par sources/qui-a-jete-le-sort/assembler.mjs.
+ *
+ * La simulation (bloc jel-sim) décide de tout ; ici on lit ce que le joueur a le droit de savoir (QJS.vue),
+ * on dessine, et on envoie des ordres par le moteur temps réel du site (JEL_TR) : seul sur l'appareil contre
+ * des robots, ou en ligne de 2 à 8.
+ *
+ * 10-base : espace commun QJS (textes, écrans, progression gardée par JEL_SAVE).
+ */
+(function () {
+  'use strict';
+  var QJS = window.QJS = window.QJS || {};
+  var I = window.JEL_I18N, SIM = window.JEL_SIM;
+  var D = SIM.donnees;
+  QJS.JEU = 'qui-a-jete-le-sort';
+  QJS.SIM = SIM; QJS.D = D; QJS.O = SIM.outils; QJS.TR = window.JEL_TR;
+
+  function T(cle, v) { return I.t(cle, v); }
+  function $(id) { return document.getElementById(id); }
+  function montrer(id, oui) { var el = typeof id === 'string' ? $(id) : id; if (el) el.classList.toggle('hidden', !oui); }
+  function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function creer(balise, classe, texte) { var el = document.createElement(balise); if (classe) el.className = classe; if (texte !== undefined) el.textContent = texte; return el; }
+  function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  QJS.T = T; QJS.$ = $; QJS.montrer = montrer; QJS.borne = borne; QJS.creer = creer; QJS.vider = vider;
+
+  // Sons : le module 40-son peut manquer ou échouer sans arrêter le jeu.
+  QJS.jouerSon = function (nom, o) { try { if (QJS.son) QJS.son.jouer(nom, o); } catch (e) { /* silencieux */ } };
+  QJS.musique = function (nom) { try { if (QJS.son) QJS.son.musique(nom); } catch (e) { /* silencieux */ } };
+  QJS.demarrerSon = function () { try { if (QJS.son) QJS.son.demarrer(); } catch (e) { /* silencieux */ } };
+
+  // Icône SVG d'un bouton (dessinée par 20-dessin).
+  QJS.icone = function (nom) { try { return QJS.dessin && QJS.dessin.icone ? QJS.dessin.icone(nom) || '' : ''; } catch (e) { return ''; } };
+  QJS.poserIcones = function (racine) {
+    var l = (racine || document).querySelectorAll('[data-icone]');
+    for (var i = 0; i < l.length; i++) {
+      var el = l[i], s = el.querySelector('.ico');
+      if (!s) { s = creer('span', 'ico'); el.insertBefore(s, el.firstChild); }
+      s.innerHTML = QJS.icone(el.getAttribute('data-icone'));
+    }
+  };
+
+  // --- Noms ------------------------------------------------------------------------------------
+  QJS.nomCouleur = function (co) { return T('couleur.' + co); };
+  QJS.nomSalle = function (C, s) { return s > 0 && C.salles[s] ? T('salle.' + C.salles[s].id) : T('salle.couloir'); };
+  // Pastille de couleur (emblème dessiné) suivie du nom : pour les phrases, les votes, le bilan.
+  QJS.pastille = function (co, taille, o) {
+    var cv = creer('canvas', 'pastille'), r = window.devicePixelRatio || 1, t = taille || 22;
+    cv.width = cv.height = Math.round(t * r); cv.style.width = cv.style.height = t + 'px';
+    try { var g = cv.getContext('2d'); g.scale(r, r); QJS.dessin.embleme(g, t / 2, t / 2, t / 2 - 1.5, co, o || {}); } catch (e) { /* dessin absent */ }
+    return cv;
+  };
+  QJS.etiquette = function (co, taille) {
+    var s = creer('span', 'qui');
+    s.appendChild(QJS.pastille(co, taille || 20));
+    s.appendChild(creer('b', '', QJS.nomCouleur(co)));
+    return s;
+  };
+
+  // --- Écrans ----------------------------------------------------------------------------------
+  var ECRANS = ['titre', 'parcours', 'lecon', 'libre', 'ligne', 'salon', 'code', 'garde', 'options', 'pause', 'bilan'];
+  QJS.ecran = '';
+  QJS.aller = function (nom) {
+    QJS.ecran = nom;
+    ECRANS.forEach(function (e) { montrer(e, e === nom); });
+    var enJeu = nom === 'jeu';
+    montrer('hud', enJeu || nom === 'pause');
+    document.body.classList.toggle('en-jeu', enJeu);
+    if (QJS.surEcran) QJS.surEcran(nom);
+  };
+
+  // --- Progression (gardée par JEL_SAVE : niveau = prochaine mission, score = points d'expérience) ----
+  var MISSIONS = D.MISSIONS.length - 1;
+  var P = QJS.P = {
+    mission: 1,                       // prochaine mission du parcours (1 à 24, 25 = tout est fini)
+    xp: 0,
+    et: [],                           // étoiles de chaque mission (bits 1, 2, 4)
+    op: { son: true, musique: true, vibre: true },
+    co: 8, ch: 0, fa: 0,              // couleur préférée (8 = au hasard), chapeau, familier
+    vus: {},                          // leçons déjà vues
+    lib: null,                        // derniers réglages de la partie libre
+    stats: { parties: 0, gagnees: 0, enLigne: 0, sorts: 0, taches: 0, votes: 0 },
+  };
+  QJS.MISSIONS = MISSIONS;
+  QJS.carriere = false;               // vrai une fois « Jouer » touché : on peut alors écrire la sauvegarde
+  QJS.charger = function (d) {
+    d = d || {};
+    var q = d.qjs || {};
+    P.mission = borne((q.mission || d.niveau || 1) | 0, 1, MISSIONS + 1);
+    P.xp = Math.max(0, (q.xp !== undefined ? q.xp : d.score || 0) | 0);
+    P.et = [];
+    for (var i = 1; i <= MISSIONS; i++) P.et[i] = q.et && q.et[i] ? q.et[i] & 7 : 0;
+    Object.keys(P.op).forEach(function (k) { if (q.op && q.op[k] !== undefined) P.op[k] = !!q.op[k]; });
+    P.co = Number.isInteger(q.co) ? borne(q.co, 0, 8) : 8;
+    P.ch = Number.isInteger(q.ch) ? borne(q.ch, 0, D.NB_CHAPEAUX - 1) : 0;
+    P.fa = Number.isInteger(q.fa) ? borne(q.fa, 0, D.NB_FAMILIERS) : 0;
+    P.vus = q.vus || {};
+    P.lib = Array.isArray(q.lib) ? q.lib : null;
+    Object.keys(P.stats).forEach(function (k) { if (q.stats && q.stats[k] !== undefined) P.stats[k] = q.stats[k] | 0; });
+    if (!QJS.objetOuvert('ch', P.ch)) P.ch = 0;
+    if (!QJS.objetOuvert('fa', P.fa)) P.fa = 0;
+  };
+  QJS.sauver = function () {
+    if (!QJS.carriere) return;
+    try {
+      window.JEL_SAVE.save(QJS.JEU, { niveau: Math.min(P.mission, MISSIONS), score: P.xp, options: { son: P.op.son, musique: P.op.musique },
+        qjs: { mission: P.mission, xp: P.xp, et: P.et, op: P.op, co: P.co, ch: P.ch, fa: P.fa, vus: P.vus, lib: P.lib, stats: P.stats } });
+    } catch (e) { /* sans stockage : la partie continue */ }
+  };
+  function bits(x) { x = x | 0; return (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1); }
+  QJS.bits = bits;
+  QJS.etoilesTotal = function () { var s = 0; for (var i = 1; i <= MISSIONS; i++) s += bits(P.et[i]); return s; };
+  QJS.etoilesMax = function () { return MISSIONS * 3; };
+  QJS.toutFait = function () { for (var i = 1; i <= MISSIONS; i++) if (!(P.et[i] & 1)) return false; return true; };
+
+  // Garde-robe : chapeaux et familiers gagnés avec l'expérience (jamais achetés).
+  // Seuils d'expérience ; les trois premiers chapeaux sont offerts.
+  var SEUILS = { ch: [0, 0, 0, 150, 400, 700, 1100, 1600, 2200, 2900, 3700, 4600], fa: [0, 250, 550, 900, 1300, 1900, 2500, 3300, 4200] };
+  QJS.SEUILS = SEUILS;
+  QJS.objetOuvert = function (genre, i) { return P.xp >= (SEUILS[genre][i] || 0); };
+  // Objets débloqués en passant de l'expérience a à b : [['ch', 3], …]
+  QJS.debloques = function (a, b) {
+    var l = [];
+    ['ch', 'fa'].forEach(function (g) { SEUILS[g].forEach(function (s, i) { if (s > a && s <= b) l.push([g, i]); }); });
+    return l;
+  };
+  QJS.prochainSeuil = function () {
+    var m = 0;
+    ['ch', 'fa'].forEach(function (g) { SEUILS[g].forEach(function (s) { if (s > P.xp && (!m || s < m)) m = s; }); });
+    return m;
+  };
+
+  QJS.graineNeuve = function () { return (Math.floor(Math.random() * 4294967295) + 1) >>> 0; };
+  QJS.vibrer = function (ms) { try { if (P.op.vibre && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* rien */ } };
+  QJS.reglerSon = function () { try { if (QJS.son) QJS.son.regler({ son: P.op.son, musique: P.op.musique }); } catch (e) { /* rien */ } };
+})();
+/*
+ * 15-vue : CE QUE LE JOUEUR A LE DROIT DE SAVOIR.
+ *
+ * L'état de la simulation contient tout (les rôles, les positions de chacun, qui est un robot…). Le dessin,
+ * l'interface et les sons ne le lisent jamais : ils ne lisent que QJS.vue(etat, moi), qui ne garde que ce que
+ * le personnage « moi » voit, entend ou sait. « Rien à l'écran ne révèle le rôle d'un autre » se vérifie donc
+ * ici, à un seul endroit (scripts/tester-qui-a-jete-le-sort.mjs : la vue d'un apprenti ne change pas quand on
+ * échange en secret les rôles des autres).
+ *
+ * Ce fichier ne touche ni à la page ni au temps : il se charge aussi dans Node.
+ */
+(function () {
+  'use strict';
+  var QJS = window.QJS = window.QJS || {};
+  var SIM = window.JEL_SIM, D = SIM.donnees, O = SIM.outils;
+  var PH = D.PH, RE = D.RE, V = D.V, ROLE = D.ROLE, EV = D.EV, R = D.R, G = D.G, S = D.S, F = D.F, U = D.U;
+
+  QJS.vue = function (E, moi) {
+    var vue = { ph: E.ph, t: E.t, moi: moi, n: E.n, nf: E.nf, ca: E.ca, R: E.R.slice(), mode: E.R[R.MODE], ms: E.ms, pd: E.pd, reste: Math.max(0, D.T_MAX - E.t) };
+    var Jm = E.j[moi];
+    vue.style = { co: Jm.cq, ch: Jm.ch, fa: Jm.fa };
+    if (E.ph === PH.PREP) return vue;
+
+    var C = O.carteDe(E), fin = E.ph === PH.FIN, reunion = E.ph === PH.REUNION;
+    var esprit = Jm.v !== V.VIVANT, farfadet = Jm.r === ROLE.FARFADET, cache = vue.mode === 1;
+    var toutVoir = esprit || fin;
+    var c, X, k;
+
+    vue.esprit = esprit;
+    vue.rayon = toutVoir ? 0 : O.rayon(E, moi);           // 0 : pas de brouillard
+    vue.je = {
+      r: Jm.r, sp: Jm.sp, v: Jm.v, x: Jm.x, y: Jm.y, d: Jm.d, ds: Jm.ds, rc: Jm.rc, cl: Jm.cl, tl: JSON.parse(JSON.stringify(Jm.tl)),
+      tc: Jm.tc, td: Jm.td, te: Jm.te, mi: Jm.mi, mr: Jm.mr, pv: Jm.pv, ou: Jm.ou, np: Jm.np, vo: Jm.vo, pr: Jm.pr, ki: Jm.ki,
+      co: Jm.co, ch: Jm.ch, fa: Jm.fa, sr: Jm.sr, deguise: Jm.ap >= 0 && Jm.at > 0 ? Jm.at : 0, vitesse: O.vitesseDe(E, Jm),
+      salle: O.salleEn(C, Jm.x, Jm.y),
+    };
+
+    // --- Les personnages présents : ce qui est public (couleur, chapeau), et ce que je sais de leur sort et de leur rôle.
+    vue.liste = [];
+    for (c = 0; c < E.n; c++) {
+      X = E.j[c];
+      if (X.v === V.ABSENT) continue;
+      var role = -1;
+      if (c === moi || fin || farfadet || cache) role = X.r;
+      else if (X.v === V.RENVOYE && E.R[R.REVELER]) role = X.r;
+      vue.liste.push({
+        c: c, co: X.co, ch: X.ch, fa: X.fa, moi: c === moi,
+        sort: reunion || fin || esprit || cache || c === moi ? X.v : -1,      // −1 : je ne sais pas ce qu'il est devenu
+        role: role,
+        sp: c === moi || fin ? X.sp : 0,
+        robot: fin ? (X.h0 ? 0 : 1) : -1,                                      // révélé seulement à la fin
+      });
+    }
+
+    // --- Ceux que je vois en ce moment (sous l'apparence qu'ils ont).
+    vue.persos = [];
+    for (c = 0; c < E.n; c++) {
+      X = E.j[c];
+      if (X.v === V.ABSENT) continue;
+      var vu = c === moi || toutVoir || O.voit(E, moi, c);
+      if (!vu) continue;
+      if (X.v !== V.VIVANT && !toutVoir && c !== moi) continue;
+      if (X.mi >= 0 && c !== moi && !toutVoir) continue;
+      var ap = E.j[O.apparent(E, c)];
+      vue.persos.push({
+        cle: c, co: ap.co, ch: ap.ch, fa: ap.fa, x: X.x, y: X.y, d: X.d, marche: X.d > 0 || X.ds >= 0,
+        esprit: X.v !== V.VIVANT, moi: c === moi, cache: X.mi >= 0,
+        occupe: X.tc >= 0 ? X.tc : X.te >= 0 ? X.te : -1,
+        allie: c !== moi && farfadet && X.r === ROLE.FARFADET && !fin,
+        chasseur: cache && X.r === ROLE.FARFADET,
+      });
+    }
+
+    // --- Les grenouilles : celles que je vois ; celles que j'entends coasser sans les voir.
+    vue.corps = []; vue.coas = [];
+    for (k = 0; k < E.co.length; k++) {
+      var B = E.co[k];
+      if (toutVoir || O.voitPoint(E, moi, B.x, B.y)) vue.corps.push({ c: B.c, co: E.j[B.c].co, ch: E.j[B.c].ch, x: B.x, y: B.y });
+      else if (!esprit) { var dx = B.x - Jm.x, dy = B.y - Jm.y; if (dx * dx + dy * dy <= D.ENTEND * D.ENTEND) vue.coas.push({ x: B.x, y: B.y }); }
+    }
+
+    // --- Ce que tout le monde sait.
+    vue.pf = E.pf.slice();
+    vue.sab = { g: E.sab.g, t: E.sab.t, p: E.sab.p, rc: farfadet ? E.sab.rc : -1 };
+    vue.cd = E.cd;
+    vue.barre = cache ? -1 : (E.R[R.BARRE] === 0 || fin || (E.R[R.BARRE] === 1 && reunion)) ? O.avancement(E) : -1;
+    if (cache) vue.sablier = { sb: E.sb, sm: E.sm, ru: E.ru, gel: E.gel, restants: O.compte(E, ROLE.APPRENTI) };
+
+    // --- Ce que je peux faire là où je suis.
+    vue.actions = O.actions(E, moi);
+    vue.sabotages = [];
+    vue.portes = [];
+    if (farfadet && !cache && E.ph === PH.JEU) {
+      for (k = 1; k <= 3; k++) if (O.peutSaboter(E, moi, k, 0)) vue.sabotages.push(k);
+      for (k = 1; k < C.salles.length; k++) if (O.peutSaboter(E, moi, S.PORTES, k)) vue.portes.push(k);
+    }
+
+    // --- Les outils d'information (il faut être devant, et que les hiboux messagers ne soient pas affolés).
+    if (!esprit && E.ph === PH.JEU && E.sab.g !== S.HIBOUX && Jm.mi < 0) {
+      if (C.plan >= 0 && O.pres(E, moi, C.postes[C.plan])) {
+        vue.plan = [];
+        for (k = 0; k < C.salles.length; k++) vue.plan.push(0);
+        for (c = 0; c < E.n; c++) { X = E.j[c]; if (X.v === V.VIVANT && X.mi < 0) { var s = O.salleEn(C, X.x, X.y); if (s > 0) vue.plan[s]++; } }
+        for (k = 0; k < E.co.length; k++) if (E.co[k].s > 0) vue.plan[E.co[k].s]++;
+      }
+      if (C.registre >= 0 && O.pres(E, moi, C.postes[C.registre])) {
+        vue.registre = [];
+        for (c = 0; c < E.n; c++) if (E.j[c].v !== V.ABSENT) vue.registre.push({ c: c, co: E.j[c].co, v: E.j[c].v });
+      }
+      if (Jm.ou === G.TABLEAUX) vue.tableaux = C.cameras.slice();
+    }
+
+    // --- La réunion.
+    if (reunion && E.reu) {
+      var re = E.reu, verdict = re.ph === RE.VERDICT, dit = [];
+      for (k = 0; k < re.dit.length; k++) {
+        var d = re.dit[k];
+        if (E.j[d[0]].v !== V.VIVANT && d[1] >= F.G_BRAVO && !esprit) continue;      // les esprits ne se parlent qu'entre eux
+        dit.push([d[0], d[1], d[2], d[3], d[4]]);
+      }
+      vue.reu = { id: re.id, ph: re.ph, t: re.t, par: re.par, co: re.co, sa: re.sa, dit: dit, res: verdict ? re.res : -2, eg: verdict ? re.eg : 0,
+        vx: verdict ? re.vx.slice() : null, etats: [] };
+      for (c = 0; c < E.n; c++) {
+        X = E.j[c];
+        if (X.v === V.ABSENT) continue;
+        vue.reu.etats.push({ c: c, aVote: X.vo !== -2, pret: !!X.pr, cible: verdict && !E.R[R.ANONYME] ? X.vo : -2 });
+      }
+    }
+
+    // --- La fin : tout est révélé.
+    if (fin && E.fi) {
+      vue.fin = { c: E.fi.c, r: E.fi.r, sc: E.sc.slice(), hi: JSON.parse(JSON.stringify(E.hi)), etoiles: O.etoiles(E, moi), gagne: E.fi.c === Jm.r,
+        moi: { ki: Jm.ki, vf: Jm.vf, pt: Jm.pt, taches: Jm.tl.filter(function (x) { return x[2]; }).length, total: Jm.tl.length } };
+    }
+
+    // --- Les événements récents que je perçois (effets, sons, messages).
+    vue.ev = [];
+    for (k = 0; k < E.ev.length; k++) {
+      var e = E.ev[k], t = e[1], a = e[2], b = e[3];
+      switch (t) {
+        case EV.SORT:
+          if (cache || toutVoir || b === moi || a === moi) vue.ev.push(e.slice());
+          else if (O.voitPoint(E, moi, E.j[b].x, E.j[b].y)) vue.ev.push([e[0], t, O.voit(E, moi, a) ? O.apparent(E, a) : -1, b, e[4]]);
+          break;
+        case EV.BOUCLIER:
+          if (toutVoir || b === moi || a === moi || e[4] === moi || O.voit(E, moi, b)) vue.ev.push([e[0], t, a === moi || toutVoir || O.voit(E, moi, a) ? O.apparent(E, a) : -1, b, e[4] === moi || toutVoir ? e[4] : -1]);
+          break;
+        case EV.VISIBLE:
+          if (a === moi || toutVoir || O.voit(E, moi, a)) vue.ev.push(e.slice());
+          break;
+        case EV.ETAPE: case EV.DEVIN: case EV.METAMORPHE: case EV.GARDE:
+          if (a === moi) vue.ev.push(e.slice());
+          break;
+        case EV.MIROIR:
+          if (a === moi || toutVoir || O.voitPoint(E, moi, E.j[a].x, E.j[a].y)) vue.ev.push([e[0], t, a === moi ? a : -1, b, 0, E.j[a].x, E.j[a].y]);
+          break;
+        case EV.DIT:
+          if (E.reu && E.reu.dit[b] && (esprit || E.j[a].v === V.VIVANT || E.reu.dit[b][1] < F.G_BRAVO)) vue.ev.push(e.slice());
+          break;
+        default:
+          vue.ev.push(e.slice());
+      }
+    }
+    return vue;
+  };
+  QJS.U = U;
+})();
+/*
+ * 25-carte : dessin du monde vu de dessus (sols, murs, portes, postes, miroirs, personnages, ombre du regard)
+ * et du plan de l'académie. Ne lit que la carte (fixe) et la scène que lui donne 50-partie (tirée de QJS.vue).
+ */
+(function () {
+  'use strict';
+  var QJS = window.QJS, D = QJS.D, O = QJS.O, U = D.U, G = D.G;
+
+  // Sols par salle : [clair, sombre, motif] ; motif : 0 dalles, 1 parquet, 2 herbe, 3 tapis, 4 pierre brute.
+  var SOLS = {
+    couloir: ['#5b5488', '#544d80', 0], hall: ['#8a6fb0', '#8166a8', 0], observatoire: ['#3f4f8f', '#394885', 0], cave: ['#5d5a66', '#55525e', 4],
+    bibliotheque: ['#a9794f', '#9f7049', 1], voliere: ['#7d8f6a', '#748662', 4], potions: ['#5f8f7f', '#588777', 0], serre: ['#6fae5e', '#67a457', 2],
+    dortoir: ['#9c5f7c', '#935875', 3], reserve: ['#8b7355', '#826b4e', 1], musique: ['#b0845a', '#a67b53', 1], infirmerie: ['#9fb7c9', '#96aec0', 0],
+    cour: ['#79b06a', '#70a662', 2], atelier: ['#8f8073', '#86786b', 4],
+  };
+  var MUR = '#2c2350', MUR_HAUT = '#41357a', MUR_FACE = '#6a5aa8', MUR_FACE2 = '#5e4f9a', VIDE = '#0e0a20', TRAIT = '#1b1230';
+  // Décor accroché aux murs du haut de chaque salle (meubles de 20-dessin).
+  var DECORS = {
+    hall: ['bougie', 'statue', 'bougie', 'banc'], observatoire: ['telescope', 'etagere', 'bougie'], cave: ['tonneau', 'caisse', 'tonneau', 'bougie'],
+    bibliotheque: ['etagere', 'etagere', 'bougie', 'etagere'], voliere: ['caisse', 'plante', 'bougie'], potions: ['etagere', 'armoire', 'bougie', 'tonneau'],
+    serre: ['plante', 'plante', 'fontaine', 'plante'], dortoir: ['lit', 'armoire', 'lit', 'bougie'], reserve: ['caisse', 'tonneau', 'armoire', 'caisse'],
+    musique: ['harpe', 'bougie', 'banc', 'coussin'], infirmerie: ['lit', 'armoire', 'bougie', 'lit'], cour: ['plante', 'statue', 'banc', 'plante'],
+    atelier: ['enclume', 'etagere', 'caisse', 'bougie'],
+  };
+
+  // Ce qui ne change pas d'une image à l'autre, calculé une fois par carte.
+  var PREP = {};
+  function preparer(C, id) {
+    if (PREP[id]) return PREP[id];
+    var W = C.W, H = C.H, x, y, k;
+    var P = { mur: new Uint8Array(W * H), decors: [], tapis: [] };
+    var sol = function (xx, yy) { return xx >= 0 && yy >= 0 && xx < W && yy < H && C.sol[yy * W + xx] === 1; };
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      if (sol(x, y)) continue;
+      var pres = false;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (sol(x + dx, y + dy)) pres = true;
+      if (pres) P.mur[y * W + x] = sol(x, y + 1) ? 2 : 1;                 // 2 : on voit la face du mur (du sol juste en dessous)
+    }
+    var pris = {};
+    for (k = 0; k < C.postes.length; k++) pris[C.postes[k].cell] = 1;
+    for (k = 0; k < C.miroirs.length; k++) pris[C.miroirs[k].cell] = 1;
+    for (k = 1; k < C.salles.length; k++) {
+      var s = C.salles[k], liste = DECORS[s.id] || ['bougie'], n = 0;
+      for (x = s.x + 1; x < s.x + s.w - 1; x += 2) {
+        var c = (s.y - 1) * W + x;
+        if (s.y < 1 || P.mur[c] !== 2 || pris[s.y * W + x]) continue;
+        P.decors.push({ x: x, y: s.y - 1, nom: liste[n % liste.length] });
+        n++;
+      }
+      if (s.id !== 'hall' && s.w >= 6 && s.h >= 6 && SOLS[s.id] && SOLS[s.id][2] !== 2) P.tapis.push({ x: s.x + s.w / 2, y: s.y + s.h / 2, w: Math.min(4, s.w - 3), h: Math.min(3, s.h - 3), k: k });
+    }
+    PREP[id] = P;
+    return P;
+  }
+
+  var masque = null, masqueCtx = null;
+  function sur(f) { try { f(); } catch (e) { /* un dessin raté ne doit jamais arrêter la partie */ } }
+
+  // scene : { C, id (indice de carte), cx, cy (centre de la vue, en 1/256 de case), s (pixels par case), t (secondes),
+  //   oeil: { x, y }, rayon (0 : pas d'ombre), pf (portes fermées), sprites: [...], actifs: { poste: 1 }, faits: {},
+  //   miroirsActifs, eteint (chandelles soufflées), effets: [{ nom, x, y, p }], cameras: [salles] ou null, cible: { x, y } ou null }
+  function dessiner(g, w, h, sc) {
+    var C = sc.C, P = preparer(C, sc.id), W = C.W, H = C.H, s = sc.s, t = sc.t, dz = QJS.dessin;
+    var ox = Math.round(w / 2 - (sc.cx / U) * s), oy = Math.round(h / 2 - (sc.cy / U) * s);
+    var x0 = Math.max(0, Math.floor(-ox / s) - 1), y0 = Math.max(0, Math.floor(-oy / s) - 1);
+    var x1 = Math.min(W - 1, Math.ceil((w - ox) / s) + 1), y1 = Math.min(H - 1, Math.ceil((h - oy) / s) + 1);
+    var x, y, k, c;
+    g.fillStyle = VIDE; g.fillRect(0, 0, w, h);
+
+    // 1. Sols et murs.
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      c = y * W + x;
+      var px = ox + x * s, py = oy + y * s;
+      if (C.sol[c] === 1) {
+        var sa = C.sa[c], id = sa > 0 ? C.salles[sa].id : 'couloir', S = SOLS[id] || SOLS.couloir, porte = C.pc[c] > 0;
+        g.fillStyle = porte ? '#6d5a3a' : ((x + y) & 1) ? S[0] : S[1];
+        g.fillRect(px, py, s + 1, s + 1);
+        if (!porte) {
+          g.strokeStyle = 'rgba(27,18,48,0.16)'; g.lineWidth = 1;
+          if (S[2] === 1) { g.beginPath(); g.moveTo(px, py + s * 0.5); g.lineTo(px + s, py + s * 0.5); g.moveTo(px + s * (((x * 7 + y * 3) % 5) / 5 + 0.1), py); g.lineTo(px + s * (((x * 7 + y * 3) % 5) / 5 + 0.1), py + s * 0.5); g.stroke(); }
+          else if (S[2] === 2) { g.fillStyle = 'rgba(255,255,255,0.10)'; var q = (x * 13 + y * 7) % 4; g.fillRect(px + s * (0.2 + q * 0.15), py + s * (0.3 + ((q * 5) % 3) * 0.2), s * 0.08, s * 0.16); g.fillRect(px + s * (0.6 - q * 0.1), py + s * 0.7, s * 0.08, s * 0.14); }
+          else if (S[2] === 4) { g.beginPath(); g.moveTo(px + s * 0.2, py + s * (0.3 + ((x + y * 3) % 3) * 0.15)); g.lineTo(px + s * 0.5, py + s * 0.45); g.stroke(); }
+          else if (S[2] === 0) { g.strokeRect(px + 0.5, py + 0.5, s, s); }
+        }
+      } else if (P.mur[c]) {
+        g.fillStyle = MUR_HAUT; g.fillRect(px, py, s + 1, s + 1);
+        if (P.mur[c] === 2) {
+          g.fillStyle = ((x & 1) ? MUR_FACE : MUR_FACE2); g.fillRect(px, py + s * 0.42, s + 1, s * 0.58 + 1);
+          g.fillStyle = 'rgba(27,18,48,0.25)'; g.fillRect(px, py + s * 0.92, s + 1, s * 0.08 + 1);
+          g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(px, py + s * 0.42, s + 1, s * 0.05);
+        } else { g.fillStyle = MUR; g.fillRect(px + s * 0.1, py + s * 0.1, s * 0.8 + 1, s * 0.8 + 1); }
+      }
+    }
+    // 2. Tapis, table de réunion, décor des murs.
+    for (k = 0; k < P.tapis.length; k++) {
+      var tp = P.tapis[k];
+      (function (tp) { sur(function () { g.save(); g.translate(ox + tp.x * s, oy + tp.y * s); g.fillStyle = 'rgba(27,18,48,0.22)'; g.strokeStyle = 'rgba(255,210,122,0.45)'; g.lineWidth = Math.max(2, s * 0.06); arrondi(g, -tp.w * s / 2, -tp.h * s / 2, tp.w * s, tp.h * s, s * 0.3); g.fill(); g.stroke(); g.restore(); }); })(tp);
+    }
+    if (C.table) {
+      var tx = ox + (C.table.x + 0.5) * s, ty = oy + (C.table.y + 0.5) * s;
+      g.save(); g.fillStyle = 'rgba(27,18,48,0.3)'; g.beginPath(); g.ellipse(tx, ty + s * 0.12, s * 1.25, s * 0.95, 0, 0, 6.2832); g.fill();
+      g.fillStyle = '#b98a4e'; g.strokeStyle = TRAIT; g.lineWidth = Math.max(2, s * 0.06); g.beginPath(); g.ellipse(tx, ty, s * 1.2, s * 0.9, 0, 0, 6.2832); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,210,122,0.6)'; g.lineWidth = Math.max(1.5, s * 0.04); g.beginPath(); g.ellipse(tx, ty, s * 0.8, s * 0.58, 0, 0, 6.2832); g.stroke(); g.restore();
+    }
+    if (dz && dz.meuble) for (k = 0; k < P.decors.length; k++) {
+      var dc = P.decors[k];
+      if (dc.x < x0 || dc.x > x1 || dc.y < y0 || dc.y > y1) continue;
+      (function (dc) { sur(function () { dz.meuble(g, ox + (dc.x + 0.5) * s, oy + (dc.y + 0.72) * s, s * 0.9, dc.nom, { t: t }); }); })(dc);
+    }
+    // 3. Portes fermées par un sort.
+    for (k = 1; k < C.salles.length; k++) {
+      if (!(sc.pf[k] > 0)) continue;
+      var pc = C.salles[k].portes;
+      for (var i = 0; i < pc.length; i++) {
+        var cx = pc[i] % W, cy = (pc[i] / W) | 0;
+        if (cx < x0 || cx > x1 || cy < y0 || cy > y1) continue;
+        (function (cx, cy) { if (dz && dz.porte) sur(function () { dz.porte(g, ox + cx * s, oy + cy * s, s, s, { t: t }); }); else { g.fillStyle = '#3fbf6f'; g.fillRect(ox + cx * s, oy + cy * s, s, s); } })(cx, cy);
+      }
+    }
+    // 4. Objets et personnages, du fond vers l'avant.
+    var l = [];
+    for (k = 0; k < C.postes.length; k++) {
+      var Po = C.postes[k];
+      if (Po.x < x0 - 1 || Po.x > x1 + 1 || Po.y < y0 - 1 || Po.y > y1 + 1) continue;
+      l.push({ y: Po.py - 40, type: 0, k: k });
+    }
+    for (k = 0; k < C.miroirs.length; k++) l.push({ y: C.miroirs[k].py - 40, type: 1, k: k });
+    for (k = 0; k < sc.sprites.length; k++) l.push({ y: sc.sprites[k].y, type: 2, sp: sc.sprites[k] });
+    l.sort(function (a, b) { return a.y - b.y; });
+    for (k = 0; k < l.length; k++) {
+      var e = l[k];
+      if (e.type === 0) dessinerPoste(g, sc, C.postes[e.k], e.k, ox, oy);
+      else if (e.type === 1) {
+        var M = C.miroirs[e.k];
+        (function (M) { if (dz && dz.miroir) sur(function () { dz.miroir(g, ox + (M.px / U) * s, oy + (M.py / U) * s, s, { t: t, actif: !!sc.miroirsActifs }); }); else { g.fillStyle = '#cfe8ff'; g.fillRect(ox + (M.px / U) * s - s * 0.25, oy + (M.py / U) * s - s * 0.6, s * 0.5, s * 0.8); } })(M);
+      } else dessinerSprite(g, sc, e.sp, ox, oy);
+    }
+    // 5. Effets.
+    if (dz && dz.effet) for (k = 0; k < sc.effets.length; k++) {
+      (function (ef) { sur(function () { dz.effet(g, ef.nom, ox + (ef.x / U) * s, oy + (ef.y / U) * s, s * 1.4, ef.p, { t: t }); }); })(sc.effets[k]);
+    }
+    // 6. Là où l'on va (toucher le sol).
+    if (sc.cible) {
+      g.save(); g.strokeStyle = 'rgba(255,210,122,0.85)'; g.lineWidth = Math.max(2, s * 0.05);
+      var rr = s * (0.22 + 0.05 * Math.sin(t * 6));
+      g.beginPath(); g.arc(ox + (sc.cible.x / U) * s, oy + (sc.cible.y / U) * s, rr, 0, 6.2832); g.stroke(); g.restore();
+    }
+    // 7. L'ombre : ce que le regard n'atteint pas.
+    if (sc.rayon > 0) ombre(g, w, h, sc, ox, oy, x0, y0, x1, y1);
+    return { ox: ox, oy: oy };
+  }
+
+  function arrondi(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+
+  function dessinerPoste(g, sc, Po, k, ox, oy) {
+    var s = sc.s, dz = QJS.dessin, x = ox + (Po.px / U) * s, y = oy + (Po.py / U) * s;
+    var o = { t: sc.t, actif: !!sc.actifs[k], fait: !!sc.faits[k], eteint: Po.g === G.CANDELABRE && sc.eteint };
+    if (dz && dz.poste) sur(function () { dz.poste(g, x, y, s, Po.g, o); });
+    else { g.fillStyle = o.actif ? '#ffd27a' : '#8d7bc9'; g.fillRect(x - s * 0.3, y - s * 0.3, s * 0.6, s * 0.6); }
+  }
+
+  function dessinerSprite(g, sc, sp, ox, oy) {
+    var s = sc.s, dz = QJS.dessin, x = ox + (sp.x / U) * s, y = oy + (sp.y / U) * s + s * 0.28, hh = s * 1.3;
+    g.save();
+    if (sp.alpha !== undefined && sp.alpha < 1) g.globalAlpha = sp.alpha;
+    // Marques au sol : moi, un complice, le chasseur.
+    if (sp.anneau) {
+      g.strokeStyle = sp.anneau; g.lineWidth = Math.max(2, s * 0.06);
+      g.beginPath(); g.ellipse(x, y - s * 0.02, s * 0.36, s * 0.16, 0, 0, 6.2832); g.stroke();
+    }
+    if (sp.type === 'corps') {
+      if (dz && dz.grenouille) sur(function () { dz.grenouille(g, x, y, s * 0.75, { couleur: sp.co, chapeau: sp.ch, t: sc.t + sp.co }); });
+      else { g.fillStyle = '#3fbf6f'; g.beginPath(); g.arc(x, y - s * 0.2, s * 0.25, 0, 6.2832); g.fill(); }
+    } else if (dz && dz.perso) {
+      sur(function () { dz.perso(g, x, y, hh, { couleur: sp.co, chapeau: sp.ch, familier: sp.fa, dir: sp.dir || 1, pas: sp.pas || 0, t: sc.t + sp.co * 0.7, esprit: !!sp.esprit, geste: sp.geste || 0 }); });
+    } else {
+      g.fillStyle = ['#e5484d', '#3b82f6', '#3fbf6f', '#f5c518', '#9b5de5', '#f28c28', '#22c7c7', '#f472b6'][sp.co] || '#fff';
+      g.beginPath(); g.arc(x, y - s * 0.4, s * 0.3, 0, 6.2832); g.fill();
+    }
+    if (sp.bulle) {
+      // Petit signe au-dessus de la tête (occupé à une tâche).
+      g.fillStyle = 'rgba(243,230,196,0.95)'; g.strokeStyle = TRAIT; g.lineWidth = 2;
+      var by = y - hh - s * 0.1 + Math.sin(sc.t * 5 + sp.co) * 2;
+      g.beginPath(); g.arc(x - s * 0.14, by, s * 0.05, 0, 6.2832); g.arc(x, by, s * 0.05, 0, 6.2832); g.arc(x + s * 0.14, by, s * 0.05, 0, 6.2832); g.fill();
+    }
+    g.restore();
+  }
+
+  // Ombre du regard : une petite image (2 pixels par case) agrandie en douceur.
+  function ombre(g, w, h, sc, ox, oy, x0, y0, x1, y1) {
+    var C = sc.C, W = C.W, s = sc.s, nx = x1 - x0 + 1, ny = y1 - y0 + 1, x, y;
+    if (!masque) { masque = document.createElement('canvas'); masqueCtx = masque.getContext('2d'); }
+    if (masque.width !== nx * 2 || masque.height !== ny * 2) { masque.width = nx * 2; masque.height = ny * 2; }
+    var img = masqueCtx.createImageData(nx * 2, ny * 2), d = img.data, r = sc.rayon, r2 = r * r, ex = sc.oeil.x, ey = sc.oeil.y;
+    var faux = { pf: sc.pf }, clair = new Uint8Array(nx * ny);
+    var cam = sc.cameras;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      var c = y * W + x;
+      if (C.sol[c] !== 1) continue;
+      var px = x * U + 128, py = y * U + 128, dd = (px - ex) * (px - ex) + (py - ey) * (py - ey), v = 0;
+      if (dd <= r2 && O.ligneLibre(C, faux, ex, ey, px, py)) { var dist = Math.sqrt(dd); v = dist > r - U ? Math.max(40, Math.round(255 * (r - dist) / U)) : 255; }
+      if (!v && cam && C.sa[c] > 0 && cam.indexOf(C.sa[c]) >= 0) v = 200;       // tableaux-espions
+      clair[(y - y0) * nx + (x - x0)] = v;
+    }
+    for (y = 0; y < ny; y++) for (x = 0; x < nx; x++) {
+      var v2 = clair[y * nx + x];
+      if (!v2 && C.sol[(y + y0) * W + x + x0] !== 1) {
+        // Un mur est éclairé si un sol voisin l'est.
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = x + dx, yy = y + dy;
+          if (xx >= 0 && yy >= 0 && xx < nx && yy < ny && clair[yy * nx + xx] > v2) v2 = clair[yy * nx + xx];
+        }
+      }
+      var a = Math.round(215 * (1 - v2 / 255));
+      for (var j = 0; j < 4; j++) { var o = ((y * 2 + (j >> 1)) * nx * 2 + x * 2 + (j & 1)) * 4; d[o] = 8; d[o + 1] = 5; d[o + 2] = 22; d[o + 3] = a; }
+    }
+    masqueCtx.putImageData(img, 0, 0);
+    g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(masque, ox + x0 * s, oy + y0 * s, nx * s, ny * s);
+    g.restore();
+  }
+
+  // Plan de l'académie (bouton « Plan », outil du plan, choix d'une porte à fermer).
+  // o : { moi: { x, y }, taches: [postes], alertes: [postes], comptes: [par salle] ou null, portes: [salles] ou null, miroirs: bool, t }
+  // Renvoie de quoi placer les noms des salles : { e (pixels par case), ox, oy }.
+  function plan(g, w, h, C, o) {
+    var e = Math.min(w / C.W, h / C.H), ox = (w - C.W * e) / 2, oy = (h - C.H * e) / 2, k, x, y, t = o.t || 0;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(14,10,32,0.9)'; arrondi(g, 0, 0, w, h, 14); g.fill();
+    for (y = 0; y < C.H; y++) for (x = 0; x < C.W; x++) {
+      var c = y * C.W + x;
+      if (C.sol[c] !== 1) continue;
+      var sa = C.sa[c], id = sa > 0 ? C.salles[sa].id : 'couloir';
+      g.fillStyle = C.pc[c] > 0 ? '#c9a45a' : (SOLS[id] || SOLS.couloir)[0];
+      if (o.portes && sa > 0 && o.portes.indexOf(sa) >= 0 && C.pc[c] === 0) g.fillStyle = '#4fd08a';
+      g.fillRect(ox + x * e, oy + y * e, e + 0.6, e + 0.6);
+    }
+    var point = function (px, py, r, coul, contour) { g.beginPath(); g.arc(ox + (px / U) * e, oy + (py / U) * e, r, 0, 6.2832); g.fillStyle = coul; g.fill(); if (contour) { g.strokeStyle = contour; g.lineWidth = 2; g.stroke(); } };
+    if (o.miroirs) for (k = 0; k < C.miroirs.length; k++) point(C.miroirs[k].px, C.miroirs[k].py, Math.max(3, e * 0.5), '#cfe8ff', '#1b1230');
+    if (C.cloche >= 0) point(C.postes[C.cloche].px, C.postes[C.cloche].py, Math.max(3, e * 0.5), '#ffd27a', '#1b1230');
+    for (k = 0; k < (o.taches || []).length; k++) { var Pt = C.postes[o.taches[k]]; point(Pt.px, Pt.py, Math.max(4, e * 0.7) + Math.sin(t * 5 + k) * 1.2, '#ffe14d', '#1b1230'); }
+    for (k = 0; k < (o.alertes || []).length; k++) { var Pa = C.postes[o.alertes[k]]; point(Pa.px, Pa.py, Math.max(5, e * 0.9) + Math.sin(t * 9) * 2, '#ff5a5f', '#fff'); }
+    if (o.comptes) for (k = 1; k < C.salles.length; k++) {
+      var n = o.comptes[k], S = C.salles[k];
+      for (var i = 0; i < n; i++) {
+        var gx = ox + (S.x + S.w / 2 + (i - (n - 1) / 2) * 1.5) * e, gy = oy + (S.y + S.h * 0.68) * e;
+        g.beginPath(); g.arc(gx, gy, Math.max(3.5, e * 0.6), 0, 6.2832); g.fillStyle = '#f3e6c4'; g.fill(); g.strokeStyle = '#1b1230'; g.lineWidth = 2; g.stroke();
+      }
+    }
+    if (o.moi) { point(o.moi.x, o.moi.y, Math.max(4, e * 0.7), '#ffffff', '#1b1230'); g.beginPath(); g.arc(ox + (o.moi.x / U) * e, oy + (o.moi.y / U) * e, Math.max(7, e * 1.2) + Math.sin(t * 4) * 1.5, 0, 6.2832); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; g.stroke(); }
+    return { e: e, ox: ox, oy: oy };
+  }
+
+  QJS.carte = { dessiner: dessiner, plan: plan, SOLS: SOLS };
+})();
 </script>
 </body>
 </html>
