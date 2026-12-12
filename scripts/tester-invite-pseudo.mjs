@@ -31,6 +31,12 @@
 // « avec pseudo » et bouton vers une page (lu pour toujours) ; annonce arrivée
 // pendant une visite (attend la suivante) ; allemand 360 px, ordinateur, page
 // d'un jeu, stockage refusé, langue sans texte (anglais).
+// Onglet « Nouveautés » de /idees (vraie fonction, jeton Cloudflare Access
+// d'essai, heure de Paris) : saisie de la vraie annonce dans les 5 langues, fin
+// enregistrée en UTC, carte, Modifier, Retirer, Effacer, autres onglets intacts.
+// Médailles (podium réservé aux joueurs avec un pseudo) : classement de la
+// semaine et classement des étoiles d'un jeu avec la vraie fonction, rappel
+// « Choisir mon pseudo » et adresse /profil/#pseudo.
 // --captures : images dans captures/invite-pseudo/ (bannière, fenêtre, trois
 // moments de la démonstration, bienvenue, menu ouvert, annonces).
 // Nécessite Playwright (npm install --no-save playwright) et Chromium
@@ -91,6 +97,21 @@ async function appelApi(corps, ip = '192.0.2.1') {
   return { statut: r.status, donnees };
 }
 
+// /api/classement (vraie fonction) et /api/idees derrière Cloudflare Access : jeton
+// signé par une clé d'essai, clés publiques servies à la place de Cloudflare.
+const { onRequestPost: apiClassement } = await import('../functions/api/classement.js');
+const { onRequest: apiIdees } = await import('../functions/api/idees.js');
+const paireAccess = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const cleAccess = { ...(await crypto.subtle.exportKey('jwk', paireAccess.publicKey)), kid: 'cle-essai' };
+env.ACCESS_TEAM_DOMAIN = 'essai.cloudflareaccess.com';
+env.ACCESS_AUD = 'aud-essai';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const enteteJeton = `${b64({ alg: 'RS256', kid: 'cle-essai' })}.${b64({ aud: ['aud-essai'], iss: 'https://essai.cloudflareaccess.com', exp: Math.floor(Date.now() / 1000) + 86400, email: 'proprietaire@example.com' })}`;
+const JETON_ACCESS = `${enteteJeton}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', paireAccess.privateKey, new TextEncoder().encode(enteteJeton))).toString('base64url')}`;
+const fetchReseau = globalThis.fetch;
+globalThis.fetch = async (url, options) => (String(url) === 'https://essai.cloudflareaccess.com/cdn-cgi/access/certs'
+  ? new Response(JSON.stringify({ keys: [cleAccess] })) : fetchReseau(url, options));
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
@@ -98,10 +119,10 @@ const navigateur = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? 
 let ipSuivante = 10;
 
 // Un appareil : un contexte de navigateur avec sa propre adresse IP.
-async function appareil({ largeur = 390, hauteur = 844, locale = 'fr-FR', ua, mouvementReduit = false, sansStockage = false } = {}) {
+async function appareil({ largeur = 390, hauteur = 844, locale = 'fr-FR', ua, mouvementReduit = false, sansStockage = false, fuseau } = {}) {
   const telephone = largeur < 720;
   const contexte = await navigateur.newContext({
-    viewport: { width: largeur, height: hauteur }, isMobile: telephone, hasTouch: telephone, locale,
+    viewport: { width: largeur, height: hauteur }, isMobile: telephone, hasTouch: telephone, locale, ...(fuseau ? { timezoneId: fuseau } : {}),
     serviceWorkers: 'block', reducedMotion: mouvementReduit ? 'reduce' : 'no-preference', ...(ua ? { userAgent: ua } : {}),
   });
   const ip = `203.0.113.${ipSuivante++}`;
@@ -131,6 +152,12 @@ async function appareil({ largeur = 390, hauteur = 844, locale = 'fr-FR', ua, mo
         request: new Request(`${BASE}/api/profil`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE, 'CF-Connecting-IP': ip }, body: requete.postData() || '' }),
         env, waitUntil: () => {},
       });
+      return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
+    }
+    if (p === '/api/classement' || p === '/api/idees') {
+      const fonction = p === '/api/idees' ? apiIdees : apiClassement;
+      const entetes = { 'Content-Type': 'application/json', Origin: BASE, 'CF-Connecting-IP': ip, ...(p === '/api/idees' ? { 'Cf-Access-Jwt-Assertion': JETON_ACCESS } : {}) };
+      const r = await fonction({ request: new Request(`${BASE}${p}`, { method: 'POST', headers: entetes, body: requete.postData() || '' }), env, waitUntil: () => {} });
       return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
     }
     if (p.startsWith('/api/')) return route.fulfill({ status: 503, body: '' });
@@ -622,6 +649,113 @@ try {
   verifier(!esNv.erreurs.length, 'aucune erreur JavaScript', esNv.erreurs);
   await esNv.contexte.close();
   await activer(n3, false);
+
+  // ------------------------------------------------------------------------
+  // Onglet « Nouveautés » de /idees, comme le propriétaire le remplira : la vraie
+  // annonce dans les 5 langues, fin « lundi 14 décembre 01:00 » à l'heure de Paris.
+  console.log('Onglet « Nouveautés » de /idees (heure de Paris)');
+  const admin = await appareil({ largeur: 1280, hauteur: 900, fuseau: 'Europe/Paris' });
+  await admin.page.goto(`${BASE}/idees/#nouveautes`);
+  await admin.page.waitForFunction(() => /annonce/.test(document.getElementById('nouveautes-resume').textContent), null, { timeout: 15000 });
+  const resumeAdmin = await admin.page.textContent('#nouveautes-resume');
+  verifier(/^\d+ annonces? · \d+ en cours$/.test(resumeAdmin), 'liste des annonces chargée', resumeAdmin);
+  await admin.page.click('#nouveautes-ajouter');
+  for (const [i, lang] of ['fr', 'en', 'es', 'pt', 'de'].entries()) {
+    if (lang !== 'fr') await admin.page.click(`#nouveaute-langues > details:nth-child(${i + 1}) > summary`);
+    for (const champ of ['titre', 'texte', 'details']) await admin.page.fill(`#nouveaute-${lang}-${champ}`, ANNONCE[lang][champ]);
+  }
+  verifier(await admin.page.textContent('#nouveaute-apercu-titre') === ANNONCE.fr.titre, 'aperçu du titre pendant la saisie');
+  await admin.page.selectOption('#nouveaute-cible', 'sans-pseudo');
+  await admin.page.selectOption('#nouveaute-action', 'pseudo');
+  await admin.page.fill('#nouveaute-fin', '2026-12-14T01:00');
+  await admin.capture('18-idees-formulaire');
+  await admin.page.click('#nouveaute-enregistrer');
+  await admin.page.waitForFunction(() => /enregistrée/.test(document.getElementById('nouveautes-message').textContent), null, { timeout: 10000 });
+  const idAdmin = Number((await admin.page.textContent('#nouveautes-message')).match(/n° (\d+)/)?.[1]);
+  const lireAnnonce = () => env.DB.prepare('SELECT * FROM nouveautes WHERE id = ?').bind(idAdmin).first();
+  let ligneAdmin = await lireAnnonce();
+  const finLundi = Date.UTC(2026, 11, 14, 0, 0);
+  verifier(ligneAdmin?.fin === finLundi, 'fin « 14/12/2026 01:00 » à Paris = lundi 14 décembre 00:00 UTC (fin de la semaine du podium)', { fin: ligneAdmin?.fin, attendu: finLundi });
+  verifier(ligneAdmin && Math.abs(ligneAdmin.debut - Date.now()) < 120000, 'début : maintenant (champ pré-rempli)', ligneAdmin?.debut);
+  const textesAdmin = ligneAdmin ? JSON.parse(ligneAdmin.textes) : {};
+  const identiques = Object.keys(ANNONCE).every((l) => ['titre', 'texte', 'details'].every((c) => textesAdmin[l]?.[c] === ANNONCE[l][c]));
+  verifier(identiques && ligneAdmin.cible === 'sans-pseudo' && ligneAdmin.action === 'pseudo' && ligneAdmin.rappel_jours === 3 && ligneAdmin.active === 1,
+    'enregistrée telle quelle : 5 langues (paragraphes gardés), joueurs sans pseudo, « Choisir mon pseudo », retour 3 jours', ligneAdmin);
+  const carteAdmin = () => admin.page.locator('#nouveautes-liste article', { has: admin.page.locator('.demande-tete span', { hasText: new RegExp(`^n° ${idAdmin}$`) }) });
+  const statutAttendu = Date.now() < finLundi ? 'en-cours' : 'terminee';
+  verifier(await carteAdmin().locator(`.nouveaute-statut.${statutAttendu}`).count() === 1 && await carteAdmin().locator('h2').textContent() === ANNONCE.fr.titre,
+    `carte de l'annonce : « ${statutAttendu === 'en-cours' ? 'En cours' : 'Terminée'} », titre français`);
+  await admin.capture('19-idees-liste');
+
+  await carteAdmin().getByRole('button', { name: 'Modifier' }).click();
+  const formAdmin = await admin.page.evaluate(() => ({
+    fin: document.getElementById('nouveaute-fin').value, cible: document.getElementById('nouveaute-cible').value,
+    de: document.getElementById('nouveaute-de-titre').value, details: document.getElementById('nouveaute-fr-details').value,
+  }));
+  verifier(formAdmin.fin === '2026-12-14T01:00' && formAdmin.cible === 'sans-pseudo' && formAdmin.de === ANNONCE.de.titre && formAdmin.details === ANNONCE.fr.details,
+    '« Modifier » : formulaire rempli (fin à l\'heure de Paris, allemand, texte complet)', formAdmin);
+  await admin.page.fill('#nouveaute-rappel', '5');
+  await admin.page.click('#nouveaute-enregistrer');
+  await admin.page.waitForFunction(() => /enregistrée/.test(document.getElementById('nouveautes-message').textContent) && document.getElementById('nouveaute-form').hidden, null, { timeout: 10000 });
+  ligneAdmin = await lireAnnonce();
+  const nombreAnnonces = (await env.DB.prepare('SELECT COUNT(*) AS n FROM nouveautes').first()).n;
+  verifier(ligneAdmin?.rappel_jours === 5 && ligneAdmin.fin === finLundi && nombreAnnonces === 4, 'modification enregistrée sur la même annonce (pas de doublon)', { rappel: ligneAdmin?.rappel_jours, nombreAnnonces });
+  await carteAdmin().getByRole('button', { name: 'Retirer' }).click();
+  await carteAdmin().locator('.nouveaute-statut.retiree').waitFor({ timeout: 10000 });
+  verifier((await lireAnnonce())?.active === 0 && await carteAdmin().getByRole('button', { name: 'Activer' }).count() === 1, '« Retirer » : annonce retirée, bouton « Activer »');
+  admin.page.once('dialog', (d) => d.accept());
+  await carteAdmin().getByRole('button', { name: 'Effacer' }).click();
+  await carteAdmin().waitFor({ state: 'detached', timeout: 10000 });
+  verifier(!(await lireAnnonce()), '« Effacer » (après confirmation) : annonce effacée');
+  await admin.page.click('#onglet-idee');
+  verifier(await admin.page.isVisible('#formulaire'), 'onglet « Proposer une idée » toujours utilisable');
+  await admin.page.click('#onglet-demande');
+  verifier(await admin.page.isVisible('#formulaire-demande'), 'onglet « Modifier un jeu » toujours utilisable');
+  verifier(!admin.erreurs.length, 'aucune erreur JavaScript', admin.erreurs);
+  await admin.contexte.close();
+
+  // ------------------------------------------------------------------------
+  // Médailles : seulement aux joueurs avec un pseudo (classement de la semaine,
+  // classement des étoiles d'un jeu) ; « Joueur <nombre> » garde son rang.
+  console.log('Classements : médailles aux joueurs avec un pseudo');
+  const jourUtc = new Date().toISOString().slice(0, 10);
+  const jeuEtoiles = JSON.parse(CATALOGUE).games.find((j) => j.etoiles > 0 && !j.sans_fin && existsSync(path.join(PUBLIC, 'jeux', j.id, 'index.html')));
+  const classes = [[9001, null, 900], [9002, 'Alpha', 800], [9003, null, 700], [9004, 'Bravo', 600], [9005, 'Charlie', 500], [9006, 'Delta', 400]];
+  const ilYa = Date.now() - 3600000;
+  for (const [i, [id, pseudo, points]] of classes.entries()) {
+    await env.DB.prepare('INSERT INTO profils (id, numero, pseudo, pseudo_norm, xp, niveau, cree_le, vu_le, sync_le) VALUES (?, ?, ?, ?, ?, 5, ?, ?, ?)')
+      .bind(id, id, pseudo, pseudo ? pseudo.toLowerCase() : null, R.seuilNiveau(5), ilYa, ilYa, ilYa).run();
+    await env.DB.prepare('INSERT INTO profils_gains (profil, jour, xp) VALUES (?, ?, ?)').bind(id, jourUtc, points).run();
+    await env.DB.prepare('INSERT INTO profils_jeux (profil, jeu, secondes, premiere, derniere, termine, etoiles, etoiles_max, etoiles_le) VALUES (?, ?, 600, ?, ?, ?, ?, ?, ?)')
+      .bind(id, jeuEtoiles.id, ilYa, ilYa, ilYa, jeuEtoiles.etoiles - i, jeuEtoiles.etoiles, ilYa + i).run();
+  }
+  const ATTENDU = ['', 'or', '', 'argent', 'bronze', ''];
+  const medaillesVues = (page, liste) => page.evaluate((s) => [...document.querySelectorAll(`${s} > li`)].slice(0, 6)
+    .map((li) => (li.className.match(/medaille-(\w+)/) || [])[1] || ''), liste);
+  const cls = await appareil();
+  await cls.ouvrir('/');
+  await cls.page.goto(`${BASE}/classement/`);
+  await cls.page.waitForFunction(() => document.querySelectorAll('#classement-liste > li').length >= 6, null, { timeout: 15000 });
+  const vuesGeneral = await medaillesVues(cls.page, '#classement-liste');
+  verifier(JSON.stringify(vuesGeneral) === JSON.stringify(ATTENDU), 'classement de la semaine : 1er et 3e sans pseudo à leur rang, sans médaille ; or, argent, bronze aux joueurs avec un pseudo', vuesGeneral);
+  verifier(await cls.page.isVisible('#classement-pseudo') && await cls.page.isVisible('.classement-regle'), 'règle affichée, rappel « Choisir mon pseudo » pour ce joueur sans pseudo');
+  if (AVEC_CAPTURES) {
+    // Joueur hors du top : sa position d'abord, la liste s'ouvre en la touchant.
+    if (await cls.page.isHidden('#classement-liste')) await cls.page.click('#classement-moi');
+    await cls.page.evaluate(() => { const c = document.getElementById('consentement'); if (c) c.hidden = true; }); // bandeau des cookies, pour l'image
+    await mkdir(CAPTURES, { recursive: true });
+    await cls.page.locator('#classement-liste').screenshot({ path: path.join(CAPTURES, '20-classement-medailles.png') });
+  }
+  await Promise.all([cls.page.waitForURL(`${BASE}/profil/#pseudo`), cls.page.click('#classement-pseudo a')]);
+  await cls.page.waitForFunction(() => !document.getElementById('profil-pseudo').hidden, null, { timeout: 10000 }).catch(() => {});
+  verifier(await cls.page.isVisible('#profil-pseudo') && await cls.page.isVisible('#profil-pseudo-rappel'), 'bouton du rappel : page du profil, champ du pseudo ouvert, rappel affiché');
+  await cls.page.goto(`${BASE}/jeux/${jeuEtoiles.id}/`);
+  await cls.page.locator('#classement-jeu').scrollIntoViewIfNeeded();
+  await cls.page.waitForFunction(() => document.querySelectorAll('#classement-jeu-liste > li').length >= 6, null, { timeout: 15000 });
+  const vuesJeu = await medaillesVues(cls.page, '#classement-jeu-liste');
+  verifier(JSON.stringify(vuesJeu) === JSON.stringify(ATTENDU), `classement des étoiles (${jeuEtoiles.id}) : même règle`, vuesJeu);
+  verifier(!cls.erreurs.length, 'aucune erreur JavaScript', cls.erreurs);
+  await cls.contexte.close();
 } finally {
   await navigateur.close();
 }
