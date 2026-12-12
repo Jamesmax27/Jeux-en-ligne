@@ -17,9 +17,11 @@
 // (profil.js), affiche les gains (niveau, badges, jeu terminé), le message de
 // bienvenue au retour d'un jour à l'autre (accueil) et le check vert des jeux
 // terminés sur les vignettes de la page.
-// Elle compte les jours de visite et, sur l'accueil, lance l'invitation à
-// choisir un pseudo (invite-pseudo.js, docs/cadrage-fidelisation.md, 14.14),
-// qui rouvre ensuite ce menu une fois (ouvrirMenu).
+// Elle compte les jours de visite et, sur l'accueil, lance la bannière des
+// nouveautés (nouveautes.js, docs/cadrage-fidelisation.md, 14.15), puis
+// l'invitation à choisir un pseudo (invite-pseudo.js, 14.14), qui rouvre
+// ensuite ce menu une fois (ouvrirMenu). Les nouveautés décident d'abord : un
+// seul encart à la fois, et la nouveauté passe avant.
 // Chargée par toutes les pages générées (scripts/pages-seo.mjs) et par le lanceur.
 // ==========================================================================
 
@@ -32,6 +34,7 @@ import { chargerTextes, t, langue, surChangementLangue } from './profil-textes.j
 import { urlProfil, urlClassement, urlAmis, urlJeu } from './chemins.js';
 import { annoncer as annoncerPresence } from './amis.js';
 import { compterJour, demarrer as demarrerInvite } from './invite-pseudo.js';
+import { demarrer as demarrerNouveautes } from './nouveautes.js';
 
 const DUREE_TOAST = 4500;
 let bouton = null;
@@ -298,8 +301,10 @@ async function demarrer() {
     requestAnimationFrame(() => { prevu = false; marquerTermines(document, t('profil.termine')); });
   }).observe(document.body, { childList: true, subtree: true });
   if (!derniereVisite()) noterVisite(new Date().toISOString().slice(0, 10));
-  // Jours de visite (toutes les pages) et, sur l'accueil, « Choisis ton pseudo ».
+  // Jours de visite (toutes les pages) et, sur l'accueil, la nouveauté du moment
+  // puis « Choisis ton pseudo » (dans cet ordre : un seul encart, la nouveauté d'abord).
   compterJour();
+  if (document.getElementById('nouveaute-banniere')) demarrerNouveautes();
   if (document.getElementById('invite-pseudo')) demarrerInvite({ ouvrirMenu });
   await rafraichir();
   // Présence « en ligne » pour les amis (le lanceur annonce lui-même « en jeu »).

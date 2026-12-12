@@ -452,6 +452,41 @@
     .stats-tableau th[aria-sort] button { color: var(--craie); }
     .stats-tableau th[aria-sort="ascending"] button::after { content: " ▲"; }
     .stats-tableau th[aria-sort="descending"] button::after { content: " ▼"; }
+
+    /* Onglet « Nouveautés » : liste des annonces, puis formulaire (5 langues). */
+    .nouveaute-statut { padding: 2px 10px; border-radius: 999px; font-weight: 700; color: var(--nuit); }
+    .nouveaute-statut.en-cours { background: #a9e6c2; }
+    .nouveaute-statut.a-venir { background: var(--or); }
+    .nouveaute-statut.terminee, .nouveaute-statut.retiree { background: var(--orbite); color: var(--craie); }
+    .nouveaute-form { margin-top: 18px; }
+    .nouveaute-form h2 { margin: 0 0 10px; font-size: 18px; }
+    .nouveaute-langue {
+      margin: 0 0 14px;
+      padding: 10px 12px 0;
+      border: 1px solid var(--trait);
+      border-radius: 14px;
+      background: var(--nuit);
+    }
+    .nouveaute-langue summary {
+      min-height: 32px;
+      margin: 0 0 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nouveaute-langue .champ textarea { min-height: 110px; }
+    .champs-ligne { display: flex; flex-wrap: wrap; gap: 0 12px; }
+    .champs-ligne .champ { flex: 1 1 200px; }
+    .case-simple { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 18px; font-weight: 600; }
+    .case-simple input { width: 22px; height: 22px; accent-color: var(--lavande); }
+    .nouveaute-apercu {
+      margin: 0 0 18px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 216, 138, .55);
+      border-radius: var(--r-plaque);
+      background: var(--verre);
+    }
+    .nouveaute-apercu strong { display: block; }
+    .nouveaute-apercu span { color: var(--craie-douce); font-size: 14px; }
   </style>
 </head>
 <body>
@@ -490,12 +525,13 @@
       <span id="entete-titre">Nouvelle idée de jeu<small>Elle sera fabriquée en priorité par la boucle de nuit.</small></span>
     </h1>
 
-    <!-- Liens directs vers les autres onglets : /idees/#demande, /idees/#publiques, /idees/#stats -->
+    <!-- Liens directs vers les autres onglets : /idees/#demande, /idees/#publiques, /idees/#stats, /idees/#nouveautes -->
     <div class="onglets" role="tablist" aria-label="Que veux-tu faire ?">
       <button type="button" role="tab" id="onglet-idee" aria-controls="formulaire" aria-selected="true">Nouvelle idée</button>
       <button type="button" role="tab" id="onglet-demande" aria-controls="formulaire-demande" aria-selected="false" tabindex="-1">Modifier un jeu</button>
       <button type="button" role="tab" id="onglet-publiques" aria-controls="panneau-publiques" aria-selected="false" tabindex="-1">Demandes publiques</button>
       <button type="button" role="tab" id="onglet-stats" aria-controls="panneau-stats" aria-selected="false" tabindex="-1">Stats</button>
+      <button type="button" role="tab" id="onglet-nouveautes" aria-controls="panneau-nouveautes" aria-selected="false" tabindex="-1">Nouveautés</button>
     </div>
 
     <form class="idees-carte" id="formulaire" role="tabpanel" aria-labelledby="onglet-idee" novalidate>
@@ -617,6 +653,76 @@
       </div>
       <p class="idees-note">Actifs : profils venus ce jour-là (jour de leur appareil). Retour J+1 : part des profils créés la veille revenus ce jour. Retour à 7 j (à 30 j) : part des profils créés 7 (30) jours plus tôt revenus au moins une fois depuis. Série moy. : jours consécutifs des actifs. Niveau moy. : profils venus dans les 30 derniers jours. Classés : profils présents dans le classement général de la semaine (niveau 2 au moins). Calcul quotidien avec les statistiques des jeux (06:37 UTC) ; même base et mêmes jours UTC, pour les rapprocher. Amis (docs/consigne-amis.md) : profils des 30 derniers jours qui ont au moins un ami (et leur part), amis par profil, demandes envoyées et acceptées ce jour, boutons « Rejoindre » touchés ce jour (dont vers la partie en ligne d'un ami).</p>
     </section>
+
+    <!-- Nouveautés : bannière en haut de l'accueil (public/nouveautes.js,
+         docs/cadrage-fidelisation.md, section 14.15). POST { type: "nouveautes" },
+         { type: "nouveaute-enregistrer", … }, { type: "nouveaute-effacer", id } vers
+         /api/idees (functions/_nouveautes.js). Visible sur le site au plus une demi-heure
+         après l'enregistrement (état du profil gardé sur l'appareil). -->
+    <section id="panneau-nouveautes" role="tabpanel" aria-labelledby="onglet-nouveautes" hidden>
+      <div class="publiques-barre">
+        <p id="nouveautes-resume">Chargement…</p>
+        <button type="button" class="bouton-second" id="nouveautes-ajouter">Nouvelle annonce</button>
+      </div>
+      <p class="message" id="nouveautes-message" role="status" aria-live="polite"></p>
+      <div id="nouveautes-liste"></div>
+
+      <form class="idees-carte nouveaute-form" id="nouveaute-form" hidden novalidate>
+        <h2 id="nouveaute-form-titre">Nouvelle annonce</h2>
+        <p class="idees-note">Bannière en haut de l'accueil, une seule à la fois (la plus récente en cours). Elle passe avant « Choisis ton pseudo » et « Installer l'appli ». Le français est obligatoire ; une langue laissée vide montre l'anglais, sinon le français. Visible sur les appareils au plus 30 minutes après l'enregistrement.</p>
+        <div id="nouveaute-langues"></div>
+
+        <div class="nouveaute-apercu" aria-live="polite">
+          <strong id="nouveaute-apercu-titre"></strong>
+          <span id="nouveaute-apercu-texte"></span>
+        </div>
+
+        <div class="champs-ligne">
+          <div class="champ">
+            <label for="nouveaute-cible">Qui la voit ?</label>
+            <select id="nouveaute-cible">
+              <option value="tous">Tous les joueurs</option>
+              <option value="sans-pseudo">Joueurs sans pseudo</option>
+              <option value="avec-pseudo">Joueurs avec un pseudo</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="nouveaute-action">Bouton</label>
+            <select id="nouveaute-action">
+              <option value="aucune">Aucun bouton</option>
+              <option value="pseudo">« Choisir mon pseudo »</option>
+              <option value="classement">« Voir le classement »</option>
+              <option value="profil">« Mon profil »</option>
+              <option value="amis">« Mes amis »</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="champs-ligne">
+          <div class="champ">
+            <label for="nouveaute-debut">Début <small>(heure de cet appareil)</small></label>
+            <input id="nouveaute-debut" type="datetime-local" required>
+          </div>
+          <div class="champ">
+            <label for="nouveaute-fin">Fin <small>(facultative)</small></label>
+            <input id="nouveaute-fin" type="datetime-local">
+          </div>
+        </div>
+
+        <div class="champ">
+          <label for="nouveaute-rappel">Après la croix, elle revient au bout de <small>(jours ; 0 : jamais)</small></label>
+          <input id="nouveaute-rappel" type="number" inputmode="numeric" min="0" step="1" value="3">
+        </div>
+
+        <label class="case-simple"><input id="nouveaute-active" type="checkbox" checked> Active (montrée sur le site entre le début et la fin)</label>
+
+        <div class="demande-actions">
+          <button class="envoyer" id="nouveaute-enregistrer" type="submit">Enregistrer</button>
+          <button class="bouton-second" id="nouveaute-annuler" type="button">Annuler</button>
+        </div>
+        <p class="message" id="nouveaute-form-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
 
   <script type="module">
@@ -625,6 +731,8 @@
     // Genres, univers et âges : les listes fermées complètes de public/taxonomie.js, dans leur ordre
     // (mêmes âges que le formulaire GitHub, .github/ISSUE_TEMPLATE/idee-jeu.yml).
     import { GENRES, UNIVERS, UNIVERS_MAX, AGES } from '/taxonomie.js';
+    // Limites des nouveautés (mêmes valeurs que le serveur, functions/_nouveautes.js).
+    import * as R from '/profil-reglages.js';
 
     const formulaire = document.getElementById('formulaire');
     const titre = document.getElementById('titre');
@@ -734,7 +842,8 @@
     });
 
     // --- Onglets --------------------------------------------------------------
-    // Les autres onglets s'ouvrent aussi directement : /idees/#demande, /idees/#publiques.
+    // Les autres onglets s'ouvrent aussi directement : /idees/#demande, /idees/#publiques,
+    // /idees/#stats, /idees/#nouveautes.
     const onglets = {
       idee: { bouton: document.getElementById('onglet-idee'), panneau: formulaire,
         titre: 'Nouvelle idée de jeu', sous: 'Elle sera fabriquée en priorité par la boucle de nuit.' },
@@ -744,6 +853,8 @@
         titre: 'Demandes publiques', sous: "Propositions et signalements des visiteurs, déjà validés par l'IA." },
       stats: { bouton: document.getElementById('onglet-stats'), panneau: document.getElementById('panneau-stats'),
         titre: 'Stats des jeux', sous: 'Lancements, durée, abandons, relances et parties terminées.' },
+      nouveautes: { bouton: document.getElementById('onglet-nouveautes'), panneau: document.getElementById('panneau-nouveautes'),
+        titre: 'Nouveautés', sous: "Annonces montrées en bannière en haut de l'accueil." },
     };
     const NOMS_ONGLETS = Object.keys(onglets);
     const enteteTitre = document.getElementById('entete-titre');
@@ -767,6 +878,7 @@
       document.querySelector('main.idees').classList.toggle('idees-large', nom === 'stats');
       if (nom === 'publiques' && !publiquesChargees) chargerPubliques();
       if (nom === 'stats' && !statsChargees) chargerStats();
+      if (nom === 'nouveautes' && !nouveautesChargees) chargerNouveautes();
     }
     for (const nom of NOMS_ONGLETS) onglets[nom].bouton.addEventListener('click', () => ouvrirOnglet(nom));
     // Flèches gauche / droite entre les onglets (comportement attendu d'un role="tablist").
@@ -1431,9 +1543,229 @@
       minuteurCourbe = setTimeout(() => { if (donneesStats && !onglets.stats.panneau.hidden) afficherCourbe(donneesStats); }, 150);
     });
 
+    // --- Nouveautés (bannière de l'accueil) ------------------------------------------
+    // POST { type: "nouveautes" }, { type: "nouveaute-enregistrer", id?, textes, cible, action,
+    // rappel, debut, fin, active } et { type: "nouveaute-effacer", id } vers /api/idees
+    // (functions/_nouveautes.js, qui refait tous les contrôles). Dates en millisecondes ;
+    // les champs « Début » et « Fin » sont à l'heure de cet appareil.
+    const NV_LANGUES = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['pt', 'Português'], ['de', 'Deutsch']];
+    const NV_CIBLES = { tous: 'Tous les joueurs', 'sans-pseudo': 'Joueurs sans pseudo', 'avec-pseudo': 'Joueurs avec un pseudo' };
+    const NV_ACTIONS = {
+      aucune: 'aucun', pseudo: '« Choisir mon pseudo »', classement: '« Voir le classement »', profil: '« Mon profil »', amis: '« Mes amis »',
+    };
+    const nv = {
+      resume: document.getElementById('nouveautes-resume'),
+      message: document.getElementById('nouveautes-message'),
+      liste: document.getElementById('nouveautes-liste'),
+      ajouter: document.getElementById('nouveautes-ajouter'),
+      form: document.getElementById('nouveaute-form'),
+      formTitre: document.getElementById('nouveaute-form-titre'),
+      langues: document.getElementById('nouveaute-langues'),
+      apercuTitre: document.getElementById('nouveaute-apercu-titre'),
+      apercuTexte: document.getElementById('nouveaute-apercu-texte'),
+      cible: document.getElementById('nouveaute-cible'),
+      action: document.getElementById('nouveaute-action'),
+      debut: document.getElementById('nouveaute-debut'),
+      fin: document.getElementById('nouveaute-fin'),
+      rappel: document.getElementById('nouveaute-rappel'),
+      active: document.getElementById('nouveaute-active'),
+      enregistrer: document.getElementById('nouveaute-enregistrer'),
+      annuler: document.getElementById('nouveaute-annuler'),
+      formMessage: document.getElementById('nouveaute-form-message'),
+    };
+    let nouveautesChargees = false;
+    let nvEdition = null;     // annonce modifiée (id), ou null : nouvelle annonce
+    nv.rappel.max = String(R.NOUVEAUTE_RAPPEL_MAX);
+
+    const afficherNv = (texte, type) => { nv.message.textContent = texte; nv.message.className = `message ${type}`; };
+    const afficherFormNv = (texte, type) => { nv.formMessage.textContent = texte; nv.formMessage.className = `message ${type}`; };
+
+    // Date en ms ↔ valeur d'un champ datetime-local (heure de l'appareil).
+    const versLocal = (ms) => {
+      if (!Number.isFinite(ms)) return '';
+      const d = new Date(ms);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const depuisLocal = (v) => (v ? new Date(v).getTime() : null);
+
+    function majApercu() {
+      nv.apercuTitre.textContent = nvChamps.fr.titre.value.trim() || 'Titre';
+      nv.apercuTexte.textContent = nvChamps.fr.texte.value.trim() || 'Phrase de la bannière';
+    }
+
+    // Champs de chaque langue : titre, phrase, texte complet, avec leur compteur.
+    const nvChamps = {};
+    for (const [lang, nom] of NV_LANGUES) {
+      const bloc = element('details', 'nouveaute-langue');
+      bloc.append(element('summary', '', `${nom} ${lang === 'fr' ? '(obligatoire)' : '(facultatif)'}`));
+      const champ = (cle, libelle, max, multiligne) => {
+        const boite = element('div', 'champ');
+        const etiquette = element('label', '', libelle);
+        const entree = element(multiligne ? 'textarea' : 'input');
+        if (!multiligne) entree.type = 'text';
+        entree.id = `nouveaute-${lang}-${cle}`;
+        entree.lang = lang;
+        entree.maxLength = max;
+        entree.autocomplete = 'off';
+        etiquette.htmlFor = entree.id;
+        const compte = element('div', 'compteur', `0 / ${max}`);
+        entree.addEventListener('input', () => {
+          compte.textContent = `${[...entree.value].length} / ${max}`;
+          if (lang === 'fr') majApercu();
+        });
+        boite.append(etiquette, entree, compte);
+        bloc.append(boite);
+        return entree;
+      };
+      nvChamps[lang] = {
+        bloc,
+        titre: champ('titre', 'Titre (en gras)', R.NOUVEAUTE_TITRE_MAX),
+        texte: champ('texte', 'Phrase de la bannière', R.NOUVEAUTE_TEXTE_MAX),
+        details: champ('details', 'Texte complet (facultatif : bouton « En savoir plus » ; une ligne vide sépare deux paragraphes)', R.NOUVEAUTE_DETAILS_MAX, true),
+      };
+      nv.langues.append(bloc);
+    }
+    const remplir = (entree, valeur) => { entree.value = valeur || ''; entree.dispatchEvent(new Event('input')); };
+
+    function statutNouveaute(n, maintenant = Date.now()) {
+      if (!n.active) return ['retiree', 'Retirée'];
+      if (n.fin != null && n.fin <= maintenant) return ['terminee', 'Terminée'];
+      if (n.debut > maintenant) return ['a-venir', 'À venir'];
+      return ['en-cours', 'En cours'];
+    }
+
+    function ouvrirFormulaire(n = null) {
+      nvEdition = n ? n.id : null;
+      nv.formTitre.textContent = n ? `Modifier l'annonce n° ${n.id}` : 'Nouvelle annonce';
+      for (const [lang] of NV_LANGUES) {
+        const t = n?.textes?.[lang] || {};
+        const c = nvChamps[lang];
+        remplir(c.titre, t.titre);
+        remplir(c.texte, t.texte);
+        remplir(c.details, t.details);
+        c.bloc.open = lang === 'fr' || !!(t.titre || t.texte || t.details);
+      }
+      nv.cible.value = n?.cible || 'tous';
+      nv.action.value = n?.action || 'aucune';
+      nv.rappel.value = String(n ? n.rappel : 3);
+      nv.debut.value = versLocal(n ? n.debut : Date.now());
+      nv.fin.value = n?.fin != null ? versLocal(n.fin) : '';
+      nv.active.checked = n ? n.active : true;
+      afficherFormNv('', '');
+      nv.form.hidden = false;
+      majApercu();
+      nv.form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      nvChamps.fr.titre.focus({ preventScroll: true });
+    }
+
+    function carteNouveaute(n) {
+      const carte = element('article', 'demande');
+      const tete = element('p', 'demande-tete');
+      const [classe, libelle] = statutNouveaute(n);
+      tete.append(element('span', `nouveaute-statut ${classe}`, libelle));
+      tete.append(element('span', '', `n° ${n.id}`));
+      tete.append(element('span', '', NV_CIBLES[n.cible] || n.cible));
+      tete.append(element('span', '', `Du ${dateLisible(n.debut)}${n.fin != null ? ` au ${dateLisible(n.fin)}` : ', sans fin'}`));
+      tete.append(element('span', '', n.rappel > 0 ? `Revient ${n.rappel} j après la croix` : 'Ne revient pas après la croix'));
+      const fr = n.textes?.fr || {};
+      carte.append(tete, element('h2', '', fr.titre || '(sans titre)'), element('p', 'demande-texte', fr.texte || ''));
+      if (fr.details) carte.append(element('p', 'demande-texte idees-note', fr.details));
+      const langues = NV_LANGUES.filter(([l]) => n.textes?.[l]).map(([l]) => l.toUpperCase()).join(', ');
+      carte.append(element('p', 'idees-note', `Langues : ${langues || '—'} · Bouton : ${NV_ACTIONS[n.action] || n.action}`));
+
+      const actions = element('div', 'demande-actions');
+      const modifier = element('button', 'bouton-second', 'Modifier');
+      const basculer = element('button', 'bouton-second', n.active ? 'Retirer' : 'Activer');
+      const effacer = element('button', 'bouton-second bouton-danger', 'Effacer');
+      const boutons = [modifier, basculer, effacer];
+      for (const b of boutons) b.type = 'button';
+      actions.append(...boutons);
+      const message = element('p', 'message');
+      message.setAttribute('role', 'status');
+      carte.append(actions, message);
+
+      const agir = async (donnees, confirmation) => {
+        if (confirmation && !window.confirm(confirmation)) return;
+        for (const b of boutons) b.disabled = true;
+        message.textContent = 'En cours…';
+        message.className = 'message ok';
+        try {
+          await appelApi(donnees);
+          await chargerNouveautes();
+        } catch (erreur) {
+          message.textContent = erreur.message;
+          message.className = 'message erreur';
+          for (const b of boutons) b.disabled = false;
+        }
+      };
+      modifier.addEventListener('click', () => ouvrirFormulaire(n));
+      basculer.addEventListener('click', () => agir({
+        type: 'nouveaute-enregistrer', id: n.id, textes: n.textes, cible: n.cible, action: n.action,
+        rappel: n.rappel, debut: n.debut, fin: n.fin, active: !n.active,
+      }));
+      effacer.addEventListener('click', () => agir({ type: 'nouveaute-effacer', id: n.id },
+        `Effacer définitivement l'annonce « ${fr.titre || n.id} » ? (« Retirer » la cache sans l'effacer.)`));
+      return carte;
+    }
+
+    async function chargerNouveautes() {
+      nouveautesChargees = true;
+      nv.resume.textContent = 'Chargement…';
+      try {
+        const { nouveautes } = await appelApi({ type: 'nouveautes' });
+        const n = nouveautes.length;
+        const enCours = nouveautes.filter((x) => statutNouveaute(x)[0] === 'en-cours').length;
+        nv.resume.textContent = `${n} annonce${n > 1 ? 's' : ''} · ${enCours} en cours`;
+        nv.liste.replaceChildren(...(n ? nouveautes.map(carteNouveaute) : [element('p', 'idees-note', 'Aucune annonce pour le moment.')]));
+      } catch (erreur) {
+        nv.resume.textContent = '';
+        afficherNv(erreur.message, 'erreur');
+      }
+    }
+
+    nv.ajouter.addEventListener('click', () => ouvrirFormulaire(null));
+    nv.annuler.addEventListener('click', () => { nv.form.hidden = true; nvEdition = null; });
+    nv.form.addEventListener('submit', async (evenement) => {
+      evenement.preventDefault();
+      const textes = {};
+      for (const [lang] of NV_LANGUES) {
+        const c = nvChamps[lang];
+        const t = { titre: c.titre.value.trim(), texte: c.texte.value.trim(), details: c.details.value.trim() };
+        if (t.titre || t.texte || t.details) textes[lang] = t;
+      }
+      const debut = depuisLocal(nv.debut.value);
+      const fin = depuisLocal(nv.fin.value);
+      let erreur = '';
+      if (!textes.fr?.titre || !textes.fr?.texte) erreur = 'Le titre et la phrase en français sont obligatoires.';
+      else if (!Number.isFinite(debut)) erreur = 'Choisis la date de début.';
+      else if (fin !== null && !Number.isFinite(fin)) erreur = 'Date de fin invalide.';
+      else if (fin !== null && fin <= debut) erreur = 'La fin doit venir après le début.';
+      if (erreur) { afficherFormNv(erreur, 'erreur'); return; }
+      const donnees = {
+        type: 'nouveaute-enregistrer', textes, cible: nv.cible.value, action: nv.action.value,
+        rappel: Number(nv.rappel.value || 0), debut, fin, active: nv.active.checked,
+      };
+      if (nvEdition) donnees.id = nvEdition;
+      nv.enregistrer.disabled = true;
+      afficherFormNv('Enregistrement…', 'ok');
+      try {
+        const r = await appelApi(donnees);
+        nv.form.hidden = true;
+        nvEdition = null;
+        await chargerNouveautes();
+        afficherNv(`Annonce n° ${r.id} enregistrée. Elle arrive sur les appareils au plus 30 minutes après.`, 'ok');
+      } catch (e) {
+        afficherFormNv(e.message, 'erreur');
+      } finally {
+        nv.enregistrer.disabled = false;
+      }
+    });
+
     if (location.hash === '#demande') ouvrirOnglet('demande');
     else if (location.hash === '#publiques') ouvrirOnglet('publiques');
     else if (location.hash === '#stats') ouvrirOnglet('stats');
+    else if (location.hash === '#nouveautes') ouvrirOnglet('nouveautes');
   </script>
 </body>
 </html>

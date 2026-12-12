@@ -14,7 +14,7 @@ export function baseD1() {
     bind: (...v) => instruction(sql, v),
     first: async () => db.prepare(sql).get(...valeurs) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...valeurs) }),
-    run: async () => { const r = db.prepare(sql).run(...valeurs); return { success: true, meta: { changes: Number(r.changes) } }; },
+    run: async () => { const r = db.prepare(sql).run(...valeurs); return { success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; },
   });
   return {
     sqlite: db,

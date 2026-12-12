@@ -35,12 +35,16 @@
 //   profils_sauvegardes  sauvegarde de chaque jeu (save_<id>), pour la retrouver sur un
 //                        autre appareil (migrations/0007_sauvegardes-jeux.sql ;
 //                        docs/cadrage-fidelisation.md, 14.13)
+//   nouveautes           annonces écrites dans /idees, envoyées avec l'état du profil
+//                        (functions/_nouveautes.js, migrations/0008_nouveautes.sql ;
+//                        docs/cadrage-fidelisation.md, 14.15)
 // ==========================================================================
 
 import * as R from '../public/profil-reglages.js';
 import { nouveauCode, lireCode } from '../public/profil-code.js';
 import { empreinteSauvegarde, lireRang, horsNuage } from '../public/sauvegardes-nuage.js';
 import { pseudoInterdit } from './_pseudos-interdits.js';
+import { nouveautesPubliques } from './_nouveautes.js';
 
 const JOUR_MS = 86400000;
 export const ID_JEU = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -107,6 +111,12 @@ export function preparerTablesProfil(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS profils_sauvegardes (
         profil INTEGER NOT NULL, jeu TEXT NOT NULL, version INTEGER NOT NULL, donnees TEXT,
         niveau INTEGER, score REAL, maj INTEGER NOT NULL, PRIMARY KEY (profil, jeu))`),
+      // Nouveautés écrites dans /idees (functions/_nouveautes.js, docs/cadrage-fidelisation.md, 14.15) :
+      // textes = JSON { fr: { titre, texte, details }, en: {…}, … } ; debut, fin : ms (fin NULL : sans fin).
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS nouveautes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, textes TEXT NOT NULL, cible TEXT NOT NULL, action TEXT NOT NULL,
+        rappel_jours INTEGER NOT NULL DEFAULT 0, debut INTEGER NOT NULL, fin INTEGER, active INTEGER NOT NULL DEFAULT 1,
+        cree_le INTEGER NOT NULL, maj_le INTEGER NOT NULL)`),
     ]).then(() => preparerClassementJeu(env)).catch((erreur) => {
       tablesPretes = null; // nouvel essai à la prochaine requête
       throw erreur;
@@ -234,7 +244,7 @@ export async function nombreAppareils(env, id) {
 }
 
 /** État public du profil, renvoyé au navigateur (public/profil.js le garde en cache). */
-export function etatPublic(profil, jeux, gains, amis = null, trophees = [], appareils = 1) {
+export function etatPublic(profil, jeux, gains, amis = null, trophees = [], appareils = 1, nouveautes = []) {
   const niveau = R.niveauPourXp(profil.xp);
   return {
     id: profil.id,
@@ -259,16 +269,18 @@ export function etatPublic(profil, jeux, gains, amis = null, trophees = [], appa
     amis: amis || { amis: 0, recues: 0, invisible: false },
     trophees: trophees.map((x) => ({ periode: x.periode, debut: x.debut, rang: x.rang, points: x.points })),
     appareils,
+    // Nouveautés actives (functions/_nouveautes.js) : bannière de l'accueil (public/nouveautes.js).
+    nouveautes,
   };
 }
 
 export async function etatComplet(env, profil, maintenant) {
   const jour = jourUTC(maintenant);
-  const [jeux, gains, amis, trophees, appareils] = await Promise.all([
+  const [jeux, gains, amis, trophees, appareils, nouveautes] = await Promise.all([
     jeuxDuProfil(env, profil.id), gainsDuJour(env, profil.id, jour), resumeAmis(env, profil.id), tropheesDuProfil(env, profil.id),
-    nombreAppareils(env, profil.id),
+    nombreAppareils(env, profil.id), nouveautesPubliques(env, maintenant),
   ]);
-  return etatPublic(profil, jeux, { ...gains, jour }, amis, trophees, appareils);
+  return etatPublic(profil, jeux, { ...gains, jour }, amis, trophees, appareils, nouveautes);
 }
 
 // --- Sauvegardes des jeux (d'un appareil à l'autre) ------------------------------------
@@ -613,7 +625,7 @@ export async function synchroniser(env, profil, corps, catalogue, maintenant) {
 
   const total = { ...gainsJour, jour: jourU };
   for (const k of Object.keys(ajout)) total[k] = (total[k] || 0) + ajout[k];
-  const reponse = { etat: etatPublic(p, jeux, total, amis, trophees, appareils), gains };
+  const reponse = { etat: etatPublic(p, jeux, total, amis, trophees, appareils, await nouveautesPubliques(env, maintenant)), gains };
   if (Array.isArray(corps.sauvegardes)) reponse.sauvegardes = sauve.finir((faits || []).slice(debutSauvegardes));
   return reponse;
 }
@@ -874,11 +886,21 @@ export function periodePrecedente(periode, debut) {
   return debutPeriode(periode, Date.parse(`${debut}T00:00:00Z`) - JOUR_MS);
 }
 
-/** Podium d'une période terminée : [{ place, rang, profil, points }] (rang 1 à 3, égalités comprises). */
+/** Le podium de cette période ne prend-il que des joueurs avec un pseudo ? (PODIUM_AVEC_PSEUDO_DEPUIS) */
+export function podiumAvecPseudo(periode, debut) {
+  return !!R.PODIUM_AVEC_PSEUDO_DEPUIS && finPeriode(periode, debut) >= R.PODIUM_AVEC_PSEUDO_DEPUIS;
+}
+
+/**
+ * Podium d'une période terminée : [{ place, rang, profil, points }] (rang 1 à 3, égalités comprises).
+ * Depuis PODIUM_AVEC_PSEUDO_DEPUIS, seulement parmi les joueurs qui ont choisi un pseudo (pseudo
+ * du moment où le podium est enregistré) : « Joueur <nombre> » reste dans le classement, pas sur le podium.
+ */
 export async function calculerPodium(env, periode, debut) {
   const { sql, valeurs } = requetePoints('general', debut, finPeriode(periode, debut));
+  const avecPseudo = podiumAvecPseudo(periode, debut) ? ' AND p.pseudo IS NOT NULL' : '';
   const { results } = await env.DB.prepare(`SELECT p.id, g.points FROM (${sql}) g JOIN profils p ON p.id = g.profil
-    WHERE g.points > 0 AND p.niveau >= ? ORDER BY g.points DESC, p.id LIMIT ?`).bind(...valeurs, R.CLASSEMENT_NIVEAU_MIN, R.PODIUM_LIGNES_MAX).all();
+    WHERE g.points > 0 AND p.niveau >= ?${avecPseudo} ORDER BY g.points DESC, p.id LIMIT ?`).bind(...valeurs, R.CLASSEMENT_NIVEAU_MIN, R.PODIUM_LIGNES_MAX).all();
   const podium = [];
   let rang = 0;
   let precedent = null;

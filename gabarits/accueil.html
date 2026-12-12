@@ -29,15 +29,36 @@
       // page ne bouge pas à son arrivée (app.js).
       document.documentElement.classList.add('avec-vitrine');
       try { if (navigator.onLine !== false && localStorage.getItem('tendances') === '1') document.documentElement.classList.add('avec-tendances'); } catch (e) { /* stockage refusé */ }
+      // Bannière des nouveautés (nouveautes.js) : sa place est gardée si elle était
+      // montrée à la visite précédente et que la même nouveauté est encore à montrer
+      // (dates, joueurs visés, croix). Elle passe avant les deux autres, dont la place
+      // n'est alors pas gardée (un seul encart à la fois).
+      var invite = false;
+      var nouveaute = false;
+      try {
+        var prof = JSON.parse(localStorage.getItem('fmg-profil') || 'null');
+        var ep = prof && prof.etat;
+        var nv = JSON.parse(localStorage.getItem('fmg-nouveautes') || 'null');
+        if (ep && nv && nv.montree != null && Array.isArray(ep.nouveautes)) {
+          var maintenant = Date.now();
+          var masquee = nv.masquees && nv.masquees[nv.montree];
+          for (var i = 0; i < ep.nouveautes.length; i++) {
+            var n = ep.nouveautes[i];
+            if (!n || n.id !== nv.montree) continue;
+            nouveaute = n.debut <= maintenant && (n.fin == null || n.fin > maintenant)
+              && (n.cible === 'sans-pseudo' ? !ep.pseudo : n.cible === 'avec-pseudo' ? !!ep.pseudo : true)
+              && !(masquee === -1 || masquee > maintenant);
+          }
+        }
+        if (nouveaute) document.documentElement.classList.add('avec-nouveaute');
+      } catch (e) { /* stockage refusé */ }
       // Bannière « Choisis ton pseudo » (invite-pseudo.js) : sa place est gardée si
       // elle était montrée à la visite précédente, que le pseudo est toujours celui
       // de départ et que la croix ne la cache pas. Elle passe avant « Installer
       // l'appli », dont la place n'est alors pas gardée (un seul encart à la fois).
-      var invite = false;
       try {
-        var prof = JSON.parse(localStorage.getItem('fmg-profil') || 'null');
         var inv = JSON.parse(localStorage.getItem('fmg-invite-pseudo') || 'null');
-        invite = !!(prof && prof.etat && !prof.etat.pseudo && inv && inv.montree && !(inv.masqueeJusqua > Date.now()));
+        invite = !nouveaute && !!(prof && prof.etat && !prof.etat.pseudo && inv && inv.montree && !(inv.masqueeJusqua > Date.now()));
         if (invite) document.documentElement.classList.add('avec-invite-pseudo');
       } catch (e) { /* stockage refusé */ }
       // Bannière « Installer l'appli » (installer.js) : sa place est gardée si elle
@@ -46,7 +67,7 @@
       try {
         var appli = (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches) || navigator.standalone === true;
         var inst = JSON.parse(localStorage.getItem('fmg-installer') || 'null');
-        if (!invite && !appli && inst && inst.montree && !inst.installee && !(inst.masqueeJusqua > Date.now())) document.documentElement.classList.add('avec-installer');
+        if (!invite && !nouveaute && !appli && inst && inst.montree && !inst.installee && !(inst.masqueeJusqua > Date.now())) document.documentElement.classList.add('avec-installer');
       } catch (e) { /* stockage refusé */ }
     })();
   </script>
@@ -63,6 +84,39 @@
       <div class="entete-langue" id="langue">{{{langues}}}</div>
     </div>
   </header>
+
+  <!-- Bannière des nouveautés (public/nouveautes.js, docs/cadrage-fidelisation.md,
+       section 14.15) : annonce écrite par le propriétaire dans /idees (onglet
+       « Nouveautés »), arrivée avec l'état du profil ; titre, phrase, « En savoir
+       plus » (fenêtre ci-dessous), bouton d'action, ✕ (elle revient au bout des
+       jours choisis). Elle passe avant « Choisis ton pseudo » et « Installer
+       l'appli » (un seul encart à la fois). Textes posés par le script (textContent). -->
+  <aside class="installer-banniere nouveaute-banniere" id="nouveaute-banniere" aria-labelledby="nouveaute-banniere-titre" hidden>
+    <span class="nouveaute-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 6.2 6.4 1.6-5.2 4 1.8 6.4L12 17l-5.1 3.7 1.8-6.4-5.2-4 6.4-1.6z"/></svg></span>
+    <div class="installer-banniere-texte">
+      <strong class="nouveaute-titre" id="nouveaute-banniere-titre"></strong>
+      <span class="nouveaute-texte"></span>
+      <button type="button" class="nouveaute-plus" data-nouveaute="plus" data-i18n="nouveautes.plus" hidden>{{t:nouveautes.plus}}</button>
+    </div>
+    <a class="installer-banniere-bouton" data-nouveaute="action" hidden></a>
+    <button type="button" class="installer-croix" data-nouveaute="masquer" aria-label="{{t:profil.fermer}}" data-i18n-aria="profil.fermer">✕</button>
+  </aside>
+
+  <!-- Fenêtre d'une nouveauté (« En savoir plus ») : titre, phrase, texte complet
+       (un paragraphe par ligne vide), bouton d'action. Mise en forme commune avec
+       la fenêtre « Installer l'appli » (classes installer-*). -->
+  <dialog class="installer-fenetre nouveaute-fenetre" id="nouveaute-fenetre" aria-labelledby="nouveaute-fenetre-titre">
+    <div class="installer-tete">
+      <span class="nouveaute-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 6.2 6.4 1.6-5.2 4 1.8 6.4L12 17l-5.1 3.7 1.8-6.4-5.2-4 6.4-1.6z"/></svg></span>
+      <div>
+        <h2 class="nouveaute-fenetre-titre" id="nouveaute-fenetre-titre"></h2>
+        <p class="nouveaute-fenetre-texte"></p>
+      </div>
+      <button type="button" class="installer-croix" data-nouveaute="fermer" aria-label="{{t:profil.fermer}}" data-i18n-aria="profil.fermer">✕</button>
+    </div>
+    <div class="nouveaute-details"></div>
+    <p class="nouveaute-fenetre-pied"><a class="installer-banniere-bouton" data-nouveaute="action" hidden></a></p>
+  </dialog>
 
   <!-- Bannière « Choisis ton pseudo » (public/invite-pseudo.js, docs/cadrage-fidelisation.md,
        section 14.14) : pour un joueur encore « Joueur <nombre> » venu 3 jours différents ;

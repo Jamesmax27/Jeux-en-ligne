@@ -698,6 +698,111 @@ verifier(podiumsRestants.n > 0 && podiumsRestants.lies === 0, 'podiums gardés, 
 h = await appeler(apiClassement, { type: 'historique', periode: 'mois' });
 verifier(h.periodes[0]?.podium.every((x) => x.id === null && x.pseudo === undefined), 'historique : profil effacé → « Ancien joueur »', h.periodes[0]);
 
+// ==========================================================================
+console.log('Podium réservé aux joueurs avec un pseudo (docs/cadrage-fidelisation.md, 14.15)');
+{
+  const { calculerPodium, podiumAvecPseudo } = await import('../functions/_profil.js');
+  verifier(!podiumAvecPseudo('semaine', '2026-11-30') && podiumAvecPseudo('semaine', '2026-12-07') && podiumAvecPseudo('mois', '2026-12-01') && !podiumAvecPseudo('mois', '2026-11-01'),
+    'règle : à partir de la semaine du 7 au 13 décembre 2026 et du mois de décembre', R.PODIUM_AVEC_PSEUDO_DEPUIS);
+  maintenant = Date.UTC(2026, 11, 12, 15, 0); // samedi 12 décembre 2026
+  const joueurs = [[7001, null, 500], [7002, 'Alpha', 400], [7003, null, 300], [7004, 'Bravo', 200], [7005, 'Charlie', 100], [7006, 'Delta', 100]];
+  for (const [id, pseudo, points] of joueurs) {
+    await DB.prepare('INSERT INTO profils (id, numero, pseudo, pseudo_norm, xp, niveau, cree_le, vu_le, sync_le) VALUES (?, ?, ?, ?, ?, 5, ?, ?, ?)')
+      .bind(id, id, pseudo, pseudo ? pseudo.toLowerCase() : null, R.seuilNiveau(5), maintenant, maintenant, maintenant).run();
+    for (const jour of ['2026-12-02', '2026-12-08']) {
+      await DB.prepare('INSERT INTO profils_gains (profil, jour, xp) VALUES (?, ?, ?)').bind(id, jour, points).run();
+    }
+  }
+  const places = (p) => p.map((x) => `${x.profil}:${x.rang}`).join(' ');
+  const avant = await calculerPodium(env, 'semaine', '2026-11-30');
+  verifier(places(avant) === '7001:1 7002:2 7003:3', 'semaine du 30 novembre : podium inchangé, joueurs sans pseudo compris', avant);
+  const apres = await calculerPodium(env, 'semaine', '2026-12-07');
+  verifier(places(apres) === '7002:1 7004:2 7005:3 7006:3', 'semaine du 7 décembre : 3 premiers parmi les joueurs avec un pseudo (égalité gardée)', apres);
+  const mois = await calculerPodium(env, 'mois', '2026-12-01');
+  verifier(places(mois) === '7002:1 7004:2 7005:3 7006:3', 'mois de décembre : même règle', mois);
+  const top = await appeler(apiClassement, { perimetre: 'general', periode: 'semaine' });
+  verifier(top.statut === 200 && top.top?.[0]?.id === 7001 && top.top.some((l) => l.id === 7003),
+    'top 100 inchangé : les joueurs sans pseudo y restent, à leur place', top.top?.map((l) => l.id));
+  await DB.prepare('DELETE FROM profils_gains WHERE profil BETWEEN 7001 AND 7006').run();
+  await DB.prepare('DELETE FROM profils WHERE id BETWEEN 7001 AND 7006').run();
+}
+
+// ==========================================================================
+console.log('Nouveautés (bannière de l\'accueil, onglet « Nouveautés » de /idees)');
+{
+  const { controlerNouveaute } = await import('../functions/_nouveautes.js');
+  const base = {
+    textes: { fr: { titre: 'Podium', texte: 'Choisis ton pseudo avant dimanche soir !' } },
+    cible: 'sans-pseudo', action: 'pseudo', rappel: 3, debut: maintenant - 60000, fin: maintenant + 2 * JOUR,
+  };
+  verifier(controlerNouveaute(base).nouveaute?.textes.fr.titre === 'Podium', 'nouveauté correcte acceptée');
+  verifier(!!controlerNouveaute({ ...base, textes: { en: { titre: 'News', texte: 'Text' } } }).erreur, 'français obligatoire');
+  verifier(!!controlerNouveaute({ ...base, textes: { fr: { titre: 'Titre', texte: '' } } }).erreur, 'titre sans phrase refusé');
+  verifier(!!controlerNouveaute({ ...base, textes: { fr: { titre: 'x'.repeat(R.NOUVEAUTE_TITRE_MAX + 1), texte: 'B' } } }).erreur, 'titre trop long refusé');
+  verifier(!!controlerNouveaute({ ...base, cible: 'robots' }).erreur && !!controlerNouveaute({ ...base, action: 'https://ailleurs.example' }).erreur, 'joueurs visés et bouton : listes fermées');
+  verifier(!!controlerNouveaute({ ...base, rappel: R.NOUVEAUTE_RAPPEL_MAX + 1 }).erreur && !!controlerNouveaute({ ...base, rappel: 1.5 }).erreur, 'retour après la croix : entier de 0 à 30 jours');
+  verifier(!!controlerNouveaute({ ...base, fin: base.debut }).erreur, 'fin avant le début refusée');
+  const propre = controlerNouveaute({ ...base, textes: { fr: { titre: '  Po\u0007dium ', texte: 'a\n  b', details: 'x\n\n\n\ny' }, de: { titre: ' ', texte: '' } } }).nouveaute;
+  verifier(propre?.textes.fr.titre === 'Po dium' && propre.textes.fr.texte === 'a b' && propre.textes.fr.details === 'x\n\ny' && !propre.textes.de,
+    'textes nettoyés (caractères de contrôle, espaces, lignes vides), langue vide ignorée', propre?.textes);
+
+  // /api/idees derrière Cloudflare Access : jeton signé par une clé d'essai.
+  const { onRequest: apiIdees } = await import('../functions/api/idees.js');
+  const paire = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = { ...(await crypto.subtle.exportKey('jwk', paire.publicKey)), kid: 'cle-essai' };
+  env.ACCESS_TEAM_DOMAIN = 'essai.cloudflareaccess.com';
+  env.ACCESS_AUD = 'aud-essai';
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const tete = b64({ alg: 'RS256', kid: 'cle-essai' });
+  const contenu = b64({ aud: ['aud-essai'], iss: 'https://essai.cloudflareaccess.com', exp: Math.floor(maintenant / 1000) + 30 * 86400, email: 'proprietaire@example.com' });
+  const signature = Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', paire.privateKey, new TextEncoder().encode(`${tete}.${contenu}`))).toString('base64url');
+  const fetchAvant = globalThis.fetch;
+  globalThis.fetch = async (url, options) => (String(url) === 'https://essai.cloudflareaccess.com/cdn-cgi/access/certs'
+    ? new Response(JSON.stringify({ keys: [jwk] })) : fetchAvant(url, options));
+  const idees = async (corps, acces = true) => {
+    const r = await apiIdees({ env, request: new Request(`${SITE}/api/idees`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: SITE, ...(acces ? { 'Cf-Access-Jwt-Assertion': `${tete}.${contenu}.${signature}` } : {}) },
+      body: JSON.stringify(corps),
+    }) });
+    return { statut: r.status, ...(await r.json()) };
+  };
+  verifier((await idees({ type: 'nouveautes' }, false)).statut === 403, 'sans connexion Access : refusé (403)');
+  let r = await idees({ type: 'nouveautes' });
+  verifier(r.statut === 200 && r.nouveautes.length === 0, 'liste vide au départ (sans GitHub : seulement la base)', r);
+  r = await idees({ type: 'nouveaute-enregistrer', ...base });
+  const id1 = r.id;
+  verifier(r.statut === 200 && Number.isInteger(id1), 'nouveauté enregistrée', r);
+  verifier((await idees({ type: 'nouveaute-enregistrer', ...base, textes: {} })).statut === 400, 'nouveauté incomplète refusée (400)');
+  verifier((await idees({ type: 'nouveaute-enregistrer', ...base, id: 99999 })).statut === 404, 'modification d\'une nouveauté inconnue : 404');
+  const id2 = (await idees({ type: 'nouveaute-enregistrer', ...base, cible: 'tous', action: 'classement', debut: maintenant + 3 * JOUR, fin: null })).id;
+  const id3 = (await idees({ type: 'nouveaute-enregistrer', ...base, cible: 'tous', active: false })).id;
+  r = await idees({ type: 'nouveautes' });
+  verifier(r.nouveautes.length === 3 && r.nouveautes.find((x) => x.id === id3)?.active === false && r.nouveautes.find((x) => x.id === id1)?.rappel === 3,
+    'liste complète pour /idees, nouveauté retirée comprise', r.nouveautes);
+
+  // Arrivée sur l'appareil avec l'état du profil (création, état, envoi).
+  const p = await profil({ action: 'creer', jour: jourLocal() }, { ip: '203.0.113.201' });
+  verifier(p.statut === 200 && p.etat.nouveautes?.map((x) => x.id).join() === String(id1),
+    'état du profil : nouveautés en cours seulement (ni à venir dans plus d\'un jour, ni retirée)', p.etat?.nouveautes);
+  const envoyee = p.etat?.nouveautes?.[0] || {};
+  verifier(!('active' in envoyee) && !('creeLe' in envoyee) && envoyee.rappel === 3 && envoyee.cible === 'sans-pseudo' && envoyee.textes?.fr?.titre === 'Podium',
+    'champs envoyés aux appareils (sans les champs de /idees)', envoyee);
+  const sy = await profil({ action: 'sync', jeton: p.jeton, jour: jourLocal() });
+  verifier(sy.etat?.nouveautes?.length === 1, 'aussi dans la réponse d\'un envoi', sy.etat?.nouveautes);
+  await idees({ type: 'nouveaute-enregistrer', ...base, id: id2, cible: 'tous', action: 'classement', debut: maintenant + 3600000, fin: null });
+  const e2 = await profil({ action: 'etat', jeton: p.jeton });
+  verifier(e2.etat?.nouveautes?.map((x) => x.id).join() === `${id2},${id1}`, 'nouveauté qui commence dans l\'heure : envoyée d\'avance, la plus récente d\'abord (modification prise aussitôt)', e2.etat?.nouveautes?.map((x) => x.id));
+  maintenant = base.fin + 1000;
+  const e3 = await profil({ action: 'etat', jeton: p.jeton });
+  verifier(e3.etat?.nouveautes?.map((x) => x.id).join() === String(id2), 'nouveauté terminée : plus envoyée (la liste est relue au plus une minute après)', e3.etat?.nouveautes?.map((x) => x.id));
+  verifier((await idees({ type: 'nouveaute-effacer', id: id2 })).statut === 200, 'nouveauté effacée');
+  r = await idees({ type: 'nouveautes' });
+  verifier(r.nouveautes.length === 2 && !r.nouveautes.some((x) => x.id === id2), 'effacée de la liste', r.nouveautes.map((x) => x.id));
+  verifier((await idees({ type: 'nouveaute-effacer', id: 'abc' })).statut === 400, 'effacement : numéro invalide refusé');
+  globalThis.fetch = fetchAvant;
+}
+
 Date.now = vraiNow;
 console.log(echecs ? `\n${echecs} test(s) en échec.` : '\nProfil joueur : tout est bon.');
 process.exit(echecs ? 1 : 0);
