@@ -52,6 +52,13 @@
 // par /api/stats-jour, functions/_profil.js) :
 //   { "type": "fidelisation" } → { ok, profils, jours: [{ jour, actifs, nouveaux, retour, series, … }] }
 //
+// Nouveautés (onglet « Nouveautés », même accès ; bannière de l'accueil, functions/_nouveautes.js,
+// docs/cadrage-fidelisation.md, section 14.15). Ne demande pas GitHub, seulement la base DB :
+//   { "type": "nouveautes" } → { ok, nouveautes: [{ id, textes, cible, action, rappel, debut, fin, active, … }] }
+//   { "type": "nouveaute-enregistrer", "id": n (facultatif : modification), "textes": { fr: { titre, texte,
+//     details }, en, es, pt, de }, "cible", "action", "rappel", "debut": ms, "fin": ms | null, "active" } → { ok, id }
+//   { "type": "nouveaute-effacer", "id": n } → { ok }
+//
 // Réponse : { "ok": true, "numero": n } ou { "erreur": "..." }
 // ==========================================================================
 
@@ -62,6 +69,7 @@ import {
 } from '../_demandes.js';
 import { lireStats, PERIODES } from '../_stats.js';
 import { preparerTablesProfil } from '../_profil.js';
+import { controlerNouveaute, listerNouveautes, enregistrerNouveaute, effacerNouveaute } from '../_nouveautes.js';
 
 const ETIQUETTE = 'idee-perso';
 const ETIQUETTE_DEMANDE = 'demande-ia';
@@ -151,6 +159,33 @@ async function traiterPublique(env, request, corps, auteur) {
   }
 }
 
+// --- Nouveautés (bannière de l'accueil) ---------------------------------------------
+
+const ID_NOUVEAUTE = (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0;
+
+async function traiterNouveautes(env, corps) {
+  switch (corps.type) {
+    case 'nouveautes':
+      return json({ ok: true, nouveautes: await listerNouveautes(env) });
+    case 'nouveaute-enregistrer': {
+      const id = corps.id == null || corps.id === '' ? null : corps.id;
+      if (id !== null && !ID_NOUVEAUTE(id)) return json({ erreur: 'Nouveauté inconnue.' }, 400);
+      const { nouveaute, erreur } = controlerNouveaute(corps);
+      if (erreur) return json({ erreur }, 400);
+      const enregistree = await enregistrerNouveaute(env, nouveaute, id === null ? null : Number(id));
+      if (!enregistree) return json({ erreur: 'Nouveauté introuvable : recharge la liste.' }, 404);
+      return json({ ok: true, id: enregistree });
+    }
+    case 'nouveaute-effacer': {
+      if (!ID_NOUVEAUTE(corps.id)) return json({ erreur: 'Nouveauté inconnue.' }, 400);
+      await effacerNouveaute(env, Number(corps.id));
+      return json({ ok: true });
+    }
+    default:
+      return json({ erreur: 'Type de requête inconnu.' }, 400);
+  }
+}
+
 // --- Point d'entrée --------------------------------------------------------------
 
 export async function onRequest({ request, env }) {
@@ -202,6 +237,17 @@ export async function onRequest({ request, env }) {
     } catch (erreur) {
       console.error('Lecture des indicateurs de fidélisation impossible :', erreur);
       return json({ erreur: 'Indicateurs indisponibles pour le moment.' }, 503);
+    }
+  }
+
+  if (typeof corps?.type === 'string' && corps.type.startsWith('nouveaute')) {
+    if (!env.DB) return json({ erreur: 'Base DB non configurée.' }, 503);
+    try {
+      await preparerTablesProfil(env);
+      return await traiterNouveautes(env, corps);
+    } catch (erreur) {
+      console.error('Action sur les nouveautés impossible :', erreur);
+      return json({ erreur: 'Action impossible pour le moment. Réessaie plus tard.' }, 503);
     }
   }
 

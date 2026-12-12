@@ -131,6 +131,13 @@ export const PALIERS_PODIUM_VICTOIRES = [3, 10]; // 1res places au total (semain
 export const HISTORIQUE_PAR_PAGE = 8;         // périodes montrées sous le classement, puis « Voir plus »
 export const HISTORIQUE_CACHE_S = 3600;       // historique gardé 1 heure dans le cache de Cloudflare
 export const COURONNE_CHAMPION = true;        // couronne or, argent ou bronze à côté du pseudo des 3 premiers de la période précédente, dans le classement général
+// Podium réservé aux joueurs qui ont choisi un pseudo (décision du propriétaire du
+// 12 décembre 2026, docs/cadrage-fidelisation.md, 14.15) : les semaines et les mois
+// qui finissent ce jour-là ou après ne prennent que des joueurs avec un pseudo
+// (« Joueur <nombre> » reste dans le top 100, sans médaille ni podium). Première
+// période concernée : la semaine du 7 au 13 décembre 2026, puis le mois de décembre.
+// Les médailles des classements en cours (or, argent, bronze) suivent la même règle.
+export const PODIUM_AVEC_PSEUDO_DEPUIS = '2026-12-13';
 
 // --- Pseudos ---------------------------------------------------------------------
 export const PSEUDO_MIN = 3;                  // caractères au moins
@@ -146,6 +153,25 @@ export const NUMERO_MAX = 99999;              // … à
 // « Joueur <nombre> » qui revient : jamais obligatoire, une croix la cache.
 export const INVITE_PSEUDO_JOURS = 3;         // jours de visite différents (pas forcément de suite) avant de la montrer
 export const INVITE_PSEUDO_RAPPEL_JOURS = 3;  // croix : elle revient au bout de 3 jours (choix du propriétaire)
+
+// --- Nouveautés (public/nouveautes.js, functions/_nouveautes.js, docs/cadrage-fidelisation.md, 14.15) ---
+// Annonces écrites par le propriétaire dans la page privée /idees (onglet « Nouveautés »),
+// montrées en bannière en haut de l'accueil. Elles arrivent avec l'état du profil (aucun
+// appel en plus). Un seul encart à la fois : nouveauté, puis « Choisis ton pseudo »,
+// puis « Installer l'appli ».
+export const NOUVEAUTES_LANGUES = ['fr', 'en', 'es', 'pt', 'de']; // le français est obligatoire ; une langue vide montre l'anglais, sinon le français
+export const NOUVEAUTE_TITRE_MAX = 60;        // titre de la bannière, en caractères
+export const NOUVEAUTE_TEXTE_MAX = 160;       // phrase de la bannière
+export const NOUVEAUTE_DETAILS_MAX = 1000;    // texte complet (« En savoir plus »), facultatif
+export const NOUVEAUTES_CIBLES = ['tous', 'sans-pseudo', 'avec-pseudo']; // joueurs qui la voient
+// Bouton de la bannière (liste fermée : jamais de lien vers un autre site).
+// « pseudo » ouvre la fenêtre « Choisis ton pseudo » de l'accueil.
+export const NOUVEAUTES_ACTIONS = ['aucune', 'pseudo', 'classement', 'profil', 'amis'];
+export const NOUVEAUTE_RAPPEL_MAX = 30;       // croix : la bannière revient au bout de N jours (0 : jamais), tant que la nouveauté est active et concerne le joueur
+export const NOUVEAUTES_ENVOYEES_MAX = 5;     // nouveautés actives envoyées avec l'état du profil, au plus
+export const NOUVEAUTES_AVANCE_MS = 86400000; // nouveautés envoyées un jour avant leur début : l'appareil les montre à l'heure exacte
+export const NOUVEAUTES_CACHE_S = 60;         // liste relue dans la base au plus une fois par minute (par instance du serveur)
+export const NOUVEAUTES_JOURS_VISITE = 2;     // jamais le jour de la toute première visite : 2 jours de visite au moins
 
 // --- Amis, présence, rejoindre (docs/consigne-amis.md) ---------------------------
 // Une amitié relie deux profils anonymes ; on ajoute un ami par son pseudo

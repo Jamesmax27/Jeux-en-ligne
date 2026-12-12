@@ -5377,3 +5377,104 @@ html.avec-invite-pseudo #invite-pseudo[hidden] { display: flex !important; visib
 .invite-raccourcis a:focus-visible { border-color: var(--lavande); }
 .invite-raccourcis svg { width: 28px; height: 28px; fill: none; stroke: var(--lavande); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .invite-raccourci-avatar { --trait-cadre: 4px; width: 26px; height: 26px; margin: 1px; font-size: 15px; }
+
+/* --------------------------------------------------------------------------
+   Nouveautés (public/nouveautes.js, docs/cadrage-fidelisation.md, section 14.15) :
+   bannière en haut de l'accueil et fenêtre « En savoir plus », jumelles de
+   « Installer l'appli » (classes installer-*), liseré et étoile dorés comme
+   « ✦ Nouveautés ». html.avec-nouveaute (script de tête) garde sa place.
+   -------------------------------------------------------------------------- */
+
+.nouveaute-banniere { border-color: rgba(255, 216, 138, .55); }
+html.avec-nouveaute #nouveaute-banniere[hidden] { display: flex !important; visibility: hidden; min-height: var(--nouveaute-hauteur, 64px); }
+
+.nouveaute-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 216, 138, .35), rgba(255, 216, 138, .08));
+}
+.nouveaute-icone svg { width: 24px; height: 24px; fill: var(--or); }
+
+.nouveaute-titre,
+.nouveaute-texte { overflow-wrap: break-word; }
+
+/* Bouton d'action et « En savoir plus » : à droite du texte sur une seule ligne
+   (dès 760 px) ; sur téléphone, sur leur propre ligne sous le texte (sinon la
+   phrase s'écrase dans une colonne étroite et la bannière triple de hauteur). */
+.nouveaute-actions { display: flex; flex: none; align-items: center; gap: 12px; }
+.nouveaute-actions[hidden] { display: none; }
+.nouveaute-plus {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--lavande);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.nouveaute-plus[hidden] { display: none; }
+@media (min-width: 760px) {
+  .nouveaute-plus { order: -1; }
+}
+@media (max-width: 759px) {
+  .nouveaute-banniere { flex-wrap: wrap; row-gap: 4px; padding-bottom: 10px; }
+  .nouveaute-banniere .installer-banniere-texte { order: 1; flex: 1 1 0; }
+  .nouveaute-banniere .installer-croix { order: 2; align-self: flex-start; }
+  .nouveaute-actions { order: 3; flex-basis: 100%; }
+}
+@media (min-width: 480px) and (max-width: 759px) {
+  .nouveaute-actions { padding-left: 50px; } /* sous le texte, après l'étoile */
+}
+
+/* Le bouton d'action est un lien vers une page du site. */
+a.installer-banniere-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+a.installer-banniere-bouton[hidden] { display: none; }
+
+.nouveaute-fenetre .installer-tete { align-items: flex-start; } /* étoile et croix en haut, à côté du titre */
+.nouveaute-fenetre .installer-tete h2 { line-height: 1.2; }
+.nouveaute-fenetre .installer-tete p { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--craie); }
+.nouveaute-details p { margin: 0 0 10px; color: var(--craie-douce); font-size: 15px; line-height: 1.5; white-space: pre-line; }
+.nouveaute-fenetre-pied { display: flex; justify-content: flex-end; margin: 6px 0 0; }
+.nouveaute-fenetre-pied:has(> a[hidden]) { display: none; }
+
+@media (max-width: 479px) {
+  .nouveaute-banniere .nouveaute-icone { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Podium réservé aux joueurs avec un pseudo (docs/cadrage-fidelisation.md,
+   section 14.15) : règle sous le titre du classement, rappel pour un joueur
+   sans pseudo (classement, profil).
+   -------------------------------------------------------------------------- */
+
+.classement-regle { margin: 4px 0 0; }
+.classement-pseudo,
+.profil-pseudo-rappel {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 216, 138, .55);
+  border-radius: var(--r-plaque);
+  background: var(--verre);
+  color: var(--craie);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.classement-pseudo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.classement-pseudo span { flex: 1 1 220px; }
+.classement-pseudo .bouton { flex: none; }
+.classement-pseudo[hidden], .profil-pseudo-rappel[hidden] { display: none; }

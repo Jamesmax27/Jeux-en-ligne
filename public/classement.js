@@ -13,6 +13,10 @@
 // section 4) : moi et mes amis acceptés, même calcul, avec le statut de chacun
 // et le bouton « Rejoindre » ; actualisé toutes les 30 s tant que la page est
 // visible, « Actualiser » au plus toutes les 10 s (amis.js). ?portee=amis l'ouvre.
+// Médailles et podiums : seulement pour les joueurs qui ont choisi un pseudo
+// (« Joueur <nombre> » garde son rang dans le top 100 ; décision du propriétaire
+// du 12 décembre 2026, docs/cadrage-fidelisation.md, 14.15) ; un joueur sans
+// pseudo voit un rappel avec un lien vers le choix du pseudo (profil, #pseudo).
 // Classement général : couronne or, argent ou bronze à côté du pseudo des 3
 // premiers de la période précédente,
 // et sous la liste l'historique des podiums (3 premiers de chaque semaine ou de
@@ -26,7 +30,7 @@ import { classement, etat, rafraichir, historiquePodiums } from './profil.js';
 import { peindreAvatar, COURONNE_SVG } from './avatars.js';
 import { chargerTextes, t, langue, date, titrePeriode } from './profil-textes.js';
 import { classementAmis, actualisation, elementsPresence, annoncer } from './amis.js';
-import { MEDAILLES, nom, ligneClassement } from './classement-ligne.js';
+import { MEDAILLES, nom, ligneClassement, medailles } from './classement-ligne.js';
 
 let catalogue = new Map();
 let suiviAmis = null;     // actualisation du classement entre amis (amis.js)
@@ -88,9 +92,10 @@ function lireCouronnes(liste) {
   return m;
 }
 
-function ligneHtml(ligne, perimetre, moiId, { sansSignaler = false, couronnes = null, periode = 'semaine' } = {}) {
+// medailles : Map id → 1 à 3 (medailles() de classement-ligne.js : joueurs avec un pseudo seulement).
+function ligneHtml(ligne, perimetre, moiId, { sansSignaler = false, couronnes = null, periode = 'semaine', medailles: meds = null } = {}) {
   return ligneClassement(ligne, {
-    points: points(perimetre, ligne.points), moiId, sansSignaler,
+    points: points(perimetre, ligne.points), moiId, sansSignaler, medaille: meds?.get(ligne.id) ?? null,
     avantNom: couronnes?.has(ligne.id) ? couronne(periode, couronnes.get(ligne.id)) : null,
   });
 }
@@ -111,8 +116,9 @@ async function chargerAmis() {
   liste.hidden = false;
   liste.textContent = '';
   const couronnes = lireCouronnes(d.couronnes);
+  const meds = medailles(d.lignes);
   for (const ligne of d.lignes) {
-    const li = ligneHtml(ligne, perimetre, d.moi, { sansSignaler: true, couronnes, periode });
+    const li = ligneHtml(ligne, perimetre, d.moi, { sansSignaler: true, couronnes, periode, medailles: meds });
     if (ligne.ami) {
       const el = elementsPresence({ ...ligne, nom: nom(ligne) }, { t, lang: langue(), catalogue, titre: titreJeu, presence: d.presence });
       const bloc = document.createElement('span');
@@ -184,8 +190,16 @@ async function chargerHistorique({ suite = null } = {}) {
   plus.onclick = () => chargerHistorique({ suite: r.suite });
 }
 
+// Joueur sans pseudo : rappel qu'il lui faut un pseudo pour une médaille et le podium
+// (texte et lien écrits dans la page, gabarits/classement.html ; ici, seulement montré ou caché).
+function majRappelPseudo() {
+  const e = etat();
+  $('classement-pseudo').hidden = !e || !!e.pseudo;
+}
+
 async function charger() {
   majPeriodes();
+  majRappelPseudo();
   chargerHistorique();
   const amis = $('classement-portee').value === 'amis';
   $('classement-amis-barre').hidden = !amis;
@@ -213,7 +227,8 @@ async function charger() {
   $('classement-etat').textContent = r.top.length ? '' : t('classement.vide');
   const moiId = r.moi?.id ?? etat()?.id;
   const couronnes = lireCouronnes(r.couronnes);
-  for (const ligne of r.top) liste.append(ligneHtml(ligne, perimetre, moiId, { couronnes, periode }));
+  const meds = medailles(r.top);
+  for (const ligne of r.top) liste.append(ligneHtml(ligne, perimetre, moiId, { couronnes, periode, medailles: meds }));
   const dansTop = r.top.some((l) => l.id === moiId);
   if (r.moi && !dansTop) {
     // Hors du top 100 : sa propre position d'abord ; le top s'ouvre en la touchant.
