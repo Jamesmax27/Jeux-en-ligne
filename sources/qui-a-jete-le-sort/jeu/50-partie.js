@@ -87,7 +87,9 @@
       if (je.sp === ROLE.GARDIEN) lignes.push(T('role.gardien'));
     }
     if (v.esprit) lignes.push(T(far ? 'role.espritF' : 'role.espritA'));
-    annoncer(titre, lignes, far ? 'farfadet' : '', long ? 7000 : 4600, extra);
+    var premiere = M.info.genre === 'mission' && M.info.mission === 1;
+    if (premiere || long) lignes.push(T(('ontouchstart' in window) || navigator.maxTouchPoints > 0 ? 'aide.doigt' : 'aide.clavier'));
+    annoncer(titre, lignes, far ? 'farfadet' : '', long ? 7000 : premiere ? 6500 : 4600, extra);
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -448,7 +450,7 @@
     ordre([OR.TACHE, p, 1]);
     M.tache = { poste: p, genre: genre, t0: v.t, gagne: false, envoye: 0, duree: D.TYPES[genre].bot, far: far, pris: false };
     if (far) return;                                        // le farfadet garde les yeux sur la salle : simple jauge en bas
-    var zone = ouvrirPanneau(nomTache(genre), T('tache.' + genre + '.aide'));
+    var zone = ouvrirPanneau(nomTache(genre), '');
     zone.className = 'tache';
     M.pan.type = 'tache';
     var poignee = null, t = M.tache;
@@ -785,7 +787,7 @@
       if (mr.nbDit === 0) vider(jo);
       for (k = mr.nbDit; k < re.dit.length; k++) {
         var d = re.dit[k], li = creer('div', 'ligne' + (d[1] >= F.G_BRAVO ? ' esprit' : ''));
-        li.appendChild(qui(d[0])); li.appendChild(document.createTextNode(' : ')); li.appendChild(phraseDom(d[1], d[2], d[3]));
+        li.appendChild(qui(d[0])); li.appendChild(document.createTextNode(QJS.deuxPoints())); li.appendChild(phraseDom(d[1], d[2], d[3]));
         jo.appendChild(li);
         bulle(d[0], d[1], d[2], d[3]);
       }
@@ -893,7 +895,7 @@
       je.tl.forEach(function (t) { C.taches[t[0]].e.forEach(function (p) { var gq = C.postes[p].g; if (!vus[gq]) { vus[gq] = 1; bouton(nomTache(gq), gq); } }); });
     }
   }
-  clic('reuPret', function () { QJS.jouerSon('pret'); ordre([OR.PRET]); });
+  clic('reuPret', function () { QJS.jouerSon('clic'); ordre([OR.PRET]); });
   clic('reuPasser', function () { QJS.jouerSon('clic'); P.stats.votes++; ordre([OR.VOTER, D.CAMPS]); });
   clic('reuVoter', function () { if (M && M.reu && M.reu.vise >= 0) { P.stats.votes++; ordre([OR.VOTER, M.reu.vise]); M.reu.vise = -1; } });
 

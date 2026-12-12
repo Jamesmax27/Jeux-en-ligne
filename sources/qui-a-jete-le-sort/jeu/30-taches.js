@@ -6,8 +6,11 @@
 // zone  : élément vide en position relative ; le mini-jeu le remplit (une ligne de consigne, puis un canvas).
 // genre : 1 à 16, dans l'ordre de TYPES (sim/00-base.js) et des textes « tache.N ».
 // On ne peut pas perdre : une erreur fait recommencer une étape. « fini » n'est jamais appelé avant la durée
-// minimale acceptée par la simulation (MINS, mêmes valeurs que TYPES[n].min) : l'animation de réussite
-// (étoiles, coche) joue en attendant.
+// minimale acceptée par la simulation (MINS, mêmes valeurs que TYPES[n].min, comptée depuis l'ouverture ;
+// « o.min » en millisecondes la remplace). Un mini-jeu réussi plus vite montre des étoiles et un anneau doré
+// qui se remplit ; la coche n'apparaît qu'au moment où « fini » est appelé : tant qu'elle n'est pas là, la tâche
+// ne compte pas encore. Sons : « tinte » à la réussite ; « bon » est laissé à l'appelant, dans « fini ».
+// « o.aide === false » : pas de ligne de consigne (l'appelant l'affiche déjà ailleurs).
 // Tout est dessiné par le code ; aucune minuterie : une seule boucle requestAnimationFrame par mini-jeu,
 // et les écouteurs sont posés sur le canvas seulement (rien sur window ni document).
 // « _indice() » (essais seulement) donne le prochain geste à faire : ['t', x, y] toucher, ['g', points, ms par
@@ -124,8 +127,9 @@
     }
   }
   // Glisser-déposer commun (livres, hiboux, clefs) : objets { x, y, ox, oy, fixe } qui reviennent à leur place.
-  // On peut aussi toucher un objet (il est choisi), puis toucher sa destination.
-  function porteur(S, objets, touche, lacher) {
+  // On peut aussi toucher un objet (il est choisi), puis toucher sa destination ; « echange » : la destination
+  // peut être un autre objet (deux livres touchés l'un après l'autre changent de place).
+  function porteur(S, objets, touche, lacher, echange) {
     var tenu = null, dx = 0, dy = 0, x0 = 0, y0 = 0, parti = false, P = { choisi: null, tenu: null };
     P.bas = function (x, y) {
       var o = null, i, ch;
@@ -143,7 +147,7 @@
       if (!o) return;
       tenu = P.tenu = null;
       if (parti) { P.choisi = null; lacher(o, x, y); }
-      else if (P.choisi && P.choisi !== o) { ch = P.choisi; P.choisi = null; lacher(ch, o.ox, o.oy); }
+      else if (echange && P.choisi && P.choisi !== o) { ch = P.choisi; P.choisi = null; lacher(ch, o.ox, o.oy); }
       else P.choisi = P.choisi === o ? null : o;
     };
     P.suivre = function (dt) {
@@ -163,8 +167,8 @@
     function touche(x, y) {
       if (k >= n || dist(x, y, P[k].x, P[k].y) > 28) return;
       S.eclat(P[k].x, P[k].y, 4); k++;
-      S.son('tinte'); S.avance(k / n);
-      if (k === n) S.gagner();
+      S.avance(k / n);
+      if (k === n) S.gagner(); else S.son('tinte');
     }
     return {
       bas: touche, bouge: touche,
@@ -497,7 +501,7 @@
       for (j = 0; j < n; j++) if (L[j].place !== L[j].rang) ok = false;
       S.avance(L.filter(function (v) { return v.place === v.rang; }).length / n);
       if (ok) { for (j = 0; j < n; j++) L[j].fixe = true; S.gagner(W / 2, sol - hmax / 2); }
-    });
+    }, true);
     function livre(c, b) {
       var lg = lw * 0.7, vole = S.gagne >= 0 ? Math.max(0, 1 - pose) : 1, leve = (P.tenu === b || P.choisi === b) ? 10 : 0;
       var y = b.y - (5 + Math.sin(S.t * 3 + b.ph) * 3) * vole - leve, x = b.x, bat = Math.sin(S.t * 14 + b.ph) * 0.5 * vole, s;
@@ -1006,7 +1010,7 @@
     }
     var P = porteur(S, K, function (k, x, y) { return Math.abs(x - k.x) < Math.min(30, W / 8) && Math.abs(y - k.y) < t * 1.2 + 8; }, function (k, x, y) {
       if (dist(x, y, sx, hy) > t * 1.5 + 22) return;
-      if (k.k === bonne) { k.fixe = true; k.ox = sx; k.oy = hy + t * 0.5; ouvert = S.t; S.son('tinte'); S.gagner(sx, hy); }
+      if (k.k === bonne) { k.fixe = true; k.ox = sx; k.oy = hy + t * 0.5; ouvert = S.t; S.gagner(sx, hy); }
       else { S.son('faux'); S.secouer(); }
     });
     S.coche = [W / 2, Math.min(H - 30, hy + t * 2.4)];
@@ -1046,14 +1050,15 @@
     o = o || {};
     if (zone._qjsTache) zone._qjsTache.fermer();     // rouvrir dans la même zone ferme l'ancienne tâche
     genre = JEUX[genre | 0] ? genre | 0 : 1;
-    var ferme = false, finiFait = false, raf = 0, ptr = -1, t0 = horloge(), dernier = 0, lw = -1, lh = -1, dpr = 1, etape = -1;
+    var ferme = false, finiFait = false, raf = 0, ptr = -1, t0 = horloge(), dernier = 0, lw = -1, lh = -1, dpr = 1, etape = -1, gagneA = 0, tCoche = 0;
     var plancher = (typeof o.min === 'number' ? o.min : MINS[genre]) + MARGE;
     var racine = document.createElement('div'), aide = document.createElement('div'), toile = document.createElement('canvas');
     var c = toile.getContext('2d'), S = null, jeu = null;
     racine.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:linear-gradient(#2a1f55,#1a1436);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
     aide.style.cssText = 'flex:none;padding:6px 10px 3px;text-align:center;color:#f3e6c4;font-size:15px;line-height:1.2;font-weight:700;pointer-events:none;';
     toile.style.cssText = 'display:block;flex:none;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent;';
-    try { aide.textContent = o.T ? o.T('tache.' + genre + '.aide') : ''; } catch (e) { aide.textContent = ''; }
+    try { aide.textContent = o.T && o.aide !== false ? o.T('tache.' + genre + '.aide') : ''; } catch (e) { aide.textContent = ''; }
+    if (!aide.textContent) aide.style.display = 'none';
     while (zone.firstChild) zone.removeChild(zone.firstChild);
     racine.appendChild(aide); racine.appendChild(toile); zone.appendChild(racine);
 
@@ -1069,7 +1074,7 @@
       S = {
         W: W, H: H, u: Math.min(W, H), t: 0, rnd: hasard((o.graine | 0) * 31 + genre * 7919 + 17), appui: false, px: W / 2, py: H / 2,
         gagne: -1, secousse: 0, coche: [W / 2, H / 2], parts: [], son: son,
-        avance: function (f) { f = Math.round(borne(f, 0, 1) * 100) / 100; if (f !== etape) { etape = f; try { if (o.etape) o.etape(f); } catch (e) { /* rien */ } } },
+        avance: function (f) { f = Math.round(borne(f, 0, finiFait ? 1 : 0.99) * 100) / 100; if (f !== etape) { etape = f; try { if (o.etape) o.etape(f); } catch (e) { /* rien */ } } },
         secouer: function () { S.secousse = 0.3; },
         // Petites étoiles qui jaillissent d'un point.
         eclat: function (x, y, n, force) {
@@ -1080,14 +1085,14 @@
         },
         gagner: function (x, y) {
           if (S.gagne >= 0) return;
-          S.gagne = S.t; son('bon'); S.avance(1);
+          S.gagne = S.t; gagneA = horloge(); son('tinte'); S.avance(0.99);
           S.eclat(x === undefined ? W / 2 : x, y === undefined ? H / 2 : y, 16, 1.3);
         }
       };
       jeu = JEUX[genre](S);
     }
     function reussite() {
-      var i, p, k = S.t - S.gagne, x = S.coche[0], y = S.coche[1], r = Math.min(30, S.u * 0.17) * rebond(k / 0.3);
+      var i, p, k = S.t - S.gagne, x = S.coche[0], y = S.coche[1], r = Math.min(30, S.u * 0.17);
       if (S.gagne >= 0 && Math.floor(k / 0.3) !== Math.floor((k - 0.02) / 0.3)) S.eclat(x + (Math.random() - 0.5) * S.W * 0.6, y + (Math.random() - 0.5) * S.H * 0.5, 2, 0.6);
       for (i = S.parts.length - 1; i >= 0; i--) {
         p = S.parts[i];
@@ -1097,6 +1102,14 @@
       }
       c.globalAlpha = 1;
       if (S.gagne < 0) return;
+      if (!finiFait) {      // pas encore compté : un anneau doré se remplit là où la coche va apparaître
+        var part = borne((horloge() - gagneA) / Math.max(200, t0 + plancher - gagneA), 0, 1), q = r * 0.8 * rebond(k / 0.25);
+        rond(c, x, y, q); peint(c, 'rgba(26,20,54,0.82)', 3);
+        c.beginPath(); c.arc(x, y, q * 0.72, -Math.PI / 2, -Math.PI / 2 + part * TAU); trait(c, OR, Math.max(4, q * 0.24));
+        etoile(c, x, y, q * 0.34, 4, S.t * 4, 0.4); c.fillStyle = '#fff6d6'; c.fill();
+        return;
+      }
+      r *= rebond((S.t - tCoche) / 0.3);
       halo(c, x, y, r * 2.4, OR, 0.5);
       rond(c, x, y, r); peint(c, OR, 3.5);
       ligne(c, [x - r * 0.45, y + r * 0.02, x - r * 0.12, y + r * 0.36, x + r * 0.48, y - r * 0.32]); trait(c, ENCRE, Math.max(4, r * 0.2));
@@ -1116,7 +1129,10 @@
       c.globalAlpha = 1;
       reussite();
       // « fini » : une seule fois, jamais avant la durée minimale de la tâche.
-      if (S.gagne >= 0 && !finiFait && S.t - S.gagne > 0.2 && horloge() - t0 >= plancher) { finiFait = true; try { if (o.fini) o.fini(); } catch (e) { /* rien */ } }
+      if (S.gagne >= 0 && !finiFait && S.t - S.gagne > 0.2 && horloge() - t0 >= plancher) {
+        finiFait = true; tCoche = S.t; S.eclat(S.coche[0], S.coche[1], 10, 1.1); S.avance(1);
+        try { if (o.fini) o.fini(); } catch (e) { /* rien */ }
+      }
     }
     function pos(e) {
       var r = toile.getBoundingClientRect();

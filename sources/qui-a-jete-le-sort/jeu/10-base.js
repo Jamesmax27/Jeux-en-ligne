@@ -22,6 +22,8 @@
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function creer(balise, classe, texte) { var el = document.createElement(balise); if (classe) el.className = classe; if (texte !== undefined) el.textContent = texte; return el; }
   function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  // « Sons : Oui » en français, « Sounds: On » ailleurs (pas d'espace avant les deux-points).
+  QJS.deuxPoints = function () { var l = 'fr'; try { l = I.getLang(); } catch (e) { /* français */ } return l === 'fr' ? ' : ' : ': '; };
   QJS.T = T; QJS.$ = $; QJS.montrer = montrer; QJS.borne = borne; QJS.creer = creer; QJS.vider = vider;
 
   // Sons : le module 40-son peut manquer ou échouer sans arrêter le jeu.

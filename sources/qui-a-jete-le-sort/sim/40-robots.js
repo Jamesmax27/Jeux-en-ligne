@@ -300,6 +300,7 @@
         for (var s = 1; s < C.salles.length; s++) {
           var cell = C.salles[s].cell, sc = fF[cell] * 2 - fM[cell] * 3 + alea(6);
           if (fM[cell] >= fF[cell]) sc -= 60;
+          if (fF[cell] < 7) sc -= 40;                      // jamais une salle où le chasseur arrive en trois pas
           if (sc > ms) { ms = sc; m = cell; }
         }
         b.o = B_FUITE; b.c = m; b.fu = 25;

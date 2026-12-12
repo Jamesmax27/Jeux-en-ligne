@@ -94,7 +94,11 @@
     // 2. Tapis, table de réunion, décor des murs.
     for (k = 0; k < P.tapis.length; k++) {
       var tp = P.tapis[k];
-      (function (tp) { sur(function () { g.save(); g.translate(ox + tp.x * s, oy + tp.y * s); g.fillStyle = 'rgba(27,18,48,0.22)'; g.strokeStyle = 'rgba(255,210,122,0.45)'; g.lineWidth = Math.max(2, s * 0.06); arrondi(g, -tp.w * s / 2, -tp.h * s / 2, tp.w * s, tp.h * s, s * 0.3); g.fill(); g.stroke(); g.restore(); }); })(tp);
+      (function (tp) {
+        var fait = false;
+        sur(function () { if (dz && dz.meuble) { g.save(); g.globalAlpha = 0.82; dz.meuble(g, ox + tp.x * s, oy + tp.y * s, (Math.min(tp.w, tp.h * 1.4) * s * 100) / 88, 'tapis', { t: t }); g.restore(); fait = true; } });
+        if (!fait) sur(function () { g.save(); g.translate(ox + tp.x * s, oy + tp.y * s); g.fillStyle = 'rgba(138,47,79,0.6)'; g.strokeStyle = 'rgba(255,210,122,0.6)'; g.lineWidth = Math.max(2, s * 0.06); arrondi(g, -tp.w * s / 2, -tp.h * s / 2, tp.w * s, tp.h * s, s * 0.3); g.fill(); g.stroke(); g.restore(); });
+      })(tp);
     }
     if (C.table) {
       var tx = ox + (C.table.x + 0.5) * s, ty = oy + (C.table.y + 0.5) * s;

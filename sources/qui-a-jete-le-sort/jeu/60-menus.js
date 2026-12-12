@@ -283,7 +283,7 @@
   // Options et pause
   // ------------------------------------------------------------------------------------------------
   function peindreOptions() {
-    var poser = function (id, cle, oui) { var b = $(id), s = b.querySelector('.txt'); if (!s) { s = creer('span', 'txt'); b.appendChild(s); } s.textContent = T(cle) + ' : ' + T(oui ? 'regl.oui' : 'regl.non'); };
+    var poser = function (id, cle, oui) { var b = $(id), s = b.querySelector('.txt'); if (!s) { s = creer('span', 'txt'); b.appendChild(s); } s.textContent = T(cle) + QJS.deuxPoints() + T(oui ? 'regl.oui' : 'regl.non'); };
     poser('optSon', 'options.son', P.op.son); poser('optMusique', 'options.musique', P.op.musique); poser('optVibre', 'options.vibre', P.op.vibre);
     poser('pauseSon', 'options.son', P.op.son); poser('pauseMusique', 'options.musique', P.op.musique);
     $('optSon').setAttribute('data-icone', P.op.son ? 'son' : 'muet'); $('pauseSon').setAttribute('data-icone', P.op.son ? 'son' : 'muet');
@@ -327,6 +327,7 @@
       P.et[n] = (P.et[n] || 0) | bits;
       if (gagne && n === P.mission) P.mission = Math.min(n + 1, QJS.MISSIONS + 1);
       etoilesTexte($('bilanEtoiles'), bits);
+      if (bits) setTimeout(function () { QJS.jouerSon('etoile'); }, 900);
     }
     montrer('bilanEtoiles', !!n);
     var gain = Math.max(10, f.sc[moi] | 0) + nouvelles * 15;
@@ -339,7 +340,8 @@
     $('bilanXp').style.width = '0%';
     setTimeout(function () { $('bilanXp').style.width = (suivant ? Math.min(100, ((P.xp - prec) * 100) / Math.max(1, suivant - prec)) : 100) + '%'; }, 60);
     $('bilanXpTexte').textContent = suivant ? T('garde.xp', { n: P.xp, m: suivant }) : T('garde.xpTout', { n: P.xp });
-    $('bilanGain').textContent = T('bilan.gain', { n: gain }) + ' ' + T('bilan.detail', { t: f.moi.taches, m: f.moi.total, s: f.moi.ki, v: f.moi.vf });
+    var moiFar = v.je && v.je.r === ROLE.FARFADET;
+    $('bilanGain').textContent = T('bilan.gain', { n: gain }) + ' · ' + (moiFar ? T(v.mode === 1 ? 'bilan.detailC' : 'bilan.detailF', { s: f.moi.ki }) : v.mode === 1 ? T('bilan.detailT', { t: f.moi.taches, m: f.moi.total }) : T('bilan.detail', { t: f.moi.taches, m: f.moi.total, v: f.moi.vf }));
     var zc = $('bilanCadeaux'); vider(zc);
     cadeaux.forEach(function (c) {
       var d = creer('span', 'pilule'); d.style.color = '#fff';
@@ -360,7 +362,7 @@
       var sort = creer('span');
       if (x.sort === V.VIVANT) sort.textContent = T('bilan.sauf');
       else if (x.sort === V.RENVOYE) sort.textContent = T('bilan.renvoye');
-      else if (auteur[x.c] !== undefined) sort.appendChild(QJS.composer(T('bilan.grenouillePar'), { a: qui(auteur[x.c]) }));
+      else if (auteur[x.c] !== undefined) sort.appendChild(QJS.composer(T(v.mode === 1 ? 'bilan.attrapePar' : 'bilan.grenouillePar'), { a: qui(auteur[x.c]) }));
       else sort.textContent = T('bilan.grenouille');
       t.appendChild(sort);
       if (info.genre === 'ligne') t.appendChild(creer('small', '', ' · ' + T(x.robot ? 'bilan.robot' : 'bilan.joueur')));

@@ -121,7 +121,7 @@
   var PORTEE_SORT = 380;
   var PORTEE_POUVOIR = 640;
   var PARTAGE = 100;                   // % du délai du sort imposé aux autres farfadets quand l'un d'eux jette un sort
-  var CHERCHE = [20, 38, 100];         // cache-cache : dixièmes de seconde pour trouver un caché, par carte (sablier)
+  var CHERCHE = [52, 56, 155];         // cache-cache : dixièmes de seconde pour trouver un caché, par carte (sablier)
   var ENTEND = 7 * U;                  // une grenouille coasse : on l'entend de là, même à travers un mur
   var VISION_A = 5 * U + 128, VISION_F = 7 * U, VISION_NOIR = 420, VISION_CHASSE = 4 * U;
   var T_MAX = 8400;                    // 14 minutes : arrêt aux points
