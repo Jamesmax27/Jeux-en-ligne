@@ -2543,6 +2543,11 @@
   const textes = [];           // textes flottants
   const confettis = [];        // confettis de l'écran
   let secousse = 0;
+  // Images du jeu de sa page (window.JEL_APERCU = 1, 2 ou 3, posé par le robot du site) :
+  // partie mise en place puis figée, sans son ni sauvegarde (voir « Images du jeu » plus bas).
+  let apercu = 0, apercuFige = false;
+  // Échelle de la vue : sur l'image 3 (écran d'ordinateur), la piste est plus grande.
+  const echelleVue = () => Math.min(W / 400, H / (apercu === 3 ? 480 : 700));
 
   function nouvelleCourse(n) {
     const N = NIVEAUX[n], P = piste(n);
@@ -2786,7 +2791,7 @@
   let voileNuit = null;
   function rendreCourse() {
     const C = course, N = C.N, P = C.P;
-    const S = Math.min(W / 400, H / 700);
+    const S = echelleVue();
     const offX = (W - 400 * S) / 2;
     const ySkieurEcran = H * 0.3;
     const camY = C.y - ySkieurEcran / S;
@@ -2927,10 +2932,10 @@
       v.setTransform(DPR, 0, 0, DPR, 0, 0);
       v.globalCompositeOperation = 'source-over';
       v.clearRect(0, 0, W, H);
-      v.fillStyle = 'rgba(8,14,44,.9)'; v.fillRect(0, 0, W, H);
+      v.fillStyle = apercu ? 'rgba(8,14,44,.72)' : 'rgba(8,14,44,.9)'; v.fillRect(0, 0, W, H);
       v.globalCompositeOperation = 'destination-out';
       const lx = offX + C.x * S + sx, ly = ySkieurEcran + 40 * S;
-      const rl = 210 * S;
+      const rl = (apercu ? 250 : 210) * S;
       const gl = v.createRadialGradient(lx, ly, rl * 0.25, lx, ly, rl);
       gl.addColorStop(0, 'rgba(0,0,0,1)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
       v.fillStyle = gl; v.beginPath(); v.arc(lx, ly, rl, 0, Math.PI * 2); v.fill();
@@ -3146,6 +3151,7 @@
   let effacerTitre = null;
   function majEffacerTitre() { if (effacerTitre) effacerTitre.maj(); }
   JEL_SAVE.surFermeture(() => {
+    if (apercu) return; // image du jeu : rien n'est enregistré
     if (!course || !['course', 'decompte', 'pause', 'tuto', 'fin'].includes(mode)) return;
     if (course.finie && course.gagne) return; // déjà enregistré par finCourse
     JEL_SAVE.save(JEU, { niveau: course.n + 1 });
@@ -3361,7 +3367,7 @@
   // ---------- Fin de niveau ----------
   function finCourse(gagne) {
     const C = course;
-    if (C.finie) return;
+    if (C.finie || apercu) return; // image du jeu : ni victoire, ni défaite
     C.finie = true;
     C.gagne = gagne;
     regierGlisse(0, 900);
@@ -3599,7 +3605,7 @@
   // 9. Commandes et boucle principale
   // ------------------------------------------------------------------------
   function versMondeX(clientX) {
-    const S = Math.min(W / 400, H / 700), offX = (W - 400 * S) / 2;
+    const S = echelleVue(), offX = (W - 400 * S) / 2;
     return (clientX - offX) / S;
   }
   cv.addEventListener('pointerdown', (e) => {
@@ -3680,7 +3686,7 @@
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') entree.gauche = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') entree.droite = false;
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !apercu) mettrePause(); });
   window.addEventListener('blur', () => { entree.gauche = entree.droite = false; });
   window.addEventListener('resize', redimensionner);
 
@@ -3689,6 +3695,7 @@
     const dt = Math.min(0.05, Math.max(0, (maintenant - dernier) / 1000));
     dernier = maintenant;
     horloge += dt;
+    if (apercuFige) { rendreCourse(); requestAnimationFrame(boucle); return; } // image du jeu : partie figée
     if (mode === 'course' || mode === 'decompte' || mode === 'pause' || mode === 'tuto' || mode === 'fin') {
       if (course) {
         if (mode === 'decompte') {
@@ -3715,11 +3722,272 @@
     requestAnimationFrame(boucle);
   }
 
-  chargerSauvegarde();
-  redimensionner();
-  majSon();
-  allerTitre();
-  requestAnimationFrame(boucle);
+  // ------------------------------------------------------------------------
+  // 10. Affiche (jaquette du jeu)
+  // ------------------------------------------------------------------------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée,
+  // sans interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le skieur au
+  // bonnet rouge, de face et en grand, s'envole d'une bosse et tend la main vers un flocon doré ;
+  // portes de slalom sur la pente, montagnes et soleil derrière, sapins enneigés au premier plan.
+  function dessinerSkieurAffiche(c) {
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // Gerbe de neige soulevée par les skis
+    for (let i = 0; i < 26; i++) {
+      const h = hache(i, 41), h2 = hache(41, i);
+      c.fillStyle = 'rgba(255,255,255,' + (0.55 + h * 0.45) + ')';
+      c.beginPath(); c.arc(190 + h * 220, 600 + h2 * 90 - h * 30, 5 + h2 * 13, 0, Math.PI * 2); c.fill();
+    }
+    // Bâton gauche (derrière le corps)
+    c.strokeStyle = '#5b6b80'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(160, 248); c.lineTo(78, 482); c.stroke();
+    c.fillStyle = '#5b6b80'; ellipse(c, 82, 470, 17, 6, -0.3); c.fill();
+    // Skis en V, pointes vers nous
+    [[262, 548, 0.42], [342, 546, -0.38]].forEach(([x, y, a]) => {
+      c.save(); c.translate(x, y); c.rotate(a);
+      c.fillStyle = '#ff4d4d'; c.strokeStyle = '#a51f2a'; c.lineWidth = 3;
+      rrect(c, -15, -50, 30, 210, 15); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.fillRect(-4, -30, 8, 170);
+      c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0, 150, 9, 0, Math.PI * 2); c.fill();
+      c.restore();
+    });
+    // Jambes (genoux pliés) et chaussures
+    c.strokeStyle = '#28466e'; c.lineWidth = 46;
+    c.beginPath(); c.moveTo(282, 440); c.lineTo(244, 498); c.lineTo(262, 548); c.stroke();
+    c.beginPath(); c.moveTo(320, 440); c.lineTo(360, 494); c.lineTo(342, 546); c.stroke();
+    c.fillStyle = '#173a63';
+    rrect(c, 238, 532, 48, 36, 12); c.fill(); rrect(c, 318, 530, 48, 36, 12); c.fill();
+    // Veste
+    const veste = c.createLinearGradient(240, 300, 360, 450);
+    veste.addColorStop(0, '#2fc8cc'); veste.addColorStop(1, '#108a8f');
+    c.fillStyle = veste; rrect(c, 242, 296, 118, 160, 44); c.fill();
+    c.fillStyle = '#ffd23f'; c.fillRect(244, 376, 114, 18);
+    c.strokeStyle = 'rgba(10,60,70,.45)'; c.lineWidth = 3; c.beginPath(); c.moveTo(301, 312); c.lineTo(301, 450); c.stroke();
+    // Bras gauche (tient le bâton) et bras droit tendu vers le flocon
+    c.strokeStyle = '#16a3a8'; c.lineWidth = 34;
+    c.beginPath(); c.moveTo(256, 322); c.lineTo(206, 296); c.lineTo(166, 254); c.stroke();
+    c.beginPath(); c.moveTo(348, 322); c.lineTo(396, 272); c.lineTo(428, 216); c.stroke();
+    c.fillStyle = '#e5383b';
+    c.beginPath(); c.arc(162, 250, 21, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(432, 208, 22, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(448, 196, 9, 0, Math.PI * 2); c.fill();
+    // Écharpe jaune qui flotte au vent
+    c.fillStyle = '#ffd23f';
+    c.beginPath(); c.moveTo(262, 300); c.quadraticCurveTo(210, 300, 168, 336); c.lineTo(178, 360); c.quadraticCurveTo(222, 330, 270, 326); c.closePath(); c.fill();
+    rrect(c, 254, 288, 96, 26, 13); c.fill();
+    // Tête
+    c.fillStyle = '#8a5a3c'; c.beginPath(); c.arc(302, 246, 54, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,140,140,.45)';
+    c.beginPath(); c.arc(270, 268, 12, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(336, 268, 12, 0, Math.PI * 2); c.fill();
+    // Yeux qui regardent le flocon
+    [[282, 244], [322, 244]].forEach(([x, y]) => {
+      c.fillStyle = '#ffffff'; ellipse(c, x, y, 11, 14); c.fill();
+      c.fillStyle = '#1b1f2a'; c.beginPath(); c.arc(x + 4, y - 4, 6.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + 6, y - 7, 2.2, 0, Math.PI * 2); c.fill();
+    });
+    c.strokeStyle = '#3a2516'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(270, 222); c.quadraticCurveTo(282, 214, 293, 220); c.stroke();
+    c.beginPath(); c.moveTo(311, 220); c.quadraticCurveTo(322, 214, 334, 222); c.stroke();
+    // Grand sourire
+    c.fillStyle = '#6b1d1d';
+    c.beginPath(); c.moveTo(280, 263); c.quadraticCurveTo(302, 297, 326, 263); c.closePath(); c.fill();
+    c.fillStyle = '#ff8a8a'; ellipse(c, 303, 281, 9, 5); c.fill();
+    c.fillStyle = '#ffffff'; c.fillRect(287, 263, 30, 6);
+    // Bonnet rouge, revers blanc, pompon
+    c.fillStyle = '#e5383b';
+    c.beginPath(); c.arc(302, 236, 58, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; rrect(c, 242, 212, 120, 24, 12); c.fill();
+    c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(286, 196, 12, Math.PI, Math.PI * 1.6); c.lineTo(286, 196); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(302, 172, 22, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function dessinerAffiche() {
+    redimensionner();
+    const c = ctx;
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    c.setTransform(DPR * k, 0, 0, DPR * k, DPR * ox, DPR * oy);
+    const xa = -ox / k - 2, xb = (W - ox) / k + 2, ya = -oy / k - 2, yb = (H - oy) / k + 2;
+    // Ciel
+    const ciel = c.createLinearGradient(0, ya, 0, 520);
+    ciel.addColorStop(0, '#2f8fe6'); ciel.addColorStop(1, '#d6f0ff');
+    c.fillStyle = ciel; c.fillRect(xa, ya, xb - xa, yb - ya);
+    // Soleil et rayons
+    const sx = 470, sy = 150;
+    c.save(); c.translate(sx, sy);
+    c.fillStyle = 'rgba(255,246,200,.28)';
+    for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(-40, -600); c.lineTo(40, -600); c.closePath(); c.fill(); }
+    c.restore();
+    const gs = c.createRadialGradient(sx, sy, 10, sx, sy, 230);
+    gs.addColorStop(0, 'rgba(255,252,220,1)'); gs.addColorStop(0.25, 'rgba(255,236,150,.85)'); gs.addColorStop(1, 'rgba(255,236,150,0)');
+    c.fillStyle = gs; c.fillRect(sx - 230, sy - 230, 460, 460);
+    // Montagnes (deux plans) avec leurs sommets enneigés
+    const montagne = (base, pics, coul, neige) => {
+      c.fillStyle = coul; c.beginPath(); c.moveTo(xa, yb);
+      pics.forEach(([px, py]) => c.lineTo(px, py));
+      c.lineTo(xb, yb); c.closePath(); c.fill();
+      c.fillStyle = neige;
+      for (let i = 1; i < pics.length - 1; i++) {
+        const [px, py] = pics[i], [ax, ay] = pics[i - 1], [bx, by] = pics[i + 1];
+        if (py > ay || py > by) continue;
+        c.beginPath(); c.moveTo(px, py);
+        c.lineTo(lerp(px, bx, 0.3), lerp(py, by, 0.3)); c.lineTo(lerp(px, bx, 0.18), lerp(py, by, 0.3) + 12);
+        c.lineTo(px, py + 22); c.lineTo(lerp(px, ax, 0.18), lerp(py, ay, 0.3) + 12); c.lineTo(lerp(px, ax, 0.3), lerp(py, ay, 0.3));
+        c.closePath(); c.fill();
+      }
+    };
+    montagne(0, [[xa, 430], [-160, 300], [-40, 400], [80, 250], [190, 380], [300, 220], [420, 370], [540, 270], [660, 390], [760, 260], [xb, 400]], '#9dbde3', '#ffffff');
+    montagne(0, [[xa, 470], [-120, 400], [20, 450], [140, 360], [260, 440], [400, 350], [520, 450], [650, 380], [xb, 460]], '#6f98cf', '#f4fbff');
+    // Pente enneigée
+    c.fillStyle = '#f6fbff';
+    c.beginPath(); c.moveTo(xa, 520); c.quadraticCurveTo(300, 440, xb, 515); c.lineTo(xb, yb); c.lineTo(xa, yb); c.closePath(); c.fill();
+    const ombre = c.createLinearGradient(0, 470, 0, 800);
+    ombre.addColorStop(0, 'rgba(160,200,235,0)'); ombre.addColorStop(1, 'rgba(120,170,220,.55)');
+    c.fillStyle = ombre; c.fillRect(xa, 460, xb - xa, yb - 460);
+    // Sapins au loin et portes de slalom qui descendent la pente
+    [[-60, 520, 0.9], [40, 505, 1], [560, 505, 1], [650, 525, 0.9], [-150, 540, 1.1], [740, 545, 1.1]].forEach(([x, y, s]) => dessinerSapin(c, x, y, s));
+    [[210, 505, 0.7, 1], [400, 515, 0.8, 0], [150, 560, 1.15, 0], [470, 590, 1.35, 1]].forEach(([x, y, s, coul]) => {
+      c.save(); c.translate(x, y); c.scale(s, s);
+      dessinerPorte(c, { y: 0, l: 90, coul, etat: 0 }, 0, 1, 0.6, false);
+      c.restore();
+    });
+    // Bosse d'où s'envole le skieur, et traces des skis
+    c.strokeStyle = 'rgba(140,175,210,.6)'; c.lineWidth = 4;
+    [-9, 9].forEach((d) => { c.beginPath(); c.moveTo(300 + d, 720); c.quadraticCurveTo(250 + d, 760, 200 + d, yb); c.stroke(); });
+    const gb = c.createLinearGradient(0, 680, 0, 760);
+    gb.addColorStop(0, '#ffffff'); gb.addColorStop(1, '#b9d5ee');
+    c.fillStyle = gb; ellipse(c, 300, 724, 160, 40); c.fill();
+    c.fillStyle = 'rgba(40,70,120,.22)'; ellipse(c, 300, 728, 80, 13); c.fill();
+    // Halo de lumière derrière le héros
+    const halo = c.createRadialGradient(330, 330, 20, 330, 330, 300);
+    halo.addColorStop(0, 'rgba(255,255,240,.85)'); halo.addColorStop(0.5, 'rgba(255,250,220,.35)'); halo.addColorStop(1, 'rgba(255,250,220,0)');
+    c.fillStyle = halo; c.fillRect(30, 30, 600, 600);
+    // Traînée de petits flocons dorés déjà attrapés
+    [[120, 420, 14], [150, 340, 11], [196, 270, 9]].forEach(([x, y, r], i) => dessinerFlocon(c, x, y, r, i, '#f5b301', true));
+    // Le héros
+    c.save(); c.translate(300, 300); c.scale(0.9, 0.9); c.translate(-300, -300);
+    c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = 18;
+    dessinerSkieurAffiche(c);
+    c.restore();
+    // Le grand flocon doré qu'il va attraper
+    const gf = c.createRadialGradient(462, 180, 6, 462, 180, 95);
+    gf.addColorStop(0, 'rgba(255,240,150,.95)'); gf.addColorStop(1, 'rgba(255,220,80,0)');
+    c.fillStyle = gf; c.fillRect(366, 84, 192, 192);
+    dessinerFlocon(c, 462, 180, 50, 0.3, '#f5b301', true);
+    dessinerFlocon(c, 462, 180, 50, 0.3, '#ffd23f', false);
+    [[540, 110, 9], [420, 110, 7], [548, 220, 7]].forEach(([x, y, r]) => etoileForme(c, x, y, r, '#fff3a0'));
+    // Premier plan : grands sapins coupés par les bords
+    dessinerSapin(c, -10, 860, 4.4);
+    dessinerSapin(c, 620, 900, 4.8);
+    // Neige qui tombe
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < 70; i++) {
+      const x = xa + hache(i, 7) * (xb - xa), y = ya + hache(7, i) * (yb - ya);
+      c.globalAlpha = 0.6 + hache(i, 9) * 0.4;
+      c.beginPath(); c.arc(x, y, 1.5 + hache(9, i) * 3.5, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  function cacherPourAffiche() {
+    document.querySelectorAll('.ecran, #hud, #b-saut, #bandeau, #ecart, button, .jel-langue').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+  function demarrerAffiche() {
+    cacherPourAffiche();
+    setTimeout(cacherPourAffiche, 300);
+    setTimeout(cacherPourAffiche, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ------------------------------------------------------------------------
+  // 11. Images du jeu (page du jeu)
+  // ------------------------------------------------------------------------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu
+  // s'ouvre directement en pleine course, avec sa vraie barre (chrono, portes, flocons, pause, bouton
+  // de saut), sans écran titre, ni fenêtre « Continuer », ni tutoriel. Le skieur est placé sur la
+  // piste, un pilote automatique le fait glisser une seconde (portes passées, saut), puis la course
+  // est figée sans fenêtre de pause : ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = piste verte (niveau 1) : les premières portes bleues et rouges ;
+  //   2 = piste rouge (niveau 11) : saut au-dessus d'une bosse vers un flocon doré, glace et sapins ;
+  //   3 = piste de nuit (niveau 24, sur ordinateur) : lanterne, vent, marmottes, portes qui bougent.
+  const SCENES_APERCU = {
+    1: { niveau: 4, bosse: 2, recul: 0.42, secondes: 0.5 },
+    2: { niveau: 10, flocon: 2, recul: 0.75, secondes: 0.55, ratees: 1 },
+    3: { niveau: 23, marmotte: 1, recul: 300, secondes: 0.8, ratees: 1, vent: true },
+  };
+  function piloter() {
+    const C = course, P = C.P, v = Math.max(C.v, 1);
+    const g = P.portes.find((p) => p.etat === 0 && p.y > C.y);
+    let cible = g ? centrePorte(g, C.temps) : cheminX(P, C.y + 100);
+    const f = P.flocons.find((p) => !p.pris && p.y > C.y && p.y - C.y < 220);
+    if (f && (!g || g.y > f.y)) cible = f.x;
+    entree.doigt = true; entree.actif = true; entree.doigtX = cible;
+    const bosse = P.bosses.some((b) => b.y > C.y && b.y - C.y < v * 0.12);
+    const flocon = f && f.y - C.y < v * 0.55 && f.y - C.y > v * 0.2;
+    const marmotte = P.marmottes.some((m) => m.etat === 'marche' && m.y > C.y && m.y - C.y < v * 0.15 && Math.abs(m.x - C.x) < 40);
+    if ((bosse || flocon || marmotte) && C.z <= 0) sauter();
+  }
+  function ouvrirApercu(numero) {
+    apercu = numero;
+    const sc = SCENES_APERCU[numero];
+    // Hasard fixe : la même image à chaque capture.
+    let graine = 7331 + numero * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ (graine >>> 15), 1 | graine); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    redimensionner();
+    nouvelleCourse(sc.niveau);
+    const C = course, N = C.N, P = C.P;
+    // Position de départ du skieur sur la piste.
+    let y;
+    if (sc.bosse !== undefined) y = P.bosses[sc.bosse].y - N.v * sc.recul;
+    else if (sc.flocon !== undefined) { const f = P.flocons.filter((p) => p.y > 900)[sc.flocon] || P.flocons[0]; y = f.y - N.v * sc.recul; }
+    else { const m = P.marmottes.filter((p) => p.y > 1500)[sc.marmotte] || P.marmottes[0]; y = m.y - sc.recul; }
+    C.y = y; C.x = cheminX(P, y); C.v = N.v; C.depart = true;
+    C.temps = (y - 60) / N.v + 1.2;
+    C.prochainEnreg = C.temps + 1e6;
+    P.portes.forEach((g) => { if (g.y < y) { g.etat = 1; C.passees++; } });
+    let k = 0;
+    P.flocons.forEach((f) => { if (f.y < y) { f.pris = (k++ % 3) !== 2; if (f.pris) C.flocons++; } });
+    P.marmottes.forEach((m) => { if (m.y < y - 80) { m.etat = 'rentre'; m.k = 1; } });
+    // Portes ratées plus tôt (rouges), pour une barre plausible.
+    for (let i = 0, r = 0; r < (sc.ratees || 0) && i < P.portes.length; i++) {
+      const g = P.portes[i];
+      if (g.etat === 1 && g.y < y - 600 && i % 4 === 2) { g.etat = 2; C.passees--; C.ratees++; r++; }
+    }
+    C.serie = 6; C.temps += C.ratees * 0.5;
+    // Vent : la rafale souffle au moment de l'image.
+    if (sc.vent && P.rafales.length) {
+      const r = P.rafales.find((p) => p.t > C.temps) || P.rafales[0];
+      C.temps = r.t + 0.3 - sc.secondes;
+    }
+    mode = 'course';
+    montrer(null);
+    $('hud').hidden = false;
+    $('b-saut').hidden = !(N.bosses || N.flocons || N.marmottes);
+    // La course tourne un instant, pilotée.
+    const pas = Math.round(sc.secondes * 60);
+    for (let i = 0; i < pas; i++) { piloter(); majCourse(1 / 60); majParticules(1 / 60); horloge += 1 / 60; }
+    entree.doigt = false; entree.actif = false;
+    secousse = 0;
+    majHud(true);
+    apercuFige = true;
+  }
+
+  // ------------------------------------------------------------------------
+  // Démarrage
+  // ------------------------------------------------------------------------
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) {
+    demarrerAffiche();
+  } else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    majSon();
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    chargerSauvegarde();
+    redimensionner();
+    majSon();
+    allerTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

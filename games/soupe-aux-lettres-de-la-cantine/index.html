@@ -2179,6 +2179,7 @@
   let G = null;        // géométrie du canevas
   let etat = null;     // partie en cours
   let ecranActif = 'ecran-titre';
+  let apercu = 0, apercuT = 0, apercuFige = false; // images du jeu (window.JEL_APERCU)
 
   function mesurer() {
     const r = canvas.getBoundingClientRect();
@@ -2502,6 +2503,7 @@
     if (e.secousse > 0) { sx = Math.sin(e.horloge * 70) * 5 * e.secousse; sy = Math.cos(e.horloge * 60) * 3 * e.secousse; }
     const cu = CUISINES[e.cfg.c];
     dessinerDecor(c, e.cfg.c, G.W, G.H, e.horloge, e.cfg.tang ? Math.sin(e.horloge * .9) : 0);
+    if (apercu === 3) decorApercuLarge(c);
     c.save(); c.translate(sx, sy);
 
     // --- Recette (en haut)
@@ -3077,6 +3079,7 @@
 
   // Fermeture de la page pendant une partie : on garde le niveau en cours.
   JEL_SAVE.surFermeture(() => {
+    if (apercu) return; // images du jeu : rien d'écrit
     if (ecranActif === 'ecran-jeu' && etat && etat.phase !== 'fin') sauver(etat.n + 1);
   });
 
@@ -3095,7 +3098,8 @@
     try {
       if (ecranActif === 'ecran-titre') dessinerTitre(dt);
       if (ecranActif === 'ecran-jeu' && etat) {
-        if (!etat.enPause && !tuto) mettreAJour(dt);
+        if (apercu && !apercuFige) { apercuT += dt; if (apercuT > .7) { apercuFige = true; poserActionApercu(); } }
+        if (!etat.enPause && !tuto && !apercuFige) mettreAJour(dt);
         dessiner();
       }
       dessinerTuto(dt);
@@ -3106,9 +3110,236 @@
     }
   }
 
+  // ----------------------------------------------------------------------
+  // Affiche du jeu (window.JEL_AFFICHE, posée par le robot seulement) :
+  // scène composée plein écran, sans interface, sans texte, sans son.
+  // ----------------------------------------------------------------------
+  function cacherLangueAffiche() {
+    document.querySelectorAll('jel-langue, .jel-langue').forEach((el) => { el.style.setProperty('display', 'none', 'important'); });
+  }
+  function brasAffiche(c, x0, y0, x1, y1, ep) {
+    trait(c, [x0, y0, x1, y1], '#e9e3d8', ep + 4);
+    trait(c, [x0, y0, x1, y1], '#ffffff', ep);
+    rond(c, x1, y1, ep * .62, '#ffd6b0');
+  }
+  function dessinerAffiche() {
+    let cv = document.getElementById('affiche-canvas');
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.id = 'affiche-canvas';
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;z-index:50;background:#fbe3b4';
+      document.body.appendChild(cv);
+    }
+    const W = Math.max(100, window.innerWidth), H = Math.max(100, window.innerHeight);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const k = Math.min(W / 600, H / 800), ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+
+    // --- Fond sur toute la largeur : mur carrelé chaud, étagère, plan de travail
+    const gf = c.createLinearGradient(0, 0, 0, H); gf.addColorStop(0, '#ffe9c2'); gf.addColorStop(1, '#f7c98a');
+    c.fillStyle = gf; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(200,140,70,.22)'; c.lineWidth = 2;
+    const pas = 46 * k;
+    for (let x = ox % pas; x < W; x += pas) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    for (let y = oy % pas; y < H; y += pas) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    // Frise bleue de la cantine
+    c.fillStyle = '#7ab8d9'; c.fillRect(0, Y(262), W, 16 * k); c.fillStyle = '#5f9fc2'; c.fillRect(0, Y(276), W, 4 * k);
+    // Étagère et bocaux (au loin, pâles)
+    c.fillStyle = '#b5794a'; c.fillRect(0, Y(236), W, 12 * k);
+    const bocaux = ['#f39a3c', '#7fbf4d', '#e2614a', '#f5c33b', '#9ad0f0'];
+    for (let i = 0, x = ox % (70 * k) - 70 * k; x < W; x += 70 * k, i++) {
+      const cx = x + 35 * k; if (cx > X(170) && cx < X(400)) continue; // pas derrière la toque
+      c.globalAlpha = .7;
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.roundRect ? c.roundRect(cx - 18 * k, Y(184), 36 * k, 52 * k, 8 * k) : c.rect(cx - 18 * k, Y(184), 36 * k, 52 * k); c.fill();
+      c.fillStyle = bocaux[((i % 5) + 5) % 5]; c.fillRect(cx - 15 * k, Y(204), 30 * k, 30 * k);
+      c.fillStyle = '#9a5b2b'; c.fillRect(cx - 20 * k, Y(178), 40 * k, 10 * k);
+      c.globalAlpha = 1;
+    }
+    // Grande lumière chaude derrière le cuisinier
+    const gl = c.createRadialGradient(X(300), Y(330), 10 * k, X(300), Y(330), 330 * k);
+    gl.addColorStop(0, 'rgba(255,255,235,.95)'); gl.addColorStop(.5, 'rgba(255,240,190,.55)'); gl.addColorStop(1, 'rgba(255,230,170,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, W, H);
+
+    c.save(); c.translate(ox, oy); c.scale(k, k);
+    // --- Fenêtre ensoleillée (en haut à droite) et ses rayons
+    c.fillStyle = '#9a5b2b'; c.fillRect(448, 40, 140, 132);
+    const gc = c.createLinearGradient(0, 48, 0, 164); gc.addColorStop(0, '#7cc4f5'); gc.addColorStop(1, '#d6f0ff');
+    c.fillStyle = gc; c.fillRect(456, 48, 124, 116);
+    rond(c, 545, 82, 24, '#ffe066'); rond(c, 545, 82, 16, '#fff3a6');
+    ell(c, 488, 120, 24, 10, '#ffffff'); ell(c, 508, 112, 18, 12, '#ffffff');
+    forme(c, [456, 164, 490, 128, 520, 150, 552, 120, 580, 150, 580, 164], '#8fcf6a');
+    c.fillStyle = '#9a5b2b'; c.fillRect(514, 48, 8, 116); c.fillRect(456, 102, 124, 7);
+    c.fillStyle = 'rgba(255,248,200,.28)';
+    forme(c, [456, 164, 580, 164, 470, 520, 300, 520], 'rgba(255,248,200,.22)');
+    // --- Lampe suspendue (à gauche)
+    trait(c, [96, -10, 96, 64], '#6b3f1d', 4);
+    const glp = c.createRadialGradient(96, 104, 4, 96, 104, 120);
+    glp.addColorStop(0, 'rgba(255,240,170,.9)'); glp.addColorStop(1, 'rgba(255,240,170,0)');
+    c.fillStyle = glp; c.fillRect(-30, -20, 260, 260);
+    forme(c, [70, 64, 122, 64, 146, 100, 46, 100], '#ff8a3d'); forme(c, [70, 64, 122, 64, 128, 74, 64, 74], '#e8641c');
+    rond(c, 96, 104, 13, '#fffbe0');
+
+    // --- Le cuisinier, en grand, derrière la marmite
+    const cxC = 300, cyC = 334, sC = 180;
+    // bras gauche (vers le bord de la marmite), dessiné sous le corps
+    brasAffiche(c, cxC - sC * .36, cyC + sC * .55, 168, 500, 30);
+    dessinerCuisinier(c, cxC, cyC, sC, 'content', 1, 0);
+    // foulard rouge et sourire ouvert
+    forme(c, [cxC - 44, cyC + 66, cxC + 44, cyC + 66, cxC + 8, cyC + 96, cxC - 8, cyC + 96], '#d9443a');
+    rond(c, cxC, cyC + 72, 10, '#b8322a');
+    c.beginPath(); c.moveTo(cxC - 22, cyC + 34); c.quadraticCurveTo(cxC, cyC + 64, cxC + 22, cyC + 34); c.closePath(); c.fillStyle = '#a0402a'; c.fill();
+    ell(c, cxC, cyC + 48, 9, 5, '#ff8f8f');
+    // moustache par-dessus la bouche ouverte
+    ell(c, cxC - 18, cyC + 27, 20, 9, '#7a4a24', .3); ell(c, cxC + 18, cyC + 27, 20, 9, '#7a4a24', -.3);
+    // sourcils levés
+    trait(c, [cxC - 36, cyC - 26, cxC - 16, cyC - 32], '#7a4a24', 5); trait(c, [cxC + 16, cyC - 32, cxC + 36, cyC - 26], '#7a4a24', 5);
+    // reflets des yeux
+    rond(c, cxC - 23, cyC - 10, 3, '#ffffff'); rond(c, cxC + 27, cyC - 10, 3, '#ffffff');
+    // bras droit levé, qui tient la louche
+    const lx = 486, ly = 238;
+    dessinerLouche(c, lx, ly, 72, -2.4, 0);
+    brasAffiche(c, cxC + sC * .38, cyC + sC * .55, 424, 318, 30);
+    // soupe qui coule de la louche
+    rond(c, lx - 4, ly + 30, 7, '#f39a3c'); rond(c, lx + 6, ly + 50, 5, '#f39a3c');
+
+    // --- L'action : les pâtes s'envolent de la louche vers la carotte de la recette
+    const carX = 128, carY = 182;
+    const gcar = c.createRadialGradient(carX, carY, 10, carX, carY, 92);
+    gcar.addColorStop(0, 'rgba(255,255,255,1)'); gcar.addColorStop(.7, 'rgba(255,255,255,.85)'); gcar.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gcar; c.beginPath(); c.arc(carX, carY, 92, 0, TAU); c.fill();
+    c.save(); c.translate(carX, carY); c.rotate(-.25); dessinerIngredient(c, 'carotte', 0, 0, 132); c.restore();
+    // trajectoire scintillante
+    const pt = (u) => { const a = 1 - u; return { x: a * a * lx + 2 * a * u * 330 + u * u * (carX + 60), y: a * a * (ly - 20) + 2 * a * u * -14 + u * u * (carY - 20) }; };
+    c.setLineDash([4, 12]); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,190,60,.9)'; c.lineWidth = 5;
+    c.beginPath(); for (let u = 0; u <= 1.001; u += .05) { const p = pt(u); if (u === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y); } c.stroke(); c.setLineDash([]);
+    [.18, .42, .66, .88].forEach((u, i) => { const p = pt(u); dessinerPate(c, p.x, p.y, '', { echelle: .95 + i * .06, rot: i * .5, lueur: 'rgba(255,200,60,.9)' }); });
+    [[.3, 18, -14], [.55, -16, 16], [.78, 14, 18], [.1, -10, -18], [.95, -20, 4]].forEach(([u, dx, dy], i) => { const p = pt(u); etoile(c, p.x + dx, p.y + dy, 9 + (i % 2) * 4, i % 2 ? '#fff6c4' : '#f5c33b'); });
+
+    // --- Légumes qui sautent autour
+    dessinerIngredient(c, 'tomate', 70, 372, 92);
+    dessinerIngredient(c, 'champignon', 548, 404, 84);
+    dessinerIngredient(c, 'poivron', 556, 300, 66);
+    dessinerIngredient(c, 'oignon', 186, 300, 58);
+    [[62, 316], [552, 350], [556, 252]].forEach(([x, y]) => { trait(c, [x - 12, y, x - 4, y], '#ffffff', 4); trait(c, [x + 4, y, x + 12, y], '#ffffff', 4); });
+
+    // --- La marmite au premier plan
+    const pcx = 300, pry = 548, prx = 278, prr = 62;
+    // flammes sous la marmite
+    for (let i = 0; i < 9; i++) { const fx = 70 + i * 58, h = 52 + (i % 3) * 14; c.beginPath(); c.moveTo(fx - 30, 812); c.quadraticCurveTo(fx, 812 - h * 2, fx + 30, 812); c.fillStyle = i % 2 ? '#ffb02e' : '#ff6a2b'; c.fill(); c.beginPath(); c.moveTo(fx - 14, 812); c.quadraticCurveTo(fx, 812 - h, fx + 14, 812); c.fillStyle = '#fff0a0'; c.fill(); }
+    // poignées
+    rond(c, pcx - prx - 6, pry + 52, 30, '#5d6b78'); rond(c, pcx - prx - 6, pry + 52, 15, '#f7c98a');
+    rond(c, pcx + prx + 6, pry + 52, 30, '#5d6b78'); rond(c, pcx + prx + 6, pry + 52, 15, '#f7c98a');
+    // corps
+    c.beginPath(); c.moveTo(pcx - prx, pry); c.lineTo(pcx - prx + 22, 748); c.quadraticCurveTo(pcx, 790, pcx + prx - 22, 748); c.lineTo(pcx + prx, pry); c.closePath();
+    const gm = c.createLinearGradient(pcx - prx, 0, pcx + prx, 0);
+    gm.addColorStop(0, '#4e5a66'); gm.addColorStop(.28, '#c8d3dd'); gm.addColorStop(.42, '#eef3f7'); gm.addColorStop(.6, '#9aa7b3'); gm.addColorStop(1, '#46515c');
+    c.fillStyle = gm; c.fill();
+    trait(c, [pcx - prx + 10, 690, pcx + prx - 10, 690], 'rgba(255,255,255,.25)', 4);
+    // bord et soupe
+    ell(c, pcx, pry, prx, prr, '#6b7783'); ell(c, pcx, pry - 2, prx - 14, prr - 12, '#3e4852');
+    const gs = c.createRadialGradient(pcx, pry - 6, 10, pcx, pry, prx);
+    gs.addColorStop(0, '#ffc070'); gs.addColorStop(1, '#f39a3c');
+    ell(c, pcx, pry + 2, prx - 20, prr - 16, gs);
+    c.save(); c.beginPath(); c.ellipse(pcx, pry + 2, prx - 20, prr - 16, 0, 0, TAU); c.clip();
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.39, r = .25 + (i % 4) * .22;
+      dessinerPate(c, pcx + Math.cos(a) * (prx - 50) * r, pry + 2 + Math.sin(a) * (prr - 24) * r, '', { echelle: .9, poivre: i === 5, rot: a });
+    }
+    for (let i = 0; i < 8; i++) rond(c, pcx - 200 + i * 56, pry - 10 + (i % 3) * 12, 4 + (i % 3) * 2, 'rgba(255,255,255,.55)');
+    c.restore();
+    // main gauche agrippée au bord
+    rond(c, 168, 500, 19, '#ffd6b0'); trait(c, [156, 512, 184, 514], '#e9b48c', 3);
+    // vapeur
+    [[150, 470, 30], [196, 430, 22], [430, 468, 28], [470, 428, 20], [300, 494, 18]].forEach(([x, y, r]) => { c.globalAlpha = .75; rond(c, x, y, r, '#ffffff'); c.globalAlpha = 1; });
+
+    // --- Premier plan coupé par les bords
+    c.save(); c.translate(6, 640); c.rotate(-.2); dessinerIngredient(c, 'tomate', 0, 0, 170); c.restore();
+    c.save(); c.translate(600, 668); c.rotate(.55); dessinerIngredient(c, 'carotte', 0, 0, 190); c.restore();
+    c.restore();
+    cacherLangueAffiche();
+  }
+  function demarrerAffiche() {
+    const app = document.getElementById('app'); if (app) app.style.display = 'none';
+    document.querySelectorAll('button').forEach((b) => { b.style.display = 'none'; });
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+    [50, 300, 800, 1500].forEach((d) => setTimeout(cacherLangueAffiche, d));
+  }
+
+  // ----------------------------------------------------------------------
+  // Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot seulement) :
+  // vraie partie ouverte directement, moment posé, puis figé. Ni son, ni sauvegarde.
+  // ----------------------------------------------------------------------
+  const MOMENTS_APERCU = {
+    1: { n: 0, mot: 0, idx: 2, erreurs: 0, temps: .84, score: 20, memo: 0 },
+    2: { n: 8, mot: 1, idx: 3, erreurs: 1, temps: .6, score: 85, memo: 3 },
+    3: { n: 18, mot: 1, idx: 3, erreurs: 1, temps: .5, score: 160, memo: 0 }
+  };
+  function ouvrirApercu(k) {
+    let graine = 20261212 + k * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const m = MOMENTS_APERCU[k] || MOMENTS_APERCU[1];
+    apercu = k;
+    afficherEcran('ecran-jeu'); cacherCalques(); mesurer(); nouvellePartie(m.n);
+    const e = etat;
+    e.motIdx = m.mot; e.mot = e.cfg.mots[m.mot]; e.idx = m.idx; e.posees = m.idx;
+    e.faites = e.cfg.mots.slice(0, m.mot).reduce((a, w) => a + w.length, 0) + m.idx;
+    e.erreurs = m.erreurs; e.score = m.score; e.temps = Math.round(e.tempsMax * m.temps);
+    e.phase = 'jeu'; e.memoT = m.memo; e.rafaleT = 99; e.verifT = 99; e.inactif = 0;
+    remplirMarmite(); assurer();
+    e.pates.forEach((p) => { p.apparition = 1; const pos = positionPlace(p.place); p.x = pos.x; p.y = pos.y; });
+    cacherBandeau(); majHud();
+  }
+  // Image 3 (écran d'ordinateur) : la cuisine du bateau garnit les côtés de la marmite.
+  function decorApercuLarge(c) {
+    const L = G.cx - G.R - 40; if (L < 150) return;
+    const haut = G.Hr + 16, bas = G.H, hz = bas - haut;
+    // À gauche : grand hublot sur la mer, caisse de légumes
+    const hx = L * .5, hy = haut + hz * .3, hr = Math.min(L * .3, hz * .2, 90);
+    rond(c, hx, hy, hr + 12, '#c9a24a'); rond(c, hx, hy, hr + 4, '#a8842f'); rond(c, hx, hy, hr, '#8fd0ff');
+    c.save(); c.beginPath(); c.arc(hx, hy, hr, 0, TAU); c.clip();
+    rond(c, hx + hr * .45, hy - hr * .45, hr * .2, '#fff3a6');
+    c.fillStyle = '#2d7fc4'; c.beginPath(); c.moveTo(hx - hr, hy + hr);
+    for (let x = -hr; x <= hr; x += 3) c.lineTo(hx + x, hy + hr * .15 + Math.sin(x / 9) * 5);
+    c.lineTo(hx + hr, hy + hr); c.fill();
+    trait(c, [hx - hr * .5, hy - hr * .2, hx - hr * .35, hy - hr * .3, hx - hr * .2, hy - hr * .2], '#ffffff', 3);
+    c.restore();
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; rond(c, hx + Math.cos(a) * (hr + 8), hy + Math.sin(a) * (hr + 8), 3.5, '#7a5a1f'); }
+    const cw = Math.min(L * .8, 230), ch = cw * .5, cxx = L * .5 - cw / 2, cyy = bas - ch - 26;
+    [['carotte', -.32], ['epinard', -.1], ['mais', .12], ['poisson', .34]].forEach(([m, d], i) => dessinerIngredient(c, m, L * .5 + d * cw, cyy - 4 + (i % 2) * 6, cw * .3));
+    c.fillStyle = '#b07a43'; c.fillRect(cxx, cyy, cw, ch);
+    c.fillStyle = '#9a6634'; for (let k = 1; k < 3; k++) c.fillRect(cxx, cyy + k * ch / 3 - 2, cw, 4);
+    c.fillStyle = '#8a5a32'; c.fillRect(cxx, cyy, 10, ch); c.fillRect(cxx + cw - 10, cyy, 10, ch);
+    // À droite : bouée, et le cuisinier en grand derrière son comptoir
+    const R0 = G.W - L, rx = R0 + L * .5;
+    const by = haut + hz * .22, br = Math.min(L * .18, 52);
+    for (let k = 0; k < 8; k++) { c.beginPath(); c.arc(rx - L * .2, by, br, k * TAU / 8, (k + 1) * TAU / 8); c.arc(rx - L * .2, by, br * .55, (k + 1) * TAU / 8, k * TAU / 8, true); c.closePath(); c.fillStyle = k % 2 ? '#ffffff' : '#e5392f'; c.fill(); }
+    trait(c, [rx - L * .2 - br, by - br * .2, rx - L * .45, by - br * 1.3], '#d9c08a', 4);
+    const s = Math.min(L * .32, hz * .2, 110), chefY = bas - s * 1.9;
+    dessinerCuisinier(c, rx + L * .05, chefY, s, 'content', 1, prog.equip.toque);
+    dessinerLouche(c, rx + L * .05 + s * .75, chefY + s * .3, s * .45, .5, prog.equip.louche);
+    c.fillStyle = '#1f5fa8'; c.fillRect(R0 + 14, bas - s * .95, L - 28, s * .95);
+    c.fillStyle = '#ffffff'; c.fillRect(R0 + 14, bas - s * .95, L - 28, 10);
+    dessinerBol(c, rx - L * .25, bas - s * .95 - 6, s * .35, prog.equip.bol, CUISINES[3].soupe);
+  }
+  // Après un court instant : une lettre en vol vers sa case, la louche qui pêche.
+  function poserActionApercu() {
+    const e = etat; if (!e) return;
+    const i = e.idx - 1, cases = casesMot();
+    const p = e.pates.find((q) => !estBonne(q) && !q.poivre && peche(q) && q.y > G.cy) || e.pates[0];
+    e.posees = i;
+    e.vols = [{ txt: e.mot[i], x0: p.x, y0: p.y, cibles: cases.slice(i, i + 1), t: .3, debut: i }];
+    e.louche = { x: p.x, y: p.y, t: .35 };
+    for (let j = 0; j < 9; j++) { const a = j * .7; e.parts.push({ x: p.x + Math.cos(a) * 26, y: p.y - 6 + Math.sin(a) * 18, vx: 0, vy: 0, t: .1, vie: .6, col: ['#f5c33b', '#ff8a3d', '#fff'][j % 3], r: 3 + (j % 3) }); }
+    e.humeur = 'content';
+  }
+
   // Démarrage
   chargerProgression();
   majBoutonsSon();
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (window.JEL_APERCU) ouvrirApercu(Number(window.JEL_APERCU) || 1);
   requestAnimationFrame(boucle);
 })();
 </script>

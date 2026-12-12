@@ -3044,7 +3044,7 @@ function dessinerScene(ctx,W,H,sc){
   const r2=mulberry32(hashStr(sc.zone)+3);ctx.fillStyle=rgba('#000',.45);for(let i=0;i<40;i++){const x=r2()*W,y=H*.74+r2()*H*.22,s=4+r2()*10;
     if(Z.arbres==='roseau'||Z.arbres==='rond'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(T+i)*2,y-s*2.2);ctx.lineTo(x+1.5,y);ctx.fill()}else if(Z.arbres==='sapin'){ctx.beginPath();ctx.moveTo(x-s*.5,y);ctx.lineTo(x,y-s*2.5);ctx.lineTo(x+s*.5,y);ctx.fill()}else if(Z.arbres==='os'){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+s*.4,y-s*1.4,x+s*.1,y-s*2);ctx.lineTo(x+2,y-s*2);ctx.quadraticCurveTo(x+s*.5,y-s*1.4,x+3,y);ctx.fill()}else{ctx.beginPath();ctx.ellipse(x,y,s,s*.5,0,0,7);ctx.fill()}}
   // la bête
-  const e=sc.bete;if(e){const sc2=Math.min(W,H*.8)*(0.26+e.taille*0.055)*(e.forme==='serpent'?.9:1);const by=H*(e.forme==='oiseau'||e.forme==='chauve'?.5:.66);
+  const e=sc.bete;if(e){const sc2=Math.min(W,H*.8)*(0.26+e.taille*0.055)*(e.forme==='serpent'?.9:1)*(sc.echelle||1);const by=H*(e.forme==='oiseau'||e.forme==='chauve'?.5:.66);
     // ombre portée
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(W/2,H*.79,sc2*.9,sc2*.12,0,0,7);ctx.fill();
     ctx.save();ctx.translate(W/2,by);ctx.scale(sc2,sc2);
@@ -3059,6 +3059,8 @@ function dessinerScene(ctx,W,H,sc){
   const nb=sc.meteo==='brume'?7:4;for(let i=0;i<nb;i++){const y=H*(.55+i*.07),x=((T*(8+i*4))%(W*1.5))-W*.25+i*90;const gg=ctx.createRadialGradient(x,y,0,x,y,W*.4);gg.addColorStop(0,`rgba(${sc.zone==='faille'?'120,90,100':'170,180,195'},${sc.meteo==='brume'?.16:.09})`);gg.addColorStop(1,'rgba(170,180,195,0)');ctx.fillStyle=gg;ctx.fillRect(0,0,W,H)}
   // lanterne du joueur : lueur chaude en bas, vacillante
   const vac=1+Math.sin(T*9)*.04+Math.sin(T*23)*.02;const lx=W*.5,ly=H*1.02;const gl=ctx.createRadialGradient(lx,ly,10,lx,ly,H*.75*vac*(sc.lanterne?1.25:1));gl.addColorStop(0,`rgba(255,190,110,${sc.lanterne?.55:.38})`);gl.addColorStop(.4,'rgba(255,150,70,.12)');gl.addColorStop(1,'rgba(255,150,70,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
+  // éclairage d'appoint (images du jeu seulement : sc.eclat n'est jamais posé pendant une partie)
+  if(sc.eclat){ctx.save();ctx.globalCompositeOperation='lighter';const ge=ctx.createRadialGradient(W/2,H*.6,10,W/2,H*.6,Math.max(W,H)*.7);ge.addColorStop(0,`rgba(255,190,120,${sc.eclat})`);ge.addColorStop(.6,`rgba(120,130,170,${sc.eclat*.4})`);ge.addColorStop(1,'rgba(120,130,170,0)');ctx.fillStyle=ge;ctx.fillRect(0,0,W,H);ctx.restore()}
   // vignette sombre
   const gv=ctx.createRadialGradient(W/2,H*.5,H*.3,W/2,H*.5,H*.9);gv.addColorStop(0,'rgba(0,0,0,0)');gv.addColorStop(1,`rgba(0,0,0,${.55+nuit*.25})`);ctx.fillStyle=gv;ctx.fillRect(0,0,W,H);
 }
@@ -3144,6 +3146,8 @@ function dessinerEmpreintes(ctx,x,y,coul){ctx.save();ctx.fillStyle=coul;for(let 
    LOGIQUE : partie, expéditions, carte, face-à-face, carnet, sauvegarde
    ===================================================================== */
 const G={ecran:'titre',pause:false,temps:0,derniereImage:0,surligne:-1,tuto:null,fiche:null,boucleId:0};
+// Image du jeu pour sa page (window.JEL_APERCU = 1, 2 ou 3, posé par le robot du site seulement) : 0 sinon.
+const APERCU_NUM=(n=>n===1||n===2||n===3?n:0)(Number(window.JEL_APERCU));
 let S=null;   // la partie : progression gardée par save.js
 let X=null;   // l'expédition en cours (jamais sauvegardée : on la recommence)
 
@@ -3154,7 +3158,7 @@ function etatDepuis(d){const e=d&&d.etat&&typeof d.etat==='object'?d.etat:null;c
   if(e.mecs&&typeof e.mecs==='object')s.mecs=e.mecs;s.fini=!!e.fini;return s}
 function totalEtoiles(){return Object.values(S?S.etoiles:{}).reduce((a,b)=>a+(+b||0),0)}
 function fiche(id){if(!S)return {notes:0,lien:0,vu:0};return S.carnet[id]||(S.carnet[id]={notes:0,lien:0,vu:0})}
-function sauver(niveau){if(!S)return;try{JEL_SAVE.save(JEU,{niveau:clamp(niveau,1,NIVEAUX.length),score:totalEtoiles(),options:{muet:SON.muet?1:0},etat:S})}catch(e){}}
+function sauver(niveau){if(!S||APERCU_NUM||window.JEL_AFFICHE)return;try{JEL_SAVE.save(JEU,{niveau:clamp(niveau,1,NIVEAUX.length),score:totalEtoiles(),options:{muet:SON.muet?1:0},etat:S})}catch(e){}}
 function chargerS(){if(S)return;try{S=etatDepuis(JEL_SAVE.load(JEU))}catch(e){S=nouvelEtat()}}
 
 /* ---------- écrans ---------- */
@@ -3438,11 +3442,135 @@ function boucle(now){requestAnimationFrame(boucle);const dt=Math.min(.1,(now-(G.
   if(G.ecran==='titre'){if(now-(G.imgTitre||0)>50){G.imgTitre=now;dessinerTitre($('cv-titre'),T)}}
   else if(G.ecran==='carte'&&X){if(now-(G.imgCarte||0)>40){G.imgCarte=now;dessinerCarte($('cv-carte'),X.M,{courant:X.courant,atteignables:atteignables(),surligne:G.surligne,temps:T})}}
   else if(G.ecran==='rencontre'&&X&&X.r){if(now-(G.imgScene||0)>40){G.imgScene=now;const cv=$('cv-scene');const {w,h,d}=tailleCanvas(cv);const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);const r=X.r;
-    dessinerScene(ctx,w,h,{zone:X.niv.zone,heure:heure(),meteo:X.meteo,bete:r.fini==='fuite'||r.fini==='cede'||r.fini==='lasse'?null:r.e,agro:r.agro,peur:r.peur,temps:T,lanterne:r.lanterne,compagnon:S.compagnons[0]})}}}
+    dessinerScene(ctx,w,h,{zone:X.niv.zone,heure:heure(),meteo:X.meteo,bete:r.fini==='fuite'||r.fini==='cede'||r.fini==='lasse'?null:r.e,agro:r.agro,peur:r.peur,temps:T,lanterne:r.lanterne,compagnon:S.compagnons[0],echelle:APERCU_NUM===3?.78:1,eclat:APERCU_NUM===3?.26:APERCU_NUM===1?.12:0})}}}
 
 /* ---------- ambiance sonore selon l'écran ---------- */
 setInterval(()=>{if(!SON.ctx)return;if(G.pause||G.ecran==='titre'||G.ecran==='niveaux'||G.ecran==='carnet'){ambiance({vent:G.ecran==='titre'?.12:0,pluie:0});return}
   if(!X){ambiance({vent:0,pluie:0});return}const Z=ZONES[X.niv.zone];ambiance({vent:.1+Z.froid*.08+(G.ecran==='rencontre'?.08:0),pluie:X.meteo==='pluie'?.08:0})},800);
+
+/* ---------- affiche du jeu (jaquette) ----------
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée plein écran,
+   sans écran titre, bouton, texte ni son. Au crépuscule, dans la brume de la cordillère, la pisteuse ou le
+   pisteur lève sa lanterne face au Roi-ramure, à contre-jour de la lune ; des yeux brillent dans la brume.
+   Dessin à l'échelle d'une affiche 600 × 800, le décor continue jusqu'aux bords sur un écran large. */
+function dessinerPisteurAffiche(ctx,T){
+  const vac=1+Math.sin(T*9)*.03;
+  // cape : de dos, trois quarts, tournée vers la bête (à droite)
+  const cape=new Path2D();cape.moveTo(58,430);cape.quadraticCurveTo(96,410,140,428);cape.quadraticCurveTo(176,470,196,600);cape.quadraticCurveTo(214,720,236,830);cape.lineTo(-30,830);cape.quadraticCurveTo(-6,690,18,560);cape.quadraticCurveTo(30,470,58,430);cape.closePath();
+  const gc=ctx.createLinearGradient(0,420,220,520);gc.addColorStop(0,'#1c241f');gc.addColorStop(.7,'#2e3b31');gc.addColorStop(1,'#5a5236');ctx.fillStyle=gc;ctx.fill(cape);
+  ctx.save();ctx.clip(cape);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=3;for(const x of [40,90,140]){ctx.beginPath();ctx.moveTo(x+20,470);ctx.quadraticCurveTo(x+5,640,x-10,830);ctx.stroke()}ctx.restore();
+  // liseré chaud du côté de la lanterne, liseré froid de la lune sur les épaules
+  ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(255,196,120,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(142,432);ctx.quadraticCurveTo(176,470,196,600);ctx.quadraticCurveTo(206,660,214,700);ctx.stroke();
+  ctx.strokeStyle='rgba(190,210,240,.5)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(60,430);ctx.quadraticCurveTo(96,410,138,426);ctx.stroke();ctx.restore();
+  // sac à dos, carte roulée sur le dessus
+  ctx.fillStyle='#4a3420';ctx.beginPath();ctx.roundRect?ctx.roundRect(34,452,104,128,14):ctx.rect(34,452,104,128);ctx.fill();
+  ctx.fillStyle='#3a2816';ctx.fillRect(44,500,84,8);ctx.fillStyle='#6a4a2a';ctx.fillRect(50,520,30,40);
+  ctx.strokeStyle='rgba(255,190,110,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(138,466);ctx.lineTo(138,570);ctx.stroke();
+  const gr=ctx.createLinearGradient(0,428,0,462);gr.addColorStop(0,'#efe2bf');gr.addColorStop(1,'#a8905e');ctx.fillStyle=gr;ctx.beginPath();ctx.roundRect?ctx.roundRect(26,430,124,30,15):ctx.rect(26,430,124,30);ctx.fill();
+  ctx.strokeStyle='#5a4428';ctx.lineWidth=2;for(const x of [52,120]){ctx.beginPath();ctx.moveTo(x,430);ctx.lineTo(x,460);ctx.stroke()}
+  ctx.fillStyle='#d9c9a2';ctx.beginPath();ctx.ellipse(150,445,6,15,0,0,7);ctx.fill();
+  // bras levé qui tend la lanterne
+  ctx.fillStyle='#26302a';ctx.beginPath();ctx.moveTo(128,440);ctx.quadraticCurveTo(160,400,178,352);ctx.lineTo(196,358);ctx.quadraticCurveTo(184,420,150,470);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,200,130,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(150,468);ctx.quadraticCurveTo(184,420,196,358);ctx.stroke();
+  ctx.fillStyle='#c79a72';ctx.beginPath();ctx.ellipse(186,350,11,9,-.6,0,7);ctx.fill(); // main
+  // capuche
+  ctx.fillStyle='#232c26';ctx.beginPath();ctx.moveTo(56,438);ctx.quadraticCurveTo(52,366,98,356);ctx.quadraticCurveTo(140,354,140,404);ctx.quadraticCurveTo(136,430,120,440);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,196,120,.9)';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(110,358);ctx.quadraticCurveTo(140,362,139,404);ctx.stroke();
+  ctx.strokeStyle='rgba(190,210,240,.55)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(58,420);ctx.quadraticCurveTo(54,368,98,357);ctx.stroke();
+  // joue éclairée qui dépasse de la capuche (profil tourné vers la bête)
+  ctx.fillStyle='#b98862';ctx.beginPath();ctx.moveTo(134,388);ctx.quadraticCurveTo(146,396,140,414);ctx.quadraticCurveTo(132,418,128,408);ctx.closePath();ctx.fill();
+  // lanterne : anse, cadre de laiton, flamme
+  const lx=192,ly=386;
+  const halo=ctx.createRadialGradient(lx,ly,4,lx,ly,120*vac);halo.addColorStop(0,'rgba(255,236,180,.95)');halo.addColorStop(.25,'rgba(255,190,100,.45)');halo.addColorStop(1,'rgba(255,160,70,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=halo;ctx.fillRect(lx-130,ly-130,260,260);ctx.restore();
+  ctx.strokeStyle='#2a1c10';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(186,352);ctx.quadraticCurveTo(192,356,192,364);ctx.stroke();
+  ctx.fillStyle='#3a2814';ctx.fillRect(178,362,28,7);ctx.fillRect(176,406,32,7);
+  const gl=ctx.createLinearGradient(0,368,0,406);gl.addColorStop(0,'#fff4d0');gl.addColorStop(.5,'#ffd27a');gl.addColorStop(1,'#f2a040');ctx.fillStyle=gl;ctx.fillRect(181,369,22,37);
+  ctx.strokeStyle='#3a2814';ctx.lineWidth=2.5;for(const x of [181,192,203]){ctx.beginPath();ctx.moveTo(x,369);ctx.lineTo(x,406);ctx.stroke()}
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(192,390,4,7*vac,0,0,7);ctx.fill();
+  return {lx,ly}}
+function dessinerAffiche(){
+  const cv=$('cv-affiche');if(!cv)return;const {w:W,h:H,d}=tailleCanvas(cv);const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);
+  const k=Math.min(W/600,H/800),ox=(W-600*k)/2,oy=(H-800*k)/2;const T=1.3;
+  const X0=-ox/k,X1=(W-ox)/k;   // bords de l'écran en coordonnées de l'affiche
+  ctx.translate(ox,oy);ctx.scale(k,k);
+  // ciel du crépuscule : nuit bleue en haut, braise à l'horizon
+  const gc=ctx.createLinearGradient(0,-oy/k,0,620);gc.addColorStop(0,'#141c36');gc.addColorStop(.35,'#334372');gc.addColorStop(.62,'#8a6a80');gc.addColorStop(.8,'#d88a5a');gc.addColorStop(1,'#5a3e3e');ctx.fillStyle=gc;ctx.fillRect(X0,-oy/k,X1-X0,900+oy/k);
+  const re=mulberry32(77);ctx.fillStyle='#ffffff';for(let i=0;i<70;i++){const x=X0+re()*(X1-X0),y=re()*260;ctx.globalAlpha=.25+re()*.6;ctx.fillRect(x,y,1.6,1.6)}ctx.globalAlpha=1;
+  // lune derrière la ramure
+  const mx=432,my=168;const gm=ctx.createRadialGradient(mx,my,40,mx,my,300);gm.addColorStop(0,'rgba(240,235,220,.6)');gm.addColorStop(.3,'rgba(190,200,235,.22)');gm.addColorStop(1,'rgba(190,200,235,0)');ctx.fillStyle=gm;ctx.fillRect(X0,-200,X1-X0,800);
+  ctx.fillStyle='#f6efdc';ctx.beginPath();ctx.arc(mx,my,58,0,7);ctx.fill();ctx.fillStyle='rgba(180,170,150,.35)';[[-18,-14,12],[16,10,16],[-8,22,7],[22,-22,6]].forEach(([a,b,r])=>{ctx.beginPath();ctx.arc(mx+a,my+b,r,0,7);ctx.fill()});
+  // crêtes de la cordillère, de plus en plus proches, séparées par la brume
+  const n=bruit('affiche-crêtes');const crete=['#7f8fb4','#5a6a90','#3e4a68','#2a3248'];
+  for(let L=0;L<4;L++){const base=330+L*62,amp=150-L*28;ctx.fillStyle=crete[L];ctx.beginPath();ctx.moveTo(X0,900);for(let x=X0;x<=X1+6;x+=6){ctx.lineTo(x,base-fbm(n,x/600*(2+L)+L*7,L*2.1)*amp)}ctx.lineTo(X1,900);ctx.closePath();ctx.fill();
+    const gb=ctx.createLinearGradient(0,base-30,0,base+60);gb.addColorStop(0,'rgba(215,205,215,0)');gb.addColorStop(.6,'rgba(215,200,205,'+(.24-L*.05)+')');gb.addColorStop(1,'rgba(215,200,205,0)');ctx.fillStyle=gb;ctx.fillRect(X0,base-30,X1-X0,90)}
+  // yeux d'une meute qui guette dans la brume
+  [[30,500,1],[70,514,.95],[112,532,.75],[548,488,.9],[584,506,.85]].forEach(([x,y,a])=>{ctx.save();ctx.shadowColor='#ffb030';ctx.shadowBlur=14;ctx.fillStyle=`rgba(255,200,70,${a})`;for(const dx of [-7,7]){ctx.beginPath();ctx.ellipse(x+dx,y,4.4,2.6,0,0,7);ctx.fill()}ctx.restore()});
+  // corniche où se tient la bête
+  const gs=ctx.createLinearGradient(0,540,0,800);gs.addColorStop(0,'#2c2a30');gs.addColorStop(.35,'#17161c');gs.addColorStop(1,'#08080b');ctx.fillStyle=gs;ctx.beginPath();ctx.moveTo(X0,600);ctx.quadraticCurveTo(200,566,360,560);ctx.quadraticCurveTo(520,556,X1,580);ctx.lineTo(X1,900);ctx.lineTo(X0,900);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,190,120,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(200,568);ctx.quadraticCurveTo(360,556,520,558);ctx.stroke();
+  // le Roi-ramure, en grand : halo de lune autour de sa silhouette, puis la bête éclairée par la lanterne
+  const e=ESPECES['roi-ramure'];const s=190,bx=458,by=414;ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(bx-40,562,170,16,0,0,7);ctx.fill();
+  const lant=[192,386];const lxl=(lant[0]-bx)/s,lyl=(lant[1]-by)/s;
+  ctx.save();ctx.translate(bx,by);ctx.scale(s,s);ctx.shadowColor='rgba(200,215,255,.95)';ctx.shadowBlur=26*k*d;dessinerBete(ctx,e,{silhouette:true,temps:T,agro:58});ctx.restore();
+  ctx.save();ctx.translate(bx,by);ctx.scale(s,s);dessinerBete(ctx,e,{temps:T,agro:66,peur:20,lx:lxl,ly:lyl,souffle:true});ctx.restore();
+  // brume aux sabots
+  for(let i=0;i<5;i++){const x=X0+(X1-X0)*(.1+i*.2),y=572+(i%2)*14;const g=ctx.createRadialGradient(x,y,0,x,y,170);g.addColorStop(0,'rgba(210,200,210,.14)');g.addColorStop(1,'rgba(210,200,210,0)');ctx.fillStyle=g;ctx.fillRect(x-180,y-180,360,360)}
+  // lumière chaude de la lanterne sur toute la scène
+  ctx.save();ctx.globalCompositeOperation='lighter';const gw=ctx.createRadialGradient(lant[0],lant[1],10,lant[0],lant[1],420);gw.addColorStop(0,'rgba(255,170,90,.32)');gw.addColorStop(.45,'rgba(255,140,60,.08)');gw.addColorStop(1,'rgba(255,140,60,0)');ctx.fillStyle=gw;ctx.fillRect(X0,0,X1-X0,800);ctx.restore();
+  // rochers et herbes du premier plan, coupés par les bords
+  ctx.fillStyle='#121216';ctx.beginPath();ctx.moveTo(470,800);ctx.lineTo(500,712);ctx.lineTo(548,676);ctx.lineTo(610,690);ctx.lineTo(Math.max(640,X1),740);ctx.lineTo(Math.max(640,X1),800);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,180,110,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(500,712);ctx.lineTo(548,676);ctx.lineTo(610,690);ctx.stroke();
+  const rh=mulberry32(5);ctx.fillStyle='#14161a';for(let i=0;i<34;i++){const x=X0+rh()*(X1-X0),y=760+rh()*50,h=30+rh()*60;ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x+(rh()-.5)*30,y-h*.6,x+(rh()-.5)*24,y-h);ctx.lineTo(x+4,y);ctx.fill()}
+  // la pisteuse ou le pisteur, de dos, au premier plan
+  dessinerPisteurAffiche(ctx,T);
+  // poussière dorée dans la lumière
+  const rp=mulberry32(19);for(let i=0;i<46;i++){const a=rp()*6.28,r=30+rp()*230;const x=lant[0]+Math.cos(a)*r*1.2,y=lant[1]+Math.sin(a)*r*.8;ctx.fillStyle=`rgba(255,214,150,${.25+rp()*.5})`;ctx.beginPath();ctx.arc(x,y,1+rp()*2,0,7);ctx.fill()}
+  // vignette légère
+  ctx.setTransform(d,0,0,d,0,0);const gv=ctx.createRadialGradient(W/2,H*.45,H*.35,W/2,H*.45,H*.85);gv.addColorStop(0,'rgba(0,0,0,0)');gv.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=gv;ctx.fillRect(0,0,W,H)}
+function demarrerAffiche(){
+  G.ecran='affiche';
+  const cacher=()=>document.querySelectorAll('.ecran,#toast,.jel-langue,jel-langue,button').forEach(el=>el.style.setProperty('display','none','important'));
+  cacher();setTimeout(cacher,300);setTimeout(cacher,1200);
+  const cv=document.createElement('canvas');cv.id='cv-affiche';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:block;z-index:50';document.body.appendChild(cv);
+  dessinerAffiche();window.addEventListener('resize',dessinerAffiche)}
+
+/* ---------- images du jeu (page du jeu) ----------
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre en pleine
+   partie, avec sa vraie interface, sans écran titre, fenêtre « Continuer » ni tutoriel ; ni son ni sauvegarde.
+   La partie est au tour par tour : rien ne se gagne ni ne se perd tant que personne ne touche l'écran.
+     1 = expédition 1, contreforts au crépuscule : premier face-à-face avec un vorrak des landes ;
+     2 = expédition 9, tourbière dans la brume : la carte sur parchemin, traces et repaire du serpent de vase ;
+     3 = expédition 19, la Faille de nuit : face-à-face avec le Cerf aux cent bois, une bête ancienne, compagnon loup. */
+function avancerApercu(nb){for(let k=0;k<nb;k++){const M=X.M;const v=voisins(M,X.courant).filter(i=>!M.lieux[i].visite&&M.lieux[i].type!=='repaire'&&M.lieux[i].type!=='but'&&M.lieux[i].type!=='col').sort((a,b)=>M.lieux[b].couche-M.lieux[a].couche||a-b);if(!v.length)return;
+  const i=v[0];X.prec=X.courant;X.courant=i;X.pas++;const l=M.lieux[i];l.visite=true;l.vu=true;if(l.type==='cache'||l.type==='traces')l.type='point';X.visites.add(i);reveler(M,i,compagnonLignee('rapace')?2:1)}}
+function ouvrirApercu(n){
+  // hasard fixe : la même image à chaque capture ; aucun son
+  let graine=987654+n*7919;Math.random=()=>{graine=graine+0x6D2B79F5|0;let r=Math.imul(graine^graine>>>15,1|graine);r=r+Math.imul(r^r>>>7,61|r)^r;return((r^r>>>14)>>>0)/4294967296};
+  SON.muet=true;
+  S=nouvelEtat();Object.keys({postures:1,carnet:1,traces:1,nuit:1,viande:1,lien:1,pluie:1,blessure:1,charognards:1,froid:1,meute:1,neige:1,ancien:1}).forEach(m=>S.mecs[m]=1);
+  const remplir=(ids,notes)=>ids.forEach(id=>{const f=fiche(id);f.vu=1;f.notes=notes});
+  if(n===1){
+    lancerExpedition(1);avancerApercu(1);X.heure=3;
+    demarrerRencontre(ESPECES['vorrak-des-landes'],{});
+    Object.assign(X.r,{agro:34,peur:52,tour:3});X.calme=82;
+    recit(t('r.immobile')+' '+t('b.hesite',{nom:t('esp.vorrak-des-landes')}));
+  }else if(n===2){
+    S.debloque=9;S.compagnons=['loup-gris-de-brume'];remplir(['loup-gris-de-brume','tigre-des-brumes','vipere-de-tourbe','couleuvre-des-roseaux'],4);
+    for(let i=1;i<9;i++)S.etoiles[i]=i%3?3:2;
+    lancerExpedition(9);avancerApercu(4);X.heure=4;X.calme=68;X.blessures=1;X.blessuresRecues=1;Object.assign(X.sac,{viande:1,huile:3,bandes:1});
+    X.M.lieux.forEach(l=>{if(l.type==='repaire'){l.devine=true;l.vu=true}});
+    journal(t('j.traces',{esp:t('esp.serpent-de-vase')}));majHudCarte();
+  }else{
+    S.debloque=19;S.compagnons=['loup-gris-de-brume','once-des-neiges'];remplir(['loup-gris-de-brume','once-des-neiges','dormeur-de-pierre'],6);
+    for(let i=1;i<19;i++)S.etoiles[i]=i%4?3:2;
+    lancerExpedition(19);avancerApercu(3);X.heure=4;X.sac.huile=4;
+    demarrerRencontre(ESPECES['cerf-aux-cent-bois'],{repaire:true});
+    Object.assign(X.r,{agro:64,peur:30,tour:5,lanterne:true});X.calme=58;
+    recit(t('r.lanterne')+' '+t('b.grogne',{nom:t('esp.cerf-aux-cent-bois')}));
+  }
+  if(X.r){majJauges();construirePostures()}
+  G.temps=1.2}
 
 /* ---------- démarrage ---------- */
 function demarrerNouvelle(){S=nouvelEtat();montrerTuto(()=>lancerExpedition(1))}
@@ -3466,6 +3594,8 @@ function init(){try{JEL_I18N.appliquer(document)}catch(e){}majBoutonsSon();
   window.addEventListener('resize',()=>{if(G.ecran==='carte')redimCarte();if(G.ecran==='rencontre')redimScene()});
   // sauvegarde à la fermeture : seulement pendant une partie (jamais depuis l'écran titre)
   JEL_SAVE.surFermeture(()=>{if(S)sauver(X?X.n:S.debloque)});
+  if(window.JEL_AFFICHE){demarrerAffiche();return}
+  if(APERCU_NUM)ouvrirApercu(APERCU_NUM);
   requestAnimationFrame(boucle)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 </script>

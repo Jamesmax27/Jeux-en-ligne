@@ -1843,6 +1843,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or-vif
   var traduire = window.JEL_I18N.t;
   var nombre = window.JEL_I18N.nombre;
   function $(id) { return document.getElementById(id); }
+  // Affiche (jaquette) et images du jeu : posés seulement par le robot du site.
+  // JEL_AFFICHE : scène composée sans interface ; JEL_APERCU = 1, 2 ou 3 : partie
+  // figée en plein jeu. Dans les deux cas : aucun son, rien d'enregistré.
+  var AFFICHE = !!window.JEL_AFFICHE;
+  var APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
 
   // ---------------------------------------------------------------------------
   // Les 12 hiéroglyphes (dessins SVG sans aucune lettre), leur couleur, leur note
@@ -1953,7 +1958,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or-vif
     var lu = JSON.parse(localStorage.getItem(CLE) || 'null');
     if (lu && typeof lu === 'object') Object.keys(sauve).forEach(function (k) { if (lu[k] !== undefined) sauve[k] = lu[k]; });
   } catch (e) { /* pas de stockage : on joue sans sauvegarde */ }
-  function enregistrer() { try { localStorage.setItem(CLE, JSON.stringify(sauve)); } catch (e) { /* stockage refusé */ } }
+  function enregistrer() { if (AFFICHE || APERCU) return; try { localStorage.setItem(CLE, JSON.stringify(sauve)); } catch (e) { /* stockage refusé */ } }
 
   // Sauvegarde de la progression (module JEL_SAVE) : « Continuer » reprend
   // directement à la salle sauvegardée (1 à 24). Le score compte par salle.
@@ -1974,6 +1979,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or-vif
   } catch (e) { /* sauvegarde illisible : valeurs par défaut */ }
   function etoilesParSalle() { return NIVEAUX.map(function (n, i) { return sauve.etoiles[i] || 0; }); }
   JEL_SAVE.surFermeture(function () {
+    if (AFFICHE || APERCU) return;
     if (partie && partie.phase !== 'fin' && $('ecran-jeu').classList.contains('actif')) JEL_SAVE.save(JEU, { niveau: partie.index + 1, score: 0 });
   });
 
@@ -2019,7 +2025,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or-vif
       if (this.ctx) { if (this.ctx.state === 'suspended' && !enPause) this.ctx.resume().catch(function () {}); return; }
       try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
     },
-    pret: function () { return sauve.son && this.ctx && !enPause; },
+    pret: function () { return !AFFICHE && !APERCU && sauve.son && this.ctx && !enPause; },
     note: function (f, duree, type, vol, delai) {
       if (!this.pret()) return;
       try {
@@ -2970,8 +2976,232 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or-vif
   document.addEventListener('pointerdown', function () { Son.init(); }, { passive: true });
 
   // ---------------------------------------------------------------------------
+  // Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot seulement)
+  // 1 : salle 1, le scarabée allume un symbole sur le mur de 4 pierres ;
+  // 2 : salle 10, le symbole d'or du trésor apparaît, une torche déjà allumée ;
+  // 3 : salle 14 (écran d'ordinateur), mur de 9 pierres, scarabée retourné (suite
+  //     à l'envers) et faux éclat rouge, avec les piliers peints sur les côtés.
+  // La partie est posée par le code puis laissée figée : rien ne se gagne ni ne se perd.
+  // ---------------------------------------------------------------------------
+  function svgPilier(cote) {
+    var g = cote === 'g';
+    var ids = g ? ['oeil', 'lotus', 'soleil', 'ankh', 'poisson'] : ['plume', 'oiseau', 'eau', 'serpent', 'chat'];
+    var h = '<defs><linearGradient id="pil-' + cote + '" x1="0" x2="1"><stop offset="0" stop-color="#a87a42"/><stop offset=".45" stop-color="#e8c58a"/><stop offset="1" stop-color="#8a6233"/></linearGradient>' +
+      '<radialGradient id="pil-lueur-' + cote + '"><stop offset="0" stop-color="#ffd77a" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient></defs>';
+    // Blocs du mur
+    for (var y = 0; y < 720; y += 60) {
+      h += '<path d="M0 ' + y + 'H300" stroke="#1c120b" stroke-opacity=".35" stroke-width="2"/>';
+      for (var x = (y / 60) % 2 ? 40 : 100; x < 300; x += 120) h += '<path d="M' + x + ' ' + y + 'v60" stroke="#1c120b" stroke-opacity=".25" stroke-width="2"/>';
+    }
+    // Colonne peinte
+    h += '<rect x="90" y="0" width="120" height="720" fill="url(#pil-' + cote + ')" stroke="#5a3a14" stroke-width="3"/>' +
+      '<path d="M70 70Q150 10 230 70V96H70Z" fill="#2fb5a5" stroke="#145a52" stroke-width="3"/>' +
+      '<rect x="70" y="96" width="160" height="18" fill="#f4c542" stroke="#9a6a10" stroke-width="2"/>' +
+      '<rect x="72" y="660" width="156" height="60" fill="#c79a5b" stroke="#5a3a14" stroke-width="3"/>' +
+      '<rect x="108" y="140" width="84" height="500" rx="40" fill="#f6e8c8" stroke="#7a4f1f" stroke-width="3"/>';
+    ids.forEach(function (id, i) {
+      h += '<g transform="translate(122 ' + (158 + i * 95) + ') scale(.875)" style="color:' + PAR_ID[id].couleur + '">' + PAR_ID[id].svg + '</g>';
+    });
+    // Torche au mur, du côté du jeu
+    var tx = g ? 262 : 38;
+    h += '<circle cx="' + tx + '" cy="300" r="120" fill="url(#pil-lueur-' + cote + ')"/>' +
+      '<g transform="translate(' + (tx - 36) + ' 268) scale(4)">' + svgTorche(true).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>';
+    return '<svg viewBox="0 0 300 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="height:100%;width:calc((100% - 660px) / 2);display:block">' + h + '</svg>';
+  }
+  function ouvrirApercu(n) {
+    var cfg = {
+      1: { index: 0, ids: ['soleil', 'oeil', 'lotus', 'poisson'], porte: 0, plumes: 3, score: 0, longueur: 2, allume: 'lotus' },
+      2: { index: 9, ids: ['oiseau', 'ankh', 'eau', 'chat', 'plume', 'pyramide'], porte: 1, plumes: 3, score: 140, longueur: 3, or: 'ankh' },
+      3: { index: 13, ids: ['oeil', 'serpent', 'pyramide', 'lotus', 'soleil', 'poisson', 'ankh', 'plume', 'oiseau'], porte: 2, plumes: 2, score: 480, longueur: 5, faux: 'serpent', envers: true }
+    }[n];
+    if (n === 3) {
+      document.body.classList.add('apercu-large');
+      var decor = document.createElement('div');
+      decor.id = 'decor-salle';
+      decor.setAttribute('aria-hidden', 'true');
+      decor.style.cssText = 'position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none';
+      decor.innerHTML = svgPilier('g') + svgPilier('d');
+      $('app').insertBefore(decor, $('app').firstChild);
+    }
+    var niv = NIVEAUX[cfg.index];
+    partie = { index: cfg.index, niveau: niv, porte: cfg.porte, porteOuverte: false, plumes: cfg.plumes, erreurs: 3 - cfg.plumes, score: cfg.score, ors: [], phase: 'demo', saisie: null, bonsCoffre: 0, ids: cfg.ids };
+    montrerEcran('ecran-jeu');
+    $('nom-salle').textContent = traduire('salleN', { n: nombre(cfg.index + 1) });
+    pierres().forEach(function (p) { p.remove(); });
+    cfg.ids.forEach(function (id) { mur.appendChild(creerPierre(id)); });
+    mur.dataset.nav = colonnesPour(niv.mur);
+    mur.className = 'attente';
+    majTorches(); majPlumes(); majScore(); majAmulette(); majProgres(cfg.longueur, 0);
+    ajusterMur();
+    if (cfg.or) {
+      $('cartouche').innerHTML = svgSymbole(cfg.or);
+      $('cartouche').classList.add('visible');
+      $('bulle').textContent = traduire('or');
+    } else $('bulle').textContent = traduire(cfg.envers ? 'envers' : 'regarde');
+    $('scarabee').classList.toggle('retourne', !!cfg.envers);
+    if (cfg.allume) pierreDe(cfg.allume).classList.add('allume');
+    if (cfg.faux) pierreDe(cfg.faux).classList.add('faux');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Affiche (jaquette) : window.JEL_AFFICHE, posé par le robot seulement.
+  // Une scène composée sans texte ni interface : le scarabée doré, ailes
+  // ouvertes, pousse son soleil devant la porte de lumière de la pyramide ; il
+  // allume une pierre de hiéroglyphe pendant qu'un doigt touche la pierre du
+  // lotus ; deux torches au premier plan, une frise au sol.
+  // ---------------------------------------------------------------------------
+  function pierreAffiche(x, y, t, id, etat) {
+    var d = t / 2, s = PAR_ID[id], h = '';
+    if (etat === 'allume') h += '<circle cx="' + x + '" cy="' + y + '" r="' + (t * 1.05) + '" fill="url(#af-halo)"/>';
+    if (etat === 'touche') h += '<circle cx="' + x + '" cy="' + y + '" r="' + (t * 0.78) + '" fill="none" stroke="#fff6c8" stroke-width="5" opacity=".8"/><circle cx="' + x + '" cy="' + y + '" r="' + (t * 0.98) + '" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".45"/>';
+    h += '<rect x="' + (x - d) + '" y="' + (y - d + 7) + '" width="' + t + '" height="' + t + '" rx="16" fill="#3e2610"/>' +
+      '<rect x="' + (x - d) + '" y="' + (y - d) + '" width="' + t + '" height="' + t + '" rx="16" fill="url(#' + (etat === 'allume' ? 'af-allume' : etat === 'touche' ? 'af-touche' : 'af-pierre') + ')" stroke="' + (etat === 'allume' ? '#c9921c' : '#9a7440') + '" stroke-width="3"/>' +
+      '<g transform="translate(' + (x - t * 0.36) + ' ' + (y - t * 0.36) + ') scale(' + (t * 0.72 / 64) + ')" style="color:' + s.couleur + '">' + s.svg + '</g>';
+    return h;
+  }
+  function etincelle(x, y, r, couleur) {
+    return '<path d="M' + x + ' ' + (y - r) + 'Q' + (x + r * 0.18) + ' ' + (y - r * 0.18) + ' ' + (x + r) + ' ' + y + 'Q' + (x + r * 0.18) + ' ' + (y + r * 0.18) + ' ' + x + ' ' + (y + r) + 'Q' + (x - r * 0.18) + ' ' + (y + r * 0.18) + ' ' + (x - r) + ' ' + y + 'Q' + (x - r * 0.18) + ' ' + (y - r * 0.18) + ' ' + x + ' ' + (y - r) + 'Z" fill="' + (couleur || '#fff6c8') + '"/>';
+  }
+  function svgAffiche() {
+    var torche = svgTorche(true).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    var h = '<defs>' +
+      '<linearGradient id="af-mur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4520"/><stop offset=".55" stop-color="#8a5a2a"/><stop offset="1" stop-color="#4a2c14"/></linearGradient>' +
+      '<linearGradient id="af-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9864a"/><stop offset=".4" stop-color="#7a4f24"/><stop offset="1" stop-color="#2c1c10"/></linearGradient>' +
+      '<linearGradient id="af-cadre" x1="0" x2="1"><stop offset="0" stop-color="#b8864a"/><stop offset=".5" stop-color="#ead2a0"/><stop offset="1" stop-color="#a0723a"/></linearGradient>' +
+      '<radialGradient id="af-porte" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe27a"/><stop offset="1" stop-color="#f0a020"/></radialGradient>' +
+      '<radialGradient id="af-lumiere"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd24a" stop-opacity=".55"/><stop offset="1" stop-color="#f0a020" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="af-halo"><stop offset="0" stop-color="#fff8d0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd75a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd75a" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="af-feu"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset=".5" stop-color="#ff8a2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff6a1e" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="af-pierre" cx=".35" cy=".3"><stop offset="0" stop-color="#f6e8c8"/><stop offset=".6" stop-color="#ead2a0"/><stop offset="1" stop-color="#d6b57a"/></radialGradient>' +
+      '<radialGradient id="af-allume"><stop offset="0" stop-color="#fff8d0"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#f4c542"/></radialGradient>' +
+      '<radialGradient id="af-touche"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fff3b0"/><stop offset="1" stop-color="#ead2a0"/></radialGradient>' +
+      '<radialGradient id="af-soleil" cx=".4" cy=".35"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffd24a"/><stop offset="1" stop-color="#e89a10"/></radialGradient>' +
+      '<linearGradient id="af-aile" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#7fe0d0" stop-opacity=".55"/></linearGradient>' +
+      '<linearGradient id="af-elytre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e0a020"/></linearGradient>' +
+      '<filter id="af-flou" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>' +
+      '</defs>';
+    // Fond : mur de pierre de la salle, qui continue sur les côtés
+    h += '<rect x="-300" y="0" width="1200" height="800" fill="url(#af-mur)"/>';
+    for (var y = 0; y < 640; y += 64) {
+      h += '<path d="M-300 ' + y + 'H900" stroke="#2a180a" stroke-opacity=".4" stroke-width="3"/>';
+      for (var x = (y / 64) % 2 ? -260 : -200; x < 900; x += 130) h += '<path d="M' + x + ' ' + y + 'v64" stroke="#2a180a" stroke-opacity=".3" stroke-width="3"/>';
+    }
+    // Hiéroglyphes peints sur les murs, de part et d'autre de la porte
+    var murG = ['oeil', 'plume', 'soleil', 'lotus', 'oiseau', 'serpent', 'eau', 'chat', 'pyramide'];
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      var id = murG[(r * 3 + c) % murG.length];
+      [[-280 + c * 80, 1], [620 + c * 80, 1]].forEach(function (p) {
+        h += '<g transform="translate(' + p[0] + ' ' + (60 + r * 120) + ') scale(.85)" style="color:' + PAR_ID[id].couleur + '" opacity=".55">' + PAR_ID[id].svg + '</g>';
+      });
+    }
+    // Frises colorées en haut du mur
+    h += '<rect x="-300" y="20" width="1200" height="22" fill="#2fb5a5" opacity=".75"/><rect x="-300" y="42" width="1200" height="10" fill="#f4c542" opacity=".8"/>';
+    for (var k = -300; k < 900; k += 40) h += '<path d="M' + k + ' 20l20 22 20-22" fill="#2c55b5" opacity=".7"/>';
+    // Grande lueur derrière la porte et rayons
+    h += '<circle cx="300" cy="300" r="330" fill="url(#af-lumiere)"/>';
+    h += '<path d="M180 560L196 150H404L420 560Z" fill="#3a2414"/>' +
+      '<path d="M196 560L210 168H390L404 560Z" fill="url(#af-porte)"/>';
+    [[-60, 0], [-30, 0], [0, 0], [30, 0], [60, 0], [90, 0], [-90, 0]].forEach(function (a) {
+      var ang = (a[0] - 90) * Math.PI / 180, ang2 = (a[0] - 82) * Math.PI / 180;
+      h += '<path d="M300 300L' + (300 + Math.cos(ang) * 520).toFixed(1) + ' ' + (300 + Math.sin(ang) * 520).toFixed(1) + 'L' + (300 + Math.cos(ang2) * 520).toFixed(1) + ' ' + (300 + Math.sin(ang2) * 520).toFixed(1) + 'Z" fill="#fff3b0" opacity=".16"/>';
+    });
+    // Cadre de la porte (montants et linteau), soleil ailé peint sans texte
+    h += '<path d="M150 560L168 140H200L184 560Z" fill="url(#af-cadre)" stroke="#5a3a14" stroke-width="3"/>' +
+      '<path d="M450 560L432 140H400L416 560Z" fill="url(#af-cadre)" stroke="#5a3a14" stroke-width="3"/>' +
+      '<rect x="140" y="102" width="320" height="44" rx="4" fill="url(#af-cadre)" stroke="#5a3a14" stroke-width="3"/>' +
+      '<circle cx="300" cy="124" r="13" fill="#d0482f" stroke="#7a2a14" stroke-width="2"/>' +
+      '<path d="M285 124Q240 108 196 118Q236 128 285 132Z" fill="#2c55b5"/><path d="M315 124Q360 108 404 118Q364 128 315 132Z" fill="#2c55b5"/>';
+    // Le scarabée en grand : ailes ouvertes, il pousse son soleil
+    var sc = '<g transform="translate(125 98) scale(3.5)">';
+    sc += '<ellipse cx="50" cy="60" rx="40" ry="38" fill="#ffe27a" opacity=".55" filter="url(#af-flou)"/>';
+    sc += '<path d="M46 50C22 16-22 8-42 28C-24 44 8 58 46 62Z" fill="url(#af-aile)" stroke="#c98a10" stroke-width="1.2"/>' +
+      '<path d="M54 50C78 16 122 8 142 28C124 44 92 58 54 62Z" fill="url(#af-aile)" stroke="#c98a10" stroke-width="1.2"/>' +
+      '<path d="M44 54C20 34-8 26-34 28M44 58C18 46-6 42-24 40M56 54C80 34 108 26 134 28M56 58C82 46 106 42 124 40" stroke="#c98a10" stroke-width=".8" fill="none" opacity=".8"/>';
+    sc += '<g stroke="#6b4a12" stroke-width="4" stroke-linecap="round" fill="none"><path d="M32 46L15 38L9 42M30 58L12 60L6 66M33 70L19 82L15 90M68 46L85 38L91 42M70 58L88 60L94 66M67 70L81 82L85 90"/></g>';
+    sc += '<circle cx="50" cy="12" r="19" fill="#ffd75a" opacity=".5" filter="url(#af-flou)"/>' +
+      '<circle cx="50" cy="13" r="11" fill="url(#af-soleil)" stroke="#c98a10" stroke-width="1.5"/>' +
+      '<path d="M50 -3v4M38 3l3 3M62 3l-3 3M34 13h4M62 13h4" stroke="#fff3b0" stroke-width="1.5" stroke-linecap="round"/>';
+    sc += '<ellipse cx="50" cy="30" rx="12" ry="9" fill="#d9a425" stroke="#8a5f10" stroke-width="1.5"/>' +
+      '<ellipse cx="41" cy="33" rx="2.6" ry="1.6" fill="#e48aa8" opacity=".6"/><ellipse cx="59" cy="33" rx="2.6" ry="1.6" fill="#e48aa8" opacity=".6"/>' +
+      '<circle cx="45" cy="28" r="3.3" fill="#fff"/><circle cx="55" cy="28" r="3.3" fill="#fff"/>' +
+      '<circle cx="45.9" cy="28.9" r="2" fill="#3b2a1e"/><circle cx="55.9" cy="28.9" r="2" fill="#3b2a1e"/>' +
+      '<circle cx="45.2" cy="27.9" r=".75" fill="#fff"/><circle cx="55.2" cy="27.9" r=".75" fill="#fff"/>' +
+      '<path d="M46 33.5Q50 37 54 33.5" stroke="#6b4a12" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
+    sc += '<ellipse cx="50" cy="42" rx="18" ry="9" fill="#e8b830" stroke="#8a5f10" stroke-width="1.5"/>' +
+      '<path d="M50 48Q24 50 26 72Q32 90 50 92Z" fill="url(#af-elytre)" stroke="#8a5f10" stroke-width="1.5"/>' +
+      '<path d="M50 48Q76 50 74 72Q68 90 50 92Z" fill="url(#af-elytre)" stroke="#8a5f10" stroke-width="1.5"/>' +
+      '<ellipse cx="38" cy="66" rx="4" ry="10" fill="#fff6c0" opacity=".75"/><ellipse cx="62" cy="62" rx="2" ry="5" fill="#fff6c0" opacity=".5"/>' +
+      '<path d="M32 74Q40 80 48 74M52 74Q60 80 68 74" stroke="#2fb5a5" stroke-width="1.6" fill="none"/>' +
+      '<circle cx="40" cy="80" r="1.6" fill="#2c55b5"/><circle cx="60" cy="80" r="1.6" fill="#2c55b5"/>';
+    sc += '</g>';
+    // Faisceau de lumière du scarabée vers la pierre qu'il allume
+    h += '<path d="M330 400L388 500L462 470Z" fill="#ffe27a" opacity=".35"/>';
+    h += sc;
+    // Les pierres de hiéroglyphes, en arc ; l'ankh s'allume, le lotus est touché
+    h += pierreAffiche(78, 520, 92, 'oeil', '') +
+      pierreAffiche(189, 542, 96, 'lotus', 'touche') +
+      pierreAffiche(300, 552, 96, 'poisson', '') +
+      pierreAffiche(411, 542, 100, 'ankh', 'allume') +
+      pierreAffiche(522, 520, 92, 'oiseau', '');
+    // Étincelles dorées
+    [[411, 470, 16], [455, 500, 10], [372, 588, 9], [470, 590, 12], [245, 470, 8], [120, 250, 12], [480, 230, 14], [90, 150, 7], [520, 120, 9], [300, 470, 7]].forEach(function (e) {
+      h += etincelle(e[0], e[1], e[2]);
+    });
+    // Sol et frise
+    h += '<path d="M-300 600H900V800H-300Z" fill="url(#af-sol)"/>' +
+      '<rect x="-300" y="616" width="1200" height="52" fill="#e9cf9b" stroke="#8a5f2a" stroke-width="3"/>';
+    var frise = ['eau', 'lotus', 'soleil', 'oiseau', 'ankh', 'oeil', 'chat', 'plume', 'poisson', 'serpent', 'pyramide'];
+    for (var f = 0; f < 26; f++) {
+      var fid = frise[f % frise.length];
+      h += '<g transform="translate(' + (-292 + f * 46) + ' 622) scale(.62)" style="color:#5a3a14">' + PAR_ID[fid].svg + '</g>';
+    }
+    h += '<path d="M-300 690Q300 670 900 690" stroke="#c79a5b" stroke-width="3" fill="none" opacity=".5"/>';
+    // Torches au premier plan, coupées par les bords
+    h += '<circle cx="14" cy="372" r="150" fill="url(#af-feu)"/><circle cx="604" cy="372" r="150" fill="url(#af-feu)"/>' +
+      '<g transform="translate(-67 300) scale(9)">' + torche + '</g>' +
+      '<g transform="translate(523 300) scale(9)">' + torche + '</g>';
+    // Main du joueur qui touche la pierre du lotus (premier plan)
+    h += '<g transform="translate(146 538) scale(2.4)"><path d="M14 5a4 4 0 0 1 8 0v15l10 2a4 4 0 0 1 4 5l-3 13a6 6 0 0 1-6 5H17a6 6 0 0 1-5-3L5 30a3.5 3.5 0 0 1 5-4l4 4z" fill="#fff" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/></g>';
+    // Pierres du premier plan dans les coins du bas
+    h += '<rect x="-60" y="700" width="190" height="140" rx="18" fill="#5a3a1a" stroke="#2a180a" stroke-width="4"/>' +
+      '<rect x="480" y="716" width="200" height="140" rx="18" fill="#5a3a1a" stroke="#2a180a" stroke-width="4"/>';
+    return '<svg id="affiche" viewBox="-300 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;display:block;z-index:50;background:#4a2c14">' + h + '</svg>';
+  }
+  function cacherInterfaceAffiche() {
+    var els = document.querySelectorAll('#app, .calque, .toast, #particules, button, .jel-langue, jel-langue');
+    for (var i = 0; i < els.length; i++) els[i].style.setProperty('display', 'none', 'important');
+  }
+  function demarrerAffiche() {
+    cacherInterfaceAffiche();
+    var div = document.createElement('div');
+    div.innerHTML = svgAffiche();
+    document.body.appendChild(div.firstChild);
+    setTimeout(cacherInterfaceAffiche, 100);
+    setTimeout(cacherInterfaceAffiche, 600);
+    setTimeout(cacherInterfaceAffiche, 1500);
+  }
+
+  // ---------------------------------------------------------------------------
   // Démarrage
   // ---------------------------------------------------------------------------
+  if (AFFICHE) {
+    // Affiche : ni écran titre, ni bouton, ni son, ni boucle de jeu.
+    // Le dessin SVG s'adapte seul à la taille de l'écran (preserveAspectRatio).
+    demarrerAffiche();
+    return;
+  }
+  if (APERCU) {
+    // Images du jeu : ni écran titre, ni « Continuer », ni tutoriel, ni fenêtre.
+    document.title = traduire('titre');
+    $('btn-pause').innerHTML = SVG_PAUSE;
+    $('scarabee').innerHTML = SVG_SCARABEE;
+    majBoutonsSon();
+    tailleToile();
+    ouvrirApercu(APERCU);
+    addEventListener('resize', function () { tailleToile(); ajusterMur(); });
+    requestAnimationFrame(boucle);
+    return;
+  }
   document.title = traduire('titre');
   $('btn-pause').innerHTML = SVG_PAUSE;
   ['btn-salles-retour', 'btn-galerie-retour', 'btn-coloriage-retour'].forEach(function (id) { $(id).innerHTML = SVG_RETOUR; });
