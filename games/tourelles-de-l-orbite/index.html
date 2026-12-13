@@ -2439,6 +2439,7 @@ function dessinerRoc(c, x, y, s, k) {
 function dessiner(tempsReel) {
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   dessinerFond(cx, LARG, HAUT, tempsReel);
+  if (apercu) decorLarge(cx, tempsReel);
   if (!etat) return;
   cx.save();
   if (etat.secousse > 0) cx.translate((Math.random() - 0.5) * 10 * etat.secousse, (Math.random() - 0.5) * 10 * etat.secousse);
@@ -3048,7 +3049,7 @@ function boucle(now) {
   if (ecran === 'titre') dessinerTitre(temps);
   if (ecran === 'intro') dessinerScene(temps);
   if (etat && (ecran === 'jeu' || (etat.fini && ecran !== 'pause'))) {
-    if (ecran === 'jeu' && !etat.fini) { for (let i = 0; i < etat.vitesse; i++) simuler(dt); }
+    if (ecran === 'jeu' && !etat.fini && !apercuFige) { for (let i = 0; i < etat.vitesse; i++) simuler(dt); }
     else if (etat.fini) { for (const f of etat.effets) { f.t += dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; } } etat.effets = etat.effets.filter((f) => f.t < f.d); }
     if (etat) {
       dessiner(temps);
@@ -3130,20 +3131,287 @@ document.addEventListener('keydown', (e) => {
   if (code === 'KeyF') { e.preventDefault(); etat.vitesse = etat.vitesse === 1 ? 2 : 1; majHud(); }
   if (code === 'KeyM') { e.preventDefault(); basculerSon(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pause(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !apercu) pause(); });
 window.addEventListener('blur', () => { /* la pause automatique vient de visibilitychange */ });
 window.addEventListener('resize', () => { redimensionner(); if (etat) majPanneau(); });
 if (window.ResizeObserver) new ResizeObserver(() => redimensionner()).observe(document.getElementById('zone'));
 
 /* Sauvegarde à la fermeture, seulement pendant une partie. */
-if (window.JEL_SAVE) window.JEL_SAVE.surFermeture(() => { if (etat && !etat.fini) enregistrer(etat.idx + 1); });
+if (window.JEL_SAVE) window.JEL_SAVE.surFermeture(() => { if (etat && !etat.fini && !apercu) enregistrer(etat.idx + 1); });
+
+/* =====================================================================
+   Affiche (jaquette du jeu)
+   Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) :
+   une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5).
+   Une grande tourelle à plasma tire sur un vaisseau-mère pirate, les drones
+   foncent sur le couloir lumineux vers la station, une planète à anneau
+   et une étoile éclairent le tout.
+   ===================================================================== */
+let afficheCv = null;
+function cheminTrace(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }
+function eclatAffiche(c, x, y, r, coul) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, coul); g.addColorStop(1, 'rgba(255,120,80,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.28); c.fill();
+  c.strokeStyle = '#fff4c8'; c.lineWidth = r * 0.06; c.lineCap = 'round';
+  for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, l = r * (i % 2 ? 0.9 : 1.35); c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.35); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+}
+function dessinerAffiche() {
+  if (!afficheCv) return;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  afficheCv.width = Math.round(w * dpr); afficheCv.height = Math.round(h * dpr);
+  const c = afficheCv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const t = 2.2;
+  // Ciel plus lumineux que pendant la partie : nuit bleue, nébuleuses rose et turquoise.
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1d2470'); g.addColorStop(0.5, '#2b1a62'); g.addColorStop(1, '#0c0f36');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  [[0.85, 0.12, 0.8, 'rgba(255,120,200,.45)'], [0.1, 0.55, 0.7, 'rgba(60,200,255,.32)'], [0.6, 0.85, 0.6, 'rgba(150,90,255,.35)']].forEach(([x, y, r, col]) => {
+    const n = c.createRadialGradient(w * x, h * y, 0, w * x, h * y, Math.max(w, h) * r);
+    n.addColorStop(0, col); n.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = n; c.fillRect(0, 0, w, h);
+  });
+  for (const s of etoilesFond) { c.globalAlpha = 0.55 + 0.45 * Math.sin(s.p * 3); c.fillStyle = '#fff'; c.beginPath(); c.arc(s.x * w, s.y * h, s.r * 1.3, 0, 6.28); c.fill(); }
+  c.globalAlpha = 1;
+  // Composition dans un cadre de 600 × 800, centré ; le décor continue jusqu'aux bords.
+  const k = Math.min(w / 600, h / 800), ox = (w - 600 * k) / 2, oy = (h - 800 * k) / 2;
+  const L = -ox / k - 60, R = (w - ox) / k + 60;
+  c.save(); c.translate(ox, oy); c.scale(k, k);
+  // Étoile brillante en haut à droite (la source de lumière)
+  const sol = c.createRadialGradient(545, 70, 0, 545, 70, 260);
+  sol.addColorStop(0, 'rgba(255,255,240,1)'); sol.addColorStop(0.12, 'rgba(255,236,170,.9)'); sol.addColorStop(0.4, 'rgba(255,190,140,.25)'); sol.addColorStop(1, 'rgba(255,190,140,0)');
+  c.fillStyle = sol; c.fillRect(L, -400, R - L, 1000);
+  c.strokeStyle = 'rgba(255,250,220,.7)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(545 - 90, 70); c.lineTo(545 + 90, 70); c.moveTo(545, 70 - 90); c.lineTo(545, 70 + 90); c.stroke();
+  // Planète à anneau, à gauche
+  const px = 95, py = 180, pr = 125;
+  c.strokeStyle = 'rgba(255,220,180,.45)'; c.lineWidth = 14;
+  c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.38, -0.3, Math.PI, Math.PI * 2); c.stroke();
+  const gp = c.createRadialGradient(px + pr * 0.45, py - pr * 0.45, pr * 0.1, px, py, pr);
+  gp.addColorStop(0, '#ffe0b8'); gp.addColorStop(0.45, '#e9758c'); gp.addColorStop(1, '#4a1a66');
+  c.fillStyle = gp; c.beginPath(); c.arc(px, py, pr, 0, 6.28); c.fill();
+  c.strokeStyle = 'rgba(255,230,200,.85)'; c.lineWidth = 14;
+  c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.38, -0.3, 0, Math.PI); c.stroke();
+  // Couloir lumineux jusqu'à la station
+  const lane = [[L, 280], [80, 300], [200, 250], [330, 305], [470, 330], [500, 450], [400, 565]];
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.shadowColor = '#5e8cff'; c.shadowBlur = 30;
+  c.strokeStyle = 'rgba(26,34,100,.95)'; c.lineWidth = 78; cheminTrace(c, lane); c.stroke();
+  c.shadowBlur = 0;
+  c.strokeStyle = 'rgba(110,150,255,.55)'; c.lineWidth = 60; cheminTrace(c, lane); c.stroke();
+  c.strokeStyle = 'rgba(190,220,255,.9)'; c.lineWidth = 6; c.setLineDash([16, 24]); cheminTrace(c, lane); c.stroke(); c.setLineDash([]);
+  // Station au bout du couloir, qui rayonne
+  const halo = c.createRadialGradient(400, 565, 10, 400, 565, 170);
+  halo.addColorStop(0, 'rgba(160,240,255,.8)'); halo.addColorStop(1, 'rgba(160,240,255,0)');
+  c.fillStyle = halo; c.beginPath(); c.arc(400, 565, 170, 0, 6.28); c.fill();
+  dessinerStation(c, 400, 565, 190, t, false);
+  // Vaisseau-mère pirate touché par le plasma, en haut
+  const mx = 415, my = 175;
+  c.shadowColor = '#ff5d73'; c.shadowBlur = 30;
+  dessinerDrone(c, 'mere', mx, my, 190, 2.75, t, null);
+  c.shadowBlur = 0;
+  // Drones sur le couloir
+  [['rapide', 30, 296, 0.1], ['eclaireur', 140, 272, -0.4], ['bouclier', 262, 276, 0.4], ['blinde', 470, 395, 1.45], ['eclaireur', 455, 505, 2.3]].forEach(([type, x, y, a], i) => {
+    dessinerDrone(c, type, x, y, 150, a, t + i, null);
+  });
+  // Essaim qui arrive par la gauche, sous la planète
+  for (let i = 0; i < 6; i++) dessinerDrone(c, 'essaim', 40 + (i % 3) * 38, 360 + Math.floor(i / 3) * 34 + (i % 2) * 10, 150, -0.2, t + i, null);
+  // Laser cyan d'une tourelle de droite sur un éclaireur
+  const lx = 540, ly = 245;
+  c.strokeStyle = '#9ff8ff'; c.lineWidth = 7; c.shadowColor = '#5ef0ff'; c.shadowBlur = 22;
+  c.beginPath(); c.moveTo(lx, ly); c.lineTo(470, 395); c.stroke(); c.shadowBlur = 0;
+  eclatAffiche(c, 470, 395, 38, 'rgba(120,240,255,.9)');
+  dessinerTour(c, 'laser', lx, ly, 150, 2, Math.atan2(395 - ly, 470 - lx), t);
+  // Tourelle à arc (premier plan à gauche, coupée par le bord) : éclair en chaîne sur l'essaim
+  c.strokeStyle = '#efe2ff'; c.lineWidth = 5; c.shadowColor = '#c49bff'; c.shadowBlur = 24;
+  c.beginPath(); c.moveTo(30, 610); c.lineTo(70, 520); c.lineTo(48, 480); c.lineTo(96, 410); c.lineTo(78, 395); c.lineTo(116, 370); c.stroke(); c.shadowBlur = 0;
+  eclatAffiche(c, 116, 370, 30, 'rgba(210,170,255,.9)');
+  // Jet de plasma de la tourelle héroïne jusqu'au vaisseau-mère
+  const hx = 225, hy = 440, hs = 330, ang = Math.atan2(my - hy, mx - hx);
+  const bx = hx + Math.cos(ang) * hs * 0.6, by = hy + Math.sin(ang) * hs * 0.6;
+  for (let i = 0; i < 6; i++) {
+    const q = (i + 1) / 7, x = bx + (mx - bx) * q, y = by + (my - by) * q, r = 8 + i * 3;
+    c.fillStyle = 'rgba(255,170,236,' + (0.35 + i * 0.1) + ')'; c.shadowColor = '#ff7ad9'; c.shadowBlur = 25;
+    c.beginPath(); c.arc(x, y, r, 0, 6.28); c.fill();
+  }
+  c.shadowBlur = 0;
+  eclatAffiche(c, mx - 40, my + 30, 85, 'rgba(255,140,220,.9)');
+  // Éclats autour de l'explosion
+  ['#ffd36b', '#ffffff', '#ff7ad9', '#5ef0ff'].forEach((col, j) => { for (let i = 0; i < 4; i++) { const a = i * 1.6 + j * 0.4; c.fillStyle = col; c.fillRect(mx - 40 + Math.cos(a) * (95 + j * 12) - 5, my + 30 + Math.sin(a) * (80 + j * 10) - 5, 10, 10); } });
+  // La tourelle héroïne : socle lumineux, tourelle à plasma au niveau maximum, reflets
+  const sous = c.createRadialGradient(hx, hy + 20, 20, hx, hy + 20, hs * 0.75);
+  sous.addColorStop(0, 'rgba(255,122,217,.55)'); sous.addColorStop(1, 'rgba(255,122,217,0)');
+  c.fillStyle = sous; c.beginPath(); c.arc(hx, hy + 20, hs * 0.75, 0, 6.28); c.fill();
+  c.strokeStyle = 'rgba(255,170,236,.55)'; c.lineWidth = 4; c.setLineDash([14, 10]);
+  c.beginPath(); c.ellipse(hx, hy + 30, hs * 0.62, hs * 0.22, 0, 0, 6.28); c.stroke(); c.setLineDash([]);
+  c.shadowColor = '#ff7ad9'; c.shadowBlur = 40;
+  dessinerTour(c, 'plasma', hx, hy, hs, 2, ang, t);
+  c.shadowBlur = 0;
+  const reflet = c.createRadialGradient(hx + 50, hy - 60, 5, hx + 30, hy - 30, hs * 0.42);
+  reflet.addColorStop(0, 'rgba(255,255,255,.4)'); reflet.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = reflet; c.beginPath();
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; c.lineTo(hx + Math.cos(a) * hs * 0.44, hy + Math.sin(a) * hs * 0.44); }
+  c.closePath(); c.fill();
+  // Canon long et dôme ombré, dessinés plus en détail que pendant la partie
+  c.save(); c.translate(hx, hy); c.rotate(ang);
+  const gc = c.createLinearGradient(0, -hs * 0.1, 0, hs * 0.1);
+  gc.addColorStop(0, '#ffe0f5'); gc.addColorStop(0.5, '#ff8fdc'); gc.addColorStop(1, '#9c2a7c');
+  c.fillStyle = gc; c.strokeStyle = '#0b1030'; c.lineWidth = hs * 0.025;
+  c.beginPath(); c.rect(hs * 0.1, -hs * 0.085, hs * 0.44, hs * 0.17); c.fill(); c.stroke();
+  c.fillStyle = '#5a68c8'; c.beginPath(); c.rect(hs * 0.5, -hs * 0.12, hs * 0.08, hs * 0.24); c.fill(); c.stroke();
+  c.fillStyle = '#3a4bc0'; c.beginPath(); c.rect(hs * 0.24, -hs * 0.11, hs * 0.05, hs * 0.22); c.fill(); c.stroke();
+  const dg = c.createRadialGradient(-hs * 0.08, -hs * 0.1, hs * 0.02, 0, 0, hs * 0.27);
+  dg.addColorStop(0, '#fff0fa'); dg.addColorStop(0.35, '#ff8fdc'); dg.addColorStop(1, '#8a1f6c');
+  c.fillStyle = dg; c.beginPath(); c.arc(0, 0, hs * 0.26, 0, 6.28); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-hs * 0.09, -hs * 0.1, hs * 0.06, hs * 0.035, -0.6, 0, 6.28); c.fill();
+  c.restore();
+  // Lueur au bout du canon
+  eclatAffiche(c, bx, by, 46, 'rgba(255,150,230,.95)');
+  // Premier plan : tourelle cryo coupée à droite, astéroïdes dans les coins du bas
+  c.strokeStyle = 'rgba(180,230,255,.6)'; c.lineWidth = 5;
+  c.beginPath(); c.arc(575, 690, 150, 0, 6.28); c.stroke();
+  dessinerTour(c, 'cryo', 575, 690, 230, 2, 0, t);
+  dessinerTour(c, 'arc', 20, 650, 250, 2, -1.2, t);
+  dessinerRoc(c, L + 120, 790, 260, 1);
+  dessinerRoc(c, 300, 850, 300, 3);
+  dessinerRoc(c, R - 90, 850, 220, 5);
+  c.restore();
+}
+function demarrerAffiche() {
+  const cacher = () => { for (const el of document.querySelectorAll('#app, .ecran, #tuto, .jel-langue, button')) el.style.setProperty('display', 'none', 'important'); };
+  cacher();
+  afficheCv = document.createElement('canvas');
+  afficheCv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;z-index:50';
+  document.body.appendChild(afficheCv);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+  setTimeout(cacher, 200); setTimeout(cacher, 800);
+}
+
+/* =====================================================================
+   Images du jeu (page du jeu)
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par
+   le jeu) : le jeu s'ouvre directement en pleine partie, avec sa vraie
+   interface, sans écran titre, ni « Continuer », ni nouveauté, ni tutoriel.
+   La partie tourne une demi-seconde (tirs), puis elle est figée sans pause :
+   ni victoire, ni défaite, ni son, ni sauvegarde.
+     1 = niveau 1 : premières tourelles laser, éclaireurs, vague 2 ;
+     2 = niveau 9 : plasma, cryo, collecteur, arc, drones à bouclier et
+         essaim, tourelle choisie (améliorer, vendre, cible) ;
+     3 = niveau 24, vu sur ordinateur : deux entrées, cases dorées,
+         lance ionique, vaisseau-mère et son escorte, furtifs, réparateurs.
+   ===================================================================== */
+let apercu = 0, apercuFige = false;
+const SCENES_APERCU = {
+  1: {
+    niveau: 0, vague: 2, credits: 45, vies: 20,
+    tours: [['laser', 2, 2, 0], ['laser', 4, 4, 1], ['laser', 0, 6, 0], ['laser', 5, 8, 0]],
+    drones: [['eclaireur', 0, 1.6], ['eclaireur', 0, 3.4], ['eclaireur', 0, 5.2], ['eclaireur', 0, 7.0], ['eclaireur', 0, 9.6], ['eclaireur', 0, 12.2], ['eclaireur', 0, 14.4]],
+  },
+  2: {
+    niveau: 8, vague: 5, credits: 186, vies: 17, choix: [2, 6],
+    tours: [['laser', 2, 3, 1], ['plasma', 2, 6, 1], ['cryo', 4, 6, 0], ['arc', 5, 5, 0], ['collecteur', 0, 3, 0], ['laser', 5, 2, 0], ['laser', 7, 7, 1]],
+    drones: [['bouclier', 0, 2.2], ['blinde', 0, 4.4], ['eclaireur', 0, 6.0], ['rapide', 0, 8.6], ['bouclier', 0, 10.4], ['essaim', 0, 12.6], ['essaim', 0, 12.9], ['essaim', 0, 13.2], ['essaim', 0, 13.5], ['blinde', 0, 15.2]],
+  },
+  3: {
+    niveau: 23, vague: 14, credits: 312, vies: 18,
+    tours: [['lance', 2, 5, 2], ['arc', 5, 3, 2], ['plasma', 5, 8, 1], ['cryo', 5, 6, 1], ['laser', 0, 4, 2], ['laser', 7, 3, 1], ['collecteur', 0, 9, 1], ['plasma', 2, 9, 1], ['arc', 7, 6, 1], ['laser', 2, 1, 1], ['lance', 7, 1, 0]],
+    drones: [['mere', 1, 4.2], ['bouclier', 1, 3.2], ['bouclier', 1, 5.4], ['furtif', 0, 3.0], ['reparateur', 0, 5.6], ['blinde', 0, 7.5], ['porteur', 0, 10.4], ['essaim', 1, 9.2], ['essaim', 1, 9.5], ['essaim', 1, 9.8], ['rapide', 0, 1.4], ['bouclier', 1, 0.8]],
+    stase: [4.5, 4.5],
+  },
+};
+function ouvrirApercu(numero) {
+  apercu = numero;
+  const sc = SCENES_APERCU[numero];
+  // Hasard fixe : la même image à chaque capture.
+  let g = 98765 + numero * 7919;
+  Math.random = () => { g = (g + 0x6D2B79F5) | 0; let x = Math.imul(g ^ (g >>> 15), 1 | g); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  prog = { debloque: sc.niveau + 1, etoiles: [], records: [] }; // en mémoire seulement
+  nouvellePartie(sc.niveau);
+  ecran = 'jeu'; montrer('');
+  redimensionner();
+  const e = etat;
+  for (const [type, x, y, niv] of sc.tours) {
+    if (!caseLibre(x, y)) continue;
+    e.tours.push({ type, x, y, niv, cd: Math.random() * 0.3, investi: TOURS[type].cout, cible: type === 'lance' ? 'fort' : 'premier', angle: -Math.PI / 2, anim: Math.random() * 3 });
+  }
+  // Vague en cours : la suite de la vague attend dans la file.
+  e.vague = sc.vague;
+  e.file = e.vagues[sc.vague - 1].slice(-4).map((s) => ({ ...s }));
+  e.attenteFile = 30;
+  e.vies = 99; // pendant la mise en place : pas de défaite possible
+  for (const [type, chemin, d] of sc.drones) {
+    const ch = e.chemins[Math.min(chemin, e.chemins.length - 1)];
+    const en = creerEnnemi(type, e.chemins.indexOf(ch), Math.min(d, ch.long - 1));
+    en.revele = true;
+  }
+  if (sc.stase) { lancerPouvoirApercu(sc.stase); }
+  // Une demi-seconde de partie : les tourelles visent et tirent.
+  for (let i = 0; i < 30; i++) simuler(1 / 60);
+  e.vies = sc.vies; e.credits = sc.credits; e.score = 0; e.secousse = 0; e.textes = [];
+  e.compte = -1;
+  for (const en of e.ennemis) en.flash = 0;
+  if (sc.choix) selection = { type: 'tour', x: sc.choix[0], y: sc.choix[1] };
+  majHud(); majPanneau();
+  apercuFige = true;
+}
+function lancerPouvoirApercu([x, y]) {
+  for (const en of etat.ennemis) if (Math.hypot(en.x - x, en.y - y) <= POUVOIRS.stase.rayon) en.fige = 10;
+  etat.effets.push({ type: 'bulle', x, y, t: 0, d: 30, r: POUVOIRS.stase.rayon });
+  etat.pouvoirs.stase.usages = 1; etat.pouvoirs.stase.recharge = 12;
+}
+/* Sur un écran large (image 3), le décor de l'orbite continue sur les côtés :
+   cases lointaines, astéroïdes, grande planète et étoile. */
+function decorLarge(c, temps) {
+  const largeGrille = T * COLS;
+  if (LARG < largeGrille * 1.4) return;
+  // Planète à anneau dans la bande de gauche
+  const px = OX * 0.5, py = HAUT * 0.42, pr = Math.min(OX * 0.36, HAUT * 0.3);
+  c.strokeStyle = 'rgba(255,220,180,.35)'; c.lineWidth = pr * 0.08;
+  c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.36, -0.3, Math.PI, Math.PI * 2); c.stroke();
+  const gp = c.createRadialGradient(px + pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);
+  gp.addColorStop(0, '#ffd2b0'); gp.addColorStop(0.5, '#c25a7a'); gp.addColorStop(1, '#2c1048');
+  c.fillStyle = gp; c.beginPath(); c.arc(px, py, pr, 0, 6.28); c.fill();
+  c.strokeStyle = 'rgba(255,230,200,.6)';
+  c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.36, -0.3, 0, Math.PI); c.stroke();
+  // Étoile et nébuleuse dans la bande de droite
+  const sx = LARG - OX * 0.4, sy = HAUT * 0.22;
+  const sol = c.createRadialGradient(sx, sy, 0, sx, sy, OX * 0.9);
+  sol.addColorStop(0, 'rgba(255,250,225,.95)'); sol.addColorStop(0.1, 'rgba(255,220,160,.6)'); sol.addColorStop(1, 'rgba(255,180,140,0)');
+  c.fillStyle = sol; c.fillRect(LARG - OX * 1.3, 0, OX * 1.3, HAUT);
+  // Cases lointaines de l'orbite, plus pâles, sur toute la largeur
+  c.save();
+  const x0 = OX - Math.ceil(OX / T) * T;
+  for (let y = 0; y < LIGNES; y++) for (let x = x0; x < LARG; x += T) {
+    if (x >= OX - 1 && x < OX + largeGrille - 1) continue;
+    const d = Math.min(Math.abs(x - OX), Math.abs(x - OX - largeGrille)) / OX;
+    c.globalAlpha = Math.max(0, 0.9 - d * 1.1);
+    c.fillStyle = 'rgba(60,80,170,.10)'; c.strokeStyle = 'rgba(110,130,230,.16)'; c.lineWidth = 1;
+    c.beginPath(); c.rect(x + 2, OY + y * T + 2, T - 4, T - 4); c.fill(); c.stroke();
+  }
+  c.globalAlpha = 1;
+  // Astéroïdes sur les côtés
+  [[0.12, 0.8, 1.1], [0.3, 0.15, 0.7], [0.75, 0.9, 0.9], [0.6, 0.6, 0.6], [0.85, 0.45, 1.2]].forEach(([fx, fy, f], i) => {
+    dessinerRoc(c, OX * fx, HAUT * fy, T * f, i * 1.3 + temps * 0.05);
+    dessinerRoc(c, LARG - OX * fx, HAUT * (1 - fy) * 0.95 + HAUT * 0.04, T * f * 0.9, i * 2.1 + temps * 0.05);
+  });
+  c.restore();
+}
 
 /* Démarrage */
 lireProgression();
 majBoutonsSon();
 redimensionner();
-setTimeout(redimensionner, 300);
-requestAnimationFrame(boucle);
+const numeroApercu = Number(window.JEL_APERCU);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  ouvrirApercu(numeroApercu);
+  setTimeout(() => { redimensionner(); majPanneau(); }, 300);
+  requestAnimationFrame(boucle);
+} else {
+  setTimeout(redimensionner, 300);
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>
