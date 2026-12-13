@@ -16,6 +16,8 @@
 
 > **Cosmoria** (city-builder de colonie spatiale : le moteur de Marmoria sous un habillage de science-fiction entièrement refait) : toute IA qui touche à `games/cosmoria/`, `sources/cosmoria/` ou `scripts/tester-cosmoria.mjs` lit d'abord **`docs/cadrage-cosmoria.md`**, puis `sources/cosmoria/LEXIQUE.md` (les identifiants du moteur restent ceux de Marmoria : `temple_ceres` = noyau de Florea… ; ne pas les renommer). On ne modifie jamais `games/cosmoria/index.html` à la main : `node sources/cosmoria/assembler.mjs`, puis `node scripts/tester-cosmoria.mjs`.
 
+> **Qui a jeté le sort ?** (jeu de l'imposteur à l'Académie de magie : rôles cachés, 4 à 8 personnages, temps réel) : toute IA qui touche à `games/qui-a-jete-le-sort/`, `sources/qui-a-jete-le-sort/` ou `scripts/tester-qui-a-jete-le-sort.mjs` lit d'abord **`docs/cadrage-qui-a-jete-le-sort.md`** (décisions du propriétaire, architecture, écarts, mesures) et `docs/cadrage-temps-reel.md`, section 21. On ne modifie jamais `games/qui-a-jete-le-sort/index.html` à la main : `node sources/qui-a-jete-le-sort/assembler.mjs`, puis `node scripts/tester-qui-a-jete-le-sort.mjs`. Rien ne s'affiche sans passer par le filtre `QJS.vue` (`jeu/15-vue.js`) : c'est lui qui garde les rôles secrets.
+
 > Ce fichier donne à toute IA (Claude Code, Claude, autres agents) le contexte nécessaire pour travailler sur ce dépôt.
 > À placer à la racine du dépôt. Claude Code le lit automatiquement sous le nom `CLAUDE.md` ; pour d'autres IA, une copie nommée `AGENTS.md` peut être ajoutée.
 
@@ -117,6 +119,7 @@ Jeux-en-ligne/
 │  ├─ indexnow.mjs          prévient Bing des nouveaux jeux (IndexNow)
 │  ├─ tester-poussiere-d-empire.mjs  test Node de la simulation de « Poussière d'Empire » (docs/cadrage-poussiere-d-empire.md)
 │  ├─ tester-casse-en-douce.mjs  critères de validation de « Casse en Douce » (docs/cadrage-casse-en-douce.md), sur la simulation du jeu publié
+│  ├─ tester-qui-a-jete-le-sort.mjs  critères de réussite de « Qui a jeté le sort ? » (docs/cadrage-qui-a-jete-le-sort.md) : lieux, tirage des rôles, vue sans fuite, parties entre robots
 │  └─ validate-games.mjs    contrôle qualité des jeux
 ├─ idees.json               idées à fabriquer (« en_attente », « en_cours »)
 ├─ idees-archive.json       idées réalisées (« faite », avec jeu_id)

@@ -10,15 +10,15 @@
     { c: 0, m: 0, n: 4, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 2, re: 35, tut: 'taches' },
     { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 3, re: 30, tut: 'reunion' },
     { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 0, ct: 3, re: 30, tut: 'cloche' },
-    { c: 0, m: 0, n: 5, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 1, ct: 4, re: 20, tut: 'farfadet' },
+    { c: 0, m: 0, n: 5, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 2, ct: 4, re: 17, tut: 'farfadet' },
     { c: 0, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 0, clo: 1, cm: 1, lg: 1, ct: 3, re: 28, tut: 'chandelles' },
     { c: 1, m: 0, n: 6, f: 1, r: 1, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 14, tut: 'miroirs' },
     { c: 1, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 3, re: 28, tut: 'plan' },
     { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 45, tut: 'deux' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 54, tut: 'chaudron' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 48, tut: 'chaudron' },
     { c: 0, m: 1, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'cache' },
     { c: 0, m: 1, n: 6, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'chasse' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 54, tut: 'hiboux' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 44, tut: 'hiboux' },
     { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 32, tut: 'chateau' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'complice' },
     { c: 1, m: 0, n: 7, f: 2, r: 1, nv: 2, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 22, tut: 'portes' },
@@ -95,7 +95,7 @@
   // camp garde ses chances quel que soit le nombre de personnages. k : sorts qu'il faut aux farfadets.
   function rechargeAuto(n, nf, ca) {
     var k = n - 2 * nf;
-    if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 15 : k === 5 ? 14 : 13) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
+    if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 13 : k === 5 ? 13 : 12) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
     if (nf === 2) return (k <= 2 ? 60 : k === 3 ? 54 : 32) + (ca === 2 ? (k === 3 ? 16 : 8) : 0);
     return 70;
   }

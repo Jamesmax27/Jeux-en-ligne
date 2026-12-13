@@ -28,6 +28,8 @@
 //    bandeau chez soi et chez l'adversaire, reconnexion dès le retour du réseau,
 //    robot en attendant après une longue coupure puis retour dans la vraie partie,
 //    en relais et en pair-à-pair (coupure de chacun des deux pairs).
+//    Jeu à rôles cachés : test 9, salon qui reste ouvert (un ami attend pendant
+//    la partie des autres, départ automatique ; --salon : retour après la partie, long).
 // Jeu COOPÉRATIF (tous les joueurs dans la même équipe contre la simulation :
 // sim.essais.cooperatif = true, ex. le-dernier-sas) : pas de duel entre robots.
 // À la place : parties à 1, 2, 3 et 4 vrais joueurs rejouées à l'identique (un
@@ -1246,6 +1248,7 @@ async function testerNavigateur(jeux) {
   // Jeu coopératif : « Jouer en ligne » ouvre un choix (partie rapide, partie privée) ; deux joueurs
   // réunis ne partent pas d'eux-mêmes (4 places) : l'un d'eux touche « Lancer ».
   const coop = estCooperatif(chargerSim(jeu.texte));
+  const rolesSecrets = !!((chargerSim(jeu.texte).essais || {}).rolesCaches);      // test 9 : salon qui reste ouvert
   const portSite = 8080, portWorker = 8798;
   const executable = process.env.CHROMIUM_PATH || undefined;
   console.log('\n— navigateur : construction du site et serveurs locaux…');
@@ -1467,6 +1470,78 @@ async function testerNavigateur(jeux) {
         if (apres.some((x) => x.mode !== 'en-ligne' || x.ctl[campParti] === 0)) probleme('test 8 (départ d\'un joueur)', `camp ${campParti} : ${JSON.stringify(apres.map((x) => [x.mode, x.ctl]))}`);
         else if (!m2.ok) probleme('test 8 (départ d\'un joueur)', `états différents au tick ${m2.k}`);
         else ok(`test 8 : un joueur quitte la partie par le menu → un robot tient son camp (${apres[0].ctl}) chez les deux autres, qui continuent en ligne avec le même état`);
+      } catch (e) {
+        probleme(sujet, e.message);
+        for (const j of js) console.log(`    journal : ${j.journal.filter((l) => l.includes('[temps réel]')).slice(-10).join(' | ')}`);
+      } finally {
+        for (const c of ctx) await c.close();
+        await attendre(500);
+      }
+    }
+
+    // Test 9 (jeu à rôles cachés) : le salon reste ouvert sans que le serveur change. Un ami arrive avec
+    // le code pendant la partie des autres : code refusé, « Attendre ici » (il ouvre le salon du même code),
+    // un autre arrivant l'y rejoint, la partie part seule au bout de 30 s. La première partie n'est pas
+    // touchée. --salon (long, hors contrôle automatique) : les deux premiers finissent leur partie,
+    // touchent « Rejouer ensemble » et se retrouvent dans le salon du même code.
+    if (coop && rolesSecrets && !SEULEMENT_COUPURES) {
+      const ctx = [], js = [];
+      const sujet = 'test 9 (salon qui reste ouvert)';
+      try {
+        for (let i = 0; i < 4; i++) { ctx.push(await navigateur.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })); js.push(await ouvrirJeu(ctx[i], `&multi=ws://localhost:${portWorker}`)); }
+        const taper = async (cadre, code) => { for (const lettre of code) await cadre.click(`[data-touche="${lettre}"]`); };
+        const reunis = (cadre, n) => cadre.waitForFunction((k) => { const el = document.getElementById('trJoueurs'); return el && el.offsetParent && String(el.textContent).includes(String(k)); }, n, { timeout: 10000 });
+        const enLigne = (j, ms) => j.cadre.waitForFunction(() => window.JEL_TR.derniere && window.JEL_TR.derniere.mode === 'en-ligne', null, { timeout: ms });
+        await js[0].cadre.click('[data-tr="jouer"]');
+        await js[0].cadre.click('[data-tr="creer"]');
+        await js[0].cadre.waitForFunction(() => { const el = document.getElementById('trCode'); return el && /^[A-Z2-9]{4}$/.test(el.textContent.trim()); }, null, { timeout: 8000 });
+        const code = (await js[0].cadre.evaluate(() => document.getElementById('trCode').textContent)).trim();
+        await js[1].cadre.click('[data-tr="jouer"]');
+        await js[1].cadre.click('[data-tr="rejoindre"]');
+        await taper(js[1].cadre, code);
+        await reunis(js[0].cadre, 2);
+        await lancer(js[0].cadre);
+        await Promise.all([enLigne(js[0], 30000), enLigne(js[1], 30000)]);
+        // L'ami arrive pendant la partie : le serveur ne connaît plus ce code.
+        await js[2].cadre.click('[data-tr="jouer"]');
+        await js[2].cadre.click('[data-tr="rejoindre"]');
+        await taper(js[2].cadre, code);
+        await js[2].cadre.waitForSelector('[data-tr="attendre"]:not(.hidden)', { timeout: 8000 });
+        await js[2].page.screenshot({ path: path.join(dossierCaptures, 'salon-ouvert-code-en-partie.png') });
+        await js[2].cadre.click('[data-tr="attendre"]');
+        await js[2].cadre.waitForFunction((c) => { const el = document.getElementById('trCode'); return el && el.offsetParent && el.textContent.trim() === c; }, code, { timeout: 8000 });
+        await js[2].page.screenshot({ path: path.join(dossierCaptures, 'salon-ouvert-attente.png') });
+        await js[3].cadre.click('[data-tr="jouer"]');
+        await js[3].cadre.click('[data-tr="rejoindre"]');
+        await taper(js[3].cadre, code);
+        await reunis(js[2].cadre, 2);
+        const t0 = Date.now();
+        await Promise.all([enLigne(js[2], 50000), enLigne(js[3], 50000)]);      // personne ne touche « Lancer »
+        const delai = Math.round((Date.now() - t0) / 1000);
+        await attendre(7000);
+        const m1 = await memeEtatTous(js.slice(0, 2)), m2 = await memeEtatTous(js.slice(2, 4));
+        const humains = (m) => m.ps[0].ctl.filter((v) => v === 0).length;
+        if (m1.ps.some((x) => x.mode !== 'en-ligne') || !m1.ok) probleme(sujet, `la première partie a été dérangée (${m1.ps.map((x) => x.mode)}, tick ${m1.k})`);
+        else if (humains(m2) !== 2 || !m2.ok) probleme(sujet, `seconde partie : camps ${m2.ps[0].ctl}, états ${m2.ok ? 'égaux' : 'différents'} au tick ${m2.k}`);
+        else if (delai < 20) probleme(sujet, `départ automatique au bout de ${delai} s (30 s attendues)`);
+        else ok(`${sujet} : code ${code} refusé pendant la partie, « Attendre ici », un second arrivant, départ automatique au bout de ${delai} s, 2 joueurs et des robots (${m2.ps[0].ctl}), même état au tick ${m2.k} ; première partie intacte`);
+        if (args.includes('--salon')) {
+          const sujet2 = 'test 9 (retour au salon après la partie)';
+          await Promise.all(js.slice(0, 2).map((j) => j.cadre.waitForSelector('#bilanRejouer', { state: 'visible', timeout: 16 * 60000 })));
+          await js[0].page.screenshot({ path: path.join(dossierCaptures, 'salon-ouvert-bilan.png') });
+          await js[0].cadre.click('#bilanRejouer');
+          await attendre(1500);
+          await js[1].cadre.click('#bilanRejouer');
+          await reunis(js[0].cadre, 2);
+          await js[0].page.screenshot({ path: path.join(dossierCaptures, 'salon-ouvert-retour.png') });
+          const codes = await Promise.all(js.slice(0, 2).map((j) => j.cadre.evaluate(() => document.getElementById('trCode').textContent.trim())));
+          await Promise.all([enLigne(js[0], 50000), enLigne(js[1], 50000)]);
+          await attendre(7000);
+          const m3 = await memeEtatTous(js.slice(0, 2));
+          if (codes.some((c) => c !== code)) probleme(sujet2, `codes ${codes} (attendu ${code})`);
+          else if (humains(m3) !== 2 || !m3.ok) probleme(sujet2, `camps ${m3.ps[0].ctl}, états ${m3.ok ? 'égaux' : 'différents'} au tick ${m3.k}`);
+          else ok(`${sujet2} : les deux joueurs se retrouvent dans le salon ${code}, nouvelle partie partie seule, même état au tick ${m3.k}`);
+        }
       } catch (e) {
         probleme(sujet, e.message);
         for (const j of js) console.log(`    journal : ${j.journal.filter((l) => l.includes('[temps réel]')).slice(-10).join(' | ')}`);

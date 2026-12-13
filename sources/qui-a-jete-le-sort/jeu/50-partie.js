@@ -177,10 +177,11 @@
     var pa = partie(), n = 0, ctl = pa.etat.ctl || [];
     for (var c = 0; c < ctl.length; c++) if (ctl[c] === 0) n++;
     $('prepTexte').textContent = M.info.enLigne ? T('prep.ligne', { n: n }) : T('prep.seul');
+    if (v.R) M.reglagesVus = v.R;      // réglages tels que choisis (« au hasard » compris), pour la partie suivante du salon
     if (!M.styleEnvoye && v.t >= 1) {
       M.styleEnvoye = true;
       ordre([OR.STYLE, P.co, P.ch, P.fa]);
-      if (M.info.enLigne && M.info.reglages) ordre([OR.REGLER, 1].concat(M.info.reglages));
+      if (M.info.enLigne && M.info.reglages) ordre([OR.REGLER, M.info.rang || 1].concat(M.info.reglages));
     }
     majHud(v);
   }

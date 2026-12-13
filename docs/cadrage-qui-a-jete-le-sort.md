@@ -90,6 +90,11 @@ Des apprentis sorciers rangent l'Académie avant l'inspection. Un ou deux **farf
 
 **Réglages** (partie privée et partie libre) : carte, mode, personnages (4 à 8), farfadets (auto, 1 à 3), niveau des robots, vitesse, vision des apprentis et des farfadets, recharge du sort, tâches communes, longues et courtes, cloches par joueur, durées du débat et du vote, votes anonymes, rôle révélé au renvoi, barre des tâches (toujours, aux réunions, jamais), rôles spéciaux. La partie rapide a des réglages fixes.
 
+**Trois règles propres au jeu** (ajoutées pendant le développement, réglées par les parties entre robots) :
+- **La grenouille coasse** : on l'entend à 7 cases, même à travers un mur (flèche à l'écran, sans la voir). Les grenouilles sont trouvées plus vite ; sans cela, les farfadets gagnaient trop souvent sur les grandes cartes.
+- **Magie partagée** : quand un farfadet jette un sort, son complice attend lui aussi le délai entier (`PARTAGE` = 100 %). Deux farfadets ne peuvent pas changer deux apprentis d'un coup.
+- **Délai du sort « Auto »** (réglage par défaut, `rechargeAuto`) : il dépend du nombre de sorciers, de farfadets et du lieu (13 à 56 s à un farfadet, 32 à 70 s à deux), pour que chaque camp garde ses chances à toute taille de tablée. Un délai choisi à la main (10 à 90 s) le remplace.
+
 **Solo** : parcours de missions contre les robots (tutoriels, étoiles, sauvegarde), partie libre avec tous les réglages. **Personnalisation** : couleur préférée, chapeaux et familiers débloqués en jouant (aucun achat).
 
 ## 4. Architecture
@@ -99,13 +104,21 @@ games/qui-a-jete-le-sort/index.html      (assemblé par sources/qui-a-jete-le-so
 ├─ jel-i18n-textes, jel-i18n, jel-sauvegarde, jel-tr     modules communs (i18n-jeu.mjs)
 ├─ jel-sim     sources/…/sim/*.js   : données, cartes, règles, mémoire, robots (contrat jel-sim, état ENTIER)
 └─ script du jeu
-   ├─ jeu/10-base.js      outils, sauvegarde, réglages, progression
-   ├─ jeu/20-dessin.js    décor, personnages, champ de vision (canvas 2D)
-   ├─ jeu/30-taches.js    mini-jeux des tâches (QJS_TACHES)
-   ├─ jeu/40-son.js       sons et musique (Web Audio, QJS_SON)
+   ├─ jeu/10-base.js      outils, sauvegarde, réglages, progression (QJS)
+   ├─ jeu/15-vue.js       QJS.vue(etat, moi) : tout ce que le joueur a le droit de savoir, et rien d'autre
+   ├─ jeu/20-dessin.js    personnages, postes, meubles, effets, icônes, affiche (QJS.dessin)
+   ├─ jeu/25-carte.js     dessin du lieu, brouillard de la vue, plan
+   ├─ jeu/30-taches.js    16 mini-jeux des tâches (QJS.taches)
+   ├─ jeu/40-son.js       34 sons et 6 ambiances (Web Audio, QJS.son)
    ├─ jeu/50-partie.js    partie en cours : commandes, prédiction, HUD, réunion, outils
-   ├─ jeu/60-menus.js     écran titre, missions, partie libre, en ligne (salon), bilan, vestiaire
+   ├─ jeu/60-menus.js     écran titre, missions, partie libre, en ligne (salon), bilan, garde-robe
+   ├─ jeu/70-lecons.js    25 leçons animées sans texte (QJS.lecons)
    └─ jeu/90-fin.js       démarrage, affiche, images du jeu
+```
+
+**Une seule porte entre l'état et l'écran** : l'état de la simulation contient tout (rôles, positions, qui est un robot). Le dessin, l'interface et les sons ne lisent que `QJS.vue(etat, moi)`. « Rien à l'écran ne révèle le rôle d'un autre » se contrôle donc à un seul endroit (`tester-qui-a-jete-le-sort.mjs`, section 3).
+
+```text
 ```
 
 - **Simulation entièrement entière** : tick de 100 ms, délai d'entrée d'un tick. Positions en 1/256 de case. Cartes en données (salles et couloirs rectangulaires sur une grille, portes, postes) ; la grille bâtie, les champs de distance (un par poste) et les tables de vision sont dans un **cache hors de l'état**, indexé par la carte seulement.
@@ -117,7 +130,7 @@ games/qui-a-jete-le-sort/index.html      (assemblé par sources/qui-a-jete-le-so
 - **Couleurs tirées de la graine** (robots compris) ; chacun peut demander sa couleur préférée et son chapeau pendant la préparation (ordre `STYLE`).
 - **Un seul mode en ligne** (`partie` : 8 camps, tous dans la même « équipe » pour le moteur) ; `fin()` renvoie `gagnant: -1`, `camp` (0 apprentis, 1 farfadets), `raison`, un score par camp.
 
-Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]`, `SIGNALER [4]`, `CLOCHE [5]`, `DIRE [6, famille, a, b]`, `VOTER [7, cible]`, `SABOTER [8, genre, salle]`, `REPARER [9, poste, tenir]`, `MIROIR [10, action, vers]`, `POUVOIR [11, cible]`, `STYLE [12, couleur, chapeau, familier]`, `REGLER [13, rang, …valeurs]`, `PRET [14]`.
+Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]`, `SIGNALER [4]`, `CLOCHE [5]`, `DIRE [6, famille, a, b]`, `VOTER [7, cible]`, `SABOTER [8, genre, salle]`, `REPARER [9, poste, tenir]`, `MIROIR [10, action, vers]`, `POUVOIR [11, cible]`, `STYLE [12, couleur, chapeau, familier]`, `REGLER [13, rang, …valeurs]`, `PRET [14]`, `OUTIL [15, genre]` (regarder le plan, les tableaux ou le registre), `VERS [16, case]` (marcher jusqu'à une case touchée : téléphone).
 
 ## 5. Salon qui reste ouvert, sans toucher au serveur
 
@@ -143,7 +156,8 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 
 ## 7. Contrôles
 
-- `node scripts/tester-qui-a-jete-le-sort.mjs` : cartes (salles reliées, postes atteignables, miroirs), règles (tirage équitable des rôles, victoires, votes, sabotages, fantômes, rien de visible à travers un mur), équilibre entre robots, robots de chaque niveau.
+- `node scripts/tester-qui-a-jete-le-sort.mjs` (dans `validate.yml`, `--long` : 300 parties par cas et fourchette 35–55 %) : contenu (3 lieux sans défaut, 16 mini-jeux, missions, textes), tirage équitable des rôles, vue du joueur (elle ne change pas quand on échange en secret les rôles et les pilotes des autres ; personne derrière un mur), parties entières entre robots dans chaque lieu et chaque mode, robots faciles battables, joueur parti remplacé par un robot qui garde son rôle.
+- `node sources/qui-a-jete-le-sort/outils/equilibre.mjs` : mesures d'équilibre (parties entre robots, `--missions` : un robot à la place du joueur) ; `outils/carte.mjs` : plan de chaque lieu en texte.
 - `node scripts/tester-temps-reel.mjs qui-a-jete-le-sort` : déterminisme, rejeu, reprise, Worker. Le jeu s'annonce par `essais: { cooperatif: true, rolesCaches: true }` (`docs/cadrage-temps-reel.md`, section 21).
 - Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
 

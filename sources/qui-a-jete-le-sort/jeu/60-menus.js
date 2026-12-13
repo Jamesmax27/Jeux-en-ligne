@@ -9,8 +9,11 @@
   var MISSIONS = D.MISSIONS;
   var partie = null;
   var ctx = { genre: '', mission: 0 };          // la partie en cours ou la dernière jouée
-  var recherche = { salon: null, creer: false, retour: false };
-  var saisie = '';
+  // hote : j'ai ouvert ce salon (mes réglages passent d'abord) ; retour : on se retrouve dans le même salon après une partie ;
+  // attente : arrivé pendant une partie, j'attends les autres ; derniers : réglages de la partie précédente du salon.
+  var recherche = { salon: null, creer: false, retour: false, hote: false, attente: false, derniers: null, auto: 0, minuterie: 0, n: 1 };
+  var DEPART_AUTO_MS = 30000;
+  var saisie = '', codeRefuse = null;
   var leconN = 1, leconAnim = null, gardeAnim = 0;
   var libMode = 'libre', libRole = -1;
 
@@ -39,23 +42,38 @@
     partie.local({ graine: graine, config: cfg, camp: 0 });
   }
   // creer : j'ouvre un salon privé ; code : je rejoins ce salon ; ni l'un ni l'autre : partie rapide.
-  function lancerRecherche(creerSalon, code, retour) {
+  // Entre deux parties d'un salon, le départ se fait tout seul 30 s après le retour du deuxième joueur.
+  function arreterDepartAuto() { if (recherche.minuterie) clearInterval(recherche.minuterie); recherche.minuterie = 0; recherche.auto = 0; }
+  function suivreDepartAuto() {
+    if (QJS.ecran !== 'salon' || !recherche.retour || recherche.n < 2) return;
+    if (!recherche.auto) recherche.auto = Date.now() + DEPART_AUTO_MS;
+    var s = Math.ceil((recherche.auto - Date.now()) / 1000);
+    if (s <= 0) { arreterDepartAuto(); partie.lancer(); return; }
+    $('trCompte').textContent = T('tr.compte', { n: s });
+    if (!recherche.minuterie) recherche.minuterie = setInterval(suivreDepartAuto, 500);
+  }
+  function lancerRecherche(creerSalon, code, retour, attente) {
+    arreterDepartAuto();
+    if (!retour) { recherche.hote = !!creerSalon; recherche.derniers = null; }      // nouveau salon : on repart de zéro
     recherche.creer = !!creerSalon;
     recherche.salon = creerSalon ? (code || TR.codeSalon()) : code || null;
     recherche.retour = !!retour;
-    var graine = QJS.graineNeuve(), prive = !!recherche.salon;
+    recherche.attente = !!attente;
+    recherche.n = 1;
+    var graine = QJS.graineNeuve(), prive = !!recherche.salon, hote = prive && recherche.hote;
     var choix = { mode: 'partie' };
     if (prive) { choix.salon = recherche.salon; if (creerSalon) choix.creer = 1; }
-    var r = prive && creerSalon ? reglagesLibres() : O.reglagesDefaut();
+    // Réglages du salon : ceux de l'hôte d'abord (rang 2) ; sans lui, ceux de la partie précédente (rang 1, les mêmes chez tous).
+    var r = hote ? reglagesLibres() : (prive && recherche.derniers) || O.reglagesDefaut();
     var cfg = configLocale(r[R.NIVEAU], graine);
     cfg.r = r;
-    ctx = { genre: 'ligne', mission: 0, salon: recherche.salon, creer: !!creerSalon, reglages: prive && creerSalon ? r : null };
+    ctx = { genre: 'ligne', mission: 0, salon: recherche.salon, creer: !!creerSalon, reglages: hote || (prive && recherche.derniers) ? r : null, rang: hote ? 2 : 1 };
     QJS.aller('salon');
-    $('salonTitre').textContent = T(prive ? (creerSalon ? 'tr.salonCree' : 'tr.salonRejoint') : 'tr.recherche');
-    montrer('trCode', prive); montrer('trCodeAide', prive && !!creerSalon); montrer('trReglages', prive && !!creerSalon);
+    $('salonTitre').textContent = T(prive ? (hote ? 'tr.salonCree' : 'tr.salonRejoint') : 'tr.recherche');
+    montrer('trCode', prive); montrer('trCodeAide', hote); montrer('trReglages', hote);
     $('trCode').textContent = recherche.salon || '';
     peindreSieges(1);
-    $('trCompte').textContent = '';
+    $('trCompte').textContent = attente ? T('tr.attenteFin') : '';
     montrer('trLancer', false);
     partie.chercher({ config: choix, repli: { graine: graine, config: cfg, camp: 0 } });
   }
@@ -65,6 +83,8 @@
     for (var i = 0; i < D.CAMPS; i++) z.appendChild(creer('i', i < n ? 'pris' : ''));
   }
   function quitterPartie() {
+    arreterDepartAuto();
+    if (QJS.jeu.M && QJS.jeu.M.reglagesVus && ctx && ctx.salon) recherche.derniers = QJS.jeu.M.reglagesVus.slice();
     try { partie.quitter(); } catch (e) { /* déjà arrêtée */ }
     QJS.jeu.quitter();
     montrer('reseau', false); $('reseau').classList.add('cache');
@@ -77,20 +97,23 @@
   function surEvenement(e) {
     if (e.type === 'recherche') {
       var n = e.n || 1;
+      recherche.n = n;
       peindreSieges(n);
-      $('trCompte').textContent = recherche.salon ? T('tr.attenteSalon') : T('tr.compte', { n: Math.ceil((e.reste || 0) / 1000) });
+      $('trCompte').textContent = !recherche.salon ? T('tr.compte', { n: Math.ceil((e.reste || 0) / 1000) }) : recherche.attente && n < 2 ? T('tr.attenteFin') : T('tr.attenteSalon');
       montrer('trLancer', n >= 2);
       $('trLancer').textContent = T('tr.lancer', { n: n });
-    } else if (e.type === 'connexion') { $('trCompte').textContent = T('tr.connexion'); montrer('trLancer', false); }
+      suivreDepartAuto();
+    } else if (e.type === 'connexion') { arreterDepartAuto(); $('trCompte').textContent = T('tr.connexion'); montrer('trLancer', false); }
     else if (e.type === 'debut') {
       var enLigne = e.mode !== 'local';
-      QJS.jeu.entrer({ genre: ctx.genre, mission: ctx.mission, enLigne: enLigne, reglages: ctx.reglages || null });
+      arreterDepartAuto();
+      QJS.jeu.entrer({ genre: ctx.genre, mission: ctx.mission, enLigne: enLigne, reglages: ctx.reglages || null, rang: ctx.rang || 1 });
       if (ctx.genre === 'ligne' && !enLigne) QJS.toast(T('tr.personne'), 'or', 5000);
       if (ctx.genre === 'ligne' && enLigne) P.stats.enLigne++;
     } else if (e.type === 'salon') {
       if (e.raison === 'pris' && recherche.creer) { if (recherche.retour) lancerRecherche(false, recherche.salon, true); else lancerRecherche(true, null); }
       else if (e.raison === 'inconnu' && recherche.retour) lancerRecherche(true, recherche.salon, true);      // on se retrouve : le premier revenu rouvre le salon
-      else { QJS.aller('code'); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); }
+      else { QJS.aller('code'); codeRefuse = recherche.salon; saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); montrer('trAttendre', true); }
     } else if (e.type === 'reseau') {
       var b = $('reseau');
       if (e.ok) { b.classList.add('cache'); montrer(b, false); }
@@ -210,7 +233,7 @@
   function taperCode(c) {
     if (TR.ALPHABET_SALON.indexOf(c) < 0 || saisie.length >= 4) return;
     QJS.demarrerSon(); QJS.jouerSon('clic');
-    saisie += c; peindreSaisie(); $('trCodeMessage').textContent = '';
+    saisie += c; peindreSaisie(); $('trCodeMessage').textContent = ''; montrer('trAttendre', false);
     if (saisie.length === 4) { var code = saisie; saisie = ''; lancerRecherche(false, code); }
   }
   TR.ALPHABET_SALON.split('').forEach(function (c) {
@@ -434,10 +457,12 @@
   clic('trRetour', function () { QJS.aller('titre'); });
   document.querySelectorAll('[data-tr="rapide"]').forEach(function (b) { b.addEventListener('click', function () { QJS.demarrerSon(); lancerRecherche(false, null); }); });
   document.querySelectorAll('[data-tr="creer"]').forEach(function (b) { b.addEventListener('click', function () { QJS.demarrerSon(); lancerRecherche(true, null); }); });
-  document.querySelectorAll('[data-tr="rejoindre"]').forEach(function (b) { b.addEventListener('click', function () { QJS.demarrerSon(); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = ''; QJS.aller('code'); }); });
+  document.querySelectorAll('[data-tr="rejoindre"]').forEach(function (b) { b.addEventListener('click', function () { QJS.demarrerSon(); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = ''; montrer('trAttendre', false); QJS.aller('code'); }); });
   document.querySelectorAll('[data-tr="robot"]').forEach(function (b) { b.addEventListener('click', function () { QJS.demarrerSon(); partie.jouerRobot(); }); });
   clic('trLancer', function () { partie.lancer(); });
-  clic('trAnnuler', function () { try { partie.quitter(); } catch (e) { /* rien */ } QJS.aller('ligne'); });
+  clic('trAnnuler', function () { arreterDepartAuto(); try { partie.quitter(); } catch (e) { /* rien */ } QJS.aller('ligne'); });
+  // Code refusé : la partie de mes amis est peut-être en cours. J'ouvre le salon à leur place et je les y attends.
+  clic('trAttendre', function () { var c = codeRefuse; codeRefuse = null; montrer('trAttendre', false); if (c) lancerRecherche(true, c, true, true); });
   clic('trReglages', function () { libMode = 'salon'; peindreLibre(); QJS.aller('libre'); });
   clic('trEffacer', function () { saisie = saisie.slice(0, -1); peindreSaisie(); });
   clic('trCodeRetour', function () { QJS.aller('ligne'); });

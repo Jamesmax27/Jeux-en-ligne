@@ -1,6 +1,6 @@
 // Parties entre robots : qui gagne, pourquoi, en combien de temps.
 //   node sources/qui-a-jete-le-sort/outils/equilibre.mjs [parties] [--carte n] [--persos n] [--mode n] [--niveau n] [--cas carte:persos,…] [--recharge s] [--graine n]
-//   node sources/qui-a-jete-le-sort/outils/equilibre.mjs [parties] --missions [--joueur niveau] [--graine n]   (un robot à la place du joueur)
+//   node sources/qui-a-jete-le-sort/outils/equilibre.mjs [parties] --missions [--joueur niveau] [--graine n] [--seule m]   (un robot à la place du joueur)
 import { SIM, TR } from './sim.mjs';
 const arg = (nom, d) => { const i = process.argv.indexOf('--' + nom); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const N = Number(process.argv[2]) > 0 ? Number(process.argv[2]) : 60;
@@ -29,9 +29,10 @@ export function texte(nom, r) {
   return `${nom} : farfadets ${r.n ? Math.round(100 * r.far / r.n) : '-'} % sur ${r.n} parties (${Object.entries(r.raisons).map(([k, v]) => `${RAISONS[k]} ${v}`).join(', ')}) ; ${r.n ? Math.round(r.ticks / r.n / 10) : '-'} s, ${m(r.sorts)} sorts, ${m(r.reunions)} réunions, ${m(r.renvois)} renvois dont ${r.renvois ? Math.round(100 * r.bons / r.renvois) : 0} % de farfadets, tâches ${r.n ? Math.round(r.av / r.n) : '-'} % ; ${(r.ms / Math.max(1, r.ticks)).toFixed(3)} ms par tick${r.nonFinies ? ` ; ${r.nonFinies} NON FINIES` : ''}`;
 }
 // Parcours : chaque mission jouée par un robot à la place du joueur (niveau --joueur, 2 par défaut).
-export function missions(n, joueur = 2, graine0 = 1) {
+export function missions(n, joueur = 2, graine0 = 1, seule = 0) {
   const { MISSIONS } = SIM.donnees, O = SIM.outils, lignes = [];
   for (let m = 1; m < MISSIONS.length; m++) {
+    if (seule && m !== seule) continue;
     const Mi = MISSIONS[m];
     let gagne = 0, finies = 0, ticks = 0, et = 0, hors = 0;
     for (let g = 0; g < n; g++) {
@@ -52,7 +53,7 @@ export function missions(n, joueur = 2, graine0 = 1) {
   return lignes;
 }
 if (process.argv[1] && process.argv[1].endsWith('equilibre.mjs') && process.argv.includes('--missions')) {
-  for (const l of missions(N, arg('joueur', 2), arg('graine', 1))) console.log(`mission ${String(l.m).padStart(2)} (${l.genre}, robots ${l.nv}) : gagnée ${l.gagne} %, ${l.etoiles} étoile(s), joueur hors jeu ${l.hors} %, ${l.duree} s`);
+  for (const l of missions(N, arg('joueur', 2), arg('graine', 1), arg('seule', 0))) console.log(`mission ${String(l.m).padStart(2)} (${l.genre}, robots ${l.nv}) : gagnée ${l.gagne} %, ${l.etoiles} étoile(s), joueur hors jeu ${l.hors} %, ${l.duree} s`);
 } else if (process.argv[1] && process.argv[1].endsWith('equilibre.mjs')) {
   const carte = arg('carte', -1), persos = arg('persos', -1), mode = arg('mode', 0), niveau = arg('niveau', -1);
   const cas = [];
