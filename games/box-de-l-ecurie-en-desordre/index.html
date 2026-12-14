@@ -3969,6 +3969,15 @@
     c.fillStyle = ec.dehors2;
     c.fillRect(0, 0, L.W, L.H);
     var x, k, X, Y, r, col;
+    // Image du jeu sur ordinateur (JEL_APERCU = 3) : le décor du dehors continue jusqu'aux bords de l'écran.
+    if (apercu === 3) {
+      var c0 = -Math.ceil(L.ox / S), c1 = m.C + Math.ceil((L.W - L.ox - S * m.C) / S);
+      var r0 = -Math.ceil(L.oy / S), r1 = m.R + Math.ceil((L.H - L.oy - S * m.R) / S);
+      for (r = r0; r < r1; r++) for (col = c0; col < c1; col++) {
+        if (r >= 0 && r < m.R && col >= 0 && col < m.C) continue;
+        dessinerDecor(c, 5000 + (r + 50) * 131 + (col + 50), L.ox + col * S, L.oy + r * S, S, ec);
+      }
+    }
     // sol : dehors, couloirs, portes à sens unique
     for (x = 0; x < m.cases.length; x++) {
       k = m.cases[x]; r = Math.floor(x / m.C); col = x % m.C;
