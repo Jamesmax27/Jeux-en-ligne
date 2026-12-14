@@ -2612,6 +2612,7 @@ const canvas = $('carte'), ctx = canvas.getContext('2d');
 let partie = null;          // partie en cours (voir creerPartie)
 let ecran = 'accueil';      // accueil | niveaux | jeu
 let T = 40;                 // taille d'une case en pixels CSS
+let MX = 0;                 // cases de décor de chaque côté (3e image du jeu sur ordinateur seulement)
 let dpr = 1;
 let vitesse = 1;
 let pauseManuelle = false;
@@ -2654,9 +2655,18 @@ function redimensionner() {
   const w = zone.clientWidth - 8, h = zone.clientHeight - 8;
   T = Math.max(20, Math.floor(Math.min(w / COLS, h / ROWS)));
   dpr = Math.min(3, window.devicePixelRatio || 1);
-  canvas.style.width = T * COLS + 'px';
+  // 3e image du jeu (capturée sur un écran d'ordinateur) : le décor continue jusqu'aux bords de l'écran,
+  // de part et d'autre de la carte (MX cases de chaque côté). En partie normale, MX reste à 0.
+  MX = 0;
+  let largeur = T * COLS;
+  if (numeroApercu === 3 && zone.clientWidth > T * COLS + 2 * T) {
+    largeur = zone.clientWidth;
+    MX = (largeur / T - COLS) / 2;
+    canvas.style.borderRadius = '0'; canvas.style.boxShadow = 'none';
+  }
+  canvas.style.width = largeur + 'px';
   canvas.style.height = T * ROWS + 'px';
-  canvas.width = Math.round(T * COLS * dpr);
+  canvas.width = Math.round(largeur * dpr);
   canvas.height = Math.round(T * ROWS * dpr);
   preparerFond();
 }
@@ -2669,11 +2679,12 @@ function preparerFond() {
   fondCache = document.createElement('canvas');
   fondCache.width = canvas.width; fondCache.height = canvas.height;
   const f = fondCache.getContext('2d');
-  f.setTransform(k, 0, 0, k, 0, 0);
+  f.setTransform(k, 0, 0, k, MX * k, 0);
   const carte = partie.carte;
   const g = f.createLinearGradient(0, 0, 0, ROWS);
   g.addColorStop(0, carte.fond[0]); g.addColorStop(1, carte.fond[1]);
-  f.fillStyle = g; f.fillRect(0, 0, COLS, ROWS);
+  f.fillStyle = g; f.fillRect(-MX, 0, COLS + 2 * MX, ROWS);
+  if (MX > 0) decorBords(f, carte);
   // touffes d'herbe (hasard fixe)
   let graine = 7 + partie.def.carte * 13;
   const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
@@ -2709,6 +2720,43 @@ function preparerFond() {
     f.fillStyle = gx; cercle(f, x, y, 0.8); f.fill();
   }
 }
+// Décor des bords (3e image du jeu sur ordinateur seulement) : herbe, arbres, rochers et lucioles de la carte,
+// avec une ombre douce et un liseré au bord de la carte de jeu, pour qu'on voie où l'on bâtit.
+function decorBords(f, carte) {
+  let graine = 4242 + partie.def.carte * 31;
+  const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+  const xBord = (cote, d) => (cote < 0 ? -d : COLS + d);
+  f.strokeStyle = 'rgba(255,255,255,.07)'; f.lineWidth = 0.025;
+  for (let i = 0; i < 70 * MX; i++) {
+    const x = xBord(hasard() < 0.5 ? -1 : 1, hasard() * MX), y = hasard() * ROWS;
+    f.beginPath(); f.moveTo(x, y); f.lineTo(x - 0.05, y - 0.12); f.moveTo(x, y); f.lineTo(x + 0.05, y - 0.1); f.stroke();
+  }
+  for (const [x0, sens] of [[0, -1], [COLS, 1]]) {
+    const gr = f.createLinearGradient(x0, 0, x0 + sens * 1.2, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    f.fillStyle = gr; f.fillRect(Math.min(x0, x0 + sens * 1.2), 0, 1.2, ROWS);
+  }
+  f.strokeStyle = 'rgba(255,255,255,.12)'; f.lineWidth = 0.04;
+  f.strokeRect(0.02, 0.02, COLS - 0.04, ROWS - 0.04);
+  // décors de la carte semés sur les côtés, triés par profondeur
+  const types = [...new Set(carte.deco.map((d) => d[2]).filter((t) => t !== 'eau'))];
+  const objets = [];
+  for (const cote of [-1, 1]) {
+    for (let r = 0; r < ROWS; r += 0.9) {
+      for (let c = 0.7; c < MX - 0.3; c += 1.1) {
+        if (hasard() < 0.45) continue;
+        const x = xBord(cote, c + (hasard() - 0.5) * 0.5), y = r + 0.5 + (hasard() - 0.5) * 0.4;
+        objets.push({ x, y, type: types[Math.floor(hasard() * types.length)] });
+      }
+    }
+  }
+  objets.sort((a, b) => a.y - b.y).forEach((o) => dessinerDeco(f, o.type, o.x, o.y, 0));
+  // lucioles posées dans l'herbe
+  for (let i = 0; i < 14 * MX; i++) {
+    const x = xBord(hasard() < 0.5 ? -1 : 1, hasard() * MX), y = hasard() * ROWS;
+    lueur(f, x, y, 0.16 + hasard() * 0.08, `rgba(255,240,140,${(0.35 + hasard() * 0.45).toFixed(2)})`);
+  }
+}
 function tracer(f, pts) { f.beginPath(); pts.forEach((p, i) => (i ? f.lineTo(p.x, p.y) : f.moveTo(p.x, p.y))); f.stroke(); }
 function arrondi(f, x, y, w, h, r) { f.beginPath(); f.roundRect ? f.roundRect(x, y, w, h, r) : f.rect(x, y, w, h); }
 
@@ -2721,7 +2769,7 @@ function dessinerJeu() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (fondCache) ctx.drawImage(fondCache, sx, sy);
-  ctx.setTransform(k, 0, 0, k, sx, sy);
+  ctx.setTransform(k, 0, 0, k, sx + MX * k, sy);
 
   // décors et bastion, triés avec les tours et les ombres par profondeur
   const objets = [];
@@ -2782,7 +2830,7 @@ function dessinerJeu() {
     lueur(ctx, l.x, l.y, 0.18, `rgba(255,240,140,${a})`);
   }
   // textes flottants (en pixels, pour un rendu net)
-  ctx.setTransform(dpr, 0, 0, dpr, sx, sy);
+  ctx.setTransform(dpr, 0, 0, dpr, sx + MX * T * dpr, sy);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const tx of effets.textes) {
     ctx.globalAlpha = Math.max(0, Math.min(1, tx.vie / tx.duree * 2));
