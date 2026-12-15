@@ -1644,6 +1644,30 @@ button:focus-visible{outline:2px solid var(--alert);outline-offset:2px}
 .next{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--night)}
 .next strong{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.live .dot,#feedList li.new{animation:none}}
+/* Image 3 du jeu (window.JEL_APERCU = 3, écran d'ordinateur) : plan au centre, en-tête et grappin à gauche,
+   fil des signalements et croix à droite, la ville continue derrière jusqu'aux bords. */
+html.apercu-ordi body{padding:0;overflow:hidden}
+#decorOrdi{position:fixed;inset:0;z-index:0;display:block;pointer-events:none}
+html.apercu-ordi .app{position:relative;z-index:1;max-width:none;height:100vh;box-sizing:border-box;padding:18px 32px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:14px 30px}
+html.apercu-ordi .head{grid-column:1;grid-row:1;background:var(--scrim);border:1px solid var(--rule);border-radius:12px;padding:12px}
+html.apercu-ordi .map-wrap{grid-column:2;grid-row:1/5;align-self:center;box-shadow:0 0 0 6px rgba(10,20,22,.7),0 10px 40px rgba(0,0,0,.6)}
+html.apercu-ordi .cable{grid-column:1;grid-row:2;background:var(--scrim);border:1px solid var(--rule);border-radius:12px;padding:8px 12px}
+html.apercu-ordi .bottom{grid-column:3;grid-row:1/5;flex-direction:column;gap:14px}
+html.apercu-ordi .feed{flex:1;background:rgba(16,32,31,.92)}
+html.apercu-ordi #feedList{height:auto;flex:1}
+html.apercu-ordi .dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px);gap:8px;padding:10px;background:var(--scrim);border-radius:14px}
+html.apercu-ordi .foot{grid-column:1;grid-row:4;align-self:end;background:var(--scrim);border-radius:10px;padding:8px 10px}
+html.apercu-ordi .stats{grid-template-columns:1fr 1fr}
+html.apercu-ordi .stat{padding:7px 10px 8px}
+html.apercu-ordi .stat:nth-child(3){border-left:0}
+html.apercu-ordi .stat:nth-child(n+3){border-top:1px solid var(--rule)}
+html.apercu-ordi .cable{flex-wrap:wrap;row-gap:6px}
+html.apercu-ordi .cable .segs{flex:1 1 60%}
+html.apercu-ordi .cable .where{flex:1 0 100%;text-align:left;min-width:0}
+html.apercu-ordi h1{font-size:22px;white-space:normal}
+html.apercu-ordi .stat:first-child .v{white-space:normal;line-height:1.1}
+html.apercu-ordi .v{font-size:20px}
 </style>
 
 <div class="app" id="app">
@@ -2353,11 +2377,55 @@ function resize(){
   const rootPad=(parseFloat(rt.paddingTop)||0)+(parseFloat(rt.paddingBottom)||0);
   const availH=window.innerHeight-used-rootPad;
   T=Math.max(20,Math.min(40,Math.floor(Math.min(availW/COLS,availH/ROWS))));
+  if(apercu===3&&document.documentElement.classList.contains('apercu-ordi'))  // image 3 sur ordinateur : plan en grand au centre
+    T=Math.max(20,Math.min(46,Math.floor(Math.min(window.innerWidth*0.4/COLS,(window.innerHeight-40)/ROWS))));
   W=T*COLS;H=T*ROWS;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   cv.style.width=W+'px';cv.style.height=H+'px';
   if(grid.length)buildBg();
   if(S)S.trail=apercu?traineeApercu():[];
+  if(apercu===3)dessinerDecorOrdi();
+}
+// Image 3 sur ordinateur : la ville continue sur les côtés du plan (même pas de case, mêmes couleurs, assombrie).
+function dessinerDecorOrdi(){
+  const cvd=document.getElementById('decorOrdi');if(!cvd)return;
+  const w=window.innerWidth,h=window.innerHeight,d=Math.min(2,window.devicePixelRatio||1);
+  cvd.width=Math.round(w*d);cvd.height=Math.round(h*d);cvd.style.width=w+'px';cvd.style.height=h+'px';
+  const g=cvd.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const al=hasardFixe(97);
+  const ox=Math.round((w-W)/2),oy=Math.round((h-H)/2);  // le plan est centré : on garde son quadrillage
+  const c0=-Math.ceil(ox/T)-1,c1=Math.ceil((w-ox)/T)+1,r0=-Math.ceil(oy/T)-1,r1=Math.ceil((h-oy)/T)+1;
+  g.fillStyle=C.asphalt;g.fillRect(0,0,w,h);
+  const rue=(c,r)=>((c%4)+4)%4===0||((r%5)+5)%5===0;
+  const typeBloc={};
+  const typeDe=(c,r)=>{const k=Math.floor(c/4)+','+Math.floor(r/5);if(!(k in typeBloc))typeBloc[k]=al()<0.22?PARK:ROOF;return typeBloc[k];};
+  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){
+    const x=ox+c*T,y=oy+r*T;
+    if(rue(c,r)){
+      g.fillStyle=rgba(C.ink,0.07);
+      if(((c%4)+4)%4===0&&((r%5)+5)%5!==0)g.fillRect(x+T/2-0.75,y+T*0.28,1.5,T*0.44);
+      else if(((c%4)+4)%4!==0)g.fillRect(x+T*0.28,y+T/2-0.75,T*0.44,1.5);
+      continue;
+    }
+    if(typeDe(c,r)===PARK){
+      g.fillStyle=C.park;g.fillRect(x,y,T,T);
+      g.fillStyle=C.tree;const v=al();
+      g.beginPath();g.arc(x+T*(0.3+0.3*v),y+T*(0.35+0.3*al()),T*0.18,0,PI2);g.fill();
+    }else{
+      g.fillStyle='rgba(0,0,0,0.5)';g.fillRect(x+3,y+4,T,T);
+      g.fillStyle=C.block;g.fillRect(x+(rue(c-1,r)?2:0),y+(rue(c,r-1)?2:0),T-(rue(c-1,r)?2:0)-(rue(c+1,r)?2:0),T-(rue(c,r-1)?2:0)-(rue(c,r+1)?2:0));
+      g.fillStyle=C['block-hi'];
+      if(rue(c,r-1))g.fillRect(x+2,y+2,T-4,1.5);
+      if(rue(c-1,r))g.fillRect(x+2,y+2,1.5,T-4);
+      const v=al();
+      if(v<0.25){g.fillStyle=rgba(C.amber,0.28);g.fillRect(x+T*0.52,y+T*0.22,T*0.22,T*0.32);}
+      else if(v<0.4){g.fillStyle=rgba(C.night,0.55);g.fillRect(x+T*0.28,y+T*0.34,T*0.3,T*0.24);}
+    }
+  }
+  // Un peu d'ombre sur les côtés, pour que l'interface reste lisible, et la lueur de la ville autour du plan
+  const grad=g.createRadialGradient(w/2,h/2,Math.min(W,H)*0.4,w/2,h/2,w*0.62);
+  grad.addColorStop(0,'rgba(10,20,22,0.15)');grad.addColorStop(1,'rgba(10,20,22,0.55)');
+  g.fillStyle=grad;g.fillRect(0,0,w,h);
 }
 let rq=0;
 addEventListener('resize',()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(resize);});
@@ -2642,6 +2710,11 @@ function ouvrirApercu(n){
   // Plan un peu éclairci (images seulement), pour qu'on le lise bien en petit sur la page du jeu
   Object.assign(C,{asphalt:'#152830',block:'#25454f',['block-hi']:'#3f727a',park:'#183d2c',tree:'#2a6443'});
   document.documentElement.style.setProperty('--asphalt',C.asphalt);
+  if(n===3&&window.innerWidth>=900){  // écran d'ordinateur : plan au centre, ville jusqu'aux bords
+    document.documentElement.classList.add('apercu-ordi');
+    const cvd=document.createElement('canvas');cvd.id='decorOrdi';cvd.setAttribute('aria-hidden','true');
+    document.body.insertBefore(cvd,document.body.firstChild);
+  }
   resize();
   S=fresh();S.level=m.niveau;S.score=m.score;S.lives=m.masques;
   clearFeed();startLevel('play');
