@@ -3335,6 +3335,14 @@ button:focus-visible { outline: 3px solid #ffe27a; outline-offset: 3px; }
   }
   function ouvrirApercu(n) {
     const M = MOMENTS_APERCU[n];
+    // Image 3 (capturée sur un écran d'ordinateur) : le récif occupe toute la largeur.
+    // Sable sur toute la largeur ; coraux et amis marins gardent leur taille d'écran de téléphone.
+    if (n === 3) {
+      $('app').style.maxWidth = 'none';
+      const st = document.createElement('style');
+      st.textContent = '#sable{width:100%}#app .corail{width:8%}';
+      document.head.appendChild(st);
+    }
     // Progression en mémoire seulement (jamais enregistrée) : niveaux d'avant gagnés, pour les amis du récif.
     for (let i = 0; i < M.niv; i++) prog.etoiles[i] = 3;
     prog.niveauMax = M.niv + 1;
@@ -3356,6 +3364,7 @@ button:focus-visible { outline: 3px solid #ffe27a; outline-offset: 3px; }
     document.querySelectorAll('#coraux .corail').forEach((d) => { d.style.animation = 'none'; });
     // La tortue nage d'un bord à l'autre : figée au milieu de son trajet, bien en vue.
     document.querySelectorAll('#amis .ami.nage').forEach((d) => { d.style.animationDelay = '-7s'; });
+    if (n === 3) document.querySelectorAll('#amis .ami').forEach((d) => { d.style.width = (parseFloat(d.style.width) * 0.6) + '%'; });
     for (let k = 0; k < M.erreurs; k++) {
       const b = $('bulles').children[ERREURS_MAX - 1 - k];
       if (b) { b.style.animation = 'none'; b.style.transform = 'scale(.35)'; b.style.opacity = '.25'; }
