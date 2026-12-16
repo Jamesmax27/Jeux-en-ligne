@@ -2457,6 +2457,68 @@
       else if (g.L.aile === 'crypte') jarre(c, x, y);
       else { c.fillStyle = '#3a3240'; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fill(); c.strokeStyle = C.deco; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.stroke(); }
     });
+    dessinerGaleries(c, g, C);
+  }
+
+  // Image 3 des images du jeu (écran d'ordinateur, window.JEL_APERCU = 3 seulement) : de part et
+  // d'autre de la salle, les galeries voisines du musée (colonnes, sarcophages debout, vitrines,
+  // jarres, torches) prolongent le décor jusqu'aux bords de l'écran. Rien ne change dans le jeu normal.
+  function galeriesApercu() {
+    if (Number(window.JEL_APERCU) !== 3 || !modeJeu) return null;
+    const marge = Math.min(SALLE.g + GX / U, (W - GX) / U - SALLE.d);
+    if (marge < 70) return null;
+    const torches = [];
+    for (const s of [-1, 1]) {
+      const xm = s * (SALLE.d + marge * 0.5);
+      for (const f of [0.2, 0.62]) torches.push({ x: xm, y: lerp(SALLE.h, SALLE.b, f) });
+    }
+    return { marge, torches };
+  }
+  function dessinerGaleries(c, g, C) {
+    const gal = galeriesApercu();
+    if (!gal) return;
+    const { marge } = gal;
+    const y0 = SALLE.h, y1 = SALLE.b, pas = 40;
+    for (const s of [-1, 1]) {
+      const xa = s < 0 ? SALLE.g - marge - 4 : SALLE.d + 14, xb = s < 0 ? SALLE.g - 14 : SALLE.d + marge + 4;
+      // sol de la galerie, dalles de l'aile
+      c.save(); c.beginPath(); c.rect(xa, y0 + 10, xb - xa, y1 - y0 - 20); c.clip();
+      const r = rng(s < 0 ? 31 : 57);
+      for (let x = Math.floor(xa / pas) * pas; x < xb; x += pas) {
+        for (let y = Math.floor(y0 / pas) * pas; y < y1; y += pas) {
+          c.fillStyle = r() < 0.5 ? C.sol1 : C.sol2; c.fillRect(x + 0.5, y + 0.5, pas - 1, pas - 1);
+        }
+      }
+      // tapis central de la galerie
+      const xm = s * (SALLE.d + marge * 0.5);
+      c.fillStyle = 'rgba(120, 28, 36, .45)'; c.fillRect(xm - 26, y0, 52, y1 - y0);
+      c.strokeStyle = C.deco; c.lineWidth = 2; c.strokeRect(xm - 22, y0 - 4, 44, y1 - y0 + 8);
+      c.restore();
+      // bord de la galerie
+      c.strokeStyle = C.deco; c.lineWidth = 3; c.strokeRect(xa + 1.5, y0 + 11.5, xb - xa - 3, y1 - y0 - 23);
+      // colonnes, sarcophages debout, vitrines et jarres le long des murs
+      const xInt = s * (SALLE.d + 40), xExt = s * (SALLE.d + marge - 34);
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const y = lerp(y0 + 60, y1 - 60, i / (n - 1));
+        dessinerPilier(c, { x: xInt, y, r: 15 });
+        if (marge > 150) {
+          if (i % 2 === 0) dessinerSarco(c, { x: xExt, y, a: s < 0 ? 0 : PI, etat: 'ferme', ouvre: 0 }, 0);
+          else dessinerVitrine(c, { x: xExt, y, casse: false }, 0);
+        }
+        if (i < n - 1) jarre(c, xInt, lerp(y0 + 60, y1 - 60, (i + 0.5) / (n - 1)));
+      }
+    }
+    // torches : flamme et halo chaud (l'obscurité est percée au même endroit)
+    for (const t of gal.torches) {
+      const h = c.createRadialGradient(t.x, t.y, 2, t.x, t.y, 90);
+      h.addColorStop(0, 'rgba(255, 170, 70, .45)'); h.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      c.fillStyle = h; c.beginPath(); c.arc(t.x, t.y, 90, 0, TAU); c.fill();
+      c.fillStyle = '#3d2c18'; c.fillRect(t.x - 4, t.y, 8, 16);
+      c.fillStyle = '#a7832f'; c.fillRect(t.x - 7, t.y - 2, 14, 4);
+      c.fillStyle = '#ff9a3a'; c.beginPath(); c.ellipse(t.x, t.y - 9, 6, 10, 0, 0, TAU); c.fill();
+      c.fillStyle = '#ffe08a'; c.beginPath(); c.ellipse(t.x, t.y - 7, 3, 6, 0, 0, TAU); c.fill();
+    }
   }
   function caisse(c, x, y, s) {
     c.fillStyle = '#6b4b2a'; c.fillRect(x - s, y - s * 0.8, s * 2, s * 1.6);
@@ -2755,6 +2817,15 @@
     const gl = mctx.createRadialGradient(0, 0, 2, 0, 0, 30);
     gl.addColorStop(0, 'rgba(0,0,0,.75)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
     mctx.fillStyle = gl; mctx.beginPath(); mctx.arc(0, 0, 30, 0, TAU); mctx.fill();
+    // image 3 des images du jeu : les torches des galeries voisines éclairent les côtés
+    const galeries = etat === 'apercu' ? galeriesApercu() : null;
+    if (galeries) {
+      for (const t of galeries.torches) {
+        const gt = mctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, 150);
+        gt.addColorStop(0, 'rgba(0,0,0,.85)'); gt.addColorStop(0.6, 'rgba(0,0,0,.45)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+        mctx.fillStyle = gt; mctx.beginPath(); mctx.arc(t.x, t.y, 150, 0, TAU); mctx.fill();
+      }
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(masque, 0, 0);
 

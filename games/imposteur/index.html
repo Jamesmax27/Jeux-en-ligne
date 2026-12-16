@@ -1672,6 +1672,31 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
 @media (prefers-reduced-motion: reduce) {
   .siege.parle .pompon, .mode-accuse .siege:not(:disabled) .pompon { animation: none; }
 }
+/* Image 3 de la page du jeu (window.JEL_APERCU = 3), prise sur un écran
+   d'ordinateur : la partie remplit toute la largeur, table à gauche,
+   thème et consigne à droite. Jamais utilisé en jeu normal. */
+@media (min-width: 900px) {
+  html.apercu-ordi { --s: min(104px, 15vh); }
+  html.apercu-ordi #app { max-width: none; }
+  html.apercu-ordi #ecran-jeu.actif {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%);
+    grid-template-rows: auto auto minmax(0, 1fr); padding: 0 28px 18px;
+  }
+  html.apercu-ordi .barre { grid-column: 1 / 3; padding: 14px 6px 6px; }
+  html.apercu-ordi .barre .niv { font-size: 1.4rem; }
+  html.apercu-ordi .barre .manche { font-size: 1.1rem; }
+  html.apercu-ordi .coeurs svg { width: 30px; height: 30px; }
+  html.apercu-ordi #table { grid-column: 1; grid-row: 2 / 4; min-height: 0; }
+  html.apercu-ordi .plateau { left: 22%; right: 22%; top: 34%; height: 38%; }
+  html.apercu-ordi #toi { top: calc(72% + 26px); font-size: 1.2rem; padding: 6px 16px 6px 8px; }
+  html.apercu-ordi #toi .mini-pompon { width: 56px; height: 56px; }
+  html.apercu-ordi #toi .carte { width: 52px; height: 62px; }
+  html.apercu-ordi #toi .carte .avant { font-size: 36px; }
+  html.apercu-ordi #bandeau { grid-column: 2; grid-row: 2; margin: 40px 0 0; min-height: 88px; font-size: 1.4rem; border-radius: 22px; }
+  html.apercu-ordi #action { grid-column: 2; grid-row: 3; justify-content: center; gap: 22px; padding: 0 0 80px; }
+  html.apercu-ordi #consigne { font-size: 1.45rem; }
+  html.apercu-ordi #btn-loupe { font-size: 1.25rem; padding: 14px 28px; }
+}
 </style>
 </head>
 <body>
@@ -3093,6 +3118,7 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
   };
   function ouvrirApercu(numero) {
     apercu = numero;
+    if (numero === 3) document.documentElement.classList.add('apercu-ordi');
     var sc = SCENES_APERCU[numero];
     // Hasard fixe : la même image à chaque capture.
     var graine = 7919 * sc.graine;
