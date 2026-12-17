@@ -317,7 +317,7 @@ Rien n'est changé maintenant (ni l'idéation, ni la fabrication, ni la vérific
 
 ## 15. Hors périmètre
 
-- Jeux de tir **entre joueurs** et d'action rapide où un joueur vise un autre joueur (latence, prédiction et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible : section 17.
+- Jeux de tir **entre joueurs** où la latence se joue à la milliseconde (prédiction du geste et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible (section 17), et un combat entre joueurs à vitesse modérée, sans prédiction, aussi : Rotors Rivaux (section 22).
 - Spectateurs, parties entre amis par le bouton « Rejoindre » (possible plus tard avec le même Duel). Plus de 2 joueurs : fait (section 16).
 
 ## 16. Modes à plusieurs joueurs et choix de la carte (12 novembre 2026)
@@ -498,9 +498,20 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Tick de 50 ms** (`reglages: { tickMs: 50, delaiEntree: 1 }`), comme Le Dernier Sas ; lieux décrits par des plans bâtis à la première utilisation et gardés en mémoire (ils ne sont pas dans l'état : l'instantané reste petit, 4 à 6 Ko).
 - **`config.niveau`** (1 à 3) est le contrat choisi, pas le niveau de robots ; `config.carte` est le lieu.
 
+## 22. Combat entre joueurs : Rotors Rivaux (17 décembre 2026)
+
+**Rotors Rivaux** (`games/rotors-rivaux/`, cadrage : `docs/cadrage-rotors-rivaux.md`) est le premier jeu du moteur où les joueurs se tirent dessus, et le premier jeu d'affrontement à 8 places. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Sans prédiction** : chaque appareil joue la même simulation, avec un tick de délai (`reglages: { tickMs: 50, delaiEntree: 1 }`), et dessine une position intermédiaire entre les deux derniers états. Le délai entre le geste et l'hélico est d'un tick plus le trajet réseau (50 à 150 ms en wifi ou en 4G) : acceptable parce que les hélicos ont de l'inertie et que les balles sont des objets de la simulation (aucun tir instantané). Personne ne voit une version différente de la partie : pas de correction après coup.
+- **Modes** : `duel` (2 places, premier mode, donc celui d'une recherche qui n'en précise aucun), `melee` (8 places) et `melee4` (4 places), chacun pour soi, sans robot imposé ; des robots prennent les places libres et ne sont révélés qu'au bilan. Une partie privée est toujours en `melee` (la Rencontre range un salon par code et par mode) : on la lance quand on veut, robots aux places libres.
+- **Trois manches** de 1 min 30, chacune dans un environnement (glace, orage, volcan) ; `fin()` renvoie un score par camp, le camp gagnant (−1 en cas d'égalité) et le classement.
+- **Débit** : le jeu n'envoie l'ordre de pilotage que lorsqu'il change (au plus toutes les 50 ms) ; tir tenu et relâché, bonus. En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus. À 8 joueurs en étoile, l'hôte tient 7 liaisons (politique de confidentialité : il voit 7 adresses IP au plus).
+- **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
+- **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
+
 ## 24. Arène à 8 et pseudos des joueurs : Volcan Boum (17 décembre 2026)
 
-**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est le premier jeu d'affrontement à 8 places. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). Le lanceur et la Rencontre apprennent à montrer les pseudos du profil.
+**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est, après Rotors Rivaux (section 22), un jeu d'affrontement à 8 places, et le premier dont le mode par défaut en a plus de 2. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). Le lanceur et la Rencontre apprennent à montrer les pseudos du profil.
 
 - **Places** : `camps: 8` ; deux modes « chacun pour soi », `ffa4` (mode par défaut, 4 places) et `ffa8` (8 places) ; robots aux places libres (`ctl` = niveau choisi). Le nombre de combattants vient de `config.camps` et il est gardé dans l'état (`n`) ; en solo, la configuration d'un niveau en donne de 2 à 8.
 - **Mode par défaut à plus de 2 places** : deux joueurs réunis ne partent pas d'eux-mêmes ; l'un d'eux touche « Lancer avec n joueurs » (`#trLancer`), comme dans un jeu coopératif ; le groupe complet part seul. Personne n'entre une fois la partie lancée.
