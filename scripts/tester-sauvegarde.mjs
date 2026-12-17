@@ -26,6 +26,14 @@
 // construire le site.
 // Nécessite Playwright (npm install --no-save playwright) et Chromium
 // (npx playwright install chromium, ou CHROMIUM_PATH = chemin de Chrome/Edge).
+// Page plantée, temps maximal par jeu (DELAI_JEU_MS) : sur les machines de
+// GitHub, le test restait parfois figé sur un jeu (aucune réponse, jamais
+// d'erreur) et le lot dépassait ses 40 minutes sans dire quel jeu bloquait
+// (décembre 2026, au hasard : les mêmes jeux passaient au passage suivant).
+// Cause reproduite : la page du jeu plante (« Page crashed ») et Playwright
+// attend alors sans fin la réponse du cadre. Si la page plante, ou si le test
+// dépasse ce temps, le navigateur est relancé et le jeu testé une seconde
+// fois ; si cela recommence, le jeu est nommé comme un problème.
 // Code de sortie : 0 = tout est bon, 1 = au moins un problème.
 // ==========================================================================
 
@@ -40,6 +48,7 @@ const DOSSIER_JEUX = path.join(RACINE, 'games');
 const BASE = 'http://jel.test';
 const NIVEAU_TEST = 3;
 const SCORE_TEST = 42;
+const DELAI_JEU_MS = 240000;
 const BOUTON_JOUER = /jouer|commencer|c.est parti|démarrer|lancer|^go|partir|play|start/i;
 
 const args = process.argv.slice(2);
@@ -137,12 +146,13 @@ async function toucher(cadre, nom) {
   await b.tap().catch(() => b.click());
 }
 
-async function testerJeu(navigateur, id) {
+async function testerJeu(navigateur, id, surPlantage = () => {}) {
   const problemes = [];
   const notes = [];
   const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'fr-FR' });
   await brancherSite(contexte, id);
   const page = await contexte.newPage();
+  page.on('crash', surPlantage);
   page.on('pageerror', (e) => problemes.push(`erreur JavaScript : ${e.message.split('\n')[0]}`));
   const capturer = async (nom) => {
     if (!avecCaptures) return;
@@ -227,18 +237,45 @@ async function testerJeu(navigateur, id) {
   return { problemes: [...new Set(problemes)], notes };
 }
 
-const navigateur = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const lancerNavigateur = () => playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+let navigateur = await lancerNavigateur();
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Teste un jeu en DELAI_JEU_MS au plus. Page plantée ou test sans réponse :
+// navigateur relancé, jeu testé une seconde fois.
+async function testerJeuAvecDelai(id) {
+  let raison = '';
+  for (let essai = 1; essai <= 2; essai++) {
+    let minuteur, plante;
+    const delai = new Promise((r) => { minuteur = setTimeout(() => r('delai'), DELAI_JEU_MS); });
+    const plantage = new Promise((r) => { plante = () => r('plantage'); });
+    // Un essai abandonné continue en arrière-plan sur le navigateur fermé : ses erreurs sont ignorées.
+    const essaiJeu = testerJeu(navigateur, id, () => plante()).catch((e) => ({ problemes: [e.message.split('\n')[0]], notes: [] }));
+    const resultat = await Promise.race([essaiJeu, plantage, delai]);
+    clearTimeout(minuteur);
+    if (typeof resultat === 'object') {
+      if (essai > 1) resultat.notes.push(`second essai, après ${raison}`);
+      return resultat;
+    }
+    raison = resultat === 'plantage' ? 'une page plantée' : `un test sans réponse pendant ${DELAI_JEU_MS / 1000} s`;
+    console.log(`::warning::${id} : test de sauvegarde interrompu par ${raison} (essai ${essai} sur 2), navigateur relancé`);
+    await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
+    navigateur = await lancerNavigateur();
+  }
+  return { problemes: [`test interrompu deux fois de suite, la dernière par ${raison} (navigateur relancé entre les deux)`], notes: [] };
+}
+
 let nbProblemes = 0;
 try {
   for (const id of ids) {
     if (!existsSync(path.join(DOSSIER_JEUX, id, 'game.json'))) { console.log(`✗ ${id} : jeu introuvable`); nbProblemes++; continue; }
-    const { problemes, notes } = await testerJeu(navigateur, id);
+    const { problemes, notes } = await testerJeuAvecDelai(id);
     nbProblemes += problemes.length;
     console.log(`${problemes.length ? '✗' : '✓'} ${id}${notes.length ? `  (${notes.join(' ; ')})` : ''}`);
     for (const p of problemes) console.log(`    PROBLÈME : ${p}`);
   }
 } finally {
-  await navigateur.close();
+  await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
 }
 console.log(nbProblemes ? `\n${nbProblemes} problème(s).` : '\nSauvegarde : tout est bon.');
 process.exit(nbProblemes ? 1 : 0);
