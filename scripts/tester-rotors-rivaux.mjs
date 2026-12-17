@@ -19,7 +19,11 @@
 //                  une fois par un robot à la place du joueur ; une mission
 //                  rejouée donne le même état.
 //   3. Modes     : duel, chacun pour soi à 4 et à 8 ; parties entre robots
-//                  qui finissent en 3 manches, un classement par camp.
+//                  qui finissent en 3 manches, un classement par camp ;
+//                  difficulté = niveau des robots, recherche par difficulté.
+//                  Survie : 4 pilotes d'une même équipe, partie qui finit
+//                  quand l'équipe tombe, une autre arène toutes les 3 vagues,
+//                  plus de vagues en facile qu'en difficile.
 //   4. Textes    : toutes les clés appelées par le jeu existent en français
 //                  (clés écrites en entier et familles de clés calculées).
 // ==========================================================================
@@ -140,7 +144,7 @@ verifier('chaque mission est gagnée au moins une fois par un robot à la place 
 // --------------------------------------------------------------------------
 console.log('\n3. Modes en ligne');
 verifier('modes duel, chacun pour soi à 4 et à 8, sans robot adverse imposé', ['duel', 'melee4', 'melee'].every((m) => SIM.modes[m] && !(SIM.modes[m].robots || []).length) && SIM.modes.melee.equipes.length === 8 && SIM.modes.melee4.equipes.length === 4 && SIM.modes.duel.equipes.length === 2);
-for (const mode of Object.keys(SIM.modes)) {
+for (const mode of ['duel', 'melee4', 'melee']) {
   const cfg = TR.configMode(SIM, { mode, carte: '*', niveau: 2 }, 1, 99);
   cfg.ctl = cfg.ctl.map((_, i) => 1 + (i % 3));
   const s = jouer(99, cfg);
@@ -149,6 +153,40 @@ for (const mode of Object.keys(SIM.modes)) {
   verifier(`${mode} : partie entre robots jusqu'au bout`, ok, r ? `${Math.round(s.k() / D.SEC)} s, ${s.etat.ar.length} manches (${s.etat.ar.map((a) => D.CARTES[a]).join(', ')}), ${r.scores.join('/')} points` : `pas finie (${s.k()} ticks)`);
   const envs = new Set(s.etat.ar.map((a) => D.ARENES[a].env));
   verifier(`${mode} : une manche dans chaque environnement`, envs.size === 3);
+}
+// Difficulté : les robots prennent le niveau choisi, la recherche groupe par difficulté.
+verifier('difficulté : les robots prennent le niveau choisi (facile, moyen, difficile)', [1, 2, 3].every((n) => {
+  const c = TR.configMode(SIM, { mode: 'melee4', niveau: n }, 1, 7);
+  return c.niveau === n && c.ctl[0] === 0 && c.ctl.slice(1).every((x) => x === n);
+}));
+verifier('difficulté : la partie rapide ne réunit que des joueurs de même difficulté', SIM.rechercheParNiveau === true);
+
+// Survie : 4 pilotes, une équipe ; le joueur est remplacé par un robot moyen.
+verifier('survie : 4 pilotes d\'une même équipe, sans robot adverse imposé', SIM.modes.survie && SIM.modes.survie.equipes.length === 4 && SIM.modes.survie.equipes.every((q) => q === 0) && !(SIM.modes.survie.robots || []).length);
+const vaguesPar = {};
+for (const niveau of [1, 2, 3]) {
+  vaguesPar[niveau] = [];
+  for (let g = 1; g <= 4; g++) {
+    const graine = 1000 * niveau + g;
+    const cfg = TR.configMode(SIM, { mode: 'survie', niveau }, 1, graine);
+    cfg.ctl[0] = 2;
+    const s = jouer(graine, cfg, 60000);
+    const r = s.resultat;
+    vaguesPar[niveau].push(r ? r.vague : 0);
+    if (g > 1) continue;
+    const ok = r && r.raison === 'survie' && r.gagnant === -1 && r.niveau === niveau && r.vague >= 1 && r.scores.length === 4 && Array.isArray(r.classement);
+    verifier(`survie ${niveau} : partie entre robots jusqu'au bout`, ok, r ? `${Math.round(s.k() / D.SEC)} s, vague ${r.vague}, ${r.abattus} ennemis abattus, ${s.etat.ar.length} arène(s)` : `pas finie (${s.k()} ticks)`);
+    if (r) verifier(`survie ${niveau} : une autre arène toutes les 3 vagues`, s.etat.ar.length === 1 + Math.floor((r.vague - 1) / 3), `${s.etat.ar.map((a) => D.CARTES[a]).join(', ')}`);
+  }
+}
+const moyenne = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+verifier('survie : plus de vagues tenues en facile qu\'en difficile', moyenne(vaguesPar[1]) > moyenne(vaguesPar[3]), `facile ${vaguesPar[1].join(' ')}, moyen ${vaguesPar[2].join(' ')}, difficile ${vaguesPar[3].join(' ')}`);
+// Une survie rejouée avec la même graine donne le même état.
+{
+  const cfg = TR.configMode(SIM, { mode: 'survie', niveau: 2 }, 1, 4242);
+  cfg.ctl[0] = 2;
+  const a = jouer(4242, cfg, 3000), b = jouer(4242, cfg, 3000);
+  verifier('survie : rejouée, même état', a.hachage() === b.hachage());
 }
 
 // --------------------------------------------------------------------------

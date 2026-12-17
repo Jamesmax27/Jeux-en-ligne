@@ -27,6 +27,17 @@
 
 Consigne de méthode : toutes les questions au début, puis le jeu développé d'une traite jusqu'au bout.
 
+### Deuxième demande (17 décembre 2026, après la mise en ligne)
+
+« Le jeu est trop difficile » : trois difficultés, surtout pour le multijoueur, le niveau actuel devenant « Difficile » ; un mode « joueurs contre le PC » ; créer une partie et la rejoindre avec un code, **ou sans code** : le prochain qui arrive entre dans une salle d'attente, et c'est le créateur qui lance la partie.
+
+| Sujet | Décision (liste à cocher) |
+| --- | --- |
+| Joueurs contre le PC | **Survie contre des vagues** : les joueurs, ensemble, contre des vagues de robots de plus en plus nombreuses |
+| Difficulté | **Seulement les robots** : les règles ne changent pas (vie, dégâts, durée), seuls les robots sont plus ou moins forts ; Facile, Moyen, Difficile (= les robots du jeu publié) |
+| Missions seules | **Inchangées** (vérifié : mêmes états, tick par tick, avant et après) |
+| « Rejoindre une partie » sans code | **Place automatique** : le joueur entre dans la plus ancienne partie ouverte qui a une place, quels que soient son mode et sa difficulté (la salle les lui montre) ; aucune partie ouverte : un message, et « Créer une partie » mis en avant |
+
 ## 2. Choix de Claude (à relire)
 
 | Sujet | Choix | Raison |
@@ -44,6 +55,14 @@ Consigne de méthode : toutes les questions au début, puis le jeu développé d
 | Abattu par la roche | aucun point perdu ; l'abattu compte pour le dernier qui l'a touché depuis moins de 4 s | on ne punit pas l'apprentissage du pilotage |
 | Noms | couleurs seulement (Rouge, Bleu, Jaune, Vert, Violet, Orange, Rose, Turquoise) ; « Toi » au-dessus de son propre hélico | le moteur ne transporte pas les pseudos ; robots cachés |
 | Solo | parties locales du même moteur (`partie.local`) avec `config.mission` | une seule simulation pour tout |
+| Difficulté par défaut | **Moyen** pour un nouveau joueur (le choix est gardé dans la sauvegarde, `rr.niveau`) ; le niveau gardé des manches libres (1 à 3) reste le même chiffre, mais chacun y est un cran plus facile qu'avant (Difficile = les robots en ligne du jeu publié ; l'ancien niveau 3 des manches libres ne sert plus qu'aux missions) | le niveau publié est jugé trop dur |
+| Profils des robots | difficulté 1, 2, 3 = profils 0, 1, 2 (facile, moyen, difficile du jeu publié) ; les missions gardent leurs profils (1 à 3) ; un robot allié est au moins moyen | ne rien changer aux missions ; un allié trop faible gâcherait la Survie |
+| Partie rapide | seulement entre joueurs de **même difficulté** (`rechercheParNiveau`) | un joueur qui a choisi Facile ne tombe pas contre des robots difficiles |
+| Survie | 1 à 4 pilotes d'une même équipe, places libres tenues par des robots alliés ; vagues de plus en plus grosses, un **chef** toutes les 5 vagues, une autre arène toutes les 3 vagues ; chaque pilote a **3 hélicos**, +1 par vague gagnée (5 au plus) ; un pilote tombé revient à la vague suivante ; la partie finit quand toute l'équipe est tombée | partie courte (2 à 4 minutes) qui monte en tension ; personne n'attend longtemps |
+| Ennemis de la Survie | hélicos **violets** (le chef reste gris), nommés « Robot ennemi » | on reconnaît tout de suite les alliés (couleurs du jeu) et les ennemis |
+| Record | meilleure vague par difficulté, gardée dans la sauvegarde (`rr.records`), montrée sous les choix et au bilan | une raison de rejouer |
+| Partie créée | « Ouverte à tous » (on peut aussi donner le code) ou « Privée, avec un code » ; le créateur choisit le mode et la difficulté ; **lui seul la lance**, même complète ; s'il s'en va, la salle se ferme pour tous (« Le créateur a fermé la partie. ») | « la partie est lancée par le créateur » |
+| Rejouer ensemble | après une partie créée, le premier qui touche « Rejouer » rouvre la salle avec le même code et en devient le créateur ; les autres entrent dans sa salle | pas de nouveau code à se redonner |
 
 ## 3. Le jeu
 
@@ -62,6 +81,12 @@ Consigne de méthode : toutes les questions au début, puis le jeu développé d
 | Bouclier | absorbe 4 points ou dure 8 s |
 | Turbo | 6 s : vitesse × 1,5 |
 | Mines | 2 mines lâchées derrière soi, armées au bout d'une seconde, 5 points |
+
+**Difficulté** (en ligne et contre des robots) : Facile, Moyen ou Difficile, choisie sur l'écran « Partie en ligne ». Seuls les robots changent : ils visent, réagissent et se méfient plus ou moins.
+
+**Survie** (en ligne de 1 à 4, ou seul contre des robots) : l'équipe tient contre des vagues de robots ennemis violets. Chaque vague en amène plus que la précédente, avec un chef toutes les 5 vagues ; l'arène change toutes les 3 vagues. Chaque pilote a 3 hélicos et en gagne un par vague tenue (5 au plus) ; un pilote tombé revient à la vague suivante si l'équipe tient. Le bilan donne la vague atteinte, les ennemis abattus et le record de la difficulté.
+
+**Parties créées** : « Créer une partie » (mode et difficulté choisis par le créateur), ouverte à tous ou avec un code. « Rejoindre une partie » place le joueur dans la plus ancienne partie ouverte qui a une place ; « Rejoindre avec un code » dans celle de ce code. Dans la salle d'attente, chacun voit le mode, la difficulté, les places prises et le code ; seul le créateur a le bouton « Lancer » (dès 2 pilotes, robots aux places libres).
 
 **Solo, 20 niveaux** : une tournée des 6 arènes. Objectifs : traverser des anneaux, crever des ballons, gagner la manche, abattre un nombre d'adversaires, survivre, vaincre un chef (gros hélico à roquettes) et son escorte. Robots de 1 à 7, de plus en plus forts. Chaque niveau a 3 étoiles (l'objectif, puis deux défis), soit 60 étoiles en tout. On peut aussi faire des manches libres contre des robots.
 
@@ -86,27 +111,32 @@ games/rotors-rivaux/index.html      (assemblé par sources/rotors-rivaux/assembl
 
 - Ordres : `PILOTER [1, dir, force]` (dir 0 à 64, 0 = lâché ; force 0 à 4), `TIRER [2, 0|1]` (tenu ou relâché), `BONUS [3]` (roquette ou mine).
 - `bot()` : tous les 2 ticks (100 ms) par robot. Pour chaque cible, le robot calcule un chemin sur une grille grossière (cache par arène, champ de distance calculé à la demande), anticipe la position de la cible et évite la roche (regard en avant). Il ramasse les bonus et recule quand il a peu de vie. Trois niveaux : réaction, précision, prudence.
-- Modes en ligne : `duel` (2 camps, premier mode : celui d'une recherche qui n'en précise aucun), `melee` (8 camps, chacun pour soi) et `melee4` (4 camps). Sans `config.camps` (duels de contrôle), le nombre d'hélicos est celui de `config.ctl`. La Rencontre range une partie privée par code **et** par mode (`salon:<code>:<mode>`) : les parties privées sont donc toujours en `melee` (on lance quand on veut, robots aux places libres).
+- Modes en ligne : `duel` (2 camps, premier mode : celui d'une recherche qui n'en précise aucun), `melee` (8 camps, chacun pour soi), `melee4` (4 camps) et `survie` (4 camps d'une même équipe, `survie: 1`). Sans `config.camps` (duels de contrôle), le nombre d'hélicos est celui de `config.ctl`. `rechercheParNiveau: true` : la partie rapide sépare les difficultés.
+- Survie (`sim/20-regles.js`, section « Survie ») : `preparerSurvie` ajoute 8 places d'ennemis (`h.en = 1`) après les `e.nc` camps des joueurs ; état `e.sv` = `{ v: vague, df: difficulté, ech: échelle (joueurs), r: ennemis à faire venir, ch: chef à faire venir, t: pause, sp: prochaine arrivée, k: abattus }` ; réglages `SV_*` de `sim/00-base.js` (ennemis en même temps, hélicos au départ et au plus, pause, intervalle des arrivées, chef, bonus du chef, arène). Événements `EV.VAGUE` (vague, ennemis, chef) et `EV.VAGUE_FIN`. Profil des ennemis : difficulté et vague (`profilEnnemi`).
+- Parties créées : paramètres `creer=1&chef=1[&ouvert=1]` (créateur), `salon=<code>` (avec le code) ou `rejoindre=1` (sans code) de la Rencontre (`docs/cadrage-temps-reel.md`, section 25) ; le jeu lit le mode, la difficulté, le code et l'ouverture dans l'annonce d'attente que le lanceur lui fait suivre.
 
 ### Interface : ce que les contrôles du site attendent
 
 | Élément | Rôle |
 | --- | --- |
 | `[data-tr="jouer"]` | écran titre → écran « Partie en ligne » |
-| `[data-act="trMode"][data-v="melee"\|"melee4"\|"duel"]` | choix du mode, sur l'écran « Partie en ligne » |
+| `[data-act="trMode"][data-v="melee"\|"melee4"\|"duel"\|"survie"]`, `[data-act="trNiveau"][data-v="1"\|"2"\|"3"]` | choix du mode et de la difficulté, sur l'écran « Partie en ligne » |
 | `[data-tr="chercher"]` | partie rapide (lance `partie.chercher`) |
-| `[data-tr="creer"]`, `[data-tr="rejoindre"]`, `[data-touche]`, `#trCode`, `#trCodeMessage` | partie privée par code |
+| `[data-tr="creer"]` → écran `#creer` (`#creerOuverte`, `#creerPrivee`) | créer une partie |
+| `[data-tr="entrer"]` | rejoindre une partie ouverte, sans code ; `#trMessage` : « aucune partie ouverte », « partie fermée par son créateur » |
+| `[data-tr="rejoindre"]`, `[data-touche]`, `#trCode`, `#trCodeMessage` | rejoindre avec un code |
+| `#trInfos` | mode et difficulté de la salle |
 | `#trJoueurs`, `#trLancer` (classe `cache` tant qu'on est seul) | salon d'attente |
 | `#reseau` (classe `cache` quand tout va bien), `#reseauTexte` | bandeau de réseau |
 | `[data-tr="robot"]` | jouer tout de suite avec des robots |
 | `#b-pause`, `#b-accueil` | pause, quitter la partie |
 
 Règles de l'interface : ordres comparés à l'état (`etat.h[camp]`), au plus un PILOTER par tick, tir relâché quand la page perd le focus ; événements lus une seule fois par `tk` (curseur remis à zéro au début d'une partie et à chaque instantané) ; bilan déclenché par l'événement `fin` du moteur ; aucun texte dessiné dans le canvas (tout passe par `T()` dans le DOM) ; contour de la roche tiré de la grille de collision (`arene(i).g`), pas de `rocheBrute`.
-- `fin()` : `{ gagnant, scores, equipes, raison }` ; en mission, en plus : `mission`, `etoiles`.
+- `fin()` : `{ gagnant, scores, equipes, raison }` ; en mission, en plus : `mission`, `etoiles` ; en survie : `gagnant: -1`, `raison: 'survie'`, `vague`, `abattus`, `niveau`, `classement`.
 
 ## 5. Contrôles
 
-- `node scripts/tester-rotors-rivaux.mjs` (dans `validate.yml`) : 6 arènes sans défaut (tous les points de départ libres et reliés entre eux, symétrie), 20 missions qui finissent, missions gagnables par un robot à la place du joueur, textes.
+- `node scripts/tester-rotors-rivaux.mjs` (dans `validate.yml`) : 6 arènes sans défaut (tous les points de départ libres et reliés entre eux, symétrie), 20 missions qui finissent, missions gagnables par un robot à la place du joueur, modes (difficulté des robots, Survie jusqu'au bout, arène toutes les 3 vagues, plus de vagues en facile qu'en difficile, rejeu), textes.
 - `node scripts/tester-temps-reel.mjs rotors-rivaux` : déterminisme, rejeu, reprise, robots (le difficile bat le facile), équité, Worker.
 - Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
 
@@ -139,3 +169,12 @@ Les plus dures sont les missions 9 (gagner une manche contre 3 robots moyens, 6 
 **Contrôles passés** : `tester-rotors-rivaux.mjs` (arènes, 20 missions, modes, textes), `tester-temps-reel.mjs rotors-rivaux` complet avec `--navigateur` (robot en 15 s, hors ligne, pair-à-pair et relais, coupures, `melee4` lancé à 2), le test 8 du même script lancé sur ce jeu (partie privée à 3 par code de salon), `validate-games --jouer` (99 % de la largeur sur ordinateur), `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie` ; affiche (luminosité 69, contraste 51) et images du jeu (glace en ligne à 8, mission 12 sous l'orage, mission 20 sur ordinateur).
 
 **Reste** (propriétaire) : essai sur de vrais téléphones, seul puis à plusieurs (sensation sans prédiction, lisibilité de la manette, difficulté réelle pour un enfant de 7 ans) ; le Worker se redéploie seul à la fusion (`multijoueur.yml`). Pistes : prédiction de son propre hélico si le délai gêne, pseudos des joueurs (le moteur ne les transporte pas).
+
+### Version 2 : difficulté, Survie, parties créées (17 décembre 2026)
+
+Branche `rotors-difficulte-survie`, `version` 2, 225 clés de texte dans les 5 langues.
+
+- **Missions inchangées** : empreinte de l'état des 20 missions (plusieurs graines, robots à la place du joueur) identique avant et après.
+- **Survie, robots à la place des 4 pilotes** (`tester-rotors-rivaux.mjs`, 4 graines par difficulté) : facile 8 à 11 vagues, moyen 6 à 7, difficile 5 ; une partie dure 2 à 4 minutes. Avec 1 vrai joueur (joué par un robot moyen) et 3 alliés : environ 9, 6 et 5 vagues.
+- **Robots** (`tester-temps-reel.mjs`) : le difficile bat le facile à 100 %, le moyen bat le facile à 90 %.
+- **Rencontre** (Worker avec de faux Durable Objects) : partie ouverte rejointe sans code et avec le code, dans le mode et la difficulté du créateur ; un autre que le créateur ne peut pas la lancer ; complète, elle attend son créateur et refuse un joueur de plus ; le créateur parti, elle se ferme pour tous ; partie rapide seulement entre joueurs de même difficulté ; une partie privée n'est jamais proposée sans code.

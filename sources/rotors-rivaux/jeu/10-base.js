@@ -45,8 +45,13 @@
     { c: '#22d0cf', f: '#0d8584', l: '#a6f4f2' },   // turquoise
   ];
   RR.CHEF = { c: '#5b6474', f: '#2b313c', l: '#aeb6c4' };
+  // Survie : les robots ennemis sont violets (les pilotes de l'équipe : rouge, bleu, jaune, vert), leur chef gris.
+  RR.ENNEMI = { c: '#8a5cf0', f: '#4a2a99', l: '#cbb6ff' };
   RR.nomCamp = function (c) { return T('couleur.' + (c % 8)); };
-  RR.couleur = function (c, chef) { return chef ? RR.CHEF : RR.COULEURS[(c | 0) % 8]; };
+  // Sorte d'un hélico pour ses couleurs et son nom : 1 chef, 'ennemi' robot ennemi de la survie, 0 un camp.
+  RR.sorte = function (e, c) { var h = e && e.h ? e.h[c] : null; return !h ? 0 : h.ta ? 1 : h.en ? 'ennemi' : 0; };
+  RR.couleur = function (c, k) { return k === 'ennemi' ? RR.ENNEMI : k ? RR.CHEF : RR.COULEURS[(c | 0) % 8]; };
+  RR.nomDe = function (c, k) { return k === 'ennemi' ? T('robotEnnemi') : k ? T('chef') : RR.nomCamp(c); };
   // Petite pastille ronde de la couleur d'un hélico (canvas, sans texte).
   RR.pastille = function (c, taille, chef) {
     var cv = creer('canvas', 'pastille'), r = window.devicePixelRatio || 1, t = taille || 18;
@@ -63,7 +68,7 @@
   RR.etiquette = function (c, taille, chef) {
     var s = creer('span', 'qui');
     s.appendChild(RR.pastille(c, taille || 16, chef));
-    s.appendChild(creer('b', '', chef ? T('chef') : RR.nomCamp(c)));
+    s.appendChild(creer('b', '', RR.nomDe(c, chef)));
     return s;
   };
 
@@ -126,7 +131,7 @@
   };
 
   // --- Écrans ----------------------------------------------------------------------------------
-  var ECRANS = ['titre', 'missions', 'brief', 'libre', 'ligne', 'salon', 'code', 'options', 'pause', 'bilan'];
+  var ECRANS = ['titre', 'missions', 'brief', 'libre', 'ligne', 'creer', 'salon', 'code', 'options', 'pause', 'bilan'];
   RR.ecran = '';
   RR.aller = function (nom) {
     RR.ecran = nom;
@@ -145,6 +150,8 @@
     op: { son: true, musique: true, vibre: true },
     lib: { mode: 'melee', carte: '*', niveau: 2 },
     ligne: 'melee',
+    niveau: 2,                        // difficulté en ligne (robots : 1 facile, 2 moyen, 3 difficile)
+    records: [0, 0, 0, 0],            // survie : meilleure vague atteinte, par difficulté (1 à 3)
     stats: { parties: 0, gagnees: 0, enLigne: 0, abattus: 0 },
   };
   RR.MISSIONS = MISSIONS;
@@ -162,13 +169,15 @@
       if (q.lib.niveau >= 1 && q.lib.niveau <= 3) P.lib.niveau = q.lib.niveau | 0;
     }
     if (SIM.modes[q.ligne]) P.ligne = q.ligne;
+    if (q.niveau >= 1 && q.niveau <= 3) P.niveau = q.niveau | 0;
+    for (var r = 1; r <= 3; r++) P.records[r] = q.records && q.records[r] > 0 ? Math.min(9999, q.records[r] | 0) : 0;
     Object.keys(P.stats).forEach(function (k) { if (q.stats && q.stats[k] !== undefined) P.stats[k] = q.stats[k] | 0; });
   };
   RR.sauver = function () {
     if (!RR.carriere) return;
     try {
       window.JEL_SAVE.save(RR.JEU, { niveau: Math.min(P.mission, MISSIONS), score: RR.etoilesTotal(), options: { son: P.op.son, musique: P.op.musique },
-        rr: { mission: P.mission, et: P.et, op: P.op, lib: P.lib, ligne: P.ligne, stats: P.stats } });
+        rr: { mission: P.mission, et: P.et, op: P.op, lib: P.lib, ligne: P.ligne, niveau: P.niveau, records: P.records, stats: P.stats } });
     } catch (e) { /* sans stockage : la partie continue */ }
   };
   function bits(x) { x = x | 0; return (x & 1) + ((x >> 1) & 1) + ((x >> 2) & 1); }

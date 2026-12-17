@@ -5,13 +5,40 @@
   // caisse, anneau, ballon), échappe aux dangers annoncés, puis pilote : il se met à la hauteur de sa cible
   // (manette verticale : le nez ne tourne pas), tourne le nez vers elle, vise avec la manette et tire.
   // Ses souvenirs (cible, erreur de visée, esquive) sont dans l'état (h.b) : tous les appareils les ont.
-  // Les niveaux jouent sur : délai de réaction, erreur de visée, anticipation, esquive, bonus, chauffe.
+  //
+  // PROFILS (NIV[k]) : 1 à 3 sont ceux des missions (rob: [3, 1]…, inchangés). Hors des missions (parties
+  // libres, en ligne, survie), la DIFFICULTÉ choisie (config.niveau, ctl des robots : 1 facile, 2 moyen,
+  // 3 difficile) prend le profil du dessous : facile -> 0 (le plus maladroit), moyen -> 1, difficile -> 2
+  // (le niveau des robots en ligne avant les difficultés, décembre 2026).
+  //   re délai de réaction (ticks), err erreur de visée (directions sur 64), anti anticipe la cible,
+  //   esq esquive les tirs, dangers échappe aux dangers, bon va chercher les caisses, chauffe tir coupé à
+  //   cette chauffe, f poussée en route, dist distance de combat (px), hesite un tir sur (hesite + 1) retenu,
+  //   dis hasard ajouté au choix de la cible, bles vise d'abord le plus abîmé, roq roquettes et mines sans
+  //   retenue, evite s'écarte d'un chef, hum malus d'un vrai joueur comme cible (s'acharne moins sur lui).
   // ==========================================================================
   var PERIODE_BOT = 2;
-  var NIV = [null,
-    { re: 30, err: 4, anti: 0, esq: 0, dangers: 0, bon: 0, chauffe: 100, f: 3, dist: 170, hesite: 3 },
-    { re: 14, err: 2, anti: 1, esq: 0, dangers: 1, bon: 1, chauffe: 92, f: 4, dist: 230, hesite: 0 },
-    { re: 8, err: 0, anti: 1, esq: 1, dangers: 1, bon: 1, chauffe: 84, f: 4, dist: 260, hesite: 0 }];
+  var NIV = [
+    { re: 44, err: 6, anti: 0, esq: 0, dangers: 0, bon: 0, chauffe: 70, f: 2, dist: 150, hesite: 2, dis: 500, bles: 0, roq: 0, evite: 0, hum: 260 },
+    { re: 30, err: 4, anti: 0, esq: 0, dangers: 0, bon: 0, chauffe: 100, f: 3, dist: 170, hesite: 3, dis: 300, bles: 0, roq: 0, evite: 0, hum: 0 },
+    { re: 14, err: 2, anti: 1, esq: 0, dangers: 1, bon: 1, chauffe: 92, f: 4, dist: 230, hesite: 0, dis: 0, bles: 0, roq: 1, evite: 1, hum: 0 },
+    { re: 8, err: 0, anti: 1, esq: 1, dangers: 1, bon: 1, chauffe: 84, f: 4, dist: 260, hesite: 0, dis: 0, bles: 1, roq: 1, evite: 1, hum: 0 }];
+  // Robots ennemis de la survie : mêmes profils, sans aller chercher les caisses (elles sont pour l'équipe).
+  var NIV_ENNEMI = [];
+  for (var niv_i = 0; niv_i < NIV.length; niv_i++) {
+    var niv_c = {}, niv_cles = Object.keys(NIV[niv_i]);
+    for (var niv_k = 0; niv_k < niv_cles.length; niv_k++) niv_c[niv_cles[niv_k]] = NIV[niv_i][niv_cles[niv_k]];
+    niv_c.bon = 0;
+    NIV_ENNEMI.push(niv_c);
+  }
+
+  // Profil d'un robot : le niveau d'une mission tel quel, la difficulté (1 à 3) un cran plus bas ailleurs.
+  // Survie : les robots alliés (places sans joueur) gardent au moins le profil 1.
+  function profil(e, c, niveau) {
+    var n = niveau >= 1 && niveau <= 3 ? niveau : 2;
+    if (e.mi) return n;
+    if (e.sv && c < e.nc) return n > 1 ? n - 1 : 1;
+    return n - 1;
+  }
 
   function pxd(v) { return Math.floor(v / F); }
 
@@ -60,7 +87,7 @@
 
   function cibleValide(e, c, t) { return t >= 0 && t < e.n && enVol(e.h[t]) && ennemis(e, c, t); }
 
-  function choisirCible(e, c, A, hx, hy, niveau, alea) {
+  function choisirCible(e, c, A, hx, hy, N, alea) {
     var best = -1, bs = 0, chef = c === 0 && e.mi && MISSIONS[e.mi - 1].ob === OB_CHEF;
     for (var t = 0; t < e.n; t++) {
       if (!cibleValide(e, c, t)) continue;
@@ -69,8 +96,9 @@
       if (voieLibre(A, hx, hy, gx, gy, 0)) s -= 200;
       if (g.inv) s += 400;
       if (chef && g.ta) s -= 900;
-      if (niveau >= 3) s -= (g.pvm - g.pv) * 20;
-      if (niveau === 1) s += alea(300);
+      if (N.bles) s -= (g.pvm - g.pv) * 20;
+      if (N.hum && t < e.ctl.length && e.ctl[t] === 0) s += N.hum;
+      if (N.dis) s += alea(N.dis);
       if (best < 0 || s < bs) { best = t; bs = s; }
     }
     return best;
@@ -110,13 +138,18 @@
   }
 
   function bot(e, c, niveau, alea) {
-    if (!(c >= 0 && c < e.n)) return [];
+    if (!(c >= 0 && c < (e.sv ? e.nc : e.n))) return [];
+    return piloter(e, c, NIV[profil(e, c, niveau)], alea);
+  }
+
+  // Ordres d'un robot de profil N pour l'hélico c (un camp, ou un robot ennemi de la survie).
+  function piloter(e, c, N, alea) {
     var h = e.h[c], o = [];
     if (e.ph !== PH_JEU || !enVol(h)) {
       if (h.ti) o.push([O_TIRER, 0]);
       return o;
     }
-    var N = NIV[niveau] || NIV[2], A = arene(e.ar[e.m]), i;
+    var A = arene(e.ar[e.m]), i;
     var b = h.b;
     if (!b) b = h.b = { c: -1, t: 0, e: 0, s: 0, sd: 0, x: 0, y: 0, k: 0 };
     var rv = h.ta ? 26 : 16;
@@ -124,7 +157,7 @@
     b.t -= PERIODE_BOT;
     if (b.t <= 0 || !cibleValide(e, c, b.c)) {
       b.t = N.re + alea(N.re);
-      b.c = choisirCible(e, c, A, hx, hy, niveau, alea);
+      b.c = choisirCible(e, c, A, hx, hy, N, alea);
       b.e = N.err ? alea(2 * N.err + 1) - N.err : 0;
     }
     var dir = 0, force = 0, tir = 0, bonus = 0;
@@ -192,9 +225,9 @@
         }
         if (h.ch >= N.chauffe || h.sc) tir = 0;
         if (N.hesite && alea(N.hesite + 1) === 0) tir = 0;
-        if (tir && h.bo === B_ROQUETTE && dist < 520 && !fixe && (niveau > 1 || h.ta || alea(6) === 0)) bonus = 1;
-        if (h.bo === B_MINE && dist < 230 && !fixe && (niveau > 1 || alea(6) === 0)) bonus = 1;
-        if (tch && niveau > 1 && dist < 150) { dir = ady > 0 ? 49 : 17; force = 4; }   // ne pas coller un chef
+        if (tir && h.bo === B_ROQUETTE && dist < 520 && !fixe && (N.roq || h.ta || alea(6) === 0)) bonus = 1;
+        if (h.bo === B_MINE && dist < 230 && !fixe && (N.roq || alea(6) === 0)) bonus = 1;
+        if (tch && N.evite && dist < 150) { dir = ady > 0 ? 49 : 17; force = 4; }   // ne pas coller un chef
       } else if (gx < 0) { gx = tx; gy = ty; }
     }
     if (!engage) {

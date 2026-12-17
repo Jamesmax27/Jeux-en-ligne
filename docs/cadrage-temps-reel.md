@@ -509,6 +509,16 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
 
+### Version 2 : difficulté, Survie et parties créées (17 décembre 2026)
+
+Demande du propriétaire : « le jeu est trop difficile », un mode joueurs contre le PC, créer une partie et la rejoindre avec ou sans code. Ses décisions sont dans `docs/cadrage-rotors-rivaux.md`, section 1. Le jeu s'appuie sur les parties créées et la partie rapide par niveau de la Rencontre (section 25, pull request à part, fusionnée avant celle du jeu). Le moteur ne change pas.
+
+- **Difficulté** = `config.niveau` (1 à 3), le niveau des robots que `configMode` donnait déjà. Le jeu pose `rechercheParNiveau: true` : la partie rapide ne réunit que des joueurs de même difficulté.
+- **Mode `survie`** : 4 camps d'une même équipe (`equipes: [0, 0, 0, 0]`), sans robot adverse dans `robots`. Les ennemis sont des hélicos de la simulation (`h.en`), hors des camps, pilotés par le code de la simulation et non par `bot()`. `fin()` renvoie `gagnant: -1` et `raison: 'survie'` ; le Worker et le profil n'ont rien à savoir de plus.
+- **Parties créées** : « Créer une partie » envoie `creer=1&chef=1`, plus `ouvert=1` pour une partie ouverte à tous. « Rejoindre une partie » envoie `rejoindre=1`, « Rejoindre avec un code » `salon=<code>`. Le jeu lit le mode, la difficulté, le code et l'ouverture de la salle dans le message d'attente du lanceur (`window`, `message`, `source === parent`), pendant l'attente seulement.
+- **Rejouer ensemble** : chacun essaie d'abord d'entrer avec le même code ; si personne ne l'a rouverte (`salon-inconnu`), il la rouvre et en devient le créateur (`salon-pris` : un autre l'a rouverte entre-temps, il y entre). Le jeu s'arrête au bout de 4 essais.
+- **Contrôles** : `tester-rotors-rivaux.mjs` (Survie, difficulté) ; `testerPartiesCreees` de `tester-temps-reel.mjs` tourne sur ce jeu, le premier qui a `rechercheParNiveau`.
+
 ## 25. Parties créées et partie rapide par niveau (Rencontre, 17 décembre 2026)
 
 Demandé pour la version 2 de Rotors Rivaux (« créer une partie et la rejoindre avec un code, ou sans code : le prochain qui arrive entre dans une salle d'attente, et le créateur lance la partie »). Comme cela touche au serveur commun, le propriétaire a demandé (17 décembre 2026) une pull request à part, fusionnée avant celle du jeu. Le moteur (`public/temps-reel/moteur.js`, `PROTOCOLE` 2) ne change pas. Il n'y a ni nouveau Durable Object, ni migration, et rien n'est écrit dans le stockage.

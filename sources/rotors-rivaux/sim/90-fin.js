@@ -6,14 +6,18 @@
     camps: CAMPS,
     periodeBot: PERIODE_BOT,
     reglages: { tickMs: 50, delaiEntree: 1 },
-    // Modes en ligne : duel à 2, chacun pour soi à 8 (places libres tenues par des robots), ou à 4.
+    // Modes en ligne : duel à 2, chacun pour soi à 8 (places libres tenues par des robots), ou à 4 ;
+    // survie : 1 à 4 pilotes ensemble contre des vagues de robots (places libres : robots alliés).
     // Le duel est le premier : c'est le mode d'une recherche qui n'en précise aucun.
     modes: {
       duel: { equipes: [0, 1], robots: [] },
       melee: { equipes: [0, 1, 2, 3, 4, 5, 6, 7], robots: [] },
       melee4: { equipes: [0, 1, 2, 3], robots: [] },
+      survie: { equipes: [0, 0, 0, 0], robots: [], survie: 1 },
     },
     cartes: CARTES,
+    // La partie rapide réunit seulement les joueurs de la même difficulté (niveau des robots, 1 à 3).
+    rechercheParNiveau: true,
     depart: depart,
     valide: valide,
     ordre: ordre,
@@ -47,7 +51,8 @@
         STAL_CHUTE: EV_STAL_CHUTE, STAL_BRIS: EV_STAL_BRIS, ECLAIR_ALERTE: EV_ECLAIR_ALERTE, ECLAIR: EV_ECLAIR, RAFALE_ALERTE: EV_RAFALE_ALERTE,
         RAFALE: EV_RAFALE, GEYSER_ALERTE: EV_GEYSER_ALERTE, GEYSER: EV_GEYSER, MANCHE: EV_MANCHE, FIN_MANCHE: EV_FIN_MANCHE,
         REAPPARITION: EV_REAPPARITION, SURCHAUFFE: EV_SURCHAUFFE, BALLON: EV_BALLON, ANNEAU: EV_ANNEAU, FIN: EV_FIN, GO: EV_GO,
-        MINE_POSEE: EV_MINE_POSEE, BOUCLIER: EV_BOUCLIER },
+        MINE_POSEE: EV_MINE_POSEE, BOUCLIER: EV_BOUCLIER, VAGUE: EV_VAGUE, VAGUE_FIN: EV_VAGUE_FIN },
+      SV_VIES: SV_VIES, SV_VIES_MAX: SV_VIES_MAX, SV_PAUSE: SV_PAUSE, SV_CHEF: SV_CHEF, SV_ARENE: SV_ARENE, SV_BONUS_CHEF: SV_BONUS_CHEF,
     },
     outils: {
       arene: arene, rocheBrute: rocheBrute, roche: roche, configMission: configMission, classement: classement,
