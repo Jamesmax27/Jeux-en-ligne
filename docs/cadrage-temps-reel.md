@@ -497,3 +497,25 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Le joueur est maître de son corps** : l'appareil déplace son voleur tout de suite et envoie sa position (ordre `BOUGER`, 10 fois par seconde au plus, en millimètres et milliradians) ; la simulation la valide (vitesse, murs) et fait tout le reste : gardes, caméras, lasers, portes, butin, alerte. Une action longue (crocheter, découper une vitrine) est lancée par un ordre et comptée par la simulation.
 - **Tick de 50 ms** (`reglages: { tickMs: 50, delaiEntree: 1 }`), comme Le Dernier Sas ; lieux décrits par des plans bâtis à la première utilisation et gardés en mémoire (ils ne sont pas dans l'état : l'instantané reste petit, 4 à 6 Ko).
 - **`config.niveau`** (1 à 3) est le contrat choisi, pas le niveau de robots ; `config.carte` est le lieu.
+
+## 24. Arène à 8 et pseudos des joueurs : Volcan Boum (17 décembre 2026)
+
+**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est le premier jeu d'affrontement à 8 places. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). Le lanceur et la Rencontre apprennent à montrer les pseudos du profil.
+
+- **Places** : `camps: 8` ; deux modes « chacun pour soi », `ffa4` (mode par défaut, 4 places) et `ffa8` (8 places) ; robots aux places libres (`ctl` = niveau choisi). Le nombre de combattants vient de `config.camps` et il est gardé dans l'état (`n`) ; en solo, la configuration d'un niveau en donne de 2 à 8.
+- **Mode par défaut à plus de 2 places** : deux joueurs réunis ne partent pas d'eux-mêmes ; l'un d'eux touche « Lancer avec n joueurs » (`#trLancer`), comme dans un jeu coopératif ; le groupe complet part seul. Personne n'entre une fois la partie lancée.
+- **Tick de 50 ms**, délai d'entrée d'un tick ; ordres `[1, direction]` (16 directions, −1 pour s'arrêter) et `[2, x, y]` (point visé) ; ordres groupés en relais.
+- **Match de 5 manches dans la même partie** : l'état garde les points ; 6 s de classement entre deux manches ; `fin()` après la cinquième (gagnant, ordre et rangs de tous les camps).
+- **Pseudos** (facultatif ; le jeu les demande par `noms: 1` dans la configuration de sa recherche) :
+  - le lanceur (`public/temps-reel/lanceur.js`) obtient le ticket signé du profil (`ticketMulti` de `public/profil.js`, passé par `play.js` ; Turnstile « multi » ; ticket gardé 20 minutes, il en vaut 30) et l'envoie sur la connexion de recherche (`{ t: 'profil', ticket }`), seulement vers `ADRESSE_MULTI` ;
+  - la Rencontre (`multijoueur/src/temps-reel/rencontre.js`) le vérifie (`verifierTicket` de `src/ticket.js`, secret `MULTI_SECRET` : ticket de ce jeu, pas expiré), garde `{ p: pseudo }` ou `{ u: numéro du pseudo par défaut }` dans la connexion le temps de l'attente (un second ticket est ignoré), et ajoute `noms` (un par joueur réuni, dans l'ordre d'arrivée) et `moi` au message `attente`, puis `noms` (un par camp, `null` pour un robot ou un joueur sans ticket) au message `trouve`. Un groupe sans aucun pseudo reçoit les messages d'avant. Taille permise : 800 caractères pour ce seul message (200 pour les autres) ;
+  - le lanceur passe au jeu des textes (`{ u }` devient « Joueur <n> » dans la langue du site) : `{ etat: 'attente', n, max, noms, moi }` et `{ etat: 'trouve', …, noms }`. Le moteur les ignore ; le jeu les lit en écoutant lui-même les messages `jel-tr`.
+  - Pendant la mise en ligne, un ancien Worker ignore le message et un ancien lanceur ne l'envoie pas : pas de pseudos, rien de cassé. Aucun texte libre ne circule entre joueurs.
+- **Contrôles** (`tester-temps-reel.mjs`) : un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer » dans les tests du Worker, de wrangler et du navigateur. Il passe aussi le parcours d'un jeu coopératif (salle d'attente lancée à 2 et à 3, groupe complet, ordres groupés, départ d'un joueur, partie privée par code, test 8 du navigateur) et un groupe complet de 8 en relais. Le test des pseudos (`testerPseudos` : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp) passe sur ce jeu et sur le premier jeu d'affrontement à 2 places.
+- **Bandeau de réseau** : `#reseau` (caché par la classe `cache`), son texte dans `#reseauTexte` : le test 6 du navigateur (coupures) les lit, comme dans les autres jeux en temps réel.
+- **Mesures** (17 décembre 2026) : 0,085 ms de calcul par tick à 8 (0,036 ms à 4) ; robots difficile contre facile 100 %, moyen contre facile 92 %, difficile contre moyen 75 % ; équité 18 sur 40 ; relais à 8 sans écart sur les 8 appareils et le serveur.
+
+### Ce qui reste
+
+- Essai sur de vrais téléphones à 4 puis à 8 (wifi et 4G) : en pair-à-pair, l'appareil du premier arrivé relaie les 7 autres.
+- Comme les autres jeux en temps réel : les manches en ligne ne sont pas créditées au profil (seul le temps de jeu compte), personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.
