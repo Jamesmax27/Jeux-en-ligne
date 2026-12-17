@@ -625,7 +625,8 @@
     vise.copy(po.S).addScaledVector(po.f, 9).addScaledVector(HAUT, 0.7 + hy * 0.5);
     if (R.l > R.h) { pos.addScaledVector(HAUT, -0.25); vise.addScaledVector(HAUT, 0.4); }
   }
-  // mode : 'menu' (tour lent de l'île), 'jeu' (derrière le marin c), 'vestiaire' (face au marin de l'essayage).
+  // mode : 'menu' (tour lent de l'île), 'jeu' (derrière le marin c), 'vestiaire' (face au marin de l'essayage),
+  // 'affiche' (de trois quarts face au marin c).
   S.camera = function (mode, c) { cam.mode = mode; cam.c = c; };
   function majCamera(dt, t) {
     var pos = _p, vise = _q, k;
@@ -635,6 +636,12 @@
       pos.set(v.position.x + Math.sin(t * 0.25) * 0.6, 2.45, v.position.z + 6.2);
       vise.set(v.position.x, R.l > R.h ? 1.75 : 0.95, v.position.z);
       k = 1 - Math.pow(0.02, dt);
+    } else if (cam.mode === 'affiche') {
+      // Affiche (jaquette) : de trois quarts face au marin c, à hauteur de rame, la mer et les navires derrière.
+      var pa = P.postes[cam.c] || P.postes[0];
+      pos.copy(pa.S).addScaledVector(pa.f, 4.4).addScaledVector(pa.r, -2.6).addScaledVector(HAUT, 0.2);
+      vise.copy(pa.S).addScaledVector(pa.f, 0.6).addScaledVector(pa.r, 0.5).addScaledVector(HAUT, -0.15);
+      k = 1;
     } else {
       var a = t * 0.045 + 0.6;
       pos.set(Math.sin(a) * 34, 10.5 + Math.sin(t * 0.2) * 1.2, Math.cos(a) * 34);

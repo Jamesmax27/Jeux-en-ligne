@@ -503,5 +503,6 @@
     demarrer: function () { S.taille(); requestAnimationFrame(boucle); },
     reprise: function () { if (M) { M.tA = null; M.ne = partie().etat ? partie().etat.ne : 0; M.predits = {}; TC.objets.vider(); } },
     heure: function () { return M ? M.tA : 0; },
+    heureScene: function () { return tScene; },
   };
 })();
