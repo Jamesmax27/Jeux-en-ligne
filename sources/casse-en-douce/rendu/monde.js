@@ -295,16 +295,21 @@
       if (b >= 0 && !N.pieces[b].ext) return b;
       return a >= 0 ? a : b;
     }
-    // feuillage posé : cartes de feuilles découpées, tournées au hasard
-    function cartes(g, nom, cx, cy, cz, rx, ry, rz, nbre, t, hz) {
-      for (var q = 0; q < nbre; q++) {
-        var a = h2(hz, q * 5 + 1) * 6.283, p = Math.acos(1 - 2 * h2(hz, q * 5 + 2)), s = t * (0.75 + h2(hz, q * 5 + 3) * 0.5), nx = Math.sin(p) * Math.cos(a), ny = Math.cos(p), nz = Math.sin(p) * Math.sin(a), tn = 0.82 + h2(hz, q * 5 + 4) * 0.3;
-        g.couleur(tn * 0.9, tn, tn * 0.86);
-        g.bouger(cx + nx * rx, cy + ny * ry, cz + nz * rz, -Math.asin(ny) * 0.7 + (h2(hz, q * 5 + 5) - 0.5) * 0.8, Math.atan2(nx, nz), h2(hz, q + 77) * 6.283);
-        g.image(nom, 0, 0, 0, s, s, { mat: 101, garder: 1 }); g.bouger(0, 0, -0.002, 0, Math.PI, 0); g.image(nom, 0, 0, 0, s, s, { mat: 101, garder: 1 }); g.revenir(); g.revenir();
+    // haie de buis taillée : cœur sombre et bouquets de feuilles serrés sur les deux faces et le dessus
+    function haie(g, hz) {
+      var i, j, k = 0, e = 0.25, cols = FIN ? 5 : 3, rgs = FIN ? 8 : 5;
+      if (!FIN) e = 0.36;
+      g.couleur(0.09, 0.21, 0.08).matiere(m.feuillage); g.boite(0, 0.91, 0, 1.0, 1.82, 0.4, 63, 0.02);
+      function carte(x, y, z, dz) {
+        var b = 0.7 + h2(hz, ++k) * 0.42, a = (h2(hz, k + 70) - 0.5) * 1.5, c = Math.cos(a) * e, s = Math.sin(a) * e, d = 0.04 + h2(hz, k + 140) * 0.06;
+        g.couleur(0.8 * b, 0.95 * b, 0.72 * b);
+        if (!dz) window.CED_MODELES.K.carteFeuilles(g, 'buis', [x, y, z], [c, d, s], [-s, -d, c], [0.1, 0.98, 0.1]);
+        else window.CED_MODELES.K.carteFeuilles(g, 'buis', [x, y, z], [c, s, d * dz], [-s, c, -d * dz], [0, 0.3, 0.95 * dz]);
       }
+      for (i = 0; i < cols; i++) for (j = 0; j < rgs; j++) { var q = (i + 0.5 + (j % 2 ? 0.22 : -0.22)) / cols - 0.5, y = (j + 0.5) / rgs * 1.84; carte(q, y, 0.215 + h2(hz, k + 9) * 0.05, 1); carte(q, y, -0.215 - h2(hz, k + 19) * 0.05, -1); }
+      for (i = 0; i < cols; i++) for (j = -1; j <= 1; j++) carte((i + 0.5) / cols - 0.5, 1.83 + h2(hz, k + 29) * 0.05, j * 0.14, 0);
     }
-    monde.cartes = cartes;
+    monde.haie = haie; monde.ex = {}; // largeur réelle des meubles qui s'ouvrent (resserrés dans une niche étroite)
     function rideau(g, sens, c, haut, bas) {
       g.couleur(c[0], c[1], c[2]).matiere(m.tissu);
       g.nappe(function (u, v) { var ouv = 0.2 + 0.06 * Math.sin(v * 3.1), px = sens * (0.5 - (1 - u) * ouv); return [px, haut + (bas - haut) * (1 - v), 0.11 + Math.sin(u * 21 + sens) * 0.028 * (0.6 + 0.4 * (1 - v)) + 0.01]; }, 12, 3, { double: 1, lu: 0.5, lv: haut - bas });
@@ -322,8 +327,7 @@
         // repère : x le long de l'arête, z en travers ; côté du dehors : +1 ou −1
         var ka = O.pieceEn(N, e, x, z), sensD = (ka < 0 || N.pieces[ka].ext) ? 1 : -1; if (mi[2]) sensD = -sensD;
         if (c2 === A.HAIE) {
-          g.couleur(0.12, 0.28, 0.12).matiere(m.feuillage); g.boite(0, 0.93, 0, 1.02, 1.86, 0.46, 63, 0.06);
-          cartes(g, 'buis', 0, 0.98, 0, 0.5, 0.98, 0.26, FIN ? 16 : 8, 0.46, hz * 91);
+          haie(g, hz * 91);
         } else if (c2 === A.BAS) { g.couleur(0.66, 0.62, 0.55).matiere(m.pierre); g.boite(0, 0.5, 0, 1.0, 1.0, 0.24, 63, 0); g.couleur(0.56, 0.54, 0.5).matiere(m.beton); g.boite(0, 1.03, 0, 1.0, 0.07, 0.34); }
         else if (c2 === A.GARDE) {
           if (genreAlentours === 'mer') { g.couleur(0.82, 0.84, 0.87).matiere(m.metal_poli); g.tube([[-0.5, 1.02, 0], [0.5, 1.02, 0]], 0.024, 8, { bouts: false }); for (i = 0; i < 3; i++) g.tube([[-0.5, 0.26 + i * 0.24, 0], [0.5, 0.26 + i * 0.24, 0]], 0.007, 5, { bouts: false }); g.cylindre(-0.5, 0, 0, 0.02, 0.018, 1.02, 8, 0); g.cylindre(-0.5, 0, 0, 0.05, 0.04, 0.03, 10, 1); }
@@ -357,13 +361,14 @@
         } else if (c2 === A.PORTE) {
           var Pp = N.portes[d === 0 ? N.pN[e * n + z * W + x] : N.pO[e * n + z * W + x]];
           if (Pp.genre === 'fen') { g.couleur(0.93, 0.93, 0.9).matiere(0); g.boite(0, 0.46, 0, 0.001, 0.001, 0.001); }
-          var cm = Pp.genre === 'grille' ? [m.metal, 0.12, 0.12, 0.13] : Pp.genre === 'blindee' ? [m.metal, 0.46, 0.48, 0.53] : Pp.genre === 'badge' ? [m.metal, 0.55, 0.57, 0.6] : N.pieces[k].T.mur === 'papier' || N.pieces[k].T.mur === 'platre' || N.pieces[k].T.mur === 'carreaux' ? [0, 0.9, 0.89, 0.85] : [m.bois, 0.38, 0.26, 0.17];
-          g.couleur(cm[1], cm[2], cm[3]).matiere(cm[0]);
-          g.boite(-0.465, 1.025, 0, 0.07, 2.05, 0.17); g.boite(0.465, 1.025, 0, 0.07, 2.05, 0.17); g.boite(0, 2.085, 0, 1.0, 0.07, 0.17);
-          for (i = -1; i <= 1; i += 2) { // chambranle mouluré des deux côtés
-            g.bouger(0, 0, 0, 0, i > 0 ? 0 : Math.PI, 0);
-            g.boite(-0.5, 1.06, 0.094, 0.1, 2.12, 0.026); g.boite(0.5, 1.06, 0.094, 0.1, 2.12, 0.026); g.boite(0, 2.13, 0.094, 1.1, 0.1, 0.026); g.boite(0, 2.2, 0.1, 1.16, 0.045, 0.05);
-            g.revenir();
+          var cm = window.CED_OUVRANTS.cadre(N, Pp);
+          for (i = -1; i <= 1; i += 2) { // chambranle mouluré : chaque face prend la lumière de sa pièce
+            var kf = mi[2] ? O.pieceEn(N, e, i > 0 ? x - 1 : x, z) : O.pieceEn(N, e, x, i > 0 ? z : z - 1), gf = kf < 0 ? g : geoDe(kf);
+            if (gf !== g) gf.placer(mi[0], yb, mi[1], mi[2] ? Math.PI / 2 : 0);
+            gf.emissif(0).couleur(cm[1], cm[2], cm[3]).matiere(cm[0]); gf.bouger(0, 0, 0, 0, i > 0 ? 0 : Math.PI, 0);
+            gf.boite(-0.465, 1.025, 0.0425, 0.07, 2.05, 0.085); gf.boite(0.465, 1.025, 0.0425, 0.07, 2.05, 0.085); gf.boite(0, 2.068, 0.0425, 1.0, 0.1, 0.085);
+            gf.boite(-0.5, 1.06, 0.094, 0.1, 2.12, 0.026); gf.boite(0.5, 1.06, 0.094, 0.1, 2.12, 0.026); gf.boite(0, 2.13, 0.094, 1.1, 0.1, 0.026); gf.boite(0, 2.2, 0.1, 1.16, 0.045, 0.05);
+            gf.revenir();
           }
           g.couleur(0.55, 0.5, 0.44).matiere(cm[0] === m.metal ? m.metal : m.marbre); g.boite(0, 0.006, 0, 0.88, 0.012, 0.2);
         }
@@ -405,15 +410,43 @@
     }
 
     // --- 6. meubles ---
+    // Rien ne traverse un mur : ce qui dépasse (feuilles, rabat de carton, dossier) est ramené devant la cloison de la pièce ;
+    // dehors, les feuilles d'un arbre qui entreraient dans une pièce sont retirées.
+    function raboter(g, n0, i0, M) {
+      var f = g.f, v, t, cx = Math.floor(M.x), cz = Math.floor(M.y), lim = [1e9, 1e9, 1e9, 1e9];
+      if (M.piece >= 0 && !N.pieces[M.piece].ext) {
+        for (var d1 = 0; d1 < 4; d1++) for (var px = cx, pz = cz, q = 0; q < 4; q++) {
+          var cd = O.areteCode(N, M.e, px, pz, d1);
+          if (cd) { lim[d1] = (d1 === 0 ? pz : d1 === 1 ? px + 1 : d1 === 2 ? pz + 1 : px) + (d1 === 0 || d1 === 3 ? 0.062 : -0.062); break; }
+          px += DX[d1]; pz += DY[d1]; if (px < 0 || pz < 0 || px >= W || pz >= H) break;
+        }
+        for (v = n0; v < g.n; v++) {
+          var o = v * 10;
+          if (lim[0] < 1e8 && f[o + 2] < lim[0]) f[o + 2] = lim[0]; if (lim[2] < 1e8 && f[o + 2] > lim[2]) f[o + 2] = lim[2];
+          if (lim[3] < 1e8 && f[o] < lim[3]) f[o] = lim[3]; if (lim[1] < 1e8 && f[o] > lim[1]) f[o] = lim[1];
+        }
+      } else if (M.T.h > 1.4) {
+        for (t = i0; t < g.idx.length; t += 3) for (v = 0; v < 3; v++) {
+          var p = g.idx[t + v] * 10, ev = Math.max(M.e, Math.floor(f[p + 1] / HE)), kp = ev < N.E ? O.pieceEn(N, ev, Math.floor(f[p]), Math.floor(f[p + 2])) : -1;
+          if (kp >= 0 && !N.pieces[kp].ext) { g.idx[t + 1] = g.idx[t + 2] = g.idx[t]; break; }
+        }
+      }
+    }
     for (i = 0; i < N.meubles.length; i++) {
       var M = N.meubles[i];
       g = M.piece >= 0 ? (M.T.lu ? geoLum(M.piece) : geoDe(M.piece)) : geoExt(M.e);
       var ym = M.e * HE + O.hauteurEn(N, M.e, M.x, M.y);
       var kl = Math.max(1, Math.ceil(M.T.l - 0.1));
       g.placer(M.x, ym, M.y, Math.atan2(-DX[M.r], DY[M.r]), M.T.mur ? 1 : Math.min(1, (kl - 0.05) / M.T.l)); g.emissif(0); g.matiere(0); g.bis = -1; g.dr = 0;
-      MOD.meuble(g, M.t, M.T, { h: h2(i * 0.6180339, 7), s: h2(M.piece + 1, 23), t: M.piece >= 0 ? N.pieces[M.piece].type : 'dehors', fin: FIN });
+      var n0 = g.n, i0 = g.idx.length;
+      MOD.meuble(g, M.t, M.T, { h: h2(i * 0.6180339, 7), s: h2(M.piece + 1, 23), t: M.piece >= 0 ? N.pieces[M.piece].type : 'dehors', fin: FIN, creux: 1 });
+      raboter(g, n0, i0, M);
+      if (M.cont >= 0) monde.ex[i] = g.ex;
       if (g.pile.length) { if (window.console) console.error('modèle « ' + M.t + ' » : repère non refermé'); g.loc = null; g.pile.length = 0; }
     }
+
+    // --- 6 bis. habillage : tapis, appliques, pilastres, radiateurs… (rendu/habillage.js) ---
+    monde.habillage = window.CED_HABILLAGE.habiller({ N: N, O: O, D: D, geoDe: geoDe, geoLum: geoLum, style: style, fin: FIN });
 
     // --- 7. luminaires, interrupteurs, caméras, lasers, grappins ---
     for (i = 0; i < N.lumieres.length; i++) {

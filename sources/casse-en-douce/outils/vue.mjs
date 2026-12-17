@@ -22,12 +22,13 @@ const L = Number(opt('l', 1280)), H = Number(opt('h', 720)), lampes = opt('lampe
 
 const { nav, page } = await ouvrirPage(L, H, { logiciel: args.includes('--logiciel') });
 await page.addScriptTag({ content: `
-window.preparer = function (lieu, lampes, q, sansCuisson) {
+window.preparer = function (lieu, lampes, q, sansCuisson, ouvrir) {
   var S = window.JEL_SIM, TR = window.JEL_TR;
   var s = new TR.Simulation(S, 7, TR.configMode(S, { mode: 'coop', carte: lieu, niveau: 3 }, 1, 7));
   for (var i = 0; i < 40; i++) s.avancer([]);
   var N = S.outils.lieuBati(lieu);
   if (lampes !== null) for (var k = 0; k < s.etat.pi.length; k++) if (!N.pieces[k].ext) s.etat.pi[k] = lampes;
+  if (ouvrir) { for (var ko = 0; ko < s.etat.ct.length; ko++) s.etat.ct[ko] |= 1; for (ko = 0; ko < s.etat.po.length; ko++) if (ouvrir > 1) s.etat.po[ko] |= 1; }
   var t0 = performance.now(), m = window.CED_GL.creer(document.getElementById('c'), { capture: true, qualite: q });
   if (!m) return { erreur: 'WebGL2 : ' + window.CED_GL.erreur };
   if (sansCuisson) m.peutCuire = false;
@@ -36,25 +37,25 @@ window.preparer = function (lieu, lampes, q, sansCuisson) {
   var t1 = performance.now(), monde = window.CED_MONDE.creer(m, N, S);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   window.ctx = { S: S, s: s, N: N, m: m, monde: monde, scene: window.CED_SCENE ? window.CED_SCENE.creer(m, monde, N, S) : null };
-  return { carte: m.nom, niveau: m.niveau, moteurMs: Math.round(t1 - t0), lieuMs: Math.round(performance.now() - t1), detail: monde.temps, lots: monde.lots.length, sommets: monde.sommets, triangles: monde.triangles, lumiere: monde.cuisson && [monde.cuisson.l, monde.cuisson.h], erreurGL: gl.getError() };
+  return { carte: m.nom, niveau: m.niveau, moteurMs: Math.round(t1 - t0), lieuMs: Math.round(performance.now() - t1), detail: monde.temps, lots: monde.lots.length, habillage: monde.habillage, sommets: monde.sommets, triangles: monde.triangles, lumiere: monde.cuisson && [monde.cuisson.l, monde.cuisson.h], erreurGL: gl.getError() };
 };
 window.dessiner = function (e, x, z, lacet, tangage, hauteur, torche, n) {
   var X = window.ctx, HE = X.S.donnees.HE, la = lacet * Math.PI / 180, ta = (tangage || 0) * Math.PI / 180, ext, t0 = performance.now(), gl = X.m.gl;
-  for (var i = 0; i < (n || 1); i++) {
+  for (var i = 0; i < (n || 2); i++) {
     var vue = { e: e, x: x, z: z, y: e * HE + (hauteur || 1.62), h: 0, t: 3, dt: 1, alpha: 1 };
     var k = X.N.piece[e * X.N.n + Math.floor(z) * X.N.W + Math.floor(x)]; ext = k < 0 || X.N.pieces[k].ext;
     X.m.debut({ x: x, y: vue.y, z: z, lacet: la, tangage: ta, fov: 1.12, temps: 3, brume: [0.004, 0.006, 0.015], densite: ext ? 0.011 : 0.02 });
     X.monde.situer(vue);
-    if (X.scene) X.scene.lumieres(X.s.etat, vue, { moi: -1, lampe: torche, lacet: la, tangage: ta });
+    if (X.scene) X.scene.lumieres(X.s.etat, vue, { moi: -1, lampe: torche, lacet: la, tangage: ta, tout: true });
     X.monde.dessinerFixe(X.s.etat, vue);
-    if (X.scene) X.scene.dessiner(X.s.etat, vue, { moi: -1 });
+    if (X.scene) X.scene.dessiner(X.s.etat, vue, { moi: -1, lacet: la, tangage: ta });
     X.monde.dessinerVerre();
     X.m.fin();
     if (n) { var px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   }
   return { dessines: X.monde.dessines, ms: n ? ((performance.now() - t0) / n).toFixed(1) : undefined, perdues: X.m.perdues, erreurGL: gl.getError() };
 };` });
-console.log('préparation :', JSON.stringify(await page.evaluate(([l, la, qq, sc]) => window.preparer(l, la === null ? null : Number(la), qq, sc), [lieu, lampes, q, args.includes('--sans-cuisson')])));
+console.log('préparation :', JSON.stringify(await page.evaluate(([l, la, qq, sc, ou]) => window.preparer(l, la === null ? null : Number(la), qq, sc, ou), [lieu, lampes, q, args.includes('--sans-cuisson'), args.includes('--ouvrir-tout') ? 2 : args.includes('--ouvrir') ? 1 : 0])));
 const sortie = path.join(RACINE, 'captures', 'casse-en-douce');
 await mkdir(sortie, { recursive: true });
 let i = 0;

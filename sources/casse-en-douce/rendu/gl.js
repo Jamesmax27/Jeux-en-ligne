@@ -236,17 +236,19 @@
     'in vec2 vU; out vec4 oC;',
     'uniform vec3 uAv; uniform vec3 uDr; uniform vec3 uHt; uniform vec2 uFov; uniform vec3 uLune; uniform float uT; uniform vec3 uHorizon; uniform sampler2DArray uMA;',
     'float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
+    'float bv(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.0), f.x), f.y); }',
+    'float nue(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += bv(p) * a; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; } return s; }',
     'void main(){',
     '  vec3 d = normalize(uAv + uDr * vU.x * uFov.x + uHt * vU.y * uFov.y); float h = clamp(d.y, -0.2, 1.0);',
     '  vec3 c = mix(uHorizon + vec3(0.022, 0.014, 0.012) * smoothstep(0.35, 0.0, h), vec3(0.0035, 0.006, 0.02), pow(max(h, 0.0), 0.5));',
     '  if (d.y < 0.0) c = mix(uHorizon, vec3(0.003, 0.004, 0.008), clamp(-d.y * 6.0, 0.0, 1.0));',
     '  vec2 s = vec2(atan(d.z, d.x) * 40.0, d.y * 60.0); vec2 si = floor(s); float e = h21(si), nu = 0.0;',
-    // nuages : deux couches du bruit du béton, étirées vers l'horizon, éclairées par la lune
+    // nuages : bruit en cinq octaves, déformé et étiré vers l'horizon, éclairé par la lune
     '  float l = dot(d, normalize(uLune));',
-    '  vec2 q = d.xz / (max(d.y, 0.02) + 0.22); float n1 = texture(uMA, vec3(q * 0.16 + uT * 0.0012, 4.0)).g, n2 = texture(uMA, vec3(q * 0.43 - uT * 0.002, 4.0)).g; nu = smoothstep(0.43, 0.66, n1 * 0.7 + n2 * 0.34) * smoothstep(0.0, 0.14, d.y);',
+    '  vec2 q = d.xz / (max(d.y, 0.02) + 0.22); float n1 = 0.0; if (d.y > 0.0) { q = q * 1.5 + uT * 0.006; n1 = nue(q + 0.9 * vec2(bv(q * 1.1 + 4.0), bv(q * 1.1 + 19.0))); } nu = smoothstep(0.46, 0.74, n1) * smoothstep(0.0, 0.14, d.y);',
     '  if (e > 0.965 && d.y > 0.02) { vec2 f = fract(s) - 0.5 - (vec2(h21(si + 3.0), h21(si + 7.0)) - 0.5) * 0.6; float tw = 0.6 + 0.4 * sin(uT * (1.0 + e * 4.0) + e * 90.0); c += vec3(0.9, 0.95, 1.0) * smoothstep(0.09, 0.0, length(f)) * tw * (e - 0.965) * 30.0 * (1.0 - nu); }',
     '  float dq = smoothstep(0.9986, 0.9991, l); vec2 mq = vec2(dot(d, normalize(cross(uLune, vec3(0, 1, 0)))), d.y) * 18.0;',
-    '  c = mix(c, vec3(0.03, 0.04, 0.065) + vec3(0.30, 0.34, 0.44) * pow(max(l, 0.0), 10.0) * 0.5, nu * 0.75);',
+    '  c = mix(c, vec3(0.026, 0.036, 0.062) * (0.75 + n1) + vec3(0.30, 0.34, 0.44) * pow(max(l, 0.0), 10.0) * (0.25 + n1 * 0.5), nu * 0.8);',
     '  c += vec3(0.95, 0.95, 0.86) * 1.5 * dq * (0.55 + 0.75 * texture(uMA, vec3(mq * 0.5, 4.0)).g) * (1.0 - nu * 0.8) + vec3(0.25, 0.3, 0.4) * pow(max(l, 0.0), 90.0) * 0.5 + vec3(0.06, 0.08, 0.13) * pow(max(l, 0.0), 6.0);',
   ].join('\n');
 

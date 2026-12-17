@@ -2,7 +2,7 @@
 // ==========================================================================
 // planche.mjs — planche-contact des modèles : chaque meuble, luminaire ou objet dans sa case, pour juger s'il se reconnaît.
 //
-//   node sources/casse-en-douce/outils/planche.mjs <sortie.png> [--quoi meubles|luminaires|objets] [--cles a,b,c] [--piece chambre]
+//   node sources/casse-en-douce/outils/planche.mjs <sortie.png> [--quoi meubles|luminaires|objets|habillage] [--cles a,b,c] [--piece chambre]
 //        [--h 0.3] [--cols 6] [--c 300] [--lacet 28] [--dos] [--fil]
 //
 // Affiche aussi le nombre de sommets de chaque modèle et ses dimensions si elles débordent de la taille prévue.
@@ -17,8 +17,8 @@ const r = await page.evaluate(async (o) => {
   const S = window.JEL_SIM, M = window.CED_MODELES, T = S.donnees.MEUBLES, infos = [];
   const m = window.CED_GL.creer(document.getElementById('c'), { capture: true, qualite: 2 });
   m.taille(o.c, o.c, 1);
-  const cles = o.cles ? o.cles.split(',') : o.quoi === 'luminaires' ? M.LUMINAIRES : o.quoi === 'objets' ? window.CED_OBJETS.CLES : Object.keys(T);
-  cles.splice(0, cles.length, ...cles.filter((x) => o.quoi === 'luminaires' || o.quoi === 'objets' || T[x])); const toile = document.createElement('canvas'), lg = Math.ceil(cles.length / o.cols); toile.width = o.c * o.cols; toile.height = (o.c + 18) * lg;
+  const cles = o.cles ? o.cles.split(',') : o.quoi === 'luminaires' ? M.LUMINAIRES : o.quoi === 'objets' ? window.CED_OBJETS.CLES : o.quoi === 'habillage' ? Object.keys(window.CED_HABILLAGE.OBJ) : Object.keys(T);
+  cles.splice(0, cles.length, ...cles.filter((x) => o.quoi !== 'meubles' || T[x])); const toile = document.createElement('canvas'), lg = Math.ceil(cles.length / o.cols); toile.width = o.c * o.cols; toile.height = (o.c + 18) * lg;
   const x2 = toile.getContext('2d'); x2.fillStyle = '#15151a'; x2.fillRect(0, 0, toile.width, toile.height); x2.font = '13px sans-serif';
   const k = [-0.5, 0.72, 0.48], kl = Math.hypot(...k);
   const lum = (x, y, z, nx, ny, nz, L) => { const d = Math.max(0, (nx * k[0] + ny * k[1] + nz * k[2]) / kl), a = 0.2 + 0.12 * ny + 0.05 * nx; L[0] = a * 0.75; L[1] = a * 0.8; L[2] = a; L[3] = 0.16 + d * 1.15; };
@@ -27,6 +27,7 @@ const r = await page.evaluate(async (o) => {
     if (o.quoi === 'luminaires') { t = { l: 1.1, p: 1.1, h: 1 }; g.placer(0, 1.1, 0, 0); }
     try {
       if (o.quoi === 'luminaires') M.luminaire(g, cle, o.h, 0);
+      else if (o.quoi === 'habillage') { t = { l: 1, p: 0, h: 1, mur: cle !== 'rosace' }; g.placer(0, 0, 0, 0); window.CED_HABILLAGE.OBJ[cle](g, { h: o.h, s: o.s, t: o.piece, mur: 'pierre', r: 1.6 }); }
       else if (o.quoi === 'objets') { t = window.CED_OBJETS.taille(cle); g.placer(0, 0, 0, 0); window.CED_OBJETS.dessiner(g, cle, o.h); }
       else { g.placer(0, 0, 0, 0); M.meuble(g, cle, t, { h: o.h, s: o.s, t: o.piece, fin: 1 }); if (o.emp) (t.emp || []).forEach((q) => { g.couleur(1, 0, 1).matiere(0).emissif(1); g.boite(q[0], q[2] + 0.05, q[1], 0.1, 0.1, 0.1); g.emissif(0); }); }
     } catch (er) { e = er.message + ' ' + (er.stack || '').split('\n')[1]; }
