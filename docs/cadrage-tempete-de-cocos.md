@@ -1,7 +1,7 @@
 # « Tempête de cocos » — cadrage (jeu de frappe en temps réel, jusqu'à 8 pirates)
 
 > Demande du propriétaire du 17 décembre 2026 : s'inspirer du **principe** d'un jeu de fête (des objets arrivent, on les frappe au bon moment, le plus de points gagne), sans copier ce jeu ni son décor, jusqu'à 8 joueurs, robots aux places libres, solo et multijoueur, « complet », avec des idées nouvelles. Questions posées au début, puis développement d'une traite (comme « Qui a jeté le sort ? »).
-> À lire avec `docs/cadrage-temps-reel.md` (moteur temps réel, sections 5, 16, 17, 19, 22) et `CONSIGNES-JEU.md`.
+> À lire avec `docs/cadrage-temps-reel.md` (moteur temps réel, sections 5, 16, 17, 19, 23) et `CONSIGNES-JEU.md`.
 > Sources du jeu : `sources/tempete-de-cocos/` ; ne jamais modifier `games/tempete-de-cocos/index.html` à la main (`node sources/tempete-de-cocos/assembler.mjs`, puis `node scripts/tester-tempete-de-cocos.mjs`).
 > On ne reprend que la mécanique (frapper au bon moment, deux hauteurs de frappe, score d'équipe) : nom, personnages, décor, caméra, objets et règles ajoutées sont originaux.
 
