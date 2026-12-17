@@ -45,6 +45,8 @@
 
 import { readdir, readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -251,6 +253,15 @@ async function testerJeu(navigateur, id, surPlantage = () => {}, etat = {}) {
 const lancerNavigateur = () => playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 let navigateur = await lancerNavigateur();
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const SUR_GITHUB = !!process.env.GITHUB_ACTIONS;
+
+// État de la machine (Linux) : charge et processus les plus gourmands, pour comprendre un blocage.
+function etatMachine() {
+  if (process.platform !== 'linux') return '';
+  const r = spawnSync('ps', ['-eo', 'pcpu=,rss=,comm=', '--sort=-pcpu'], { encoding: 'utf8' });
+  const gros = (r.stdout || '').trim().split('\n').slice(0, 4).map((l) => l.trim().replace(/\s+/g, ' ')).join(', ');
+  return ` ; machine : charge ${os.loadavg().map((n) => n.toFixed(1)).join(' ')}, processus (% processeur, Ko, nom) : ${gros}`;
+}
 
 // Teste un jeu en DELAI_JEU_MS au plus. Page plantée ou test sans réponse :
 // navigateur relancé, jeu testé une seconde fois.
@@ -270,8 +281,10 @@ async function testerJeuAvecDelai(id) {
       return resultat;
     }
     raison = (resultat === 'plantage' ? 'une page plantée' : `un test sans réponse pendant ${DELAI_JEU_MS / 1000} s`) + ` (étape « ${etat.etape} »)`;
-    console.log(`::warning::${id} : test de sauvegarde interrompu par ${raison} (essai ${essai} sur 2), navigateur relancé`);
+    console.log(`::warning::${id} : test de sauvegarde interrompu par ${raison} (essai ${essai} sur 2), navigateur relancé${etatMachine()}`);
     await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
+    // Sur GitHub (machine jetable), un navigateur figé qui ne se ferme pas est arrêté de force : il garderait le processeur.
+    if (SUR_GITHUB) spawnSync('pkill', ['-9', '-f', '--', '--remote-debugging-pipe']);
     navigateur = await lancerNavigateur();
   }
   return { problemes: [`test interrompu deux fois de suite, la dernière par ${raison} (navigateur relancé entre les deux)`], notes: [] };
@@ -288,8 +301,8 @@ try {
     console.log(`${problemes.length ? '✗' : '✓'} ${id}${notes.length ? `  (${notes.join(' ; ')})` : ''}`);
     for (const p of problemes) console.log(`    PROBLÈME : ${p}`);
     // Sur GitHub, chaque problème devient aussi une annotation : on la lit sans les droits d'administration qu'exige le journal.
-    if (process.env.GITHUB_ACTIONS && secondes > 60) console.log(`::warning::sauvegarde de ${id} : ${secondes} s pour ce jeu (40 s au plus d'habitude)`);
-    if (process.env.GITHUB_ACTIONS) for (const p of problemes) console.log(`::error::sauvegarde de ${id} : ${p.replace(/[\r\n]+/g, ' ')}`);
+    if (SUR_GITHUB && secondes > 60) console.log(`::warning::sauvegarde de ${id} : ${secondes} s pour ce jeu (40 s au plus d'habitude)`);
+    if (SUR_GITHUB) for (const p of problemes) console.log(`::error::sauvegarde de ${id} : ${p.replace(/[\r\n]+/g, ' ')}`);
   }
 } finally {
   await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
