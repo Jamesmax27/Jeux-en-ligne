@@ -1471,7 +1471,9 @@ async function testerNavigateur(jeux) {
     // docs/gabarit-temps-reel.md) ; pour les plus anciens, un échec n'est qu'une remarque.
     if (!coop && !SEULEMENT_COUPURES) {
       const sujet = 'test 9 (partie privée à 2 par code de salon)';
-      const exige = String((jeu.fiche && jeu.fiche.added) || '') >= PRIVEE_DEPUIS;
+      // Sans date d'ajout (fiche pas encore complète pendant la fabrication) : traité comme un jeu nouveau.
+      const ajout = String((jeu.fiche && jeu.fiche.added) || '');
+      const exige = !ajout || ajout >= PRIVEE_DEPUIS;
       const ctx = [], js = [];
       try {
         for (let i = 0; i < 2; i++) { ctx.push(await navigateur.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })); js.push(await ouvrirJeu(ctx[i], `&multi=ws://localhost:${portWorker}`)); }
