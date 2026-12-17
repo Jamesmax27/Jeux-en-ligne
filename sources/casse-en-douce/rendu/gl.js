@@ -317,7 +317,7 @@
     'uniform sampler2D uI; uniform sampler2D uHa; uniform sampler2D uAO; uniform float uT; uniform float uForce; in vec2 vU; out vec4 oC;', TON,
     'void main(){ vec3 c = texture(uI, vU).rgb;',
     '#ifdef AO', '  float o = texture(uAO, vU).r; float lu = dot(c, vec3(0.33)); c *= mix(o, 1.0, clamp(lu * 0.45 - 0.1, 0.0, 0.75));', '#endif',
-    '  c += texture(uHa, vU).rgb * uForce; vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * 0.42; c = ton(c);',
+    '  c += texture(uHa, vU).rgb * uForce; vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * 0.3; c = ton(c);',
     '  float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy + fract(uT * 7.0) * 60.0, vec2(0.06711056, 0.00583715)))) - 0.5; c += g * (0.010 + 0.012 * (1.0 - c.g)); oC = vec4(c, 1.0); }',
   ].join('\n');
   }

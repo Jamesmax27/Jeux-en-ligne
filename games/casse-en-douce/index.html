@@ -7085,7 +7085,7 @@ h1, h2, h3, p { margin: 0; }
 #reseau { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 44px); transform: translateX(-50%); background: rgba(70, 8, 16, 0.92); border: 2px solid var(--rouge); border-radius: 12px; padding: 6px 14px; font-weight: 700; text-align: center; max-width: 92vw; }
 #cache { inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.94) 60%); }
 #cache.placard { background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0 46px, rgba(0, 0, 0, 0.15) 46px 58px); }
-#vignette { inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%); }
+#vignette { inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.28) 100%); }
 #rougeoie { inset: 0; box-shadow: inset 0 0 120px 30px rgba(255, 40, 60, 0.0); transition: box-shadow .2s; }
 /* commandes tactiles */
 #tactile { position: fixed; inset: 0; pointer-events: none; }
@@ -7351,7 +7351,7 @@ body.affiche > :not(#vue) { display: none !important; }
     ['tapis_rouge', 1, 0.006], ['toit', 1.5, 0.02], ['teck', 1.1, 0.005], ['carreaux', 0.6, 0.003], ['velours', 1.2, 0.0016], ['acier', 2, 0.006],
     ['platre', 2, 0.0016], ['tuile', 1.2, 0.07], ['feuillage', 0.8, 0.07], ['tissu', 0.24, 0.0016], ['marbre_dalles', 2.4, 0.002], ['cuir', 0.5, 0.0022],
     ['chevron', 1.2, 0.003], ['papier_fleuri', 0.9, 0.0008], ['carton', 0.8, 0.0016], ['granit', 0.8, 0.0004], ['osier', 0.24, 0.006], ['ecorce', 1, 0.04],
-    ['plastique', 0.3, 0.0004], ['metal_poli', 1, 0.0001], ['laque', 1, 0.0001], ['bardeau', 1.2, 0.02], ['faux_plafond', 1.2, 0.006],
+    ['plastique', 0.3, 0.0004], ['metal_poli', 1, 0.0001], ['laque', 1, 0.0001], ['bardeau', 1.2, 0.02], ['faux_plafond', 1.2, 0.006], ['toile', 0.1, 0.0008],
   ];
   var N = {}, TAILLE = new Float32Array(48);
   LISTE.forEach(function (q, i) { N[q[0]] = i; TAILLE[i] = q[1]; });
@@ -7436,7 +7436,7 @@ body.affiche > :not(#vue) { display: none !important; }
     '  else if (uM == 24) { float w = f(u * 4.0), v = n(u); c = vec3(0.95 + 0.06 * v + 0.04 * (w - 0.5)); h = w; r = 0.9; }',
     '  else if (uM == 25) { vec2 q = u * vec2(6.0, 4.0); vec2 k = floor(q), p = fract(q); float s = ha(k); float cy = sqrt(max(0.0, 1.0 - pow(p.x * 2.0 - 1.0, 2.0))); float bout = smoothstep(0.0, 0.1, p.y); h = cy * 0.7 + (1.0 - p.y) * 0.3 * bout; c = mix(vec3(0.66, 0.6, 0.58), vec3(1.25, 1.1, 1.0), s) * (0.7 + 0.5 * f(u * 2.0 + s)) * (0.3 + 0.7 * smoothstep(0.0, 0.5, cy)) * (0.45 + 0.55 * bout); r = 0.85; ao = 0.3 + 0.7 * smoothstep(0.0, 0.6, cy); }',
     '  else if (uM == 26) { vec4 a1 = L( u * 1.0), a2 = L( u * 2.0 + 0.4); float g1 = smoothstep(0.0, 0.5, a1.b), g2 = smoothstep(0.0, 0.5, a2.b); h = g1 * 0.5 * a1.a + g2 * 0.5 * a2.a; c = mix(vec3(0.5, 0.6, 0.45), vec3(1.4, 1.35, 1.0), a2.a * 0.7 + 0.3 * a1.a) * (0.25 + 0.75 * g2) * (0.5 + 0.5 * g1); r = 0.55; ao = 0.25 + 0.75 * g2 * (0.5 + 0.5 * g1); }',
-    '  else if (uM == 27) { vec2 q = u * 24.0; vec2 p = fract(q) - 0.5; float d = mod(floor(q.x) + floor(q.y), 2.0); float t = d < 0.5 ? cos(p.x * 3.14) * (0.6 + 0.4 * cos(p.y * 3.14)) : cos(p.y * 3.14) * (0.6 + 0.4 * cos(p.x * 3.14)); h = t * 0.85 + 0.15 * gr(u); c = vec3(0.74 + 0.34 * t) * (0.92 + 0.16 * gr(u * 1.0)) * (0.96 + 0.08 * n(u)); r = 0.95; ao = 0.6 + 0.4 * t; }',
+    '  else if (uM == 27 || uM == 41) { vec2 q = u * 24.0; vec2 p = fract(q) - 0.5; float d = mod(floor(q.x) + floor(q.y), 2.0); float t = d < 0.5 ? cos(p.x * 3.14) * (0.6 + 0.4 * cos(p.y * 3.14)) : cos(p.y * 3.14) * (0.6 + 0.4 * cos(p.x * 3.14)); h = t * 0.85 + 0.15 * gr(u); c = vec3(0.74 + 0.34 * t) * (0.92 + 0.16 * gr(u * 1.0)) * (0.96 + 0.08 * n(u)); r = 0.95; ao = 0.6 + 0.4 * t; }',
     '  else if (uM == 29) { vec4 a1 = L( u * 2.0); float g1 = smoothstep(0.0, 0.18, a1.b); h = 0.3 + 0.5 * g1 + 0.2 * n(u * 3.0); c = vec3(0.8 + 0.24 * g1) * (0.86 + 0.28 * n(u)); r = 0.36 + 0.22 * (1.0 - g1) + 0.12 * n(u * 2.0); ao = 0.7 + 0.3 * g1; }',
     '  else if (uM == 30) { float co = floor(u.x * 2.0), x = fract(u.x * 2.0), si = co < 0.5 ? 1.0 : -1.0; float yy = u.y * 12.0 + si * x * 6.0; float k = mod(floor(yy), 12.0), p = fract(yy); float s = ha(vec2(k, co + 4.0)); float j = smoothstep(0.0, 0.035, p) * smoothstep(0.0, 0.035, 1.0 - p) * smoothstep(0.0, 0.008, x) * smoothstep(0.0, 0.008, 1.0 - x); vec2 d = normalize(vec2(1.0, -si)); vec2 w = vec2(n(vec2(dot(u, d) * 1.0, yy * 0.5 + s)), n(vec2(dot(u, d) * 2.0 + s, yy * 1.7))); c = vec3(0.74 + 0.44 * s) * (0.84 + 0.32 * w.y) * mix(vec3(0.94, 0.97, 1.02), vec3(1.06, 1.0, 0.92), ha(vec2(k, co + 8.0))) * (0.4 + 0.6 * j); h = j * 0.85 + w.y * 0.1; r = 0.2 + 0.18 * w.y + (1.0 - j) * 0.4; ao = 0.55 + 0.45 * j; }',
     '  else if (uM == 31) { vec2 q = u * 3.0; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 k = floor(q), p = fract(q) - 0.5; float a = atan(p.y, p.x) + ha(vec2(mod(k.x, 3.0), k.y)) * 6.0, d = length(p); float fl = smoothstep(0.02, -0.02, d - 0.2 - 0.07 * cos(a * 5.0)), co = smoothstep(0.02, -0.02, d - 0.06); vec2 e = p - vec2(0.26, -0.2); float fe = smoothstep(0.02, -0.01, length(e * vec2(1.0, 2.4)) - 0.11); e = p - vec2(-0.27, 0.22); fe = max(fe, smoothstep(0.02, -0.01, length(e * vec2(2.4, 1.0)) - 0.11)); c = vec3(1.0); c = mix(c, vec3(1.12, 0.74, 0.74), fl * 0.8); c = mix(c, vec3(1.25, 1.1, 0.5), co); c = mix(c, vec3(0.6, 0.86, 0.6), fe * 0.8); c *= 0.97 + 0.06 * gr(u); h = 0.4 + 0.3 * fl + 0.3 * fe; r = 0.82; }',
@@ -8398,7 +8398,7 @@ body.affiche > :not(#vue) { display: none !important; }
     'uniform sampler2D uI; uniform sampler2D uHa; uniform sampler2D uAO; uniform float uT; uniform float uForce; in vec2 vU; out vec4 oC;', TON,
     'void main(){ vec3 c = texture(uI, vU).rgb;',
     '#ifdef AO', '  float o = texture(uAO, vU).r; float lu = dot(c, vec3(0.33)); c *= mix(o, 1.0, clamp(lu * 0.45 - 0.1, 0.0, 0.75));', '#endif',
-    '  c += texture(uHa, vU).rgb * uForce; vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * 0.42; c = ton(c);',
+    '  c += texture(uHa, vU).rgb * uForce; vec2 q = vU - 0.5; c *= 1.0 - dot(q, q) * 0.3; c = ton(c);',
     '  float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy + fract(uT * 7.0) * 60.0, vec2(0.06711056, 0.00583715)))) - 0.5; c += g * (0.010 + 0.012 * (1.0 - c.g)); oC = vec4(c, 1.0); }',
   ].join('\n');
   }
@@ -11857,7 +11857,7 @@ body.affiche > :not(#vue) { display: none !important; }
       // sacoche, rouleau de corde, pied-de-biche
       ton(g, [0.34, 0.23, 0.14], m.cuir); g.bouger(0.165, 0.0, 0.055, 0, 1.1); g.boite(0, -0.015, 0.01, 0.085, 0.09, 0.04, 63, 0.01); g.boite(0, 0.016, 0.014, 0.092, 0.045, 0.044, 63, 0.012); metal(g, LAITON); g.boule(0, 0.002, 0.037, 0.007); g.revenir();
       ton(g, [0.72, 0.6, 0.4], m.tissu); g.bouger(-0.186, -0.03, 0.02, 0, -1.4); for (var i = 0; i < 4; i++) g.anneau((i % 2) * 0.004, -i * 0.003, 0.008 + i * 0.008, 0.052, 0.0062, 18, 5, 'z'); g.revenir(); metal(g, [0.8, 0.3, 0.2]); g.bouger(-0.182, 0.028, 0.02, 0, -1.4); g.anneau(0, 0, 0.018, 0.017, 0.0035, 12, 5, 'z'); g.revenir();
-      metal(g, [0.3, 0.32, 0.36]); g.tube([[0.09, 0.07, -0.135], [0.09, -0.16, -0.13], [0.092, -0.19, -0.122], [0.094, -0.2, -0.1]], [0.0085, 0.0085, 0.008, 0.005], 6);
+      ton(g, [0.55, 0.09, 0.07], m.laque); g.tube([[0.09, 0.07, -0.135], [0.09, -0.07, -0.134]], 0.0085, 6); metal(g, [0.62, 0.64, 0.68]); g.tube([[0.09, -0.068, -0.134], [0.09, -0.1, -0.134], [0.09, -0.118, -0.142], [0.09, -0.12, -0.158], [0.09, -0.108, -0.17]], [0.0085, 0.0085, 0.0085, 0.008, 0.004], 6);
     },
     garde: function (g) {
       var ch = [0.56, 0.66, 0.8], ma = [0.13, 0.16, 0.27];
@@ -11992,9 +11992,9 @@ body.affiche > :not(#vue) { display: none !important; }
   }
   function sac(g, plein) { // sac de toile, derrière le dos (origine : milieu du dos), taille 1 ; grossit avec le butin
     var t = [0.5, 0.42, 0.28], cu = [0.34, 0.22, 0.13];
-    ton(g, t, m.tissu); g.bouger(0, 0, -0.1); g.nappe(function (u, v) { var a = u * 2 * PI, y = -0.2 + v * 0.4, w = Math.sin(Math.pow(v, 0.8) * PI * 0.86 + 0.28), b = 0.5 + 0.5 * w, r = (0.165 + Math.sin(a * 4 + v * 7) * 0.004 + Math.sin(a * 9) * 0.002) * b; return [sg(Math.sin(a), 0.75) * r, y + Math.sin(a * 3 + 1) * 0.005, sg(Math.cos(a), 0.75) * r * 0.62]; }, 30, 16, { lu: 0.9, lv: 0.4 });
-    g.coussin(0, 0.175, 0, 0.25, 0.11, 0.17, 0.7, 14); ton(g, fois(t, 0.86), m.tissu); g.coussin(0, 0.19, -0.018, 0.29, 0.085, 0.215, 0.6, 16); g.coussin(0, 0.12, -0.112, 0.25, 0.13, 0.03, 0.6, 12);
-    ton(g, fois(t, 0.92), m.tissu); g.coussin(0, -0.07, -0.112, 0.2, 0.16, 0.055, 0.5, 12); [-1, 1].forEach(function (s) { ton(g, fois(t, 0.92), m.tissu); g.coussin(s * 0.165, -0.06, -0.01, 0.06, 0.17, 0.12, 0.5, 12); ton(g, cu, m.cuir); g.tube([[s * 0.062, 0.235, 0.02], [s * 0.064, 0.232, -0.09], [s * 0.064, 0.14, -0.135], [s * 0.062, 0.02, -0.135]], 0.009, 5, { plat: 0.35 }); metal(g, LAITON); g.boite(s * 0.063, 0.075, -0.139, 0.03, 0.022, 0.005, 63, 0.002); });
+    ton(g, t, m.toile); g.bouger(0, 0, -0.1); g.nappe(function (u, v) { var a = u * 2 * PI, y = -0.2 + v * 0.4, w = Math.sin(Math.pow(v, 0.8) * PI * 0.86 + 0.28), b = 0.5 + 0.5 * w, r = (0.165 + Math.sin(a * 4 + v * 7) * 0.004 + Math.sin(a * 9) * 0.002) * b; return [sg(Math.sin(a), 0.75) * r, y + Math.sin(a * 3 + 1) * 0.005, sg(Math.cos(a), 0.75) * r * 0.62]; }, 30, 16, { lu: 0.9, lv: 0.4 });
+    g.coussin(0, 0.175, 0, 0.25, 0.11, 0.17, 0.7, 14); ton(g, fois(t, 0.86), m.toile); g.coussin(0, 0.19, -0.018, 0.29, 0.085, 0.215, 0.6, 16); g.coussin(0, 0.12, -0.112, 0.25, 0.13, 0.03, 0.6, 12);
+    ton(g, fois(t, 0.92), m.toile); g.coussin(0, -0.07, -0.112, 0.2, 0.16, 0.055, 0.5, 12); [-1, 1].forEach(function (s) { ton(g, fois(t, 0.92), m.toile); g.coussin(s * 0.165, -0.06, -0.01, 0.06, 0.17, 0.12, 0.5, 12); ton(g, cu, m.cuir); g.tube([[s * 0.062, 0.235, 0.02], [s * 0.064, 0.232, -0.09], [s * 0.064, 0.14, -0.135], [s * 0.062, 0.02, -0.135]], 0.009, 5, { plat: 0.35 }); metal(g, LAITON); g.boite(s * 0.063, 0.075, -0.139, 0.03, 0.022, 0.005, 63, 0.002); });
     ton(g, cu, m.cuir); g.tube([[-0.03, 0.232, 0.05], [-0.02, 0.262, 0.05], [0.02, 0.262, 0.05], [0.03, 0.232, 0.05]], 0.008, 6);
     if (plein) { // un butin qui dépasse
       ton(g, [0.86, 0.8, 0.66], m.papier || 0); g.bouger(0.1, 0.2, -0.02, -0.12, 0, -0.22); g.cylindre(0, 0, 0, 0.026, 0.026, 0.2, 12, 1); ton(g, [0.6, 0.2, 0.18], 0); g.anneau(0, 0.14, 0, 0.0265, 0.003, 12, 4); g.revenir(); metal(g, LAITON); g.bouger(-0.085, 0.2, -0.01, 0.1, 0, 0.3); g.tour(0, 0, 0, [[0.012, 0], [0.012, 0.07], [0.024, 0.085], [0.013, 0.1], [0.011, 0.13], [0.034, 0.145], [0.034, 0.15], [0.014, 0.152], [0.014, 0.17]], 12); g.revenir();
@@ -13580,10 +13580,11 @@ body.affiche > :not(#vue) { display: none !important; }
       poserGarde(etat, 0, 38.4, 22.4, 1, 2.9);
       etat.vo[0].rg = 5; remplirSac(etat, 4);
     } },
-    // 3 (ordinateur) : la banque, la chambre forte, contrat « Légende ».
+    // 3 (ordinateur) : la banque, contrat « Légende ». Le grand hall, ses guichets et son lustre ; un garde traverse.
     { lieu: 'banque', contrat: 3, graine: 31337, ticks: 120, pose: function (etat, m, N) {
-      allumer(etat, N, ['salle_coffres', 'sas'], 2);
-      placer(etat, m, 19.5, 34.2, 0, 58, -6, false);
+      allumer(etat, N, ['hall', 'guichets'], 2);
+      placer(etat, m, 27, 34, 1, 0, -2, true);
+      poserGarde(etat, 0, 29.6, 26.6, 1, 2.6);
       etat.vo[0].rg = 8; remplirSac(etat, 7);
     } },
     // 4 à 6 : scènes de mise au point des autres lieux (le site ne demande que les trois premières).

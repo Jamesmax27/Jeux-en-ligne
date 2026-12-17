@@ -39,10 +39,11 @@
       poserGarde(etat, 0, 38.4, 22.4, 1, 2.9);
       etat.vo[0].rg = 5; remplirSac(etat, 4);
     } },
-    // 3 (ordinateur) : la banque, la chambre forte, contrat « Légende ».
+    // 3 (ordinateur) : la banque, contrat « Légende ». Le grand hall, ses guichets et son lustre ; un garde traverse.
     { lieu: 'banque', contrat: 3, graine: 31337, ticks: 120, pose: function (etat, m, N) {
-      allumer(etat, N, ['salle_coffres', 'sas'], 2);
-      placer(etat, m, 19.5, 34.2, 0, 58, -6, false);
+      allumer(etat, N, ['hall', 'guichets'], 2);
+      placer(etat, m, 27, 34, 1, 0, -2, true);
+      poserGarde(etat, 0, 29.6, 26.6, 1, 2.6);
       etat.vo[0].rg = 8; remplirSac(etat, 7);
     } },
     // 4 à 6 : scènes de mise au point des autres lieux (le site ne demande que les trois premières).
