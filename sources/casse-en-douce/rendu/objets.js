@@ -38,7 +38,7 @@
     g.emissif(0);
   }
   function perles(g, pts, r, c) { ton(g, c || [0.96, 0.93, 0.88], m.laque).emissif(0.06); pts.forEach(function (p) { g.boule(p[0], p[1], p[2], r, r, r, 8, 6); }); g.emissif(0); }
-  function coussinet(g, l, h, p, i, glands) { velours(g, i); g.coussin(0, h / 2, 0, l, h, p, 0.5, 14); metal(g, OR); g.tube([[-l * 0.42, h / 2, p * 0.46], [l * 0.42, h / 2, p * 0.46], [l * 0.46, h / 2, p * 0.42], [l * 0.46, h / 2, -p * 0.42], [l * 0.42, h / 2, -p * 0.46], [-l * 0.42, h / 2, -p * 0.46], [-l * 0.46, h / 2, -p * 0.42], [-l * 0.46, h / 2, p * 0.42], [-l * 0.42, h / 2, p * 0.46]], 0.004, 5, { bouts: false }); if (glands !== false) [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(function (s) { g.boule(s[0] * l * 0.47, h / 2 - 0.004, s[1] * p * 0.47, 0.011); g.tour(s[0] * l * 0.49, 0, s[1] * p * 0.49, [[0.012, 0], [0.005, h / 2 - 0.008]], 7); }); }
+  function coussinet(g, l, h, p, i, glands) { velours(g, i); g.coussin(0, h / 2, 0, l, h, p, 0.5, 14); metal(g, OR); if (glands !== false) [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(function (s) { g.boule(s[0] * l * 0.47, h / 2 - 0.004, s[1] * p * 0.47, 0.011); g.tour(s[0] * l * 0.49, 0, s[1] * p * 0.49, [[0.012, 0], [0.005, h / 2 - 0.008]], 7); }); }
   function socleBois(g, l, h, p, c) { ton(g, c || K.BOIS.acajou, m.bois); g.boite(0, h * 0.3, 0, l, h * 0.6, p, 63, Math.min(0.006, h * 0.2)); g.boite(0, h * 0.78, 0, l - 0.02, h * 0.44, p - 0.02, 63, Math.min(0.006, h * 0.2)); }
   // Liasse de billets : dessus, tranches et bande de papier.
   function liasse(g, x, y, z, a, e) {
