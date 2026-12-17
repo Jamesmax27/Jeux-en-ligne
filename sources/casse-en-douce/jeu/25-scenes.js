@@ -35,8 +35,8 @@
     // 2 (téléphone) : le musée, la grande galerie, ses socles et ses lasers ; un garde passe au fond.
     { lieu: 'musee', contrat: 2, graine: 777, ticks: 80, pose: function (etat, m, N) {
       allumer(etat, N, ['grande_galerie', 'galerie_antique', 'galerie_peinture'], 2); allumer(etat, N, ['hall'], 1);
-      placer(etat, m, 35.4, 29.35, 1, 4, -4, true);
-      poserGarde(etat, 0, 38.4, 22.4, 1, 2.9);
+      placer(etat, m, 32.6, 24.6, 1, 36, 0, false);
+      poserGarde(etat, 0, 35.2, 20.6, 1, 0.3);
       etat.vo[0].rg = 5; remplirSac(etat, 4);
     } },
     // 3 (ordinateur) : la banque, contrat « Légende ». Le grand hall, ses guichets et son lustre ; un garde traverse.
@@ -70,7 +70,7 @@
       allumer(etat, N, ['salle_joyaux'], 2); allumer(etat, N, ['couloir_etage'], 1);
       var v = etat.vo[0];
       v.x = 36.45; v.y = 14.25; v.e = 2; v.a = 1.855; v.f = 1; v.pl = 8; v.tn = 0; v.rg = 6; v.px = v.x; v.py = v.y; v.tp++;
-      poserGarde(etat, 0, 38.2, 20.2, 2, -2.4);
+      poserGarde(etat, 0, 36.2, 19.4, 2, -2.75);
       if (etat.ga[1]) poserGarde(etat, 1, 12.5, 40.5, 1, 0);
     },
   };

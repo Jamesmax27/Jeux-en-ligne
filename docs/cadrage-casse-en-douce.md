@@ -177,9 +177,16 @@ Demande du propriétaire : des pièces, des meubles et des objets plus détaill�
 
 ### Règles du décor ajouté
 
-- Il n'existe que dans le rendu : plat au sol, au-dessus de 1,95 m, ou collé au mur sur 26 cm au plus (un personnage a 28 cm de rayon, il ne le traverse jamais).
+- Il n'existe que dans le rendu : plat au sol, au-dessus de 1,95 m, ou collé au mur sur 19 cm au plus (l'œil du joueur reste à 28 cm du mur et le plan proche de la caméra est à 7 cm : vérifié le nez contre une bibliothèque, une cheminée et un miroir).
 - Il ne ressemble jamais à du butin et ne touche pas un emplacement de butin (pas de tableau, pas de bijou).
+- Choix assumé : les bibliothèques encastrées et les cheminées de décor ressemblent à des meubles (c'en sont), mais rien n'y est posé qui ressemble à du butin, et seule l'invite « Fouiller » ou « Prendre » signale un vrai meuble de la simulation.
 - Les garnitures de socle disparaissent là où la simulation pose un vrai objet.
+
+### Interface en mission
+
+- Les pièces étant plus claires, les jauges « Bruit » et « Lumière » ont leur fond sombre ; une zone vide oubliée entre elles (un « œil » jamais dessiné) est retirée.
+- Les capacités (brouilleur, leurre, fantôme) ne couvrent plus rien : au-dessus du sac sur un téléphone droit, à droite du manche sur un téléphone couché. Écran très bas (téléphone couché dans le lanceur) : le plan passe à gauche du bouton pause.
+- Scènes posées (affiche, images du jeu) : la partie est vraiment figée ; la mission n'est plus préparée une seconde fois.
 
 ### Paliers de qualité (`PALIERS`, `jeu/30-principal.js`)
 

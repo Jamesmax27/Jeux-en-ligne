@@ -2,7 +2,7 @@
  * Casse en Douce : habillage des pièces — tapis, tapis de couloir, appliques, pilastres, radiateurs, extincteurs, bannières, tableaux blancs, tuyaux…
  * -> window.CED_HABILLAGE.habiller({ N, O, D, moteur, geoDe, geoLum, style, fin })
  *
- * Décor seulement dessiné : plat au sol ou collé au mur (12 cm au plus), jamais à côté d'un emplacement de butin, jamais d'apparence précieuse
+ * Décor seulement dessiné : plat au sol ou collé au mur (19 cm au plus au-dessus du sol : l'œil du joueur n'approche pas à moins de 28 cm), jamais à côté d'un emplacement de butin, jamais d'apparence précieuse
  * (pas de tableau, pas de bijou) : on ne doit pas croire qu'il se vole. La simulation n'en sait rien.
  */
 (function () {

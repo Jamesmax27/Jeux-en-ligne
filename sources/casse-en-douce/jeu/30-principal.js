@@ -16,6 +16,7 @@
       $('trLancer').textContent = T('tr.lancer', { n: n });
     } else if (e.type === 'connexion') { $('trCompte').textContent = T('tr.connexion'); montrer('trLancer', false); }
     else if (e.type === 'debut') {
+      if (apercu || affiche) return; // scène posée : scenePosee prépare elle-même la mission (sinon la caméra serait remise face au plan)
       if (e.mode === 'local' && (e.raison === 'personne' || e.raison === 'seul' || e.raison === 'reseau' || e.raison === 'connexion')) message(T('tr.personne'), 'jaune', 4000);
       entrerMission(e.mode !== 'local');
     } else if (e.type === 'salon') {
