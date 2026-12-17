@@ -2,7 +2,7 @@
   // ==========================================================================
   // PARTIE (moteur temps réel du site), début et fin de mission, menus, boucle d'affichage.
   // ==========================================================================
-  var tempsJeu = 0, decor = null, echelle = 1, lent = 0, apercu = 0, affiche = false;
+  var tempsJeu = 0, decor = null, palier = 0, lent = 0, apercu = 0, affiche = false;
 
   function graineNeuve() { return (Math.floor(Math.random() * 4294967296) >>> 0) || 1; }
   function configSolo(lieu, contrat, graine) { return TR.configMode(SIM, { mode: 'coop', carte: lieu, niveau: contrat }, 1, graine); }
@@ -95,7 +95,8 @@
   function mondeDe(lieu) {
     // un seul lieu gardé en mémoire graphique à la fois
     if (decor && decor.lieu === lieu) return decor;
-    if (decor) decor.monde.liberer();
+    if (decor) { decor.scene.liberer(); decor.monde.liberer(); decor = null; }
+    if (!allumerMoteur()) throw new Error('affichage 3D indisponible');
     var N = O.lieuBati(lieu), monde = window.CED_MONDE.creer(moteur, N, SIM);
     decor = { lieu: lieu, N: N, monde: monde, scene: window.CED_SCENE.creer(moteur, monde, N, SIM), etat: null };
     return decor;
@@ -206,17 +207,29 @@
   }
 
   // --- qualité d'affichage ---
+  // Paliers, du plus beau au plus rapide : [niveau du moteur, lissage des bords (4 : matériel), lumières mobiles, finesse de l'image].
+  // Un ordinateur part du premier, un téléphone du troisième ; une image trop lente fait descendre d'un palier. Option « Qualité : basse » : niveau 0.
+  var PALIERS = [[2, 4, 6, 1], [2, 0, 6, 1], [1, 0, 5, 1], [1, 0, 4, 0.8], [1, 0, 3, 0.65], [0, 0, 3, 0.75], [0, 0, 2, 0.55]];
+  function doigt() { return !document.body.classList.contains('souris'); }
+  function premierPalier() { return !P.op.qualite ? 5 : doigt() && !affiche && !apercu ? 2 : 0; }
   function appliquerQualite() {
     if (!moteur) return;
-    moteur.detail = P.op.qualite ? 1 : 0;
-    moteur.lumMax = P.op.qualite ? 6 : 3;
+    palier = Math.max(palier, premierPalier());
+    var q = PALIERS[palier];
+    moteur.qualite(q[0]); moteur.lissage = q[1]; moteur.lumMax = q[2];
     redimensionner();
   }
   function redimensionner() {
     if (!moteur) return;
-    var doigt = !document.body.classList.contains('souris');
-    var dpr = Math.min(window.devicePixelRatio || 1, P.op.qualite ? (doigt ? 1.5 : 2) : 1) * echelle;
-    moteur.taille(window.innerWidth, window.innerHeight, dpr);
+    moteur.taille(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, P.op.qualite ? (doigt() ? 1.5 : 2) : 1) * (P.op.qualite ? PALIERS[palier][3] : 1));
+  }
+  // Le moteur (programmes de la carte graphique, matières, images peintes) se prépare en une seconde environ : jamais avant que l'écran titre soit affiché.
+  function allumerMoteur() {
+    if (moteur) return true;
+    moteur = window.CED_GL.creer($('vue'), { capture: !!(window.JEL_AFFICHE || window.JEL_APERCU), qualite: PALIERS[Math.max(palier, premierPalier())][0] });
+    if (!moteur) { ECRANS.forEach(function (e) { montrer(e, false); }); montrer('hud', false); montrer('sansGl', true); return false; }
+    appliquerQualite();
+    return true;
   }
   window.addEventListener('resize', redimensionner);
 
@@ -227,11 +240,14 @@
     requestAnimationFrame(boucle);
     var dt = Math.min(0.05, (ts - dernierTs) / 1000 || 0.016);
     dernierTs = ts;
+    if (moteur && moteur.aRefaire) { // carte graphique perdue puis rendue : tout est à refaire
+      var dl = decor && decor.lieu; moteur = null; decor = null;
+      if (mission) { var m2 = mondeDe(mission.lieu); mission.monde = m2.monde; mission.scene = m2.scene; } else if (dl) preparerDecor(dl);
+    }
     if (!moteur || moteur.perdu) return;
-    if (moteur.aRefaire) { moteur.aRefaire = false; if (decor) { decor.monde.liberer(); decor = null; } if (mission) { var m2 = mondeDe(mission.lieu); mission.monde = m2.monde; mission.scene = m2.scene; } }
     tempsJeu += dt;
     // image trop lente : on dessine moins de points
-    if (!affiche && !apercu) { lent = dt > 0.04 ? lent + dt : Math.max(0, lent - dt * 0.5); if (lent > 2.5 && echelle > 0.5) { echelle = Math.max(0.5, echelle * 0.82); lent = 0; redimensionner(); } }
+    if (!affiche && !apercu) { lent = dt > (palier < 2 ? 0.03 : 0.04) ? lent + dt : Math.max(0, lent - dt * 0.5); if (lent > 2 && palier < PALIERS.length - 1) { palier++; lent = 0; appliquerQualite(); } }
     if (mission && partie.etat && (ecran === 'mission' || ecran === 'pause' || ecran === 'options' || ecran === 'bilan')) {
       if (ecran === 'mission') {
         if (!mission.fini) {
@@ -277,7 +293,7 @@
     mission.scene.lumieres(etat, VUE, { moi: moi, lampe: J.lampe && v.st === 0, lacet: lacet, tangage: tangage });
     mission.monde.dessinerFixe(etat, VUE);
     var cb = mission.cible, cibleScene = cb && !mission.fini ? { genre: cb.genre === 'cont' ? 'cont' : cb.genre, i: cb.i } : null;
-    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene });
+    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene, lacet: lacet, tangage: tangage });
     mission.monde.dessinerVerre();
     moteur.fin();
   }
@@ -356,7 +372,7 @@
   clic('optRetour', function () { sauver(); aller(retourOptions); });
   clic('optSon', function () { P.op.son = !P.op.son; peindreOptions(); });
   clic('optMusique', function () { P.op.musique = !P.op.musique; peindreOptions(); });
-  clic('optQualite', function () { P.op.qualite = P.op.qualite ? 0 : 1; echelle = 1; peindreOptions(); });
+  clic('optQualite', function () { P.op.qualite = P.op.qualite ? 0 : 1; palier = 0; peindreOptions(); });
   clic('optSens', function () { P.op.sens = P.op.sens >= 10 ? 1 : P.op.sens + 1; peindreOptions(); });
   clic('optInverse', function () { P.op.inverse = !P.op.inverse; peindreOptions(); });
   clic('optCarte', function () { P.op.carte = !P.op.carte; peindreOptions(); });
@@ -417,9 +433,7 @@
   // --- démarrage ---
   function initialiser() {
     partie = window.JEL_TR.creer({ sim: SIM, surEvenement: surEvenement });
-    moteur = window.CED_GL.creer($('vue'), { capture: !!(window.JEL_AFFICHE || window.JEL_APERCU) });
     if (SAVE.existe(JEU)) { var d = SAVE.load(JEU); if (d && d.ced && d.ced.op) Object.keys(P.op).forEach(function (k) { if (d.ced.op[k] !== undefined) P.op[k] = d.ced.op[k]; }); }
-    if (!moteur) { ECRANS.forEach(function (e) { montrer(e, false); }); montrer('sansGl', true); return; }
     modeSouris(!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0));
     peindreOptions();
     if (window.JEL_AFFICHE) { ouvrirAffiche(); return; }
@@ -427,7 +441,7 @@
     SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { carriere = false; chargerProgression({ ced: { op: P.op, vus: {} } }); aller('titre'); } });
     aller('titre');
     requestAnimationFrame(boucle);
-    setTimeout(function () { if (!mission && !decor) { try { preparerDecor(LIEUX[0]); } catch (e) { /* le fond des menus n'est pas indispensable */ } } }, 80);
+    setTimeout(function () { if (!allumerMoteur() || mission || decor) return; try { preparerDecor(LIEUX[0]); } catch (e) { /* le fond des menus n'est pas indispensable */ } }, 80);
   }
   window.JEL_NIVEAUX = LIEUX.length * 3;
   window.CED = { P: P, partie: function () { return partie; }, mission: function () { return mission; } };

@@ -150,6 +150,8 @@
         else if (C.ev > 30) moteur.halo(C.x, C.e * HE + 0.9, C.y, 0.22, 1, 0.8, 0.15, C.ev / 160);
       }
     }
+    // dans une pièce éclairée, une lampe torche se voit à peine : l'œil s'est fait à la lumière
+    function torche(etat, e, x, z) { return 1 - 0.68 * monde.eclairement(etat, e, x, z).lampe; }
     S.lumieres = function (etat, vue, o) {
       S.suivre(etat); vueC = vue; patient = !o.tout; budget = 5;
       if (vue.dehors === undefined) monde.situer(vue);
@@ -157,8 +159,8 @@
       if (o.lampe) { // lampe tenue un peu à droite et plus bas que l'œil : les ombres se détachent des objets
         var cl = Math.cos(o.lacet), sl = Math.sin(o.lacet), cp = Math.cos(o.tangage), sp = Math.sin(o.tangage), lx = vue.x + cl * 0.14, lz = vue.z + sl * 0.14;
         if (pieceEn(vue.e, lx, lz) !== pieceEn(vue.e, vue.x, vue.z)) { lx = vue.x; lz = vue.z; }
-        monde.ombre(etat, vue.e, lx, lz, ombres[n], 16);
-        moteur.lumiere(lx, vue.y - 0.16, lz, sl * cp - cl * 0.02, sp + 0.03, -cl * cp - sl * 0.02, 0.8, 16, 1.5, 1.4, 1.15, ombres[n], vue.e * HE + vue.h);
+        monde.ombre(etat, vue.e, lx, lz, ombres[n], 16); var f0 = torche(etat, vue.e, lx, lz);
+        moteur.lumiere(lx, vue.y - 0.16, lz, sl * cp - cl * 0.02, sp + 0.03, -cl * cp - sl * 0.02, 0.8, 16, 1.5 * f0, 1.4 * f0, 1.15 * f0, ombres[n], vue.e * HE + vue.h);
         n++;
       }
       for (i = 0; i < etat.ga.length; i++) {
@@ -176,10 +178,10 @@
       for (i = 0; i < liste.length && n < moteur.lumMax; i++) {
         var p = S.pos(liste[i][2] ? 'vo' : 'ga', liste[i][1], alpha, P5);
         if (!p) continue;
-        var ca = Math.cos(p[3]), sa = Math.sin(p[3]), sol = p[2] * HE + p[4];
+        var ca = Math.cos(p[3]), sa = Math.sin(p[3]), sol = p[2] * HE + p[4], f1 = torche(etat, p[2], p[0], p[1]);
         monde.ombre(etat, p[2], p[0] + ca * 0.3, p[1] + sa * 0.3, ombres[n], 12);
-        if (liste[i][2]) { moteur.lumiere(p[0] + ca * 0.45, sol + 1.2, p[1] + sa * 0.45, ca * 0.98, -0.15, sa * 0.98, 0.8, 14, 1.3, 1.2, 1.0, ombres[n], sol); sansVoleur[liste[i][1]] = n; }
-        else { moteur.lumiere(p[0] + ca * 0.45, sol + 1.25, p[1] + sa * 0.45, ca * 0.97, -0.22, sa * 0.97, 0.84, 12, 1.5, 1.35, 1.0, ombres[n], sol); sansGarde[liste[i][1]] = n; }
+        if (liste[i][2]) { moteur.lumiere(p[0] + ca * 0.45, sol + 1.2, p[1] + sa * 0.45, ca * 0.98, -0.15, sa * 0.98, 0.8, 14, 1.3 * f1, 1.2 * f1, f1, ombres[n], sol); sansVoleur[liste[i][1]] = n; }
+        else { moteur.lumiere(p[0] + ca * 0.45, sol + 1.25, p[1] + sa * 0.45, ca * 0.97, -0.22, sa * 0.97, 0.84, 12, 1.5 * f1, 1.35 * f1, f1, ombres[n], sol); sansGarde[liste[i][1]] = n; }
         n++;
       }
       // caméras proches : une lueur rouge sur le sol

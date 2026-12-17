@@ -146,6 +146,7 @@
     '#endif',
     '    if (eau) { alb = vec3(0.004, 0.02, 0.03); rug = 0.07; }',
     '  } else if (mt < 199.5) { if (mt > 100.5 && mt < 101.5 && im.a < 0.45) discard; alb = im.rgb * im.rgb * alb; rug = mt > 102.5 ? 0.22 : mt > 101.5 ? 0.12 : 0.62; if (mt > 101.5 && mt < 102.5) em = max(em, 0.25); }',
+    '#if !defined(OBJ) && !defined(SIMPLE)', '  if (vF.x > 0.5 && !eau) rug = max(rug, 0.4);', '#endif',                   // sols, murs, plafonds : reflets larges et doux
     '  vec4 lmF = deco(texture(uLM, vUV2)); vec4 lm = vF.x > 0.5 ? lmF : vLm;',
     '#ifdef OBJ', '  lm = vLm;', '#endif',
     '  float ao = lm.b * aoT; vec3 F0 = mix(vec3(0.04), alb, met); float nv = max(dot(N, V), 0.0); vec3 sp = vec3(0.0); float lampe = lm.r * uLampe, niv = 0.0;',
@@ -168,7 +169,7 @@
     '  vec3 cl = vec3(0.30, 0.42, 0.66) * 1.25 * lm.g, cr = vec3(1.0, 0.62, 0.28) * lm.a; dif += cl * rl + cr * rr;',
     '  vec3 s2 = vec3(0.0);',
     '#ifndef SIMPLE',
-    '  sp *= uTL * 3.2 * uLampe * clamp(lm.r * 2.5, 0.0, 1.0); sp = sp / (1.0 + sp * 0.35);',
+    '  sp *= uTL * 3.2 * uLampe * clamp(lm.r * 2.5, 0.0, 1.0) * smoothstep(-0.7, -0.4, Ng.y); sp = sp / (1.0 + sp * 0.35);',
     '  { vec3 h = normalize(LUNE + V); s2 += cl * 1.5 * max(dot(N, LUNE), 0.0) * ggx(max(dot(N, h), 0.0), max(dot(LUNE, h), 0.0), max(rug, 0.12)); }',
     '#endif',
     '  for (int i = 0; i < ' + MAX_LUM + '; i++) {',
@@ -197,7 +198,8 @@
     '  vec3 env = vA * ao * (0.5 + 0.9 * ha + ban) + uTL * uLampe * clamp(niv * 5.0, 0.0, 0.7) * (0.25 + 0.75 * ha + ban) * mix(0.35, 1.0, clamp(lm.r * 2.0, 0.0, 1.0)) * ao;',
     '  if (eau) env += vec3(0.02, 0.03, 0.055) * (1.0 - ha) + cl * 0.15;',
     '  vec3 F = F0 + (max(vec3(1.0 - rug), F0) - F0) * pow(1.0 - nv, 5.0);',
-    '  vec3 col = alb * (1.0 - met * 0.82) * dif + env * F * (1.15 - 0.6 * rug) + (sp + s2) * mix(vec3(0.04), alb, met) * 12.6 * 0.5;',
+    '  vec3 ecl = (sp + s2) * mix(vec3(0.04), alb, met) * 6.3; ecl /= 1.0 + max(ecl.r, max(ecl.g, ecl.b)) * 0.4;',   // éclats bornés
+    '  vec3 col = alb * (1.0 - met * 0.82) * dif + env * F * (1.15 - 0.6 * rug) + ecl;',
     '#endif',
     '  col += alb * em * 2.4 * (mt > 199.5 ? uLampe : 1.0);',                 // émissif (matière ≥ 200 : ampoule, suit la lampe de la pièce)
     '#ifdef OBJ', '  col += vF.x * (0.22 * pow(1.0 - nv, 2.5) + 0.05) * vec3(1.0, 0.82, 0.45);', '#endif',
