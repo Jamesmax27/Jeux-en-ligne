@@ -411,7 +411,7 @@
       var ym = M.e * HE + O.hauteurEn(N, M.e, M.x, M.y);
       var kl = Math.max(1, Math.ceil(M.T.l - 0.1));
       g.placer(M.x, ym, M.y, Math.atan2(-DX[M.r], DY[M.r]), M.T.mur ? 1 : Math.min(1, (kl - 0.05) / M.T.l)); g.emissif(0); g.matiere(0); g.bis = -1; g.dr = 0;
-      MOD.meuble(g, M.t, M.T, h2(i * 0.6180339, 7), FIN);
+      MOD.meuble(g, M.t, M.T, { h: h2(i * 0.6180339, 7), s: h2(M.piece + 1, 23), t: M.piece >= 0 ? N.pieces[M.piece].type : 'dehors', fin: FIN });
       if (g.pile.length) { if (window.console) console.error('modèle « ' + M.t + ' » : repère non refermé'); g.loc = null; g.pile.length = 0; }
     }
 
@@ -485,7 +485,7 @@
               ga.couleur(0.8, 0.79, 0.75).matiere(0); ga.boite(xf, yf, pf / 2 + 0.05, 0.06, 1.5, 0.04, 1 | 2 | 16); ga.boite(xf, yf + 0.2, pf / 2 + 0.05, 1.25, 0.06, 0.04, 4 | 8 | 16);
             }
           } else if (genreAlentours === 'campagne') {
-            ga.placer(px, yS, pz, hz * 6.28); MOD.meuble(ga, hz2 > 0.45 ? 'sapin' : 'arbre', { l: 1, p: 1, h: 6 + hz * 5 }, hz, 0); ga.emissif(0);
+            ga.placer(px, yS, pz, hz * 6.28); MOD.meuble(ga, hz2 > 0.45 ? 'sapin' : 'arbre', { l: 1, p: 1, h: 6 + hz * 5 }, { h: hz, s: hz, t: 'dehors', fin: 0, loin: 1 }); ga.emissif(0);
           } else {
             var loin = 55 + hz2 * 50;
             px = q === 0 || q === 2 ? le : q === 1 ? W + loin : -loin; pz = q === 0 ? -loin : q === 2 ? H + loin : le;

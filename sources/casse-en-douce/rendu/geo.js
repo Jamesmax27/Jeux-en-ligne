@@ -15,7 +15,7 @@
  *   g.anneau(cx, cy, cz, R, r, n, m, axe)            tore ; axe 'y' (posé à plat), 'z' (debout, face à z) ou 'x'
  *   g.coussin(cx, cy, cz, lx, ly, lz, rond, n)       bloc gonflé (coussin, matelas) ; rond 0 (boîte) à 1 (boule)
  *   g.profil(poly, cx, cy, cz, ep, plan)             plaque découpée : poly [[a, b], …] sens direct ; plan 'z' (a = x, b = y), 'y' (a = x, b = z), 'x' (a = z, b = y)
- *   g.nappe(f, nu, nv, o)                            surface f(u, v) -> [x, y, z] (u, v de 0 à 1) ; o.double : visible des deux côtés
+ *   g.nappe(f, nu, nv, o)                            surface f(u, v) -> [x, y, z] (u, v de 0 à 1) ; o.double : visible des deux côtés ; o.image : image de l'atlas étirée dessus
  *   g.moulure(points, x0, x1, …) -> voir g.corniche  profil [[avancée, hauteur], …] étiré le long de x local
  *   g.image(nom, cx, cy, cz, l, h, o)                image peinte (atlas), face à +z ; o.plat : posée à plat (face à +y) ; o.mat : 100 mate, 101 découpée, 102 écran, 103 vernie
  */
@@ -276,11 +276,11 @@
   };
   G.nappe = function (f, nu, nv, o) {
     o = o || {};
-    var i, j, P = [], h = 0.002, g, s, self = this;
+    var i, j, P = [], h = 0.002, g, s, self = this, RI = o.image ? window.CED_IMAGES.rect(o.image) : null;
     for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
       var u = i / nu, v = j / nv, p = f(u, v), a = f(Math.min(1, u + h), v), b = f(Math.max(0, u - h), v), c = f(u, Math.min(1, v + h)), d = f(u, Math.max(0, v - h));
       var no = unit(vec([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]));
-      P.push([p, no, u * (o.lu || 1), v * (o.lv || 1)]);
+      P.push([p, no, RI ? RI[0] + (RI[2] - RI[0]) * u : u * (o.lu || 1), RI ? RI[3] + (RI[1] - RI[3]) * v : v * (o.lv || 1)]);
     }
     for (s = 0; s < (o.double ? 2 : 1); s++) {
       var sg = s ? -1 : 1, d0 = this.n;
