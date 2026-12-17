@@ -508,3 +508,14 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Débit** : le jeu n'envoie l'ordre de pilotage que lorsqu'il change (au plus toutes les 50 ms) ; tir tenu et relâché, bonus. En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus. À 8 joueurs en étoile, l'hôte tient 7 liaisons (politique de confidentialité : il voit 7 adresses IP au plus).
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
+
+## 23. Jeu de rythme à 8 : Tempête de cocos (17 décembre 2026)
+
+**Tempête de cocos** (`games/tempete-de-cocos/`, cadrage : `docs/cadrage-tempete-de-cocos.md`) est, après Rotors Rivaux (section 22), le deuxième jeu d'affrontement du moteur à 8 places, et le premier où l'on joue en équipes (`"places": 8`, 8 camps : 4 contre 4, chacun pour soi, 4 équipes de 2, tous contre la Grande Pieuvre). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même. (La section 21 est celle de « Qui a jeté le sort ? », développé le même mois sur une autre branche.)
+
+- **Le coup est jugé à l'heure du geste** : l'ordre `FRAPPER [1, zone, kFrappe, msDansLeTick]` porte l'heure exacte du toucher sur l'appareil ; la simulation cherche l'objet ouvert de ce marin, à cette hauteur, le plus proche de cette heure (2 s dans le passé et 0,5 s dans le futur de l'état au plus). Le délai du réseau ne change donc pas le jugement ; un objet reste ouvert 2 s après son arrivée pour un geste relayé en retard.
+- **Objets en horaires** : un objet est un départ et une arrivée en ms de partie, pas une position ; le dessin calcule la trajectoire. L'état reste petit (instantané de 2 à 4 Ko à 8 marins, 0,01 ms par tick).
+- **Horloge d'affichage lissée** : l'appareil dessine à une heure qui suit l'horloge réelle et se recale doucement sur l'état (200 ms d'avance au plus) : un paquet en retard ne fige jamais un objet en l'air.
+- **Mode dans le code de salon** : la Rencontre réunit les joueurs d'un même code et d'un même mode ; celui qui rejoint ne choisit rien : le mode est lu dans la première lettre du code (`modeDuCode` et `codePourMode` de `sources/tempete-de-cocos/jeu/60-menus.js`). La partie rapide ne propose que le 4 contre 4 (décision du propriétaire).
+- **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
+- **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
