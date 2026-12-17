@@ -35,14 +35,15 @@
     // 2 (téléphone) : le musée, la grande galerie, ses socles et ses lasers ; un garde passe au fond.
     { lieu: 'musee', contrat: 2, graine: 777, ticks: 80, pose: function (etat, m, N) {
       allumer(etat, N, ['grande_galerie', 'galerie_antique', 'galerie_peinture'], 2); allumer(etat, N, ['hall'], 1);
-      placer(etat, m, 35.4, 29.35, 1, 4, -4, true);
-      poserGarde(etat, 0, 38.4, 22.4, 1, 2.9);
+      placer(etat, m, 32.6, 24.6, 1, 36, 0, false);
+      poserGarde(etat, 0, 35.2, 20.6, 1, 0.3);
       etat.vo[0].rg = 5; remplirSac(etat, 4);
     } },
-    // 3 (ordinateur) : la banque, la chambre forte, contrat « Légende ».
+    // 3 (ordinateur) : la banque, contrat « Légende ». Le grand hall, ses guichets et son lustre ; un garde traverse.
     { lieu: 'banque', contrat: 3, graine: 31337, ticks: 120, pose: function (etat, m, N) {
-      allumer(etat, N, ['salle_coffres', 'sas'], 2);
-      placer(etat, m, 19.5, 34.2, 0, 58, -6, false);
+      allumer(etat, N, ['hall', 'guichets'], 2);
+      placer(etat, m, 27, 34, 1, 0, -2, true);
+      poserGarde(etat, 0, 29.6, 26.6, 1, 2.6);
       etat.vo[0].rg = 8; remplirSac(etat, 7);
     } },
     // 4 à 6 : scènes de mise au point des autres lieux (le site ne demande que les trois premières).
@@ -69,7 +70,7 @@
       allumer(etat, N, ['salle_joyaux'], 2); allumer(etat, N, ['couloir_etage'], 1);
       var v = etat.vo[0];
       v.x = 36.45; v.y = 14.25; v.e = 2; v.a = 1.855; v.f = 1; v.pl = 8; v.tn = 0; v.rg = 6; v.px = v.x; v.py = v.y; v.tp++;
-      poserGarde(etat, 0, 36.5, 21.2, 2, -1.5);
+      poserGarde(etat, 0, 36.2, 19.4, 2, -2.75);
       if (etat.ga[1]) poserGarde(etat, 1, 12.5, 40.5, 1, 0);
     },
   };
