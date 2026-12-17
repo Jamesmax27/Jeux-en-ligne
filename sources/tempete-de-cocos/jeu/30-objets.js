@@ -134,10 +134,12 @@
     for (var i = 0; i < n; i++) p[i * 3 + 1] = -999;
     geo.setAttribute('position', new T3.BufferAttribute(p, 3).setUsage(T3.DynamicDrawUsage));
     geo.setAttribute('color', new T3.BufferAttribute(c, 3).setUsage(T3.DynamicDrawUsage));
-    var mat = new T3.PointsMaterial({ size: taille, vertexColors: true, transparent: true, depthWrite: false, map: rond(), blending: additif ? T3.AdditiveBlending : T3.NormalBlending });
+    var opt = { size: taille, vertexColors: true, transparent: true, depthWrite: false, map: rond() };
+    if (additif) opt.blending = T3.AdditiveBlending;      // sinon, fusion ordinaire (le Three réduit n'exporte pas NormalBlending)
+    var mat = new T3.PointsMaterial(opt);
     var pts = new T3.Points(geo, mat); pts.frustumCulled = false;
     groupe.add(pts);
-    return { pts: pts, n: n, v: new Float32Array(n * 3), vie: new Float32Array(n), vie0: new Float32Array(n), base: new Float32Array(n * 3), suivant: 0, grav: additif ? 4 : 14 };
+    return { pts: pts, n: n, v: new Float32Array(n * 3), vie: new Float32Array(n), vie0: new Float32Array(n), base: new Float32Array(n * 3), suivant: 0, grav: additif ? 4 : 14, add: !!additif };
   }
   var texRond = null;
   function rond() {
@@ -170,7 +172,7 @@
       p[i * 3] += sy.v[i * 3] * dt; p[i * 3 + 1] += sy.v[i * 3 + 1] * dt; p[i * 3 + 2] += sy.v[i * 3 + 2] * dt;
       var f = Math.max(0, sy.vie[i] / sy.vie0[i]);
       c[i * 3] = sy.base[i * 3] * f; c[i * 3 + 1] = sy.base[i * 3 + 1] * f; c[i * 3 + 2] = sy.base[i * 3 + 2] * f;
-      if (!sy.pts.material.blending || sy.pts.material.blending === T3.NormalBlending) { c[i * 3] = sy.base[i * 3]; c[i * 3 + 1] = sy.base[i * 3 + 1]; c[i * 3 + 2] = sy.base[i * 3 + 2]; if (f < 0.05) p[i * 3 + 1] = -999; }
+      if (!sy.add) { c[i * 3] = sy.base[i * 3]; c[i * 3 + 1] = sy.base[i * 3 + 1]; c[i * 3 + 2] = sy.base[i * 3 + 2]; if (f < 0.05) p[i * 3 + 1] = -999; }
     }
     sy.pts.geometry.attributes.position.needsUpdate = true;
     sy.pts.geometry.attributes.color.needsUpdate = true;

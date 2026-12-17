@@ -147,6 +147,7 @@
     var a = $('annonce'); vider(a);
     a.appendChild(document.createTextNode(texte));
     if (sous) a.appendChild(creer('small', '', sous));
+    a.classList.toggle('gros', /^[0-9]$/.test(texte));      // compte à rebours : chiffre en grand
     a.style.opacity = 1; montrer(a, true);
     annonceFin = performance.now() + (ms || 1600);
   }

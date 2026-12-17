@@ -151,6 +151,7 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
 #hudSerie .fievre { color: var(--or); font-size: 1.15rem; animation: battre .5s infinite; }
 #annonce { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(1.8rem, 8vw, 3.4rem); font-weight: 900; color: var(--sable);
   -webkit-text-stroke: 2px var(--encre); paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0, 0, 0, .5); transition: opacity .3s; padding: 0 10px; }
+#annonce.gros { font-size: clamp(4rem, 24vw, 8rem); top: 24%; }
 #annonce small { display: block; font-size: .42em; -webkit-text-stroke: 1px var(--encre); color: #fff; }
 #popups { position: absolute; inset: 0; overflow: hidden; }
 .pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 1.5rem; -webkit-text-stroke: 1.5px var(--encre); paint-order: stroke fill;
@@ -199,7 +200,9 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
 
 /* Téléphone couché : tout se resserre */
 @media (max-height: 520px) {
-  .frappe { height: 84px; font-size: .9rem; } .frappe svg { width: 34px; height: 34px; }
+  /* Boutons sur les côtés : le milieu, où arrivent les objets, reste dégagé (toute la moitié de l'écran frappe). */
+  .hudBas { justify-content: space-between; }
+  .frappe { flex: 0 1 30%; height: 72px; font-size: .9rem; } .frappe svg { width: 32px; height: 32px; }
   #bCanon { width: 78px; height: 78px; } #bCanon svg { width: 34px; height: 34px; } #canonQui { bottom: 84px; }
   #hudScores, #hudPieuvre { top: calc(6px + var(--h)); }
   #hudScores { left: auto; right: calc(64px + var(--d)); transform: none; max-width: 46%; justify-content: flex-end; }
@@ -213,7 +216,7 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
   .niv { min-height: 58px; }
 }
 @media (min-width: 900px) {
-  .frappe { max-width: 300px; } .hudBas { justify-content: center; }
+  .frappe { max-width: 280px; } .hudBas { justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .niv.prochain, #bCanon.pret, #hudSerie .fievre { animation: none; } }
 </style>

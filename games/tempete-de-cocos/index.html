@@ -3579,6 +3579,7 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
 #hudSerie .fievre { color: var(--or); font-size: 1.15rem; animation: battre .5s infinite; }
 #annonce { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(1.8rem, 8vw, 3.4rem); font-weight: 900; color: var(--sable);
   -webkit-text-stroke: 2px var(--encre); paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0, 0, 0, .5); transition: opacity .3s; padding: 0 10px; }
+#annonce.gros { font-size: clamp(4rem, 24vw, 8rem); top: 24%; }
 #annonce small { display: block; font-size: .42em; -webkit-text-stroke: 1px var(--encre); color: #fff; }
 #popups { position: absolute; inset: 0; overflow: hidden; }
 .pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 1.5rem; -webkit-text-stroke: 1.5px var(--encre); paint-order: stroke fill;
@@ -3627,7 +3628,9 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
 
 /* Téléphone couché : tout se resserre */
 @media (max-height: 520px) {
-  .frappe { height: 84px; font-size: .9rem; } .frappe svg { width: 34px; height: 34px; }
+  /* Boutons sur les côtés : le milieu, où arrivent les objets, reste dégagé (toute la moitié de l'écran frappe). */
+  .hudBas { justify-content: space-between; }
+  .frappe { flex: 0 1 30%; height: 72px; font-size: .9rem; } .frappe svg { width: 32px; height: 32px; }
   #bCanon { width: 78px; height: 78px; } #bCanon svg { width: 34px; height: 34px; } #canonQui { bottom: 84px; }
   #hudScores, #hudPieuvre { top: calc(6px + var(--h)); }
   #hudScores { left: auto; right: calc(64px + var(--d)); transform: none; max-width: 46%; justify-content: flex-end; }
@@ -3641,7 +3644,7 @@ body.vestiaire #vestiaire { justify-content: flex-end; }
   .niv { min-height: 58px; }
 }
 @media (min-width: 900px) {
-  .frappe { max-width: 300px; } .hudBas { justify-content: center; }
+  .frappe { max-width: 280px; } .hudBas { justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .niv.prochain, #bCanon.pret, #hudSerie .fievre { animation: none; } }
 </style>
@@ -9333,10 +9336,12 @@ void main() {
     for (var i = 0; i < n; i++) p[i * 3 + 1] = -999;
     geo.setAttribute('position', new T3.BufferAttribute(p, 3).setUsage(T3.DynamicDrawUsage));
     geo.setAttribute('color', new T3.BufferAttribute(c, 3).setUsage(T3.DynamicDrawUsage));
-    var mat = new T3.PointsMaterial({ size: taille, vertexColors: true, transparent: true, depthWrite: false, map: rond(), blending: additif ? T3.AdditiveBlending : T3.NormalBlending });
+    var opt = { size: taille, vertexColors: true, transparent: true, depthWrite: false, map: rond() };
+    if (additif) opt.blending = T3.AdditiveBlending;      // sinon, fusion ordinaire (le Three réduit n'exporte pas NormalBlending)
+    var mat = new T3.PointsMaterial(opt);
     var pts = new T3.Points(geo, mat); pts.frustumCulled = false;
     groupe.add(pts);
-    return { pts: pts, n: n, v: new Float32Array(n * 3), vie: new Float32Array(n), vie0: new Float32Array(n), base: new Float32Array(n * 3), suivant: 0, grav: additif ? 4 : 14 };
+    return { pts: pts, n: n, v: new Float32Array(n * 3), vie: new Float32Array(n), vie0: new Float32Array(n), base: new Float32Array(n * 3), suivant: 0, grav: additif ? 4 : 14, add: !!additif };
   }
   var texRond = null;
   function rond() {
@@ -9369,7 +9374,7 @@ void main() {
       p[i * 3] += sy.v[i * 3] * dt; p[i * 3 + 1] += sy.v[i * 3 + 1] * dt; p[i * 3 + 2] += sy.v[i * 3 + 2] * dt;
       var f = Math.max(0, sy.vie[i] / sy.vie0[i]);
       c[i * 3] = sy.base[i * 3] * f; c[i * 3 + 1] = sy.base[i * 3 + 1] * f; c[i * 3 + 2] = sy.base[i * 3 + 2] * f;
-      if (!sy.pts.material.blending || sy.pts.material.blending === T3.NormalBlending) { c[i * 3] = sy.base[i * 3]; c[i * 3 + 1] = sy.base[i * 3 + 1]; c[i * 3 + 2] = sy.base[i * 3 + 2]; if (f < 0.05) p[i * 3 + 1] = -999; }
+      if (!sy.add) { c[i * 3] = sy.base[i * 3]; c[i * 3 + 1] = sy.base[i * 3 + 1]; c[i * 3 + 2] = sy.base[i * 3 + 2]; if (f < 0.05) p[i * 3 + 1] = -999; }
     }
     sy.pts.geometry.attributes.position.needsUpdate = true;
     sy.pts.geometry.attributes.color.needsUpdate = true;
@@ -9805,6 +9810,7 @@ void main() {
     var a = $('annonce'); vider(a);
     a.appendChild(document.createTextNode(texte));
     if (sous) a.appendChild(creer('small', '', sous));
+    a.classList.toggle('gros', /^[0-9]$/.test(texte));      // compte à rebours : chiffre en grand
     a.style.opacity = 1; montrer(a, true);
     annonceFin = performance.now() + (ms || 1600);
   }
