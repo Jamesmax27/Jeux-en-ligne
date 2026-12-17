@@ -615,7 +615,7 @@
   // --- Caméra ------------------------------------------------------------------------------------
   var cam = { pos: new T3.Vector3(0, 10, 32), vise: new T3.Vector3(0, 2, 0), secousse: 0, mode: 'menu', t: 0 };
   S.cam = cam;
-  var _p = new T3.Vector3(), _q = new T3.Vector3();
+  var _p = new T3.Vector3(), _q = new T3.Vector3(), _r = new T3.Vector3(), _s = new T3.Vector3();
   S.secouer = function (f) { cam.secousse = Math.max(cam.secousse, f); };
   function cibleJeu(c, pos, vise) {
     var po = P.postes[c];
@@ -626,8 +626,10 @@
     if (R.l > R.h) { pos.addScaledVector(HAUT, -0.25); vise.addScaledVector(HAUT, 0.4); }
   }
   // mode : 'menu' (tour lent de l'île), 'jeu' (derrière le marin c), 'vestiaire' (face au marin de l'essayage),
-  // 'affiche' (de trois quarts face au marin c).
+  // 'affiche' (par-dessus l'épaule du marin c).
   S.camera = function (mode, c) { cam.mode = mode; cam.c = c; };
+  // Affiche : recul, côté, hauteur de l'œil ; visée devant, côté, hauteur (le long de la ligne marin → Pieuvre).
+  var AFF = [2.7, 1.1, 1.4, 9, -0.85, 2.9];
   function majCamera(dt, t) {
     var pos = _p, vise = _q, k;
     if (cam.mode === 'jeu') { cibleJeu(cam.c, pos, vise); k = cam.instant ? 1 : 1 - Math.pow(0.0015, dt); }
@@ -637,10 +639,12 @@
       vise.set(v.position.x, R.l > R.h ? 1.75 : 0.95, v.position.z);
       k = 1 - Math.pow(0.02, dt);
     } else if (cam.mode === 'affiche') {
-      // Affiche (jaquette) : de trois quarts face au marin c, à hauteur de rame, la mer et les navires derrière.
+      // Affiche (jaquette) : par-dessus l'épaule du marin c, un peu en contre-plongée, la Pieuvre au fond.
       var pa = P.postes[cam.c] || P.postes[0];
-      pos.copy(pa.S).addScaledVector(pa.f, 4.4).addScaledVector(pa.r, -2.6).addScaledVector(HAUT, 0.2);
-      vise.copy(pa.S).addScaledVector(pa.f, 0.6).addScaledVector(pa.r, 0.5).addScaledVector(HAUT, -0.15);
+      var vers = _r.copy(P.pieuvre ? P.pieuvre.position : _r.copy(pa.S).addScaledVector(pa.f, 10)).sub(pa.S); vers.y = 0; vers.normalize();
+      var cote = _s.crossVectors(vers, HAUT).normalize();
+      pos.copy(pa.S).addScaledVector(vers, -AFF[0]).addScaledVector(cote, AFF[1]).addScaledVector(HAUT, AFF[2]);
+      vise.copy(pa.S).addScaledVector(vers, AFF[3]).addScaledVector(cote, AFF[4]).addScaledVector(HAUT, AFF[5]);
       k = 1;
     } else {
       var a = t * 0.045 + 0.6;

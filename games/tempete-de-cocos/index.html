@@ -8848,7 +8848,7 @@ void main() {
   // --- Caméra ------------------------------------------------------------------------------------
   var cam = { pos: new T3.Vector3(0, 10, 32), vise: new T3.Vector3(0, 2, 0), secousse: 0, mode: 'menu', t: 0 };
   S.cam = cam;
-  var _p = new T3.Vector3(), _q = new T3.Vector3();
+  var _p = new T3.Vector3(), _q = new T3.Vector3(), _r = new T3.Vector3(), _s = new T3.Vector3();
   S.secouer = function (f) { cam.secousse = Math.max(cam.secousse, f); };
   function cibleJeu(c, pos, vise) {
     var po = P.postes[c];
@@ -8859,8 +8859,10 @@ void main() {
     if (R.l > R.h) { pos.addScaledVector(HAUT, -0.25); vise.addScaledVector(HAUT, 0.4); }
   }
   // mode : 'menu' (tour lent de l'île), 'jeu' (derrière le marin c), 'vestiaire' (face au marin de l'essayage),
-  // 'affiche' (de trois quarts face au marin c).
+  // 'affiche' (par-dessus l'épaule du marin c).
   S.camera = function (mode, c) { cam.mode = mode; cam.c = c; };
+  // Affiche : recul, côté, hauteur de l'œil ; visée devant, côté, hauteur (le long de la ligne marin → Pieuvre).
+  var AFF = [2.7, 1.1, 1.4, 9, -0.85, 2.9];
   function majCamera(dt, t) {
     var pos = _p, vise = _q, k;
     if (cam.mode === 'jeu') { cibleJeu(cam.c, pos, vise); k = cam.instant ? 1 : 1 - Math.pow(0.0015, dt); }
@@ -8870,10 +8872,12 @@ void main() {
       vise.set(v.position.x, R.l > R.h ? 1.75 : 0.95, v.position.z);
       k = 1 - Math.pow(0.02, dt);
     } else if (cam.mode === 'affiche') {
-      // Affiche (jaquette) : de trois quarts face au marin c, à hauteur de rame, la mer et les navires derrière.
+      // Affiche (jaquette) : par-dessus l'épaule du marin c, un peu en contre-plongée, la Pieuvre au fond.
       var pa = P.postes[cam.c] || P.postes[0];
-      pos.copy(pa.S).addScaledVector(pa.f, 4.4).addScaledVector(pa.r, -2.6).addScaledVector(HAUT, 0.2);
-      vise.copy(pa.S).addScaledVector(pa.f, 0.6).addScaledVector(pa.r, 0.5).addScaledVector(HAUT, -0.15);
+      var vers = _r.copy(P.pieuvre ? P.pieuvre.position : _r.copy(pa.S).addScaledVector(pa.f, 10)).sub(pa.S); vers.y = 0; vers.normalize();
+      var cote = _s.crossVectors(vers, HAUT).normalize();
+      pos.copy(pa.S).addScaledVector(vers, -AFF[0]).addScaledVector(cote, AFF[1]).addScaledVector(HAUT, AFF[2]);
+      vise.copy(pa.S).addScaledVector(vers, AFF[3]).addScaledVector(cote, AFF[4]).addScaledVector(HAUT, AFF[5]);
       k = 1;
     } else {
       var a = t * 0.045 + 0.6;
@@ -9441,7 +9445,7 @@ void main() {
         present[id] = true;
         if (!vus[id]) vus[id] = { d: donnees(o), g: null };
       }
-      var app = 0, ntr = 0, mat4 = trainees;
+      var app = 0, ntr = 0, mat4 = trainees, am = TC.sansAnneaux ? -1 : moi;      // affiche : aucun anneau
       Object.keys(vus).forEach(function (cle) {
         v = vus[cle]; d = v.d;
         if (touches[d.id] && !present[d.id] && !v.g) { if (t > d.ta + 3000) delete vus[cle]; return; }
@@ -9477,7 +9481,7 @@ void main() {
           ntr++;
         }
         // Anneau d'approche (mes objets seulement).
-        if (d.c === moi && app < A.approche.length && u > 0 && t < d.ta + 160) {
+        if (d.c === am && app < A.approche.length && u > 0 && t < d.ta + 160) {
           var a = A.approche[app++], reste = d.ta - t;
           anneau(moi, d.zone, a.position);
           a.quaternion.copy(S.R.camera.quaternion);
@@ -9494,7 +9498,7 @@ void main() {
       // Anneaux fixes du joueur : battent avec la musique, s'illuminent au coup.
       for (var z = 0; z < 2; z++) {
         var f = A.fixes[z];
-        f.visible = moi >= 0 && !!S.P.postes[moi] && e && e.ph === 1;
+        f.visible = am >= 0 && !!S.P.postes[moi] && e && e.ph === 1;
         if (!f.visible) continue;
         anneau(moi, z, f.position);
         f.quaternion.copy(S.R.camera.quaternion);
@@ -10655,7 +10659,7 @@ void main() {
   TC.menus = {
     pause: ouvrirPause, bilan: bilan, peindreOptions: peindreOptions, lancerNiveau: lancerNiveau, modeDuCode: modeDuCode, codePourMode: codePourMode,
     initialiser: function () {
-      partie = TC.partie = TR.creer({ sim: SIM, surEvenement: surEvenement });
+      partie = TC.partie = window.JEL_TR.creer({ sim: window.JEL_SIM, surEvenement: surEvenement });
       if (JEL_SAVE.existe(JEU)) TC.charger(JEL_SAVE.load(JEU));
       JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { TC.carriere = false; TC.charger({ tc: { op: P.op } }); TC.aller('titre'); } });
       peindreOptions();
@@ -11032,30 +11036,32 @@ void main() {
   }
 
   // ------------------------------------------------------------------------------------------------
-  // Affiche : en plein jour au lagon, un marin de face, la rame levée, une noix de coco qui arrive.
-  // ------------------------------------------------------------------------------------------------
+  // Affiche : au coucher du soleil, sur le galion, le héros vu par-dessus l'épaule, la rame levée vers une
+  // noix de coco que lui lance la Grande Pieuvre, qui sort de la mer derrière. Sans anneaux ni interface.
+  var HEROS = 0;                       // le joueur, au bout du galion : la Pieuvre devant lui, l'équipage en diagonale
   function affiche() {
     document.body.classList.add('affiche');
-    var cfg = TR.configMode(SIM, { mode: 'equipes', carte: 'lagon', niveau: 3 }, 1, 9);
+    TC.sansAnneaux = true;
+    var cfg = TR.configMode(SIM, { mode: 'geant', carte: 'recif', niveau: 3 }, 1, 9);
     cfg.st = [0, 1, 0];
     var fait = figer(cfg, 9, function (e, T) {
       if (e.ph !== 1 || T < e.t0 + 4000) return false;
       for (var i = 0; i < e.ob.length; i++) {
         var o = e.ob[i];
-        if (o[OI.C] === 0 && o[OI.Z] === 0 && o[OI.TY] === 0 && o[OI.TA] - T > 150 && o[OI.TA] - T < 380) return true;
+        if (o[OI.C] === HEROS && o[OI.Z] === 0 && o[OI.TY] === 0 && o[OI.TA] - T > 260 && o[OI.TA] - T < 520) return true;
       }
       return false;
-    }, 3000);
+    }, 5000);
     if (!fait) return;
-    S.decor(0, 0);
-    S.camera('affiche', 0);
+    S.decor(1, 0);
+    S.camera('affiche', HEROS);
     S.caleCamera();
-    // Rame levée en plein geste vers l'anneau du haut (pose tenue).
+    // Rame levée en plein geste vers la noix de coco (pose tenue).
     (function poser() {
       requestAnimationFrame(poser);
-      var po = S.P.postes[0];
+      var po = S.P.postes[HEROS];
       if (po && po.m) po.m.frapper(0, TC.jeu.heureScene() * 1000 - 90);
-      S.camera('affiche', 0);
+      S.camera('affiche', HEROS);
     })();
   }
 

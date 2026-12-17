@@ -239,7 +239,7 @@
         present[id] = true;
         if (!vus[id]) vus[id] = { d: donnees(o), g: null };
       }
-      var app = 0, ntr = 0, mat4 = trainees;
+      var app = 0, ntr = 0, mat4 = trainees, am = TC.sansAnneaux ? -1 : moi;      // affiche : aucun anneau
       Object.keys(vus).forEach(function (cle) {
         v = vus[cle]; d = v.d;
         if (touches[d.id] && !present[d.id] && !v.g) { if (t > d.ta + 3000) delete vus[cle]; return; }
@@ -275,7 +275,7 @@
           ntr++;
         }
         // Anneau d'approche (mes objets seulement).
-        if (d.c === moi && app < A.approche.length && u > 0 && t < d.ta + 160) {
+        if (d.c === am && app < A.approche.length && u > 0 && t < d.ta + 160) {
           var a = A.approche[app++], reste = d.ta - t;
           anneau(moi, d.zone, a.position);
           a.quaternion.copy(S.R.camera.quaternion);
@@ -292,7 +292,7 @@
       // Anneaux fixes du joueur : battent avec la musique, s'illuminent au coup.
       for (var z = 0; z < 2; z++) {
         var f = A.fixes[z];
-        f.visible = moi >= 0 && !!S.P.postes[moi] && e && e.ph === 1;
+        f.visible = am >= 0 && !!S.P.postes[moi] && e && e.ph === 1;
         if (!f.visible) continue;
         anneau(moi, z, f.position);
         f.quaternion.copy(S.R.camera.quaternion);

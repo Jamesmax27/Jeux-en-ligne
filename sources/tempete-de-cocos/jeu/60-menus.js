@@ -483,7 +483,7 @@
   TC.menus = {
     pause: ouvrirPause, bilan: bilan, peindreOptions: peindreOptions, lancerNiveau: lancerNiveau, modeDuCode: modeDuCode, codePourMode: codePourMode,
     initialiser: function () {
-      partie = TC.partie = TR.creer({ sim: SIM, surEvenement: surEvenement });
+      partie = TC.partie = window.JEL_TR.creer({ sim: window.JEL_SIM, surEvenement: surEvenement });
       if (JEL_SAVE.existe(JEU)) TC.charger(JEL_SAVE.load(JEU));
       JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { TC.carriere = false; TC.charger({ tc: { op: P.op } }); TC.aller('titre'); } });
       peindreOptions();

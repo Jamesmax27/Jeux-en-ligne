@@ -57,30 +57,32 @@
   }
 
   // ------------------------------------------------------------------------------------------------
-  // Affiche : en plein jour au lagon, un marin de face, la rame levée, une noix de coco qui arrive.
-  // ------------------------------------------------------------------------------------------------
+  // Affiche : au coucher du soleil, sur le galion, le héros vu par-dessus l'épaule, la rame levée vers une
+  // noix de coco que lui lance la Grande Pieuvre, qui sort de la mer derrière. Sans anneaux ni interface.
+  var HEROS = 0;                       // le joueur, au bout du galion : la Pieuvre devant lui, l'équipage en diagonale
   function affiche() {
     document.body.classList.add('affiche');
-    var cfg = TR.configMode(SIM, { mode: 'equipes', carte: 'lagon', niveau: 3 }, 1, 9);
+    TC.sansAnneaux = true;
+    var cfg = TR.configMode(SIM, { mode: 'geant', carte: 'recif', niveau: 3 }, 1, 9);
     cfg.st = [0, 1, 0];
     var fait = figer(cfg, 9, function (e, T) {
       if (e.ph !== 1 || T < e.t0 + 4000) return false;
       for (var i = 0; i < e.ob.length; i++) {
         var o = e.ob[i];
-        if (o[OI.C] === 0 && o[OI.Z] === 0 && o[OI.TY] === 0 && o[OI.TA] - T > 150 && o[OI.TA] - T < 380) return true;
+        if (o[OI.C] === HEROS && o[OI.Z] === 0 && o[OI.TY] === 0 && o[OI.TA] - T > 260 && o[OI.TA] - T < 520) return true;
       }
       return false;
-    }, 3000);
+    }, 5000);
     if (!fait) return;
-    S.decor(0, 0);
-    S.camera('affiche', 0);
+    S.decor(1, 0);
+    S.camera('affiche', HEROS);
     S.caleCamera();
-    // Rame levée en plein geste vers l'anneau du haut (pose tenue).
+    // Rame levée en plein geste vers la noix de coco (pose tenue).
     (function poser() {
       requestAnimationFrame(poser);
-      var po = S.P.postes[0];
+      var po = S.P.postes[HEROS];
       if (po && po.m) po.m.frapper(0, TC.jeu.heureScene() * 1000 - 90);
-      S.camera('affiche', 0);
+      S.camera('affiche', HEROS);
     })();
   }
 
