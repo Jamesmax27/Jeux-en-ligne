@@ -116,6 +116,7 @@ const DB = baseD1();
 const env = {
   DB,
   IP_SALT: 'sel-de-test',
+  NOUVEAUTES_PREPAREES: 'non', // annonces préparées (functions/_nouveautes-preparees.js) : pas dans ces tests
   TURNSTILE_SECRET: 'secret-turnstile',
   GITHUB_TOKEN: 'jeton',
   GITHUB_REPO: 'o/r',
