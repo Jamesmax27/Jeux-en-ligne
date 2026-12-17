@@ -27,6 +27,17 @@ Repères pour l'idéation et le jury de la boucle de nuit (`boucle-de-nuit.yml`,
 | Tir ou lancer à viser | Trajectoire, ricochets, coup parfait | Viser confortablement au doigt |
 | Tri et rangement satisfaisants | Ordre qui apparaît, sons et effets de réussite | Vraie décision, pas une simple répétition |
 
+## Jeux de fête en temps réel (multijoueur de la boucle depuis le 17 décembre 2026)
+
+Le jeu multijoueur de chaque nuit est un jeu de fête en temps réel de 2 à 8 joueurs (`docs/gabarit-temps-reel.md`). Ce qui le fait marcher :
+
+- **Tout le monde joue en même temps**, sans attendre son tour, et la manche dure de 2 à 5 minutes : on enchaîne « encore une ».
+- **Un geste que tout le monde comprend en 10 secondes** : se diriger, foncer, pousser, attraper. Le chaos naît du nombre de joueurs, pas des commandes.
+- **Lisible quand l'écran se remplit** : chaque joueur a sa couleur, on se repère tout de suite (« Toi »), les dangers se voient de loin.
+- **Retournements de situation** : un joueur en retard peut revenir (bonus, zone qui rétrécit, dernier tiers qui compte double), personne n'est éliminé pour toute la manche dès la première minute.
+- **Aussi bon seul contre des robots** : des robots aux places libres, qui font des erreurs humaines ; 20 niveaux solo à objectifs.
+- **Familles qui s'y prêtent** : arène où l'on se bouscule, course courte, collecte et territoire (couvrir l'arène de sa couleur), ballon ou palet, survie à plusieurs. À éviter : la précision au pixel près, les centaines d'objets en mouvement, tout ce qui demande de lire ou d'écrire.
+
 ## Ce qui plaît moins
 
 - Un exercice scolaire avec un décor posé dessus.

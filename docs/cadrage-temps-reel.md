@@ -10,6 +10,8 @@
 >
 > **Jeu de course (15 novembre 2026, demande du propriétaire)** : « Toboggan Turbo », course de bouées en 3D à 2 ou 4 joueurs, les autres bouées tenues par des robots : **section 18**.
 >
+> **Boucle de nuit (17 décembre 2026, décision du propriétaire)** : les jeux multijoueurs de la boucle sont des jeux de fête en temps réel de 2 à 8 joueurs : **section 14** ; modèle annoté pour l'agent créateur : `docs/gabarit-temps-reel.md`.
+>
 > **Décisions du propriétaire (12 novembre 2026)** : pair-à-pair accepté, avec l'adresse IP visible par l'autre joueur et un paragraphe dans la politique de confidentialité (section 11, point 1) ; prototype « Petites planètes » (vaisseaux-graines qui colonisent des planètes et leurs lunes, univers `espace`, genre `strategie`, 7+) ; jeu publié dans le catalogue dès la fusion (section 11, point 7).
 
 ## 1. Le multijoueur existant, en résumé
@@ -305,15 +307,17 @@ Ordres de grandeur (estimés) :
 - `play.js` : le branchement temps réel est choisi par `jeu.temps_reel` ; les jeux tour par tour gardent exactement le chemin actuel.
 - `tester-multijoueur.mjs --navigateur` relancé à chaque étape.
 
-## 14. Plus tard : ce que la boucle de nuit devra changer pour valider des jeux temps réel
+## 14. La boucle de nuit fabrique des jeux temps réel (17 décembre 2026)
 
-Rien n'est changé maintenant (ni l'idéation, ni la fabrication, ni la vérification). Pour que l'agent vérificateur puisse valider un jeu temps réel fabriqué par la boucle :
+Décision du propriétaire du 17 décembre 2026 : les jeux multijoueurs de la boucle de nuit sont désormais des **jeux de fête en temps réel** de 2 à 8 joueurs (manches de 2 à 5 minutes, un geste simple, robots aux places libres), un par nuit avec `MULTI_BOUCLE` = 1. Pas de nouvelle variable : `MULTI_BOUCLE` garde son rôle (nombre de jeux multijoueurs par nuit), et l'agent ne propose plus de jeux au tour par tour (`docs/multijoueur.md`, section 11).
 
-- **Idéation et choix** : un type d'idée `"temps_reel": true` et un quota propre (variable `TEMPS_REEL_BOUCLE`, comme `MULTI_BOUCLE`), seulement après la validation du prototype par le propriétaire ; genres compatibles (stratégie, arcade sans tir).
-- **Fabrication** : l'agent créateur lit ce document et suit le contrat `jel-sim` de la section 5 ; le prototype sert de modèle ; `tester-temps-reel.mjs <id> --navigateur` jusqu'à « Temps réel : tout est bon ».
-- **Vérification (étape d)** : `tester-temps-reel.mjs <id>` bloquant : mots interdits, état entier à chaque tick, rejeu identique, robots des trois niveaux (battables et variés), partie contre le robot sans réseau en moins de 16 s, deux clients simulés sur 2 000 ticks avec latence, déconnexion et reprise ; captures sur téléphone en portrait et en paysage. Le relecteur ajoute un point « Temps réel » à sa grille (`CONSIGNES-JEU.md`, section 7) : lisibilité au doigt, retour visuel immédiat des ordres, fluidité de l'interpolation, robots crédibles.
-- **Déploiement** : `multijoueur.yml` relancé après fusion (le Worker recopie le bloc `jel-sim`), comme pour le tour par tour.
-- **Coût** : chaque nouveau jeu temps réel partage le même Budget ; le bilan quotidien du Budget (parties relayées, taux de pair-à-pair) rejoint l'onglet « Stats » de `/idees`.
+- **Idées** (`scripts/idees.mjs`) : une idée multijoueur de l'agent porte `"multijoueur": true`, `"temps_reel": true` et `"places"` (2 à 8) ; une idée au tour par tour de l'agent est refusée à l'ajout et n'est plus jamais choisie (celles déjà en file y restent) ; une idée au tour par tour **du propriétaire** est encore fabriquée comme avant. `manque-multi` et le quota `--multi` ne comptent que les idées que la boucle peut fabriquer. `controler` vérifie qu'un jeu tiré d'une idée en temps réel a `"temps_reel": true`, pas de `"multijoueur"`, et les `"places"` de l'idée.
+- **Idéation et jury** : au moins `MULTI_BOUCLE` idées de fête en temps réel par lot (genres arcade, course, stratégie légère) ; le jury les juge comme une partie entre amis et comme un jeu solo contre des robots (même seuil de 7,5).
+- **Fabrication** : l'agent créateur lit `docs/gabarit-temps-reel.md` (modèle annoté tiré de `games/serpentin/` et `games/bataille-des-cellules/`), puis les sections 2, 5, 8 et 16 de ce document ; `tester-temps-reel.mjs <id> --rapide` pendant le travail, `--navigateur` jusqu'à « Temps réel : tout est bon ». La fiche reçoit `"temps_reel": true` et les `"places"` de l'idée.
+- **Vérification (étape d)** : `tester-temps-reel.mjs <id> --navigateur` bloquant (code 1 : jeu refusé ; code 2 : panne de l'outil, rien n'est décidé) : simulation (entiers, rejeu, robots des trois niveaux, équité, `"places"` égal aux joueurs du plus grand mode), Worker simulé, puis le jeu dans le lanceur contre `wrangler dev` (partie contre le robot sans réseau, pair-à-pair, relais, partie à 3 et à 4, **partie privée par code** : test 9, obligatoire pour les jeux ajoutés depuis le 18 décembre 2026, coupures). Environ 12 minutes sur un PC pour Serpentin ; l'étape du robot a 50 minutes au plus. Le relecteur ajoute le point bloquant « Temps réel » (`CONSIGNES-JEU.md`, section 7).
+- **Contrôle des outils** : `validate.yml` fait jouer Serpentin dans le navigateur (`--navigateur`) quand le moteur, le lanceur, le Worker ou le testeur changent, pour que l'essai de la boucle marche toujours sur une machine de GitHub.
+- **Déploiement** : `multijoueur.yml` est relancé après les fusions de la boucle ; la version du Worker suit l'empreinte de chaque simulation (`scripts/multijoueur.mjs --version`) : un nouveau jeu temps réel le redéploie.
+- **Coût** : chaque nouveau jeu temps réel partage le même Budget (`/tr/etat`, `docs/couts-temps-reel.md`) ; à surveiller par le propriétaire, plan payant seulement si besoin.
 
 ## 15. Hors périmètre
 
