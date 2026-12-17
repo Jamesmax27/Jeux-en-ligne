@@ -137,6 +137,8 @@ on:
       - "scripts/tester-multijoueur.mjs"
       - "public/temps-reel/**"
       - "scripts/tester-temps-reel.mjs"
+      - "scripts/tester-rotors-rivaux.mjs"
+      - "sources/rotors-rivaux/**"
       - "scripts/tester-poussiere-d-empire.mjs"
       - "scripts/tester-marmoria.mjs"
       - "scripts/derogations-jeux.mjs"
@@ -180,6 +182,7 @@ jobs:
       nuage: ${{ steps.quoi.outputs.nuage }}
       pseudo: ${{ steps.quoi.outputs.pseudo }}
       inspirations: ${{ steps.quoi.outputs.inspirations }}
+      rotors: ${{ steps.quoi.outputs.rotors }}
       poussiere: ${{ steps.quoi.outputs.poussiere }}
       marmoria: ${{ steps.quoi.outputs.marmoria }}
       cosmoria: ${{ steps.quoi.outputs.cosmoria }}
@@ -267,6 +270,11 @@ jobs:
           inspirations=0
           if [ "${{ github.event_name }}" != "pull_request" ]; then inspirations=1; fi
           if printf '%s\n' "$fichiers" | grep -Eq '^(scripts/(idees|inspirations|tester-inspirations|tester-idees)\.mjs|calendrier-saisons\.json|public/taxonomie\.js)$'; then inspirations=1; fi
+          # Rotors Rivaux (docs/cadrage-rotors-rivaux.md) : arènes, missions et modes testés en Node, jeu assemblé à jour des sources.
+          rotors=0
+          if [ "${{ github.event_name }}" != "pull_request" ]; then rotors=1; fi
+          if printf '%s\n' "$fichiers" | grep -Eq '^(games/rotors-rivaux/|sources/rotors-rivaux/|scripts/tester-rotors-rivaux\.mjs$)'; then rotors=1; fi
+          if printf '%s\n' "$fichiers" | grep -q '^sources/rotors-rivaux/'; then ids=$(printf '%s\n' $ids rotors-rivaux | sort -u | tr '\n' ' '); fi
           # Poussière d'Empire (docs/cadrage-poussiere-d-empire.md) : simulation de conquête testée en Node (jeu ou script de test modifié).
           poussiere=0
           if [ "${{ github.event_name }}" != "pull_request" ]; then poussiere=1; fi
@@ -322,6 +330,7 @@ jobs:
             echo "nuage=$nuage"
             echo "pseudo=$pseudo"
             echo "inspirations=$inspirations"
+            echo "rotors=$rotors"
             echo "poussiere=$poussiere"
             echo "marmoria=$marmoria"
             echo "cosmoria=$cosmoria"
@@ -558,6 +567,16 @@ jobs:
       - name: Contrôler les saisons et tendances
         if: needs.quoi.outputs.inspirations == '1'
         run: node scripts/tester-inspirations.mjs && node scripts/tester-idees.mjs
+
+      # Rotors Rivaux (docs/cadrage-rotors-rivaux.md) : arènes sans défaut, 20 missions qui finissent et que gagne un
+      # robot à la place du joueur, modes en ligne, textes, en Node sans navigateur ; puis le jeu réassemblé depuis
+      # sources/rotors-rivaux/ doit être identique à games/rotors-rivaux/.
+      - name: Contrôler Rotors Rivaux
+        if: needs.quoi.outputs.rotors == '1'
+        run: |
+          node scripts/tester-rotors-rivaux.mjs
+          node sources/rotors-rivaux/assembler.mjs
+          git diff --exit-code -- games/rotors-rivaux/index.html games/rotors-rivaux/game.json || { echo "games/rotors-rivaux/ n'est pas à jour : lancer node sources/rotors-rivaux/assembler.mjs"; exit 1; }
 
       # Poussière d'Empire (docs/cadrage-poussiere-d-empire.md) : simulation de conquête en Node, sans navigateur
       # (mots interdits, outils identiques au moteur temps réel, rejeu déterministe sous le moteur et sous le pilote
