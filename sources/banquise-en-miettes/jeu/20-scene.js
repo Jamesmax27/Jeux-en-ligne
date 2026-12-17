@@ -634,7 +634,7 @@
     mer(maintenant);
   };
 
-  // --- Affiche (window.JEL_AFFICHE) : un pingouin file sur le ventre, un autre fait plouf ---------------
+  // --- Affiche (window.JEL_AFFICHE) : un pingouin file vers nous, penché en avant, un autre fait plouf -
   S.affiche = function () {
     S.modeAffiche = true;
     var s = new TR.Simulation(SIM, 20261217, { mode: 'chacun4', carte: 'ronde', camps: 4, ctl: [2, 3, 3, 2] });
