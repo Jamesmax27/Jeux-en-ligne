@@ -4,6 +4,7 @@
  *   CED_OBJETS.dessiner(g, cle, h)      dessine l'objet `cle` (clé de OBJETS, sim/10-donnees.js) : pied à y = 0, face vers +z ; h : hasard de l'objet
  *   CED_OBJETS.mur(g, cle, h)           version accrochée au mur (tableaux, masque) : centre en (0, 0, 0), mur en z = 0, face vers +z
  *   CED_OBJETS.decor(g, h)              tableau sans valeur (décor) ; CED_OBJETS.MURAUX : clés qui s'accrochent
+ *   CED_OBJETS.garniture(g, genre, h, musee)  ce qui occupe un emplacement resté vide au tirage (S socle, G grand socle, V vitrine) : housse, plante, présentoir nu ; ne se vole pas
  *   CED_OBJETS.variantes(cle)           nombre de versions différentes (h de 0 à 1 partagé en parts égales)
  *
  * Les bijoux sont un peu plus grands que nature et posés sur leur écrin : on doit les reconnaître à deux mètres, à la lampe torche.
@@ -377,12 +378,61 @@
   O.grand_tableau = function (g, h) { ton(g, K.BOIS.noyer, m.bois); [-0.5, 0.5].forEach(function (x) { g.boite(x, 0.03, 0, 0.07, 0.06, 0.4, 63, 0.01); g.bouger(x, 0.05, -0.12, 0.12); g.boite(0, 0.4, 0, 0.05, 0.8, 0.035, 63, 0.006); g.revenir(); }); g.boite(0, 0.07, 0.02, 1.1, 0.04, 0.08, 63, 0.006); g.bouger(0, 0.66, 0.0, -0.1); mur(g, 'grand_tableau', h); g.revenir(); };
   ['tableau', 'tableau_petit', 'icone'].forEach(function (c) { O[c] = function (g, h) { var t = TAILLE[c]; g.bouger(0, t[1] / 2, 0, -0.2); mur(g, c, h); g.revenir(); }; }); // arraché du mur : posé au sol, légèrement penché
 
+  // ---------------------------------------------------------------- emplacements restés vides au tirage
+  // Rien ici ne doit ressembler à du butin : housse de toile, plante, présentoir nu, petit carton.
+  function carton(g, x, y, z, l) { ton(g, [0.95, 0.94, 0.9], m.papier); g.bouger(x, y + 0.02, z, -0.6); g.boite(0, 0, 0, l, 0.05, 0.003, 63, 0); ton(g, [0.3, 0.3, 0.32], 0); g.boite(0, 0.01, 0.002, l * 0.7, 0.004, 0.0005, 16); g.boite(0, -0.002, 0.002, l * 0.5, 0.003, 0.0005, 16); g.revenir(); }
+  // P : [hauteur, rayon, carré] du bas vers le haut ; plis plus creux vers le bas ; lien serré à la hauteur `lien`
+  function housse(g, P, plat, plis, h, lien) {
+    var H = P[P.length - 1][0], f = h * 6.28;
+    function rayon(y, k) { for (var i = 1; i < P.length; i++) if (y <= P[i][0] || i === P.length - 1) { var t = Math.max(0, Math.min(1, (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]))), s = t * t * (3 - 2 * t); return P[i - 1][k] + (P[i][k] - P[i - 1][k]) * s; } return 0; }
+    function point(a, y, plus) {
+      var bas = 1 - y / H, r = rayon(y, 1), q = rayon(y, 2), c = Math.cos(a), s = Math.sin(a), ca = Math.pow(Math.pow(Math.abs(c), 2 + q * 6) + Math.pow(Math.abs(s), 2 + q * 6), -1 / (2 + q * 6));
+      var o1 = Math.sin(a * plis + f + Math.sin(a * 2 + f) * 1.1), o2 = Math.sin(a * (plis * 2 - 3) + f * 2), pli = ((1 - Math.pow(Math.abs(o1), 0.55) * 2) * -0.5 + o2 * 0.22) * (0.008 + 0.17 * r) * (0.4 + 0.6 * Math.abs(Math.sin(a * 1.5 + f * 3))) * Math.min(1, Math.pow(Math.max(0, bas) * 1.25, 1.25)), R = (r * ca + pli * Math.min(1, r * 12) + plus) * (lien && Math.abs(y - lien) < 0.05 ? 1 - 0.1 * (1 - Math.abs(y - lien) / 0.05) : 1);
+      return [s * R, y + (bas > 0.97 ? Math.abs(Math.sin(a * plis * 0.5 + f)) * 0.012 : 0) - Math.cos(a * 3 + f) * 0.006 * (1 - bas) * (r > 0.03 ? 1 : 0), c * R * plat];
+    }
+    ton(g, [[1.06, 1.04, 0.98], [0.98, 1.02, 1.08], [1.06, 1.0, 0.88]][un(h, 4, 3)], m.toile);
+    g.nappe(function (u, v) { return point(u * 2 * PI, 0.002 + (H - 0.002) * v, 0); }, 84, 26, { lu: 1.4, lv: H });
+    if (lien) { var q = [], i; for (i = 0; i < 24; i++) q.push(point(i / 24 * 2 * PI, lien, 0.004)); ton(g, [0.6, 0.48, 0.32], m.toile); g.tube(q, 0.007, 6, { bouts: false, ferme: true }); g.tube([point(0.15, lien, 0.01), point(0.2, lien - 0.07, 0.02), point(0.25, lien - 0.15, 0.012)], 0.005, 5); g.tube([point(-0.1, lien, 0.01), point(-0.2, lien - 0.06, 0.02), point(-0.2, lien - 0.12, 0.012)], 0.005, 5); }
+  }
+  function garniture(g, genre, h, musee) {
+    var x = h2(h, 31), v = un(h, 32, 3);
+    if (genre === 'G') { // grande pièce sous housse
+      if (v === 0) housse(g, [[0, 0.44, 0], [0.5, 0.32, 0], [1.0, 0.27, 0.1], [1.18, 0.25, 0.2], [1.3, 0.1, 0], [1.42, 0.105, 0], [1.5, 0.07, 0], [1.53, 0, 0]], 0.82, 11, h, 0.72);
+      else if (v === 1) housse(g, [[0, 0.46, 0], [0.35, 0.33, 0], [0.8, 0.22, 0], [1.02, 0.25, 0], [1.1, 0.2, 0], [1.18, 0.1, 0], [1.3, 0.11, 0], [1.37, 0.07, 0], [1.4, 0, 0]], 0.85, 12, h, 0.8);
+      else housse(g, [[0, 0.46, 0], [0.3, 0.34, 0], [0.75, 0.36, 0], [1.0, 0.26, 0], [1.15, 0.13, 0], [1.22, 0.14, 0], [1.24, 0, 0]], 1, 12, h, 0.3);
+      carton(g, 0, 0, 0.56, 0.16); return;
+    }
+    if (genre === 'S') {
+      if (x < (musee ? 0.3 : 0.62)) { K.plante(g, 0.62 + h2(h, 5) * 0.2, { h: h2(h, 6), s: h2(h, 7) }, 0.15); return; }
+      if (x < (musee ? 0.78 : 0.82)) {
+        if (v === 0) housse(g, [[0, 0.25, 0], [0.14, 0.2, 0], [0.27, 0.205, 0.1], [0.33, 0.17, 0.1], [0.39, 0.088, 0], [0.48, 0.1, 0], [0.55, 0.075, 0], [0.58, 0, 0]], 0.78, 9, h, 0.39);
+        else if (v === 1) housse(g, [[0, 0.22, 0], [0.12, 0.17, 0], [0.3, 0.19, 0], [0.42, 0.13, 0], [0.5, 0.085, 0], [0.54, 0.1, 0], [0.555, 0, 0]], 1, 10, h, 0.49);
+        else housse(g, [[0, 0.23, 0], [0.1, 0.16, 0], [0.22, 0.12, 0], [0.4, 0.15, 0], [0.52, 0.1, 0], [0.6, 0.085, 0], [0.66, 0.05, 0], [0.67, 0, 0]], 0.9, 8, h, 0.22);
+        return;
+      }
+      // pièce prêtée ou en restauration : griffes de laiton et carton
+      ton(g, [0.14, 0.14, 0.15], m.marbre); g.boite(0, 0.016, 0, 0.3, 0.032, 0.22, 63, 0.005); metal(g, [0.76, 0.62, 0.36]); g.tube([[0, 0.03, 0], [0, 0.2, 0]], 0.006, 8); [-1, 1].forEach(function (s) { g.tube([[0, 0.2, 0], [s * 0.05, 0.215, 0.01], [s * 0.065, 0.25, 0.035], [s * 0.05, 0.262, 0.045]], 0.0045, 6); }); carton(g, 0, 0.032, 0.07, 0.13);
+      return;
+    }
+    if (musee) { // gradin transparent, griffes vides, carton
+      ton(g, [0.9, 0.89, 0.86], m.laque); g.boite(0, 0.012, 0, 0.24, 0.024, 0.16, 63, 0.004); metal(g, [0.72, 0.6, 0.38]); if (v) { g.tube([[0, 0.024, -0.01], [0, 0.12, -0.02]], 0.004, 6); [-1, 1].forEach(function (s) { g.tube([[0, 0.12, -0.02], [s * 0.03, 0.13, -0.01], [s * 0.036, 0.15, 0.008]], 0.003, 5); }); } carton(g, 0, 0.024, 0.04, 0.1);
+      return;
+    }
+    if (v === 0) { // buste de velours, nu pour la nuit
+      velours(g, 3); g.nappe(function (u, w) { var a = u * 2 * PI, k = Math.sin(Math.pow(w, 0.85) * PI * 0.5), r = w < 0.62 ? 0.085 - 0.012 * w : 0.078 - (w - 0.62) * 0.13; return [Math.sin(a) * r * (w > 0.985 ? 0.0 : 1), 0.012 + w * 0.2 + 0 * k, Math.cos(a) * r * 0.55 * (w > 0.985 ? 0.0 : 1) - w * 0.02]; }, 20, 16); ton(g, K.BOIS.wenge, m.bois); g.boite(0, 0.006, 0, 0.2, 0.012, 0.13, 63, 0.003);
+    } else if (v === 1) { // cônes à bagues
+      ton(g, K.BOIS.wenge, m.bois); g.boite(0, 0.008, 0, 0.24, 0.016, 0.12, 63, 0.003); velours(g, 1); [-0.07, 0, 0.07].forEach(function (q, i) { g.tour(q, 0.016, 0, [[0.026, 0], [0.024, 0.006], [0.007, 0.07 + (i === 1 ? 0.025 : 0)], [0.0, 0.074 + (i === 1 ? 0.025 : 0)]], 16); });
+    } else { // coussin creusé et jonc à bracelets
+      velours(g, 0); g.coussin(-0.05, 0.022, 0.01, 0.14, 0.044, 0.13, 0.5, 12); ton(g, K.BOIS.wenge, m.bois); g.boite(0.09, 0.006, 0, 0.11, 0.012, 0.1, 63, 0.003); velours(g, 0); g.tube([[0.09, 0.01, 0], [0.09, 0.09, 0]], 0.008, 8); g.tube([[0.04, 0.095, 0], [0.14, 0.095, 0]], 0.017, 12);
+    }
+  }
+
   var MULTI = { tableau: 14, tableau_petit: 14, grand_tableau: 4, figurine: 3, montre: 3, vase: 4, statuette: 6, cristal: 4, collier: 4, bague: 4, bracelet: 3, boucles: 3, pendentif: 3, broche: 3, medaille: 3, livre_ancien: 3, masque_antique: 3, trophee: 2, sculpture: 3, statue_marbre: 3, parfum: 3, enceinte: 3, cle_usb: 2, dague: 2, sceptre: 2, calice: 2, coffret_bijoux: 2, bouteille_vin: 2, timbre_rare: 2 };
   window.CED_OBJETS = {
     CLES: Object.keys(O), MURAUX: { tableau: 1, tableau_petit: 1, icone: 1, grand_tableau: 1, masque_antique: 1 },
     variantes: function (cle) { return MULTI[cle] || 1; },
     taille: function (cle) { var g = new window.CED_GEO.Geo(); g.placer(0, 0, 0, 0); window.CED_OBJETS.dessiner(g, cle, 0.3); return { l: g.max[0] - g.min[0], p: g.max[2] - g.min[2], h: g.max[1] }; },
     dessiner: function (g, cle, h) { (O[cle] || O.coffret_bijoux)(g, h === undefined ? 0.3 : h); g.emissif(0); },
-    mur: mur, decor: decor, TAILLE: TAILLE, pierre: pierre,
+    mur: mur, decor: decor, garniture: garniture, TAILLE: TAILLE, pierre: pierre,
   };
 })();

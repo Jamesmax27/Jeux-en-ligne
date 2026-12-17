@@ -10203,6 +10203,137 @@ body.affiche > :not(#vue) { display: none !important; }
   window.CED_OUVRANTS = { style: style, cadre: cadre, battant: battant, VERRE: VERRE, voyant: voyant, meuble: TIR, ouvert: ouvert, porteMeuble: porteMeuble, trouvaille: trouvaille, camera: camera, L: L };
 })();
 </script>
+<script id="ced-grandes-salles">
+/*
+ * Casse en Douce : ce qui meuble les grandes salles sans gêner le passage -> window.CED_SALLES
+ *
+ *   CED_SALLES.OBJ                objets muraux de plus (tapisserie, panneau de musée), posés par CED_HABILLAGE comme les siens
+ *   CED_SALLES.piece(Z)           au sol, aux murs et au plafond d'une pièce : frise de marbre, marquage, grands aplats peints, verrière, squelette suspendu
+ *
+ * Même règle que l'habillage : rien qui ait l'air à voler, rien sur le chemin (au sol : plat ; au plafond : au-dessus de 1,95 m).
+ */
+(function () {
+  'use strict';
+  var K = window.CED_MODELES.K, m = K.m, ton = K.ton, metal = K.metal, h2 = K.h2, LAITON = K.LAITON, PI = Math.PI;
+  var ANGLE = [0, PI / 2, PI, -PI / 2], DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+
+  // f = frise de marbre, z = marquage jaune au sol, v = verrière (dernier étage seulement), s = squelette suspendu ; champ = couleur des aplats peints sur la pierre
+  var QUOI = {
+    hall_musee: { f: 1 }, hall_banque: { f: 1 }, passage: { f: 1 }, grand_salon: { f: 1 },
+    galerie_antique: { f: 1, v: 1, champ: [0.33, 0.115, 0.085] }, galerie_sculpture: { f: 1, v: 1, champ: [0.12, 0.2, 0.235] }, galerie_nature: { f: 1, s: 1, v: 1, champ: [0.15, 0.24, 0.17] },
+    galerie_peinture: { v: 1 }, couloir: { v: 1 }, palier: { v: 1 }, bibliotheque: { v: 1 }, suite: { v: 1 },
+    reserve: { z: 1 }, garage: { z: 1 }, salle_machines: { z: 1 }, cale: { z: 1 }, local_tech: { z: 1 }, salle_coffres: { z: 1 }, parking: { z: 1 },
+  };
+  var OBJ = {};
+
+  // ---------------------------------------------------------------- objets muraux (mur en z = 0)
+  OBJ.tapisserie = function (g, C) { // grande tenture tissée, sur sa tringle
+    var l = 2.2, y1 = 2.36, y0 = 0.86, i, nom = 'tapis' + (Math.floor(C.h * 3) % 3); function z(u, v) { return 0.05 + Math.sin(u * 15 + C.s * 6) * 0.012 * (0.25 + v); }
+    metal(g, LAITON); g.tube([[-l / 2 - 0.1, y1 + 0.035, 0.055], [l / 2 + 0.1, y1 + 0.035, 0.055]], 0.014, 8); [-1, 1].forEach(function (s) { g.boule(s * (l / 2 + 0.12), y1 + 0.035, 0.055, 0.03, 0.03, 0.03, 12, 8); g.tube([[s * l * 0.4, y1 + 0.035, 0], [s * l * 0.4, y1 + 0.035, 0.055]], 0.009, 6); });
+    for (i = 0; i < 11; i++) g.anneau(-l / 2 + 0.06 + i * (l - 0.12) / 10, y1 + 0.03, 0.055, 0.022, 0.004, 12, 5, 'x');
+    ton(g, [1, 1, 1], 103); g.nappe(function (u, v) { return [(u - 0.5) * l, y0 + (y1 - y0) * v, z(u, 1 - v)]; }, 28, 6, { image: nom });
+    ton(g, [0.82, 0.74, 0.56], m.tissu); for (i = 0; i < 44; i++) { var u = (i + 0.5) / 44; g.boite((u - 0.5) * l, y0 - 0.035, z(u, 1), 0.012, 0.075, 0.006, 63 - 4); }
+  };
+  OBJ.panneau = function (g, C) { // panneau de salle : dessin et lignes grises (aucune lettre)
+    var l = 1.3, h = 1.0, y = 1.52, i, nature = C.t === 'galerie_nature', c = nature ? [0.2, 0.38, 0.28] : [0.56, 0.22, 0.14];
+    ton(g, [0.95, 0.93, 0.87], m.papier); g.boite(0, y, 0.015, l, h, 0.02, 63, 0.003); ton(g, c, 0); g.boite(0, y + h / 2 - 0.07, 0.0256, l, 0.14, 0.001, 16);
+    ton(g, [0.95, 0.93, 0.87], 0); g.boite(-l / 2 + 0.33, y + h / 2 - 0.07, 0.0264, 0.46, 0.03, 0.001, 16);
+    ton(g, [0.42, 0.42, 0.42], 0); for (i = 0; i < 9; i++) g.boite(l / 2 - 0.3 - (i % 4 === 3 ? 0.07 : 0), y + 0.26 - i * 0.065, 0.0256, i % 4 === 3 ? 0.3 : 0.44, 0.014, 0.001, 16);
+    ton(g, K.fois(c, 1.5), 0); g.boite(-l / 2 + 0.36, y - 0.06, 0.0256, 0.58, 0.64, 0.001, 16); ton(g, [0.93, 0.89, 0.78], 0);
+    function tache(x, yy, a, b) { g.boule(-l / 2 + 0.36 + x, y - 0.06 + yy, 0.026, a, b, 0.002, 14, 6); }
+    function trait(p, e) { g.tube(p.map(function (q) { return [-l / 2 + 0.36 + q[0], y - 0.06 + q[1], 0.0262]; }), e, 5); }
+    if (nature) { // silhouette de long-cou
+      tache(0.02, -0.02, 0.13, 0.075); trait([[-0.08, 0.0], [-0.15, 0.07], [-0.17, 0.16], [-0.15, 0.22]], 0.02); tache(-0.18, 0.225, 0.042, 0.02); trait([[0.13, 0.0], [0.2, 0.02], [0.26, 0.08]], 0.014); [-0.05, 0.0, 0.07, 0.11].forEach(function (x) { trait([[x, -0.05], [x + 0.005, -0.17]], 0.017); }); ton(g, K.fois(c, 0.8), 0); g.boite(-l / 2 + 0.36, y - 0.27, 0.0262, 0.5, 0.012, 0.001, 16);
+    } else { // temple à colonnes
+      for (i = 0; i < 5; i++) g.boite(-l / 2 + 0.36 - 0.18 + i * 0.09, y - 0.1, 0.0262, 0.03, 0.26, 0.001, 16); g.boite(-l / 2 + 0.36, y - 0.25, 0.0262, 0.48, 0.035, 0.001, 16).boite(-l / 2 + 0.36, y + 0.05, 0.0262, 0.46, 0.035, 0.001, 16);
+      var z = 0.0266; g.tri(g.sommet(-l / 2 + 0.11, y + 0.075, z, 0, 0, 1, 0, 0), g.sommet(-l / 2 + 0.61, y + 0.075, z, 0, 0, 1, 1, 0), g.sommet(-l / 2 + 0.36, y + 0.19, z, 0, 0, 1, 0.5, 1));
+    }
+    metal(g, K.CHROME); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { g.bouger(q[0] * (l / 2 - 0.04), y + q[1] * (h / 2 - 0.04), 0.025, PI / 2); g.cylindre(0, 0, 0, 0.012, 0.012, 0.008, 12, 3); g.revenir(); });
+  };
+
+  // ---------------------------------------------------------------- squelette marin au long cou, suspendu (x : longueur, tête vers −x ; 6,4 m)
+  function squelette(g) {
+    var os = [0.85, 0.78, 0.62], i, j, s, E = []; function y(x) { return 2.36 + Math.sin(x * 1.1 + 0.6) * 0.07 + (x < -1.2 ? Math.sin((x + 1.2) * 1.5) * -0.05 : 0); } function z(x) { return Math.sin(x * 0.9) * 0.16 + (x < -1 ? (x + 1) * (x + 1) * 0.05 : 0); }
+    for (i = 0; i <= 34; i++) { var x = -2.75 + i * 5.7 / 34; E.push([x, y(x), z(x)]); }
+    ton(g, K.fois(os, 0.82), m.platre); g.tube(E, E.map(function (p) { return 0.012 + 0.018 * Math.max(0, 1 - Math.abs(p[0] - 0.4) / 3); }), 6);
+    ton(g, os, m.platre); for (i = 0; i < 62; i++) { var xv = -2.7 + i * 5.55 / 61, t = Math.max(0.25, 1 - Math.abs(xv - 0.45) / 3.4), r = 0.05 * t; g.boule(xv, y(xv), z(xv), r * 0.62, r, r, 7, 5); g.boite(xv + 0.012, y(xv) + r * 1.5, z(xv), 0.02, r * 1.7, 0.012, 63, 0.004); }
+    for (i = 0; i < 13; i++) { // côtes et ventre
+      var xc = -0.62 + i * 0.16, k = Math.sin((i + 1.5) / 15 * PI), L = 0.17 + 0.27 * k, H = 0.15 + 0.22 * k; for (s = -1; s <= 1; s += 2) { var q = []; for (j = 0; j <= 6; j++) { var a = j / 6 * 2.5; q.push([xc + j * 0.012, y(xc) + 0.0 - (1 - Math.cos(a)) * H * 0.55, z(xc) + s * Math.sin(a * 0.95 + 0.06) * L]); } g.tube(q, [0.017, 0.016, 0.015, 0.014, 0.012, 0.01, 0.007], 5); }
+    }
+    [[-0.72, 0.5, -0.35], [1.42, 0.4, 0.3]].forEach(function (N) { // ceintures et nageoires
+      g.coussin(N[0], y(N[0]) - 0.16, z(N[0]), 0.34, 0.05, 0.42, 0.6, 10);
+      for (s = -1; s <= 1; s += 2) {
+        var x0 = N[0], y0 = y(N[0]) - 0.17, z0 = z(N[0]) + s * 0.2, x1 = x0 - N[2] * 0.5, z1 = z0 + s * N[1] * 0.75; g.tube([[x0, y0, z0], [(x0 + x1) / 2, y0 - 0.02, (z0 + z1) / 2], [x1, y0 - 0.04, z1]], [0.045, 0.026, 0.038], 8);
+        for (j = 0; j < 5; j++) { var b = (j - 2) * 0.16, lg = 0.62 - Math.abs(j - 1.6) * 0.07, px = x1, pz = z1, n; for (n = 0; n < 5; n++) { var d = lg / 5, qx = px + (Math.sin(b) - N[2] * 0.5 * (n + 1) / 3) * d, qz = pz + s * Math.cos(b) * d; g.tube([[px + (qx - px) * 0.1, y0 - 0.04 - n * 0.012, pz + (qz - pz) * 0.1], [(px + qx) / 2, y0 - 0.044 - n * 0.012, (pz + qz) / 2], [px + (qx - px) * 0.9, y0 - 0.048 - n * 0.012, pz + (qz - pz) * 0.9]], [0.019 - n * 0.0022, 0.012 - n * 0.0014, 0.017 - n * 0.0022], 5); px = qx; pz = qz; } }
+      }
+    });
+    var cx = -2.75, cy = y(cx), cz = z(cx); g.bouger(cx, cy, cz, 0, 0.42, 0.06); // crâne
+    g.coussin(-0.13, 0.02, 0, 0.3, 0.13, 0.19, 0.6, 12); g.coussin(-0.34, 0.0, 0, 0.3, 0.075, 0.12, 0.6, 12); g.bouger(0, -0.05, 0, 0, 0, 0.16); [-1, 1].forEach(function (f) { g.tube([[-0.02, 0, f * 0.075], [-0.22, -0.02, f * 0.065], [-0.46, -0.01, f * 0.02]], [0.02, 0.017, 0.013], 6); }); for (i = 0; i < 8; i++) [-1, 1].forEach(function (f) { g.cone ? g.cone(-0.24 - i * 0.03, 0.0, f * (0.06 - i * 0.005), 0.006, 0.035, 5) : g.cylindre(-0.24 - i * 0.03, 0, f * (0.06 - i * 0.005), 0.006, 0.001, 0.035, 5, 0); }); g.revenir();
+    for (i = 0; i < 8; i++) [-1, 1].forEach(function (f) { g.cylindre(-0.25 - i * 0.03, -0.065, f * (0.052 - i * 0.004), 0.001, 0.006, 0.035, 5, 0); }); ton(g, [0.12, 0.1, 0.08], 0); [-1, 1].forEach(function (f) { g.boule(-0.16, 0.035, f * 0.082, 0.042, 0.034, 0.02, 10, 6); g.boule(-0.4, 0.028, f * 0.045, 0.02, 0.01, 0.01, 8, 5); }); g.revenir();
+    ton(g, [0.2, 0.2, 0.22], m.metal); [-2.2, -0.6, 1.2, 2.5].forEach(function (p) { [-1, 1].forEach(function (f) { g.tube([[p, y(p) + 0.03, z(p)], [p, 2.75, z(p) + f * 0.16]], 0.003, 4); }); });
+  }
+
+  // ---------------------------------------------------------------- pose dans une pièce
+  // Z : { N, O, A, HE, k, P, e, S, cases, runs, geoDe, geoLum, rect, dedans, bilan }
+  function piece(Z) {
+    var R = QUOI[Z.P.type]; if (!R) return;
+    var N = Z.N, O = Z.O, A = Z.A, W = N.W, n = N.n, e = Z.e, k = Z.k, g = Z.geoDe(k), aire = Z.cases.length, plafond = {}, i;
+    function mur(x, z, d) { var c = O.areteCode(N, e, x, z, d); return c === A.MUR || c === A.VITRE || c === A.PORTE || c === A.FEN; }
+    // bande plate qui longe les murs : à `ec` mètres du mur, demi-largeur `la`
+    function longer(ec, la, y) {
+      function bande(x0, z0, x1, z1) { g.boite((x0 + x1) / 2, y, (z0 + z1) / 2, Math.abs(x1 - x0), 0.001, Math.abs(z1 - z0), 4); }
+      Z.cases.forEach(function (c) {
+        var id = c % n, x = id % W, z = (id - x) / W, d; if (!Z.dedans(x, z)) return;
+        for (d = 0; d < 4; d++) {
+          var g0 = (d + 3) & 3, d1 = (d + 1) & 3, tx = DX[d1], tz = DY[d1], cx = x + 0.5, cz = z + 0.5;
+          if (mur(x, z, d)) { // le long du mur, coupé aux angles
+            var a = mur(x, z, g0) ? -0.5 + ec - la : -0.5, b = mur(x, z, d1) ? 0.5 - ec + la : 0.5, px = cx + DX[d] * (0.5 - ec), pz = cz + DY[d] * (0.5 - ec);
+            if (b > a) bande(px + tx * a - DX[d] * la, pz + tz * a - DY[d] * la, px + tx * b + DX[d] * la, pz + tz * b + DY[d] * la);
+          } else if (!mur(x, z, d1) && Z.dedans(x + DX[d], z + DY[d]) && mur(x + DX[d], z + DY[d], d1)) { // angle rentrant : deux petits bouts qui se rejoignent
+            var qx = cx + (DX[d] + tx) * 0.5, qz = cz + (DY[d] + tz) * 0.5; // coin commun
+            bande(qx - tx * (ec - la), qz - tz * (ec - la), qx - tx * (ec + la) - DX[d] * (ec + la), qz - tz * (ec + la) - DY[d] * (ec + la));
+            bande(qx - DX[d] * (ec - la), qz - DY[d] * (ec - la), qx - DX[d] * (ec + la) - tx * (ec - la), qz - DY[d] * (ec + la) - tz * (ec - la));
+          }
+        }
+      });
+    }
+    g.placer(0, e * Z.HE, 0, 0); g.emissif(0).matiere(0);
+    if (R.f && aire > 60) { ton(g, [0.2, 0.22, 0.25], m.marbre); longer(0.62, 0.085, 0.0028); ton(g, [0.72, 0.56, 0.28], m.metal_poli); longer(0.5, 0.011, 0.003); longer(0.74, 0.011, 0.003); Z.bilan.frise = (Z.bilan.frise || 0) + 1; }
+    if (R.z && aire > 30) { ton(g, [0.86, 0.66, 0.12], 0); longer(0.42, 0.04, 0.003); Z.bilan.marquage = (Z.bilan.marquage || 0) + 1; }
+    if (R.champ && Z.P.T.mur === 'pierre') Z.runs.forEach(function (r) { // grands aplats peints entre plinthe et corniche, filet doré
+      var lg = r.fin - r.deb + 1, fixe = Math.floor(r.deb / 1000), dep = r.deb % 1000, d = r.d, long = d & 1, l = lg - 0.36, x, j; if (lg < 2) return;
+      var face = fixe + (d === 1 || d === 2 ? 1 : 0), mi = dep + lg / 2, y0 = 0.46, y1 = 2.4; g.placer(long ? face : mi, e * Z.HE, long ? mi : face, ANGLE[d]);
+      ton(g, R.champ, m.platre); g.nappe(function (u, v) { return [(u - 0.5) * l, y0 + (y1 - y0) * v, 0.005]; }, Math.ceil(l * 2), 5, { lu: l, lv: y1 - y0 });
+      ton(g, [0.8, 0.64, 0.34], m.laque); for (j = 0; j < lg; j++) { x = -l / 2 + (j + 0.5) * l / lg; g.boite(x, y0, 0.008, l / lg, 0.035, 0.016, 4 | 8 | 16).boite(x, y1, 0.008, l / lg, 0.035, 0.016, 4 | 8 | 16).boite(x, y0 + 0.1, 0.0065, l / lg, 0.008, 0.004, 16).boite(x, y1 - 0.1, 0.0065, l / lg, 0.008, 0.004, 16); }
+      for (j = 0; j < 4; j++) [-1, 1].forEach(function (s) { g.boite(s * l / 2, y0 + (j + 0.5) * (y1 - y0) / 4, 0.008, 0.035, (y1 - y0) / 4, 0.016, 1 | 2 | 16); });
+      Z.bilan.aplat = (Z.bilan.aplat || 0) + 1;
+    });
+    // plafond : cases sans luminaire
+    N.lumieres.forEach(function (Lm) { if (Lm.plafond && Lm.e === e) plafond[Math.floor(Lm.x) + ',' + Math.floor(Lm.y)] = 1; });
+    function haut(x, z) { return x >= 0 && z >= 0 && x < W && z < N.H && !plafond[x + ',' + z] && Z.dedans(x, z); }
+    if (R.s && aire > 120) {
+      var q = Z.rect(haut, 6, 2, 7, 3); if (q) { g.placer(q.x, e * Z.HE, q.z, q.h > q.w ? PI / 2 : 0); squelette(g); Z.bilan.squelette = 1; for (i = -4; i < 4; i++) for (var j2 = -2; j2 < 2; j2++) plafond[Math.floor(q.x + (q.h > q.w ? j2 : i)) + ',' + Math.floor(q.z + (q.h > q.w ? i : j2))] = 1; }
+    }
+    if (R.v && aire > 60) { // verrière : seulement s'il n'y a rien au-dessus
+      var gl = Z.geoLum(k), libreHaut = function (x, z) { if (!haut(x, z) || mur(x, z, 0) || mur(x, z, 1) || mur(x, z, 2) || mur(x, z, 3)) return false; return e + 1 >= N.E || O.pieceEn(N, e + 1, x, z) < 0 || N.pieces[O.pieceEn(N, e + 1, x, z)].ext; }, nb = aire > 250 ? 3 : aire > 130 ? 2 : 1;
+      for (i = 0; i < nb; i++) {
+        var v = Z.rect(libreHaut, 2, 2, 5, 3); if (!v) break;
+        var tourne = v.h > v.w, lv = Math.min(5, Math.max(v.w, v.h)), pv = Math.min(3, Math.min(v.w, v.h)), X0 = v.x, Z0 = v.z, a, b;
+        g.placer(X0, e * Z.HE, Z0, tourne ? PI / 2 : 0); gl.placer(X0, e * Z.HE, Z0, tourne ? PI / 2 : 0); gl.emissif(0).matiere(0);
+        var lx = lv - 0.3, pz2 = pv - 0.3, nx = Math.round(lx / 0.62), nz = Math.round(pz2 / 0.62); ton(g, [0.9, 0.88, 0.82], m.platre);
+        [-1, 1].forEach(function (s) { for (a = 0; a < lv; a++) g.boite(-lv / 2 + a + 0.5, 2.66, s * (pz2 / 2 + 0.06), 1, 0.19, 0.16, 8 | 16 | 32); for (a = 0; a < pv; a++) g.boite(s * (lx / 2 + 0.06), 2.66, -pv / 2 + a + 0.5, 0.16, 0.19, 1, 1 | 2 | 8); });
+        ton(g, [0.2, 0.26, 0.25], m.metal); for (a = 1; a < nx; a++) g.boite(-lx / 2 + a * lx / nx, 2.625, 0, 0.028, 0.04, pz2, 1 | 2 | 8); for (b = 1; b < nz; b++) g.boite(0, 2.625, -pz2 / 2 + b * pz2 / nz, lx, 0.04, 0.028, 8 | 16 | 32);
+        for (a = 0; a < nx; a++) for (b = 0; b < nz; b++) { var cl = Math.exp(-((a / nx - 0.7) * (a / nx - 0.7) * 5 + (b / nz - 0.3) * (b / nz - 0.3) * 4)), vr = 0.9 + h2(a * 3.1 + b, k) * 0.2; gl.couleur((0.035 + cl * 0.11) * vr, (0.055 + cl * 0.14) * vr, (0.12 + cl * 0.19) * vr).emissif(0.6); gl.boite(-lx / 2 + (a + 0.5) * lx / nx, 2.645, -pz2 / 2 + (b + 0.5) * pz2 / nz, lx / nx, 0.002, pz2 / nz, 8); }
+        gl.emissif(0); Z.bilan.verriere = (Z.bilan.verriere || 0) + 1;
+        for (a = -Math.ceil(lv / 2) - 1; a <= lv / 2; a++) for (b = -Math.ceil(pv / 2) - 1; b <= pv / 2; b++) plafond[Math.floor(X0 + (tourne ? b : a) + 0.5) + ',' + Math.floor(Z0 + (tourne ? a : b) + 0.5)] = 1;
+      }
+    }
+    g.placer(0, 0, 0, 0); g.emissif(0).matiere(0);
+  }
+
+  window.CED_SALLES = { OBJ: OBJ, piece: piece };
+})();
+</script>
 <script id="ced-habillage">
 /*
  * Casse en Douce : habillage des pièces — tapis, tapis de couloir, appliques, pilastres, radiateurs, extincteurs, bannières, tableaux blancs, tuyaux…
@@ -10220,15 +10351,17 @@ body.affiche > :not(#vue) { display: none !important; }
   // w = tableau blanc, l = panneau de liège, u = tuyaux, v = grille d'aération, f = fanions, s = porte-serviettes, o = porte-outils, m = rosace de marbre
   var QUOI = {
     entree: 'atr', salon: 'a', salle_manger: 'ta', cuisine: 'v', bureau: 't', chambre: 'a', chambre_amis: 'ar', chambre_enfant: 'fr', couloir: 'car', palier: 'ctar', dressing: 'a', sdb: 'sv', wc: 'sv', garage: 'ouv', buanderie: 'uv', cave: 'u', cave_vin: 'a',
-    atelier: 'ou', local_tech: 'ue', salle_jeux: 'a', bibliotheque: 'a', cabanon: 'o', veranda: 'at', grand_salon: 'patm', galerie_privee: 'pa', suite: 'a', salle_sport: 'v', cuisine_pro: 'ev',
-    hall_musee: 'pbaem', galerie_peinture: 'e', galerie_antique: 'pe', galerie_sculpture: 'pbe', galerie_nature: 'e', salle_joyaux: '', boutique_musee: 'tv', cafeteria: 'av', vestiaire: 'ver', reserve: 'ue', atelier_restauration: 'lv', securite: 'lwv', bureau_direction: 'a', sanitaires: 'sv',
-    hall_banque: 'pcaem', guichets: 'av', bureau_conseiller: 'wv', salle_reunion: 'wav', archives: 'uev', salle_comptage: 'v', plateau: 'wlve', repos: 'lvr', passage: 'pae', boutique_bijoux: 'at', horloger: 'at', antiquaire: 't', atelier_joaillier: 'v', arriere_boutique: 'ul',
+    atelier: 'ou', local_tech: 'ue', salle_jeux: 'aT', bibliotheque: 'a', cabanon: 'o', veranda: 'at', grand_salon: 'patmT', galerie_privee: 'pa', suite: 'aT', salle_sport: 'v', cuisine_pro: 'ev',
+    hall_musee: 'pbaem', galerie_peinture: 'e', galerie_antique: 'ped', galerie_sculpture: 'pbem', galerie_nature: 'ed', salle_joyaux: '', boutique_musee: 'tv', cafeteria: 'av', vestiaire: 'ver', reserve: 'ue', atelier_restauration: 'lv', securite: 'lwv', bureau_direction: 'a', sanitaires: 'sv',
+    hall_banque: 'pcaem', guichets: 'av', bureau_conseiller: 'wv', salle_reunion: 'wav', archives: 'uev', salle_comptage: 'v', plateau: 'wlve', repos: 'lvr', passage: 'pae', boutique_bijoux: 'at', horloger: 'at', antiquaire: 'atT', atelier_joaillier: 'v', arriere_boutique: 'ul',
     salon_yacht: 'at', salle_manger_yacht: 'ta', cabine: 't', suite_yacht: 'a', passerelle: '', cuisine_bord: 'v', salle_machines: 'ue', coursive: 'cae', cale: 'ue',
   };
   var TENTURES = [[0.5, 0.12, 0.15], [0.13, 0.22, 0.4], [0.16, 0.32, 0.24], [0.44, 0.28, 0.12]];
 
   // ---------------------------------------------------------------- objets muraux : mur en z = 0, on regarde vers −z ; x au milieu
-  var OBJ = {};
+  var OBJ = {}, SALLES = window.CED_SALLES; OBJ.tapisserie = SALLES.OBJ.tapisserie; OBJ.panneau = SALLES.OBJ.panneau;
+  // tapis de plus dans les grandes pièces où l'on s'assoit (un pour 70 m² environ)
+  var TAPIS = { antiquaire: 4, horloger: 2, suite: 4, grand_salon: 2, salle_jeux: 2, boutique_bijoux: 2, plateau: 3, bibliotheque: 2, bureau_direction: 2, cafeteria: 1, palier: 2, salon: 2, boutique_musee: 2, galerie_peinture: 3 };
   OBJ.applique = function (g, C) {
     var v = C.s < 0.5 ? 0 : 1;
     if (C.t === 'coursive' || C.t === 'salon_yacht' || C.t === 'suite_yacht' || C.t === 'cave_vin' || C.t === 'passage') { // lanterne marine
@@ -10346,14 +10479,14 @@ body.affiche > :not(#vue) { display: none !important; }
       for (var i = 0; i < L.length; i++) { var p = L[i]; if (p[0] < x1 && p[1] > x0 && p[2] < z1 && p[3] > z0 && p[4] < y1 && p[5] > y0) return false; }
       return true;
     }
-    var NOMS = { a: 'applique', p: 'pilastre', r: 'radiateur', e: 'extincteur', b: 'banniere', w: 'tableau_blanc', l: 'liege', o: 'outils', u: 'tuyaux', v: 'aeration', f: 'fanions', s: 'seche' };
+    var NOMS = { a: 'applique', p: 'pilastre', r: 'radiateur', e: 'extincteur', b: 'banniere', w: 'tableau_blanc', l: 'liege', o: 'outils', u: 'tuyaux', v: 'aeration', f: 'fanions', s: 'seche', T: 'tapisserie', d: 'panneau' };
     // [demi-largeur, bas, haut, pas entre deux, nombre au plus par pièce, posé sur une jointure (1) ou au milieu d'une face (0), suit l'éclairage de la pièce]
     var REGLE = {
       applique: [0.2, 1.55, 2.1, 3, 10, 0, 1], pilastre: [0.24, 0, 2.7, 4, 14, 1, 0], radiateur: [0.56, 0, 0.8, 5, 1, 0, 0], extincteur: [0.16, 0.35, 1.7, 99, 1, 0, 0], banniere: [0.52, 0.9, 2.6, 5, 4, 0, 0], tableau_blanc: [0.9, 0.9, 2.1, 99, 1, 1, 0],
-      liege: [0.6, 1.05, 1.95, 99, 1, 0, 0], outils: [0.68, 1.15, 2.1, 99, 1, 1, 0], tuyaux: [0.26, 0, 2.7, 99, 2, 0, 0], aeration: [0.26, 2.2, 2.5, 99, 1, 0, 0], fanions: [0.95, 2.0, 2.6, 99, 1, 1, 0], seche: [0.32, 0.5, 1.9, 99, 1, 0, 0],
+      liege: [0.6, 1.05, 1.95, 99, 1, 0, 0], outils: [0.68, 1.15, 2.1, 99, 1, 1, 0], tuyaux: [0.26, 0, 2.7, 99, 2, 0, 0], aeration: [0.26, 2.2, 2.5, 99, 1, 0, 0], fanions: [0.95, 2.0, 2.6, 99, 1, 1, 0], seche: [0.32, 0.5, 1.9, 99, 1, 0, 0], tapisserie: [1.2, 0.8, 2.45, 99, 2, 1, 0], panneau: [0.68, 1.0, 2.1, 99, 3, 1, 0],
     };
     N.pieces.forEach(function (P, k) {
-      var q = QUOI[P.type]; if (!q || P.ext) return;
+      var q = QUOI[P.type]; if (P.ext) return; if (!q) q = '';
       var S = h2(k + 1, 23), e = P.e, cases = P.cases, i, runs = [];
       // suites de faces de mur pleines, vues de la pièce
       for (var d = 0; d < 4; d++) {
@@ -10381,26 +10514,36 @@ body.affiche > :not(#vue) { display: none !important; }
           prendre(e, p[0] - (d & 1 ? 0.15 : moitie), p[0] + (d & 1 ? 0.15 : moitie), p[1] - (d & 1 ? moitie : 0.15), p[1] + (d & 1 ? moitie : 0.15), R[1], R[2]);
         }
       }
-      ['w', 'l', 'o', 'b', 'p', 'f', 's', 'r', 'e', 'u', 'a', 'v'].forEach(function (c) { if (q.indexOf(c) >= 0) poser(NOMS[c]); });
+      ['T', 'd', 'w', 'l', 'o', 'b', 'p', 'f', 's', 'r', 'e', 'u', 'a', 'v'].forEach(function (c) { if (q.indexOf(c) >= 0) poser(NOMS[c]); });
       // tapis : sous la table, dans un couloir, ou dans le plus grand espace libre
-      if (N.meubles.some(function (M) { return M.piece === k && M.t === 'tapis'; })) return;
+      var dejaTapis = 0, sol = {}; N.meubles.forEach(function (M) { if (M.piece === k && M.t === 'tapis') { dejaTapis++; couvrir(M.x0, M.x1, M.y0, M.y1); } });
+      function couvrir(x0, x1, z0, z1) { for (var a = Math.floor(x0 - 0.5); a < x1 + 0.5; a++) for (var b = Math.floor(z0 - 0.5); b < z1 + 0.5; b++) sol[a + ',' + b] = 1; }
       var gt = X.geoDe(k), table = null; N.meubles.forEach(function (M) { if (M.piece === k && /^table_(manger|reunion|ronde)$/.test(M.t)) table = table || M; });
       function dedans(x, z) { return O.pieceEn(N, e, x, z) === k && N.occ[e * n + z * W + x] !== OCC.MUR; }
       function rect(ok, lmin, pmin, lmax, pmax, allonge) { // plus grand rectangle de cases
         var best = null; cases.forEach(function (c) { var id = c % n, x0 = id % W, z0 = (id - x0) / W; for (var lim = 99, hz = 0; hz < 40 && ok(x0, z0 + hz); hz++) { var w = 0; while (w < lim && w < 40 && ok(x0 + w, z0 + hz)) w++; lim = w; if (!w) break; var l = Math.min(Math.max(w, hz + 1), lmax), p = Math.min(Math.min(w, hz + 1), pmax), al = Math.max(w, hz + 1) / Math.min(w, hz + 1); if (l < lmin || p < pmin || (allonge && al < allonge)) continue; var sc = l * p + (w * (hz + 1)) * 0.01; if (!best || sc > best.sc) best = { sc: sc, x: x0 + w / 2, z: z0 + (hz + 1) / 2, w: w, h: hz + 1 }; } }); return best;
       }
       function tapis(x, z, l, p, tourne, couloir) {
+        dejaTapis++; couvrir(x - (tourne ? p : l) / 2, x + (tourne ? p : l) / 2, z - (tourne ? l : p) / 2, z + (tourne ? l : p) / 2);
         gt.placer(x, e * HE, z, tourne ? PI / 2 : 0); gt.emissif(0).matiere(0); bilan[couloir ? 'chemin' : 'tapis'] = (bilan[couloir ? 'chemin' : 'tapis'] || 0) + 1;
-        if (!couloir) { MOD.meuble(gt, 'tapis', { l: l, p: p, h: 0.012 }, { h: S, s: S, t: P.type, fin: X.fin }); return; }
+        if (!couloir) { MOD.meuble(gt, 'tapis', { l: l, p: p, h: 0.012 }, { h: S, s: (S + dejaTapis * 0.37) % 1, t: P.type === 'plateau' ? 'suite' : P.type, fin: X.fin }); return; }
         var c = TENTURES[Math.floor(S * 4) % 4], nb = Math.max(1, Math.round(l)), i2; ton(gt, c, m.moquette); for (i2 = 0; i2 < nb; i2++) gt.boite(-l / 2 + (i2 + 0.5) * l / nb, 0.006, 0, l / nb, 0.012, p, 4 | 16 | 32 | (i2 === 0 ? 2 : 0) | (i2 === nb - 1 ? 1 : 0));
         ton(gt, [0.82, 0.66, 0.36], m.tissu); for (i2 = -1; i2 <= 1; i2 += 2) { gt.boite(0, 0.0126, i2 * (p / 2 - 0.09), l - 0.18, 0.001, 0.03, 4); gt.boite(i2 * (l / 2 - 0.09), 0.0126, 0, 0.03, 0.001, p - 0.15, 4); gt.boite(0, 0.0126, i2 * (p / 2 - 0.15), l - 0.3, 0.001, 0.01, 4); }
       }
-      var sol = {}; function pris2(x, z) { return sol[x + ',' + z]; }
+      function pris2(x, z) { return sol[x + ',' + z]; }
       var L0 = function (x, z) { if (sol[x + ',' + z]) return false; return x >= 0 && z >= 0 && x < W && z < N.H && dedans(x, z) && N.occ[e * n + z * W + x] === OCC.LIBRE; };
+      SALLES.piece({ N: N, O: O, A: A, HE: HE, k: k, P: P, e: e, S: S, cases: cases, runs: runs, geoDe: X.geoDe, geoLum: X.geoLum, rect: rect, dedans: dedans, bilan: bilan });
+      if (!dejaTapis) tapisDeBase();
+      for (var nt = Math.min(TAPIS[P.type] || 0, Math.round(cases.length / 60)) - dejaTapis; nt > 0; nt--) {
+        var rs = rect(function (x, z) { return L0(x, z); }, 3, 2, 5, 3); if (!rs) break;
+        var l2 = Math.min(Math.max(rs.w, rs.h), 4.4) - 0.5, p2 = Math.min(Math.min(rs.w, rs.h), 3) - 0.4; if (p2 > l2 * 0.72) p2 = l2 * 0.66; tapis(rs.x, rs.z, l2, p2, rs.h > rs.w);
+      }
+      function tapisDeBase() {
       if (q.indexOf('m') >= 0) { var rr = rect(function (x, z) { return L0(x, z) && !pris2(x, z); }, 3, 3, 6, 6); if (rr) { gt.placer(rr.x, e * HE, rr.z, 0); gt.emissif(0).matiere(0); OBJ.rosace(gt, { r: Math.min(Math.min(rr.w, rr.h) / 2 - 0.25, 2.6) }); bilan.rosace = (bilan.rosace || 0) + 1; for (var ax = Math.floor(rr.x - 2.6); ax < rr.x + 2.6; ax++) for (var az = Math.floor(rr.z - 2.6); az < rr.z + 2.6; az++) sol[ax + ',' + az] = 1; } }
       if (q.indexOf('t') >= 0 && table) { var tq = table.r & 1; tapis(table.x, table.y, Math.min(table.T.l + 1.5, 5), Math.min(table.T.p + 1.5, 3.4), tq); return; }
       if (q.indexOf('c') >= 0) { var rc = rect(L0, 4, 1, 14, 3, 2); if (rc) { var lo = Math.max(rc.w, rc.h), la = Math.min(rc.w, rc.h); tapis(rc.x, rc.z, Math.min(lo, 14) - 0.5, Math.min(1.5, Math.max(0.75, la - 0.6)), rc.h > rc.w, 1); return; } }
       if (q.indexOf('t') >= 0) { var rt = rect(L0, 2, 2, 5, 3); if (rt) { var l1 = Math.min(Math.max(rt.w, rt.h), 5) - 0.6, p1 = Math.min(Math.min(rt.w, rt.h), 3) - 0.5; tapis(rt.x, rt.z, Math.min(l1, p1 * 1.7), p1, rt.h > rt.w); } }
+      }
     });
     return bilan;
   }
@@ -11336,6 +11479,7 @@ body.affiche > :not(#vue) { display: none !important; }
  *   CED_OBJETS.dessiner(g, cle, h)      dessine l'objet `cle` (clé de OBJETS, sim/10-donnees.js) : pied à y = 0, face vers +z ; h : hasard de l'objet
  *   CED_OBJETS.mur(g, cle, h)           version accrochée au mur (tableaux, masque) : centre en (0, 0, 0), mur en z = 0, face vers +z
  *   CED_OBJETS.decor(g, h)              tableau sans valeur (décor) ; CED_OBJETS.MURAUX : clés qui s'accrochent
+ *   CED_OBJETS.garniture(g, genre, h, musee)  ce qui occupe un emplacement resté vide au tirage (S socle, G grand socle, V vitrine) : housse, plante, présentoir nu ; ne se vole pas
  *   CED_OBJETS.variantes(cle)           nombre de versions différentes (h de 0 à 1 partagé en parts égales)
  *
  * Les bijoux sont un peu plus grands que nature et posés sur leur écrin : on doit les reconnaître à deux mètres, à la lampe torche.
@@ -11709,13 +11853,62 @@ body.affiche > :not(#vue) { display: none !important; }
   O.grand_tableau = function (g, h) { ton(g, K.BOIS.noyer, m.bois); [-0.5, 0.5].forEach(function (x) { g.boite(x, 0.03, 0, 0.07, 0.06, 0.4, 63, 0.01); g.bouger(x, 0.05, -0.12, 0.12); g.boite(0, 0.4, 0, 0.05, 0.8, 0.035, 63, 0.006); g.revenir(); }); g.boite(0, 0.07, 0.02, 1.1, 0.04, 0.08, 63, 0.006); g.bouger(0, 0.66, 0.0, -0.1); mur(g, 'grand_tableau', h); g.revenir(); };
   ['tableau', 'tableau_petit', 'icone'].forEach(function (c) { O[c] = function (g, h) { var t = TAILLE[c]; g.bouger(0, t[1] / 2, 0, -0.2); mur(g, c, h); g.revenir(); }; }); // arraché du mur : posé au sol, légèrement penché
 
+  // ---------------------------------------------------------------- emplacements restés vides au tirage
+  // Rien ici ne doit ressembler à du butin : housse de toile, plante, présentoir nu, petit carton.
+  function carton(g, x, y, z, l) { ton(g, [0.95, 0.94, 0.9], m.papier); g.bouger(x, y + 0.02, z, -0.6); g.boite(0, 0, 0, l, 0.05, 0.003, 63, 0); ton(g, [0.3, 0.3, 0.32], 0); g.boite(0, 0.01, 0.002, l * 0.7, 0.004, 0.0005, 16); g.boite(0, -0.002, 0.002, l * 0.5, 0.003, 0.0005, 16); g.revenir(); }
+  // P : [hauteur, rayon, carré] du bas vers le haut ; plis plus creux vers le bas ; lien serré à la hauteur `lien`
+  function housse(g, P, plat, plis, h, lien) {
+    var H = P[P.length - 1][0], f = h * 6.28;
+    function rayon(y, k) { for (var i = 1; i < P.length; i++) if (y <= P[i][0] || i === P.length - 1) { var t = Math.max(0, Math.min(1, (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]))), s = t * t * (3 - 2 * t); return P[i - 1][k] + (P[i][k] - P[i - 1][k]) * s; } return 0; }
+    function point(a, y, plus) {
+      var bas = 1 - y / H, r = rayon(y, 1), q = rayon(y, 2), c = Math.cos(a), s = Math.sin(a), ca = Math.pow(Math.pow(Math.abs(c), 2 + q * 6) + Math.pow(Math.abs(s), 2 + q * 6), -1 / (2 + q * 6));
+      var o1 = Math.sin(a * plis + f + Math.sin(a * 2 + f) * 1.1), o2 = Math.sin(a * (plis * 2 - 3) + f * 2), pli = ((1 - Math.pow(Math.abs(o1), 0.55) * 2) * -0.5 + o2 * 0.22) * (0.008 + 0.17 * r) * (0.4 + 0.6 * Math.abs(Math.sin(a * 1.5 + f * 3))) * Math.min(1, Math.pow(Math.max(0, bas) * 1.25, 1.25)), R = (r * ca + pli * Math.min(1, r * 12) + plus) * (lien && Math.abs(y - lien) < 0.05 ? 1 - 0.1 * (1 - Math.abs(y - lien) / 0.05) : 1);
+      return [s * R, y + (bas > 0.97 ? Math.abs(Math.sin(a * plis * 0.5 + f)) * 0.012 : 0) - Math.cos(a * 3 + f) * 0.006 * (1 - bas) * (r > 0.03 ? 1 : 0), c * R * plat];
+    }
+    ton(g, [[1.06, 1.04, 0.98], [0.98, 1.02, 1.08], [1.06, 1.0, 0.88]][un(h, 4, 3)], m.toile);
+    g.nappe(function (u, v) { return point(u * 2 * PI, 0.002 + (H - 0.002) * v, 0); }, 84, 26, { lu: 1.4, lv: H });
+    if (lien) { var q = [], i; for (i = 0; i < 24; i++) q.push(point(i / 24 * 2 * PI, lien, 0.004)); ton(g, [0.6, 0.48, 0.32], m.toile); g.tube(q, 0.007, 6, { bouts: false, ferme: true }); g.tube([point(0.15, lien, 0.01), point(0.2, lien - 0.07, 0.02), point(0.25, lien - 0.15, 0.012)], 0.005, 5); g.tube([point(-0.1, lien, 0.01), point(-0.2, lien - 0.06, 0.02), point(-0.2, lien - 0.12, 0.012)], 0.005, 5); }
+  }
+  function garniture(g, genre, h, musee) {
+    var x = h2(h, 31), v = un(h, 32, 3);
+    if (genre === 'G') { // grande pièce sous housse
+      if (v === 0) housse(g, [[0, 0.44, 0], [0.5, 0.32, 0], [1.0, 0.27, 0.1], [1.18, 0.25, 0.2], [1.3, 0.1, 0], [1.42, 0.105, 0], [1.5, 0.07, 0], [1.53, 0, 0]], 0.82, 11, h, 0.72);
+      else if (v === 1) housse(g, [[0, 0.46, 0], [0.35, 0.33, 0], [0.8, 0.22, 0], [1.02, 0.25, 0], [1.1, 0.2, 0], [1.18, 0.1, 0], [1.3, 0.11, 0], [1.37, 0.07, 0], [1.4, 0, 0]], 0.85, 12, h, 0.8);
+      else housse(g, [[0, 0.46, 0], [0.3, 0.34, 0], [0.75, 0.36, 0], [1.0, 0.26, 0], [1.15, 0.13, 0], [1.22, 0.14, 0], [1.24, 0, 0]], 1, 12, h, 0.3);
+      carton(g, 0, 0, 0.56, 0.16); return;
+    }
+    if (genre === 'S') {
+      if (x < (musee ? 0.3 : 0.62)) { K.plante(g, 0.62 + h2(h, 5) * 0.2, { h: h2(h, 6), s: h2(h, 7) }, 0.15); return; }
+      if (x < (musee ? 0.78 : 0.82)) {
+        if (v === 0) housse(g, [[0, 0.25, 0], [0.14, 0.2, 0], [0.27, 0.205, 0.1], [0.33, 0.17, 0.1], [0.39, 0.088, 0], [0.48, 0.1, 0], [0.55, 0.075, 0], [0.58, 0, 0]], 0.78, 9, h, 0.39);
+        else if (v === 1) housse(g, [[0, 0.22, 0], [0.12, 0.17, 0], [0.3, 0.19, 0], [0.42, 0.13, 0], [0.5, 0.085, 0], [0.54, 0.1, 0], [0.555, 0, 0]], 1, 10, h, 0.49);
+        else housse(g, [[0, 0.23, 0], [0.1, 0.16, 0], [0.22, 0.12, 0], [0.4, 0.15, 0], [0.52, 0.1, 0], [0.6, 0.085, 0], [0.66, 0.05, 0], [0.67, 0, 0]], 0.9, 8, h, 0.22);
+        return;
+      }
+      // pièce prêtée ou en restauration : griffes de laiton et carton
+      ton(g, [0.14, 0.14, 0.15], m.marbre); g.boite(0, 0.016, 0, 0.3, 0.032, 0.22, 63, 0.005); metal(g, [0.76, 0.62, 0.36]); g.tube([[0, 0.03, 0], [0, 0.2, 0]], 0.006, 8); [-1, 1].forEach(function (s) { g.tube([[0, 0.2, 0], [s * 0.05, 0.215, 0.01], [s * 0.065, 0.25, 0.035], [s * 0.05, 0.262, 0.045]], 0.0045, 6); }); carton(g, 0, 0.032, 0.07, 0.13);
+      return;
+    }
+    if (musee) { // gradin transparent, griffes vides, carton
+      ton(g, [0.9, 0.89, 0.86], m.laque); g.boite(0, 0.012, 0, 0.24, 0.024, 0.16, 63, 0.004); metal(g, [0.72, 0.6, 0.38]); if (v) { g.tube([[0, 0.024, -0.01], [0, 0.12, -0.02]], 0.004, 6); [-1, 1].forEach(function (s) { g.tube([[0, 0.12, -0.02], [s * 0.03, 0.13, -0.01], [s * 0.036, 0.15, 0.008]], 0.003, 5); }); } carton(g, 0, 0.024, 0.04, 0.1);
+      return;
+    }
+    if (v === 0) { // buste de velours, nu pour la nuit
+      velours(g, 3); g.nappe(function (u, w) { var a = u * 2 * PI, k = Math.sin(Math.pow(w, 0.85) * PI * 0.5), r = w < 0.62 ? 0.085 - 0.012 * w : 0.078 - (w - 0.62) * 0.13; return [Math.sin(a) * r * (w > 0.985 ? 0.0 : 1), 0.012 + w * 0.2 + 0 * k, Math.cos(a) * r * 0.55 * (w > 0.985 ? 0.0 : 1) - w * 0.02]; }, 20, 16); ton(g, K.BOIS.wenge, m.bois); g.boite(0, 0.006, 0, 0.2, 0.012, 0.13, 63, 0.003);
+    } else if (v === 1) { // cônes à bagues
+      ton(g, K.BOIS.wenge, m.bois); g.boite(0, 0.008, 0, 0.24, 0.016, 0.12, 63, 0.003); velours(g, 1); [-0.07, 0, 0.07].forEach(function (q, i) { g.tour(q, 0.016, 0, [[0.026, 0], [0.024, 0.006], [0.007, 0.07 + (i === 1 ? 0.025 : 0)], [0.0, 0.074 + (i === 1 ? 0.025 : 0)]], 16); });
+    } else { // coussin creusé et jonc à bracelets
+      velours(g, 0); g.coussin(-0.05, 0.022, 0.01, 0.14, 0.044, 0.13, 0.5, 12); ton(g, K.BOIS.wenge, m.bois); g.boite(0.09, 0.006, 0, 0.11, 0.012, 0.1, 63, 0.003); velours(g, 0); g.tube([[0.09, 0.01, 0], [0.09, 0.09, 0]], 0.008, 8); g.tube([[0.04, 0.095, 0], [0.14, 0.095, 0]], 0.017, 12);
+    }
+  }
+
   var MULTI = { tableau: 14, tableau_petit: 14, grand_tableau: 4, figurine: 3, montre: 3, vase: 4, statuette: 6, cristal: 4, collier: 4, bague: 4, bracelet: 3, boucles: 3, pendentif: 3, broche: 3, medaille: 3, livre_ancien: 3, masque_antique: 3, trophee: 2, sculpture: 3, statue_marbre: 3, parfum: 3, enceinte: 3, cle_usb: 2, dague: 2, sceptre: 2, calice: 2, coffret_bijoux: 2, bouteille_vin: 2, timbre_rare: 2 };
   window.CED_OBJETS = {
     CLES: Object.keys(O), MURAUX: { tableau: 1, tableau_petit: 1, icone: 1, grand_tableau: 1, masque_antique: 1 },
     variantes: function (cle) { return MULTI[cle] || 1; },
     taille: function (cle) { var g = new window.CED_GEO.Geo(); g.placer(0, 0, 0, 0); window.CED_OBJETS.dessiner(g, cle, 0.3); return { l: g.max[0] - g.min[0], p: g.max[2] - g.min[2], h: g.max[1] }; },
     dessiner: function (g, cle, h) { (O[cle] || O.coffret_bijoux)(g, h === undefined ? 0.3 : h); g.emissif(0); },
-    mur: mur, decor: decor, TAILLE: TAILLE, pierre: pierre,
+    mur: mur, decor: decor, garniture: garniture, TAILLE: TAILLE, pierre: pierre,
   };
 })();
 </script>
@@ -12160,7 +12353,7 @@ body.affiche > :not(#vue) { display: none !important; }
     var S = {}, i0;
     var animPortes = [], animConts = [], avant = { t: -1, vo: [], ga: [], ha: [] }, cour = { t: -1, vo: [], ga: [], ha: [] };
     var ombres = []; for (i0 = 0; i0 < 6; i0++) ombres.push(new Float32Array(moteur.OMBRE_N));
-    var lampeDe = [], lots = {}, budget = 0, patient = true, decors = null, graine = 0;
+    var lampeDe = [], lots = {}, budget = 0, patient = true, decors = null, garnis = {}, graine = 0, GARNIS = { socle: 1, socle_bas: 1, vitrine_table: 1, vitrine_haute: 1, vitrine_murale: 1 };
 
     // ---------------------------------------------------------------- modèles, fabriqués à la demande (quelques-uns par image)
     function lot(cle, f) {
@@ -12340,12 +12533,26 @@ body.affiche > :not(#vue) { display: none !important; }
       }
     };
 
+    // Main gantée et avant-bras, vus de mes yeux : s = -1 à gauche, 1 à droite ; l'objet est du côté de -s ; +z vers moi.
+    function gant(g, s) {
+      var K = window.CED_MODELES.K, m = K.m, i; K.ton(g, [0.15, 0.15, 0.17], m.cuir); g.coussin(s * 0.012, -0.02, 0.01, 0.036, 0.1, 0.095, 0.6, 10);
+      for (i = 0; i < 4; i++) { var y = 0.02 - i * 0.024; g.tube([[s * 0.014, y, -0.03], [s * 0.016, y + 0.002, -0.066], [s * 0.004, y + 0.002, -0.092], [-s * 0.02, y, -0.1]], [0.0125, 0.012, 0.011, 0.0085], 8); }
+      g.tube([[s * 0.01, 0.015, 0.035], [s * 0.004, 0.045, 0.01], [-s * 0.016, 0.06, -0.02]], [0.0135, 0.0125, 0.0095], 8);
+      K.ton(g, [0.92, 0.74, 0.16], m.tissu); g.tube([[s * 0.02, -0.052, 0.06], [s * 0.026, -0.066, 0.076]], 0.037, 14); K.ton(g, [0.13, 0.13, 0.15], m.tissu); g.tube([[s * 0.024, -0.06, 0.068], [s * 0.05, -0.16, 0.17], [s * 0.09, -0.34, 0.36]], [0.034, 0.041, 0.05], 14);
+    }
+
     // ---------------------------------------------------------------- décor des murs et butin
     // Cadres sans valeur : emplacements « M » restés vides au tirage de la partie ; un lot par pièce.
+    // Socles et vitrines vides : housses, plantes, présentoirs nus ; un lot par coin de pièce.
     function preparerDecors(etat) {
-      var pris = {}, i; decors = {}; graine = h2((etat.a % 9973) / 9973, 5);
+      var pris = {}, i, musee = D.LIEUX[etat.lieu] === 'musee'; decors = {}; garnis = {}; graine = h2((etat.a % 9973) / 9973, 5);
       for (i = 0; i < etat.oe.length; i++) pris[etat.oe[i]] = 1;
       for (i = 0; i < N.emps.length; i++) if (N.emps[i].g === 'M' && !pris[i] && N.meubles[N.emps[i].m].T.mur) { var k = N.meubles[N.emps[i].m].piece; (decors[k] = decors[k] || []).push(i); }
+      for (i = 0; i < N.emps.length; i++) {
+        var E = N.emps[i], Mg = N.meubles[E.m], cg;
+        if (pris[i] || !GARNIS[Mg.t] || (E.g !== 'S' && E.g !== 'G' && E.g !== 'V')) continue;
+        cg = Mg.piece + '|' + Math.floor(E.x / 7) + '|' + Math.floor(E.y / 7) + '|' + E.e; (garnis[cg] = garnis[cg] || { l: [], musee: musee }).l.push(i);
+      }
     }
     function dessinerDecors(etat) {
       for (var k in decors) {
@@ -12355,6 +12562,14 @@ body.affiche > :not(#vue) { display: none !important; }
         if (!q) continue;
         var M0 = N.meubles[E0.m]; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[M0.r] * 0.4, E0.y + DY[M0.r] * 0.4);
       }
+    }
+    function dessinerGarnis(etat) {
+      Object.keys(garnis).forEach(function (k) {
+        var L = garnis[k], E0 = N.emps[L.l[0]];
+        if (loin(E0.e, E0.x, E0.y, 32) || cache(E0.e, E0.x, E0.y)) return;
+        var q = lot('g|' + k, function (g) { L.l.forEach(function (i) { var E = N.emps[i], r = N.meubles[E.m].r; g.placer(E.x, E.e * HE + E.z + O.hauteurEn(N, E.e, E.x, E.y), E.y, Math.atan2(DX[r], DY[r])); OBJ.garniture(g, E.g, h2(i * 0.37 + graine, 3), L.musee); }); });
+        if (q) { var r0 = N.meubles[E0.m].r; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[r0] * 0.05, E0.y + DY[r0] * 0.05, 0.02); }
+      });
     }
     function dessinerButin(etat, vue, o) {
       var i, k, t = vue.t, alpha = vue.alpha === undefined ? 1 : vue.alpha, cible = o.cible;
@@ -12390,12 +12605,16 @@ body.affiche > :not(#vue) { display: none !important; }
         var L0 = mural ? lotMural(cle, va, nv) : lotObjet(cle, va, nv);
         if (!L0) continue;
         if (main) { // dans mes bras : on en voit le haut, en bas de l'image
-          var fx = Math.sin(o.lacet), fz = -Math.cos(o.lacet), dist = 0.55 + L0.max[2] * 0.8; x = vue.x + fx * dist; z = vue.z + fz * dist; y = vue.y - 0.36 - L0.max[1] + Math.sin(t * 7) * 0.008; ex = vue.x; ez = vue.z;
+          var fx = Math.sin(o.lacet), fz = -Math.cos(o.lacet), dist = 0.55 + L0.max[2] * 0.8; x = vue.x + fx * dist; z = vue.z + fz * dist; y = vue.y - (dist - L0.max[2] * 0.5) * Math.tan((o.fov || 1.12) / 2) * 0.52 - L0.max[1] + Math.sin(t * 7) * 0.008; ex = vue.x; ez = vue.z;
         } else if (st === 2) y -= Math.max(0, L0.max[1] - 0.9) * 0.5;
         var visee = cible && cible.genre === 'objet' && cible.i === i;
         mat.trs(m4, x, y, z, lac, 1, 1, 1); dessin(L0, m4, etat, e, ex, ez, visee ? 0.3 : 0.02);
         if (st === 3) moteur.tache(x, y + 0.002, z, Math.min(0.7, L0.max[0] * 1.3), Math.min(0.7, L0.max[2] * 1.3), lac, 0.45);
-        if (main) continue;
+        if (main) { // mes deux mains gantées tiennent l'objet
+          var lm = Math.min(L0.max[0] + 0.012, 0.36), zm = L0.max[0] > 0.35 ? L0.max[2] + 0.03 : L0.max[2] * 0.45, hm = y + L0.max[1] - Math.min(0.14, L0.max[1] * 0.3);
+          for (k = -1; k <= 1; k += 2) { var Lm = lot('gant|' + k, function (g) { gant(g, k); }); if (!Lm) continue; mat.trs(m4, x - fz * lm * k - fx * zm, hm, z + fx * lm * k - fz * zm, lac, 1, 1, 1); dessin(Lm, m4, etat, e, ex, ez, 0.02); }
+          continue;
+        }
         // scintillement : on repère le butin dans la pénombre
         var dx = x - vue.x, dz = z - vue.z;
         if (dx * dx + dz * dz < 200) {
@@ -12479,7 +12698,7 @@ body.affiche > :not(#vue) { display: none !important; }
       S.suivre(etat); vueC = vue;
       for (i = 0; i < monde.lots.length; i++) if (monde.lots[i].k >= 0) lampeDe[monde.lots[i].k] = monde.lots[i].lampe;
       if (!decors) preparerDecors(etat);
-      dessinerPortes(etat, vue, o); dessinerDecors(etat); dessinerButin(etat, vue, o); dessinerMeubles(etat, vue, o);
+      dessinerPortes(etat, vue, o); dessinerDecors(etat); dessinerGarnis(etat); dessinerButin(etat, vue, o); dessinerMeubles(etat, vue, o);
       for (i = 0; i < gens.liste.length; i++) { q = gens.liste[i]; moteur.maille(q.lot, q.m, q.o); }
 
       // --- caméras ---
@@ -13910,7 +14129,7 @@ body.affiche > :not(#vue) { display: none !important; }
     mission.scene.lumieres(etat, VUE, { moi: moi, lampe: J.lampe && v.st === 0, lacet: lacet, tangage: tangage });
     mission.monde.dessinerFixe(etat, VUE);
     var cb = mission.cible, cibleScene = cb && !mission.fini ? { genre: cb.genre === 'cont' ? 'cont' : cb.genre, i: cb.i } : null;
-    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene, lacet: lacet, tangage: tangage });
+    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene, lacet: lacet, tangage: tangage, fov: fovPour() });
     mission.monde.dessinerVerre();
     moteur.fin();
   }

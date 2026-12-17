@@ -22,7 +22,7 @@
     var S = {}, i0;
     var animPortes = [], animConts = [], avant = { t: -1, vo: [], ga: [], ha: [] }, cour = { t: -1, vo: [], ga: [], ha: [] };
     var ombres = []; for (i0 = 0; i0 < 6; i0++) ombres.push(new Float32Array(moteur.OMBRE_N));
-    var lampeDe = [], lots = {}, budget = 0, patient = true, decors = null, graine = 0;
+    var lampeDe = [], lots = {}, budget = 0, patient = true, decors = null, garnis = {}, graine = 0, GARNIS = { socle: 1, socle_bas: 1, vitrine_table: 1, vitrine_haute: 1, vitrine_murale: 1 };
 
     // ---------------------------------------------------------------- modèles, fabriqués à la demande (quelques-uns par image)
     function lot(cle, f) {
@@ -202,12 +202,26 @@
       }
     };
 
+    // Main gantée et avant-bras, vus de mes yeux : s = -1 à gauche, 1 à droite ; l'objet est du côté de -s ; +z vers moi.
+    function gant(g, s) {
+      var K = window.CED_MODELES.K, m = K.m, i; K.ton(g, [0.15, 0.15, 0.17], m.cuir); g.coussin(s * 0.012, -0.02, 0.01, 0.036, 0.1, 0.095, 0.6, 10);
+      for (i = 0; i < 4; i++) { var y = 0.02 - i * 0.024; g.tube([[s * 0.014, y, -0.03], [s * 0.016, y + 0.002, -0.066], [s * 0.004, y + 0.002, -0.092], [-s * 0.02, y, -0.1]], [0.0125, 0.012, 0.011, 0.0085], 8); }
+      g.tube([[s * 0.01, 0.015, 0.035], [s * 0.004, 0.045, 0.01], [-s * 0.016, 0.06, -0.02]], [0.0135, 0.0125, 0.0095], 8);
+      K.ton(g, [0.92, 0.74, 0.16], m.tissu); g.tube([[s * 0.02, -0.052, 0.06], [s * 0.026, -0.066, 0.076]], 0.037, 14); K.ton(g, [0.13, 0.13, 0.15], m.tissu); g.tube([[s * 0.024, -0.06, 0.068], [s * 0.05, -0.16, 0.17], [s * 0.09, -0.34, 0.36]], [0.034, 0.041, 0.05], 14);
+    }
+
     // ---------------------------------------------------------------- décor des murs et butin
     // Cadres sans valeur : emplacements « M » restés vides au tirage de la partie ; un lot par pièce.
+    // Socles et vitrines vides : housses, plantes, présentoirs nus ; un lot par coin de pièce.
     function preparerDecors(etat) {
-      var pris = {}, i; decors = {}; graine = h2((etat.a % 9973) / 9973, 5);
+      var pris = {}, i, musee = D.LIEUX[etat.lieu] === 'musee'; decors = {}; garnis = {}; graine = h2((etat.a % 9973) / 9973, 5);
       for (i = 0; i < etat.oe.length; i++) pris[etat.oe[i]] = 1;
       for (i = 0; i < N.emps.length; i++) if (N.emps[i].g === 'M' && !pris[i] && N.meubles[N.emps[i].m].T.mur) { var k = N.meubles[N.emps[i].m].piece; (decors[k] = decors[k] || []).push(i); }
+      for (i = 0; i < N.emps.length; i++) {
+        var E = N.emps[i], Mg = N.meubles[E.m], cg;
+        if (pris[i] || !GARNIS[Mg.t] || (E.g !== 'S' && E.g !== 'G' && E.g !== 'V')) continue;
+        cg = Mg.piece + '|' + Math.floor(E.x / 7) + '|' + Math.floor(E.y / 7) + '|' + E.e; (garnis[cg] = garnis[cg] || { l: [], musee: musee }).l.push(i);
+      }
     }
     function dessinerDecors(etat) {
       for (var k in decors) {
@@ -217,6 +231,14 @@
         if (!q) continue;
         var M0 = N.meubles[E0.m]; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[M0.r] * 0.4, E0.y + DY[M0.r] * 0.4);
       }
+    }
+    function dessinerGarnis(etat) {
+      Object.keys(garnis).forEach(function (k) {
+        var L = garnis[k], E0 = N.emps[L.l[0]];
+        if (loin(E0.e, E0.x, E0.y, 32) || cache(E0.e, E0.x, E0.y)) return;
+        var q = lot('g|' + k, function (g) { L.l.forEach(function (i) { var E = N.emps[i], r = N.meubles[E.m].r; g.placer(E.x, E.e * HE + E.z + O.hauteurEn(N, E.e, E.x, E.y), E.y, Math.atan2(DX[r], DY[r])); OBJ.garniture(g, E.g, h2(i * 0.37 + graine, 3), L.musee); }); });
+        if (q) { var r0 = N.meubles[E0.m].r; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[r0] * 0.05, E0.y + DY[r0] * 0.05, 0.02); }
+      });
     }
     function dessinerButin(etat, vue, o) {
       var i, k, t = vue.t, alpha = vue.alpha === undefined ? 1 : vue.alpha, cible = o.cible;
@@ -252,12 +274,16 @@
         var L0 = mural ? lotMural(cle, va, nv) : lotObjet(cle, va, nv);
         if (!L0) continue;
         if (main) { // dans mes bras : on en voit le haut, en bas de l'image
-          var fx = Math.sin(o.lacet), fz = -Math.cos(o.lacet), dist = 0.55 + L0.max[2] * 0.8; x = vue.x + fx * dist; z = vue.z + fz * dist; y = vue.y - 0.36 - L0.max[1] + Math.sin(t * 7) * 0.008; ex = vue.x; ez = vue.z;
+          var fx = Math.sin(o.lacet), fz = -Math.cos(o.lacet), dist = 0.55 + L0.max[2] * 0.8; x = vue.x + fx * dist; z = vue.z + fz * dist; y = vue.y - (dist - L0.max[2] * 0.5) * Math.tan((o.fov || 1.12) / 2) * 0.52 - L0.max[1] + Math.sin(t * 7) * 0.008; ex = vue.x; ez = vue.z;
         } else if (st === 2) y -= Math.max(0, L0.max[1] - 0.9) * 0.5;
         var visee = cible && cible.genre === 'objet' && cible.i === i;
         mat.trs(m4, x, y, z, lac, 1, 1, 1); dessin(L0, m4, etat, e, ex, ez, visee ? 0.3 : 0.02);
         if (st === 3) moteur.tache(x, y + 0.002, z, Math.min(0.7, L0.max[0] * 1.3), Math.min(0.7, L0.max[2] * 1.3), lac, 0.45);
-        if (main) continue;
+        if (main) { // mes deux mains gantées tiennent l'objet
+          var lm = Math.min(L0.max[0] + 0.012, 0.36), zm = L0.max[0] > 0.35 ? L0.max[2] + 0.03 : L0.max[2] * 0.45, hm = y + L0.max[1] - Math.min(0.14, L0.max[1] * 0.3);
+          for (k = -1; k <= 1; k += 2) { var Lm = lot('gant|' + k, function (g) { gant(g, k); }); if (!Lm) continue; mat.trs(m4, x - fz * lm * k - fx * zm, hm, z + fx * lm * k - fz * zm, lac, 1, 1, 1); dessin(Lm, m4, etat, e, ex, ez, 0.02); }
+          continue;
+        }
         // scintillement : on repère le butin dans la pénombre
         var dx = x - vue.x, dz = z - vue.z;
         if (dx * dx + dz * dz < 200) {
@@ -341,7 +367,7 @@
       S.suivre(etat); vueC = vue;
       for (i = 0; i < monde.lots.length; i++) if (monde.lots[i].k >= 0) lampeDe[monde.lots[i].k] = monde.lots[i].lampe;
       if (!decors) preparerDecors(etat);
-      dessinerPortes(etat, vue, o); dessinerDecors(etat); dessinerButin(etat, vue, o); dessinerMeubles(etat, vue, o);
+      dessinerPortes(etat, vue, o); dessinerDecors(etat); dessinerGarnis(etat); dessinerButin(etat, vue, o); dessinerMeubles(etat, vue, o);
       for (i = 0; i < gens.liste.length; i++) { q = gens.liste[i]; moteur.maille(q.lot, q.m, q.o); }
 
       // --- caméras ---

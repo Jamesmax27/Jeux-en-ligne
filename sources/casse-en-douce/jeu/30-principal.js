@@ -293,7 +293,7 @@
     mission.scene.lumieres(etat, VUE, { moi: moi, lampe: J.lampe && v.st === 0, lacet: lacet, tangage: tangage });
     mission.monde.dessinerFixe(etat, VUE);
     var cb = mission.cible, cibleScene = cb && !mission.fini ? { genre: cb.genre === 'cont' ? 'cont' : cb.genre, i: cb.i } : null;
-    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene, lacet: lacet, tangage: tangage });
+    mission.scene.dessiner(etat, VUE, { moi: moi, cible: cibleScene, lacet: lacet, tangage: tangage, fov: fovPour() });
     mission.monde.dessinerVerre();
     moteur.fin();
   }

@@ -14,15 +14,17 @@
   // w = tableau blanc, l = panneau de liège, u = tuyaux, v = grille d'aération, f = fanions, s = porte-serviettes, o = porte-outils, m = rosace de marbre
   var QUOI = {
     entree: 'atr', salon: 'a', salle_manger: 'ta', cuisine: 'v', bureau: 't', chambre: 'a', chambre_amis: 'ar', chambre_enfant: 'fr', couloir: 'car', palier: 'ctar', dressing: 'a', sdb: 'sv', wc: 'sv', garage: 'ouv', buanderie: 'uv', cave: 'u', cave_vin: 'a',
-    atelier: 'ou', local_tech: 'ue', salle_jeux: 'a', bibliotheque: 'a', cabanon: 'o', veranda: 'at', grand_salon: 'patm', galerie_privee: 'pa', suite: 'a', salle_sport: 'v', cuisine_pro: 'ev',
-    hall_musee: 'pbaem', galerie_peinture: 'e', galerie_antique: 'pe', galerie_sculpture: 'pbe', galerie_nature: 'e', salle_joyaux: '', boutique_musee: 'tv', cafeteria: 'av', vestiaire: 'ver', reserve: 'ue', atelier_restauration: 'lv', securite: 'lwv', bureau_direction: 'a', sanitaires: 'sv',
-    hall_banque: 'pcaem', guichets: 'av', bureau_conseiller: 'wv', salle_reunion: 'wav', archives: 'uev', salle_comptage: 'v', plateau: 'wlve', repos: 'lvr', passage: 'pae', boutique_bijoux: 'at', horloger: 'at', antiquaire: 't', atelier_joaillier: 'v', arriere_boutique: 'ul',
+    atelier: 'ou', local_tech: 'ue', salle_jeux: 'aT', bibliotheque: 'a', cabanon: 'o', veranda: 'at', grand_salon: 'patmT', galerie_privee: 'pa', suite: 'aT', salle_sport: 'v', cuisine_pro: 'ev',
+    hall_musee: 'pbaem', galerie_peinture: 'e', galerie_antique: 'ped', galerie_sculpture: 'pbem', galerie_nature: 'ed', salle_joyaux: '', boutique_musee: 'tv', cafeteria: 'av', vestiaire: 'ver', reserve: 'ue', atelier_restauration: 'lv', securite: 'lwv', bureau_direction: 'a', sanitaires: 'sv',
+    hall_banque: 'pcaem', guichets: 'av', bureau_conseiller: 'wv', salle_reunion: 'wav', archives: 'uev', salle_comptage: 'v', plateau: 'wlve', repos: 'lvr', passage: 'pae', boutique_bijoux: 'at', horloger: 'at', antiquaire: 'atT', atelier_joaillier: 'v', arriere_boutique: 'ul',
     salon_yacht: 'at', salle_manger_yacht: 'ta', cabine: 't', suite_yacht: 'a', passerelle: '', cuisine_bord: 'v', salle_machines: 'ue', coursive: 'cae', cale: 'ue',
   };
   var TENTURES = [[0.5, 0.12, 0.15], [0.13, 0.22, 0.4], [0.16, 0.32, 0.24], [0.44, 0.28, 0.12]];
 
   // ---------------------------------------------------------------- objets muraux : mur en z = 0, on regarde vers −z ; x au milieu
-  var OBJ = {};
+  var OBJ = {}, SALLES = window.CED_SALLES; OBJ.tapisserie = SALLES.OBJ.tapisserie; OBJ.panneau = SALLES.OBJ.panneau;
+  // tapis de plus dans les grandes pièces où l'on s'assoit (un pour 70 m² environ)
+  var TAPIS = { antiquaire: 4, horloger: 2, suite: 4, grand_salon: 2, salle_jeux: 2, boutique_bijoux: 2, plateau: 3, bibliotheque: 2, bureau_direction: 2, cafeteria: 1, palier: 2, salon: 2, boutique_musee: 2, galerie_peinture: 3 };
   OBJ.applique = function (g, C) {
     var v = C.s < 0.5 ? 0 : 1;
     if (C.t === 'coursive' || C.t === 'salon_yacht' || C.t === 'suite_yacht' || C.t === 'cave_vin' || C.t === 'passage') { // lanterne marine
@@ -140,14 +142,14 @@
       for (var i = 0; i < L.length; i++) { var p = L[i]; if (p[0] < x1 && p[1] > x0 && p[2] < z1 && p[3] > z0 && p[4] < y1 && p[5] > y0) return false; }
       return true;
     }
-    var NOMS = { a: 'applique', p: 'pilastre', r: 'radiateur', e: 'extincteur', b: 'banniere', w: 'tableau_blanc', l: 'liege', o: 'outils', u: 'tuyaux', v: 'aeration', f: 'fanions', s: 'seche' };
+    var NOMS = { a: 'applique', p: 'pilastre', r: 'radiateur', e: 'extincteur', b: 'banniere', w: 'tableau_blanc', l: 'liege', o: 'outils', u: 'tuyaux', v: 'aeration', f: 'fanions', s: 'seche', T: 'tapisserie', d: 'panneau' };
     // [demi-largeur, bas, haut, pas entre deux, nombre au plus par pièce, posé sur une jointure (1) ou au milieu d'une face (0), suit l'éclairage de la pièce]
     var REGLE = {
       applique: [0.2, 1.55, 2.1, 3, 10, 0, 1], pilastre: [0.24, 0, 2.7, 4, 14, 1, 0], radiateur: [0.56, 0, 0.8, 5, 1, 0, 0], extincteur: [0.16, 0.35, 1.7, 99, 1, 0, 0], banniere: [0.52, 0.9, 2.6, 5, 4, 0, 0], tableau_blanc: [0.9, 0.9, 2.1, 99, 1, 1, 0],
-      liege: [0.6, 1.05, 1.95, 99, 1, 0, 0], outils: [0.68, 1.15, 2.1, 99, 1, 1, 0], tuyaux: [0.26, 0, 2.7, 99, 2, 0, 0], aeration: [0.26, 2.2, 2.5, 99, 1, 0, 0], fanions: [0.95, 2.0, 2.6, 99, 1, 1, 0], seche: [0.32, 0.5, 1.9, 99, 1, 0, 0],
+      liege: [0.6, 1.05, 1.95, 99, 1, 0, 0], outils: [0.68, 1.15, 2.1, 99, 1, 1, 0], tuyaux: [0.26, 0, 2.7, 99, 2, 0, 0], aeration: [0.26, 2.2, 2.5, 99, 1, 0, 0], fanions: [0.95, 2.0, 2.6, 99, 1, 1, 0], seche: [0.32, 0.5, 1.9, 99, 1, 0, 0], tapisserie: [1.2, 0.8, 2.45, 99, 2, 1, 0], panneau: [0.68, 1.0, 2.1, 99, 3, 1, 0],
     };
     N.pieces.forEach(function (P, k) {
-      var q = QUOI[P.type]; if (!q || P.ext) return;
+      var q = QUOI[P.type]; if (P.ext) return; if (!q) q = '';
       var S = h2(k + 1, 23), e = P.e, cases = P.cases, i, runs = [];
       // suites de faces de mur pleines, vues de la pièce
       for (var d = 0; d < 4; d++) {
@@ -175,26 +177,36 @@
           prendre(e, p[0] - (d & 1 ? 0.15 : moitie), p[0] + (d & 1 ? 0.15 : moitie), p[1] - (d & 1 ? moitie : 0.15), p[1] + (d & 1 ? moitie : 0.15), R[1], R[2]);
         }
       }
-      ['w', 'l', 'o', 'b', 'p', 'f', 's', 'r', 'e', 'u', 'a', 'v'].forEach(function (c) { if (q.indexOf(c) >= 0) poser(NOMS[c]); });
+      ['T', 'd', 'w', 'l', 'o', 'b', 'p', 'f', 's', 'r', 'e', 'u', 'a', 'v'].forEach(function (c) { if (q.indexOf(c) >= 0) poser(NOMS[c]); });
       // tapis : sous la table, dans un couloir, ou dans le plus grand espace libre
-      if (N.meubles.some(function (M) { return M.piece === k && M.t === 'tapis'; })) return;
+      var dejaTapis = 0, sol = {}; N.meubles.forEach(function (M) { if (M.piece === k && M.t === 'tapis') { dejaTapis++; couvrir(M.x0, M.x1, M.y0, M.y1); } });
+      function couvrir(x0, x1, z0, z1) { for (var a = Math.floor(x0 - 0.5); a < x1 + 0.5; a++) for (var b = Math.floor(z0 - 0.5); b < z1 + 0.5; b++) sol[a + ',' + b] = 1; }
       var gt = X.geoDe(k), table = null; N.meubles.forEach(function (M) { if (M.piece === k && /^table_(manger|reunion|ronde)$/.test(M.t)) table = table || M; });
       function dedans(x, z) { return O.pieceEn(N, e, x, z) === k && N.occ[e * n + z * W + x] !== OCC.MUR; }
       function rect(ok, lmin, pmin, lmax, pmax, allonge) { // plus grand rectangle de cases
         var best = null; cases.forEach(function (c) { var id = c % n, x0 = id % W, z0 = (id - x0) / W; for (var lim = 99, hz = 0; hz < 40 && ok(x0, z0 + hz); hz++) { var w = 0; while (w < lim && w < 40 && ok(x0 + w, z0 + hz)) w++; lim = w; if (!w) break; var l = Math.min(Math.max(w, hz + 1), lmax), p = Math.min(Math.min(w, hz + 1), pmax), al = Math.max(w, hz + 1) / Math.min(w, hz + 1); if (l < lmin || p < pmin || (allonge && al < allonge)) continue; var sc = l * p + (w * (hz + 1)) * 0.01; if (!best || sc > best.sc) best = { sc: sc, x: x0 + w / 2, z: z0 + (hz + 1) / 2, w: w, h: hz + 1 }; } }); return best;
       }
       function tapis(x, z, l, p, tourne, couloir) {
+        dejaTapis++; couvrir(x - (tourne ? p : l) / 2, x + (tourne ? p : l) / 2, z - (tourne ? l : p) / 2, z + (tourne ? l : p) / 2);
         gt.placer(x, e * HE, z, tourne ? PI / 2 : 0); gt.emissif(0).matiere(0); bilan[couloir ? 'chemin' : 'tapis'] = (bilan[couloir ? 'chemin' : 'tapis'] || 0) + 1;
-        if (!couloir) { MOD.meuble(gt, 'tapis', { l: l, p: p, h: 0.012 }, { h: S, s: S, t: P.type, fin: X.fin }); return; }
+        if (!couloir) { MOD.meuble(gt, 'tapis', { l: l, p: p, h: 0.012 }, { h: S, s: (S + dejaTapis * 0.37) % 1, t: P.type === 'plateau' ? 'suite' : P.type, fin: X.fin }); return; }
         var c = TENTURES[Math.floor(S * 4) % 4], nb = Math.max(1, Math.round(l)), i2; ton(gt, c, m.moquette); for (i2 = 0; i2 < nb; i2++) gt.boite(-l / 2 + (i2 + 0.5) * l / nb, 0.006, 0, l / nb, 0.012, p, 4 | 16 | 32 | (i2 === 0 ? 2 : 0) | (i2 === nb - 1 ? 1 : 0));
         ton(gt, [0.82, 0.66, 0.36], m.tissu); for (i2 = -1; i2 <= 1; i2 += 2) { gt.boite(0, 0.0126, i2 * (p / 2 - 0.09), l - 0.18, 0.001, 0.03, 4); gt.boite(i2 * (l / 2 - 0.09), 0.0126, 0, 0.03, 0.001, p - 0.15, 4); gt.boite(0, 0.0126, i2 * (p / 2 - 0.15), l - 0.3, 0.001, 0.01, 4); }
       }
-      var sol = {}; function pris2(x, z) { return sol[x + ',' + z]; }
+      function pris2(x, z) { return sol[x + ',' + z]; }
       var L0 = function (x, z) { if (sol[x + ',' + z]) return false; return x >= 0 && z >= 0 && x < W && z < N.H && dedans(x, z) && N.occ[e * n + z * W + x] === OCC.LIBRE; };
+      SALLES.piece({ N: N, O: O, A: A, HE: HE, k: k, P: P, e: e, S: S, cases: cases, runs: runs, geoDe: X.geoDe, geoLum: X.geoLum, rect: rect, dedans: dedans, bilan: bilan });
+      if (!dejaTapis) tapisDeBase();
+      for (var nt = Math.min(TAPIS[P.type] || 0, Math.round(cases.length / 60)) - dejaTapis; nt > 0; nt--) {
+        var rs = rect(function (x, z) { return L0(x, z); }, 3, 2, 5, 3); if (!rs) break;
+        var l2 = Math.min(Math.max(rs.w, rs.h), 4.4) - 0.5, p2 = Math.min(Math.min(rs.w, rs.h), 3) - 0.4; if (p2 > l2 * 0.72) p2 = l2 * 0.66; tapis(rs.x, rs.z, l2, p2, rs.h > rs.w);
+      }
+      function tapisDeBase() {
       if (q.indexOf('m') >= 0) { var rr = rect(function (x, z) { return L0(x, z) && !pris2(x, z); }, 3, 3, 6, 6); if (rr) { gt.placer(rr.x, e * HE, rr.z, 0); gt.emissif(0).matiere(0); OBJ.rosace(gt, { r: Math.min(Math.min(rr.w, rr.h) / 2 - 0.25, 2.6) }); bilan.rosace = (bilan.rosace || 0) + 1; for (var ax = Math.floor(rr.x - 2.6); ax < rr.x + 2.6; ax++) for (var az = Math.floor(rr.z - 2.6); az < rr.z + 2.6; az++) sol[ax + ',' + az] = 1; } }
       if (q.indexOf('t') >= 0 && table) { var tq = table.r & 1; tapis(table.x, table.y, Math.min(table.T.l + 1.5, 5), Math.min(table.T.p + 1.5, 3.4), tq); return; }
       if (q.indexOf('c') >= 0) { var rc = rect(L0, 4, 1, 14, 3, 2); if (rc) { var lo = Math.max(rc.w, rc.h), la = Math.min(rc.w, rc.h); tapis(rc.x, rc.z, Math.min(lo, 14) - 0.5, Math.min(1.5, Math.max(0.75, la - 0.6)), rc.h > rc.w, 1); return; } }
       if (q.indexOf('t') >= 0) { var rt = rect(L0, 2, 2, 5, 3); if (rt) { var l1 = Math.min(Math.max(rt.w, rt.h), 5) - 0.6, p1 = Math.min(Math.min(rt.w, rt.h), 3) - 0.5; tapis(rt.x, rt.z, Math.min(l1, p1 * 1.7), p1, rt.h > rt.w); } }
+      }
     });
     return bilan;
   }
