@@ -130,6 +130,7 @@ const CATALOGUE = { games: [{ id: JEU, title: 'Jeu de test', version: 1, play: `
 const env = {
   DB: baseD1(),
   IP_SALT: 'sel',
+  NOUVEAUTES_PREPAREES: 'non', // annonces préparées (functions/_nouveautes-preparees.js) : pas dans ces tests
   TURNSTILE_SECRET: 'secret',
   ASSETS: { fetch: async () => new Response(JSON.stringify(CATALOGUE)) },
 };

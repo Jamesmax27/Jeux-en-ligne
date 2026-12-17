@@ -38,13 +38,15 @@
 //   nouveautes           annonces écrites dans /idees, envoyées avec l'état du profil
 //                        (functions/_nouveautes.js, migrations/0008_nouveautes.sql ;
 //                        docs/cadrage-fidelisation.md, 14.15)
+//   nouveautes_graines   clés des annonces préparées déjà ajoutées une fois
+//                        (functions/_nouveautes-preparees.js ; migrations/0009_nouveautes-preparees.sql)
 // ==========================================================================
 
 import * as R from '../public/profil-reglages.js';
 import { nouveauCode, lireCode } from '../public/profil-code.js';
 import { empreinteSauvegarde, lireRang, horsNuage } from '../public/sauvegardes-nuage.js';
 import { pseudoInterdit } from './_pseudos-interdits.js';
-import { nouveautesPubliques } from './_nouveautes.js';
+import { nouveautesPubliques, semerNouveautes } from './_nouveautes.js';
 
 const JOUR_MS = 86400000;
 export const ID_JEU = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -117,7 +119,9 @@ export function preparerTablesProfil(env) {
         id INTEGER PRIMARY KEY AUTOINCREMENT, textes TEXT NOT NULL, cible TEXT NOT NULL, action TEXT NOT NULL,
         rappel_jours INTEGER NOT NULL DEFAULT 0, debut INTEGER NOT NULL, fin INTEGER, active INTEGER NOT NULL DEFAULT 1,
         cree_le INTEGER NOT NULL, maj_le INTEGER NOT NULL)`),
-    ]).then(() => preparerClassementJeu(env)).catch((erreur) => {
+      // Annonces préparées déjà ajoutées (ou sautées) : une seule fois chacune (semerNouveautes).
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS nouveautes_graines (cle TEXT PRIMARY KEY, le INTEGER NOT NULL) WITHOUT ROWID'),
+    ]).then(() => preparerClassementJeu(env)).then(() => semerNouveautes(env)).catch((erreur) => {
       tablesPretes = null; // nouvel essai à la prochaine requête
       throw erreur;
     });
