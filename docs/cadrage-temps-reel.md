@@ -509,7 +509,7 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
 
-## 23. Jeux de fête à 8 : Jardin des Couleurs (17 décembre 2026)
+## 23. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes (17 décembre 2026)
 
 **Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
 
@@ -520,3 +520,10 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Ordres de direction** (`[1, jx, jy]`, centièmes) envoyés seulement quand la direction change, 9 par seconde au plus (`ENVOI_MS` de `50-partie.js`), sous la limite de débit du Duel.
 - Écran « Jouer en ligne » : choix du mode (`data-act="trMode"`), puis « Partie rapide » (`data-tr="chercher"`), « Créer une partie privée » (`data-tr="creer"`) ou « Rejoindre avec un code » (`data-tr="rejoindre"`) ; bandeau de réseau `#reseau` avec les classes `hidden` et `cache`.
 - Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs jardin-des-couleurs`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 91 %, moyen contre facile 78 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+**Comètes Rebondissantes** (`games/cometes-rebondissantes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un bouclier doit suivre la comète d'assez près.
+- Ordres : `[1, jx]` (bouclier, centièmes, envoyé seulement quand la direction change, même limite de 9 par seconde) et `[2]` (renvoi puissant).
+- **Cartes** : les 8 arènes ; l'arène de la première manche est la carte, les deux suivantes sont tirées dans l'état.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs cometes-rebondissantes`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 98 %, moyen contre facile 93 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart, reconnexion ; navigateur : partie contre le robot sans requête, hors ligne, pair-à-pair, relais forcé, coupures, partie à 4 places lancée à 2.
