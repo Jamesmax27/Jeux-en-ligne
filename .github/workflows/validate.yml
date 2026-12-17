@@ -384,15 +384,11 @@ jobs:
 
       # Sauvegarde (public/save.js) dans le lanceur : écrite à la fermeture,
       # relue après rechargement (« Continuer »), effacée. Voir CONSIGNES-JEU.md.
-      # Avant le test : état de la machine en annotation (le journal exige des droits d'administration), puis
-      # arrêt des navigateurs de test restés ouverts (décembre 2026 : sur certaines machines, les jeux ne
-      # répondaient plus dès le début de cette étape ; voir l'en-tête de scripts/tester-sauvegarde.mjs).
+      # Les problèmes deviennent des annotations (le journal exige des droits d'administration) ; densité
+      # d'écran 1 depuis décembre 2026 (touchers manqués à densité 2 : en-tête de scripts/tester-sauvegarde.mjs).
       - name: Contrôler la sauvegarde
         if: ${{ !cancelled() }}
-        run: |
-          echo "::notice::avant la sauvegarde : charge $(cut -d' ' -f1-3 /proc/loadavg), $(pgrep -c -f -- '--remote-debugging-pipe' || true) navigateur(s) de test ouvert(s), processus (% processeur, Ko, nom) : $(ps -eo pcpu=,rss=,comm= --sort=-pcpu | head -4 | tr -s ' ' | paste -sd ',')"
-          pkill -9 -f -- '--remote-debugging-pipe' || true
-          node scripts/tester-sauvegarde.mjs ${{ steps.lot.outputs.liste }}
+        run: node scripts/tester-sauvegarde.mjs ${{ steps.lot.outputs.liste }}
 
       # Stockage des grosses données (public/stockage.js, facultatif) dans le lanceur :
       # IndexedDB du site, isolement entre jeux, rechargement, export (jeux qui ont le bloc jel-stockage).
