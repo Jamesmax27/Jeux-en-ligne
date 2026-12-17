@@ -6,8 +6,10 @@
     camps: CAMPS,
     periodeBot: PERIODE_BOT,
     reglages: { tickMs: 50, delaiEntree: 1 },
-    // Modes en ligne : chacun pour soi à 8 (places libres tenues par des robots), ou à 4.
+    // Modes en ligne : duel à 2, chacun pour soi à 8 (places libres tenues par des robots), ou à 4.
+    // Le duel est le premier : c'est le mode d'une recherche qui n'en précise aucun.
     modes: {
+      duel: { equipes: [0, 1], robots: [] },
       melee: { equipes: [0, 1, 2, 3, 4, 5, 6, 7], robots: [] },
       melee4: { equipes: [0, 1, 2, 3], robots: [] },
     },

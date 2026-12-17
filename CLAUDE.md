@@ -12,6 +12,8 @@
 
 > **Amis, présence, « Rejoindre », classement entre amis** : toute IA qui y touche lit d'abord **`docs/consigne-amis.md`** (consigne et choix retenus, section 8) ; valeurs réglables dans le bloc « Amis » de `public/profil-reglages.js`.
 
+> **Rotors Rivaux** (combat d'hélicoptères, 2 à 8 joueurs en temps réel, 20 missions seul) : toute IA qui touche à `games/rotors-rivaux/`, `sources/rotors-rivaux/` ou `scripts/tester-rotors-rivaux.mjs` lit d'abord **`docs/cadrage-rotors-rivaux.md`** et `docs/cadrage-temps-reel.md`, section 22. On ne modifie jamais `games/rotors-rivaux/index.html` à la main : `node sources/rotors-rivaux/assembler.mjs`, puis `node scripts/tester-rotors-rivaux.mjs`.
+
 > **Marmoria** (city-builder de cité romaine, développé par lots à partir de `sources/marmoria/`) : toute IA qui touche à `games/marmoria/`, `sources/marmoria/` ou `scripts/derogations-jeux.mjs` lit d'abord **`docs/cadrage-marmoria.md`** (cahier des charges du propriétaire, section 23 : organisation du code, réalisé et écarts par lot). On ne modifie jamais `games/marmoria/index.html` à la main : `node sources/marmoria/assembler.mjs`, puis `node scripts/tester-marmoria.mjs`.
 
 > **Cosmoria** (city-builder de colonie spatiale : le moteur de Marmoria sous un habillage de science-fiction entièrement refait) : toute IA qui touche à `games/cosmoria/`, `sources/cosmoria/` ou `scripts/tester-cosmoria.mjs` lit d'abord **`docs/cadrage-cosmoria.md`**, puis `sources/cosmoria/LEXIQUE.md` (les identifiants du moteur restent ceux de Marmoria : `temple_ceres` = noyau de Florea… ; ne pas les renommer). On ne modifie jamais `games/cosmoria/index.html` à la main : `node sources/cosmoria/assembler.mjs`, puis `node scripts/tester-cosmoria.mjs`.
@@ -115,6 +117,7 @@ Jeux-en-ligne/
 │  ├─ slugs-jeux.mjs        slugs traduits des fiches (game.json « slugs »)
 │  ├─ classes-jeu.mjs       classes de l'école des jeux éducatifs (pages école)
 │  ├─ indexnow.mjs          prévient Bing des nouveaux jeux (IndexNow)
+│  ├─ tester-rotors-rivaux.mjs  arènes, missions, modes et textes de « Rotors Rivaux » (docs/cadrage-rotors-rivaux.md), sur la simulation du jeu publié
 │  ├─ tester-poussiere-d-empire.mjs  test Node de la simulation de « Poussière d'Empire » (docs/cadrage-poussiere-d-empire.md)
 │  ├─ tester-casse-en-douce.mjs  critères de validation de « Casse en Douce » (docs/cadrage-casse-en-douce.md), sur la simulation du jeu publié
 │  └─ validate-games.mjs    contrôle qualité des jeux
@@ -728,6 +731,12 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - Testé : `tester-profil.mjs` (podium, nouveautés, API de `/idees`), `tester-invite-pseudo.mjs` (bannière avec le vrai texte de l'annonce, 390, 360 px en allemand, 1 280 px ; onglet « Nouveautés » de `/idees` à l'heure de Paris ; médailles du classement et du classement d'un jeu), `tester-amis`, `tester-stats`, `tester-demandes`, `check-i18n` (Edge), `verifier-seo`.
   - Au passage : `verifier-seo.mjs` laisse les pages des applis mobiles (`/apps/`, règles de confidentialité de Gallop Derby) hors des contrôles d'indexation, comme `/idees/` (elles faisaient échouer le contrôle complet du site depuis le 3 décembre).
   - Reste (propriétaire) : poser les annonces dans `/idees` ; plus tard, bouton « Traduire avec Claude » et déclencheurs de `validate.yml` pour `public/nouveautes.js` et `public/classement-*.js`.
+- « Rotors Rivaux », combat d'hélicoptères en temps réel — fait (branche `rotors-rivaux`, 17 décembre 2026), demande du propriétaire (un jeu de la même famille qu'« Altitude Attack », sans le copier : chacun pilote un hélicoptère et abat les autres, jusqu'à 8 joueurs, plus 20 niveaux seul ; toutes les questions posées au début, puis développement d'une traite). Tout est décrit dans `docs/cadrage-rotors-rivaux.md` (décisions en section 1, choix de Claude en section 2, mesures en section 7) et `docs/cadrage-temps-reel.md`, section 22.
+  - `games/rotors-rivaux/` (354 Ko, 7+, `arcade`, univers `vehicules`) : trois environnements choisis par le propriétaire (grottes de glace, îles dans l'orage, cœur du volcan), 6 arènes symétriques, chacune avec son danger (stalactites, éclairs et rafales, geysers et courants chauds) ; manette et bouton Tir, caméra qui suit et radar, portrait et paysage, style dessin animé ; canon et 5 bonus à ramasser ; la roche fait rebondir avec de petits dégâts.
+  - En ligne : 3 manches de 1 min 30, une par environnement ; modes duel, chacun pour soi à 4 et à 8 ; partie rapide et partie privée par code de salon ; robots aux places libres, cachés jusqu'au bilan. Seul : 20 missions (anneaux, ballons, manche, abattre, survie, chef), 60 étoiles, rien à débloquer, et des manches libres contre des robots.
+  - Branché sur le moteur temps réel commun sans le changer (`"temps_reel": true`, `"places": 8`, tick de 50 ms, sans prédiction) ; sources dans `sources/rotors-rivaux/` (simulation `sim/`, interface `jeu/`, textes, outils), assemblées par `node sources/rotors-rivaux/assembler.mjs` ; `validate.yml` réassemble et compare. Politique de confidentialité (fr, en) : jusqu'à 7 adresses IP vues par le premier joueur arrivé.
+  - Testé : `tester-rotors-rivaux.mjs` (arènes, 20 missions gagnables par un robot, modes, textes ; dans `validate.yml`), `tester-temps-reel.mjs rotors-rivaux` (complet, `--navigateur`, et partie privée à 3 par code), `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`.
+  - Reste (propriétaire) : essai sur de vrais téléphones, seul puis à plusieurs ; le Worker se redéploie seul à la fusion.
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 

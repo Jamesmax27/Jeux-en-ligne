@@ -28,7 +28,7 @@
     { ar: 4, ob: OB_ANNEAUX, n: 10, du: 150, rob: [2, 2], eq: 'libre', dz: 1, cx: 1, e2: ['tps', 100], e3: ['chu', 0] },
     { ar: 4, ob: OB_MANCHE, n: 2, du: 90, rob: [2, 2, 2, 2, 2], eq: 'libre', dz: 1, cx: 1, e2: ['aba', 8], e3: ['chu', 2] },
     { ar: 5, ob: OB_ABATTRE, n: 10, du: 150, rob: [3, 3, 2, 2, 2], eq: 'libre', dz: 1, cx: 1, e2: ['tps', 110], e3: ['chu', 2] },
-    { ar: 5, ob: OB_SURVIE, n: 0, du: 60, rob: [3, 2], eq: 'contre', vies: 5, dz: 1, cx: 1, e2: ['chu', 2], e3: ['aba', 6] },
+    { ar: 5, ob: OB_SURVIE, n: 0, du: 60, rob: [3, 1], eq: 'contre', vies: 6, dz: 1, cx: 1, e2: ['chu', 2], e3: ['aba', 6] },
     { ar: 4, ob: OB_MANCHE, n: 3, du: 90, rob: [3, 3, 3, 2, 2, 2, 2], eq: 'libre', dz: 1, cx: 1, e2: ['aba', 10], e3: ['chu', 3] },
     { ar: 5, ob: OB_CHEF, n: 1, du: 180, rob: [3, 3, 3, 3], eq: 'contre', chef: 1, dz: 1, cx: 1, e2: ['tps', 120], e3: ['chu', 1] },
   ];
