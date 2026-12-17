@@ -18,6 +18,8 @@
 
 > **Cosmoria** (city-builder de colonie spatiale : le moteur de Marmoria sous un habillage de science-fiction entièrement refait) : toute IA qui touche à `games/cosmoria/`, `sources/cosmoria/` ou `scripts/tester-cosmoria.mjs` lit d'abord **`docs/cadrage-cosmoria.md`**, puis `sources/cosmoria/LEXIQUE.md` (les identifiants du moteur restent ceux de Marmoria : `temple_ceres` = noyau de Florea… ; ne pas les renommer). On ne modifie jamais `games/cosmoria/index.html` à la main : `node sources/cosmoria/assembler.mjs`, puis `node scripts/tester-cosmoria.mjs`.
 
+> **Jeux de fête à 8** (jeux en 3D, temps réel jusqu'à 8 joueurs, faits sur l'enveloppe commune `sources/fete-commun/` : Jardin des Couleurs, puis Comètes Rebondissantes et Banquise en Miettes) : toute IA qui touche à `sources/fete-commun/`, à l'un de ces jeux ou à `scripts/tester-jeux-de-fete.mjs` lit d'abord **`docs/cadrage-jeux-de-fete.md`**. On ne modifie jamais `games/<id>/index.html` d'un de ces jeux à la main : `node sources/<id>/assembler.mjs`, puis `node scripts/tester-jeux-de-fete.mjs <id>`.
+
 > Ce fichier donne à toute IA (Claude Code, Claude, autres agents) le contexte nécessaire pour travailler sur ce dépôt.
 > À placer à la racine du dépôt. Claude Code le lit automatiquement sous le nom `CLAUDE.md` ; pour d'autres IA, une copie nommée `AGENTS.md` peut être ajoutée.
 
@@ -120,6 +122,7 @@ Jeux-en-ligne/
 │  ├─ tester-rotors-rivaux.mjs  arènes, missions, modes et textes de « Rotors Rivaux » (docs/cadrage-rotors-rivaux.md), sur la simulation du jeu publié
 │  ├─ tester-poussiere-d-empire.mjs  test Node de la simulation de « Poussière d'Empire » (docs/cadrage-poussiere-d-empire.md)
 │  ├─ tester-casse-en-douce.mjs  critères de validation de « Casse en Douce » (docs/cadrage-casse-en-douce.md), sur la simulation du jeu publié
+│  ├─ tester-jeux-de-fete.mjs  jeux de fête à 8 (docs/cadrage-jeux-de-fete.md) : contrat, modes joués entre robots, rejeu, carrière, règles de chaque jeu (sources/<id>/outils/essais.mjs)
 │  └─ validate-games.mjs    contrôle qualité des jeux
 ├─ idees.json               idées à fabriquer (« en_attente », « en_cours »)
 ├─ idees-archive.json       idées réalisées (« faite », avec jeu_id)
@@ -737,6 +740,11 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - Branché sur le moteur temps réel commun sans le changer (`"temps_reel": true`, `"places": 8`, tick de 50 ms, sans prédiction) ; sources dans `sources/rotors-rivaux/` (simulation `sim/`, interface `jeu/`, textes, outils), assemblées par `node sources/rotors-rivaux/assembler.mjs` ; `validate.yml` réassemble et compare. Politique de confidentialité (fr, en) : jusqu'à 7 adresses IP vues par le premier joueur arrivé.
   - Testé : `tester-rotors-rivaux.mjs` (arènes, 20 missions gagnables par un robot, modes, textes ; dans `validate.yml`), `tester-temps-reel.mjs rotors-rivaux` (complet, `--navigateur`, et partie privée à 3 par code), `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`.
   - Reste (propriétaire) : essai sur de vrais téléphones, seul puis à plusieurs ; le Worker se redéploie seul à la fusion.
+- « Jardin des Couleurs », jeu de territoire en 3D jusqu'à 8 joueurs — fait (branche `jardin-des-couleurs`, 17 décembre 2026), demande du propriétaire : trois jeux de fête inspirés du seul principe de mini-jeux connus, à 4 et surtout à 8 en ligne (choix et architecture : `docs/cadrage-jeux-de-fete.md`).
+  - Chaque pas fait fleurir le sol à sa couleur ; les fleurs d'une autre équipe arrêtent, celles des coéquipiers se traversent ; une boucle fermée fleurit d'un coup ; arrosoir, graines turbo, pelle. 8 jardins symétriques. Carrière de 20 niveaux (60 étoiles), partie libre, en ligne en 3 manches : chacun pour soi à 8 ou à 4, 4 contre 4, 4 équipes de 2 (choix du propriétaire), partie rapide ou privée par code ; robots aux places libres, cachés jusqu'au bilan (choix du propriétaire). 6 ans et plus (choix du propriétaire).
+  - Enveloppe commune `sources/fete-commun/` (gabarit, Three.js r187 réduit, menus, son, manette, textes communs, assembleur) pour les trois jeux ; moteur temps réel, lanceur et Worker inchangés (mode caché « 1 contre 1 » en premier et jardins déclarés comme cartes : `docs/cadrage-temps-reel.md`, section 23).
+  - Test `scripts/tester-jeux-de-fete.mjs` (contrat, modes entre robots, rejeu, reprise, carrière, règles du jeu) et étape « Contrôler les jeux de fête » de `validate.yml` (jeu réassemblé comparé à `games/<id>/`).
+  - Testé : `tester-jeux-de-fete`, `tester-temps-reel` (avec `--wrangler` puis `--navigateur`), `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`, captures dans Edge (390 × 844, 844 × 390 en allemand, 1 280 × 720). Reste (propriétaire) : essai à plusieurs téléphones (fluidité à 8 jardiniers non mesurée sur de vrais appareils) ; Comètes Rebondissantes et Banquise en Miettes suivent dans leurs propres pull requests.
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 

@@ -54,7 +54,6 @@
   "tr.seul": "Pas de connexion : tu joues ici contre des robots.",
   "tr.personne": "Personne n'est arrivé : tu joues contre des robots.",
   "tr.codeInconnu": "Ce salon n'existe pas ou la partie a déjà commencé.",
-  "tr.parti": "{qui} est parti : un robot prend sa place.",
   "code.titre": "Rejoindre avec un code",
   "code.aide": "Tape les 4 signes du code de ton ami.",
   "code.effacer": "Effacer",
@@ -226,7 +225,6 @@
   "tr.seul": "No connection: you're playing here against robots.",
   "tr.personne": "Nobody came: you're playing against robots.",
   "tr.codeInconnu": "This room doesn't exist or the game has already started.",
-  "tr.parti": "{qui} left: a robot takes their place.",
   "code.titre": "Join with a code",
   "code.aide": "Type the 4 symbols of your friend's code.",
   "code.effacer": "Clear",
@@ -398,7 +396,6 @@
   "tr.seul": "Sin conexión: juegas aquí contra robots.",
   "tr.personne": "No llegó nadie: juegas contra robots.",
   "tr.codeInconnu": "Esta sala no existe o la partida ya empezó.",
-  "tr.parti": "{qui} se fue: un robot ocupa su lugar.",
   "code.titre": "Unirse con un código",
   "code.aide": "Escribe los 4 signos del código de tu amigo.",
   "code.effacer": "Borrar",
@@ -570,7 +567,6 @@
   "tr.seul": "Sem conexão: você joga aqui contra robôs.",
   "tr.personne": "Ninguém chegou: você joga contra robôs.",
   "tr.codeInconnu": "Esta sala não existe ou a partida já começou.",
-  "tr.parti": "{qui} saiu: um robô assume o lugar.",
   "code.titre": "Entrar com um código",
   "code.aide": "Digite os 4 símbolos do código do seu amigo.",
   "code.effacer": "Apagar",
@@ -742,7 +738,6 @@
   "tr.seul": "Keine Verbindung: Du spielst hier gegen Roboter.",
   "tr.personne": "Niemand ist gekommen: Du spielst gegen Roboter.",
   "tr.codeInconnu": "Diesen Raum gibt es nicht, oder das Spiel hat schon begonnen.",
-  "tr.parti": "{qui} ist gegangen: Ein Roboter übernimmt den Platz.",
   "code.titre": "Mit Code beitreten",
   "code.aide": "Tippe die 4 Zeichen vom Code deines Freundes ein.",
   "code.effacer": "Löschen",
@@ -9317,12 +9312,20 @@ void main() {
     $("reseauTexte").textContent = texte || "";
     el.classList.toggle("hidden", !texte); el.classList.toggle("cache", !texte);
   }
+  // Problèmes de réseau en cours : le mien (prioritaire) et ceux des autres joueurs, par camp. Le retour
+  // d'un autre joueur n'efface pas « Connexion perdue » sur mon appareil.
+  var reseau = { moi: false, fin: false, autres: {} };
+  function oublierReseau() { reseau = { moi: false, fin: false, autres: {} }; bandeauReseau(''); }
+  function peindreReseau() {
+    var autres = Object.keys(reseau.autres).length > 0;
+    bandeauReseau(reseau.moi ? T(reseau.fin ? 'reseau.fin' : 'reseau.moi') : autres ? T('reseau.autre') : '');
+  }
   function quitterPartie() {
     arreterDepartAuto();
     if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
     try { partie.quitter(); } catch (e) { /* déjà arrêtée */ }
     F.jeu.quitter();
-    bandeauReseau('');
+    oublierReseau();
     F.musique('titre');
   }
 
@@ -9340,6 +9343,7 @@ void main() {
     } else if (ev.type === 'connexion') { arreterDepartAuto(); $('trCompte').textContent = T('tr.connexion'); montrer('trLancer', false); }
     else if (ev.type === 'debut') {
       var enLigne = ev.mode !== 'local';
+      oublierReseau();
       arreterDepartAuto();
       if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
       F.jeu.entrer({ genre: ctx.genre, niv: ctx.niv, enLigne: enLigne });
@@ -9358,18 +9362,18 @@ void main() {
       else if (ev.raison === 'inconnu' && recherche.retour) lancerRecherche(true, recherche.salon, true);      // le premier revenu rouvre le salon
       else { F.aller('code'); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); }
     } else if (ev.type === 'reseau') {
-      if (ev.ok) bandeauReseau('');
-      else bandeauReseau(T(ev.qui === 'moi' ? (ev.fin ? 'reseau.fin' : 'reseau.moi') : 'reseau.autre'));
+      if (ev.qui === 'moi') { reseau.moi = !ev.ok; reseau.fin = !ev.ok && !!ev.fin; }
+      else { var cle = Number.isInteger(ev.camp) ? String(ev.camp) : '?'; if (ev.ok) delete reseau.autres[cle]; else reseau.autres[cle] = 1; }
+      peindreReseau();
     } else if (ev.type === 'info') {
       if (ev.code === 'coupe') { if (M) { M.info.enLigne = false; F.jeu.coach(T('reseau.coupe'), 5000); } }
       else if (ev.code === 'reconnecte' || ev.code === 'reprise') {
         F.jeu.reprise();
-        if (ev.code === 'reconnecte') { bandeauReseau(''); if (M) { M.info.enLigne = true; F.jeu.coach(T('reseau.retour'), 3000); } }
+        if (ev.code === 'reconnecte') { reseau.moi = false; reseau.fin = false; peindreReseau(); if (M) { M.info.enLigne = true; F.jeu.coach(T('reseau.retour'), 3000); } }
       }
-    } else if (ev.type === 'controle') {
-      // Un vrai joueur est parti : un robot prend sa place (sans le dire : on ne dévoile les robots qu'au bilan).
-      if (M && M.info.enLigne && ev.camp !== M.moi && F.ecran === 'jeu' && ev.niveau > 0) F.jeu.coach(T('tr.parti', { qui: F.nomCamp(F.partie.etat, ev.camp, M.moi) }), 3500);
     }
+    // Évènement « controle » (un vrai joueur parti, un robot à sa place) : rien à l'écran, les robots ne se
+    // dévoilent qu'au bilan (choix du propriétaire).
   }
 
   // --- Carrière et fiche d'un niveau ------------------------------------------------------------------

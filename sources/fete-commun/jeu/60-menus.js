@@ -101,12 +101,20 @@
     $("reseauTexte").textContent = texte || "";
     el.classList.toggle("hidden", !texte); el.classList.toggle("cache", !texte);
   }
+  // Problèmes de réseau en cours : le mien (prioritaire) et ceux des autres joueurs, par camp. Le retour
+  // d'un autre joueur n'efface pas « Connexion perdue » sur mon appareil.
+  var reseau = { moi: false, fin: false, autres: {} };
+  function oublierReseau() { reseau = { moi: false, fin: false, autres: {} }; bandeauReseau(''); }
+  function peindreReseau() {
+    var autres = Object.keys(reseau.autres).length > 0;
+    bandeauReseau(reseau.moi ? T(reseau.fin ? 'reseau.fin' : 'reseau.moi') : autres ? T('reseau.autre') : '');
+  }
   function quitterPartie() {
     arreterDepartAuto();
     if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
     try { partie.quitter(); } catch (e) { /* déjà arrêtée */ }
     F.jeu.quitter();
-    bandeauReseau('');
+    oublierReseau();
     F.musique('titre');
   }
 
@@ -124,6 +132,7 @@
     } else if (ev.type === 'connexion') { arreterDepartAuto(); $('trCompte').textContent = T('tr.connexion'); montrer('trLancer', false); }
     else if (ev.type === 'debut') {
       var enLigne = ev.mode !== 'local';
+      oublierReseau();
       arreterDepartAuto();
       if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
       F.jeu.entrer({ genre: ctx.genre, niv: ctx.niv, enLigne: enLigne });
@@ -142,18 +151,18 @@
       else if (ev.raison === 'inconnu' && recherche.retour) lancerRecherche(true, recherche.salon, true);      // le premier revenu rouvre le salon
       else { F.aller('code'); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); }
     } else if (ev.type === 'reseau') {
-      if (ev.ok) bandeauReseau('');
-      else bandeauReseau(T(ev.qui === 'moi' ? (ev.fin ? 'reseau.fin' : 'reseau.moi') : 'reseau.autre'));
+      if (ev.qui === 'moi') { reseau.moi = !ev.ok; reseau.fin = !ev.ok && !!ev.fin; }
+      else { var cle = Number.isInteger(ev.camp) ? String(ev.camp) : '?'; if (ev.ok) delete reseau.autres[cle]; else reseau.autres[cle] = 1; }
+      peindreReseau();
     } else if (ev.type === 'info') {
       if (ev.code === 'coupe') { if (M) { M.info.enLigne = false; F.jeu.coach(T('reseau.coupe'), 5000); } }
       else if (ev.code === 'reconnecte' || ev.code === 'reprise') {
         F.jeu.reprise();
-        if (ev.code === 'reconnecte') { bandeauReseau(''); if (M) { M.info.enLigne = true; F.jeu.coach(T('reseau.retour'), 3000); } }
+        if (ev.code === 'reconnecte') { reseau.moi = false; reseau.fin = false; peindreReseau(); if (M) { M.info.enLigne = true; F.jeu.coach(T('reseau.retour'), 3000); } }
       }
-    } else if (ev.type === 'controle') {
-      // Un vrai joueur est parti : un robot prend sa place (sans le dire : on ne dévoile les robots qu'au bilan).
-      if (M && M.info.enLigne && ev.camp !== M.moi && F.ecran === 'jeu' && ev.niveau > 0) F.jeu.coach(T('tr.parti', { qui: F.nomCamp(F.partie.etat, ev.camp, M.moi) }), 3500);
     }
+    // Évènement « controle » (un vrai joueur parti, un robot à sa place) : rien à l'écran, les robots ne se
+    // dévoilent qu'au bilan (choix du propriétaire).
   }
 
   // --- Carrière et fiche d'un niveau ------------------------------------------------------------------
