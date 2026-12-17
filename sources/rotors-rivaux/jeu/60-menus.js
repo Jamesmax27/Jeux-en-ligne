@@ -455,6 +455,7 @@
         b.addEventListener('click', function () { RR.demarrerSon(); taperCode(c); });
         pave.appendChild(b);
       });
+      pave.appendChild($('trEffacer'));   // dans la grille : en paysage, il prend les deux cases libres de la dernière rangée
       RR.poserIcones(document);
       peindreOptions();
       return partie;
