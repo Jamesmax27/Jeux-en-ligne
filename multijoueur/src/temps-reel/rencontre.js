@@ -36,6 +36,17 @@
 //   ({ t: 'lancer' }, dès 2 joueurs) ; salon complet : elle commence aussitôt.
 //   Ces joueurs ne sont pas comptés par /compter. Le code n'est gardé que dans
 //   la connexion, le temps de l'attente.
+// - PARTIE CRÉÉE (creer=1 et chef=1, décembre 2026) : une partie privée dont
+//   seul le créateur choisit le mode, la carte et le niveau (ceux qui entrent
+//   prennent les siens, quel que soit le leur) et que lui seul lance, même au
+//   complet ; s'il s'en va, la partie se ferme pour tous (refus 'salon-inconnu').
+//   ouvert=1 : « Rejoindre une partie » (rejoindre=1, sans code à donner) y
+//   place le joueur, dans la plus ancienne partie ouverte du jeu qui a une
+//   place ; aucune → 'salon-inconnu'. L'attente annonce aussi le mode, le
+//   niveau, la carte, le code et l'ouverture ({ t: 'attente', n, max, mode, niveau, carte, code, ouvert } :
+//   celui qui est entré sans code le connaît, pour « Rejouer ensemble »).
+// - sim.rechercheParNiveau : la partie rapide réunit seulement les joueurs qui
+//   ont choisi le même niveau de robots (la difficulté du jeu).
 // Rien n'est écrit dans le stockage.
 // ==========================================================================
 
@@ -62,14 +73,21 @@ export function choixValides(sim, p) {
   const n = Number(p.niveau);
   const niveau = Number.isInteger(n) && n >= 1 && n <= 3 ? n : 2;
   const salon = salonValide(p.salon) ? p.salon : null;
-  return salon ? { mode, carte, niveau, salon, creer: p.creer === '1' || p.creer === 1 } : { mode, carte, niveau };
+  if (!salon) return { mode, carte, niveau };
+  const oui = (v) => v === '1' || v === 1 || v === true;
+  const c = { mode, carte, niveau, salon, creer: oui(p.creer) };
+  if (c.creer && oui(p.chef)) { c.chef = true; if (oui(p.ouvert)) c.ouvert = true; }
+  if (!c.creer && oui(p.rejoindre)) c.rejoindre = true;
+  return c;
 }
 
 // Clé de la file : le mode, et le niveau des robots quand le mode a des robots adverses
-// (« 2 joueurs contre 1 robot difficile » : on ne se retrouve pas contre un robot facile).
-function cleDe(sim, a) {
-  if (a.salon) return `salon:${a.salon}:${a.mode}`;      // partie privée : le code d'abord
-  return modeDe(sim, a.mode).robots.length ? `${a.mode}:${a.niveau}` : a.mode;
+// (« 2 joueurs contre 1 robot difficile » : on ne se retrouve pas contre un robot facile) ou
+// quand le jeu sépare les difficultés (sim.rechercheParNiveau).
+// chefs : codes des parties créées qui attendent (on y entre quel que soit son mode).
+function cleDe(sim, a, chefs) {
+  if (a.salon) return chefs && chefs.has(a.salon) ? `chef:${a.salon}` : `salon:${a.salon}:${a.mode}`;
+  return modeDe(sim, a.mode).robots.length || sim.rechercheParNiveau ? `${a.mode}:${a.niveau}` : a.mode;
 }
 
 export class Rencontre {
@@ -97,24 +115,31 @@ export class Rencontre {
   }
 
   // Groupes, par ordre d'arrivée : chacun rejoint le plus ancien groupe compatible qui a encore une place.
+  // Partie créée : le premier membre est le créateur (le plus ancien), il en fixe le mode, le niveau et la carte.
   groupes() {
-    const g = [];
-    for (const x of this.enAttente()) {
+    const g = [], liste = this.enAttente();
+    const chefs = new Set(liste.filter((x) => x.a.chef).map((x) => x.a.salon));
+    for (const x of liste) {
       const sim = this.sim(x.a.jeu);
       if (!sim) continue;
-      const cle = cleDe(sim, x.a);
-      let groupe = g.find((y) => y.cle === cle && y.membres.length < y.max && (y.carte === '*' || x.a.carte === '*' || y.carte === x.a.carte));
-      if (!groupe) g.push(groupe = { cle, jeu: x.a.jeu, mode: x.a.mode, niveau: x.a.niveau, carte: '*', max: placesHumaines(sim, x.a.mode).length, membres: [], ids: [] });
+      const cle = cleDe(sim, x.a, chefs), cree = cle.startsWith('chef:');
+      let groupe = g.find((y) => y.cle === cle && y.membres.length < y.max && (cree || y.carte === '*' || x.a.carte === '*' || y.carte === x.a.carte));
+      if (!groupe) {
+        g.push(groupe = { cle, jeu: x.a.jeu, mode: x.a.mode, niveau: x.a.niveau, carte: '*', max: placesHumaines(sim, x.a.mode).length, membres: [], ids: [] });
+        if (cree) Object.assign(groupe, { createur: x.a.chef ? x.a.id : null, ouvert: !!x.a.ouvert, code: x.a.salon });
+      }
       groupe.membres.push(x.ws);
       groupe.ids.push(x.a.id);
-      if (groupe.carte === '*' && x.a.carte !== '*') groupe.carte = x.a.carte;
+      if (groupe.carte === '*' && x.a.carte !== '*' && (!cree || x.a.chef)) groupe.carte = x.a.carte;
     }
     return g;
   }
 
   annoncer(groupes = this.groupes()) {
     for (const groupe of groupes) {
-      const texte = JSON.stringify({ t: 'attente', n: groupe.membres.length, max: groupe.max });
+      const texte = JSON.stringify(groupe.code
+        ? { t: 'attente', n: groupe.membres.length, max: groupe.max, mode: groupe.mode, niveau: groupe.niveau, carte: groupe.carte, code: groupe.code, ouvert: groupe.ouvert ? 1 : 0 }
+        : { t: 'attente', n: groupe.membres.length, max: groupe.max });
       for (const ws of groupe.membres) { try { ws.send(texte); } catch { /* fermée */ } }
     }
   }
@@ -130,24 +155,44 @@ export class Rencontre {
     const jeu = url.searchParams.get('jeu') || '';
     const sim = this.sim(jeu);
     if (!sim) return new Response('Jeu inconnu', { status: 404 });
-    const choix = choixValides(sim, Object.fromEntries(url.searchParams));
+    let choix = choixValides(sim, Object.fromEntries(url.searchParams));
+    // « Rejoindre une partie » : la plus ancienne partie ouverte qui a une place (son code remplace celui envoyé).
+    let aucune = false;
+    if (choix.rejoindre) {
+      const ouverte = this.groupes().find((g) => g.createur && g.ouvert && g.jeu === jeu && g.membres.length < g.max);
+      if (ouverte) choix = { ...choix, salon: ouverte.code };
+      else aucune = true;
+    }
     const [client, serveur] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(serveur, ['attente']);
     this.numero = (this.numero || 0) + 1;
     const id = crypto.randomUUID();
-    serveur.serializeAttachment({ depuis: Date.now(), n: this.numero, id, jeu, ...choix });
-    const groupes = this.groupes();
+    serveur.serializeAttachment({ depuis: Date.now(), n: this.numero, id, jeu, ...choix, ...(aucune ? { pris: true } : {}) });
+    const groupes = aucune ? [] : this.groupes();
     // Les connexions sont reconnues par leur identifiant (getWebSockets peut rendre d'autres objets).
     const sien = groupes.find((g) => g.ids.includes(id));
     // Partie privée : on ne rejoint qu'un salon qui attend ; on n'ouvre qu'un salon au code libre.
-    if (choix.salon && sien && (choix.creer ? sien.membres.length > 1 : sien.membres.length < 2)) {
+    if (aucune || (choix.salon && sien && (choix.creer ? sien.membres.length > 1 : sien.membres.length < 2))) {
       serveur.serializeAttachment({ ...lire(serveur), pris: true });
       try { serveur.send(JSON.stringify({ t: 'refus', raison: choix.creer ? 'salon-pris' : 'salon-inconnu' })); serveur.close(1000, 'salon'); } catch { /* fermée */ }
       return new Response(null, { status: 101, webSocket: client });
     }
-    if (sien && sien.membres.length >= sien.max) await this.apparier(sien);
+    // Groupe complet : la partie commence (une partie créée attend que son créateur la lance).
+    if (sien && !sien.code && sien.membres.length >= sien.max) await this.apparier(sien);
     else this.annoncer(groupes);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // Le créateur d'une partie créée s'en va (fermeture, « annuler ») : la partie se ferme pour les autres.
+  fermerCreee(ws) {
+    const a = lire(ws);
+    if (!a.chef || a.pris) return;
+    ws.serializeAttachment({ ...a, pris: true });
+    for (const x of this.enAttente()) {
+      if (x.a.salon !== a.salon || x.a.id === a.id) continue;
+      x.ws.serializeAttachment({ ...x.a, pris: true });
+      try { x.ws.send(JSON.stringify({ t: 'refus', raison: 'salon-inconnu' })); x.ws.close(1000, 'partie fermee'); } catch { /* fermée */ }
+    }
   }
 
   // Une partie pour ce groupe : camps dans l'ordre d'arrivée, robots aux places libres.
@@ -180,6 +225,7 @@ export class Rencontre {
   async webSocketMessage(ws, message) {
     if (typeof message !== 'string' || message.length > 200) return;
     if (message === 'annuler' || message.includes('"annuler"')) {
+      this.fermerCreee(ws);
       try { ws.close(1000, 'annule'); } catch { /* fermée */ }
       this.annoncer();
       return;
@@ -188,6 +234,7 @@ export class Rencontre {
       if (lire(ws).pris) return;
       const id = lire(ws).id;
       const groupe = this.groupes().find((g) => g.ids.includes(id));
+      if (groupe && groupe.code && groupe.createur !== id) return;      // partie créée : seul son créateur la lance
       if (groupe && groupe.membres.length >= 2) { await this.apparier(groupe); return; }
       try { ws.send(JSON.stringify({ t: 'refus', raison: 'personne' })); ws.close(1000, 'seul'); } catch { /* fermée */ }
       this.annoncer();
@@ -195,11 +242,13 @@ export class Rencontre {
   }
 
   webSocketClose(ws, code) {
+    this.fermerCreee(ws);
     try { ws.close(code === 1005 ? 1000 : code, 'au revoir'); } catch { /* fermée */ }
     this.annoncer();
   }
 
-  webSocketError() {
+  webSocketError(ws) {
+    if (ws) this.fermerCreee(ws);
     this.annoncer();
   }
 }
