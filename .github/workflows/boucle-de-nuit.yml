@@ -607,6 +607,7 @@ jobs:
           exit 1
 
       - name: L'agent crée le jeu
+        timeout-minutes: 200     # 20 à 50 min d'habitude ; la réparation garde sa place dans les 300 min de la tâche
         uses: anthropics/claude-code-action@v1
         with:
           # Abonnement Claude (jeton créé avec « claude setup-token »).
@@ -1370,9 +1371,9 @@ jobs:
           echo "::error::Navigateur de test impossible à installer."
           exit 1
 
-      # 35 min au plus (quelques minutes d'habitude) : un robot bloqué par le jeu arrête l'étape, et non toute la
-      # vérification (arrêtée à 80 min sans verdict cinq nuits de suite pour la PR #541). La pull request passe alors
-      # en « panne de vérification » (voir « conclure »).
+      # 35 min au plus (2 min d'habitude) : un robot bloqué par le jeu arrête l'étape, et non toute la vérification.
+      # Pour la PR #541, cette étape a tourné 79,5 min et toute la vérification a été arrêtée à 80 min sans verdict,
+      # cinq nuits de suite. La pull request passe alors en « panne de vérification » (voir « conclure »).
       - name: Contrôles du robot et entrée du catalogue
         id: robot
         if: steps.pr.outputs.ok == 'true'
@@ -1708,7 +1709,8 @@ jobs:
             const rapportComplet = lire(`${env.RUNNER_TEMP}/rapport.txt`).trim();
             const r = {
               pr: Number(env.NUMERO), idee: env.IDEE, jeu: env.ID || '', sha: env.SHA || '', robot: env.ROBOT || '',
-              // Étape du robot : failure = arrêtée au bout de son délai (jeu qui bloque le navigateur ?), skipped = pas lancée.
+              // Étape du robot : failure ou cancelled = arrêtée au bout de son délai (jeu qui bloque le navigateur ?),
+              // skipped = pas lancée.
               robot_issue: env.ROBOT_ISSUE || '',
               resultat: 'interrompu', corrections: [], revue: '',
               rapport: rapportComplet.slice(0, 15000),
@@ -1835,6 +1837,17 @@ jobs:
       TITRE: ${{ matrix.r.titre }}
 
     steps:
+      # Une seule réparation par pull request : l'étiquette est posée AVANT la réparation (si elle ne peut pas l'être,
+      # rien n'est réparé). Posée à la fin, une réparation envoyée sans étiquette aurait pu être refaite et relancer
+      # la boucle à chaque passage.
+      - name: Marquer la pull request comme réparée
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.getLabel({ ...context.repo, name: 'reparee' }).catch(() =>
+              github.rest.issues.createLabel({ ...context.repo, name: 'reparee', color: 'fbca04', description: 'Jeu refusé puis réparé une fois par la boucle de nuit' }));
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: Number(process.env.NUMERO), labels: ['reparee'] });
+
       # Comme la vérification : scripts et site de main, dossier du jeu tiré de la pull request (les scripts de la
       # branche datent de sa création).
       - name: Récupérer main
@@ -2032,10 +2045,9 @@ jobs:
           path: ${{ runner.temp }}/repare/
           retention-days: 7
 
-      # Une seule réparation par pull request, réussie ou non : étiquette « reparee ». Réparation enregistrée :
-      # « conclure » voit que la branche a changé et relance une vérification. Sinon : la pull request est fermée
-      # par « conclure » sur le refus de la vérification.
-      - name: Étiquette et commentaire
+      # Réparation enregistrée : « conclure » la voit (fichier transmis) et relance une vérification. Sinon : la pull
+      # request est fermée par « conclure » sur le refus de la vérification.
+      - name: Commentaire
         if: always()
         continue-on-error: true
         uses: actions/github-script@v7
@@ -2047,9 +2059,6 @@ jobs:
           script: |
             const fs = require('fs');
             const numero = Number(process.env.NUMERO);
-            await github.rest.issues.getLabel({ ...context.repo, name: 'reparee' }).catch(() =>
-              github.rest.issues.createLabel({ ...context.repo, name: 'reparee', color: 'fbca04', description: 'Jeu refusé puis réparé une fois par la boucle de nuit' }));
-            await github.rest.issues.addLabels({ ...context.repo, issue_number: numero, labels: ['reparee'] });
             let resume = '';
             try { resume = fs.readFileSync(`captures/${process.env.ID}/reparation.md`, 'utf8').trim().slice(0, 5000); } catch (e) { /* pas de résumé */ }
             const lien = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
@@ -2253,7 +2262,7 @@ jobs:
                 // aucun verdict (tâche arrêtée). Deux de suite : la pull request est fermée et l'idée remise en attente,
                 // sans compter d'essai (sinon elle bloquait une vérification de 80 min chaque nuit : PR #541). Une
                 // relecture qui n'aboutit pas (limite de l'abonnement Claude) ou un navigateur absent ne comptent pas.
-                const panneDuJeu = !verdicts.has(numero) || v.robot === 'panne' || v.robot_issue === 'failure';
+                const panneDuJeu = !verdicts.has(numero) || v.robot === 'panne' || ['failure', 'cancelled'].includes(v.robot_issue);
                 if (panneDuJeu && etiquettes.includes('panne-verification')) {
                   await commenter(numero, ['## ❌ Vérification en panne deux fois de suite', '',
                     `La vérification de ce jeu n'aboutit pas (robot bloqué ou en panne). La pull request est fermée et l'idée est remise en attente, sans compter d'essai : un nouveau jeu sera créé. Détails : ${lienRun}`,
