@@ -313,7 +313,7 @@
   }
 
   // --- luminaires : origine au plafond, la lampe éclaire vers 25 cm dessous ---
-  function ampoule(g, x, y, z, r, em) { ton(g, [1, 0.91, 0.7], 200).emissif(em || 1); g.boule(x, y, z, r, r * 1.15, r, 8, 6); g.emissif(0); }
+  function ampoule(g, x, y, z, r, em) { ton(g, [1, 0.91, 0.7], 200).emissif(em || 1); g.boule(x, y, z, r, r * 1.15, r, r < 0.025 ? 6 : 8, r < 0.025 ? 4 : 6); g.emissif(0); }
   function chaine(g, x, z, y0, y1) { g.cylindre(x, y1, z, 0.006, 0.006, y0 - y1, 6, 0); if (g.fin) for (var y = y1 + 0.02; y < y0; y += 0.05) g.anneau(x, y, z, 0.014, 0.0035, 8, 4, 'z'); }
   var LUM = {
     lustre: function (g, h, b) { bras(g, 6, 0.34, 0.5 + b, h); },

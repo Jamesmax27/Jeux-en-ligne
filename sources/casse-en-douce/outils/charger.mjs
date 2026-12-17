@@ -32,7 +32,7 @@ export async function chargerSim() {
 }
 
 /** Fichiers du rendu, dans l'ordre de chargement (le même dans assembler.mjs). */
-export const RENDU = ['matieres.js', 'images.js', 'geo.js', 'gl.js', 'modeles.js', 'meubles-maison.js', 'meubles-lieux.js', 'ouvrants.js', 'habillage.js', 'monde.js', 'objets.js', 'personnages.js', 'scene.js'];
+export const RENDU = ['matieres.js', 'images.js', 'geo.js', 'gl.js', 'modeles.js', 'meubles-maison.js', 'meubles-lieux.js', 'ouvrants.js', 'habillage.js', 'facades.js', 'monde.js', 'objets.js', 'personnages.js', 'scene.js'];
 
 /** Une page Edge (carte graphique comprise) avec la simulation et le rendu chargés, sans le jeu. */
 export async function ouvrirPage(l, h, { logiciel = false } = {}) {

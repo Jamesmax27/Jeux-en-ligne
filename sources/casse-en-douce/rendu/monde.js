@@ -20,13 +20,13 @@
   var SOLS = {
     parquet: [m.parquet, 0.62, 0.44, 0.28], carrelage: [m.carrelage, 0.8, 0.78, 0.74], moquette: [m.moquette, 0.42, 0.38, 0.5], beton: [m.beton, 0.52, 0.52, 0.54], marbre: [m.marbre_dalles, 0.86, 0.84, 0.8],
     herbe: [m.herbe, 0.3, 0.5, 0.22], gravier: [m.gravier, 0.66, 0.62, 0.55], asphalte: [m.asphalte, 0.3, 0.3, 0.33], dalles: [m.dalles, 0.66, 0.64, 0.6], terre: [m.beton, 0.4, 0.32, 0.24],
-    damier: [m.damier, 0.92, 0.91, 0.88], metal: [m.acier, 0.5, 0.53, 0.58], eau: [m.eau, 0.1, 0.3, 0.4], tapis_rouge: [m.tapis_rouge, 0.52, 0.1, 0.13], toit: [m.toit, 0.42, 0.42, 0.44],
+    damier: [m.damier, 0.92, 0.91, 0.88], metal: [m.acier, 0.5, 0.53, 0.58], eau: [m.eau, 0.1, 0.3, 0.4], tapis_rouge: [m.tapis_rouge, 0.52, 0.1, 0.13], toit: [m.gravier, 0.5, 0.5, 0.5],
     teck: [m.teck, 0.66, 0.48, 0.3], lino: [m.granit, 0.62, 0.66, 0.64], paves: [m.pierre, 0.52, 0.5, 0.47], vide: [0, 0.1, 0.1, 0.1],
   };
   var MURS = {
     platre: [m.platre, 0.88, 0.86, 0.8], papier: [m.papier, 0.78, 0.74, 0.62], lambris: [m.lambris, 0.56, 0.41, 0.28], brique: [m.brique, 0.62, 0.3, 0.22], beton: [m.beton, 0.62, 0.62, 0.62],
     pierre: [m.pierre, 0.74, 0.7, 0.62], carreaux: [m.carreaux, 0.9, 0.93, 0.94], acier: [m.acier, 0.62, 0.66, 0.7], boiserie: [m.bois, 0.46, 0.3, 0.19], velours: [m.velours, 0.5, 0.14, 0.18],
-    coque: [m.laque, 0.9, 0.9, 0.88], wagon: [m.lambris, 0.52, 0.38, 0.27], crepi: [m.beton, 0.9, 0.84, 0.72],
+    coque: [m.laque, 0.9, 0.9, 0.88], wagon: [m.lambris, 0.52, 0.38, 0.27], crepi: [m.platre, 0.9, 0.84, 0.72],
   };
   var PAPIERS = [[0.78, 0.74, 0.62], [0.62, 0.72, 0.76], [0.74, 0.66, 0.7], [0.66, 0.74, 0.64], [0.8, 0.72, 0.6], [0.7, 0.7, 0.78]];
   var MOQUETTES = [[0.42, 0.38, 0.5], [0.36, 0.46, 0.5], [0.5, 0.36, 0.36], [0.4, 0.46, 0.38], [0.5, 0.46, 0.38]];
@@ -58,7 +58,7 @@
     var facade = MURS[(N.plan && N.plan.facade) || 'crepi'], tuiles = (N.plan && N.plan.toit) === 'tuile';
     var toit = tuiles ? [m.tuile, 0.62, 0.32, 0.22] : [m.toit, 0.36, 0.36, 0.38];
     var volets = (N.plan && N.plan.volets) || null, genreAlentours = (N.plan && N.plan.alentours) || 'ville';
-    var monde = { lots: [], N: N, temps: {} }, cuit = moteur.peutCuire, FIN = moteur.niveau === 2 ? 1 : 0;
+    var monde = { lots: [], N: N, temps: {}, poids: {} }, cuit = moteur.peutCuire, FIN = moteur.niveau === 2 ? 1 : 0;
 
     function ext(k) { return k >= 0 && N.pieces[k].ext; }
     function style(P) { return STYLE[P.type] || DEFAUT; }
@@ -190,6 +190,10 @@
 
     // --- 1. pièces : sols, plafonds, murs ---
     var e, x, z, d, k, g, i, j;
+    // trémie à ciel ouvert (escalier de pont du yacht) : ni plafond, ni toit
+    var aciel = N.pieces.map(function (P) {
+      return P.type === 'tremie' && P.cases.every(function (c) { var cx = (c % n) % W, cz = Math.floor((c % n) / W); return [0, 1, 2, 3].every(function (q) { var v = O.pieceEn(N, P.e, cx + DX[q], cz + DY[q]); return v < 0 || N.pieces[v] === P || N.pieces[v].ext; }); });
+    });
     for (e = 0; e < N.E; e++) {
       var y0 = e * HE;
       for (z = 0; z < H; z++) for (x = 0; x < W; x++) {
@@ -212,7 +216,7 @@
           g.placer(0, 0, 0, 0);
         }
         // plafond
-        if (!P.ext && P.type !== 'escalier') {
+        if (!P.ext && P.type !== 'escalier' && !aciel[k]) {
           if (S0[1] === 'faux') g.couleur(0.9, 0.9, 0.88).matiere(m.faux_plafond); else if (S0[1] === 'acier') g.couleur(0.6, 0.63, 0.67).matiere(m.acier); else if (S0[1] === 'poutres') g.couleur(0.5, 0.37, 0.26).matiere(m.lambris); else if (S0[1] === 'tuyaux') g.couleur(0.6, 0.6, 0.6).matiere(m.beton); else g.couleur(0.92, 0.91, 0.88).matiere(m.platre);
           face(g, k, x, y0 + HC, z, 1, 0, 0, 0, 0, 1, 0, -1, 0, T_PLAF, T_PLAF, (plein(cotes[3]) ? 1 : 0) | (plein(cotes[1]) ? 2 : 0) | (plein(cotes[0]) ? 4 : 0) | (plein(cotes[2]) ? 8 : 0), 1);
           if (S0[1] === 'poutres' && x % 2 === 0) { g.couleur(0.36, 0.25, 0.16).matiere(m.bois); g.boite(x + 0.5, y0 + HC - 0.08, z + 0.5, 0.16, 0.16, 1.002, 1 | 2 | 8); }
@@ -253,7 +257,7 @@
     // --- 2. toits : à pans pour les tuiles, en terrasse avec acrotère sinon ---
     for (e = 0; e < N.E; e++) {
       var couvert = new Uint8Array(W * H), dist = new Float32Array((W + 1) * (H + 1)).fill(99), y1 = (e + 1) * HE, nb = 0;
-      for (z = 0; z < H; z++) for (x = 0; x < W; x++) { k = N.piece[e * n + z * W + x]; if (k >= 0 && !N.pieces[k].ext && (e + 1 >= N.E || N.piece[(e + 1) * n + z * W + x] < 0)) { couvert[z * W + x] = 1; nb++; } }
+      for (z = 0; z < H; z++) for (x = 0; x < W; x++) { k = N.piece[e * n + z * W + x]; if (k >= 0 && !N.pieces[k].ext && !aciel[k] && (e + 1 >= N.E || N.piece[(e + 1) * n + z * W + x] < 0)) { couvert[z * W + x] = 1; nb++; } }
       if (!nb) continue;
       var haute = function (cx, cz) { return cx >= 0 && cz >= 0 && cx < W && cz < H && (couvert[cz * W + cx] || (e + 1 < N.E && N.piece[(e + 1) * n + cz * W + cx] >= 0 && !N.pieces[N.piece[(e + 1) * n + cz * W + cx]].ext)); };
       for (z = 0; z <= H; z++) for (x = 0; x <= W; x++) if (!(haute(x, z) && haute(x - 1, z) && haute(x, z - 1) && haute(x - 1, z - 1))) dist[z * (W + 1) + x] = 0;
@@ -318,9 +322,13 @@
       var yb = e * HE;
       for (z = 0; z < H; z++) for (x = 0; x < W; x++) for (d = 0; d < 4; d += 3) {
         var c2 = d === 0 ? N.mN[e * n + z * W + x] : N.mO[e * n + z * W + x];
-        if (!c2 || c2 === A.MUR || c2 === A.BORD || c2 === A.MONTEE) continue;
+        if (!c2 || c2 === A.BORD || c2 === A.MONTEE) continue;
         k = proprietaire(e, x, z, d);
         if (k < 0) continue;
+        if (c2 === A.MUR) { // mur d'enceinte : dehors des deux côtés
+          if (!ext(k) || !ext(O.pieceEn(N, e, x, z)) || !ext(O.pieceEn(N, e, x + DX[d], z + DY[d]))) continue;
+          g = geoDe(k); g.placer(milieuArete(x, z, d)[0], e * HE, milieuArete(x, z, d)[1], d === 3 ? Math.PI / 2 : 0); g.emissif(0); window.CED_FACADES.enceinte(g, h2(x * 3.1 + z * 7.7, e + d), facade, (d === 3 ? z : x) % 5 === 0); continue;
+        }
         g = geoDe(k);
         var mi = milieuArete(x, z, d), hz = h2(x * 3.1 + z * 7.7, e + d);
         g.placer(mi[0], yb, mi[1], mi[2] ? Math.PI / 2 : 0); g.emissif(0);
@@ -331,7 +339,7 @@
         } else if (c2 === A.BAS) { g.couleur(0.66, 0.62, 0.55).matiere(m.pierre); g.boite(0, 0.5, 0, 1.0, 1.0, 0.24, 63, 0); g.couleur(0.56, 0.54, 0.5).matiere(m.beton); g.boite(0, 1.03, 0, 1.0, 0.07, 0.34); }
         else if (c2 === A.GARDE) {
           if (genreAlentours === 'mer') { g.couleur(0.8, 0.82, 0.85).matiere(m.metal); g.tube([[-0.5, 1.02, 0], [0.5, 1.02, 0]], 0.024, 8, { bouts: false }); for (i = 0; i < 3; i++) g.tube([[-0.5, 0.26 + i * 0.24, 0], [0.5, 0.26 + i * 0.24, 0]], 0.007, 5, { bouts: false }); g.cylindre(-0.45, 0, 0, 0.02, 0.018, 1.02, 8, 0); g.cylindre(-0.45, 0, 0, 0.05, 0.04, 0.03, 10, 1); }
-          else { g.couleur(0.13, 0.13, 0.15).matiere(m.metal); g.boite(0, 1.0, 0, 1.0, 0.045, 0.06); g.boite(0, 0.14, 0, 1.0, 0.03, 0.03); g.boite(-0.475, 0.5, 0, 0.045, 1.0, 0.045); for (i = 0; i < 7; i++) g.cylindre(-0.43 + i * 0.143, 0.14, 0, 0.009, 0.009, 0.84, 6, 0); for (i = 0; i < 3; i++) g.anneau(-0.286 + i * 0.286, 0.86, 0, 0.055, 0.008, 12, 5, 'z'); }
+          else { g.couleur(0.13, 0.13, 0.15).matiere(m.metal); g.boite(0, 1.0, 0, 1.0, 0.045, 0.06); g.boite(0, 0.14, 0, 1.0, 0.03, 0.03); g.boite(-0.475, 0.5, 0, 0.045, 1.0, 0.045); for (i = 0; i < 7; i++) g.boite(-0.43 + i * 0.143, 0.56, 0, 0.016, 0.84, 0.016, 1 | 2 | 16 | 32); if (N.pieces[k].type !== 'toit') for (i = 0; i < 3; i++) g.anneau(-0.286 + i * 0.286, 0.86, 0, 0.055, 0.008, 10, 3, 'z'); }
         } else if (c2 === A.GRILLE) {
           g.couleur(0.1, 0.1, 0.11).matiere(m.metal);
           g.boite(0, 1.84, 0, 1.0, 0.05, 0.04); g.boite(0, 0.15, 0, 1.0, 0.05, 0.04);
@@ -440,13 +448,14 @@
       g.placer(M.x, ym, M.y, Math.atan2(-DX[M.r], DY[M.r]), M.T.mur ? 1 : Math.min(1, (kl - 0.05) / M.T.l)); g.emissif(0); g.matiere(0); g.bis = -1; g.dr = 0;
       var n0 = g.n, i0 = g.idx.length;
       MOD.meuble(g, M.t, M.T, { h: h2(i * 0.6180339, 7), s: h2(M.piece + 1, 23), t: M.piece >= 0 ? N.pieces[M.piece].type : 'dehors', fin: FIN, creux: 1 });
-      raboter(g, n0, i0, M);
+      raboter(g, n0, i0, M); monde.poids[M.t] = (monde.poids[M.t] || 0) + g.n - n0;
       if (M.cont >= 0) monde.ex[i] = g.ex;
       if (g.pile.length) { if (window.console) console.error('modèle « ' + M.t + ' » : repère non refermé'); g.loc = null; g.pile.length = 0; }
     }
 
     // --- 6 bis. habillage : tapis, appliques, pilastres, radiateurs… (rendu/habillage.js) ---
     monde.habillage = window.CED_HABILLAGE.habiller({ N: N, O: O, D: D, geoDe: geoDe, geoLum: geoLum, style: style, fin: FIN });
+    monde.facades = window.CED_FACADES.habiller({ N: N, O: O, D: D, geoExt: geoExt, geoDe: geoDe, fin: FIN }); // rendu/facades.js
 
     // --- 7. luminaires, interrupteurs, caméras, lasers, grappins ---
     for (i = 0; i < N.lumieres.length; i++) {
@@ -537,9 +546,9 @@
       // touffes d'herbe au pied des murs et au hasard des pelouses
       if (genreAlentours !== 'mer') for (z = 0; z < H; z++) for (x = 0; x < W; x++) {
         k = N.piece[eS * n + z * W + x]; if (k < 0 || N.pieces[k].T.sol !== 'herbe') continue;
-        var hh2 = h2(x * 1.7 + z * 3.9, 3); if (hh2 > (FIN ? 0.5 : 0.22)) continue;
+        var hh2 = h2(x * 1.7 + z * 3.9, 3); if (hh2 > (FIN ? 0.72 : 0.25)) continue;
         g = geoDe(k); g.emissif(0); g.matiere(0);
-        for (c = 0; c < 2; c++) { g.placer(x + h2(x, z + c) , yS, z + h2(z, x + c), hh2 * 20 + c * 1.6); g.couleur(0.8, 0.92, 0.7); g.image('herbe', 0, 0.12, 0, 0.46, 0.24, { mat: 101, garder: 1 }); g.bouger(0, 0, -0.002, 0, Math.PI, 0); g.image('herbe', 0, 0.12, 0, 0.46, 0.24, { mat: 101, garder: 1 }); g.revenir(); }
+        for (c = 0; c < (FIN ? 4 : 2); c++) { var th = 0.7 + h2(x + c, z) * 0.6, tc = 1.15 + h2(z + c, x) * 0.35; g.placer(x + h2(x, z + c), yS, z + h2(z, x + c), hh2 * 20 + c * 1.6); g.couleur(0.62 * tc, 1.12 * tc, 0.42 * tc); MOD.K.carteFeuilles(g, 'herbe', [0, 0.085 * th, 0], [0.2 * th, 0, 0], [0.015, 0.09 * th, 0.02], [0, 1, 0]); }
       }
     })();
 
@@ -640,27 +649,42 @@
     // Pièces en vue : des rayons partent de la caméra et passent par les ouvertures (portes ouvertes, fenêtres). Le reste n'est pas dessiné.
     var vuA = new Float32Array(N.pieces.length).fill(-9), horloge = 0, voitTout = true;
     monde.vue = function (k) { return voitTout || k < 0 || horloge - vuA[k] < 0.35; };
+    // rayons d'un étage, depuis (ox, oz) : nb directions sur ouvert radians. loin : étage vu du dehors ou d'en haut, on s'arrête à la première pièce.
+    function rayons(etat, f, ox, oz, la, nb, ouvert, loin) {
+      var k0 = O.pieceEn(N, f, Math.floor(ox), Math.floor(oz)), dessus = loin && k0 >= 0 && !N.pieces[k0].ext;
+      if (k0 >= 0 && !dessus) vuA[k0] = horloge;
+      for (var a = 0; a < nb; a++) {
+        var ang = la + (a + 0.5 - nb / 2) / nb * ouvert + Math.sin(horloge * 37 + a) * 0.006, dx = Math.cos(ang), dz = Math.sin(ang), cx = Math.floor(ox), cz = Math.floor(oz), sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, mur = !dessus;
+        var tdx = Math.abs(dx) > 1e-9 ? Math.abs(1 / dx) : 1e30, tdz = Math.abs(dz) > 1e-9 ? Math.abs(1 / dz) : 1e30, tmx = tdx < 1e29 ? (dx > 0 ? cx + 1 - ox : ox - cx) * tdx : 1e30, tmz = tdz < 1e29 ? (dz > 0 ? cz + 1 - oz : oz - cz) * tdz : 1e30;
+        for (var q = 0; q < 110; q++) {
+          var dir; if (tmx < tmz) { tmx += tdx; dir = sx > 0 ? 1 : 3; } else { tmz += tdz; dir = sz > 0 ? 2 : 0; }
+          if (mur) {
+            var code = O.areteCode(N, f, cx, cz, dir);
+            if (code === A.MONTEE || code === A.MUR && !(ext(O.pieceEn(N, f, cx, cz)) && ext(O.pieceEn(N, f, cx + DX[dir], cz + DY[dir])))) break; // par-dessus un mur d'enceinte, on voit les arbres
+            if (code === A.PORTE) { var p = O.aretePorte(N, f, cx, cz, dir), genre = N.portes[p].genre; if (!N.portes[p].vitre && genre !== 'grille' && !(etat && (etat.po[p] & 1)) && !(monde.battant && monde.battant(p) > 0.02)) break; }
+          }
+          cx += DX[dir]; cz += DY[dir];
+          if (cx < 0 || cz < 0 || cx >= W || cz >= H) break;
+          var kk = N.piece[f * n + cz * W + cx], dedans = kk >= 0 && !N.pieces[kk].ext;
+          if (!mur) { if (dedans) continue; mur = true; } // sous nos pieds : on ne voit rien avant la sortie du bâtiment
+          if (kk >= 0) vuA[kk] = horloge;
+          if (loin && dedans) break;
+        }
+      }
+    }
     function regarder(etat, vue) {
       horloge += Math.min(0.1, vue.dt || 0.016);
       voitTout = vue.y > (vue.e + 1) * HE + 1 || vue.x < 0 || vue.z < 0 || vue.x >= W || vue.z >= H;
       if (voitTout) return;
-      var ici = O.pieceEn(N, vue.e, Math.floor(vue.x), Math.floor(vue.z)), dehors = vue.dehors, AV = moteur.avant(), la = Math.atan2(AV[2], AV[0]), e0 = dehors ? 0 : vue.e, e1 = dehors ? N.E - 1 : vue.e;
-      if (ici >= 0) vuA[ici] = horloge;
-      for (var f = e0; f <= e1; f++) for (var a = 0; a < 132; a++) {
-        var ang = la + (a - 65.5) / 66 * 1.25 + Math.sin(horloge * 37 + a) * 0.006, dx = Math.cos(ang), dz = Math.sin(ang), cx = Math.floor(vue.x), cz = Math.floor(vue.z), sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
-        var tdx = Math.abs(dx) > 1e-9 ? Math.abs(1 / dx) : 1e30, tdz = Math.abs(dz) > 1e-9 ? Math.abs(1 / dz) : 1e30, tmx = tdx < 1e29 ? (dx > 0 ? cx + 1 - vue.x : vue.x - cx) * tdx : 1e30, tmz = tdz < 1e29 ? (dz > 0 ? cz + 1 - vue.z : vue.z - cz) * tdz : 1e30;
-        for (var q = 0; q < 110; q++) {
-          var dir; if (tmx < tmz) { tmx += tdx; dir = sx > 0 ? 1 : 3; } else { tmz += tdz; dir = sz > 0 ? 2 : 0; }
-          var code = O.areteCode(N, f, cx, cz, dir);
-          if (code === A.MUR || code === A.MONTEE) break;
-          if (code === A.PORTE) { var p = O.aretePorte(N, f, cx, cz, dir), genre = N.portes[p].genre; if (!N.portes[p].vitre && genre !== 'grille' && !(etat && (etat.po[p] & 1)) && !(monde.battant && monde.battant(p) > 0.02)) break; }
-          cx += DX[dir]; cz += DY[dir];
-          if (cx < 0 || cz < 0 || cx >= W || cz >= H) break;
-          var kk = N.piece[f * n + cz * W + cx]; if (kk >= 0) vuA[kk] = horloge;
-        }
+      var dehors = vue.dehors, AV = moteur.avant(), la = Math.atan2(AV[2], AV[0]);
+      rayons(etat, vue.e, vue.x, vue.z, la, 132, 2.5, false);
+      if (dehors) for (var f = N.sol; f < N.E; f++) if (f !== vue.e) rayons(etat, f, vue.x, vue.z, la, 132, 2.5, true);
+      // près d'un escalier : ce que l'on voit de l'étage voisin, depuis la trémie
+      for (var s = 0; s < N.escaliers.length; s++) {
+        var Se = N.escaliers[s], mx = Se.x + Se.w / 2, mz = Se.y + Se.h / 2, ex = vue.x - mx, ez = vue.z - mz;
+        if (ex * ex + ez * ez > 81 || (Se.e !== vue.e && Se.e + 1 !== vue.e)) continue;
+        rayons(etat, Se.e === vue.e ? Se.e + 1 : Se.e, mx, mz, 0, 64, 6.2832, false);
       }
-      // près d'un escalier : les pièces du dessus et du dessous restent visibles
-      for (var s = 0; s < N.escaliers.length; s++) { var Se = N.escaliers[s], ex = vue.x - Se.x - Se.w / 2, ez = vue.z - Se.y - Se.h / 2; if (ex * ex + ez * ez < 81 && (Se.e === vue.e || Se.e + 1 === vue.e)) for (var kp = 0; kp < N.pieces.length; kp++) if (N.pieces[kp].e !== vue.e) vuA[kp] = horloge; }
     }
 
     // Pièces fixes : celles de l'étage de la caméra, le dehors, et les étages voisins près d'un escalier ou vus du dehors.

@@ -37,7 +37,7 @@ window.preparer = function (lieu, lampes, q, sansCuisson, ouvrir) {
   var t1 = performance.now(), monde = window.CED_MONDE.creer(m, N, S);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   window.ctx = { S: S, s: s, N: N, m: m, monde: monde, scene: window.CED_SCENE ? window.CED_SCENE.creer(m, monde, N, S) : null };
-  return { carte: m.nom, niveau: m.niveau, moteurMs: Math.round(t1 - t0), lieuMs: Math.round(performance.now() - t1), detail: monde.temps, lots: monde.lots.length, habillage: monde.habillage, sommets: monde.sommets, triangles: monde.triangles, lumiere: monde.cuisson && [monde.cuisson.l, monde.cuisson.h], erreurGL: gl.getError() };
+  return { carte: m.nom, niveau: m.niveau, moteurMs: Math.round(t1 - t0), lieuMs: Math.round(performance.now() - t1), detail: monde.temps, lots: monde.lots.length, habillage: monde.habillage, facades: monde.facades, sommets: monde.sommets, triangles: monde.triangles, lumiere: monde.cuisson && [monde.cuisson.l, monde.cuisson.h], erreurGL: gl.getError() };
 };
 window.dessiner = function (e, x, z, lacet, tangage, hauteur, torche, n) {
   var X = window.ctx, HE = X.S.donnees.HE, la = lacet * Math.PI / 180, ta = (tangage || 0) * Math.PI / 180, ext, t0 = performance.now(), gl = X.m.gl;
