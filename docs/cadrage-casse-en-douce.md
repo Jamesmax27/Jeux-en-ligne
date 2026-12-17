@@ -159,7 +159,7 @@ Le **casino** et le **train** ont leurs types de pièces, leurs meubles et leur 
 
 Demande du propriétaire : des pièces, des meubles et des objets plus détaillés, plus réalistes et qu'on reconnaît d'un coup d'œil (choix de conception laissés à Claude). **La simulation n'a pas changé** (aucun fichier de `sim/` touché) : mêmes plans, mêmes meubles aux mêmes places, même équilibre, parties en ligne identiques.
 
-### Fichiers (`sources/casse-en-douce/rendu/`, dans l'ordre d'assemblage de `outils/charger.mjs`)
+### Fichiers (`sources/casse-en-douce/rendu/` ; ordre d'assemblage : `RENDU` de `outils/charger.mjs`)
 
 | Fichier | Rôle |
 | --- | --- |
