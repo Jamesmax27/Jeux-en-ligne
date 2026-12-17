@@ -376,5 +376,6 @@
     },
     connus: function () { return Object.keys(M); },
     h2: h2,
+    luminaire: function (g) { g.couleur(0.8, 0.8, 0.8).matiere(16); g.cylindre(0, -0.05, 0, 0.2, 0.2, 0.05, 10, 2); g.couleur(1, 0.93, 0.75).matiere(200).emissif(1); g.cylindre(0, -0.1, 0, 0.14, 0.17, 0.06, 10, 2); g.emissif(0); },
   };
 })();
