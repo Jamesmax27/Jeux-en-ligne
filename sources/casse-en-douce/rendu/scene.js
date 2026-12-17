@@ -130,9 +130,9 @@
         if (Hh.m === 0 || Hh.m === 1) {
           if (loin(Hb.e, Hb.x, Hb.y, 30) || cache(Hb.e, Hb.x, Hb.y)) continue;
           var Mb = N.meubles[Hb.lit], Eh = lum(etat, Hb.e, Hb.x, Hb.y), rl = Mb.r, dec = Mb.T.p / 2 - 0.84, cot = Mb.T.l > 1.3 ? 0.24 * Mb.T.l * (i % 2 ? 1 : -1) : 0;
-          var xl = Mb.x - DX[rl] * dec - DY[rl] * cot, zl = Mb.y - DY[rl] * dec + DX[rl] * cot, yl = Hb.e * HE + Mb.T.h, al = Math.atan2(DY[rl], DX[rl]);
-          if (Hh.m === 0) { gens.dormeur(xl, yl, zl, al, { v: i, t: t + i * 1.7 }, Eh); if (Math.sin(t * 1.3 + i) > 0.2) moteur.halo(xl - DX[rl] * 0.5, yl + 0.5 + (t * 0.3 + i) % 0.5, zl - DY[rl] * 0.5, 0.12, 0.7, 0.8, 1, 0.22); }
-          else { gens.reveille(xl, yl, zl, al, { v: i, t: t }, Eh); moteur.halo(xl, yl + 1.25, zl, 0.3, 1, 0.8, 0.15, 0.6); }
+          var xl = Mb.x - DX[rl] * dec - DY[rl] * cot, zl = Mb.y - DY[rl] * dec + DX[rl] * cot, yl = Hb.e * HE + Mb.T.h + 0.028, plaid = [[0.5, 0.62, 0.78], [0.78, 0.56, 0.56], [0.6, 0.7, 0.56], [0.74, 0.66, 0.5]][i % 4], al = Math.atan2(DY[rl], DX[rl]);
+          if (Hh.m === 0) { gens.dormeur(xl, yl, zl, al, { v: i, t: t + i * 1.7, teinte: plaid }, Eh); if (Math.sin(t * 1.3 + i) > 0.2) moteur.halo(xl - DX[rl] * 0.5, yl + 0.5 + (t * 0.3 + i) % 0.5, zl - DY[rl] * 0.5, 0.12, 0.7, 0.8, 1, 0.22); }
+          else { gens.reveille(xl, yl, zl, al, { v: i, t: t, teinte: plaid }, Eh); moteur.halo(xl, yl + 1.25, zl, 0.3, 1, 0.8, 0.15, 0.6); }
         } else {
           var ph = S.pos('ha', i, alpha, P5);
           if (!ph || loin(ph[2], ph[0], ph[1], 40) || cache(ph[2], ph[0], ph[1])) continue;
@@ -228,8 +228,8 @@
           if (emp.g === 'M' && OBJ.MURAUX[cle] && M.T.mur) { mural = true; x = M.x - DX[r] * (M.T.p / 2 - 0.006); z = M.y - DY[r] * (M.T.p / 2 - 0.006); ex = M.x + DX[r] * 0.4; ez = M.y + DY[r] * 0.4; }
           else if (emp.g === 'M') { var pch = -0.06; y = e * HE + emp.z - (OBJ.TAILLE[cle] ? OBJ.TAILLE[cle][1] / 2 : 0.2); x = M.x + DX[r] * pch; z = M.y + DY[r] * pch; ex = x + DX[r] * 0.5; ez = z + DY[r] * 0.5; }
           else if (emp.g === 'C') { // trouvé en fouillant : dans le tiroir, sur la tablette, dans la caissette…
-            var lat = (emp.x - M.x) * -DY[r] + (emp.y - M.y) * DX[r], q3 = OUV.trouvaille(M.t, M.T, lat), kx = monde.ex[emp.m] || 1;
-            x = M.x - DY[r] * q3[0] * kx + DX[r] * q3[2]; z = M.y + DX[r] * q3[0] * kx + DY[r] * q3[2]; y = e * HE + q3[1] + O.hauteurEn(N, e, M.x, M.y); lac += hz * 0.8; ex = x; ez = z;
+            var lat = (emp.x - M.x) * DY[r] - (emp.y - M.y) * DX[r], q3 = OUV.trouvaille(M.t, M.T, lat), kx = monde.ex[emp.m] || 1;
+            x = M.x + DY[r] * q3[0] * kx + DX[r] * q3[2]; z = M.y - DX[r] * q3[0] * kx + DY[r] * q3[2]; y = e * HE + q3[1] + O.hauteurEn(N, e, M.x, M.y); lac += hz * 0.8; ex = x; ez = z;
           } else { lac += hz * (emp.g === 'V' || emp.g === 'R' ? 0.35 : 0.8); ex = x + DX[r] * 0.05; ez = z + DY[r] * 0.05; }
         } else if (st === 3) {
           var sl = null;

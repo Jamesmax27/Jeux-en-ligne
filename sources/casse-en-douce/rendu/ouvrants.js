@@ -24,7 +24,7 @@
   function style(N, P) {
     if (P.genre === 'vitree' || P.genre === 'grille' || P.genre === 'blindee' || P.genre === 'badge' || P.genre === 'fen') return P.genre;
     var mur = murDe(N, P);
-    if (mur === 'coque') return 'marin';
+    if (mur === 'coque' || (N.id === 'yacht' && !BRUT[mur])) return 'marin';
     if (dehors(N, P)) return BRUT[mur] ? 'service' : 'entree';
     return BRUT[mur] ? 'service' : CLAIR[mur] ? 'blanc' : 'bois';
   }

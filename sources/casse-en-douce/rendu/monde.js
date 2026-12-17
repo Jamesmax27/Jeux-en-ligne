@@ -330,8 +330,8 @@
           haie(g, hz * 91);
         } else if (c2 === A.BAS) { g.couleur(0.66, 0.62, 0.55).matiere(m.pierre); g.boite(0, 0.5, 0, 1.0, 1.0, 0.24, 63, 0); g.couleur(0.56, 0.54, 0.5).matiere(m.beton); g.boite(0, 1.03, 0, 1.0, 0.07, 0.34); }
         else if (c2 === A.GARDE) {
-          if (genreAlentours === 'mer') { g.couleur(0.82, 0.84, 0.87).matiere(m.metal_poli); g.tube([[-0.5, 1.02, 0], [0.5, 1.02, 0]], 0.024, 8, { bouts: false }); for (i = 0; i < 3; i++) g.tube([[-0.5, 0.26 + i * 0.24, 0], [0.5, 0.26 + i * 0.24, 0]], 0.007, 5, { bouts: false }); g.cylindre(-0.5, 0, 0, 0.02, 0.018, 1.02, 8, 0); g.cylindre(-0.5, 0, 0, 0.05, 0.04, 0.03, 10, 1); }
-          else { g.couleur(0.13, 0.13, 0.15).matiere(m.metal); g.boite(0, 1.0, 0, 1.0, 0.045, 0.06); g.boite(0, 0.14, 0, 1.0, 0.03, 0.03); g.boite(-0.5, 0.5, 0, 0.045, 1.0, 0.045); for (i = 0; i < 7; i++) g.cylindre(-0.43 + i * 0.143, 0.14, 0, 0.009, 0.009, 0.84, 6, 0); for (i = 0; i < 3; i++) g.anneau(-0.286 + i * 0.286, 0.86, 0, 0.055, 0.008, 12, 5, 'z'); }
+          if (genreAlentours === 'mer') { g.couleur(0.8, 0.82, 0.85).matiere(m.metal); g.tube([[-0.5, 1.02, 0], [0.5, 1.02, 0]], 0.024, 8, { bouts: false }); for (i = 0; i < 3; i++) g.tube([[-0.5, 0.26 + i * 0.24, 0], [0.5, 0.26 + i * 0.24, 0]], 0.007, 5, { bouts: false }); g.cylindre(-0.45, 0, 0, 0.02, 0.018, 1.02, 8, 0); g.cylindre(-0.45, 0, 0, 0.05, 0.04, 0.03, 10, 1); }
+          else { g.couleur(0.13, 0.13, 0.15).matiere(m.metal); g.boite(0, 1.0, 0, 1.0, 0.045, 0.06); g.boite(0, 0.14, 0, 1.0, 0.03, 0.03); g.boite(-0.475, 0.5, 0, 0.045, 1.0, 0.045); for (i = 0; i < 7; i++) g.cylindre(-0.43 + i * 0.143, 0.14, 0, 0.009, 0.009, 0.84, 6, 0); for (i = 0; i < 3; i++) g.anneau(-0.286 + i * 0.286, 0.86, 0, 0.055, 0.008, 12, 5, 'z'); }
         } else if (c2 === A.GRILLE) {
           g.couleur(0.1, 0.1, 0.11).matiere(m.metal);
           g.boite(0, 1.84, 0, 1.0, 0.05, 0.04); g.boite(0, 0.15, 0, 1.0, 0.05, 0.04);
@@ -457,7 +457,8 @@
     }
     for (i = 0; i < N.inters.length; i++) {
       var I = N.inters[i];
-      g = geoDe(I.piece); g.placer(I.x, I.e * HE + 1.2, I.y, 0); g.couleur(0.95, 0.95, 0.92).matiere(0).emissif(0.05); g.boite(0, 0, 0, 0.085, 0.085, 0.085, 63, 0.01); g.couleur(1, 0.6, 0.2).emissif(0.9); g.boite(0, 0.028, 0, 0.012, 0.006, 0.09, 16 | 32); g.boite(0, 0.028, 0, 0.09, 0.006, 0.012, 1 | 2); g.emissif(0);
+      g = geoDe(I.piece); g.placer(I.x + DX[I.d] * 0.045, I.e * HE + 1.2, I.y + DY[I.d] * 0.045, ANGLE[I.d]); // plaque, cadre, bascule et veilleuse orange
+      g.couleur(0.95, 0.95, 0.92).matiere(0).emissif(0.06); g.boite(0, 0, -0.008, 0.1, 0.1, 0.022, 63, 0.006); g.couleur(0.86, 0.86, 0.83); g.boite(0, 0, 0.004, 0.064, 0.072, 0.003, 63, 0.001); g.couleur(0.97, 0.97, 0.95); g.bouger(0, 0, 0.007, 0.12); g.boite(0, 0, 0, 0.056, 0.064, 0.01, 63, 0.003); g.revenir(); g.couleur(1, 0.6, 0.2).emissif(0.95); g.boite(0, 0.034, 0.013, 0.012, 0.005, 0.002, 63); g.emissif(0);
     }
     for (i = 0; i < N.cameras.length; i++) {
       var C = N.cameras[i];
