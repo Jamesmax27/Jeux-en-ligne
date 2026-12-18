@@ -2,7 +2,9 @@
   // Démarrage : boucle d'images, fond de l'écran titre (une arène vue en tournant), réglages lus
   // dans la sauvegarde (sans rien écrire), premier écran.
   // =============================================================================================
-  const VUE = { dernier: 0, t: 0, fond: null, posee: null };
+  const VUE = { dernier: 0, t: 0, fond: null, posee: null, fixe: null };
+  // Mode test (?debug=1 dans le lanceur) : vue fixe d'une arène, pour outils/vues.mjs.
+  if (window.JEL_DEBUG) window.ADV_TEST = { vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; } };
 
   function arenefond() {
     if (VUE.fond || !M) return VUE.fond;
@@ -15,10 +17,11 @@
     const ar = arenefond();
     if (!ar) return;
     if (VUE.posee !== ar) { poserAmbiance(ar); VUE.posee = ar; }
-    const A = ar.A, a = t * 0.06, r = A.borne * 0.82;
+    const A = ar.A, a = t * 0.06, r = A.borne * 0.82, F = VUE.fixe;
     CAM.x = Math.sin(a) * r; CAM.z = Math.cos(a) * r;
     CAM.y = (ar.boite[1] + ar.boite[4]) * 0.5 + 3;
     CAM.l = Math.atan2(-CAM.x, CAM.z); CAM.t = -0.22; CAM.secousse = 0;
+    if (F) { CAM.x = F.x; CAM.y = F.y; CAM.z = F.z; CAM.l = F.l; CAM.t = F.t; }
     CAM.fov = fovVertical();
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
     M.poser(ar.fixe, 0, 0, 0, 0, 1);
