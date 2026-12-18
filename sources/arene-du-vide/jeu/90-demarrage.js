@@ -1,5 +1,6 @@
   // =============================================================================================
-  // Démarrage : boucle d'images, fond de l'écran titre (une arène vue en tournant), réglages lus
+  // Démarrage : boucle d'images, fond des menus (match de robots de jeu/85-demo.js, sinon une arène vue en
+  // tournant : affiche, images du jeu, vue fixe du mode test), réglages lus
   // dans la sauvegarde (sans rien écrire), premier écran.
   // =============================================================================================
   const VUE = { dernier: 0, t: 0, fond: null, posee: null, fixe: null };
@@ -54,6 +55,7 @@
     let fait = false;
     // l'ambiance posée est celle de la partie : le fond la repose au retour aux menus
     if (enPartie) { fait = dessinerPartie(VUE.t); if (fait) VUE.posee = 'partie'; }
+    else if (demoPossible()) { avancerDemo(dt); fait = dessinerDemo(VUE.t, dt); }
     if (!fait) dessinerFond(VUE.t);
     mesurerImage(dt);
   }

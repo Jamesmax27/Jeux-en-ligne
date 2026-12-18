@@ -5382,10 +5382,17 @@ ul { padding: 0; list-style: none; }
 #marque { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .12s; }
 #marque.vu { opacity: 1; transition: none; }
 #marque.tete path { stroke: var(--or); }
+#recharge { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+#recharge path { stroke-dasharray: 100 100; opacity: 0.22; }
+#rch1 { stroke: #46f0ff; }
+#rch2 { stroke: #ff4fb0; }
+#dirDegats { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; opacity: 0; }
+#dirDegats i { position: absolute; left: 50%; top: 0; width: 86px; height: 30px; margin-left: -43px; border-top: 6px solid rgba(255, 70, 50, 0.95); border-radius: 50% / 100% 100% 0 0; filter: drop-shadow(0 0 6px rgba(255, 40, 30, 0.8)); }
 #hHaut { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-shadow: 0 2px 4px #000; }
 #hTemps { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 #hScores { display: flex; gap: 8px; font-weight: 900; font-size: 18px; }
-#hScores span { padding: 2px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: inline-flex; gap: 6px; align-items: center; }
+#hScores span { padding: 2px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+@media (max-width: 560px) { #hScores { gap: 5px; font-size: 14px; } #hScores span { padding: 2px 7px; gap: 4px; } }
 #hScores span.moi { outline: 1px solid var(--neon); }
 #hPhase { font-size: 15px; font-weight: 700; color: var(--or); text-align: center; }
 #bEquipe { pointer-events: auto; margin-top: 4px; }
@@ -5637,6 +5644,8 @@ ul { padding: 0; list-style: none; }
 <div id="hud" class="cache">
   <svg id="viseur" viewBox="0 0 34 34" aria-hidden="true"><g stroke="#e9fdff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"><path d="M17 4v7M17 23v7M4 17h7M23 17h7"/><circle cx="17" cy="17" r="1.4" fill="#e9fdff"/></g></svg>
   <svg id="marque" viewBox="0 0 46 46" aria-hidden="true"><path d="M8 8l9 9M38 8l-9 9M8 38l9-9M38 38l-9-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+  <svg id="recharge" viewBox="0 0 60 60" aria-hidden="true"><path id="rch1" pathLength="100" d="M13.15 44.14A22 22 0 0 1 13.15 15.86"/><path id="rch2" pathLength="100" d="M46.85 44.14A22 22 0 0 0 46.85 15.86"/></svg>
+  <div id="dirDegats" aria-hidden="true"><i></i></div>
   <div id="voileDegats"></div>
   <div id="voileInvisible"></div>
   <div id="hHaut">
@@ -8891,71 +8900,158 @@ void main() {
   function modelePilote(c) {
     const k = cle(c);
     if (MODELES.pilotes[k]) return MODELES.pilotes[k];
-    const g = M.geo(), sombre = [0.13, 0.14, 0.17], gris = [0.4, 0.43, 0.48], clair = [0.82, 0.84, 0.88];
+    const g = M.geo(), sous = [0.15, 0.16, 0.19], sombre = [0.08, 0.085, 0.1], gris = [0.42, 0.45, 0.5], clair = [0.84, 0.86, 0.9];
     const vif = [Math.min(1, c[0] * 1.2 + 0.15), Math.min(1, c[1] * 1.2 + 0.15), Math.min(1, c[2] * 1.2 + 0.15)];
-    g.matiere('peinture'); g.lisser(30);
+    const coul = (x) => g.couleur(x[0], x[1], x[2]);
+    const pave = (x, y, z, lx, ly, lz, fx, fz) => { g.pousser(); g.deplacer(x, y, z); g.boite(lx, ly, lz, fx, fz); g.depiler(); };
+    g.matiere('peinture'); g.lisser(40);
+    // jambes (animées) : cuisse et tibia galbés, genouillère et jambière à la couleur du pilote, botte à semelle
     g.symetrie((s) => {
-      g.patte([0.13, 0.98, 0], [0.13, 0.02, 0], s > 0 ? 0 : Math.PI, 0.6, 0.5);
-      g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0.13, 0.72, 0); g.boite(0.17, 0.5, 0.2); g.depiler();
-      g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0.13, 0.3, 0.01); g.boite(0.16, 0.44, 0.19); g.depiler();
-      g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0.13, 0.06, 0.04); g.boite(0.18, 0.12, 0.3); g.depiler();
+      g.patte([0.12, 0.98, 0], [0.12, 0.02, 0], s > 0 ? 0 : Math.PI, 0.6, 0.5);
+      coul(sous); g.segment([0.12, 0.97, 0], [0.12, 0.56, 0.015], 0.1, 0.078, 9);
+      g.segment([0.12, 0.54, 0.015], [0.12, 0.15, 0], 0.074, 0.06, 9);
+      coul(c); g.pousser(); g.deplacer(0.12, 0.55, 0.065); g.ellipsoide(0.07, 0.072, 0.048, 9, 6); g.depiler();
+      pave(0.12, 0.34, 0.058, 0.11, 0.28, 0.035, 0.75, 1);
+      pave(0.12, 0.8, 0.08, 0.13, 0.22, 0.03, 0.85, 1);
+      pave(0.12, 0.82, -0.075, 0.12, 0.2, 0.03, 0.85, 1);
+      coul(gris); pave(0.12, 0.33, -0.058, 0.1, 0.24, 0.03, 0.8, 1);
+      coul(gris); pave(0.12, 0.085, 0.03, 0.13, 0.15, 0.27, 0.85, 0.75);
+      coul(sombre); pave(0.12, 0.016, 0.035, 0.14, 0.032, 0.29);
       g.fixe();
     });
-    g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0, 1.03, 0); g.boite(0.38, 0.2, 0.24); g.depiler();
-    g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0, 1.31, 0); g.boite(0.48, 0.44, 0.27, 0.9, 0.9); g.depiler();
-    g.matiere('metal'); g.couleur(clair[0], clair[1], clair[2]); g.pousser(); g.deplacer(0, 1.34, 0.12); g.boite(0.34, 0.3, 0.07, 0.85, 1); g.depiler();
-    g.matiere('peinture'); g.couleur(vif[0], vif[1], vif[2]); g.emissif(1);
-    g.pousser(); g.deplacer(0, 1.2, 0.152); g.boite(0.3, 0.03, 0.02); g.depiler();
+    // bassin, ceinture et boucle lumineuse
+    coul(sous); pave(0, 1.0, 0, 0.36, 0.18, 0.22, 0.95, 0.95);
+    coul(gris); g.matiere('metal'); pave(0, 1.085, 0, 0.385, 0.055, 0.245);
+    g.matiere('peinture'); coul(vif); g.emissif(1); pave(0, 1.085, 0.125, 0.07, 0.035, 0.01); g.emissif(0);
+    // torse : sous-combinaison, plastron de couleur, plaque claire, bande lumineuse, col
+    coul(sous); pave(0, 1.3, 0, 0.42, 0.38, 0.24, 0.92, 0.95);
+    coul(c); pave(0, 1.35, 0.07, 0.41, 0.3, 0.13, 0.86, 0.75);
+    g.matiere('metal'); coul(clair); pave(0, 1.37, 0.14, 0.2, 0.14, 0.02, 0.8, 1);
+    g.matiere('peinture'); coul(vif); g.emissif(1); pave(0, 1.215, 0.13, 0.26, 0.022, 0.02); g.emissif(0);
+    coul(gris); g.pousser(); g.deplacer(0, 1.49, 0); g.cylindre(0.11, 0.085, 0.07, 10); g.depiler();
+    // réacteur dorsal : bloc, panneau de couleur, voyants, deux tuyères
+    g.matiere('metal'); coul(gris); pave(0, 1.32, -0.19, 0.34, 0.4, 0.14, 0.9, 1);
+    g.matiere('peinture'); coul(c); pave(0, 1.41, -0.262, 0.26, 0.16, 0.02);
+    coul(sombre); pave(0, 1.22, -0.262, 0.28, 0.07, 0.015);
+    coul(vif); g.emissif(1);
+    for (let i = -1; i <= 1; i++) pave(i * 0.07, 1.22, -0.27, 0.035, 0.02, 0.01);
     g.emissif(0);
-    // sac à dos et ses tuyères
-    g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0, 1.33, -0.21); g.boite(0.36, 0.42, 0.17); g.depiler();
     g.symetrie(() => {
-      g.matiere('metal'); g.couleur(gris[0], gris[1], gris[2]);
-      g.pousser(); g.deplacer(0.1, 1.02, -0.24); g.cylindre(0.05, 0.065, 0.12, 8); g.depiler();
-      g.matiere('peinture'); g.couleur(vif[0], vif[1], vif[2]); g.emissif(1);
-      g.pousser(); g.deplacer(0.1, 1.0, -0.24); g.cylindre(0.04, 0.04, 0.02, 8); g.depiler();
+      g.matiere('metal'); coul(gris);
+      g.pousser(); g.deplacer(0.1, 0.99, -0.22); g.cylindre(0.072, 0.05, 0.13, 10); g.depiler();
+      coul(sombre); g.pousser(); g.deplacer(0.1, 1.12, -0.22); g.cylindre(0.05, 0.05, 0.03, 10); g.depiler();
+      g.matiere('peinture'); coul(vif); g.emissif(1);
+      g.pousser(); g.deplacer(0.1, 0.985, -0.22); g.cylindre(0.058, 0.058, 0.01, 10); g.depiler();
       g.emissif(0);
-      // épaules et bras qui tiennent l'arme devant
-      g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0.29, 1.47, 0); g.ellipsoide(0.12, 0.09, 0.13, 8, 5); g.depiler();
-      g.couleur(c[0], c[1], c[2]); g.segment([0.29, 1.43, 0.02], [0.25, 1.2, 0.2], 0.065, 0.055, 7);
-      g.couleur(gris[0], gris[1], gris[2]); g.segment([0.25, 1.2, 0.2], [0.11, 1.24, 0.4], 0.055, 0.05, 7);
-      g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0.1, 1.24, 0.42); g.sphere(0.055, 6, 4); g.depiler();
+      // épaulière de couleur, bras et gant qui tiennent l'arme devant
+      coul(c); g.pousser(); g.deplacer(0.27, 1.47, 0); g.ellipsoide(0.125, 0.09, 0.135, 10, 6, -0.2, 1); g.depiler();
+      coul(gris); g.pousser(); g.deplacer(0.27, 1.47, 0); g.ellipsoide(0.13, 0.025, 0.14, 10, 3); g.depiler();
+      coul(sous); g.segment([0.27, 1.42, 0.01], [0.25, 1.2, 0.18], 0.063, 0.055, 8);
+      coul(gris); g.pousser(); g.deplacer(0.25, 1.2, 0.18); g.sphere(0.058, 8, 5); g.depiler();
+      coul(sous); g.segment([0.25, 1.2, 0.18], [0.11, 1.24, 0.38], 0.055, 0.048, 8);
+      coul(c); g.segment([0.2, 1.21, 0.245], [0.16, 1.225, 0.305], 0.06, 0.056, 8);
+      coul(sombre); g.pousser(); g.deplacer(0.1, 1.245, 0.405); g.ellipsoide(0.05, 0.045, 0.06, 8, 5); g.depiler();
     });
-    // arme tenue
-    g.matiere('metal'); g.couleur(0.2, 0.21, 0.24); g.pousser(); g.deplacer(0.05, 1.27, 0.48); g.boite(0.08, 0.11, 0.62); g.depiler();
-    g.matiere('peinture'); g.couleur(0.4, 0.95, 1); g.emissif(1); g.pousser(); g.deplacer(0.05, 1.33, 0.48); g.boite(0.03, 0.02, 0.4); g.depiler(); g.emissif(0);
-    // casque et visière
-    g.matiere('peinture'); g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0, 1.53, 0); g.cylindre(0.09, 0.1, 0.06, 8); g.depiler();
-    g.couleur(clair[0], clair[1], clair[2]); g.pousser(); g.deplacer(0, 1.67, 0); g.ellipsoide(0.155, 0.17, 0.165, 10, 7); g.depiler();
-    g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0, 1.73, -0.02); g.ellipsoide(0.13, 0.08, 0.15, 8, 4, 0, 1); g.depiler();
-    g.matiere('cristal'); g.couleur(vif[0] * 0.6 + 0.3, vif[1] * 0.6 + 0.3, vif[2] * 0.6 + 0.35); g.emissif(0.7);
-    g.pousser(); g.deplacer(0, 1.665, 0.11); g.boite(0.22, 0.085, 0.08, 0.9, 0.7); g.depiler();
-    g.emissif(0); g.matiere('metal'); g.couleur(0.5, 0.52, 0.56);
-    g.segment([0.09, 1.78, -0.06], [0.11, 1.98, -0.12], 0.008, 0.006, 4);
-    g.lueur(0, 1.67, 0.17, 0.22, vif[0], vif[1], vif[2], 0.35);
+    // arme tenue : corps, canon du rayon et ses anneaux, chambre rose de la boule
+    g.matiere('metal'); coul([0.22, 0.24, 0.28]); pave(0.05, 1.29, 0.47, 0.07, 0.085, 0.5, 0.8, 1);
+    g.pousser(); g.deplacer(0.05, 1.31, 0.72); g.tournerX(-Math.PI / 2); g.cylindre(0.022, 0.018, 0.22, 10); g.depiler();
+    g.matiere('peinture'); coul([0.35, 0.95, 1]); g.emissif(1);
+    for (let i = 0; i < 3; i++) { g.pousser(); g.deplacer(0.05, 1.31, 0.75 + i * 0.06); g.tournerX(-Math.PI / 2); g.cylindre(0.03, 0.03, 0.012, 10); g.depiler(); }
+    pave(0.012, 1.3, 0.45, 0.006, 0.02, 0.24);
+    coul([1, 0.32, 0.72]); g.pousser(); g.deplacer(0.05, 1.235, 0.68); g.sphere(0.032, 8, 6); g.depiler();
+    g.emissif(0);
+    // casque : coque claire, crête de couleur, visière lumineuse, écouteurs, antenne
+    coul(clair); g.pousser(); g.deplacer(0, 1.68, 0); g.ellipsoide(0.158, 0.172, 0.168, 12, 8); g.depiler();
+    coul(c); g.pousser(); g.deplacer(0, 1.7, -0.01); g.ellipsoide(0.045, 0.178, 0.19, 8, 7, 0.1, 1); g.depiler();
+    g.matiere('cristal'); coul([vif[0] * 0.55 + 0.35, vif[1] * 0.55 + 0.35, vif[2] * 0.55 + 0.4]); g.emissif(0.75);
+    g.pousser(); g.deplacer(0, 1.665, 0.075); g.ellipsoide(0.138, 0.07, 0.11, 12, 6); g.depiler();
+    g.emissif(0); g.matiere('metal');
+    g.symetrie(() => {
+      coul(gris); g.pousser(); g.deplacer(0.15, 1.665, -0.01); g.tournerZ(Math.PI / 2); g.cylindre(0.05, 0.045, 0.035, 10); g.depiler();
+    });
+    coul([0.5, 0.52, 0.56]); g.segment([0.17, 1.7, -0.03], [0.17, 1.95, -0.09], 0.008, 0.005, 4);
+    g.matiere('peinture'); coul(vif); g.emissif(1); g.pousser(); g.deplacer(0.17, 1.955, -0.09); g.sphere(0.014, 6, 4); g.depiler(); g.emissif(0);
+    g.lueur(0, 1.665, 0.17, 0.22, vif[0], vif[1], vif[2], 0.35);
+    g.lueur(0, 0.97, -0.22, 0.3, vif[0], vif[1], vif[2], 0.3);
+    g.lisser(0);
     const m = g.maillage();
     MODELES.pilotes[k] = m;
     return m;
   }
-  // Arme vue à la première personne (repère de la caméra : x à droite, y en haut, z devant).
+  // Arme vue à la première personne (repère de la caméra : x à droite, y en haut, z devant ; origine :
+  // la main sur la poignée). Deux émetteurs : en haut le canon du rayon et ses anneaux cyan, en dessous la
+  // chambre de la boule (sphère rose dans une cage) et sa buse. On en voit surtout le flanc gauche.
+  const ARME = {
+    bout1: [0, 0.027, 0.548],     // bouche du rayon
+    bout2: [0, -0.03, 0.39],      // buse de la boule
+    fov: 55,                      // champ vertical de la vue de l'arme (FOV_ARME de rendu/gl.js)
+  };
+  // Place de l'arme selon la forme de l'écran : à droite en paysage, presque au milieu en portrait.
+  function placeArme() {
+    const asp = innerWidth / Math.max(1, innerHeight);
+    // téléphone tenu droit : l'arme recule (plus petite) pour laisser voir le centre de l'écran étroit
+    if (asp < 1) return [0.085, -0.255, 0.57];
+    return [borne(0.2 * asp / 1.5, 0.06, 0.2), -0.215, 0.41];
+  }
   function modeleArme() {
     if (MODELES.arme) return MODELES.arme;
     const g = M.geo();
-    g.matiere('metal'); g.couleur(0.18, 0.19, 0.22);
-    g.pousser(); g.deplacer(0, 0, 0.12); g.boite(0.075, 0.095, 0.44, 0.9, 1); g.depiler();
-    g.couleur(0.36, 0.38, 0.43);
-    g.pousser(); g.deplacer(0, 0.06, 0.06); g.boite(0.05, 0.03, 0.3); g.depiler();
-    g.pousser(); g.deplacer(0, 0.005, 0.34); g.tournerX(-Math.PI / 2); g.cylindre(0.026, 0.022, 0.3, 10); g.depiler();
-    g.matiere('peinture'); g.couleur(0.35, 0.95, 1); g.emissif(1);
-    for (let i = 0; i < 3; i++) { g.pousser(); g.deplacer(0, 0.005, 0.38 + i * 0.07); g.tournerX(-Math.PI / 2); g.cylindre(0.034, 0.034, 0.018, 10); g.depiler(); }
-    g.pousser(); g.deplacer(0.039, 0.0, 0.12); g.boite(0.004, 0.02, 0.3); g.depiler();
-    g.couleur(1, 0.3, 0.72);
-    g.pousser(); g.deplacer(0.0, -0.06, 0.18); g.sphere(0.03, 8, 5); g.depiler();
-    g.emissif(0); g.matiere('metal'); g.couleur(0.14, 0.15, 0.17);
-    g.pousser(); g.deplacer(0, -0.09, -0.02); g.tournerX(0.35); g.boite(0.05, 0.13, 0.07); g.depiler();
-    // main gantée
-    g.matiere('peinture'); g.couleur(0.3, 0.32, 0.36);
-    g.pousser(); g.deplacer(0.0, -0.1, -0.03); g.boite(0.085, 0.09, 0.11); g.depiler();
+    const coque = [0.2, 0.22, 0.26], clair = [0.55, 0.58, 0.63], sombre = [0.07, 0.08, 0.1], cyan = [0.35, 0.95, 1], rose = [1, 0.32, 0.72];
+    const axeZ = () => g.tournerX(-Math.PI / 2);      // cylindre le long de +z
+    // corps, effilé vers l'avant, et capot clair en biseau
+    g.matiere('metal'); g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, 0.012, 0.05); g.boite(0.058, 0.07, 0.34, 0.78, 1); g.depiler();
+    g.pousser(); g.deplacer(0, 0.0, 0.24); g.boite(0.05, 0.05, 0.06, 0.8, 0.9); g.depiler();
+    g.couleur(clair[0], clair[1], clair[2]);
+    g.pousser(); g.deplacer(0, 0.052, 0.04); g.boite(0.04, 0.018, 0.27, 0.7, 0.92); g.depiler();
+    // crosse courte et plaque de couche
+    g.couleur(sombre[0], sombre[1], sombre[2]);
+    g.pousser(); g.deplacer(0, 0.004, -0.15); g.boite(0.052, 0.062, 0.08, 0.9, 1); g.depiler();
+    // canon du rayon : tube, anneaux lumineux, ailettes, bouche évasée
+    g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, 0.027, 0.22); axeZ(); g.cylindre(0.017, 0.014, 0.3, 12); g.depiler();
+    g.couleur(clair[0], clair[1], clair[2]);
+    g.pousser(); g.deplacer(0, 0.027, 0.5); axeZ(); g.cylindre(0.019, 0.026, 0.045, 12); g.depiler();
+    g.symetrie(() => {
+      g.couleur(sombre[0], sombre[1], sombre[2]);
+      g.pousser(); g.deplacer(0.024, 0.027, 0.37); g.boite(0.005, 0.036, 0.22, 1, 0.8); g.depiler();
+    });
+    g.matiere('peinture'); g.couleur(cyan[0], cyan[1], cyan[2]); g.emissif(1);
+    for (let i = 0; i < 4; i++) { g.pousser(); g.deplacer(0, 0.027, 0.27 + i * 0.05); axeZ(); g.cylindre(0.023, 0.023, 0.01, 12); g.depiler(); }
+    g.pousser(); g.deplacer(0, 0.027, 0.544); axeZ(); g.cylindre(0.013, 0.013, 0.005, 10); g.depiler();
+    // cellule d'énergie sur le flanc gauche (celui qu'on voit) et filet du capot
+    g.pousser(); g.deplacer(-0.03, 0.014, 0.05); g.boite(0.004, 0.016, 0.17); g.depiler();
+    g.pousser(); g.deplacer(0, 0.062, 0.04); g.boite(0.006, 0.003, 0.2); g.depiler();
+    g.emissif(0);
+    // fentes d'aération du flanc gauche
+    g.matiere('metal'); g.couleur(sombre[0], sombre[1], sombre[2]);
+    for (let i = 0; i < 4; i++) { g.pousser(); g.deplacer(-0.029, 0.03, -0.07 + i * 0.026); g.boite(0.004, 0.022, 0.012); g.depiler(); }
+    // chambre de la boule : sphère rose dans une cage, puis la buse
+    g.matiere('peinture'); g.couleur(rose[0], rose[1], rose[2]); g.emissif(1);
+    g.pousser(); g.deplacer(0, -0.03, 0.27); g.sphere(0.022, 10, 7); g.depiler();
+    g.pousser(); g.deplacer(0, -0.03, 0.375); axeZ(); g.cylindre(0.02, 0.02, 0.008, 12); g.depiler();
+    g.emissif(0); g.matiere('metal'); g.couleur(clair[0], clair[1], clair[2]);
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a) * 0.029, y = -0.03 + Math.sin(a) * 0.029;
+      g.segment([x, y, 0.225], [x, y, 0.318], 0.0035, 0.0035, 5);
+    }
+    g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, -0.03, 0.222); axeZ(); g.cylindre(0.032, 0.032, 0.01, 12); g.depiler();
+    g.pousser(); g.deplacer(0, -0.03, 0.316); axeZ(); g.cylindre(0.03, 0.022, 0.07, 12); g.depiler();
+    // poignée et pontet
+    g.couleur(sombre[0], sombre[1], sombre[2]);
+    g.pousser(); g.deplacer(0, -0.06, -0.055); g.tournerX(-0.28); g.boite(0.034, 0.11, 0.05); g.depiler();
+    g.segment([0, -0.03, 0.0], [0, -0.075, 0.03], 0.004, 0.004, 4);
+    // main gantée sur la poignée, doigts repliés, pouce sur le flanc, avant-bras de la combinaison
+    g.matiere('peinture'); g.lisser(35); g.couleur(0.24, 0.26, 0.3);
+    g.pousser(); g.deplacer(0.004, -0.066, -0.062); g.ellipsoide(0.04, 0.05, 0.048, 10, 7); g.depiler();
+    for (let i = 0; i < 4; i++) g.segment([0.022, -0.04 - i * 0.017, -0.03], [-0.02, -0.044 - i * 0.017, -0.026], 0.0095, 0.0085, 6);
+    g.segment([-0.02, -0.04, -0.07], [-0.032, -0.012, -0.02], 0.011, 0.009, 6);
+    g.couleur(0.3, 0.32, 0.37);
+    g.segment([0.01, -0.09, -0.09], [0.05, -0.2, -0.28], 0.042, 0.054, 10);
+    g.matiere('peinture'); g.couleur(cyan[0], cyan[1], cyan[2]); g.emissif(1);
+    g.pousser(); g.deplacer(0.012, -0.096, -0.105); g.tournerX(-1.05); g.cylindre(0.046, 0.046, 0.008, 12); g.depiler();
+    g.emissif(0); g.lisser(0);
     MODELES.arme = g.maillage();
     return MODELES.arme;
   }
@@ -10028,24 +10124,28 @@ void main() {
     const b = bouche();
     traceurRayon(b[0], b[1], b[2], hx, hy, hz, couleurPilote(e, JEUX.camp), true);
     impact(hx, hy, hz, cible >= 0);
-    PRED.flash = 0.07; PRED.recul = 1;
+    PRED.flash = 0.07; PRED.recul = 1; PRED.flashBoule = false;
     jouerSon('rayon');
     if (cible >= 0) { marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche'); }
   }
   function tirerBoule() {
     envoyerPosition();
     partie.ordre([O.O_BOULE, cmR(CORPS.x), cmR(CORPS.y + R.oeil), cmR(CORPS.z), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000)]);
-    PRED.flash = 0.06; PRED.recul = 1.3;
+    PRED.flash = 0.06; PRED.recul = 1.3; PRED.flashBoule = true;
     jouerSon('boule');
   }
-  // Bout du canon dans le monde (repère de la simulation).
-  function bouche() {
+  // Bouche de l'arme dans le monde (repère de la simulation) : le point de l'écran où l'on voit le bout du
+  // canon (la vue de l'arme a son propre champ, ARME.fov), reporté à 0,75 m devant l'œil avec le champ de
+  // la caméra : le rayon part bien du canon qu'on voit, quelle que soit la forme de l'écran.
+  function bouche(boule) {
+    const pl = placeArme(), b = boule ? ARME.bout2 : ARME.bout1, d = 0.75;
+    const pz = pl[2] + b[2], k = Math.tan(CAM.fov * Math.PI / 360) / Math.tan(ARME.fov * Math.PI / 360) * d / pz;
+    const ox = (pl[0] + b[0]) * k, oy = (pl[1] + b[1]) * k;
     const sl = Math.sin(MOI.l), cl = Math.cos(MOI.l), st = Math.sin(MOI.t), ct = Math.cos(MOI.t);
     const av = [sl * ct, st, -cl * ct], dr = [cl, 0, sl];
     // haut = droite × avant
     const ha = [dr[1] * av[2] - dr[2] * av[1], dr[2] * av[0] - dr[0] * av[2], dr[0] * av[1] - dr[1] * av[0]];
-    const ex = CAM.x, ey = CAM.y, ez = CAM.z;
-    return [ex + av[0] * 0.75 + dr[0] * 0.16 - ha[0] * 0.14, ey + av[1] * 0.75 + dr[1] * 0.16 - ha[1] * 0.14, ez + av[2] * 0.75 + dr[2] * 0.16 - ha[2] * 0.14];
+    return [CAM.x + av[0] * d + dr[0] * ox + ha[0] * oy, CAM.y + av[1] * d + dr[1] * ox + ha[1] * oy, CAM.z + av[2] * d + dr[2] * ox + ha[2] * oy];
   }
 
   // --- Le pilote du joueur, à chaque image ----------------------------------------------------
@@ -10360,6 +10460,16 @@ void main() {
       for (let i = 0; i < 4; i++) if (p.bo[i] > 0) { const s = creer('span', '', T('bonus.' + noms[i]) + ' ' + Math.ceil(p.bo[i] * TICK)); s.style.color = css(COULEURS_OBJETS[noms[i]]); hb.appendChild(s); }
       if (p.pr > 0) hb.appendChild(creer('span', '', T('bonus.protection')));
     }
+    // recharge des deux tirs : arcs autour du viseur (rayon à gauche, boule à droite), vifs pendant la recharge
+    arcRecharge('rch1', 0, 1 - borne(PRED.cd1 / (R.rayonRecharge * TICK), 0, 1));
+    arcRecharge('rch2', 1, 1 - borne(PRED.cd2 / (R.bouleRecharge * TICK), 0, 1));
+    // d'où vient le dernier coup reçu : arc rouge autour du viseur, tourné vers le tireur
+    const dd = $('dirDegats'), f = HUD.dirDegats >= 0 ? AFF[HUD.dirDegats] : null;
+    if (f && f.init && maintenant < HUD.dirFin && p.v > 0) {
+      const dx = f.x - CORPS.x, dz = f.z - CORPS.z, sl = Math.sin(MOI.l), cl = Math.cos(MOI.l);
+      dd.style.transform = 'rotate(' + Math.atan2(dx * cl + dz * sl, dx * sl - dz * cl).toFixed(3) + 'rad)';
+      dd.style.opacity = Math.min(1, (HUD.dirFin - maintenant) / 350).toFixed(2);
+    } else if (dd.style.opacity !== '0') dd.style.opacity = '0';
     // voiles
     HUD.degats = Math.max(0, HUD.degats - dt * 1.6);
     $('voileDegats').style.opacity = String(HUD.degats * 0.85);
@@ -10387,6 +10497,15 @@ void main() {
     // tableau des scores
     montrerEl('tableau', IU.tableau && e.ph !== 4);
     if (IU.tableau) peindreTableau(e, $('tableau'), false);
+  }
+  const ARCS = [-1, -1];
+  function arcRecharge(id, i, f) {
+    const q = Math.round(f * 50);
+    if (q === ARCS[i]) return;
+    ARCS[i] = q;
+    const el = $(id);
+    el.style.strokeDashoffset = String(100 - q * 2);
+    el.style.opacity = q >= 50 ? '0.22' : '0.9';
   }
   // Scores du haut : équipes, ou son rang et les points du premier (chacun pour soi) ; objectifs.
   function peindreScores(e) {
@@ -10573,13 +10692,17 @@ void main() {
     if (p.v > 0) {
       const vit = borne(Math.hypot(CORPS.vx, CORPS.vz) / R.vitesse, 0, 1) * (CORPS.s ? 1 : 0.3);
       const bx = Math.sin(PRED.marche * 1.1) * 0.012 * vit, by = Math.abs(Math.cos(PRED.marche * 1.1)) * 0.012 * vit;
-      const portrait = innerHeight > innerWidth;
-      ADV_GL.mat.translation(MTMP, (portrait ? 0.1 : 0.17) + bx, -0.17 - by + PRED.balance * 0.4, 0.3 - PRED.recul * 0.05);
-      ADV_GL.mat.rotX(MROT, PRED.recul * 0.12);
+      const pl = placeArme(), z = pl[2] - PRED.recul * 0.04;
+      ADV_GL.mat.translation(MTMP, pl[0] + bx, pl[1] - by + PRED.balance * 0.4, z);
+      ADV_GL.mat.rotX(MROT, PRED.recul * 0.1);
       ADV_GL.mat.mul(MARME, MTMP, MROT);
       const te = p.bo[O.B_DEGATS] > 0 ? 0.5 : 0;
-      M.vueArme(modeleArme(), MARME, PRED.flash > 0 ? 0.25 : 0, 1 + te, 1 - te * 0.5, 1 + te * 0.3);
-      if (PRED.flash > 0) M.eclairArme((portrait ? 0.1 : 0.17), -0.16, 0.85, 0.22, 0.6, 0.95, 1, 1);
+      M.vueArme(modeleArme(), MARME, PRED.flash > 0 ? 0.2 : 0, 1 + te, 1 - te * 0.5, 1 + te * 0.3);
+      if (PRED.flash > 0) {
+        const b = PRED.flashBoule ? ARME.bout2 : ARME.bout1;
+        if (PRED.flashBoule) M.eclairArme(pl[0] + b[0] + bx, pl[1] + b[1] - by, z + b[2] + 0.02, 0.16, 1, 0.45, 0.85, 1);
+        else M.eclairArme(pl[0] + b[0] + bx, pl[1] + b[1] - by, z + b[2] + 0.02, 0.2, 0.6, 0.95, 1, 1);
+      }
     }
     M.fin();
     return true;
@@ -11061,7 +11184,152 @@ void main() {
   clic('bEquipe', () => { const e = etatCourant(); if (e && e.ph === 0) partie.ordre([O.O_EQUIPE, 1 - (e.eq[JEUX.camp] & 1)]); });
   $('bTableau').addEventListener('click', () => { IU.tableau = !IU.tableau; });
   // =============================================================================================
-  // Démarrage : boucle d'images, fond de l'écran titre (une arène vue en tournant), réglages lus
+  // Démonstration derrière les menus : huit robots s'affrontent pour de vrai (la simulation du jeu, sur
+  // l'appareil, sans réseau ni son). La caméra suit un pilote de dos et passe à un autre toutes les 9 s, ou
+  // à celui qui l'a éliminé. Un match fini, un autre commence dans une autre arène.
+  // Rien de tout cela pour l'affiche, les images du jeu ni la vue fixe du mode test.
+  // =============================================================================================
+  const DEMO = { s: null, ar: null, A: null, acc: 0, prec: [], aff: [], suivi: -1, depuis: 0, attente: 0, prochain: -1, n: 0, coupe: true, cam: { x: 0, y: 0, z: 0 } };
+  function demoPossible() { return !!M && !window.JEL_AFFICHE && !window.JEL_APERCU && !VUE.fixe; }
+
+  function demarrerDemo() {
+    const graine = (Math.random() * 0x7fffffff) >>> 0, N = O.NOMS_ARENES.length;
+    const arene = O.NOMS_ARENES[(graine + DEMO.n++) % N];
+    const config = TR.configMode(SIM, { mode: 'cps8', carte: arene, niveau: 3 }, 0, graine);
+    for (let c = 0; c < config.ctl.length; c++) config.ctl[c] = c % 3 === 2 ? 2 : 3;
+    const s = new TR.Simulation(SIM, graine, config);
+    // le compte à rebours passe sans être montré
+    for (let i = 0; i < 200 && s.etat.ph < 2 && !s.resultat; i++) s.avancer([]);
+    O.sorties();
+    DEMO.s = s; DEMO.A = O.areneDe(s.etat); DEMO.ar = construireArene(O.NOMS_ARENES[s.etat.ar]);
+    DEMO.acc = 0; DEMO.suivi = -1; DEMO.depuis = 0; DEMO.attente = 0; DEMO.prochain = -1; DEMO.coupe = true;
+    DEMO.prec = s.etat.p.map((p) => ({ x: p.x, y: p.y, z: p.z, l: p.l, nv: p.nv }));
+    DEMO.aff = s.etat.p.map(() => ({ marche: 0, vit: 0, x: 0, z: 0 }));
+    if (M) M.vider();
+  }
+
+  // Ticks de la démonstration (3 au plus par image) et leurs effets.
+  function avancerDemo(dt) {
+    if (!demoPossible()) return;
+    if (!DEMO.s) demarrerDemo();
+    const s = DEMO.s;
+    DEMO.acc += Math.min(dt, 0.1);
+    let n = 0;
+    while (DEMO.acc >= TICK && n < 3) {
+      DEMO.acc -= TICK; n++;
+      const e = s.etat;
+      for (let c = 0; c < e.p.length; c++) { const p = e.p[c], q = DEMO.prec[c]; q.x = p.x; q.y = p.y; q.z = p.z; q.l = p.l; q.nv = p.nv; }
+      s.avancer([]);
+      effetsDemo(s.etat);
+      if (s.resultat) { DEMO.s = null; return; }
+    }
+    if (DEMO.acc > TICK) DEMO.acc = TICK * 0.99;
+    for (let i = LUMS.length - 1; i >= 0; i--) { LUMS[i].age += dt; if (LUMS[i].age > LUMS[i].vie) LUMS.splice(i, 1); }
+    DEMO.depuis += dt;
+    if (DEMO.attente > 0) DEMO.attente -= dt;
+  }
+  function effetsDemo(e) {
+    for (const s of O.sorties()) {
+      switch (s.type) {
+        case 'rayon': traceurRayon(s.b, s.c - 0.3, s.d, s.e, s.f, s.g, couleurPilote(e, s.a), false); impact(s.e, s.f, s.g, false); break;
+        case 'explosion': explosionVue(s.b, s.c, s.d, couleurPilote(e, s.a)); break;
+        case 'rebond': if (M) for (let i = 0; i < 4; i++) M.particule(s.a, s.b, -s.c, (Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3, 0.25, 0.08, 0.01, 1, 0.5, 0.9, 1, 3, 1); break;
+        case 'apparition': apparitionVue(s.b, s.c, s.d, couleurPilote(e, s.a)); break;
+        case 'portail': eclatPortail(s.b, s.c, s.d); break;
+        case 'elim': {
+          const v = s.a, q = DEMO.prec[v];
+          if (q) desintegrer(q.x, q.y, q.z, couleurPilote(e, v));
+          if (v === DEMO.suivi) { DEMO.attente = 1.6; DEMO.prochain = s.b >= 0 && s.b !== v ? s.b : -1; }
+          break;
+        }
+      }
+    }
+    CAM.secousse = 0;
+  }
+
+  // Pilote suivi : celui qui vient d'éliminer le précédent, sinon un pilote en vie au hasard.
+  function choisirSuivi(e) {
+    let c = DEMO.prochain;
+    if (!(c >= 0 && e.p[c] && e.p[c].v > 0)) {
+      const vivants = [];
+      for (let i = 0; i < e.p.length; i++) if (e.p[i].v > 0 && i !== DEMO.suivi) vivants.push(i);
+      if (!vivants.length) return;
+      c = vivants[(Math.random() * vivants.length) | 0];
+    }
+    DEMO.suivi = c; DEMO.depuis = 0; DEMO.prochain = -1; DEMO.coupe = true;
+  }
+
+  const PD = [0, 0, 0, 0];     // position affichée d'un pilote : x, y, z, lacet
+  function poseDemo(e, c, a) {
+    const p = e.p[c], q = DEMO.prec[c] && DEMO.prec[c].nv === p.nv ? DEMO.prec[c] : p;
+    PD[0] = lerp(q.x, p.x, a); PD[1] = lerp(q.y, p.y, a); PD[2] = lerp(q.z, p.z, a); PD[3] = q.l + angleCourt(p.l - q.l) * a;
+    return PD;
+  }
+
+  function dessinerDemo(t, dt) {
+    if (!demoPossible()) return false;
+    if (!DEMO.s) demarrerDemo();
+    const s = DEMO.s, e = s.etat, ar = DEMO.ar, A = DEMO.A, a = borne(DEMO.acc / TICK, 0, 1);
+    if (VUE.posee !== ar) { poserAmbiance(ar); VUE.posee = ar; }
+    if (DEMO.suivi < 0 || (DEMO.attente <= 0 && (e.p[DEMO.suivi].v <= 0 || DEMO.depuis > 9))) choisirSuivi(e);
+    // caméra de dos, 3,4 m derrière et 0,8 m au-dessus de la tête, ramenée devant les murs
+    if (DEMO.suivi >= 0) {
+      const P = poseDemo(e, DEMO.suivi, a), hx = P[0], hy = P[1] + 1.55, hz = P[2];
+      const sl = Math.sin(P[3]), cl = Math.cos(P[3]);
+      let vx = -sl * 3.4, vy = 0.8, vz = cl * 3.4;
+      const lg = Math.hypot(vx, vy, vz), d = O.rayon(A, hx, hy, hz, vx / lg, vy / lg, vz / lg, lg + 0.4);
+      if (d < lg + 0.3) { const k = Math.max(0.15, (d - 0.3) / lg); vx *= k; vy *= k; vz *= k; }
+      const C = DEMO.cam, k = DEMO.coupe ? 1 : 1 - Math.exp(-dt * 6);
+      C.x += (hx + vx - C.x) * k; C.y += (hy + vy - C.y) * k; C.z += (hz + vz - C.z) * k;
+      DEMO.coupe = false;
+      // regard : un peu devant le pilote
+      const bx = hx + sl * 4 - C.x, by = hy - 0.3 - C.y, bz = hz - cl * 4 - C.z;
+      CAM.x = C.x; CAM.y = C.y; CAM.z = C.z;
+      CAM.l = O.lacetDe(bx, bz); CAM.t = Math.atan2(by, Math.hypot(bx, bz));
+    }
+    CAM.fov = fovVertical();
+    M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
+    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    // pilotes
+    for (let c = 0; c < e.p.length; c++) {
+      const p = e.p[c];
+      if (p.v <= 0) continue;
+      const P = poseDemo(e, c, a), f = DEMO.aff[c];
+      const v = Math.hypot(P[0] - f.x, P[2] - f.z) / Math.max(dt, 1e-3);
+      f.x = P[0]; f.z = P[2];
+      f.vit += (Math.min(v, 20) - f.vit) * Math.min(1, dt * 10);
+      if (p.s) f.marche += f.vit * dt * 1.9;
+      let eclat = 0;
+      if (p.pr > 0) eclat = 0.35 + 0.25 * Math.sin(t * 20);
+      else if (p.bo[O.B_BOUCLIER] > 0) eclat = 0.18 + 0.1 * Math.sin(t * 6);
+      const te = p.bo[O.B_DEGATS] > 0 ? 0.35 + 0.25 * Math.sin(t * 9) : 0;
+      M.poser(modelePilote(couleurPilote(e, c)), P[0], P[1], -P[2], P[3], 1, 1 + te, 1 - te * 0.6, 1 + te * 0.4, eclat, f.marche, p.s ? borne(f.vit / R.vitesse, 0, 1) : 0.25, te, p.bo[O.B_INVISIBLE] > 0 ? 0.3 : 1);
+    }
+    // boules d'énergie et bonus
+    for (const b of e.b) {
+      const k = a * TICK, col = couleurPilote(e, b.c);
+      M.poser(modeleBoule(col), b.x + b.vx * k, b.y + b.vy * k, -(b.z + b.vz * k), t * 4, b.f > 1 ? 1.35 : 1);
+    }
+    for (let i = 0; i < A.obj.length; i++) {
+      const ob = A.obj[i];
+      if (e.o[i] > 0) continue;
+      if (!e.bn && ob.t !== 'sante' && ob.t !== 'mega' && ob.t !== 'armure') continue;
+      M.poser(modeleObjet(ob.t), ob.x, ob.y + 0.85 + Math.sin(t * 2.4 + i) * 0.1, -ob.z, t * 1.6 + i, 1);
+    }
+    // lumières : éclairs passagers, puis les lampes les plus proches
+    let n = 0;
+    for (let i = LUMS.length - 1; i >= 0 && n < 4; i--, n++) {
+      const L = LUMS[i], k = 1 - L.age / L.vie;
+      M.lumiere(L.x, L.y, -L.z, L.r * k, L.v * k, L.b * k, L.portee);
+    }
+    const proches = ar.lampes.slice().sort((p, q) => (Math.hypot(p.x - CAM.x, p.y - CAM.y, p.z - CAM.z) - p.p) - (Math.hypot(q.x - CAM.x, q.y - CAM.y, q.z - CAM.z) - q.p));
+    for (let i = 0; i < proches.length && n < 6; i++, n++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
+    M.fin();
+    return true;
+  }
+  // =============================================================================================
+  // Démarrage : boucle d'images, fond des menus (match de robots de jeu/85-demo.js, sinon une arène vue en
+  // tournant : affiche, images du jeu, vue fixe du mode test), réglages lus
   // dans la sauvegarde (sans rien écrire), premier écran.
   // =============================================================================================
   const VUE = { dernier: 0, t: 0, fond: null, posee: null, fixe: null };
@@ -11116,6 +11384,7 @@ void main() {
     let fait = false;
     // l'ambiance posée est celle de la partie : le fond la repose au retour aux menus
     if (enPartie) { fait = dessinerPartie(VUE.t); if (fait) VUE.posee = 'partie'; }
+    else if (demoPossible()) { avancerDemo(dt); fait = dessinerDemo(VUE.t, dt); }
     if (!fait) dessinerFond(VUE.t);
     mesurerImage(dt);
   }

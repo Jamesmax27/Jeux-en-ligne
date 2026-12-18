@@ -99,10 +99,17 @@ ul { padding: 0; list-style: none; }
 #marque { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .12s; }
 #marque.vu { opacity: 1; transition: none; }
 #marque.tete path { stroke: var(--or); }
+#recharge { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+#recharge path { stroke-dasharray: 100 100; opacity: 0.22; }
+#rch1 { stroke: #46f0ff; }
+#rch2 { stroke: #ff4fb0; }
+#dirDegats { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; opacity: 0; }
+#dirDegats i { position: absolute; left: 50%; top: 0; width: 86px; height: 30px; margin-left: -43px; border-top: 6px solid rgba(255, 70, 50, 0.95); border-radius: 50% / 100% 100% 0 0; filter: drop-shadow(0 0 6px rgba(255, 40, 30, 0.8)); }
 #hHaut { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-shadow: 0 2px 4px #000; }
 #hTemps { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 #hScores { display: flex; gap: 8px; font-weight: 900; font-size: 18px; }
-#hScores span { padding: 2px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: inline-flex; gap: 6px; align-items: center; }
+#hScores span { padding: 2px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+@media (max-width: 560px) { #hScores { gap: 5px; font-size: 14px; } #hScores span { padding: 2px 7px; gap: 4px; } }
 #hScores span.moi { outline: 1px solid var(--neon); }
 #hPhase { font-size: 15px; font-weight: 700; color: var(--or); text-align: center; }
 #bEquipe { pointer-events: auto; margin-top: 4px; }
@@ -354,6 +361,8 @@ ul { padding: 0; list-style: none; }
 <div id="hud" class="cache">
   <svg id="viseur" viewBox="0 0 34 34" aria-hidden="true"><g stroke="#e9fdff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"><path d="M17 4v7M17 23v7M4 17h7M23 17h7"/><circle cx="17" cy="17" r="1.4" fill="#e9fdff"/></g></svg>
   <svg id="marque" viewBox="0 0 46 46" aria-hidden="true"><path d="M8 8l9 9M38 8l-9 9M8 38l9-9M38 38l-9-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+  <svg id="recharge" viewBox="0 0 60 60" aria-hidden="true"><path id="rch1" pathLength="100" d="M13.15 44.14A22 22 0 0 1 13.15 15.86"/><path id="rch2" pathLength="100" d="M46.85 44.14A22 22 0 0 0 46.85 15.86"/></svg>
+  <div id="dirDegats" aria-hidden="true"><i></i></div>
   <div id="voileDegats"></div>
   <div id="voileInvisible"></div>
   <div id="hHaut">

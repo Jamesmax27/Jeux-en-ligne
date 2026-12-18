@@ -94,24 +94,28 @@
     const b = bouche();
     traceurRayon(b[0], b[1], b[2], hx, hy, hz, couleurPilote(e, JEUX.camp), true);
     impact(hx, hy, hz, cible >= 0);
-    PRED.flash = 0.07; PRED.recul = 1;
+    PRED.flash = 0.07; PRED.recul = 1; PRED.flashBoule = false;
     jouerSon('rayon');
     if (cible >= 0) { marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche'); }
   }
   function tirerBoule() {
     envoyerPosition();
     partie.ordre([O.O_BOULE, cmR(CORPS.x), cmR(CORPS.y + R.oeil), cmR(CORPS.z), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000)]);
-    PRED.flash = 0.06; PRED.recul = 1.3;
+    PRED.flash = 0.06; PRED.recul = 1.3; PRED.flashBoule = true;
     jouerSon('boule');
   }
-  // Bout du canon dans le monde (repère de la simulation).
-  function bouche() {
+  // Bouche de l'arme dans le monde (repère de la simulation) : le point de l'écran où l'on voit le bout du
+  // canon (la vue de l'arme a son propre champ, ARME.fov), reporté à 0,75 m devant l'œil avec le champ de
+  // la caméra : le rayon part bien du canon qu'on voit, quelle que soit la forme de l'écran.
+  function bouche(boule) {
+    const pl = placeArme(), b = boule ? ARME.bout2 : ARME.bout1, d = 0.75;
+    const pz = pl[2] + b[2], k = Math.tan(CAM.fov * Math.PI / 360) / Math.tan(ARME.fov * Math.PI / 360) * d / pz;
+    const ox = (pl[0] + b[0]) * k, oy = (pl[1] + b[1]) * k;
     const sl = Math.sin(MOI.l), cl = Math.cos(MOI.l), st = Math.sin(MOI.t), ct = Math.cos(MOI.t);
     const av = [sl * ct, st, -cl * ct], dr = [cl, 0, sl];
     // haut = droite × avant
     const ha = [dr[1] * av[2] - dr[2] * av[1], dr[2] * av[0] - dr[0] * av[2], dr[0] * av[1] - dr[1] * av[0]];
-    const ex = CAM.x, ey = CAM.y, ez = CAM.z;
-    return [ex + av[0] * 0.75 + dr[0] * 0.16 - ha[0] * 0.14, ey + av[1] * 0.75 + dr[1] * 0.16 - ha[1] * 0.14, ez + av[2] * 0.75 + dr[2] * 0.16 - ha[2] * 0.14];
+    return [CAM.x + av[0] * d + dr[0] * ox + ha[0] * oy, CAM.y + av[1] * d + dr[1] * ox + ha[1] * oy, CAM.z + av[2] * d + dr[2] * ox + ha[2] * oy];
   }
 
   // --- Le pilote du joueur, à chaque image ----------------------------------------------------
@@ -426,6 +430,16 @@
       for (let i = 0; i < 4; i++) if (p.bo[i] > 0) { const s = creer('span', '', T('bonus.' + noms[i]) + ' ' + Math.ceil(p.bo[i] * TICK)); s.style.color = css(COULEURS_OBJETS[noms[i]]); hb.appendChild(s); }
       if (p.pr > 0) hb.appendChild(creer('span', '', T('bonus.protection')));
     }
+    // recharge des deux tirs : arcs autour du viseur (rayon à gauche, boule à droite), vifs pendant la recharge
+    arcRecharge('rch1', 0, 1 - borne(PRED.cd1 / (R.rayonRecharge * TICK), 0, 1));
+    arcRecharge('rch2', 1, 1 - borne(PRED.cd2 / (R.bouleRecharge * TICK), 0, 1));
+    // d'où vient le dernier coup reçu : arc rouge autour du viseur, tourné vers le tireur
+    const dd = $('dirDegats'), f = HUD.dirDegats >= 0 ? AFF[HUD.dirDegats] : null;
+    if (f && f.init && maintenant < HUD.dirFin && p.v > 0) {
+      const dx = f.x - CORPS.x, dz = f.z - CORPS.z, sl = Math.sin(MOI.l), cl = Math.cos(MOI.l);
+      dd.style.transform = 'rotate(' + Math.atan2(dx * cl + dz * sl, dx * sl - dz * cl).toFixed(3) + 'rad)';
+      dd.style.opacity = Math.min(1, (HUD.dirFin - maintenant) / 350).toFixed(2);
+    } else if (dd.style.opacity !== '0') dd.style.opacity = '0';
     // voiles
     HUD.degats = Math.max(0, HUD.degats - dt * 1.6);
     $('voileDegats').style.opacity = String(HUD.degats * 0.85);
@@ -453,6 +467,15 @@
     // tableau des scores
     montrerEl('tableau', IU.tableau && e.ph !== 4);
     if (IU.tableau) peindreTableau(e, $('tableau'), false);
+  }
+  const ARCS = [-1, -1];
+  function arcRecharge(id, i, f) {
+    const q = Math.round(f * 50);
+    if (q === ARCS[i]) return;
+    ARCS[i] = q;
+    const el = $(id);
+    el.style.strokeDashoffset = String(100 - q * 2);
+    el.style.opacity = q >= 50 ? '0.22' : '0.9';
   }
   // Scores du haut : équipes, ou son rang et les points du premier (chacun pour soi) ; objectifs.
   function peindreScores(e) {
@@ -639,13 +662,17 @@
     if (p.v > 0) {
       const vit = borne(Math.hypot(CORPS.vx, CORPS.vz) / R.vitesse, 0, 1) * (CORPS.s ? 1 : 0.3);
       const bx = Math.sin(PRED.marche * 1.1) * 0.012 * vit, by = Math.abs(Math.cos(PRED.marche * 1.1)) * 0.012 * vit;
-      const portrait = innerHeight > innerWidth;
-      ADV_GL.mat.translation(MTMP, (portrait ? 0.1 : 0.17) + bx, -0.17 - by + PRED.balance * 0.4, 0.3 - PRED.recul * 0.05);
-      ADV_GL.mat.rotX(MROT, PRED.recul * 0.12);
+      const pl = placeArme(), z = pl[2] - PRED.recul * 0.04;
+      ADV_GL.mat.translation(MTMP, pl[0] + bx, pl[1] - by + PRED.balance * 0.4, z);
+      ADV_GL.mat.rotX(MROT, PRED.recul * 0.1);
       ADV_GL.mat.mul(MARME, MTMP, MROT);
       const te = p.bo[O.B_DEGATS] > 0 ? 0.5 : 0;
-      M.vueArme(modeleArme(), MARME, PRED.flash > 0 ? 0.25 : 0, 1 + te, 1 - te * 0.5, 1 + te * 0.3);
-      if (PRED.flash > 0) M.eclairArme((portrait ? 0.1 : 0.17), -0.16, 0.85, 0.22, 0.6, 0.95, 1, 1);
+      M.vueArme(modeleArme(), MARME, PRED.flash > 0 ? 0.2 : 0, 1 + te, 1 - te * 0.5, 1 + te * 0.3);
+      if (PRED.flash > 0) {
+        const b = PRED.flashBoule ? ARME.bout2 : ARME.bout1;
+        if (PRED.flashBoule) M.eclairArme(pl[0] + b[0] + bx, pl[1] + b[1] - by, z + b[2] + 0.02, 0.16, 1, 0.45, 0.85, 1);
+        else M.eclairArme(pl[0] + b[0] + bx, pl[1] + b[1] - by, z + b[2] + 0.02, 0.2, 0.6, 0.95, 1, 1);
+      }
     }
     M.fin();
     return true;

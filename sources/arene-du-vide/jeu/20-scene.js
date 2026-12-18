@@ -271,71 +271,158 @@
   function modelePilote(c) {
     const k = cle(c);
     if (MODELES.pilotes[k]) return MODELES.pilotes[k];
-    const g = M.geo(), sombre = [0.13, 0.14, 0.17], gris = [0.4, 0.43, 0.48], clair = [0.82, 0.84, 0.88];
+    const g = M.geo(), sous = [0.15, 0.16, 0.19], sombre = [0.08, 0.085, 0.1], gris = [0.42, 0.45, 0.5], clair = [0.84, 0.86, 0.9];
     const vif = [Math.min(1, c[0] * 1.2 + 0.15), Math.min(1, c[1] * 1.2 + 0.15), Math.min(1, c[2] * 1.2 + 0.15)];
-    g.matiere('peinture'); g.lisser(30);
+    const coul = (x) => g.couleur(x[0], x[1], x[2]);
+    const pave = (x, y, z, lx, ly, lz, fx, fz) => { g.pousser(); g.deplacer(x, y, z); g.boite(lx, ly, lz, fx, fz); g.depiler(); };
+    g.matiere('peinture'); g.lisser(40);
+    // jambes (animées) : cuisse et tibia galbés, genouillère et jambière à la couleur du pilote, botte à semelle
     g.symetrie((s) => {
-      g.patte([0.13, 0.98, 0], [0.13, 0.02, 0], s > 0 ? 0 : Math.PI, 0.6, 0.5);
-      g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0.13, 0.72, 0); g.boite(0.17, 0.5, 0.2); g.depiler();
-      g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0.13, 0.3, 0.01); g.boite(0.16, 0.44, 0.19); g.depiler();
-      g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0.13, 0.06, 0.04); g.boite(0.18, 0.12, 0.3); g.depiler();
+      g.patte([0.12, 0.98, 0], [0.12, 0.02, 0], s > 0 ? 0 : Math.PI, 0.6, 0.5);
+      coul(sous); g.segment([0.12, 0.97, 0], [0.12, 0.56, 0.015], 0.1, 0.078, 9);
+      g.segment([0.12, 0.54, 0.015], [0.12, 0.15, 0], 0.074, 0.06, 9);
+      coul(c); g.pousser(); g.deplacer(0.12, 0.55, 0.065); g.ellipsoide(0.07, 0.072, 0.048, 9, 6); g.depiler();
+      pave(0.12, 0.34, 0.058, 0.11, 0.28, 0.035, 0.75, 1);
+      pave(0.12, 0.8, 0.08, 0.13, 0.22, 0.03, 0.85, 1);
+      pave(0.12, 0.82, -0.075, 0.12, 0.2, 0.03, 0.85, 1);
+      coul(gris); pave(0.12, 0.33, -0.058, 0.1, 0.24, 0.03, 0.8, 1);
+      coul(gris); pave(0.12, 0.085, 0.03, 0.13, 0.15, 0.27, 0.85, 0.75);
+      coul(sombre); pave(0.12, 0.016, 0.035, 0.14, 0.032, 0.29);
       g.fixe();
     });
-    g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0, 1.03, 0); g.boite(0.38, 0.2, 0.24); g.depiler();
-    g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0, 1.31, 0); g.boite(0.48, 0.44, 0.27, 0.9, 0.9); g.depiler();
-    g.matiere('metal'); g.couleur(clair[0], clair[1], clair[2]); g.pousser(); g.deplacer(0, 1.34, 0.12); g.boite(0.34, 0.3, 0.07, 0.85, 1); g.depiler();
-    g.matiere('peinture'); g.couleur(vif[0], vif[1], vif[2]); g.emissif(1);
-    g.pousser(); g.deplacer(0, 1.2, 0.152); g.boite(0.3, 0.03, 0.02); g.depiler();
+    // bassin, ceinture et boucle lumineuse
+    coul(sous); pave(0, 1.0, 0, 0.36, 0.18, 0.22, 0.95, 0.95);
+    coul(gris); g.matiere('metal'); pave(0, 1.085, 0, 0.385, 0.055, 0.245);
+    g.matiere('peinture'); coul(vif); g.emissif(1); pave(0, 1.085, 0.125, 0.07, 0.035, 0.01); g.emissif(0);
+    // torse : sous-combinaison, plastron de couleur, plaque claire, bande lumineuse, col
+    coul(sous); pave(0, 1.3, 0, 0.42, 0.38, 0.24, 0.92, 0.95);
+    coul(c); pave(0, 1.35, 0.07, 0.41, 0.3, 0.13, 0.86, 0.75);
+    g.matiere('metal'); coul(clair); pave(0, 1.37, 0.14, 0.2, 0.14, 0.02, 0.8, 1);
+    g.matiere('peinture'); coul(vif); g.emissif(1); pave(0, 1.215, 0.13, 0.26, 0.022, 0.02); g.emissif(0);
+    coul(gris); g.pousser(); g.deplacer(0, 1.49, 0); g.cylindre(0.11, 0.085, 0.07, 10); g.depiler();
+    // réacteur dorsal : bloc, panneau de couleur, voyants, deux tuyères
+    g.matiere('metal'); coul(gris); pave(0, 1.32, -0.19, 0.34, 0.4, 0.14, 0.9, 1);
+    g.matiere('peinture'); coul(c); pave(0, 1.41, -0.262, 0.26, 0.16, 0.02);
+    coul(sombre); pave(0, 1.22, -0.262, 0.28, 0.07, 0.015);
+    coul(vif); g.emissif(1);
+    for (let i = -1; i <= 1; i++) pave(i * 0.07, 1.22, -0.27, 0.035, 0.02, 0.01);
     g.emissif(0);
-    // sac à dos et ses tuyères
-    g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0, 1.33, -0.21); g.boite(0.36, 0.42, 0.17); g.depiler();
     g.symetrie(() => {
-      g.matiere('metal'); g.couleur(gris[0], gris[1], gris[2]);
-      g.pousser(); g.deplacer(0.1, 1.02, -0.24); g.cylindre(0.05, 0.065, 0.12, 8); g.depiler();
-      g.matiere('peinture'); g.couleur(vif[0], vif[1], vif[2]); g.emissif(1);
-      g.pousser(); g.deplacer(0.1, 1.0, -0.24); g.cylindre(0.04, 0.04, 0.02, 8); g.depiler();
+      g.matiere('metal'); coul(gris);
+      g.pousser(); g.deplacer(0.1, 0.99, -0.22); g.cylindre(0.072, 0.05, 0.13, 10); g.depiler();
+      coul(sombre); g.pousser(); g.deplacer(0.1, 1.12, -0.22); g.cylindre(0.05, 0.05, 0.03, 10); g.depiler();
+      g.matiere('peinture'); coul(vif); g.emissif(1);
+      g.pousser(); g.deplacer(0.1, 0.985, -0.22); g.cylindre(0.058, 0.058, 0.01, 10); g.depiler();
       g.emissif(0);
-      // épaules et bras qui tiennent l'arme devant
-      g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0.29, 1.47, 0); g.ellipsoide(0.12, 0.09, 0.13, 8, 5); g.depiler();
-      g.couleur(c[0], c[1], c[2]); g.segment([0.29, 1.43, 0.02], [0.25, 1.2, 0.2], 0.065, 0.055, 7);
-      g.couleur(gris[0], gris[1], gris[2]); g.segment([0.25, 1.2, 0.2], [0.11, 1.24, 0.4], 0.055, 0.05, 7);
-      g.couleur(sombre[0], sombre[1], sombre[2]); g.pousser(); g.deplacer(0.1, 1.24, 0.42); g.sphere(0.055, 6, 4); g.depiler();
+      // épaulière de couleur, bras et gant qui tiennent l'arme devant
+      coul(c); g.pousser(); g.deplacer(0.27, 1.47, 0); g.ellipsoide(0.125, 0.09, 0.135, 10, 6, -0.2, 1); g.depiler();
+      coul(gris); g.pousser(); g.deplacer(0.27, 1.47, 0); g.ellipsoide(0.13, 0.025, 0.14, 10, 3); g.depiler();
+      coul(sous); g.segment([0.27, 1.42, 0.01], [0.25, 1.2, 0.18], 0.063, 0.055, 8);
+      coul(gris); g.pousser(); g.deplacer(0.25, 1.2, 0.18); g.sphere(0.058, 8, 5); g.depiler();
+      coul(sous); g.segment([0.25, 1.2, 0.18], [0.11, 1.24, 0.38], 0.055, 0.048, 8);
+      coul(c); g.segment([0.2, 1.21, 0.245], [0.16, 1.225, 0.305], 0.06, 0.056, 8);
+      coul(sombre); g.pousser(); g.deplacer(0.1, 1.245, 0.405); g.ellipsoide(0.05, 0.045, 0.06, 8, 5); g.depiler();
     });
-    // arme tenue
-    g.matiere('metal'); g.couleur(0.2, 0.21, 0.24); g.pousser(); g.deplacer(0.05, 1.27, 0.48); g.boite(0.08, 0.11, 0.62); g.depiler();
-    g.matiere('peinture'); g.couleur(0.4, 0.95, 1); g.emissif(1); g.pousser(); g.deplacer(0.05, 1.33, 0.48); g.boite(0.03, 0.02, 0.4); g.depiler(); g.emissif(0);
-    // casque et visière
-    g.matiere('peinture'); g.couleur(gris[0], gris[1], gris[2]); g.pousser(); g.deplacer(0, 1.53, 0); g.cylindre(0.09, 0.1, 0.06, 8); g.depiler();
-    g.couleur(clair[0], clair[1], clair[2]); g.pousser(); g.deplacer(0, 1.67, 0); g.ellipsoide(0.155, 0.17, 0.165, 10, 7); g.depiler();
-    g.couleur(c[0], c[1], c[2]); g.pousser(); g.deplacer(0, 1.73, -0.02); g.ellipsoide(0.13, 0.08, 0.15, 8, 4, 0, 1); g.depiler();
-    g.matiere('cristal'); g.couleur(vif[0] * 0.6 + 0.3, vif[1] * 0.6 + 0.3, vif[2] * 0.6 + 0.35); g.emissif(0.7);
-    g.pousser(); g.deplacer(0, 1.665, 0.11); g.boite(0.22, 0.085, 0.08, 0.9, 0.7); g.depiler();
-    g.emissif(0); g.matiere('metal'); g.couleur(0.5, 0.52, 0.56);
-    g.segment([0.09, 1.78, -0.06], [0.11, 1.98, -0.12], 0.008, 0.006, 4);
-    g.lueur(0, 1.67, 0.17, 0.22, vif[0], vif[1], vif[2], 0.35);
+    // arme tenue : corps, canon du rayon et ses anneaux, chambre rose de la boule
+    g.matiere('metal'); coul([0.22, 0.24, 0.28]); pave(0.05, 1.29, 0.47, 0.07, 0.085, 0.5, 0.8, 1);
+    g.pousser(); g.deplacer(0.05, 1.31, 0.72); g.tournerX(-Math.PI / 2); g.cylindre(0.022, 0.018, 0.22, 10); g.depiler();
+    g.matiere('peinture'); coul([0.35, 0.95, 1]); g.emissif(1);
+    for (let i = 0; i < 3; i++) { g.pousser(); g.deplacer(0.05, 1.31, 0.75 + i * 0.06); g.tournerX(-Math.PI / 2); g.cylindre(0.03, 0.03, 0.012, 10); g.depiler(); }
+    pave(0.012, 1.3, 0.45, 0.006, 0.02, 0.24);
+    coul([1, 0.32, 0.72]); g.pousser(); g.deplacer(0.05, 1.235, 0.68); g.sphere(0.032, 8, 6); g.depiler();
+    g.emissif(0);
+    // casque : coque claire, crête de couleur, visière lumineuse, écouteurs, antenne
+    coul(clair); g.pousser(); g.deplacer(0, 1.68, 0); g.ellipsoide(0.158, 0.172, 0.168, 12, 8); g.depiler();
+    coul(c); g.pousser(); g.deplacer(0, 1.7, -0.01); g.ellipsoide(0.045, 0.178, 0.19, 8, 7, 0.1, 1); g.depiler();
+    g.matiere('cristal'); coul([vif[0] * 0.55 + 0.35, vif[1] * 0.55 + 0.35, vif[2] * 0.55 + 0.4]); g.emissif(0.75);
+    g.pousser(); g.deplacer(0, 1.665, 0.075); g.ellipsoide(0.138, 0.07, 0.11, 12, 6); g.depiler();
+    g.emissif(0); g.matiere('metal');
+    g.symetrie(() => {
+      coul(gris); g.pousser(); g.deplacer(0.15, 1.665, -0.01); g.tournerZ(Math.PI / 2); g.cylindre(0.05, 0.045, 0.035, 10); g.depiler();
+    });
+    coul([0.5, 0.52, 0.56]); g.segment([0.17, 1.7, -0.03], [0.17, 1.95, -0.09], 0.008, 0.005, 4);
+    g.matiere('peinture'); coul(vif); g.emissif(1); g.pousser(); g.deplacer(0.17, 1.955, -0.09); g.sphere(0.014, 6, 4); g.depiler(); g.emissif(0);
+    g.lueur(0, 1.665, 0.17, 0.22, vif[0], vif[1], vif[2], 0.35);
+    g.lueur(0, 0.97, -0.22, 0.3, vif[0], vif[1], vif[2], 0.3);
+    g.lisser(0);
     const m = g.maillage();
     MODELES.pilotes[k] = m;
     return m;
   }
-  // Arme vue à la première personne (repère de la caméra : x à droite, y en haut, z devant).
+  // Arme vue à la première personne (repère de la caméra : x à droite, y en haut, z devant ; origine :
+  // la main sur la poignée). Deux émetteurs : en haut le canon du rayon et ses anneaux cyan, en dessous la
+  // chambre de la boule (sphère rose dans une cage) et sa buse. On en voit surtout le flanc gauche.
+  const ARME = {
+    bout1: [0, 0.027, 0.548],     // bouche du rayon
+    bout2: [0, -0.03, 0.39],      // buse de la boule
+    fov: 55,                      // champ vertical de la vue de l'arme (FOV_ARME de rendu/gl.js)
+  };
+  // Place de l'arme selon la forme de l'écran : à droite en paysage, presque au milieu en portrait.
+  function placeArme() {
+    const asp = innerWidth / Math.max(1, innerHeight);
+    // téléphone tenu droit : l'arme recule (plus petite) pour laisser voir le centre de l'écran étroit
+    if (asp < 1) return [0.085, -0.255, 0.57];
+    return [borne(0.2 * asp / 1.5, 0.06, 0.2), -0.215, 0.41];
+  }
   function modeleArme() {
     if (MODELES.arme) return MODELES.arme;
     const g = M.geo();
-    g.matiere('metal'); g.couleur(0.18, 0.19, 0.22);
-    g.pousser(); g.deplacer(0, 0, 0.12); g.boite(0.075, 0.095, 0.44, 0.9, 1); g.depiler();
-    g.couleur(0.36, 0.38, 0.43);
-    g.pousser(); g.deplacer(0, 0.06, 0.06); g.boite(0.05, 0.03, 0.3); g.depiler();
-    g.pousser(); g.deplacer(0, 0.005, 0.34); g.tournerX(-Math.PI / 2); g.cylindre(0.026, 0.022, 0.3, 10); g.depiler();
-    g.matiere('peinture'); g.couleur(0.35, 0.95, 1); g.emissif(1);
-    for (let i = 0; i < 3; i++) { g.pousser(); g.deplacer(0, 0.005, 0.38 + i * 0.07); g.tournerX(-Math.PI / 2); g.cylindre(0.034, 0.034, 0.018, 10); g.depiler(); }
-    g.pousser(); g.deplacer(0.039, 0.0, 0.12); g.boite(0.004, 0.02, 0.3); g.depiler();
-    g.couleur(1, 0.3, 0.72);
-    g.pousser(); g.deplacer(0.0, -0.06, 0.18); g.sphere(0.03, 8, 5); g.depiler();
-    g.emissif(0); g.matiere('metal'); g.couleur(0.14, 0.15, 0.17);
-    g.pousser(); g.deplacer(0, -0.09, -0.02); g.tournerX(0.35); g.boite(0.05, 0.13, 0.07); g.depiler();
-    // main gantée
-    g.matiere('peinture'); g.couleur(0.3, 0.32, 0.36);
-    g.pousser(); g.deplacer(0.0, -0.1, -0.03); g.boite(0.085, 0.09, 0.11); g.depiler();
+    const coque = [0.2, 0.22, 0.26], clair = [0.55, 0.58, 0.63], sombre = [0.07, 0.08, 0.1], cyan = [0.35, 0.95, 1], rose = [1, 0.32, 0.72];
+    const axeZ = () => g.tournerX(-Math.PI / 2);      // cylindre le long de +z
+    // corps, effilé vers l'avant, et capot clair en biseau
+    g.matiere('metal'); g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, 0.012, 0.05); g.boite(0.058, 0.07, 0.34, 0.78, 1); g.depiler();
+    g.pousser(); g.deplacer(0, 0.0, 0.24); g.boite(0.05, 0.05, 0.06, 0.8, 0.9); g.depiler();
+    g.couleur(clair[0], clair[1], clair[2]);
+    g.pousser(); g.deplacer(0, 0.052, 0.04); g.boite(0.04, 0.018, 0.27, 0.7, 0.92); g.depiler();
+    // crosse courte et plaque de couche
+    g.couleur(sombre[0], sombre[1], sombre[2]);
+    g.pousser(); g.deplacer(0, 0.004, -0.15); g.boite(0.052, 0.062, 0.08, 0.9, 1); g.depiler();
+    // canon du rayon : tube, anneaux lumineux, ailettes, bouche évasée
+    g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, 0.027, 0.22); axeZ(); g.cylindre(0.017, 0.014, 0.3, 12); g.depiler();
+    g.couleur(clair[0], clair[1], clair[2]);
+    g.pousser(); g.deplacer(0, 0.027, 0.5); axeZ(); g.cylindre(0.019, 0.026, 0.045, 12); g.depiler();
+    g.symetrie(() => {
+      g.couleur(sombre[0], sombre[1], sombre[2]);
+      g.pousser(); g.deplacer(0.024, 0.027, 0.37); g.boite(0.005, 0.036, 0.22, 1, 0.8); g.depiler();
+    });
+    g.matiere('peinture'); g.couleur(cyan[0], cyan[1], cyan[2]); g.emissif(1);
+    for (let i = 0; i < 4; i++) { g.pousser(); g.deplacer(0, 0.027, 0.27 + i * 0.05); axeZ(); g.cylindre(0.023, 0.023, 0.01, 12); g.depiler(); }
+    g.pousser(); g.deplacer(0, 0.027, 0.544); axeZ(); g.cylindre(0.013, 0.013, 0.005, 10); g.depiler();
+    // cellule d'énergie sur le flanc gauche (celui qu'on voit) et filet du capot
+    g.pousser(); g.deplacer(-0.03, 0.014, 0.05); g.boite(0.004, 0.016, 0.17); g.depiler();
+    g.pousser(); g.deplacer(0, 0.062, 0.04); g.boite(0.006, 0.003, 0.2); g.depiler();
+    g.emissif(0);
+    // fentes d'aération du flanc gauche
+    g.matiere('metal'); g.couleur(sombre[0], sombre[1], sombre[2]);
+    for (let i = 0; i < 4; i++) { g.pousser(); g.deplacer(-0.029, 0.03, -0.07 + i * 0.026); g.boite(0.004, 0.022, 0.012); g.depiler(); }
+    // chambre de la boule : sphère rose dans une cage, puis la buse
+    g.matiere('peinture'); g.couleur(rose[0], rose[1], rose[2]); g.emissif(1);
+    g.pousser(); g.deplacer(0, -0.03, 0.27); g.sphere(0.022, 10, 7); g.depiler();
+    g.pousser(); g.deplacer(0, -0.03, 0.375); axeZ(); g.cylindre(0.02, 0.02, 0.008, 12); g.depiler();
+    g.emissif(0); g.matiere('metal'); g.couleur(clair[0], clair[1], clair[2]);
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a) * 0.029, y = -0.03 + Math.sin(a) * 0.029;
+      g.segment([x, y, 0.225], [x, y, 0.318], 0.0035, 0.0035, 5);
+    }
+    g.couleur(coque[0], coque[1], coque[2]);
+    g.pousser(); g.deplacer(0, -0.03, 0.222); axeZ(); g.cylindre(0.032, 0.032, 0.01, 12); g.depiler();
+    g.pousser(); g.deplacer(0, -0.03, 0.316); axeZ(); g.cylindre(0.03, 0.022, 0.07, 12); g.depiler();
+    // poignée et pontet
+    g.couleur(sombre[0], sombre[1], sombre[2]);
+    g.pousser(); g.deplacer(0, -0.06, -0.055); g.tournerX(-0.28); g.boite(0.034, 0.11, 0.05); g.depiler();
+    g.segment([0, -0.03, 0.0], [0, -0.075, 0.03], 0.004, 0.004, 4);
+    // main gantée sur la poignée, doigts repliés, pouce sur le flanc, avant-bras de la combinaison
+    g.matiere('peinture'); g.lisser(35); g.couleur(0.24, 0.26, 0.3);
+    g.pousser(); g.deplacer(0.004, -0.066, -0.062); g.ellipsoide(0.04, 0.05, 0.048, 10, 7); g.depiler();
+    for (let i = 0; i < 4; i++) g.segment([0.022, -0.04 - i * 0.017, -0.03], [-0.02, -0.044 - i * 0.017, -0.026], 0.0095, 0.0085, 6);
+    g.segment([-0.02, -0.04, -0.07], [-0.032, -0.012, -0.02], 0.011, 0.009, 6);
+    g.couleur(0.3, 0.32, 0.37);
+    g.segment([0.01, -0.09, -0.09], [0.05, -0.2, -0.28], 0.042, 0.054, 10);
+    g.matiere('peinture'); g.couleur(cyan[0], cyan[1], cyan[2]); g.emissif(1);
+    g.pousser(); g.deplacer(0.012, -0.096, -0.105); g.tournerX(-1.05); g.cylindre(0.046, 0.046, 0.008, 12); g.depiler();
+    g.emissif(0); g.lisser(0);
     MODELES.arme = g.maillage();
     return MODELES.arme;
   }

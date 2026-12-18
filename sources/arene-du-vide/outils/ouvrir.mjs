@@ -13,7 +13,8 @@ const SORTIE = path.join(WT, 'captures', 'arene-du-vide');
 const fs = await import('node:fs');
 fs.mkdirSync(SORTIE, { recursive: true });
 
-const nav = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// carte graphique de la machine (ADV_LOGICIEL=1 : rendu logiciel, comme sur les machines de GitHub)
+const nav = await chromium.launch({ channel: 'msedge', args: process.env.ADV_LOGICIEL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const ctx = await nav.newContext({ viewport: { width: L, height: H }, hasTouch: TOUCHE, isMobile: TOUCHE, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const erreurs = [];
