@@ -1,9 +1,10 @@
 /*
  * 20-scene (Banquise en Miettes) : la scène 3D (Three.js réduit, bloc fete-three).
- * Une banquise de glaçons enneigés flotte sur une mer froide ; autour, la rive de neige, des igloos et
- * des sapins. Les glaçons se fissurent (fêlures, tremblements), coulent, puis regèlent en fine plaque.
+ * Une banquise de glaçons enneigés flotte sur une mer froide ; autour, la rive de neige en gradins, ses
+ * spectateurs, des igloos et des sapins (les formes sont dans 18-decor, les outils dans 15-atelier).
+ * Les glaçons se fissurent (fêlures, tremblements), coulent, puis regèlent en fine plaque.
  * Les pingouins portent l'écharpe de leur équipe ; tombés à l'eau, ils nagent jusqu'à la rive et
- * encouragent les autres. Caméra fixe en plongée, du côté du pingouin du joueur : son départ est
+ * encouragent les autres. Le soleil porte les ombres ; sur un appareil lent, elles sont coupées d'abord. Caméra fixe en plongée, du côté du pingouin du joueur : son départ est
  * toujours en bas de l'écran (dans les menus, la caméra tourne lentement).
  *
  * Repère : la simulation compte en millièmes (x vers la droite, y vers le bas) ; ici x = x / 1000,
@@ -11,14 +12,13 @@
  */
 (function () {
   'use strict';
-  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, GS = O.G, V = O.V;
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, GS = O.G, V = O.V, A = F.atelier, D = F.decor;
   var S = F.scene = {};
   var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
   var PI = Math.PI, K = 1 / 1000, MAXG = 13 * 13, HAUT = 0.17;
   var tmp = new T3.Object3D(), coul = new T3.Color(), coul2 = new T3.Color(), v3 = new T3.Vector3();
   var hash = F.hash;
 
-  function lambert(c, o) { return new T3.MeshLambertMaterial(Object.assign({ color: c }, o || {})); }
   function basique(c, o) { return new T3.MeshBasicMaterial(Object.assign({ color: c }, o || {})); }
   function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
   function rebond(t) { t = Math.max(0, Math.min(1, t)); var c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
@@ -30,33 +30,6 @@
   S.dirPlace = dirPlace;
   function rayonRive(e) { return ((e.NG - 1) >> 1) + 2.3; }
 
-  // Assemble plusieurs géométries (chacune placée par une matrice et teintée) en une seule.
-  function fusion(liste) {
-    var pos = [], nor = [], col = [], idx = [], base = 0;
-    liste.forEach(function (x) {
-      var g = x[0].clone();
-      if (x[1]) g.applyMatrix4(x[1]);
-      var p = g.attributes.position, n = g.attributes.normal, ix = g.index, i;
-      coul.setHex(x[2] === undefined ? 0xffffff : x[2]);
-      for (i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(coul.r, coul.g, coul.b); }
-      if (ix) for (i = 0; i < ix.count; i++) idx.push(ix.getX(i) + base);
-      else for (i = 0; i < p.count; i++) idx.push(i + base);
-      base += p.count;
-    });
-    var r = new T3.BufferGeometry();
-    r.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
-    r.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3));
-    r.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
-    r.setIndex(idx);
-    return r;
-  }
-  function matrice(x, y, z, rx, ry, rz, sx, sy, sz) {
-    tmp.position.set(x || 0, y || 0, z || 0); tmp.rotation.set(rx || 0, ry || 0, rz || 0);
-    tmp.scale.set(sx === undefined ? 1 : sx, sy === undefined ? (sx === undefined ? 1 : sx) : sy, sz === undefined ? (sx === undefined ? 1 : sx) : sz);
-    tmp.updateMatrix();
-    return tmp.matrix.clone();
-  }
-
   // --- Rendu ----------------------------------------------------------------------------------------
   S.init = function () {
     var cv = document.getElementById('scene');
@@ -64,6 +37,7 @@
       R.renderer = new T3.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
     } catch (e) { R.renderer = null; return false; }
     if (!R.renderer || !R.renderer.getContext()) return false;
+    A.rendu(R.renderer);
     R.pr = Math.min(window.devicePixelRatio || 1, 2);
     R.camera = new T3.PerspectiveCamera(46, 1, 0.3, 400);
     R.scene = new T3.Scene();
@@ -84,29 +58,18 @@
     R.camera.updateProjectionMatrix();
     cadre.cle = '';
   };
-  // Appareil lent : on réduit la finesse de l'image (jamais en dessous de 1).
+  // Appareil lent : on coupe d'abord les ombres et les flocons, puis on réduit la finesse de l'image
+  // (jamais en dessous de 1).
   S.lenteur = function (dtMs) {
     if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
-    if (R.lent > 90 && R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
+    if (R.lent <= 90) return;
+    if (A.baisser()) { R.lent = 0; if (G.neige) G.neige.points.visible = false; }
+    else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
   };
   S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
 
   // --- Monde fixe : mer, rive, décor ---------------------------------------------------------------
   var G = S.G = {};
-  function textureVagues() {
-    var cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    var c = cv.getContext('2d');
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256);
-    c.strokeStyle = 'rgba(205,238,255,0.9)'; c.lineWidth = 3; c.lineCap = 'round';
-    for (var i = 0; i < 26; i++) {
-      var x = hash(i * 5 + 1) * 256, y = hash(i * 5 + 2) * 256, l = 18 + hash(i * 5 + 3) * 34;
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 5, x + l, y); c.stroke();
-    }
-    var t = new T3.CanvasTexture(cv);
-    t.wrapS = t.wrapT = 1000; t.repeat.set(36, 36);   // 1000 : RepeatWrapping (absent du Three.js réduit)
-    t.colorSpace = T3.SRGBColorSpace;
-    return t;
-  }
   function textureFelures() {
     var cv = document.createElement('canvas'); cv.width = cv.height = 128;
     var c = cv.getContext('2d');
@@ -134,145 +97,60 @@
   }
   function construire() {
     var sc = R.scene;
-    G.hemi = new T3.HemisphereLight(0xffffff, 0x6fa7c8, 1.7); sc.add(G.hemi);
-    G.soleil = new T3.DirectionalLight(0xfff4e2, 1.5); G.soleil.position.set(0.45, 1, 0.3); sc.add(G.soleil);
-    G.contre = new T3.DirectionalLight(0xbfe0ff, 0.4); G.contre.position.set(-0.5, 0.45, -0.6); sc.add(G.contre);
+    G.hemi = new T3.HemisphereLight(0xeaf6ff, 0x6fa7c8, 1.5); sc.add(G.hemi);
+    G.soleil = new T3.DirectionalLight(0xfff0d6, 2.3); G.soleil.position.set(0.6, 1, 0.42); sc.add(G.soleil);
+    A.soleil(G.soleil, 13.5);
+    G.contre = new T3.DirectionalLight(0xbfe0ff, 0.35); G.contre.position.set(-0.5, 0.45, -0.6); sc.add(G.contre);
+    G.ciel = A.ciel(0x3f93dc, 0xcfeafa, 0xbfe3f6, 320); sc.add(G.ciel);
+    G.mer = D.mer(); sc.add(G.mer.groupe);
 
-    // Mer.
-    G.texVagues = textureVagues();
-    G.matMer = lambert(0x3fa3d6, { map: G.texVagues, emissive: 0x0b3d63 });
-    G.mer = maille(new T3.PlaneGeometry(400, 400), G.matMer, 0, -0.02, 0);
-    G.mer.rotation.x = -PI / 2; sc.add(G.mer);
-
-    // Glaçons : bloc de glace bleutée et couche de neige (une instance par glaçon).
-    var bloc = new T3.BoxGeometry(0.96, 0.3, 0.96), neige = new T3.BoxGeometry(0.9, 0.07, 0.9), bord = new T3.BoxGeometry(0.98, 0.04, 0.98);
-    var geoGlacon = fusion([[bloc, matrice(0, -0.06, 0), 0xa9dcf2], [bord, matrice(0, 0.08, 0), 0xd2eefa], [neige, matrice(0, 0.12, 0), 0xffffff]]);
-    G.glacons = new T3.InstancedMesh(geoGlacon, lambert(0xffffff, { vertexColors: true }), MAXG);
-    G.glacons.frustumCulled = false; sc.add(G.glacons);
+    // Glaçons : un bloc de glace taillé, coiffé de neige (une instance par glaçon), et son liseré d'écume.
+    G.glacons = new T3.InstancedMesh(D.glacon(), A.matiere(0xffffff, { vertexColors: true, bord: 0.22, teinteBord: 0xdff3ff }), MAXG);
+    G.glacons.frustumCulled = false; G.glacons.castShadow = A.qualite > 1; G.glacons.receiveShadow = true; sc.add(G.glacons);
+    G.ecume = new T3.InstancedMesh(new T3.PlaneGeometry(1.32, 1.32), basique(0xffffff, { map: D.ecume(), transparent: true, opacity: 0.85, depthWrite: false }), MAXG);
+    G.ecume.frustumCulled = false; G.ecume.renderOrder = 2; sc.add(G.ecume);
     // Fêlures sur les glaçons qui vont céder.
     G.texFelures = textureFelures();
     G.felures = new T3.InstancedMesh(new T3.PlaneGeometry(0.9, 0.9), basique(0xffffff, { map: G.texFelures, transparent: true, depthWrite: false }), MAXG);
-    G.felures.frustumCulled = false; sc.add(G.felures);
+    G.felures.frustumCulled = false; G.felures.renderOrder = 3; sc.add(G.felures);
 
-    G.rive = new T3.Group(); sc.add(G.rive);
-    G.pingouins = []; for (var c = 0; c < O.CAMPS; c++) { var p = pingouin(c); G.pingouins.push(p); sc.add(p.g); }
+    G.rives = {}; G.rive = null;
+    G.pingouins = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.pingouin(); G.pingouins.push(p); sc.add(p.g); }
+    G.poisson = D.poisson(); sc.add(G.poisson.g);
     construireParticules();
     construireRonds();
-    G.geo = {
-      sphere: new T3.SphereGeometry(1, 16, 10), cone: new T3.ConeGeometry(1, 1, 9), boite: new T3.BoxGeometry(1, 1, 1),
-      dome: new T3.SphereGeometry(1, 18, 9, 0, PI * 2, 0, PI / 2), cylindre: new T3.CylinderGeometry(1, 1, 1, 14),
-      bloc: new T3.IcosahedronGeometry(1, 0),
-    };
-    G.mat = {
-      neige: lambert(0xf6fbff), neige2: lambert(0xe3f1fa), glace: lambert(0xaee0f5, { flatShading: true }),
-      sapin: lambert(0x2f8a5a, { flatShading: true }), sapin2: lambert(0x3fa36a, { flatShading: true }), tronc: lambert(0x7a5236),
-      porte: lambert(0x2a4a66), bois: lambert(0xc08a52), rouge: lambert(0xe2574c),
-    };
+    if (A.qualite > 0) { G.neige = D.neige(A.qualite > 1 ? 260 : 130, 13, 9); sc.add(G.neige.points); }
   }
 
-  // Rive de neige, igloos, sapins, blocs de glace (selon la taille de la banquise).
-  function batirRive(e) {
-    vider(G.rive);
-    var Rr = rayonRive(e), i;
-    var sol = maille(new T3.RingGeometry(Rr, Rr + 60, 72, 1), G.mat.neige, 0, 0.2, 0);
-    sol.rotation.x = -PI / 2; G.rive.add(sol);
-    var talus = maille(new T3.CylinderGeometry(Rr, Rr + 0.35, 0.26, 72, 1, true), G.mat.neige2, 0, 0.08, 0);
-    G.rive.add(talus);
-    // Bosses de neige au bord.
-    for (i = 0; i < 40; i++) {
-      var a = i / 40 * PI * 2 + hash(i * 3 + 1) * 0.1, r = Rr + 0.5 + hash(i * 7) * 0.6, s = 0.25 + hash(i * 11) * 0.35;
-      var b = maille(G.geo.sphere, G.mat.neige, Math.cos(a) * r, 0.2, Math.sin(a) * r); b.scale.set(s * 1.6, s * 0.55, s * 1.2); b.rotation.y = a; G.rive.add(b);
-    }
-    // Décor plus loin : igloos, sapins enneigés, blocs de glace.
-    for (i = 0; i < 34; i++) {
-      var h = hash(i * 31 + e.NG), h2 = hash(i * 17 + 5), an = i / 34 * PI * 2 + h * 0.15, rr = Rr + 2.2 + h2 * 9;
-      var x = Math.cos(an) * rr, z = Math.sin(an) * rr;
-      if (h < 0.18) igloo(x, z, an + PI, 0.9 + h2 * 0.5);
-      else if (h < 0.72) sapin(x, z, 0.8 + h2 * 1.1, h);
-      else { var bl = maille(G.geo.bloc, G.mat.glace, x, 0.4, z); bl.scale.set(0.5 + h2 * 0.6, 0.4 + h * 0.5, 0.5 + h * 0.4); bl.rotation.y = h * 6; G.rive.add(bl); }
-    }
-    // Icebergs au large.
-    for (i = 0; i < 7; i++) {
-      var ai = hash(i * 41 + 9) * PI * 2, ri = Rr + 26 + hash(i * 23) * 30, si = 2 + hash(i * 5) * 4;
-      var ib = maille(G.geo.bloc, G.mat.glace, Math.cos(ai) * ri, si * 0.3, Math.sin(ai) * ri); ib.scale.set(si * 1.4, si, si); ib.rotation.y = ai; G.rive.add(ib);
-    }
+  // La rive (gradins, spectateurs, décor) dépend de la taille de la banquise : bâtie une fois par taille.
+  function choisirRive(e) {
+    var Rr = rayonRive(e), cle = String(Rr);
+    if (G.rive) G.rive.groupe.visible = false;
+    if (!G.rives[cle]) { G.rives[cle] = D.rive(Rr); R.scene.add(G.rives[cle].groupe); }
+    G.rive = G.rives[cle]; G.rive.groupe.visible = true;
   }
-  function igloo(x, z, ang, s) {
-    var g = new T3.Group(); g.position.set(x, 0.2, z); g.rotation.y = ang; g.scale.setScalar(s);
-    g.add(maille(G.geo.dome, G.mat.neige2, 0, 0, 0));
-    var entree = maille(new T3.CylinderGeometry(0.36, 0.36, 0.7, 12, 1, false, 0, PI), G.mat.neige, 0, 0, 0.85); entree.rotation.set(PI / 2, 0, PI / 2); g.add(entree);
-    var trou = maille(G.geo.sphere, G.mat.porte, 0, 0.02, 1.2); trou.scale.set(0.24, 0.26, 0.05); g.add(trou);
-    G.rive.add(g);
+  // Chaque spectateur porte les couleurs du joueur dont le départ est le plus près de sa place.
+  function teindreFoule(e) {
+    var dirs = [];
+    for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.sd[c] >= 0) dirs.push([dirPlace(e, e.sd[c]), F.couleur(e, c)]);
+    if (!dirs.length || !G.rive) return;
+    G.rive.teindre(function (p) {
+      var mieux = -9, couleur = 0xffffff, ux = Math.cos(p.angle), uz = Math.sin(p.angle);
+      for (var i = 0; i < dirs.length; i++) { var s = dirs[i][0][0] * ux + dirs[i][0][1] * uz; if (s > mieux) { mieux = s; couleur = dirs[i][1]; } }
+      return couleur;
+    });
   }
-  function sapin(x, z, s, h) {
-    var g = new T3.Group(); g.position.set(x, 0.2, z); g.scale.setScalar(s);
-    var tr = maille(G.geo.cylindre, G.mat.tronc, 0, 0.15, 0); tr.scale.set(0.08, 0.3, 0.08); g.add(tr);
-    var c1 = maille(G.geo.cone, h < 0.45 ? G.mat.sapin : G.mat.sapin2, 0, 0.55, 0); c1.scale.set(0.5, 0.7, 0.5); g.add(c1);
-    var c2 = maille(G.geo.cone, G.mat.sapin, 0, 0.95, 0); c2.scale.set(0.36, 0.55, 0.36); g.add(c2);
-    var n1 = maille(G.geo.cone, G.mat.neige, 0, 1.18, 0); n1.scale.set(0.16, 0.2, 0.16); g.add(n1);
-    var n2 = maille(G.geo.cone, G.mat.neige, 0, 0.76, 0); n2.scale.set(0.3, 0.12, 0.3); g.add(n2);
-    G.rive.add(g);
+  // La foule acclame : f de 0 à 1, s secondes ; couleur : les supporters de cette équipe sautent plus haut.
+  S.acclamer = function (f, s, couleur, t) { if (G.rive) G.rive.acclamer(f, s, couleur, t); };
+  function decor(maintenant, dt) {
+    G.mer.maj(maintenant);
+    if (G.rive) G.rive.maj(maintenant);
+    if (G.neige && G.neige.points.visible) G.neige.maj(maintenant, dt);
   }
 
   // --- Pingouin ------------------------------------------------------------------------------------
   var PLUMES = [0x1f2a3d, 0x2b2b34, 0x45566c, 0x3a2f4c];
   var BECS = [0xff9a2e, 0xffc23d, 0xff7a4a, 0xf2a65a];
-  function pingouin(c) {
-    var g = new T3.Group(), corps = new T3.Group(), haut = new T3.Group();
-    g.add(corps);
-    var plume = lambert(PLUMES[0]), blanc = lambert(0xfdfdf8), bec = lambert(BECS[0]), noir = basique(0x15151c), equipe = lambert(0x3d8bff);
-    var sphere = new T3.SphereGeometry(1, 16, 12);
-    var dos = maille(sphere, plume, 0, 0.36, -0.02); dos.scale.set(0.3, 0.37, 0.27); corps.add(dos);
-    var ventre = maille(sphere, blanc, 0, 0.33, 0.07); ventre.scale.set(0.24, 0.31, 0.22); corps.add(ventre);
-    corps.add(haut); haut.position.y = 0.62;
-    var tete = maille(sphere, plume, 0, 0.08, 0); tete.scale.set(0.21, 0.2, 0.2); haut.add(tete);
-    var face = maille(sphere, blanc, 0, 0.06, 0.07); face.scale.set(0.16, 0.14, 0.15); haut.add(face);
-    var oeilG = maille(sphere, noir, -0.07, 0.11, 0.18), oeilD = maille(sphere, noir, 0.07, 0.11, 0.18);
-    oeilG.scale.setScalar(0.032); oeilD.scale.setScalar(0.032); haut.add(oeilG); haut.add(oeilD);
-    var reflet = basique(0xffffff);
-    var rG = maille(sphere, reflet, -0.06, 0.125, 0.205), rD = maille(sphere, reflet, 0.08, 0.125, 0.205);
-    rG.scale.setScalar(0.011); rD.scale.setScalar(0.011); haut.add(rG); haut.add(rD);
-    var b = maille(new T3.ConeGeometry(0.055, 0.14, 8), bec, 0, 0.04, 0.24); b.rotation.x = PI / 2; haut.add(b);
-    var joue = lambert(0xffa3b5);
-    var jG = maille(sphere, joue, -0.12, 0.03, 0.14), jD = maille(sphere, joue, 0.12, 0.03, 0.14);
-    jG.scale.setScalar(0.03); jD.scale.setScalar(0.03); haut.add(jG); haut.add(jD);
-    // Écharpe à la couleur de l'équipe (et son pan).
-    var echarpe = maille(new T3.TorusGeometry(0.17, 0.045, 8, 20), equipe, 0, 0.6, 0.01); echarpe.rotation.x = PI / 2; corps.add(echarpe);
-    var pan = maille(new T3.BoxGeometry(0.07, 0.2, 0.035), equipe, 0.1, 0.48, 0.16); pan.rotation.z = 0.25; corps.add(pan);
-    // Ailerons et pattes.
-    var aileG = new T3.Group(), aileD = new T3.Group();
-    aileG.position.set(-0.27, 0.48, 0); aileD.position.set(0.27, 0.48, 0);
-    var ag = maille(sphere, plume, 0, -0.14, 0); ag.scale.set(0.05, 0.17, 0.1); aileG.add(ag);
-    var ad = maille(sphere, plume, 0, -0.14, 0); ad.scale.set(0.05, 0.17, 0.1); aileD.add(ad);
-    aileG.rotation.z = -0.25; aileD.rotation.z = 0.25;
-    corps.add(aileG); corps.add(aileD);
-    var piedG = maille(sphere, bec, -0.1, 0.02, 0.08), piedD = maille(sphere, bec, 0.1, 0.02, 0.08);
-    piedG.scale.set(0.08, 0.03, 0.11); piedD.scale.set(0.08, 0.03, 0.11); corps.add(piedG); corps.add(piedD);
-    // Chapeaux : bonnet à pompon, cache-oreilles, plumes en crête, bandeau à nœud (d'après la tenue).
-    var chapeaux = [];
-    var c0 = new T3.Group(); var bonnet = maille(new T3.SphereGeometry(0.2, 14, 8, 0, PI * 2, 0, PI / 2), equipe, 0, 0.12, 0); bonnet.scale.set(1.05, 0.9, 1.05); c0.add(bonnet);
-    var revers = maille(new T3.TorusGeometry(0.19, 0.035, 6, 18), blanc, 0, 0.13, 0); revers.rotation.x = PI / 2; c0.add(revers);
-    var pompon = maille(sphere, blanc, 0, 0.33, 0); pompon.scale.setScalar(0.06); c0.add(pompon); chapeaux.push(c0);
-    var c1 = new T3.Group(); var arceau = maille(new T3.TorusGeometry(0.21, 0.018, 6, 18, PI), lambert(0x9aa6b8), 0, 0.08, 0); arceau.rotation.y = PI / 2; c1.add(arceau);
-    [-1, 1].forEach(function (s) { var o = maille(sphere, equipe, s * 0.21, 0.06, 0); o.scale.set(0.05, 0.08, 0.08); c1.add(o); }); chapeaux.push(c1);
-    var c2 = new T3.Group(); for (var q = 0; q < 3; q++) { var pl = maille(sphere, lambert(0xffd23a), (q - 1) * 0.05, 0.27, -0.02 - q * 0.03); pl.scale.set(0.025, 0.09, 0.03); pl.rotation.z = (q - 1) * 0.5; c2.add(pl); } chapeaux.push(c2);
-    var c3 = new T3.Group(); var bandeau = maille(new T3.TorusGeometry(0.2, 0.025, 6, 20), equipe, 0, 0.12, 0); bandeau.rotation.x = PI / 2 - 0.2; c3.add(bandeau);
-    [-1, 1].forEach(function (s) { var n = maille(sphere, equipe, s * 0.06, 0.2, -0.17); n.scale.set(0.06, 0.04, 0.03); c3.add(n); }); chapeaux.push(c3);
-    chapeaux.forEach(function (h) { haut.add(h); });
-    // Étoiles quand il est étourdi.
-    var etoiles = new T3.Group(); etoiles.position.y = 0.98;
-    for (var s = 0; s < 3; s++) { var et = maille(new T3.IcosahedronGeometry(0.05, 0), basique(0xffe14d), Math.cos(s * 2.1) * 0.22, 0, Math.sin(s * 2.1) * 0.22); etoiles.add(et); }
-    etoiles.visible = false; corps.add(etoiles);
-    // Ombre et anneau au sol.
-    var ombre = maille(new T3.CircleGeometry(0.3, 16), basique(0x2a4a66, { transparent: true, opacity: 0.28, depthWrite: false }), 0, 0.005, 0);
-    ombre.rotation.x = -PI / 2; g.add(ombre);
-    var anneau = maille(new T3.RingGeometry(0.34, 0.44, 24), basique(0xffffff, { transparent: true, opacity: 0.95, depthWrite: false }), 0, 0.01, 0);
-    anneau.rotation.x = -PI / 2; g.add(anneau);
-    g.scale.setScalar(1.25);
-    g.visible = false;
-    return { g: g, corps: corps, haut: haut, plume: plume, bec: bec, equipe: equipe, chapeaux: chapeaux, aileG: aileG, aileD: aileD, piedG: piedG, piedD: piedD,
-      etoiles: etoiles, ombre: ombre, anneau: anneau, phase: 0, cap: 0, px: 0, pz: 0, vitesse: 0, tenue: -1, vi: -1, depuis: 0 };
-  }
   function habiller(p, couleur, st) {
     p.equipe.color.setHex(couleur);
     p.anneau.material.color.setHex(couleur);
@@ -344,7 +222,8 @@
     });
   }
   // Plouf : gerbe d'eau et ronds.
-  S.plouf = function (x, z, fort) {
+  S.plouf = function (x, z, fort, couleur) {
+    S.acclamer(fort ? 1 : 0.65, 1.3, couleur);
     emettre(x, 0.1, z, 0xe8f8ff, fort ? 22 : 12, fort ? 1.6 : 1.1, 0.7);
     emettre(x, 0.1, z, 0x7cc8ee, fort ? 10 : 6, fort ? 1.3 : 0.9, 0.6);
     rond(x, z, fort ? 1.1 : 0.8);
@@ -356,16 +235,17 @@
   function cleBanquise(e) { return e.man + ':' + e.ca + ':' + e.NG + ':' + e.mc.join(','); }
   function nouvelleBanquise(e, maintenant) {
     var N = e.NG * e.NG;
-    if (B.NG !== e.NG) { B.NG = e.NG; batirRive(e); }
+    if (B.NG !== e.NG) { B.NG = e.NG; choisirRive(e); }
+    teindreFoule(e);
     B.vu = []; B.depuis = []; B.visibles = [];
     for (var i = 0; i < N; i++) { B.vu.push(e.gs[i]); B.depuis.push(maintenant - 9); if (e.gm[i]) B.visibles.push(i); }
-    G.glacons.count = B.visibles.length; G.felures.count = B.visibles.length;
+    G.glacons.count = G.felures.count = G.ecume.count = B.visibles.length;
     cadre.cle = '';
   }
   // Un glaçon : position et teinte selon son état (fissure qui tremble, coulée, regel qui remonte).
   function poserGlacon(e, n, i, kk, maintenant) {
     var m = (e.NG - 1) >> 1, x = (i % e.NG) - m, z = ((i / e.NG) | 0) - m, s = e.gs[i], h = hash(i * 7 + e.ca * 3 + 1);
-    var y = 0, sy = 1, sxz = 1, rx = 0, rz = 0, ox = 0, oz = 0, fel = 0;
+    var y = 0, sy = 1, sxz = 1, rx = 0, rz = 0, ox = 0, oz = 0, fel = 0, ecu = 1 + 0.03 * Math.sin(maintenant * 1.7 + i * 2.3);
     var teinte = 0.96 + h * 0.04, bleu = 0, depuis = maintenant - B.depuis[i];
     if (s === GS.SOLIDE) {
       if (B.vu[i] === GS.SOLIDE && depuis < 0.35) { sxz = 0.7 + 0.3 * rebond(depuis / 0.35); }
@@ -378,15 +258,18 @@
       y = -0.02 * f;
       fel = 0.45 + 0.55 * f;
     } else if (s === GS.EAU) {
-      if (depuis < 0.7) { var q = depuis / 0.7; y = -0.15 - q * 0.6; rx = (h - 0.5) * 0.9 * q; rz = (hash(i + 5) - 0.5) * 0.9 * q; bleu = 0.6; }
-      else sxz = 0;
+      if (depuis < 0.7) { var q = depuis / 0.7; y = -0.15 - q * 0.6; rx = (h - 0.5) * 0.9 * q; rz = (hash(i + 5) - 0.5) * 0.9 * q; bleu = 0.6; ecu = 1 - q; }
+      else { sxz = 0; ecu = 0; }
     } else {
       // Regel : une fine plaque monte à la surface.
       var r = borne(1 - (e.gt[i] - kk) / O.REGEL_DUREE, 0, 1);
-      y = -0.17 + 0.07 * r; sy = 0.35 + 0.3 * r; sxz = 0.7 + 0.25 * r; bleu = 0.75 - 0.4 * r;
+      y = -0.17 + 0.07 * r; sy = 0.35 + 0.3 * r; sxz = 0.7 + 0.25 * r; bleu = 0.75 - 0.4 * r; ecu = 0.5 + 0.3 * r;
     }
-    tmp.position.set(x + ox, y, z + oz); tmp.rotation.set(rx, h * 0.02, rz); tmp.scale.set(sxz || 0.0001, sy, sxz || 0.0001); tmp.updateMatrix();
+    // Un quart de tour tiré au sort par glaçon : les stalactites et les tas de neige ne s'alignent pas.
+    tmp.position.set(x + ox, y, z + oz); tmp.rotation.set(rx, ((hash(i * 13 + 5) * 4) | 0) * PI / 2 + h * 0.02, rz); tmp.scale.set(sxz || 0.0001, sy, sxz || 0.0001); tmp.updateMatrix();
     G.glacons.setMatrixAt(n, tmp.matrix);
+    tmp.position.set(x + ox, 0.004, z + oz); tmp.rotation.set(-PI / 2, 0, 0); tmp.scale.setScalar(ecu > 0.001 ? ecu : 0.0001); tmp.updateMatrix();
+    G.ecume.setMatrixAt(n, tmp.matrix);
     coul.setRGB(teinte, teinte, teinte).lerp(coul2.setHex(0x6fb6e0), bleu);
     G.glacons.setColorAt(n, coul);
     tmp.position.set(x + ox, HAUT + 0.006 + y, z + oz); tmp.rotation.set(-PI / 2 + rx, 0, h * 6 + rz); tmp.scale.setScalar(fel || 0.0001); tmp.updateMatrix();
@@ -406,18 +289,12 @@
       poserGlacon(e, n, i, kk, maintenant);
     }
     G.glacons.instanceMatrix.needsUpdate = true; if (G.glacons.instanceColor) G.glacons.instanceColor.needsUpdate = true;
-    G.felures.instanceMatrix.needsUpdate = true;
+    G.felures.instanceMatrix.needsUpdate = true; G.ecume.instanceMatrix.needsUpdate = true;
   }
   function suivreBanquise(e, maintenant) {
     var cle = cleBanquise(e);
     if (cle !== B.cle) { B.cle = cle; nouvelleBanquise(e, maintenant); }
   }
-  // La mer ondule.
-  function mer(maintenant) {
-    G.texVagues.offset.set(maintenant * 0.012, maintenant * 0.008);
-    G.matMer.emissive.setHex(0x0b3d63).multiplyScalar(0.85 + 0.2 * Math.sin(maintenant * 1.3));
-  }
-
   // --- Caméra : du côté du pingouin du joueur, cadre toute la banquise ------------------------------
   var cadre = { cle: '', d: 30, tz: 0, elev: 1 };
   // Contour réel de la banquise : par secteur d'angle, le coin de glaçon le plus éloigné du centre
@@ -557,7 +434,7 @@
       if (etourdi) p.etoiles.rotation.y += dt * 8;
       var estMoi = c === moi;
       p.anneau.visible = sur && !enLAir;
-      p.ombre.visible = sur;
+      p.ombre.visible = sur && A.qualite <= 0;        // ombre ronde seulement sans ombres portées
       p.ombre.position.y = enLAir ? -hy + HAUT + 0.005 : 0.005;
       p.anneau.scale.setScalar(estMoi ? 1.12 + 0.1 * Math.sin(maintenant * 5) : 0.95);
       p.anneau.material.color.setHex(estMoi ? 0xffffff : F.couleur(e, c));
@@ -565,6 +442,60 @@
       if (nage && Math.random() < dt * 6) rond(wx, wz, 0.35);
     }
   }
+
+  // --- Poisson doré --------------------------------------------------------------------------------------
+  // mode 0 : pas de poisson ; 1 : il frétille sur son glaçon ; 2 : il replonge ; 3 : attrapé (il file vers le pingouin).
+  var PO = { mode: 0, tuile: -1, depuis: 0, x: 0, z: 0, vers: -1 };
+  function majPoisson(e, alpha, maintenant) {
+    var po = G.poisson, i = e.ph === 1 ? e.pf : -1;
+    if (i >= 0 && (i !== PO.tuile || PO.mode !== 1)) {
+      var c = O.centreTuile(e, i);
+      PO.mode = 1; PO.tuile = i; PO.depuis = maintenant; PO.x = c[0] * K; PO.z = c[1] * K;
+      emettre(PO.x, HAUT + 0.1, PO.z, 0xffe27a, 12, 1.1, 0.6); emettre(PO.x, HAUT + 0.1, PO.z, 0xe8f8ff, 8, 1.2, 0.5);
+    } else if (i < 0 && PO.mode === 1) { PO.mode = 2; PO.depuis = maintenant; }
+    if (i < 0) PO.tuile = -1;
+    if (!PO.mode) { po.g.visible = false; return; }
+    var t = maintenant - PO.depuis, y = HAUT + 0.36, x = PO.x, z = PO.z, s = 1, pose = PO.mode === 1;
+    po.g.visible = true;
+    if (PO.mode === 1) {
+      // Il arrive d'un bond, puis frétille : petits sauts, museau qui monte et descend, queue qui bat.
+      s = rebond(t / 0.4);
+      y += Math.abs(Math.sin(t * 5.2)) * 0.3 + (t < 0.4 ? (1 - t / 0.4) * 0.9 : 0);
+      po.corps.rotation.set(-Math.cos(t * 5.2) * 0.55, t * 1.7, Math.sin(t * 19) * 0.22);
+      // Il va repartir : il clignote pendant ses deux dernières secondes.
+      var reste = (e.pft - (e.k + alpha)) * O.TICK / 1000;
+      po.corps.visible = reste > 2 || Math.sin(maintenant * 26) > -0.2;
+    } else if (PO.mode === 2) {
+      var f = t / 0.55;
+      if (f >= 1) { PO.mode = 0; po.g.visible = false; return; }
+      y += Math.sin(f * PI) * 0.9 - f * f * 0.9; s = 1 - f * 0.5;
+      po.corps.rotation.set(-1.1 + f * 2.6, po.corps.rotation.y, 0); po.corps.visible = true;
+    } else {
+      var q = t / 0.3, p = PO.vers >= 0 ? G.pingouins[PO.vers] : null;
+      if (q >= 1) { PO.mode = 0; po.g.visible = false; return; }
+      if (p) { x += (p.px - x) * q; z += (p.pz - z) * q; }
+      y += 0.5 + q * 0.5; s = 1 - q * 0.8;
+      po.corps.rotation.y += 0.5; po.corps.visible = true;
+    }
+    po.g.position.set(x, 0, z);
+    po.corps.position.y = y; po.corps.scale.setScalar(1.7 * s);
+    po.lueur.visible = po.anneau.visible = po.rayon.visible = pose;
+    po.lueur.position.y = HAUT + 0.02; po.anneau.position.y = HAUT + 0.03; po.rayon.position.y = HAUT + 1.5;
+    if (pose) {
+      po.anneau.scale.setScalar(1 + 0.12 * Math.sin(maintenant * 6));
+      po.lueur.material.opacity = 0.65 + 0.2 * Math.sin(maintenant * 4);
+      po.rayon.rotation.y = maintenant * 0.8;
+      if (Math.random() < 0.12) emettre(x + (Math.random() - 0.5) * 0.5, y + 0.1, z + (Math.random() - 0.5) * 0.5, 0xfff2a8, 1, 0.5, 0.5, 1);
+    }
+  }
+  // Attrapé par le pingouin c : gerbe d'étincelles dorées, le poisson file vers lui.
+  S.poissonPris = function (e, c) {
+    PO.mode = 3; PO.vers = c; PO.depuis = performance.now() / 1000; PO.tuile = -1;
+    emettre(PO.x, HAUT + 0.5, PO.z, 0xffd23d, 22, 1.7, 0.8); emettre(PO.x, HAUT + 0.5, PO.z, 0xfff6c8, 10, 1.2, 0.6);
+  };
+  // Parti (b : son glaçon a coulé) : il replonge.
+  S.poissonParti = function () { if (PO.mode === 1) { PO.mode = 2; PO.depuis = performance.now() / 1000; } rond(PO.x, PO.z, 0.6); };
+  S.ecranPoisson = function () { return ecran(PO.x, 1.1, PO.z); };
 
   // Étiquette « Toi » au-dessus de son pingouin.
   var etiq = null;
@@ -593,7 +524,7 @@
   }
 
   // --- Partie ------------------------------------------------------------------------------------------
-  S.entrer = function (e) { B.cle = ''; cadre.cle = ''; if (e) suivreBanquise(e, performance.now() / 1000); };
+  S.entrer = function (e) { B.cle = ''; cadre.cle = ''; PO.mode = 0; PO.tuile = -1; if (e) suivreBanquise(e, performance.now() / 1000); };
   S.quitter = function () { if (etiq) etiq.style.display = 'none'; };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
@@ -602,8 +533,9 @@
     placerCamera(e, S.cote(e, moi));
     majBanquise(e, alpha, maintenant);
     majPingouins(e, prec, alpha, moi, maintenant, dt);
+    majPoisson(e, alpha, maintenant);
     majParticules(dt); majRonds(dt);
-    mer(maintenant);
+    decor(maintenant, dt);
     majEtiquette(e, moi);
     majBoutons(e, moi);
   };
@@ -630,8 +562,9 @@
     placerCamera(e, [0, 1], demo.angle);
     majBanquise(e, alpha, maintenant);
     majPingouins(e, demo.s.prec, alpha, -1, maintenant, dt);
+    majPoisson(e, alpha, maintenant);
     majParticules(dt); majRonds(dt);
-    mer(maintenant);
+    decor(maintenant, dt);
   };
 
   // --- Affiche (window.JEL_AFFICHE) : un pingouin file vers nous, penché en avant, un autre fait plouf -
@@ -656,9 +589,9 @@
     majBanquise(e, 0, maintenant);
     majPingouins(e, null, 0, -1, maintenant, 0.016);
     var h = G.pingouins[0];
-    h.anneau.visible = false; h.corps.rotation.x = 0.62; h.aileG.rotation.z = -1.1; h.aileD.rotation.z = 1.1;   // penché en avant, ailes ouvertes
+    h.anneau.visible = false; h.corps.rotation.x = 0.5; h.haut.rotation.x = -0.42; h.aileG.rotation.z = -1.1; h.aileD.rotation.z = 1.1;   // penché en avant, la tête relevée, ailes ouvertes
     var t1 = G.pingouins[1];
-    t1.g.position.set(TX, -0.1, TZ); t1.corps.rotation.x = -0.35; t1.aileG.rotation.z = -1.5; t1.aileD.rotation.z = 1.5; t1.corps.rotation.y = -2.2;
+    t1.g.position.set(TX, -0.1, TZ); t1.corps.rotation.x = -0.35; t1.aileG.rotation.z = -1.5; t1.aileD.rotation.z = 1.5; t1.corps.rotation.y = -0.55;   // il nous regarde, les ailes en l'air
     // Gerbe d'eau figée autour du pingouin qui tombe, neige derrière le héros (même affiche à chaque fois).
     var graine = 4242, n = 0;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
@@ -676,11 +609,15 @@
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
+    // La foule, aux couleurs des quatre joueurs mêlées, saute ; figée au même instant à chaque fois.
+    G.rive.teindre(function (pl, n) { return F.couleur(e, Math.floor(hash(n * 7 + 3) * 4) % 4); });
+    S.acclamer(0.9, 999, undefined, 3.7); decor(3.7, 0);
     rond(TX, TZ, 1.1); RONDS[0].t = 0.25; majRonds(0.0001);
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
-    cam.fov = l < hh ? 44 : 36; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(0.8, 2.3, 4.3);
-    cam.lookAt(1.0, 0.3, 0.1);
-    R.scene.fog.near = 30; R.scene.fog.far = 90;
+    // Caméra basse : derrière la glace, les gradins, les guirlandes, les sapins, les montagnes et le ciel.
+    cam.fov = l < hh ? 40 : 34; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(0.3, 1.5, 5.4);
+    cam.lookAt(1.1, 1.1, 0);
+    R.scene.fog.near = 40; R.scene.fog.far = 140;
   };
 })();

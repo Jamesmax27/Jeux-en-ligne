@@ -122,7 +122,9 @@
           if (b === moi && !vu('pousseSubi')) F.jeu.coach(T('conseil.pousse'), 4500);
         } else if (a === moi || b === moi) sonLimite('pousse', 200);
       } else if (type === EV.PLOUF) {
-        S.plouf(e.fx[a] * K, e.fy[a] * K, a === moi || b === moi);
+        // La foule acclame (les supporters de celui qui a poussé sautent plus haut).
+        S.plouf(e.fx[a] * K, e.fy[a] * K, a === moi || b === moi, b >= 0 ? F.couleur(e, b) : undefined);
+        sonLimite('foule', 700, { f: a === moi || b === moi ? 1 : 0.6 });
         if (a === moi) {
           F.jouerSon('plouf'); F.vibrer(120); S.secouer(0.35);
           // Jeu en équipe et un coéquipier tient encore : la manche n'est pas perdue.
@@ -148,8 +150,27 @@
           F.jouerSon('turbo'); F.jouerSon('craque'); S.secouer(0.25);
           if (!vu('fonteVue')) F.jeu.coach(T('conseil.fonte'), 5000);
         } else sonLimite('craque', 260);
+      } else if (type === EV.FIN_MANCHE) {
+        S.acclamer(1, 3.5); F.jouerSon('foule', { f: 1.3 });
       } else if (type === EV.RIVE) {
         if (a === moi) sonLimite('clic', 200);
+      } else if (type === EV.POISSON) {
+        F.jouerSon('apparu');
+        F.jeu.annonce(T('hud.poisson'), { ms: 1300 });
+        if (!vu('poissonVu')) F.jeu.coach(T('conseil.poisson'), 4500);
+      } else if (type === EV.PRIS) {
+        S.poissonPris(e, a);
+        S.acclamer(a === moi ? 1 : 0.7, 1.4, F.couleur(e, a));
+        sonLimite('foule', 700, { f: a === moi ? 1 : 0.6 });
+        if (a === moi) {
+          F.jouerSon('dore'); F.vibrer(40);
+          p = S.ecranPoisson();
+          if (p) F.jeu.pop(p.x, p.y, e.nm > 1 ? '+1' : T('pop.poisson'), 'gros');
+          if (!vu('poissonPris')) F.jeu.coach(T(e.nm > 1 ? 'conseil.poissonPris' : 'conseil.poissonSeul'), 4500);
+        } else sonLimite('bonus', 200);
+      } else if (type === EV.PARTI) {
+        S.poissonParti();
+        sonLimite('plouf', 300);
       }
     },
 
@@ -193,18 +214,20 @@
       var l = [[T('st.tenu'), secondes(e.tt[e.eq[moi]])], [T('st.pousses'), F.nombre(e.np[moi])]];
       if (e.fl & O.F_SAUT) l.push([T('st.sauts'), F.nombre(e.ns[moi])]);
       if (e.fl & O.F_GLISSE) l.push([T('st.glissades'), F.nombre(e.ng[moi])]);
+      if (e.fl & O.F_POISSON) l.push([T('st.poissons'), F.nombre(e.fi[moi])]);
       l.push([T('st.ploufs'), F.nombre(e.nq[moi])]);
       return l;
     },
     record: function (e, moi) { return e.np[moi] | 0; },
 
     // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Graines et instants choisis pour que les huit
-    // pingouins soient encore sur la glace, entre trous d'eau et glaçons fissurés (mon pingouin n'est pas en l'air).
+    // pingouins soient encore sur la glace, entre trous d'eau et glaçons fissurés, un poisson doré posé sur la glace (mon
+    // pingouin n'est pas en l'air).
     apercu: function (n) {
       var A = [null,
-        { graine: 379, ticks: 210, config: { niv: 9, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
-        { graine: 43, ticks: 200, mode: 'equipes' },
-        { graine: 99, ticks: 290, mode: 'duos' }][n] || null;
+        { graine: 7, ticks: 229, config: { niv: 9, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
+        { graine: 40, ticks: 224, mode: 'equipes' },
+        { graine: 3, ticks: 225, mode: 'duos' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };

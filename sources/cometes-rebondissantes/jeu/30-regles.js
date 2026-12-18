@@ -92,6 +92,7 @@
         w = S.pointPorte(e, a);
         var coul = b >= 0 ? F.couleur(e, b) : 0xbfe9ff;
         S.emettre(w[0], 0.8, w[1], coul, b >= 0 ? 18 + c * 8 : 8, 2.4, 0.9, 0.4);
+        if (b >= 0 && c > 0) S.acclamer(c >= 3 ? 1 : 0.7, c >= 3 ? 2.2 : 1.3, coul);
         p = S.ecranPorte(e, a);
         if (b === moi) {
           F.jouerSon(c >= 3 ? 'dore' : 'marque'); F.vibrer(35);

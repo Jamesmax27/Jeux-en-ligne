@@ -4,7 +4,8 @@
      centre (la grande fonte part du bord), pas trop loin, pas trop entouré. Il ne voit une fissure que
      peu avant qu'elle cède (plus tôt s'il est fort) ; les plus forts vérifient le chemin et sautent
      par-dessus un glaçon d'eau. Pour se sauver, il saute quand la glace cède sous lui. Il glisse sur un
-     adversaire, surtout quand celui-ci a l'eau dans le dos. Sa mémoire (e.rk, e.rt, e.rs, e.rex, e.rey)
+     adversaire, surtout quand celui-ci a l'eau dans le dos. Un poisson doré qu'il voit l'attire, d'autant
+     plus qu'il est fort. Sa mémoire (e.rk, e.rt, e.rs, e.rex, e.rey)
      est dans l'état : tous les appareils le font jouer pareil. */
 
   // Le glaçon i est-il sûr pour un robot qui voit les fissures « reflexe » ticks avant qu'elles cèdent ?
@@ -35,21 +36,29 @@
     var NG = e.NG, m = (NG - 1) >> 1, ici = tuile(e, e.px[c], e.py[c]);
     var gx0 = ici >= 0 ? ici % NG : m, gy0 = ici >= 0 ? (ici / NG) | 0 : m, fonte = k >= e.tE;
     var meilleur = -1, note = -1e9, saut = 0;
-    for (var gy = Math.max(0, gy0 - F.vue); gy <= Math.min(NG - 1, gy0 + F.vue); gy++) {
+    // Le poisson doré : un robot qui le veut le voit de plus loin que le reste de la banquise.
+    var appat = e.pf >= 0 ? F.poisson : 0, pgx = appat ? e.pf % NG : -1, pgy = appat ? (e.pf / NG) | 0 : -1;
+    var horsVue = appat && (abs(pgx - gx0) > F.vue || abs(pgy - gy0) > F.vue) && abs(pgx - gx0) <= F.vue + 4 && abs(pgy - gy0) <= F.vue + 4;
+    for (var gy = Math.max(0, gy0 - F.vue); gy <= Math.min(NG - 1, gy0 + F.vue) + (horsVue ? 1 : 0); gy++) {
       for (var gx = Math.max(0, gx0 - F.vue); gx <= Math.min(NG - 1, gx0 + F.vue); gx++) {
-        var i = gy * NG + gx;
+        // Tour de plus (une seule case) : le glaçon du poisson, hors de la vue ordinaire.
+        if (gy > Math.min(NG - 1, gy0 + F.vue)) { if (gx > Math.max(0, gx0 - F.vue)) break; }
+        var i = gy > Math.min(NG - 1, gy0 + F.vue) ? e.pf : gy * NG + gx;
         if (!sur(e, i, F, k)) continue;
-        var dx = gx - m, dy = gy - m, voisins = 0;
+        var tx = i % NG, ty = (i / NG) | 0;
+        var dx = tx - m, dy = ty - m, voisins = 0;
         for (var vy = -1; vy <= 1; vy++) for (var vx = -1; vx <= 1; vx++) {
-          if ((vx || vy) && gx + vx >= 0 && gx + vx < NG && gy + vy >= 0 && gy + vy < NG && sur(e, i + vy * NG + vx, F, k)) voisins++;
+          if ((vx || vy) && tx + vx >= 0 && tx + vx < NG && ty + vy >= 0 && ty + vy < NG && sur(e, i + vy * NG + vx, F, k)) voisins++;
         }
-        var ex = gx - gx0, ey = gy - gy0, loin = TR.racineEntiere(100 * (ex * ex + ey * ey));
+        var ex = tx - gx0, ey = ty - gy0, loin = TR.racineEntiere(100 * (ex * ex + ey * ey));
         var n = voisins * 10 - (dx * dx + dy * dy) * (fonte ? 6 : 2) - Math.trunc(loin * 6 / 10);
         if (i === ici) n += 12;
+        // Le poisson vaut le détour, même au bord (sauf pendant la grande fonte).
+        if (appat && i === e.pf) n += appat + (fonte ? 0 : (dx * dx + dy * dy) * 2);
         // Pas sur les pattes des autres (un peu moins quand c'est un coéquipier).
         for (var o = 0; o < e.nc; o++) {
           if (o === c || e.vi[o] !== V_GLACE) continue;
-          var ox = e.px[o] - (gx - m) * TS, oy = e.py[o] - (gy - m) * TS;
+          var ox = e.px[o] - (tx - m) * TS, oy = e.py[o] - (ty - m) * TS;
           if (ox * ox + oy * oy < 1300 * 1300) n -= e.eq[o] === e.eq[c] ? 8 : 15;
         }
         n += alea(1 + Math.trunc(F.err / 20));
