@@ -520,7 +520,7 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
 - **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
 
-## 24. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes (17 décembre 2026)
+## 24. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes, Banquise en Miettes (17 décembre 2026)
 
 **Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
 
@@ -538,3 +538,10 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - Ordres : `[1, jx]` (bouclier, centièmes, envoyé seulement quand la direction change, même limite de 9 par seconde) et `[2]` (renvoi puissant).
 - **Cartes** : les 8 arènes ; l'arène de la première manche est la carte, les deux suivantes sont tirées dans l'état.
 - Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs cometes-rebondissantes`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 98 %, moyen contre facile 93 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart, reconnexion ; navigateur : partie contre le robot sans requête, hors ligne, pair-à-pair, relais forcé, coupures, partie à 4 places lancée à 2.
+
+**Banquise en Miettes** (`games/banquise-en-miettes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un pingouin doit freiner avant l'eau et sauter à temps.
+- Ordres : `[1, jx, jy]` (direction dans le repère de la banquise, centièmes, tournée d'après le côté de la caméra par `ordreDirection` de `jeu/30-regles.js`, envoyée seulement quand elle change, même limite de 9 par seconde), `[2]` (saut) et `[3]` (glissade).
+- **Cartes** : les 8 formes de banquise ; la forme de la première manche est la carte, les deux suivantes sont tirées dans l'état. La grille (9, 11 ou 13 glaçons de côté) suit le nombre de places.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs banquise-en-miettes`) : partie en ligne de 83 à 164 s ; robot difficile contre facile 95 %, moyen contre facile 88 % ; `wrangler dev` à 4 joueurs : parties finies à 0, 150 et 400 ms de latence avec pertes, aucun écart, robot pendant une coupure de 12,5 s puis reprise ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais forcé, coupures de 6 à 16 s, partie à 4 places lancée à 2.
