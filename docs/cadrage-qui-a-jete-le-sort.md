@@ -23,7 +23,7 @@
 | Catalogue | genre `strategie`, genre secondaire `aventure`, univers `fantasy` |
 | Identité | **Couleurs seulement** (« Rouge », « Bleu »…) : ni pseudo ni « Joueur 2 ». Pseudos et bouton « Rejoindre » : plus tard, pour tous les jeux temps réel d'un coup |
 | Salon entre deux parties | **Sans toucher au serveur** (section 5) |
-| Fusion | **Par Claude**, dès que tous les contrôles sont verts (CLAUDE.md, section 12) |
+| Fusion | D'abord « par Claude, dès que tous les contrôles sont verts » ; remplacé le 17 décembre 2026 par la consigne du propriétaire : **aucune fusion sans son accord écrit** |
 
 Rappels du cahier des charges qui restent décidés : robots à toute place vide ; les vrais joueurs ne remplacent les robots qu'**au début** d'une partie ; un joueur qui part est remplacé par un robot qui garde son rôle ; élimination sans violence ; aucun texte à taper ; jouable entièrement hors ligne ; les limites de niveaux et de taille du site ne sont pas un plafond pour ce jeu (les minimums restent obligatoires).
 
@@ -118,9 +118,6 @@ games/qui-a-jete-le-sort/index.html      (assemblé par sources/qui-a-jete-le-so
 
 **Une seule porte entre l'état et l'écran** : l'état de la simulation contient tout (rôles, positions, qui est un robot). Le dessin, l'interface et les sons ne lisent que `QJS.vue(etat, moi)`. « Rien à l'écran ne révèle le rôle d'un autre » se contrôle donc à un seul endroit (`tester-qui-a-jete-le-sort.mjs`, section 3).
 
-```text
-```
-
 - **Simulation entièrement entière** : tick de 100 ms, délai d'entrée d'un tick. Positions en 1/256 de case. Cartes en données (salles et couloirs rectangulaires sur une grille, portes, postes) ; la grille bâtie, les champs de distance (un par poste) et les tables de vision sont dans un **cache hors de l'état**, indexé par la carte seulement.
 - **Déplacement par changements de direction** (ordre `ALLER`, 32 directions ou arrêt) : la simulation déplace tout le monde, robots et humains par le même code. L'appareil du joueur **prédit** son propre personnage (même fonction de déplacement) pour un retour immédiat ; les autres sont interpolés entre deux ticks.
 - **Les mini-jeux des tâches restent dans l'interface** : la simulation valide le poste, la portée et une durée minimale (`TACHE` début, puis fin).
@@ -135,12 +132,13 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 ## 5. Salon qui reste ouvert, sans toucher au serveur
 
 - **Partie privée** : le créateur tire le code, ses proches le saisissent (pavé de touches). À la fin d'une partie, chaque appareil **retourne seul au salon du même code** : il tente de le rejoindre ; si personne ne l'a rouvert (`salon-inconnu`), il le rouvre ; si un autre vient de le rouvrir (`salon-pris`), il le rejoint.
-- **Arrivant pendant une partie** : le serveur répond « personne n'attend avec ce code » (il ne sait pas dire « partie en cours »). Le jeu propose alors **« Attendre ici »** : l'arrivant ouvre le salon et les autres l'y retrouvent à la fin de leur partie ; il prend la place d'un robot à la partie suivante. Limite connue : un code mal tapé donne le même message.
-- **Lancement** : le créateur a le bouton « Lancer la partie » ; entre deux parties, départ automatique au bout de 30 s dès que deux joueurs sont réunis. Seul dans le salon : rien ne part (bouton « Jouer avec des robots »).
-- Les réglages suivent le salon : chaque appareil garde ceux de la dernière partie et les renvoie avec son rang.
-- **Partie rapide** : « Rejouer » relance une recherche ; les arrivants se retrouvent dans le même groupe.
-- Le salon montre le nombre de vrais joueurs réunis et le nombre de robots, jamais lesquels (robots cachés).
+- **Arrivant pendant une partie** : le serveur répond « personne n'attend avec ce code » (il ne sait pas dire « partie en cours »). Le jeu l'explique et propose **« Attendre mes amis ici »** : l'arrivant ouvre le salon du même code (« Tes amis finissent leur partie. Ils te rejoindront ici. ») et les autres l'y retrouvent à la fin de leur partie ; il prend la place d'un robot à la partie suivante. Limites connues : un code mal tapé donne le même message ; le serveur ferme un salon au bout de 10 minutes d'attente (`SALON_MAX_MS`), la partie de l'arrivant démarre alors avec des robots, et ses amis rouvrent le salon à leur retour.
+- **Lancement** : dès que deux joueurs sont réunis, chacun a le bouton « Lancer avec n joueurs » (règle du moteur : pas de chef de salon). Au retour d'une partie, ou pour celui qui attendait ses amis, le départ est automatique 30 s après l'arrivée du deuxième joueur (`DEPART_AUTO_MS`, compte à rebours affiché) : personne ne reste bloqué dans le salon. Seul dans le salon : rien ne part tant que le serveur garde le salon (bouton « Jouer avec des robots maintenant »).
+- **Les réglages suivent le salon** : seul le créateur les choisit (bouton « Réglages de la partie ») ; ils partent pendant la préparation avec un rang (ordre `REGLER` : 2 pour le créateur, 1 pour les autres, qui renvoient ceux de la partie précédente du salon ; à rang égal, le camp le plus petit l'emporte). Un arrivant qui ne connaît pas encore le salon n'envoie aucun réglage : il ne passe devant personne.
+- **Partie rapide** : « Rejouer » relance une recherche ; les arrivants se retrouvent dans le même groupe. Réglages fixes (ceux par défaut).
+- Le salon montre le nombre de vrais joueurs réunis (« Joueurs réunis : n »), jamais qui est un robot : les places libres sont tenues par des robots, révélés au bilan.
 - Hors connexion, site de test, serveur absent, budget atteint, personne : la même partie démarre sur l'appareil avec des robots.
+- Contrôle : `node scripts/tester-temps-reel.mjs qui-a-jete-le-sort --navigateur`, test 9 (un ami tape le code pendant une partie, attend, un autre le rejoint, départ automatique ; avec `--salon`, en plus : la première partie jouée jusqu'au bilan, « Rejouer », même salon, nouvelle partie).
 
 ## 6. Écarts avec le cahier des charges
 
@@ -165,9 +163,9 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 
 1. Simulation et outils Node (cartes, règles, robots), équilibre.
 2. Interface : dessin, partie, réunion, tâches, sons.
-3. Menus : missions, partie libre, en ligne et salon, bilan, vestiaire.
+3. Menus : missions, partie libre, en ligne et salon, bilan, garde-robe.
 4. Textes (5 langues), affiche, images du jeu, fiche, référencement.
-5. Contrôles, politique de confidentialité, documentation, pull request, fusion.
+5. Contrôles, politique de confidentialité, documentation, pull request ; fusion sur accord écrit du propriétaire.
 
 ## 9. État et mesures
 

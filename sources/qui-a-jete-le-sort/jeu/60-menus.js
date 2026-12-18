@@ -45,7 +45,7 @@
   // Entre deux parties d'un salon, le départ se fait tout seul 30 s après le retour du deuxième joueur.
   function arreterDepartAuto() { if (recherche.minuterie) clearInterval(recherche.minuterie); recherche.minuterie = 0; recherche.auto = 0; }
   function suivreDepartAuto() {
-    if (QJS.ecran !== 'salon' || !recherche.retour || recherche.n < 2) return;
+    if (QJS.ecran !== 'salon' || !recherche.retour || recherche.n < 2) { arreterDepartAuto(); return; }      // plus personne avec moi : le compte repartira de 30 s
     if (!recherche.auto) recherche.auto = Date.now() + DEPART_AUTO_MS;
     var s = Math.ceil((recherche.auto - Date.now()) / 1000);
     if (s <= 0) { arreterDepartAuto(); partie.lancer(); return; }

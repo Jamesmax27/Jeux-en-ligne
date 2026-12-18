@@ -4247,7 +4247,7 @@
     { c: 0, m: 0, n: 4, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 2, re: 35, tut: 'taches' },
     { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 0, ct: 3, re: 30, tut: 'reunion' },
     { c: 0, m: 0, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 0, ct: 3, re: 30, tut: 'cloche' },
-    { c: 0, m: 0, n: 5, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 1, cm: 1, lg: 1, ct: 4, re: 20, tut: 'farfadet' },
+    { c: 0, m: 0, n: 5, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 1, lg: 2, ct: 4, re: 17, tut: 'farfadet' },
     { c: 0, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 0, clo: 1, cm: 1, lg: 1, ct: 3, re: 28, tut: 'chandelles' },
     { c: 1, m: 0, n: 6, f: 1, r: 1, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 14, tut: 'miroirs' },
     { c: 1, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 3, re: 28, tut: 'plan' },
@@ -4332,7 +4332,7 @@
   // camp garde ses chances quel que soit le nombre de personnages. k : sorts qu'il faut aux farfadets.
   function rechargeAuto(n, nf, ca) {
     var k = n - 2 * nf;
-    if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 15 : k === 5 ? 14 : 13) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
+    if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 13 : k === 5 ? 13 : 12) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
     if (nf === 2) return (k <= 2 ? 60 : k === 3 ? 54 : 32) + (ca === 2 ? (k === 3 ? 16 : 8) : 0);
     return 70;
   }
@@ -5996,7 +5996,7 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   <div class="centre">
     <div id="trSaisie">····</div>
     <p id="trCodeMessage"></p>
-    <button id="trAttendre" class="btn or hidden" data-i18n="tr.attendre">Attendre mes amis ici</button>
+    <button id="trAttendre" class="btn or hidden" data-tr="attendre" data-i18n="tr.attendre">Attendre mes amis ici</button>
     <div id="trPave"></div>
     <button id="trEffacer" class="btn petit" data-i18n="tr.effacer">Effacer</button>
   </div>
@@ -11359,7 +11359,7 @@ var j, pts = [];
   // Entre deux parties d'un salon, le départ se fait tout seul 30 s après le retour du deuxième joueur.
   function arreterDepartAuto() { if (recherche.minuterie) clearInterval(recherche.minuterie); recherche.minuterie = 0; recherche.auto = 0; }
   function suivreDepartAuto() {
-    if (QJS.ecran !== 'salon' || !recherche.retour || recherche.n < 2) return;
+    if (QJS.ecran !== 'salon' || !recherche.retour || recherche.n < 2) { arreterDepartAuto(); return; }      // plus personne avec moi : le compte repartira de 30 s
     if (!recherche.auto) recherche.auto = Date.now() + DEPART_AUTO_MS;
     var s = Math.ceil((recherche.auto - Date.now()) / 1000);
     if (s <= 0) { arreterDepartAuto(); partie.lancer(); return; }
