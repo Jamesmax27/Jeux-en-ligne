@@ -113,6 +113,68 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`graines turbo : ${normal} puis ${turbo} millièmes de case par tick`);
   }
 
+  // Jardin tout fleuri : plus aucune terre à atteindre, la manche s'arrête au lieu d'attendre le chrono.
+  const remplir = (e, c) => { for (let i = 0; i < e.g.length; i++) e.g[i] = c + 1; };
+  const jusquaPlein = (s, max) => { for (let t = 0; t < max && !s.etat.pl; t++) s.avancer([]); return s.etat.pl; };
+  {
+    const s = arene('chacun4'), e = s.etat, prevu = e.tE;
+    remplir(e, 0);
+    if (!jusquaPlein(s, 12)) probleme('jardin plein', 'jardin entièrement fleuri, mais la manche continue');
+    else {
+      const k0 = e.k, fin = e.tE;
+      while (s.etat.ph === 1 && s.etat.k < prevu) s.avancer([]);
+      if (fin - k0 > O.PLEIN_DELAI || fin >= prevu) probleme('jardin plein', `fin prévue au tick ${fin} (détecté au tick ${k0}, chrono à ${prevu})`);
+      else if (s.etat.ph === 1) probleme('jardin plein', 'la manche est allée au bout du chrono');
+      else if (!evenements(e, O.EV.PLEIN).length && !s.etat.pl) probleme('jardin plein', 'aucun évènement « jardin tout fleuri »');
+      else ok(`jardin plein : la manche s'arrête ${O.PLEIN_DELAI / 20} s après la dernière fleur, ${Math.round((prevu - fin) / 20)} s avant le chrono`);
+    }
+  }
+  {
+    // Une case de terre que personne ne peut atteindre : le jardinier 3 est enfermé par les fleurs du 4,
+    // tout le reste est au 3, et la terre est au milieu de ses fleurs.
+    const poche = (pelle) => {
+      const s = arene('chacun4'), e = s.etat, b = e.W - 1;
+      remplir(e, 2);
+      poserFleur(e, 4, b, 3); poserFleur(e, 6, b, 3); poserFleur(e, 5, b - 1, 3);
+      e.g[2 * e.W + 2] = 0;
+      placer(e, 0, 8, 2);
+      if (pelle) e.pe[0] = e.k + 1000;
+      return jusquaPlein(s, 12);
+    };
+    if (!poche(false)) probleme('terre hors d\'atteinte', 'une case de terre que personne ne peut atteindre empêche la manche de finir');
+    else if (poche(true)) probleme('terre hors d\'atteinte', 'manche arrêtée alors qu\'un jardinier a la pelle et peut encore l\'atteindre');
+    else ok('jardin plein : une terre que personne ne peut atteindre ne compte pas, sauf pour qui tient la pelle');
+  }
+  {
+    // Tant qu'un jardinier peut encore atteindre de la terre, la manche continue.
+    const s = arene('chacun4'), e = s.etat;
+    remplir(e, 1); placer(e, 0, 5, 5); poserFleur(e, 5, 5, 0); e.g[5 * e.W + 6] = 0;
+    if (jusquaPlein(s, 30)) probleme('jardin plein', 'manche arrêtée alors qu\'il reste de la terre à côté d\'un jardinier');
+    else ok('jardin plein : la manche continue tant qu\'un jardinier peut atteindre de la terre');
+  }
+
+  // Arrosoir : il n'apparaît plus quand il ne reste presque plus de terre à fleurir.
+  {
+    const tirages = (nus) => {
+      const s = arene('chacun4'), e = s.etat, vus = [0, 0, 0, 0];
+      e.fl |= O.F_BONUS;
+      remplir(e, 1);
+      placer(e, 0, 2, 2);
+      for (let i = 0; i < nus; i++) e.g[(2 + (i >> 3)) * e.W + 2 + (i & 7)] = 0;
+      for (let t = 0; t < 80; t++) {
+        e.bo = []; e.nb = e.k;
+        s.avancer([]);
+        if (e.bo.length) vus[e.bo[0][1]]++;
+      }
+      return vus;
+    };
+    const peu = tirages(O.ARROSOIR_MIN - 2), assez = tirages(O.ARROSOIR_MIN + 8);
+    if (peu[O.B_TURBO] + peu[O.B_PELLE] < 20) probleme('arrosoir inutile', `seulement ${peu[O.B_TURBO] + peu[O.B_PELLE]} bonus apparus sur 80 essais`);
+    else if (peu[O.B_ARROSOIR]) probleme('arrosoir inutile', `${peu[O.B_ARROSOIR]} arrosoirs apparus avec ${O.ARROSOIR_MIN - 2} cases de terre`);
+    else if (!assez[O.B_ARROSOIR]) probleme('arrosoir inutile', 'plus aucun arrosoir, même avec de la terre à fleurir');
+    else ok(`arrosoir : aucun sous ${O.ARROSOIR_MIN} cases de terre (graines turbo ${peu[O.B_TURBO]}, pelle ${peu[O.B_PELLE]}) ; ${assez[O.B_ARROSOIR]} sur 80 avec de la terre`);
+  }
+
   // Points d'une manche : autant de points que d'équipes devancées.
   {
     for (const mode of ['chacun4', 'duos']) {

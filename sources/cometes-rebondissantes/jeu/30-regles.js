@@ -30,7 +30,7 @@
   var ECLAIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6l-1.5 8.5 10-12.5h-6.2z" fill="currentColor"/></svg>';
 
   F.regles = {
-    actions: [{ id: 'fort', cle: 'action.fort', svg: ECLAIR, touches: ['Space', 'Enter', 'ShiftLeft', 'ShiftRight'] }],
+    actions: [{ id: 'fort', cle: 'action.fort', svg: ECLAIR, touches: ['Space', 'Enter', 'NumpadEnter', 'KeyE'] }],
     musique: {
       titre: { gamme: 'douce', tempo: 96, base: 261.63, timbre: 'triangle' },
       jeu: { gamme: 'majeure', tempo: 138, base: 293.66, timbre: 'square' },

@@ -17,6 +17,7 @@
   function caseMonde(e, t) { var i = t % e.W, j = (t - i) / e.W; return [i - e.W / 2 + 0.5, j - e.W / 2 + 0.5]; }
   function vu(cle) { if (P.vus[cle]) return true; P.vus[cle] = 1; return false; }
 
+  var legendeFin = 0;
   var dernierSon = {};
   function sonLimite(nom, ms) {
     var t = performance.now();
@@ -81,6 +82,8 @@
           p = S.ecranJardinier(e, a);
           if (p) F.jeu.pop(p.x, p.y, T('bonus.' + b), 'gros');
           if (b === O.B_PELLE && !vu('pelle')) F.jeu.coach(T('conseil.pelle'), 4500);
+          if (b === O.B_ARROSOIR && !vu('arrosoir')) F.jeu.coach(T('conseil.arrosoir'), 4500);
+          if (b === O.B_TURBO && !vu('turbo')) F.jeu.coach(T('conseil.turbo'), 4500);
         } else sonLimite('pop', 200);
       } else if (type === EV.APPARU) {
         sonLimite('apparu', 300);
@@ -92,12 +95,26 @@
         w = caseMonde(e, c);
         S.emettre(w[0], 0.8, w[1], 0x7cc8ff, 24, 2.4, 0.9);
         if (a === moi) { F.jouerSon('arrose'); p = S.ecranCase(e, c); if (p && b) F.jeu.pop(p.x, p.y, '+' + b, 'gros'); }
+      } else if (type === EV.PLEIN) {
+        F.jeu.annonce(T('hud.plein'), { ms: 1500 });
+        F.jouerSon('boucle');
       } else if (type === EV.BLOQUE) {
         if (a === moi) {
           sonLimite('bloque', 400); F.vibrer(20);
           if (!vu('bloque')) F.jeu.coach(T('conseil.bloque'), 4500);
         }
       }
+    },
+
+    // Compte à rebours de la première manche : le panneau des trois bonus (image et effet de chacun),
+    // encore là pendant les premières secondes de jeu. Caché ensuite, et dans les niveaux sans bonus.
+    nouvelleManche: function (e) {
+      var l = F.$('legende');
+      if (!l) return;
+      clearTimeout(legendeFin);
+      var oui = !!(e.fl & O.F_BONUS) && e.man === 0 && !window.JEL_APERCU;
+      F.montrer(l, oui); document.body.classList.toggle('legende', oui);
+      if (oui) legendeFin = setTimeout(function () { F.montrer(l, false); document.body.classList.remove('legende'); }, (O.PREPARATION * O.TICK) + 6000);
     },
 
     // Conseil au premier « Partez ! » : la nouveauté du niveau, sinon le principe.

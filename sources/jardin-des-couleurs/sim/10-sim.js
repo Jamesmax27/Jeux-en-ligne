@@ -105,7 +105,7 @@
       e.x[c] = ci * U + (U >> 1); e.y[c] = cj * U + (U >> 1);
       e.tu[c] = 0; e.pe[c] = 0; e.rk[c] = 0; e.rn[c] = -1; e.rg[c] = -1; e.rb[c] = 0; e.rx[c] = -1; e.ry[c] = -1;
     }
-    e.bo = []; e.nb = 0;
+    e.bo = []; e.nb = 0; e.pl = 0;
     e.ph = 0; e.tf = k + PREPARATION; e.tE = 0;
   }
 
@@ -264,6 +264,33 @@
     }
   }
 
+  // --- Jardin plein ----------------------------------------------------------------------------------
+  // Reste-t-il de la terre nue qu'un jardinier peut encore atteindre ? Chacun marche sur la terre nue et
+  // sur les fleurs de son équipe (sur toutes les fleurs tant qu'il tient la pelle). Une poche de terre
+  // que plus personne ne peut rejoindre ne fait pas durer la manche.
+  function terreLibre(e, k) {
+    var W = e.W, H = e.H, g = e.g, N = W * H, vu = [], file = [], i, nus = 0;
+    for (i = 0; i < N; i++) if (g[i] === 0) nus++;
+    if (!nus) return false;
+    for (var c = 0; c < e.nc; c++) {
+      if (!e.ac[c]) continue;
+      var pelle = e.pe[c] > k, t = e.eq[c], s = bas(e.y[c]) * W + bas(e.x[c]);
+      for (i = 0; i < N; i++) vu[i] = 0;
+      file.length = 0; file.push(s); vu[s] = 1;
+      for (var f = 0; f < file.length; f++) {
+        var u = file[f], ui = u % W, uj = (u - ui) / W;
+        if (g[u] === 0) return true;
+        if (ui > 0) voisin(u - 1); if (ui < W - 1) voisin(u + 1);
+        if (uj > 0) voisin(u - W); if (uj < H - 1) voisin(u + W);
+      }
+    }
+    function voisin(v) {
+      if (vu[v] || g[v] < 0) return;
+      if (g[v] === 0 || pelle || e.eq[g[v] - 1] === t) { vu[v] = 1; file.push(v); }
+    }
+    return false;
+  }
+
   // --- Bonus ---------------------------------------------------------------------------------------
   function gererBonus(e, alea, k) {
     var b, i;
@@ -271,10 +298,11 @@
     if (!(e.fl & F_BONUS) || k < e.nb) return;
     var max = e.n <= 2 ? 1 : e.n <= 4 ? 2 : 3;
     e.nb = k + BONUS_PERIODE + alea(41) - 20;
-    if (e.bo.length >= max || k > e.tE - 60) return;
-    var cand = [], repli = [], W = e.W;
+    if (e.bo.length >= max || k > e.tE - 60 || e.pl) return;
+    var cand = [], repli = [], W = e.W, nus = 0;
     for (i = 0; i < e.g.length; i++) {
       if (e.g[i] < 0) continue;
+      if (e.g[i] === 0) nus++;
       var ii = i % W, jj = (i - ii) / W, loin = true;
       for (var c = 0; c < e.nc && loin; c++) if (e.ac[c]) { var dx = bas(e.x[c]) - ii, dy = bas(e.y[c]) - jj; if (dx > -2 && dx < 2 && dy > -2 && dy < 2) loin = false; }
       for (b = 0; b < e.bo.length && loin; b++) if (e.bo[b][2] === i) loin = false;
@@ -285,6 +313,8 @@
     if (!l.length) return;
     var tirage = alea(POIDS_BONUS[1] + POIDS_BONUS[2] + POIDS_BONUS[3]), type = 1;
     while (tirage >= POIDS_BONUS[type]) { tirage -= POIDS_BONUS[type]; type++; }
+    // Presque plus de terre nue : l'arrosoir ne ferait rien fleurir, on donne les graines turbo ou la pelle.
+    if (type === B_ARROSOIR && nus < ARROSOIR_MIN) type = alea(2) ? B_PELLE : B_TURBO;
     var tuile = l[alea(l.length)];
     e.bo.push([e.ni++, type, tuile, k + BONUS_VIE]);
     evenement(e, EV_APPARU, type, tuile, 0);
@@ -316,7 +346,7 @@
       W: 0, H: 0, jd: 0, g: [], d: [],
       x: [0, 0, 0, 0, 0, 0, 0, 0], y: [0, 0, 0, 0, 0, 0, 0, 0], jx: [0, 0, 0, 0, 0, 0, 0, 0], jy: [0, 0, 0, 0, 0, 0, 0, 0],
       tu: [0, 0, 0, 0, 0, 0, 0, 0], pe: [0, 0, 0, 0, 0, 0, 0, 0], bu: [0, 0, 0, 0, 0, 0, 0, 0],
-      bo: [], nb: 0, ni: 1,
+      bo: [], nb: 0, ni: 1, pl: 0,
       pt: [0, 0, 0, 0, 0, 0, 0, 0], tt: [0, 0, 0, 0, 0, 0, 0, 0], rc: [0, 0, 0, 0, 0, 0, 0, 0], rp: [0, 0, 0, 0, 0, 0, 0, 0],
       fc: [0, 0, 0, 0, 0, 0, 0, 0], np: [0, 0, 0, 0, 0, 0, 0, 0], nl: [0, 0, 0, 0, 0, 0, 0, 0], nr: [0, 0, 0, 0, 0, 0, 0, 0],
       nv: [0, 0, 0, 0, 0, 0, 0, 0], mx: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -364,6 +394,8 @@
       var n = e.nc, debut = k % n;
       for (var s = 0; s < n; s++) { var c = (debut + s) % n; if (e.ac[c]) deplacer(e, alea, c, k); }
       gererBonus(e, alea, k);
+      // Tout le jardin est fleuri (ou plus personne ne peut atteindre la terre qui reste) : inutile d'attendre.
+      if (!e.pl && k % 10 === 0 && k + PLEIN_DELAI < e.tE && !terreLibre(e, k)) { e.pl = 1; e.tE = k + PLEIN_DELAI; evenement(e, EV_PLEIN, e.man, 0, 0); }
       if (k >= e.tE) finirManche(e, k);
     } else if (e.ph === 2) {
       if (k >= e.tf) { if (e.man + 1 < e.nm) { e.man++; preparerManche(e, k); } else e.ph = 3; }

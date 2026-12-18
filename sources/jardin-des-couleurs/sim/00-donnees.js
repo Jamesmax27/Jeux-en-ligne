@@ -21,6 +21,8 @@
   var FIN_PARTIE = 20;               // dernier temps avant la fin (1 s)
   var DUREE_EN_LIGNE = 1200;         // manche en ligne ou en partie libre : 60 s
   var MANCHES_EN_LIGNE = 3;
+  var PLEIN_DELAI = 24;              // jardin tout fleuri : la manche s'arrête 1,2 s plus tard, sans attendre le chrono
+  var ARROSOIR_MIN = 8;              // moins de 8 cases de terre nue : plus d'arrosoir (il ne servirait à rien)
 
   var BONUS_PERIODE = 100;           // un bonus toutes les 5 s environ…
   var BONUS_VIE = 220;               // … qui reste 11 s s'il n'est pas ramassé
@@ -104,3 +106,4 @@
   var EV_PELLE = 6;       // a : jardinier, b : case reprise
   var EV_ARROSE = 7;      // a : jardinier, b : cases écloses, c : case
   var EV_BLOQUE = 8;      // a : jardinier (il bute sur les fleurs d'un autre)
+  var EV_PLEIN = 9;       // a : numéro de manche (plus de terre nue à prendre : la manche finit)
