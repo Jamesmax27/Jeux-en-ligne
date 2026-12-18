@@ -200,9 +200,9 @@
       return [pos[0] + h.fa * 70 + h.vx / F * 6, pos[1] + h.vy / F * 4];
     }
     if (h && h.ok && h.mt && M && M.dernierePos) return M.dernierePos;
-    // Spectateur : le premier du classement encore en vol.
-    var best = -1;
-    for (var c = 0; c < e.n; c++) if (e.h[c].ok && !e.h[c].mt && (best < 0 || e.h[c].P > e.h[best].P)) best = c;
+    // Spectateur : le premier du classement encore en vol (survie : un pilote de l'équipe).
+    var best = -1, n = e.sv ? e.nc : e.n;
+    for (var c = 0; c < n; c++) if (e.h[c].ok && !e.h[c].mt && (best < 0 || e.h[c].P > e.h[best].P)) best = c;
     if (best >= 0) return RR.rendu.posHelico(e, prec, alpha, best);
     var A = O.arene(e.ar[e.m]);
     return [A.W / 2, A.H / 2];
@@ -226,15 +226,15 @@
   // ------------------------------------------------------------------------------------------------
   function posDe(e, c) { var h = e.h[c]; return h ? [h.x / F, h.y / F] : [0, 0]; }
   function visible(x, y) { var m = 120; return Math.abs(x - cam.x) < vw / 2 / cam.z + m && Math.abs(y - cam.y) < vh / 2 / cam.z + m; }
-  function nom(c, e) { return M && c === M.camp ? T('toi') : e && e.h[c] && e.h[c].ta ? T('chef') : RR.nomCamp(c); }
+  function nom(c, e) { return M && c === M.camp ? T('toi') : RR.nomDe(c, RR.sorte(e, c)); }
   var ICONE_CAUSE = ['cible', 'roquette', 'mine', 'roche', 'glacon', 'eclair', 'feu'];
   function filAbattu(e, c, src, cause) {
     var z = $('fil'), d = creer('div', M && (c === M.camp || src === M.camp) ? 'moi' : '');
-    if (src >= 0) { d.appendChild(RR.pastille(src, 14, e.h[src] && e.h[src].ta)); d.appendChild(creer('span', '', nom(src, e))); }
+    if (src >= 0) { d.appendChild(RR.pastille(src, 14, RR.sorte(e, src))); d.appendChild(creer('span', '', nom(src, e))); }
     var ic = creer('span', 'ico'); ic.style.width = ic.style.height = '16px';
     ic.innerHTML = RR.icone(ICONE_CAUSE[cause] || 'cible');
     d.appendChild(ic);
-    d.appendChild(RR.pastille(c, 14, e.h[c] && e.h[c].ta)); d.appendChild(creer('span', '', nom(c, e)));
+    d.appendChild(RR.pastille(c, 14, RR.sorte(e, c))); d.appendChild(creer('span', '', nom(c, e)));
     z.insertBefore(d, z.firstChild);
     while (z.children.length > 4) z.removeChild(z.lastChild);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
@@ -261,7 +261,7 @@
       switch (ty) {
         case EV.ABATTU:
           p = posDe(e, a);
-          RR.effets.explosion(p[0], p[1], e.h[a].ta ? 1.8 : 1.1, RR.couleur(a, e.h[a].ta));
+          RR.effets.explosion(p[0], p[1], e.h[a].ta ? 1.8 : 1.1, RR.couleur(a, RR.sorte(e, a)));
           if (o.sons && visible(p[0], p[1])) RR.jouerSon('explosion');
           if (o.messages) {
             filAbattu(e, a, b, c);
@@ -336,7 +336,14 @@
           if (o.messages) { montrer('finManche', false); placerCamera(true); }
           break;
         case EV.GO:
-          if (o.messages) { annonce(T('hud.go'), '', 900); RR.jouerSon('go'); }
+          // Survie : la vague qui part au tick suivant s'annonce elle-même.
+          if (o.messages) { if (!e.sv) annonce(T('hud.go'), '', 900); RR.jouerSon('go'); }
+          break;
+        case EV.VAGUE:
+          if (o.messages) { annonce(T('hud.vague', { n: a }), c ? T('hud.vagueChef') : T('hud.vagueRobots', { n: b }), 1900); RR.jouerSon(c ? 'grondement' : 'bip'); }
+          break;
+        case EV.VAGUE_FIN:
+          if (o.messages) { annonce(T('hud.vagueGagnee'), T('hud.vagueBonus'), 2000); RR.jouerSon('finManche'); }
           break;
         case EV.FIN_MANCHE:
           if (o.messages && e.M > 1) { RR.jouerSon(a === moi ? 'victoire' : 'finManche'); }
@@ -411,7 +418,28 @@
   // ------------------------------------------------------------------------------------------------
   // Tableau de bord
   // ------------------------------------------------------------------------------------------------
-  function place(e, c) { var r = 1; for (var i = 0; i < e.n; i++) if (i !== c && e.h[i].P > e.h[c].P) r++; return r; }
+  function place(e, c) { var r = 1, n = e.sv ? e.nc : e.n; for (var i = 0; i < n; i++) if (i !== c && e.h[i].P > e.h[c].P) r++; return r; }
+  // Survie : robots ennemis encore à venir ou en vol pendant la vague.
+  function ennemisRestants(e) {
+    var n = e.sv.r + e.sv.ch;
+    for (var c = e.nc; c < e.n; c++) if (e.h[c].ok) n++;
+    return n;
+  }
+  // Survie : le tableau du haut (vague, robots restants ou vague suivante), le score de l'équipe, les hélicos.
+  function hudSurvie(e, h, ht) {
+    var sv = e.sv;
+    ht.appendChild(document.createTextNode(T('hud.vague', { n: Math.max(1, sv.v) })));
+    var pause = sv.t > 1 && e.ph === D.PH_JEU;
+    ht.appendChild(creer('small', '', pause ? T('hud.suivante', { n: Math.ceil(sv.t / SEC) }) : T('hud.restants', { n: ennemisRestants(e) })));
+    ht.classList.remove('presse');
+    $('hScore').textContent = T('hud.survieScore', { k: sv.k, p: h.P });
+    var hv = $('hVies'), cle = h.vs + '/' + D.SV_VIES_MAX;
+    montrer(hv, true);
+    if (hv.dataset.n !== cle) {
+      hv.dataset.n = cle; vider(hv);
+      for (var v = 0; v < D.SV_VIES_MAX; v++) { var sp = creer('span', v < h.vs ? '' : 'perdue'); sp.innerHTML = RR.icone('helico'); sp.style.color = RR.couleur(M.camp).c; hv.appendChild(sp); }
+    }
+  }
   // Place du joueur dans une mission « manche » : une égalité compte contre lui (comme la simulation).
   function placeMission(e) { var r = 1; for (var i = 1; i < e.n; i++) if (e.h[i].P >= e.h[0].P) r++; return r; }
   function texteTemps(e) {
@@ -422,11 +450,15 @@
     var moi = M.camp, h = e.h[moi], mi = e.mi ? D.MISSIONS[e.mi - 1] : null;
     var ht = $('hTemps');
     vider(ht);
-    ht.appendChild(document.createTextNode(texteTemps(e)));
-    ht.appendChild(creer('small', '', mi ? T('hud.mission', { n: e.mi }) : T('hud.manche', { n: e.m + 1, max: e.M })));
-    ht.classList.toggle('presse', e.ph === D.PH_JEU && e.t < 10 * SEC);
+    if (e.sv) hudSurvie(e, h, ht);
+    else {
+      ht.appendChild(document.createTextNode(texteTemps(e)));
+      ht.appendChild(creer('small', '', mi ? T('hud.mission', { n: e.mi }) : T('hud.manche', { n: e.m + 1, max: e.M })));
+      ht.classList.toggle('presse', e.ph === D.PH_JEU && e.t < 10 * SEC);
+    }
     // Points et place (partie à plusieurs), objectif (mission)
-    if (!mi) $('hScore').textContent = T('hud.score', { p: h.P, r: place(e, moi), n: e.n });
+    if (e.sv) { /* hudSurvie */ }
+    else if (!mi) $('hScore').textContent = T('hud.score', { p: h.P, r: place(e, moi), n: e.n });
     else $('hScore').textContent = T('hud.abattusMission', { n: h.K });
     montrer('hScore', !mi || mi.rob.length > 0);
     montrer('hObjectif', !!mi);
@@ -455,7 +487,7 @@
         var s = creer('span', x[2] ? 'fin' : ''); s.innerHTML = RR.icone(x[1]); ef.appendChild(s);
       });
     }
-    if (h.vi > 0) {
+    if (h.vi > 0 && !e.sv) {
       var hv = $('hVies'), reste = Math.max(0, h.vi - h.Mo);
       montrer(hv, true);
       if (hv.dataset.n !== String(reste)) {
@@ -472,18 +504,22 @@
     // Abattu : retour dans n s
     var mort = $('mort');
     if (h.ok && h.mt > 0 && e.ph === D.PH_JEU) { montrer(mort, true); mort.textContent = T('hud.retour', { n: Math.ceil(h.mt / SEC) }); }
+    else if (e.sv && !h.ok && e.ph === D.PH_JEU) { montrer(mort, true); mort.textContent = T('hud.horsJeu'); }
     else montrer(mort, false);
     // Décompte et fin de manche
     if (e.ph === D.PH_INTRO) {
       var n = Math.ceil(e.t / SEC);
       if (M.intro !== n) {
         M.intro = n;
-        var sous = mi ? T('obj.court.' + mi.ob + (mi.ob === D.OB_MANCHE && mi.n > 1 ? 'n' : ''), { n: mi.n }) : T('hud.mancheArene', { n: e.m + 1, max: e.M, a: T('arene.' + D.CARTES[e.ar[e.m]]) });
+        var arene = T('arene.' + D.CARTES[e.ar[e.m]]);
+        var sous = mi ? T('obj.court.' + mi.ob + (mi.ob === D.OB_MANCHE && mi.n > 1 ? 'n' : ''), { n: mi.n }) : e.sv ? T('hud.survieArene', { a: arene }) : T('hud.mancheArene', { n: e.m + 1, max: e.M, a: arene });
         annonce(String(n), sous, 1100);
         RR.jouerSon('bip');
       }
     } else M.intro = -1;
-    if (e.ph === D.PH_ENTRE && M.finManche !== e.m) { M.finManche = e.m; tableauManche(e); }
+    // Survie : une autre arène toutes les 3 vagues (pas de tableau de manche).
+    if (e.sv && e.ph === D.PH_ENTRE && M.finManche !== e.m) { M.finManche = e.m; annonce(T('hud.vagueGagnee'), T('hud.cap', { a: T('arene.' + D.CARTES[e.ar[e.m + 1]]) }), 2600); }
+    else if (e.ph === D.PH_ENTRE && M.finManche !== e.m) { M.finManche = e.m; tableauManche(e); }
     if (e.ph !== D.PH_ENTRE && M.finManche >= 0 && e.ph !== D.PH_FIN) { M.finManche = -1; montrer('finManche', false); }
   }
   function tableauManche(e) {
@@ -500,7 +536,7 @@
     l.forEach(function (c2, r) {
       var ligne = creer('tr', c2 === M.camp ? 'moi' : ''), td = creer('td');
       ligne.appendChild(creer('td', '', String(r + 1)));
-      td.appendChild(RR.etiquette(c2, 16, e.h[c2].ta)); if (c2 === M.camp) td.lastChild.lastChild.textContent = T('toi');
+      td.appendChild(RR.etiquette(c2, 16, RR.sorte(e, c2))); if (c2 === M.camp) td.lastChild.lastChild.textContent = T('toi');
       ligne.appendChild(td);
       ligne.appendChild(creer('td', '', String(e.h[c2].ki)));
       ligne.appendChild(creer('td', '', String(e.h[c2].mo)));
@@ -532,7 +568,7 @@
       if (!p) continue;
       var moi = c === M.camp, r = moi ? 6 : e.h[c].ta ? 7 : 4.5;
       gr.beginPath(); gr.arc(ox + p[0] * ech, oy + p[1] * ech, r, 0, TAU);
-      gr.fillStyle = RR.couleur(c, e.h[c].ta).c; gr.fill();
+      gr.fillStyle = RR.couleur(c, RR.sorte(e, c)).c; gr.fill();
       gr.lineWidth = moi ? 2.5 : 1.5; gr.strokeStyle = moi ? '#ffffff' : '#0b1220'; gr.stroke();
     }
   }
@@ -555,7 +591,7 @@
       var dd = Math.hypot(positions[c][0] - mx, positions[c][1] - my);
       if (dd < pd) { pd = dd; proche = c; }
     }
-    if (proche >= 0 && !(ob && (ob.t === D.OB_ANNEAUX || ob.t === D.OB_BALLONS))) cibles.push([positions[proche][0], positions[proche][1], RR.couleur(proche).c, 0.8]);
+    if (proche >= 0 && !(ob && (ob.t === D.OB_ANNEAUX || ob.t === D.OB_BALLONS))) cibles.push([positions[proche][0], positions[proche][1], RR.couleur(proche, RR.sorte(e, proche)).c, 0.8]);
     cibles.forEach(function (q) {
       var sx = (q[0] - cam.x) * cam.z + vw / 2, sy = (q[1] - cam.y) * cam.z + vh / 2, m = 30;
       if (sx > m && sx < vw - m && sy > m && sy < vh - m) return;
@@ -574,7 +610,7 @@
   var vitrine = null;
   function nouvelleVitrine() {
     var graine = RR.graineNeuve(), cfg = TR.configMode(SIM, { mode: 'melee', niveau: 2 }, 1, graine);
-    cfg.ctl = cfg.ctl.map(function () { return 2 + (Math.random() < 0.4 ? 1 : 0); });
+    cfg.ctl = cfg.ctl.map(function () { return 3; });      // robots « difficile » : la vitrine montre de beaux combats
     var s = new TR.Simulation(SIM, graine, cfg);
     // On saute l'annonce de départ : la vitrine commence en pleine manche.
     for (var k = 0; k < 120; k++) s.avancer([]);

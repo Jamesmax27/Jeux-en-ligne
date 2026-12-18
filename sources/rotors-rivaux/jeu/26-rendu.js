@@ -88,7 +88,7 @@
     }
     for (i = 0; i < e.mn.length; i++) {
       var mn = e.mn[i];
-      OB.mine(g, px(mn.x), px(mn.y), RR.couleur(mn.c), !mn.a, t);
+      OB.mine(g, px(mn.x), px(mn.y), RR.couleur(mn.c, RR.sorte(e, mn.c)), !mn.a, t);
     }
     // Roquettes (sous les hélicos), hélicos, balles
     var pp = precParNumero(v.prec, e.k);
@@ -108,12 +108,12 @@
       if (pos[0] < x0 - 80 || pos[0] > x1 + 80 || pos[1] < y0 - 80 || pos[1] > y1 + 80) continue;
       var clign = h.inv && Math.floor(t * 12) % 2 === 0;
       OB.helico(g, pos[0], pos[1], {
-        co: RR.couleur(c, h.ta), fa: h.fa, incl: inclinaison(e, v.prec, alpha, c), t: t, ph: c * 1.3, chef: h.ta,
+        co: RR.couleur(c, RR.sorte(e, c)), fa: h.fa, incl: inclinaison(e, v.prec, alpha, c), t: t, ph: c * 1.3, chef: h.ta,
         inv: h.inv > 0, sh: h.sh > 0, tu: h.tu > 0, flash: v.flash ? v.flash[c] || 0 : 0, alpha: clign ? 0.55 : 1,
       });
-      OB.repere(g, pos[0], pos[1], c === v.camp, h.pv / h.pvm, RR.couleur(c, h.ta), h.ta);
+      OB.repere(g, pos[0], pos[1], c === v.camp, h.pv / h.pvm, RR.couleur(c, RR.sorte(e, c)), h.ta);
     }
-    for (i = 0; i < e.p.length; i++) if (e.p[i].t !== D.P_ROQUETTE) { var b = posProj(e.p[i]); OB.balle(g, b[0], b[1], e.p[i].vx, e.p[i].vy, RR.couleur(e.p[i].c)); }
+    for (i = 0; i < e.p.length; i++) if (e.p[i].t !== D.P_ROQUETTE) { var b = posProj(e.p[i]); OB.balle(g, b[0], b[1], e.p[i].vx, e.p[i].vy, RR.couleur(e.p[i].c, RR.sorte(e, e.p[i].c))); }
     RR.effets.dessiner(g, x0, y0, x1, y1);
     // Éclair au premier plan
     if (z_ && z_.el && z_.el.ph) OB.eclair(g, z_.el.x, z_.el.y0, z_.el.y1, z_.el.ph, t, e.tk >> 2);
