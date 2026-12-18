@@ -6,6 +6,7 @@
 //   node scripts/i18n-jeu.mjs mon-jeu autre        … seulement dans ceux-là
 //   node scripts/i18n-jeu.mjs --assembler mon-jeu  assemble les textes d'un jeu en création
 //   node scripts/i18n-jeu.mjs --meta mon-jeu       range seulement les textes de la fiche (game.json)
+//   node scripts/i18n-jeu.mjs --extraire mon-jeu   recrée i18n-jeu/<id>/ à partir du jeu (inverse de --assembler)
 //
 // Chaque jeu reste un fichier autonome (jouable hors ligne, sans accès réseau) :
 // il contient son bloc de textes
@@ -56,11 +57,19 @@
 //    pas touché, donc le jeu ne change pas. "maj" (date de modification) reçoit
 //    la date du jour. Sert à écrire ou corriger les textes d'un jeu publié.
 //
+// 4. Extraction (--extraire <id>) : l'inverse de --assembler. Écrit
+//    i18n-jeu/<id>/{fr,en,es,pt,de}.json à partir du bloc jel-i18n-textes de
+//    index.html et des textes de la fiche (game.json), pour reprendre un jeu
+//    déjà assemblé (réparation par la boucle de nuit : la branche d'une pull
+//    request ne contient pas i18n-jeu/, ignoré par git). --extraire puis
+//    --assembler redonne le jeu à l'identique. Refuse d'écraser un dossier qui
+//    contient déjà fr.json, sauf avec --ecraser. Option : --sources <dossier>.
+//
 // Code de sortie : 0 = bon, 1 = fichier manquant ou illisible.
 // Aucune dépendance : Node.js 18 ou plus suffit.
 // ==========================================================================
 
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,6 +110,7 @@ const args = process.argv.slice(2);
 
 if (args.includes('--assembler')) await assembler();
 else if (args.includes('--meta')) await assembler({ metaSeule: true });
+else if (args.includes('--extraire')) await extraire();
 else await recopierModule();
 
 // --------------------------------------------------------------------------
@@ -180,6 +190,51 @@ async function assembler({ metaSeule = false } = {}) {
   const manquantes = LANGUES.filter((l) => !presentes.includes(l));
   console.log(`✓ ${id} : textes assemblés (${presentes.join(', ')}), ${Object.keys(textes.fr).length} clés`
     + (manquantes.length ? ` ; langue(s) pas encore écrite(s) : ${manquantes.join(', ')}` : ''));
+}
+
+// --------------------------------------------------------------------------
+// 3. Extraction des textes d'un jeu déjà assemblé (inverse de --assembler)
+// --------------------------------------------------------------------------
+async function extraire() {
+  const i = args.indexOf('--sources');
+  const sourcesDemandees = i >= 0 ? args[i + 1] : null;
+  const id = args.filter((a, k) => !a.startsWith('--') && (i < 0 || k !== i + 1))[0];
+  if (!id) arreter('usage : node scripts/i18n-jeu.mjs --extraire <id> [--sources <dossier>] [--ecraser]');
+  const dossierJeu = path.join(DOSSIER_JEUX, id);
+  const sources = path.resolve(RACINE, sourcesDemandees || path.join('i18n-jeu', id));
+  const cheminHtml = path.join(dossierJeu, 'index.html');
+  const cheminFiche = path.join(dossierJeu, 'game.json');
+  if (!existsSync(cheminHtml)) arreter(`games/${id}/index.html introuvable`);
+  if (!existsSync(cheminFiche)) arreter(`games/${id}/game.json introuvable`);
+  if (existsSync(path.join(sources, 'fr.json')) && !args.includes('--ecraser')) {
+    arreter(`${path.relative(RACINE, sources)}/fr.json existe déjà : rien n'est écrit (--ecraser pour le remplacer)`);
+  }
+
+  const html = await readFile(cheminHtml, 'utf8');
+  const m = RE_TEXTES.exec(html);
+  if (!m) arreter(`games/${id}/index.html : pas de bloc jel-i18n-textes`);
+  let textes;
+  try { textes = JSON.parse(m[0].slice(m[1].length, m[0].length - m[2].length)); }
+  catch (e) { arreter(`games/${id}/index.html : bloc jel-i18n-textes illisible : ${e.message}`); }
+  if (!textes || typeof textes !== 'object' || !textes.fr) arreter(`games/${id}/index.html : le bloc jel-i18n-textes n'a pas de textes en français`);
+
+  const fiche = await lireJson(cheminFiche);
+  const metaDe = (source) => {
+    const meta = {};
+    for (const champ of CHAMPS_META) if (typeof source?.[champ] === 'string') meta[champ] = source[champ];
+    return meta;
+  };
+  await mkdir(sources, { recursive: true });
+  const ecrites = [];
+  for (const lang of LANGUES) {
+    const meta = metaDe(lang === 'fr' ? fiche : fiche.i18n?.[lang]);
+    if (!textes[lang] && !Object.keys(meta).length) continue;
+    const contenu = { meta };
+    if (textes[lang]) contenu.textes = textes[lang];
+    await writeFile(path.join(sources, `${lang}.json`), JSON.stringify(contenu, null, 2) + '\n', 'utf8');
+    ecrites.push(lang);
+  }
+  console.log(`✓ ${id} : textes extraits dans ${path.relative(RACINE, sources)}/ (${ecrites.join(', ')})`);
 }
 
 // index.html : bloc de textes (créé s'il manque) puis module commun juste après.
