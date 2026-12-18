@@ -2,11 +2,11 @@
 
 ## Comment ça marche
 
-Deux fois par nuit (vers 1 h et 6 h du matin à Paris en hiver, 2 h et 7 h en été), GitHub lance la **boucle de nuit**, sans votre ordinateur. Chaque passage suit 5 étapes :
+Une fois par nuit (programmée à 1 h 17 du matin à Paris en hiver, 2 h 17 en été ; GitHub la lance souvent plus tard), GitHub lance la **boucle de nuit**, sans votre ordinateur. Chaque passage suit 5 étapes :
 
 1. **Idées** : s'il reste moins de 6 idées retenues dans `idees.json`, un agent Claude propose 12 concepts d'après `docs/formules-qui-marchent.md` et le résumé du catalogue. Un second agent, le jury, les note sur 10 (accroche, clarté, envie de relancer, profondeur, originalité, faisabilité). Seules les idées d'au moins 7,5 entrent dans la file, et une accroche, une clarté ou une relance sous 6 écarte l'idée. Les idées en attente sans note passent devant le même jury. Vos propres idées ne sont pas filtrées.
 2. **Choix** : 2 idées au plus passent « en cours » : d'abord celles de votre page privée `/idees` (la plus ancienne en tête ; y compris les propositions des visiteurs que vous y avez acceptées), puis vos autres idées (source `humain`), dans l'ordre de la liste, puis celles de l'agent. Vos idées restent toujours prioritaires. Les idées de l'agent passent de la meilleure note à la moins bonne. Si aucune n'est retenue, la nuit ne produit aucun jeu.
-3. **Fabrication** : un agent par jeu, en même temps. Chacun écrit un cahier de conception, code le jeu, y joue avec le robot (captures d'écran), se relit, puis écrit les **textes de la page du jeu** d'après le jeu fini (titre et description pour Google, « À propos du jeu », « Comment jouer », compétences, texte de la jaquette), les traduit avec le reste du jeu, les contrôle (`scripts/regles-seo.mjs`, puis `scripts/verifier-seo.mjs`) et ouvre une **pull request**. La fiche du jeu reprend le genre, les univers et l'âge de l'idée. Avant la pull request, un contrôle final rejoue le jeu et vérifie le référencement : s'il refuse le jeu, l'agent le **répare une fois** d'après le rapport, puis le contrôle est refait, et la pull request ne s'ouvre que s'il passe (avant décembre 2026, tout le travail de la nuit était perdu). La description de la pull request indique si le référencement est conforme ; s'il ne l'est toujours pas, elle est ouverte quand même et c'est la vérification qui refusera le jeu. Rien n'est encore en ligne.
+3. **Fabrication** : un agent par jeu, en même temps. Chacun écrit un cahier de conception, code le jeu, y joue avec le robot (captures d'écran), se relit, puis écrit les **textes de la page du jeu** d'après le jeu fini (titre et description pour Google, « À propos du jeu », « Comment jouer », compétences, texte de la jaquette), les traduit avec le reste du jeu, les contrôle (`scripts/regles-seo.mjs`, puis `scripts/verifier-seo.mjs`) et ouvre une **pull request**. La fiche du jeu reprend le genre, les univers et l'âge de l'idée. Pour un jeu multijoueur en temps réel, l'agent part d'un modèle annoté (`docs/gabarit-temps-reel.md`) et fait jouer de vraies parties à plusieurs dans un navigateur avant d'ouvrir la pull request. Avant la pull request, un contrôle final rejoue le jeu et vérifie le référencement : s'il refuse le jeu, l'agent le **répare une fois** d'après le rapport, puis le contrôle est refait, et la pull request ne s'ouvre que s'il passe (avant décembre 2026, tout le travail de la nuit était perdu). La description de la pull request indique si le référencement est conforme ; s'il ne l'est toujours pas, elle est ouverte quand même et c'est la vérification qui refusera le jeu. Rien n'est encore en ligne.
 4. **Vérification** : pour chaque pull request, le robot rejoue le jeu (chargement, erreurs, téléphone, toucher, hors ligne, fiche du catalogue, genres et univers dans les listes, traductions, référencement de la page du jeu), puis Claude le relit avec la grille de `CONSIGNES-JEU.md` (section 7), dont le point « Page du jeu » : textes fidèles au jeu, sans promesse fausse ni texte passe-partout. Le résultat arrive en commentaire.
    - **Tout est bon** : la pull request est fusionnée. Le jeu est en ligne quelques minutes plus tard, avec sa page dans les 5 langues.
    - **Sinon** : l'agent créateur **répare le jeu une fois**, d'après les problèmes relevés par le robot et le relecteur (commentaire « 🔧 », étiquette `reparee`), puis la boucle se relance d'elle-même en vérification seule (0 jeu) pour le revérifier aussitôt. Encore refusé, ou réparation ratée : la pull request est fermée et l'idée revient en attente ; un nouveau jeu sera tenté à un prochain passage. Au 3e jeu refusé pour la même idée, celle-ci est mise de côté.
@@ -133,6 +133,20 @@ Les jeux validés reçoivent alors l'étiquette `valide` et restent ouverts : à
 
 Si une règle de protection de `main` exige une relecture humaine, la boucle ne peut pas fusionner : les jeux validés reçoivent l'étiquette `valide` et un commentaire vous demande de cliquer « Merge ».
 
+## Choisir le nombre de jeux multijoueurs
+
+Depuis le 17 décembre 2026, les jeux multijoueurs de la boucle sont des **jeux de fête en temps réel** : de 2 à 8 joueurs, parties de 2 à 5 minutes, robots aux places libres, partie rapide ou partie privée avec un code de 4 caractères à donner à ses amis, et 20 niveaux à jouer seul contre des robots (sur le modèle de « Serpentin » et « Bataille des cellules »). La boucle ne fabrique plus de jeux au tour par tour ; ceux déjà publiés restent en ligne.
+
+1. Sur github.com, dépôt → **Settings** → **Secrets and variables** → **Actions** → onglet **Variables**.
+2. **New repository variable** : nom `MULTI_BOUCLE`, valeur de `0` à `2` (le nombre de jeux multijoueurs par nuit, sur les 2 jeux d'un passage), puis **Add variable**. Pour la changer : crayon à côté de la variable.
+
+- `1` : chaque nuit fabrique 1 jeu multijoueur et 1 jeu solo. L'agent d'idées garde d'avance 3 idées multijoueurs retenues par le jury. S'il n'y en a aucune d'assez bien notée, ou si la fabrication échoue, la nuit n'a que des jeux solo : un jeu multijoueur chaque nuit est un objectif, pas une garantie.
+- `0` ou variable supprimée : jeux solo seulement ; les idées multijoueurs attendent dans la file.
+- **Essayer sans toucher à la variable** : **Actions** → **Créer des jeux (boucle de nuit)** → **Run workflow**, laisser la branche `main`, **1** jeu et **Jeux multijoueurs en temps réel de ce passage** = **1**. Conseillé avant de poser `MULTI_BOUCLE` la première fois. Lancé depuis une autre branche que `main`, un passage ne fait travailler aucun agent.
+- Un jeu multijoueur demande plus de temps : sa vérification joue de vraies parties à plusieurs dans un navigateur (12 à 20 minutes, 50 au plus).
+- Après sa publication, le serveur multijoueur est redéployé tout seul.
+- À regarder de temps en temps : https://multi.freemicrogames.com/tr/etat (parties du jour : en direct entre les appareils, par le relais du serveur, refusées). Le relais a un budget par jour dans l'offre gratuite de Cloudflare ; au-delà, une nouvelle partie qui en aurait besoin se joue contre des robots. Passer à l'offre payante (5 $ par mois) n'est utile que si les refus deviennent fréquents.
+
 ## Choisir le nombre de jeux pour adolescents (13 ans et +)
 
 Par défaut, l'agent d'idées propose un jeu « 13+ » de temps en temps, au hasard. Pour en fixer le nombre :
@@ -228,6 +242,8 @@ Bon à savoir :
 | Revérifier les pull requests en attente | Actions → Créer des jeux (boucle de nuit) → Run workflow → 0 jeu |
 | Faire corriger un jeu proposé | Commentaire « @claude … » dans sa pull request |
 | Couper la fusion automatique | Variable `FUSION_AUTO` = `non` (voir plus haut) |
+| Fixer le nombre de jeux multijoueurs par nuit | Variable `MULTI_BOUCLE` = `0` à `2` (voir plus haut) |
+| Essayer un jeu multijoueur sans toucher à la variable | Actions → Créer des jeux (boucle de nuit) → Run workflow → 1 jeu, multijoueurs = 1 |
 | Fixer le nombre de jeux 13+ par nuit | Variable `ADOS_BOUCLE` = `0` à `2` (voir plus haut) |
 | Fixer le nombre de jeux de saison ou d'actualité par nuit | Variable `TENDANCES_BOUCLE` = `0` à `2` (voir plus haut) |
 | Ajouter ou retirer une fête | Modifier `calendrier-saisons.json`, puis Commit + Push |
@@ -242,7 +258,7 @@ Bon à savoir :
 
 ## Bon à savoir
 
-- **Consommation** : chaque passage fait travailler jusqu'à 11 agents Claude (1 pour les idées, 5 créateurs en même temps, 5 relecteurs), deux fois par nuit, sur votre abonnement. Si la limite d'utilisation est atteinte, les jeux en cours échouent ou leur vérification est interrompue : rien n'est perdu, les idées reviennent en attente. Si cela arrive souvent, réduisez le nombre de jeux : remplacez `nombre="${NOMBRE_MANUEL:-5}"` par `:-2` dans `boucle-de-nuit.yml`, ou retirez l'une des deux lignes `cron`.
+- **Consommation** : chaque passage fait travailler plusieurs agents Claude sur votre abonnement (les idées et le jury quand la file est courte, puis pour chaque jeu un créateur, un relecteur et, si besoin, une réparation), une fois par nuit. Si la limite d'utilisation est atteinte, les jeux en cours échouent ou leur vérification est interrompue : rien n'est perdu, les idées reviennent en attente. Si cela arrive souvent, réduisez le nombre de jeux : remplacez `nombre="${NOMBRE_MANUEL:-2}"` par `:-1` dans `boucle-de-nuit.yml`.
 - **Minutes GitHub** : gratuites et illimitées pour un dépôt public ; pour un dépôt privé, le quota mensuel du compte s'applique (Settings → Billing).
 - **Publications Cloudflare** : chaque jeu fusionné déclenche une publication du site (500 par mois avec l'offre gratuite, soit environ 10 par nuit au maximum ici). Les mises à jour de la file d'idées n'en déclenchent pas (`[CF-Pages-Skip]` dans leur message).
 - **Heure** : lignes `cron` de `boucle-de-nuit.yml`, en heure UTC (`0 0` = 1 h à Paris l'hiver). GitHub démarre parfois les tâches planifiées avec un peu de retard.
