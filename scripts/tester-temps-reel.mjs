@@ -1227,6 +1227,19 @@ async function testerPseudos(jeux, id) {
     if (!ma || !mb || texte(ma.noms) !== texte(voulu) || texte(mb.noms) !== texte(voulu)) probleme(sujet, `partie trouvée : ${texte([ma && ma.noms, mb && mb.noms])}`);
     else ok(`partie trouvée : un pseudo par camp (${texte(voulu)}), null pour le joueur sans ticket`);
   }
+  // 4. Partie créée (section 25) : les pseudos s'ajoutent aux champs de la partie ; chef: 1 chez son créateur seulement.
+  const codeCree = TR.codeSalon(), modeCree = mode || modes[0];
+  const cr = await appareil(W, id, empreinte, sim, { choix: { ...(modeCree ? { mode: modeCree } : {}), niveau: 2, salon: codeCree, creer: 1, chef: 1 } });
+  await attendre(20);
+  await profil(cr, ticket({ pseudo: CAPITAINE.p, profil: 21 }));
+  const en = await appareil(W, id, empreinte, sim, { choix: { salon: codeCree } });
+  await attendre(20);
+  await profil(en, ticket({ numero: 77, profil: 22 }));
+  const sc = cr.derniereAttente || {}, se = en.derniereAttente || {}, nomsCree = texte([CAPITAINE, { u: 77 }]);
+  if (sc.chef !== 1 || 'chef' in se || sc.code !== codeCree || se.code !== codeCree || texte(sc.noms) !== nomsCree || texte(se.noms) !== nomsCree || sc.moi !== 0 || se.moi !== 1) probleme(sujet, `partie créée avec pseudos : ${texte({ createur: sc, entre: se })}`);
+  else ok('partie créée avec pseudos : champs de la partie, chef: 1 chez son créateur seulement, pseudos et place de chacun dans la même annonce');
+  cr.recherche.send(JSON.stringify({ t: 'lancer' }));
+  await Promise.all([cr.trouvee, en.trouvee]);
   await attendre(50);
   for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
 }
