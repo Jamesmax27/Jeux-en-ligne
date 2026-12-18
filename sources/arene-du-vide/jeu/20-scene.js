@@ -84,7 +84,7 @@
     },
     { // 4 vaisseau éventré : nébuleuse rouge sombre, lune fendue
       neon: [1, 0.25, 0.22], energie: [1, 0.3, 0.2], neb1: [0.6, 0.08, 0.08], neb2: [0.2, 0.05, 0.25], nebForce: 0.6,
-      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.34, 0.3, 0.36], ambSol: [0.3, 0.18, 0.18],
+      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.42, 0.38, 0.46], ambSol: [0.38, 0.25, 0.25],
       astres: [[0.3, 0.4, -0.87, 0.2, 1, [0.62, 0.45, 0.42], [0.28, 0.18, 0.18]], [-0.6, -0.2, 0.77, 0.5, 0, [0.5, 0.2, 0.25], [0.8, 0.45, 0.35]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
     },
     { // 5 plateformes au-dessus d'une géante gazeuse : la planète emplit le bas du ciel
@@ -194,10 +194,13 @@
       g.pousser(); g.deplacer(d.x, d.y + 0.1, d.z); g.cylindre(1.35, 1.35, 0.02, 24); g.depiler();
       g.emissif(0);
     }
+    // décor sans collision (jeu/25-decor.js)
+    tracerDecor(g, A, amb, A.id);
     g.depiler();
+    const triangles = g.triangles();
     const fixe = g.maillage();
     const ar = {
-      A, amb, fixe, boite: [-A.borne - 6, Math.max(A.vide, ymin) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
+      A, amb, fixe, triangles, boite: [-A.borne - 6, Math.max(A.vide, ymin) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
       lampes: A.lum.map((l) => ({ x: l[0], y: l[1], z: l[2], r: l[3], v: l[4], b: l[5], p: l[6] })),
     };
     ARENES_3D[id] = ar;

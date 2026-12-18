@@ -3,8 +3,22 @@
   // dans la sauvegarde (sans rien écrire), premier écran.
   // =============================================================================================
   const VUE = { dernier: 0, t: 0, fond: null, posee: null, fixe: null };
-  // Mode test (?debug=1 dans le lanceur) : vue fixe d'une arène, pour outils/vues.mjs.
-  if (window.JEL_DEBUG) window.ADV_TEST = { vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; } };
+  // Mode test (?debug=1 dans le lanceur) : vue fixe d'une arène (outils/vues.mjs), triangles du maillage fixe,
+  // décor seul dans le repère de la simulation et points de navigation (outils/controle-decor.mjs).
+  if (window.JEL_DEBUG) {
+    window.ADV_TEST = {
+      vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
+      triangles(id) { return M ? construireArene(id).triangles : 0; },
+      decor(id) {
+        if (!M) return null;
+        const A = O.arene(id), g = M.geo();
+        g.pousser(); g.echelle(1, 1, -1); tracerDecor(g, A, AMBIANCES[(A.ambiance && A.ambiance.ciel) | 0] || AMBIANCES[0], A.id); g.depiler();
+        const pos = g._pos.slice();
+        for (let i = 2; i < pos.length; i += 3) pos[i] = -pos[i];
+        return { pos, idx: g._idx.slice(), nav: O.navDe(A).P.map((p) => [p.x, p.y, p.z]), triangles: g.triangles() };
+      },
+    };
+  }
 
   function arenefond() {
     if (VUE.fond || !M) return VUE.fond;
