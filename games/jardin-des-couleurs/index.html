@@ -8177,6 +8177,18 @@ void main() {
     return true;
   };
 
+  // Grand écran sur une carte graphique modeste : des images de 33 ms au lieu de 17 ne sont pas assez
+  // lentes pour S.lenteur (40 ms). Sur ordinateur (qualité 2), si plus de la moitié des images dépassent
+  // 25 ms pendant 240 images de suite, on coupe les ombres portées. Appelé à chaque image par l'enveloppe.
+  var rythme = { vues: 0, lentes: 0 };
+  A.rythme = function (dtMs) {
+    if (A.qualite < 2) return;
+    rythme.vues++; if (dtMs > 25) rythme.lentes++;
+    if (rythme.vues < 240) return;
+    if (rythme.lentes > 120) A.baisser();
+    rythme.vues = rythme.lentes = 0;
+  };
+
   // Voûte du ciel : dégradé du zénith (haut) à l'horizon, puis sous l'horizon (bas). Jamais dans la brume.
   A.ciel = function (haut, horizon, bas, rayon) {
     var m = new T3.ShaderMaterial({
@@ -8548,6 +8560,9 @@ void main() {
     var g = new T3.Group();
     var pres = maille(geo, A.matiere(0xffffff, { vertexColors: true, map: tex, bord: 0 }), 0, 0, 0); pres.receiveShadow = true; g.add(pres);
     var loin = maille(new T3.PlaneGeometry(900, 900), A.matiere(0x74c24c, { bord: 0 }), 0, -0.03, 0); loin.rotation.x = -PI / 2; g.add(loin);
+    // Dessinée après tout le reste : là où la pelouse de près, le jardin ou un arbre la couvrent, la carte
+    // graphique ne calcule rien (en 1920 × 1080 sur une carte intégrée, c'est ce qui tient les 60 images).
+    loin.renderOrder = 1;
     return g;
   };
 
@@ -9204,6 +9219,7 @@ void main() {
     A.soleil(G.soleil, 18);
     G.contre = new T3.DirectionalLight(0xcfe3ff, 0.3); G.contre.position.set(0.5, 0.4, -0.6); sc.add(G.contre);
     G.ciel = A.ciel(0x3f97e6, HORIZON, HORIZON, 320); sc.add(G.ciel);
+    G.ciel.renderOrder = 2;      // le ciel en dernier, pour la même raison que la pelouse lointaine (18-decor.js)
     G.pelouse = D.pelouse(); sc.add(G.pelouse);
     // Sable des allées, sous les carrés de culture (on le voit entre deux carrés).
     G.sol = maille(new T3.PlaneGeometry(1, 1), A.matiere(0xe3cd9f, { bord: 0 }), 0, 0.006, 0);
@@ -10350,6 +10366,7 @@ void main() {
     var dt = avant ? Math.min(0.1, (ts - avant) / 1000) : 0.016;
     avant = ts;
     F.scene.lenteur(dt * 1000);
+    F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }

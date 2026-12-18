@@ -8233,6 +8233,18 @@ void main() {
     return true;
   };
 
+  // Grand écran sur une carte graphique modeste : des images de 33 ms au lieu de 17 ne sont pas assez
+  // lentes pour S.lenteur (40 ms). Sur ordinateur (qualité 2), si plus de la moitié des images dépassent
+  // 25 ms pendant 240 images de suite, on coupe les ombres portées. Appelé à chaque image par l'enveloppe.
+  var rythme = { vues: 0, lentes: 0 };
+  A.rythme = function (dtMs) {
+    if (A.qualite < 2) return;
+    rythme.vues++; if (dtMs > 25) rythme.lentes++;
+    if (rythme.vues < 240) return;
+    if (rythme.lentes > 120) A.baisser();
+    rythme.vues = rythme.lentes = 0;
+  };
+
   // Voûte du ciel : dégradé du zénith (haut) à l'horizon, puis sous l'horizon (bas). Jamais dans la brume.
   A.ciel = function (haut, horizon, bas, rayon) {
     var m = new T3.ShaderMaterial({
@@ -10243,6 +10255,7 @@ void main() {
     var dt = avant ? Math.min(0.1, (ts - avant) / 1000) : 0.016;
     avant = ts;
     F.scene.lenteur(dt * 1000);
+    F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }

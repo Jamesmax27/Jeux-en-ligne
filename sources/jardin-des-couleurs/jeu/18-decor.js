@@ -307,6 +307,9 @@
     var g = new T3.Group();
     var pres = maille(geo, A.matiere(0xffffff, { vertexColors: true, map: tex, bord: 0 }), 0, 0, 0); pres.receiveShadow = true; g.add(pres);
     var loin = maille(new T3.PlaneGeometry(900, 900), A.matiere(0x74c24c, { bord: 0 }), 0, -0.03, 0); loin.rotation.x = -PI / 2; g.add(loin);
+    // Dessinée après tout le reste : là où la pelouse de près, le jardin ou un arbre la couvrent, la carte
+    // graphique ne calcule rien (en 1920 × 1080 sur une carte intégrée, c'est ce qui tient les 60 images).
+    loin.renderOrder = 1;
     return g;
   };
 

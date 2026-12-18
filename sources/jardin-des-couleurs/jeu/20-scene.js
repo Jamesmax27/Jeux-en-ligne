@@ -71,6 +71,7 @@
     A.soleil(G.soleil, 18);
     G.contre = new T3.DirectionalLight(0xcfe3ff, 0.3); G.contre.position.set(0.5, 0.4, -0.6); sc.add(G.contre);
     G.ciel = A.ciel(0x3f97e6, HORIZON, HORIZON, 320); sc.add(G.ciel);
+    G.ciel.renderOrder = 2;      // le ciel en dernier, pour la même raison que la pelouse lointaine (18-decor.js)
     G.pelouse = D.pelouse(); sc.add(G.pelouse);
     // Sable des allées, sous les carrés de culture (on le voit entre deux carrés).
     G.sol = maille(new T3.PlaneGeometry(1, 1), A.matiere(0xe3cd9f, { bord: 0 }), 0, 0.006, 0);
