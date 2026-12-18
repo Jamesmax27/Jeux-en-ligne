@@ -82,6 +82,7 @@ function environnement(DB) {
   return {
     DB,
     IP_SALT: 'sel-de-test',
+    NOUVEAUTES_PREPAREES: 'non', // annonces préparées (functions/_nouveautes-preparees.js) : pas dans ces tests
     STATS_SECRET: 'secret-stats',
     ASSETS: { fetch: async () => new Response(JSON.stringify(CATALOGUE), { headers: { 'Content-Type': 'application/json' } }) },
   };

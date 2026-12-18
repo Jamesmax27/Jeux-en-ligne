@@ -83,8 +83,7 @@ Chaque lieu : au moins deux entrées, un point d'extraction, plusieurs étages, 
 index.html                    (assemblé par sources/casse-en-douce/assembler.mjs)
 ├─ jel-i18n-textes, jel-i18n, jel-sauvegarde, jel-tr     modules communs (i18n-jeu.mjs)
 ├─ jel-sim        simulation : données, plans des lieux, bâtisseur, gardes, alerte, butin (contrat jel-sim)
-├─ ced-gl         moteur de rendu WebGL2
-├─ ced-monde      du plan bâti aux maillages : murs, sols, meubles, personnages
+├─ ced-…          rendu : moteur, matières, images peintes, modèles, lieux, scène (section 11)
 ├─ ced-son        sons et musique (Web Audio)
 └─ ced-jeu        commandes, caméra, interface, repaire, salon en ligne, sauvegarde
 ```
@@ -130,9 +129,9 @@ Le **casino** et le **train** ont leurs types de pièces, leurs meubles et leur 
 
 ### Mesures
 
-- Fichier : 658 Ko (limite 2 048 Ko), aucune image ni bibliothèque ; simulation : 190 Ko.
+- Fichier : 658 Ko à la version 1, 1 240 Ko à la version 4 (limite 2 048 Ko), aucune image ni bibliothèque ; simulation : 190 Ko.
 - Simulation : 0,04 à 0,25 ms par tick de 50 ms, instantané de 4 à 6 Ko, rejeu et reprise identiques.
-- Rendu : 100 000 (yacht) à 260 000 (musée) sommets fixes, préparés en 45 à 90 ms sur ordinateur ; seules les pièces proches sont dessinées.
+- Rendu : voir la section 11 (la version 1 comptait 100 000 à 260 000 sommets).
 
 ### Contrôles passés
 
@@ -155,3 +154,51 @@ Le **casino** et le **train** ont leurs types de pièces, leurs meubles et leur 
 - Pas de reprise d'une mission en cours après fermeture (la progression — argent, rangs, étoiles — est gardée ; la mission repart du début).
 - Une partie en ligne s'arrête sur le serveur au bout de 20 minutes (`DUREE_MAX_MS` du Duel) : chacun continue alors sur son appareil.
 - Plans du casino et du train ; d'autres rondes par lieu ; descriptions non passées au humanizer.
+
+## 11. Nouveau rendu (version 4, 17 décembre 2026)
+
+Demande du propriétaire : des pièces, des meubles et des objets plus détaillés, plus réalistes et qu'on reconnaît d'un coup d'œil (choix de conception laissés à Claude). **La simulation n'a pas changé** (aucun fichier de `sim/` touché) : mêmes plans, mêmes meubles aux mêmes places, même équilibre, parties en ligne identiques.
+
+### Fichiers (`sources/casse-en-douce/rendu/` ; ordre d'assemblage : `RENDU` de `outils/charger.mjs`)
+
+| Fichier | Rôle |
+| --- | --- |
+| `geo.js` | fabrique de formes : boîtes aux arêtes arrondies, tours, tubes, nappes, profils, coussins, anneaux, images |
+| `matieres.js` | 42 matières calculées au démarrage (couleur et relief) : parquet, marbre, boiserie, velours, moquette, cuir, toile… |
+| `images.js` | images peintes par le code : livres, écrans, cadrans, tableaux, tapis, feuillages… (ni lettre ni chiffre) |
+| `gl.js` | moteur WebGL2 : lumière cuite par pièce, lampes mobiles et leurs ombres, reflets, halo, trois niveaux de qualité |
+| `modeles.js`, `meubles-maison.js`, `meubles-lieux.js` | outils communs (moulures, pieds, vaisselle, livres…) et 130 meubles |
+| `objets.js` | 78 objets à voler, et `garniture` : ce qui remplit un socle ou une vitrine que le tirage a laissé vide (housse, carton, présentoir nu) |
+| `ouvrants.js`, `personnages.js` | portes, fenêtres, coffres ; voleurs, gardes, habitants, chien |
+| `grandes-salles.js` | caissons, verrières, frises de marbre, aplats peints, squelette suspendu, cheminée, bibliothèque encastrée, grand miroir |
+| `habillage.js` | pose du décor : appliques, pilastres, radiateurs, tapis, rosaces, tuyaux, bannières… (table `QUOI` par type de pièce) |
+| `facades.js`, `monde.js` | murs extérieurs, toits, jardins, quartier ; du plan bâti aux maillages |
+| `scene.js` | ce qui bouge : objets, portes, lasers, caméras, personnages, objet porté à deux mains |
+
+### Règles du décor ajouté
+
+- Il n'existe que dans le rendu : plat au sol, au-dessus de 1,95 m, ou collé au mur sur 19 cm au plus (l'œil du joueur reste à 28 cm du mur et le plan proche de la caméra est à 7 cm : vérifié le nez contre une bibliothèque, une cheminée et un miroir).
+- Il ne ressemble jamais à du butin et ne touche pas un emplacement de butin (pas de tableau, pas de bijou).
+- Choix assumé : les bibliothèques encastrées et les cheminées de décor ressemblent à des meubles (c'en sont), mais rien n'y est posé qui ressemble à du butin, et seule l'invite « Fouiller » ou « Prendre » signale un vrai meuble de la simulation.
+- Les garnitures de socle disparaissent là où la simulation pose un vrai objet.
+
+### Interface en mission
+
+- Les pièces étant plus claires, les jauges « Bruit » et « Lumière » ont leur fond sombre ; une zone vide oubliée entre elles (un « œil » jamais dessiné) est retirée.
+- Les capacités (brouilleur, leurre, fantôme) ne couvrent plus rien : au-dessus du sac sur un téléphone droit, à droite du manche sur un téléphone couché. Écran très bas (téléphone couché dans le lanceur) : le plan passe à gauche du bouton pause.
+- Scènes posées (affiche, images du jeu) : la partie est vraiment figée ; la mission n'est plus préparée une seconde fois.
+
+### Paliers de qualité (`PALIERS`, `jeu/30-principal.js`)
+
+Sept paliers, du plus beau au plus rapide. Un ordinateur part du premier, un téléphone du troisième ; une image trop lente fait descendre d'un palier (niveau du moteur, lissage, nombre de lampes, finesse). Option « Qualité : basse » : niveau 0 d'emblée.
+
+### Mesures (ordinateur portable, Intel Iris Xe, Edge, 1 280 × 720)
+
+- Sommets fixes : 329 000 (yacht) à 1 039 000 (musée) ; préparation d'un lieu : 0,4 à 1,1 s, plus 0,8 à 1,2 s une seule fois pour les matières.
+- Temps par image : 8 à 15 ms au niveau 2, 5 à 9 ms au niveau 1, 2 à 5 ms au niveau 0 (hall du musée, le plus lourd : 18, 13 et 6 ms).
+- Carte graphique coupée puis rendue : le décor est refait. Rendu logiciel (sans carte graphique) : le jeu descend de palier et reste jouable à l'image.
+
+### Reste à faire
+
+- **Vitesse et chaleur sur de vrais téléphones : non mesurées.** Si c'est trop lourd, abaisser le premier palier du téléphone (`premierPalier`).
+- Les très grandes pièces (suite de la villa, 308 m²) restent peu meublées au milieu : y ajouter de vrais meubles demande de toucher à la simulation (`sim/10-donnees.js`), donc de revoir rondes et tests.
