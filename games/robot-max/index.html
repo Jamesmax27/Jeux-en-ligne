@@ -1683,6 +1683,10 @@
   const t = (cle, vars) => I.t(cle, vars);
   const JEU = 'robot-max';
   const $ = (id) => document.getElementById(id);
+  // Modes du robot du site (posés par lui seul, jamais par le jeu) : affiche de la jaquette
+  // (window.JEL_AFFICHE) ou image du jeu pour sa page (window.JEL_APERCU = 1, 2 ou 3).
+  const MODE_AFFICHE = !!window.JEL_AFFICHE;
+  const MODE_APERCU = !MODE_AFFICHE && [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
   // ===== MOTEUR (logique pure, sans dessin) =====
   // Légende des plans :
   //  #  mur            .  sol           S  départ        E  borne de recharge
@@ -3017,6 +3021,7 @@
 
   // Une action du joueur (direction ou null = attendre).
   function action(dir) {
+    if (MODE_APERCU) return; // image du jeu : la partie reste figée
     if (ecran !== 'jeu' || enPause || fenetre || !sc.etat || sc.etat.fini) return;
     preparerAudio();
     if (sc.anim) { tampon = dir; return; }
@@ -3393,7 +3398,7 @@
 
   // Écran caché : pause automatique.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && ecran === 'jeu' && !fenetre) pause();
+    if (document.visibilityState === 'hidden' && ecran === 'jeu' && !fenetre && !MODE_APERCU) pause();
   });
   window.addEventListener('resize', () => { redimensionner(); if (fenetre === 'tuto') montrerTuto(); });
 
@@ -3444,16 +3449,295 @@
     if (ecran === 'jeu' && enPartie) sauverProgres(niveauCourant + 1);
   }
   JEL_SAVE.surFermeture(() => {
+    if (MODE_APERCU || MODE_AFFICHE) return; // rien n'est enregistré pour le robot du site
     if (ecran === 'jeu' && enPartie) sauverProgres(niveauCourant + 1);
   });
   JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('effacer-titre') });
+
+  // ===== AFFICHE (jaquette du jeu) =====
+  // Avec window.JEL_AFFICHE : une scène composée, sans interface ni texte, d'où sort la jaquette
+  // (CONSIGNES-JEU.md, section 5). Max, en grand, bondit dans l'atelier et attrape un rouage doré ;
+  // sa borne de recharge brille derrière lui, un drone rose le regarde passer, un tapis roulant,
+  // la clé bleue et une pile verte au premier plan.
+  function etoileAffiche(ctx, x, y, r, couleur) {
+    ctx.beginPath();
+    for (let n = 0; n < 10; n++) {
+      const rr = n % 2 ? r * 0.42 : r, an = -Math.PI / 2 + n * Math.PI / 5;
+      ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = couleur; ctx.fill();
+  }
+  function blocAffiche(ctx, x, y, l, h, p, Z) {
+    // bloc de mur du labyrinthe, vu un peu de dessus (face avant + dessus)
+    ctx.fillStyle = Z.murOmbre; rondRect(ctx, x, y + p, l, h, l * 0.1); ctx.fill();
+    ctx.fillStyle = Z.mur; rondRect(ctx, x, y, l, h, l * 0.1); ctx.fill();
+    ctx.fillStyle = Z.murHaut; rondRect(ctx, x + l * 0.1, y + h * 0.12, l * 0.8, h * 0.22, l * 0.06); ctx.fill();
+    ctx.fillStyle = Z.murOmbre;
+    ctx.beginPath(); ctx.arc(x + l * 0.24, y + h * 0.7, l * 0.05, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + l * 0.76, y + h * 0.7, l * 0.05, 0, Math.PI * 2); ctx.fill();
+  }
+  function dessinerAffiche(canvas) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // cadre de 600 × 800 au centre ; le décor continue jusqu'aux bords sur un écran large
+    const k = Math.min(W / 600, H / 800);
+    const ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    const X = (x) => ox + x * k, Y = (y) => oy + y * k;
+    const Z = ZONES[0];
+    const T = 346; // antenne bien allumée, yeux ouverts
+    // --- mur du fond de l'atelier ---
+    let g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#4a96cc'); g.addColorStop(0.5, '#2c6898'); g.addColorStop(1, '#1d4a70');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // panneaux rivetés du mur
+    const pan = 92 * k;
+    for (let py = Y(-40); py < Y(470); py += pan) {
+      for (let px = ox - Math.ceil(ox / pan + 1) * pan; px < W; px += pan) {
+        ctx.fillStyle = 'rgba(255,255,255,.07)'; rondRect(ctx, px + 4 * k, py + 4 * k, pan - 8 * k, pan - 8 * k, 10 * k); ctx.fill();
+        ctx.fillStyle = 'rgba(10,30,50,.18)';
+        ctx.beginPath(); ctx.arc(px + 12 * k, py + 12 * k, 3 * k, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px + pan - 12 * k, py + 12 * k, 3 * k, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // tuyaux le long du mur
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#7fb0d6'; ctx.lineWidth = 16 * k;
+    ctx.beginPath(); ctx.moveTo(0, Y(118)); ctx.lineTo(W, Y(118)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4 * k;
+    ctx.beginPath(); ctx.moveTo(0, Y(113)); ctx.lineTo(W, Y(113)); ctx.stroke();
+    ctx.strokeStyle = '#e6a33a'; ctx.lineWidth = 12 * k;
+    ctx.beginPath(); ctx.moveTo(X(560), Y(-10)); ctx.lineTo(X(560), Y(250)); ctx.quadraticCurveTo(X(560), Y(290), W + 20, Y(290)); ctx.stroke();
+    // grande verrière : la lumière du jour entre en haut à gauche
+    ctx.fillStyle = '#d9f3ff';
+    rondRect(ctx, X(30), Y(140), 170 * k, 130 * k, 14 * k); ctx.fill();
+    ctx.strokeStyle = '#5f8fb5'; ctx.lineWidth = 8 * k; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(115), Y(140)); ctx.lineTo(X(115), Y(270)); ctx.moveTo(X(30), Y(205)); ctx.lineTo(X(200), Y(205)); ctx.stroke();
+    ctx.save();
+    g = ctx.createLinearGradient(X(110), Y(200), X(330), Y(600));
+    g.addColorStop(0, 'rgba(235,250,255,.38)'); g.addColorStop(1, 'rgba(235,250,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(X(30), Y(270)); ctx.lineTo(X(200), Y(140)); ctx.lineTo(X(470), Y(640)); ctx.lineTo(X(150), Y(700)); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // grands rouages pâles qui tournent au fond
+    dessinerRouage(ctx, X(470), Y(200), 70 * k, 0.3, 'rgba(160,200,230,.35)', 'rgba(60,110,150,.35)');
+    dessinerRouage(ctx, X(380), Y(150), 40 * k, 0.9, 'rgba(160,200,230,.3)', 'rgba(60,110,150,.3)');
+    // --- sol de l'usine, en perspective ---
+    const hor = Y(455);
+    g = ctx.createLinearGradient(0, hor, 0, H);
+    g.addColorStop(0, '#3f7aa3'); g.addColorStop(1, '#22506f');
+    ctx.fillStyle = g; ctx.fillRect(0, hor, W, H - hor);
+    const fx = X(300);
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2 * k;
+    for (let n = -30; n <= 30; n++) {
+      ctx.beginPath(); ctx.moveTo(fx + n * 46 * k, hor); ctx.lineTo(fx + n * 160 * k, H); ctx.stroke();
+    }
+    for (let n = 1; n < 9; n++) {
+      const yy = hor + (H - hor) * Math.pow(n / 8, 1.7);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+    }
+    // murs du labyrinthe au loin, de chaque côté
+    [[-150, 420, 60], [-90, 420, 60], [10, 430, 64], [70, 430, 64], [520, 425, 62], [582, 425, 62], [644, 425, 62], [706, 425, 62]].forEach(([bx, by, bl]) => {
+      blocAffiche(ctx, X(bx), Y(by), bl * k, bl * 0.75 * k, 10 * k, Z);
+    });
+    // téléporteur violet au fond à gauche
+    ctx.save(); ctx.translate(X(85), Y(520));
+    ctx.scale(1, 0.45);
+    for (let n = 0; n < 3; n++) {
+      ctx.beginPath(); ctx.arc(0, 0, (46 - n * 13) * k, 0.3 + n, Math.PI * 1.6 + n);
+      ctx.strokeStyle = COULEURS.violet; ctx.globalAlpha = 1 - n * 0.2; ctx.lineWidth = 7 * k; ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+    // --- la borne de recharge, source de lumière dorée ---
+    const bx = X(455), by = Y(545);
+    g = ctx.createRadialGradient(bx, by - 60 * k, 10 * k, bx, by - 60 * k, 260 * k);
+    g.addColorStop(0, 'rgba(255,236,150,.85)'); g.addColorStop(0.4, 'rgba(255,211,77,.35)'); g.addColorStop(1, 'rgba(255,211,77,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // faisceau de lumière qui monte de la borne
+    g = ctx.createLinearGradient(0, by, 0, by - 330 * k);
+    g.addColorStop(0, 'rgba(255,230,140,.55)'); g.addColorStop(1, 'rgba(255,230,140,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(bx - 95 * k, by); ctx.lineTo(bx - 60 * k, by - 330 * k); ctx.lineTo(bx + 60 * k, by - 330 * k); ctx.lineTo(bx + 95 * k, by); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by, 112 * k, 32 * k, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#20384f'; ctx.fill();
+    ctx.lineWidth = 9 * k; ctx.strokeStyle = '#ffd34d'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(bx, by, 80 * k, 21 * k, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 4 * k; ctx.strokeStyle = 'rgba(255,240,170,.9)'; ctx.stroke();
+    ctx.save(); ctx.translate(bx, by); ctx.scale(1, 0.32);
+    dessinerEclair(ctx, 0, 0, 90 * k, '#ffd34d');
+    ctx.restore();
+    // --- drone rose qui regarde Max ---
+    dessinerDrone(ctx, X(500), Y(180), 190 * k, 300, [1, -1]);
+    // --- Max, en grand, qui bondit vers le rouage ---
+    const mx = X(250), my = Y(405), ms = 430 * k;
+    g = ctx.createRadialGradient(mx, my - 40 * k, 30 * k, mx, my - 40 * k, 260 * k);
+    g.addColorStop(0, 'rgba(210,250,255,.55)'); g.addColorStop(1, 'rgba(210,250,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // traînées de vitesse derrière lui
+    ctx.strokeStyle = 'rgba(235,250,255,.75)'; ctx.lineCap = 'round';
+    [[-40, 8, 70], [10, 6, 110], [60, 7, 80], [-90, 5, 60]].forEach(([dy, lw, len]) => {
+      ctx.lineWidth = lw * k;
+      ctx.beginPath(); ctx.moveTo(mx - 170 * k, my + dy * k); ctx.lineTo(mx - (170 + len) * k, my + dy * k + 14 * k); ctx.stroke();
+    });
+    ctx.save();
+    ctx.translate(mx, my); ctx.rotate(0.12);
+    dessinerMax(ctx, 0, 0, ms, { regard: 'droite', temps: T, saut: 0 });
+    ctx.restore();
+    // --- le rouage qu'il attrape, avec ses étincelles ---
+    const rx = X(445), ry = Y(330);
+    g = ctx.createRadialGradient(rx, ry, 10 * k, rx, ry, 95 * k);
+    g.addColorStop(0, 'rgba(255,240,160,.95)'); g.addColorStop(1, 'rgba(255,211,77,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(rx, ry, 95 * k, 0, Math.PI * 2); ctx.fill();
+    dessinerRouage(ctx, rx, ry, 50 * k, 0.4);
+    [[-70, -60, 14, '#fff6c0'], [60, -70, 11, '#ffd34d'], [78, 30, 13, '#fff6c0'], [-20, 78, 9, '#ffd34d'], [-85, 20, 8, '#fff'], [20, -98, 8, '#fff']].forEach(([dx, dy, r, c]) => etoileAffiche(ctx, rx + dx * k, ry + dy * k, r * k, c));
+    // deux autres rouages qui volent
+    dessinerRouage(ctx, X(545), Y(395), 30 * k, 1.1);
+    dessinerRouage(ctx, X(120), Y(230), 26 * k, 0.2);
+    etoileAffiche(ctx, X(150), Y(200), 9 * k, '#fff6c0');
+    // --- premier plan : tapis roulant, clé bleue, pile verte, gros rouages flous ---
+    ctx.save();
+    ctx.translate(X(300), Y(735)); ctx.rotate(-0.06);
+    ctx.fillStyle = '#2b3440'; ctx.fillRect(-W, -38 * k, W * 2, 76 * k);
+    ctx.fillStyle = '#11161c'; ctx.fillRect(-W, -44 * k, W * 2, 8 * k); ctx.fillRect(-W, 36 * k, W * 2, 8 * k);
+    ctx.strokeStyle = '#ffcf3d'; ctx.lineWidth = 9 * k; ctx.lineJoin = 'round';
+    for (let px = -W; px < W; px += 56 * k) {
+      ctx.beginPath(); ctx.moveTo(px - 12 * k, -20 * k); ctx.lineTo(px + 8 * k, 0); ctx.lineTo(px - 12 * k, 20 * k); ctx.stroke();
+    }
+    ctx.restore();
+    dessinerCle(ctx, X(95), Y(655), 270 * k, 'rond');
+    ctx.save(); ctx.translate(X(560), Y(640)); ctx.rotate(0.25);
+    ctx.fillStyle = COULEURS.vert; ctx.strokeStyle = COULEURS.vertF; ctx.lineWidth = 7 * k;
+    rondRect(ctx, -50 * k, -78 * k, 100 * k, 150 * k, 18 * k); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = COULEURS.vertF; ctx.fillRect(-20 * k, -96 * k, 40 * k, 18 * k);
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; rondRect(ctx, -38 * k, -66 * k, 16 * k, 120 * k, 8 * k); ctx.fill();
+    dessinerEclair(ctx, 4 * k, 0, 96 * k, '#fff');
+    ctx.restore();
+    ctx.globalAlpha = 0.85;
+    dessinerRouage(ctx, X(-20), Y(40), 110 * k, 0.5, '#5d87ab', '#2b4d6b');
+    dessinerRouage(ctx, X(630), Y(520), 95 * k, 0.1, '#5d87ab', '#2b4d6b');
+    ctx.globalAlpha = 1;
+  }
+  function demarrerAffiche() {
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:50;display:block';
+    document.body.appendChild(c);
+    // ni écran titre, ni fenêtre, ni bouton (le bouton de langue arrive parfois après ce script)
+    const cacher = () => {
+      document.querySelectorAll('.ecran, .voile, #confettis, .jel-langue, button').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+    };
+    cacher(); setTimeout(cacher, 200); setTimeout(cacher, 1000);
+    dessinerAffiche(c);
+    window.addEventListener('resize', () => dessinerAffiche(c));
+  }
+
+  // ===== IMAGES DU JEU (page du jeu) =====
+  // Avec window.JEL_APERCU = 1, 2 ou 3 : le jeu s'ouvre directement en pleine partie, avec sa vraie
+  // interface (niveau, rouages, cœurs, énergie, flèches), sans écran titre, ni « Continuer », ni
+  // tutoriel. Quelques coups sont joués par le moteur, puis la partie reste figée (aucune commande) :
+  // ni victoire, ni défaite, ni son, ni sauvegarde.
+  //   1 = niveau 1 : Max vient d'attraper son premier rouage ;
+  //   2 = niveau 10 : deux drones gardiens, la clé bleue, la porte ronde ;
+  //   3 = niveau 24 : la grande finale (énergie, clés, interrupteur, téléporteurs, huile, lasers, caisse).
+  const SCENES_APERCU = {
+    1: { niveau: 0, coups: ['bas', 'bas', 'droite', 'droite'], message: ['msg.rouage', { n: 2 }] },
+    2: { niveau: 9, coups: ['bas', 'bas', 'droite', 'droite', 'droite', 'droite', 'haut', 'haut', 'bas', null, 'bas', 'gauche', 'gauche', 'bas', 'bas'], message: ['msg.rouage', { n: 2 }] },
+    3: { niveau: 23, coups: ['bas', 'bas', 'droite', 'droite', 'droite', 'haut', 'haut', 'droite', 'gauche', 'bas', 'bas', 'bas', 'bas', 'gauche'], message: ['msg.cleB'] },
+  };
+  function ouvrirApercu(numero) {
+    const scn = SCENES_APERCU[numero];
+    // hasard fixe : la même image à chaque capture
+    let graine = 4242 + numero * 977;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    progres.tutos = Object.keys(DEMOS); // pas de tutoriel (en mémoire seulement)
+    lancerNiveau(scn.niveau);
+    enPartie = false; // rien à enregistrer
+    for (const d of scn.coups) {
+      const r = jouer(sc.N, sc.etat, d);
+      if (r.etat) { sc.etat = r.etat; if (d) sc.regard = d; }
+    }
+    sc.avant = sc.etat; sc.anim = null; sc.particules = [];
+    majHud();
+    message(t(scn.message[0], scn.message[1]));
+    if (numero === 3) decorLarge(NIVEAUX[scn.niveau].zone);
+  }
+  // Image 3 (écran d'ordinateur) : l'usine continue sur les côtés du plateau, d'un bord à l'autre.
+  function decorLarge(zone) {
+    const Z = ZONES[zone] || ZONES[0];
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:0;display:block';
+    document.body.insertBefore(c, document.body.firstChild);
+    $('ecran-jeu').style.zIndex = '1';
+    const W = innerWidth, H = innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#2c2260'); g.addColorStop(1, Z.fond);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // dalles et murs du labyrinthe, alignés sur les cases du plateau
+    const s = sc.s;
+    const r0 = sc.canvas.getBoundingClientRect();
+    const dx = ((r0.left % s) + s) % s, dy = ((r0.top % s) + s) % s;
+    const motif = ['#.#..#.#.#', '...#....#.', '#.#.##.#..', '..#....#.#', '.##.#.##..', '....#....#', '#.##..#.#.', '...#.#....', '.#....##.#', '##.#.#....', '...#...#.#', '#.#..#....'];
+    for (let r = -1; r * s < H + s; r++) {
+      for (let col = -1; col * s < W + s; col++) {
+        const x = dx + col * s, y = dy + r * s;
+        const ch = motif[(r + 12) % 12][(col + 10) % 10];
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = (r + col) % 2 ? Z.sol : Z.sol2;
+        ctx.fillRect(x, y, s, s);
+        if (ch === '#') {
+          ctx.fillStyle = Z.murOmbre; rondRect(ctx, x + 1, y + 1, s - 2, s - 2, s * 0.14); ctx.fill();
+          ctx.fillStyle = Z.mur; rondRect(ctx, x + 1, y + 1, s - 2, s * 0.8, s * 0.14); ctx.fill();
+          ctx.fillStyle = Z.murHaut; rondRect(ctx, x + s * 0.12, y + s * 0.1, s * 0.76, s * 0.14, s * 0.07); ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    // le plateau reste au premier plan : les côtés sont voilés, plus sombres vers les bords
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
+    v.addColorStop(0, 'rgba(18,12,42,.35)'); v.addColorStop(1, 'rgba(18,12,42,.6)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    // quelques rouages, téléporteurs et piles de l'usine sur les côtés
+    [[0.1, 0.3, 'rouage'], [0.88, 0.16, 'tele'], [0.12, 0.78, 'tele'], [0.9, 0.86, 'rouage'], [0.2, 0.55, 'pile'], [0.08, 0.12, 'pile']].forEach(([fx, fy, type]) => {
+      const x = W * fx, y = H * fy;
+      if (type === 'rouage') {
+        ctx.beginPath(); ctx.arc(x, y, s * 0.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,211,77,.18)'; ctx.fill();
+        dessinerRouage(ctx, x, y, s * 0.36, fx * 5);
+      } else if (type === 'tele') {
+        for (let n = 0; n < 3; n++) {
+          ctx.beginPath(); ctx.arc(x, y, s * (0.45 - n * 0.12), 0.2 + n, Math.PI * 1.5 + n);
+          ctx.strokeStyle = COULEURS.violet; ctx.lineWidth = s * 0.07; ctx.globalAlpha = 1 - n * 0.25; ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillStyle = COULEURS.vert; ctx.strokeStyle = COULEURS.vertF; ctx.lineWidth = s * 0.05;
+        rondRect(ctx, x - s * 0.18, y - s * 0.28, s * 0.36, s * 0.54, s * 0.07); ctx.fill(); ctx.stroke();
+        dessinerEclair(ctx, x, y, s * 0.34, '#fff');
+      }
+    });
+    dessinerDrone(ctx, W * 0.7, H * 0.78, s * 1.3, 0, [0, -1]);
+    dessinerDrone(ctx, W * 0.13, H * 0.45, s * 1.1, 500, [0, 1]);
+  }
 
   // ===== DÉMARRAGE =====
   document.title = t('titre');
   chargerProgres();
   majBoutonsSon();
-  dimensionnerTitre();
-  requestAnimationFrame(boucle);
+  if (MODE_AFFICHE) demarrerAffiche();
+  else if (MODE_APERCU) {
+    ouvrirApercu(MODE_APERCU);
+    requestAnimationFrame(boucle);
+  } else {
+    dimensionnerTitre();
+    requestAnimationFrame(boucle);
+  }
 
 })();
 </script>

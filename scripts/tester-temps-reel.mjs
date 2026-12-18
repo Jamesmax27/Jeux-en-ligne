@@ -38,6 +38,10 @@
 // --wrangler et --navigateur : les mêmes parcours avec le vrai Worker local et
 // le jeu dans le lanceur (boutons data-tr="rapide", "creer", "rejoindre",
 // touches data-touche, code affiché dans #trCode, bouton #trLancer).
+// Jeu coopératif sans robots coéquipiers (sim.essais.placesVides = true, ex.
+// casse-en-douce : une place libre reste vide) : au lieu de comparer des niveaux
+// de robots, la partie sans joueur doit finir seule et les missions jouées par
+// les joueurs d'essai (essais.ordres) doivent finir, avec un score par camp.
 // Les tests du Worker, de wrangler et du navigateur portent sur le premier jeu
 // d'affrontement de la liste, puis sur le premier jeu coopératif.
 // Sans réseau Internet pour 1 et 2 ; 3 et 4 ne touchent que la machine locale
@@ -193,9 +197,64 @@ function testerCooperatif(sim, sujet) {
   return RAPIDE ? sim : robotsCooperatifs(sim, sujet, mode);
 }
 
+// Jeu coopératif SANS robots coéquipiers (sim.essais.placesVides = true, ex. casse-en-douce : une place
+// libre reste vide, un joueur parti est « absent ») : comparer des niveaux de robots n'a pas de sens.
+// À la place : la partie où il n'y a plus aucun joueur finit toute seule (abandon), sans équipe gagnante ;
+// des missions jouées par les joueurs d'essai (essais.ordres) à 1, 2, 3 et 4 finissent, avec un score par
+// camp ; les débuts de partie varient d'une graine à l'autre.
+function placesVides(sim, sujet, mode) {
+  const limite = (sim.essais && sim.essais.ticksFin) || 60000;
+  const tickMs = (sim.reglages && sim.reglages.tickMs) || TR.REGLAGES.tickMs;
+  const places = TR.placesHumaines(sim, mode).length;
+  // 1. Plus aucun joueur : la partie s'arrête d'elle-même.
+  const vide = TR.configMode(sim, { mode, niveau: 2 }, 1, 1);
+  vide.ctl = vide.ctl.map(() => 2);
+  const sv = new TR.Simulation(sim, 12345, vide);
+  while (!sv.resultat && sv.k() < limite) sv.avancer([]);
+  if (!sv.resultat) probleme(sujet, `places vides : sans aucun joueur, la partie ne finit pas (${sv.k()} ticks)`);
+  else if (sv.resultat.gagnant !== -1) probleme(sujet, `places vides : jeu coopératif, pas d'équipe gagnante attendue (gagnant ${sv.resultat.gagnant})`);
+  // 2. Missions jouées par les joueurs d'essai.
+  const P = (sim.essais && sim.essais.parties) || 4;
+  let finies = 0, score = 0, ticks = 0;
+  const raisons = new Map();
+  for (let g = 1; g <= P; g++) for (let humains = 1; humains <= places; humains++) {
+    const graine = (g * 2654435761 + humains * 97) >>> 0;
+    const cfg = TR.configMode(sim, { mode, niveau: 1 + ((g + humains) % 3) }, humains, graine);
+    const s = new TR.Simulation(sim, graine, cfg);
+    const cad = new TR.Cadenceur({ camps: s.etat.ctl.length, systeme: sim.camps, delai: s.r.delaiEntree, depart: 0, envoyer: () => {} });
+    const hasard = hasardGraine(graine ^ 0x9e3779b9);
+    let seq = 0;
+    while (!s.resultat && s.k() < limite) {
+      if (s.k() % 7 === 0) for (let c = 0; c < s.etat.ctl.length; c++) if (s.etat.ctl[c] === 0) for (const o of ordresHumains(sim, s.etat, c, () => hasard(1000000) / 1000000)) cad.recevoir(c, ++seq, o);
+      s.avancer(cad.pas().o);
+    }
+    const r = s.resultat;
+    if (!r) { probleme(sujet, `places vides : mission à ${humains} joueur(s) d'essai pas finie au bout de ${s.k()} ticks (graine ${graine})`); continue; }
+    if (r.gagnant !== -1) probleme(sujet, `places vides : gagnant ${r.gagnant} (−1 attendu, jeu coopératif)`);
+    if (!Array.isArray(r.scores) || r.scores.length !== cfg.ctl.length) probleme(sujet, `places vides : un score par camp attendu (${JSON.stringify(r.scores)})`);
+    const nonFini = premierNonFini(s.instantane().etat);
+    if (nonFini) probleme(sujet, `places vides : nombre non fini dans l'état à la fin (${nonFini})`);
+    finies++; ticks += s.k(); score += (r.scores || []).reduce((a, b) => a + b, 0);
+    raisons.set(r.raison || 'fin', (raisons.get(r.raison || 'fin') || 0) + 1);
+  }
+  if (finies) ok(`${sujet} : places vides — sans joueur, la partie finit seule (${sv.resultat ? sv.resultat.raison || 'fin' : '?'}, ${Math.round(sv.k() * tickMs / 1000)} s) ; ${finies} missions jouées par 1 à ${places} joueurs d'essai, toutes finies (${[...raisons].map(([k, v]) => `${k} × ${v}`).join(', ')}), ${Math.round(ticks / finies * tickMs / 1000)} s et ${Math.round(score / finies)} points en moyenne`);
+  // 3. Variété des débuts de partie.
+  const empreintes = new Set();
+  for (let g = 1; g <= 6; g++) {
+    const cfg = TR.configMode(sim, { mode, niveau: 3 }, 1, g);
+    const sm = new TR.Simulation(sim, g * 104729, cfg);
+    for (let k = 0; k < 600 && !sm.resultat; k++) sm.avancer([]);
+    empreintes.add(TR.hacher(typeof sim.essais.variete === 'function' ? sim.essais.variete(sm.etat) : sm.instantane().etat));
+  }
+  if (empreintes.size < 5) probleme(sujet, 'places vides : les parties se ressemblent trop (débuts identiques)');
+  else ok(`${sujet} : variété — ${empreintes.size} débuts de partie différents sur 6 graines`);
+  return sim;
+}
+
 // Robots d'un jeu coopératif : la partie entre robots finit par une défaite (jamais d'équipe
 // gagnante), les robots de niveau 3 vont plus loin que ceux de niveau 1, les débuts de partie varient.
 function robotsCooperatifs(sim, sujet, mode) {
+  if (sim.essais && sim.essais.placesVides === true) return placesVides(sim, sujet, mode);
   const P = (sim.essais && sim.essais.parties) || 4;
   const limite = (sim.essais && sim.essais.ticksFin) || 60000;
   const tickMs = (sim.reglages && sim.reglages.tickMs) || TR.REGLAGES.tickMs;

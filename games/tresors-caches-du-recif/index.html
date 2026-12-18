@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="titre">Les trésors cachés du récif</title>
+<title data-i18n="titre">Trésors cachés du récif</title>
 <!-- Traductions (fr, en, es, pt, de) : textes du jeu, puis module commun public/i18n/i18n.js (node scripts/i18n-jeu.mjs) -->
 <script type="application/json" id="jel-i18n-textes" data-coin="haut-gauche" data-place="jel-place-accueil jel-place-pause">
 {
  "fr": {
-  "titre": "Les trésors cachés du récif",
-  "titreHtml": "Les trésors cachés \u003cspan>du récif\u003c/span>",
+  "titre": "Trésors cachés du récif",
+  "titreHtml": "Trésors cachés \u003cspan>du récif\u003c/span>",
   "regle": "Trouve les animaux demandés en bas de l'écran et touche-les avant que ta bouteille d'air soit vide !",
   "jouer": "Jouer",
   "plongees": "Les plongées",
@@ -256,8 +256,8 @@
   "espece.coffre.fiche": "An old chest fallen from a shipwreck! It's full of shiny gold coins."
  },
  "es": {
-  "titre": "Los tesoros escondidos del arrecife",
-  "titreHtml": "Los tesoros escondidos \u003cspan>del arrecife\u003c/span>",
+  "titre": "Tesoros escondidos del arrecife",
+  "titreHtml": "Tesoros escondidos \u003cspan>del arrecife\u003c/span>",
   "regle": "¡Encuentra los animales que se piden abajo de la pantalla y tócalos antes de que se vacíe tu botella de aire!",
   "jouer": "Jugar",
   "plongees": "Las inmersiones",
@@ -380,8 +380,8 @@
   "espece.coffre.fiche": "¡Un cofre viejo caído de un barco hundido! Está lleno de monedas doradas que brillan."
  },
  "pt": {
-  "titre": "Os tesouros escondidos do recife",
-  "titreHtml": "Os tesouros escondidos \u003cspan>do recife\u003c/span>",
+  "titre": "Tesouros escondidos do recife",
+  "titreHtml": "Tesouros escondidos \u003cspan>do recife\u003c/span>",
   "regle": "Encontre os animais pedidos na parte de baixo da tela e toque neles antes que o seu cilindro de ar acabe!",
   "jouer": "Jogar",
   "plongees": "Os mergulhos",
@@ -504,8 +504,8 @@
   "espece.coffre.fiche": "Um baú velho que caiu de um naufrágio! Ele está cheio de moedas douradas que brilham."
  },
  "de": {
-  "titre": "Die versteckten Schätze des Riffs",
-  "titreHtml": "Die versteckten Schätze \u003cspan>des Riffs\u003c/span>",
+  "titre": "Versteckte Schätze des Riffs",
+  "titreHtml": "Versteckte Schätze \u003cspan>des Riffs\u003c/span>",
   "regle": "Finde die Tiere, die unten angezeigt werden, und tippe sie an, bevor deine Luftflasche leer ist!",
   "jouer": "Spielen",
   "plongees": "Die Tauchgänge",
@@ -1554,7 +1554,7 @@
   <canvas id="fond-accueil"></canvas>
   <button id="son-accueil" class="rond bouton-son" aria-label="Couper le son"></button>
   <div class="contenu">
-    <h1 data-i18n-html="titreHtml">Les trésors cachés <span>du récif</span></h1>
+    <h1 data-i18n-html="titreHtml">Trésors cachés <span>du récif</span></h1>
     <p class="regle" data-i18n="regle">Trouve les animaux demandés en bas de l'écran et touche-les avant que ta bouteille d'air soit vide !</p>
     <button id="bouton-jouer" class="gros-bouton" data-i18n="jouer">Jouer</button>
     <div class="ligne">
@@ -1664,6 +1664,8 @@ function graine(a) {
 //  Sauvegarde (toujours dans try/catch : le stockage peut être refusé)
 // ---------------------------------------------------------------------
 const CLE = 'tresors-caches-du-recif-v1';
+// Image du jeu pour sa page (window.JEL_APERCU, posé seulement par le robot) : 1, 2 ou 3, sinon 0.
+const apercu = [1, 2, 3].includes(Number(window.JEL_APERCU)) ? Number(window.JEL_APERCU) : 0;
 let sauvegarde = { etoiles: {}, records: {}, collection: {}, son: true };
 try {
   const brut = localStorage.getItem(CLE);
@@ -2558,7 +2560,7 @@ $('bouton-pause').addEventListener('click', (e) => { e.currentTarget.blur(); met
 $('reprendre').addEventListener('click', reprendre);
 $('recommencer').addEventListener('click', () => { const n = J.n; reprendre(); lancerNiveau(n); });
 $('pause-accueil').addEventListener('click', () => { reprendre(); J = null; afficher('accueil'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && ecran === 'jeu' && J && !J.fini) mettrePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ecran === 'jeu' && J && !J.fini && !apercu) mettrePause(); });
 
 // ---------------------------------------------------------------------
 //  Fin d'une plongée et bilan
@@ -2973,7 +2975,7 @@ function jouerDepuisAccueil() {
   for (let i = 0; i < NIVEAUX.length; i++) if (debloque(i) && !(sauvegarde.etoiles[i] >= 1)) { lancerNiveau(i); return; }
   ouvrirPlongees();
 }
-JEL_SAVE.surFermeture(() => { if (ecran === 'jeu' && J && !J.fini) JEL_SAVE.save(JEU, { niveau: J.n + 1, score: 0 }); });
+JEL_SAVE.surFermeture(() => { if (ecran === 'jeu' && J && !J.fini && !apercu) JEL_SAVE.save(JEU, { niveau: J.n + 1, score: 0 }); });
 const effacerSauvegarde = JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('accueil').querySelector('.contenu') });
 
 $('bouton-jouer').addEventListener('click', () => {
@@ -2988,8 +2990,191 @@ $('bouton-plongees').addEventListener('click', () => { sons.clic(); ouvrirPlonge
 $('bouton-aquarium').addEventListener('click', () => { sons.clic(); ouvrirAquarium(); });
 document.querySelectorAll('.retour-accueil').forEach((b) => b.addEventListener('click', () => { sons.clic(); afficher('accueil'); }));
 
-majAccueil();
-requestAnimationFrame(boucle);
+// ---------------------------------------------------------------------
+//  Affiche (window.JEL_AFFICHE, posé seulement par le robot) : une scène
+//  composée, sans texte ni bouton, d'où le site tire la jaquette.
+// ---------------------------------------------------------------------
+// Corail d'un type choisi (0 branchu, 1 cerveau, 2 gorgone, 3 tubes, 4 éponge, 5 boules).
+function corailType(g, type, graineC, x, y, t, c) {
+  const base = graine(graineC); let premier = true;
+  const h = () => { if (premier) { premier = false; return (type + 0.5) / 6; } return base(); };
+  corail(g, h, x, y, t, c, false);
+}
+// Une espèce du jeu dessinée en grand, au point (x, y) de l'affiche.
+function especeAffiche(g, id, x, y, r, o = {}) {
+  g.save(); g.translate(x, y);
+  if (o.rot) g.rotate(o.rot);
+  if (o.miroir) g.scale(-1, 1);
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  if (o.halo) { g.shadowColor = o.halo; g.shadowBlur = r * 0.35; }
+  ESPECES[id].dessin(g, r);
+  g.restore();
+}
+function lueur(g, x, y, r, c) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function scintille(g, x, y, r, c) {
+  g.fillStyle = c; g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? r * 0.22 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+  g.closePath(); g.fill();
+}
+const toile = document.createElement('canvas');
+function dessinerAffiche() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  toile.width = Math.round(w * d); toile.height = Math.round(h * d);
+  toile.style.width = w + 'px'; toile.style.height = h + 'px';
+  const g = toile.getContext('2d');
+  // Décor du jeu sur toute la largeur (le monde du récif mesure H de haut).
+  const sa = h / H;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(dessinerFond(w / sa, sa * d, { graine: 23, grotte: false, taches: [] }), 0, 0);
+  // Repère de l'affiche : 600 × 800, centré, le décor continue sur les côtés.
+  const k = h / 800, ox = (w - 600 * k) / 2;
+  g.setTransform(k * d, 0, 0, k * d, ox * d, 0);
+  const gauche = -ox / k, droite = 600 + ox / k;
+  // Lumière du soleil qui tombe de la surface.
+  lueur(g, 430, -40, 520, 'rgba(255,250,200,.55)');
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const [x, l] of [[260, 50], [360, 80], [470, 60], [560, 90], [150, 40]]) {
+    const gr = g.createLinearGradient(0, 0, 0, 640);
+    gr.addColorStop(0, 'rgba(255,255,220,.22)'); gr.addColorStop(1, 'rgba(255,255,220,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x + 40, -10); g.lineTo(x + 40 + l, -10); g.lineTo(x - 90 + l * 1.6, 640); g.lineTo(x - 140, 640); g.closePath(); g.fill();
+  }
+  g.restore();
+  // Fond : animaux plus pâles, plus petits.
+  especeAffiche(g, 'tortue', 110, 150, 46, { alpha: 0.6, rot: -0.15 });
+  especeAffiche(g, 'raie', 520, 250, 40, { alpha: 0.55, miroir: true });
+  for (let i = 0; i < 6; i++) especeAffiche(g, 'chirurgien', 60 + i * 26 + (i % 2) * 8, 300 + (i % 3) * 18, 11, { alpha: 0.5 });
+  especeAffiche(g, 'meduse', 510, 120, 48, { halo: 'rgba(255,170,230,.9)' });
+  // Lumière dorée du coffre (deuxième source).
+  lueur(g, 445, 520, 230, 'rgba(255,214,90,.75)');
+  // Rocher et coraux du plan du milieu, autour du coffre.
+  g.fillStyle = '#58698c';
+  g.beginPath(); g.moveTo(330, 640); g.quadraticCurveTo(360, 520, 470, 505); g.quadraticCurveTo(600, 500, 640, 640); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,230,150,.25)'; g.beginPath(); g.ellipse(450, 525, 90, 18, -0.05, 0, Math.PI * 2); g.fill();
+  corailType(g, 2, 3, 575, 560, 150, '#a29bfe');
+  // La pieuvre se cache derrière une éponge : on voit ses yeux.
+  especeAffiche(g, 'pieuvre', 560, 470, 62, { rot: 0.25 });
+  corailType(g, 4, 5, 575, 560, 140, '#ff9f43');
+  // Le coffre au trésor ouvert, qui brille.
+  especeAffiche(g, 'coffre', 440, 560, 92, { halo: 'rgba(255,220,90,1)' });
+  especeAffiche(g, 'perle', 520, 610, 30);
+  for (const [x, y, r] of [[420, 440, 26], [480, 425, 18], [380, 480, 14], [520, 470, 16], [455, 395, 12]]) scintille(g, x, y, r, '#fff6b8');
+  // Hippocampe et crabe, sur la gauche.
+  especeAffiche(g, 'hippocampe', 322, 545, 52, { rot: -0.1 });
+  // Le héros : le poisson-clown, grand, avec un contour de lumière, qui fonce vers le trésor.
+  const px = k * d;
+  const hero = image('clown', 165, px), th = hero.width / px;
+  g.save(); g.translate(255, 340); g.rotate(0.12);
+  g.shadowColor = 'rgba(255,255,230,.95)'; g.shadowBlur = 26 * px;
+  g.drawImage(hero, -th / 2, -th / 2, th, th);
+  g.restore();
+  // Petit sillage de bulles derrière lui.
+  g.strokeStyle = 'rgba(235,252,255,.9)'; g.lineWidth = 3;
+  for (const [x, y, r] of [[52, 330, 12], [30, 290, 8], [70, 270, 6], [18, 250, 10], [44, 215, 5], [24, 180, 7]]) {
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); rond(g, x - r * 0.35, y - r * 0.35, r * 0.28, '#fff');
+  }
+  // Sable devant : crabe et étoile de mer.
+  especeAffiche(g, 'crabe', 175, 640, 50);
+  especeAffiche(g, 'etoile', 300, 680, 44, { rot: 0.3 });
+  especeAffiche(g, 'coquillage-raye', 95, 705, 34);
+  // Premier plan coupé par les bords : grands coraux et algues.
+  corailType(g, 0, 7, gauche + 10, 860, 300, '#ff6f91');
+  corailType(g, 5, 9, droite - 20, 840, 240, '#feca57');
+  corailType(g, 1, 11, droite - 150, 830, 170, '#1dd1a1');
+  g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const bx = gauche + 18 + i * 22;
+    g.strokeStyle = ['#1e8449', '#27ae60', '#229954'][i % 3]; g.lineWidth = 22;
+    g.beginPath(); g.moveTo(bx, 820); g.quadraticCurveTo(bx + 40, 560 - i * 20, bx + 10 + i * 6, 380 + i * 40); g.stroke();
+  }
+  // Bulles qui montent sur toute la largeur.
+  const hb = graine(41);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) { const x = gauche + hb() * (droite - gauche), y = 60 + hb() * 560, r = 3 + hb() * 6; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+}
+function demarrerAffiche() {
+  ecran = 'affiche';
+  document.querySelectorAll('.ecran, .voile').forEach((e) => e.classList.remove('actif'));
+  document.querySelectorAll('button').forEach((b) => { b.style.display = 'none'; });
+  toile.style.cssText += ';position:fixed;left:0;top:0;z-index:50;display:block';
+  document.body.appendChild(toile);
+  const cacherLangue = () => document.querySelectorAll('.jel-langue').forEach((e) => { e.style.setProperty('display', 'none', 'important'); });
+  cacherLangue(); setTimeout(cacherLangue, 100); setTimeout(cacherLangue, 600); setTimeout(cacherLangue, 1500);
+  dessinerAffiche();
+  window.addEventListener('resize', dessinerAffiche);
+}
+
+// ---------------------------------------------------------------------
+//  Images du jeu (window.JEL_APERCU = 1, 2 ou 3) : une vraie plongée en
+//  cours, avec son interface, puis figée sans fenêtre. Hasard à graine fixe,
+//  aucun son, rien d'enregistré.
+// ---------------------------------------------------------------------
+const MOMENTS_APERCU = {
+  1: { niveau: 0, trouves: 1, air: 0.82, graine: 101 },
+  2: { niveau: 5, trouves: 2, air: 0.55, graine: 202, indice: true },
+  3: { niveau: 11, trouves: 3, air: 0.6, graine: 303, curseur: true },
+};
+function ouvrirApercu(n) {
+  const M = MOMENTS_APERCU[n];
+  Math.random = graine(M.graine);
+  lancerNiveau(M.niveau);
+  finirTuto();
+  // Quelques animaux déjà trouvés, comme en pleine partie.
+  const cibles = J.objets.filter((o) => o.cible).sort((a, b) => a.ordre - b.ordre);
+  for (let i = 0; i < M.trouves; i++) {
+    const o = cibles[i]; o.trouve = true; J.trouves++; J.score += 100;
+    J.puces[o.ordre].classList.add('trouvee');
+  }
+  J.air = J.L.air * M.air;
+  J.repos = 99;
+  majHud();
+  requestAnimationFrame(boucle);
+  // La barre du bas change la taille de la scène : on pose le moment une fois la scène mesurée.
+  requestAnimationFrame(() => requestAnimationFrame(() => poserApercu(M, cibles)));
+}
+function poserApercu(M, cibles) {
+  redimensionner();
+  // La caméra montre la cible suivante et ses voisins.
+  const restent = cibles.filter((o) => !o.trouve);
+  const suivante = restent.find((o) => o.camo) || restent.find((o) => !o.bouge) || restent[0];
+  const autreTrouve = cibles[M.trouves - 1];
+  // Cadrage : la cible suivante bien en vue, et le plus d'animaux possible autour.
+  let meilleur = 0, note = -Infinity;
+  for (let x = 0; x <= Math.max(0, J.largeur - visW); x += 10) {
+    if (suivante.x < x + visW * 0.2 || suivante.x > x + visW * 0.8) continue;
+    const n = J.objets.filter((o) => !o.trouve && !o.bouge && o.x > x + o.r && o.x < x + visW - o.r).length
+      - 2 * J.algues.filter((a) => a.x > x - a.w / 2 && a.x < x + visW + a.w / 2).length;
+    if (n > note) { note = n; meilleur = x; }
+  }
+  J.camX = note > -Infinity ? meilleur : suivante.x - visW * 0.45; borneCamera();
+  // L'animal qu'on vient de trouver : bulles, étincelles et « +100 » encore en l'air.
+  const vx = Math.max(J.camX + 120, Math.min(J.camX + visW - 120, autreTrouve.x)), vy = Math.max(160, Math.min(520, autreTrouve.y));
+  for (let i = 0; i < 18; i++) {
+    const a = i / 18 * Math.PI * 2, v = 60 + (i % 4) * 30;
+    J.effets.push({ type: i % 3 ? 'bulle' : 'etincelle', x: vx, y: vy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, d: 1.6, r: 3 + (i % 5) });
+  }
+  texte(vx, vy - 40, traduire('bravo100'), '#ffe066');
+  if (M.indice) { J.indice = { o: suivante, t: 0, d: 99 }; }
+  if (M.curseur) {
+    J.clavier = true;
+    J.curseur.x = Math.max(40, Math.min(W - 40, (suivante.x - J.camX) * s + 60));
+    J.curseur.y = Math.max(40, Math.min(HH - 40, suivante.y * s + 50));
+  }
+  majHud();
+  // Un instant d'animation, puis tout se fige (sans fenêtre de pause).
+  setTimeout(() => { if (J) { J.pause = true; majHud(); } }, 450);
+}
+
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (apercu) ouvrirApercu(apercu);
+else {
+  majAccueil();
+  requestAnimationFrame(boucle);
+}
 </script>
 </body>
 </html>

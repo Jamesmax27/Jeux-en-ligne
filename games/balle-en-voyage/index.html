@@ -1596,6 +1596,24 @@ function ouvrirApercu(n) {
   for (let i = 0; i < pas; i++) step(1 / 120);
   for (const k in inp) inp[k] = 0;
   cam = { x: ball.x * 0.85, y: depart.top + 3.5, z: ball.z - 6 };
+  // Image 3 (écran d'ordinateur, 1280 × 720) : sur un écran large, la caméra se rapproche (blocs plus
+  // grands) et des nuages en plus remplissent le ciel sur toute la largeur.
+  if (n === 3) {
+    const elargir = () => { if (W > H) F = Math.min(W * 1.1, H * 1.15); };
+    elargir();
+    window.addEventListener('resize', elargir);
+    const ciel = sky;
+    sky = function () {
+      ciel();
+      if (W <= H) return;
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (let i = 0; i < 14; i++) {
+        const x = W * ((i * 0.137 + 0.05) % 1), y = H * (0.1 + ((i * 0.29) % 0.75));
+        const r = 40 + (i * 37) % 50;
+        ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.45, 0, 0, 7); ctx.ellipse(x + r * 0.7, y - r * 0.3, r, r * 0.45, 0, 0, 7); ctx.fill();
+      }
+    };
+  }
   render();
   // Le module de traduction remet « Niveau 1 » et « Chutes : 0 » au chargement : on réécrit l'interface.
   const hud = () => { document.getElementById('hN').textContent = t('niveau', { n: level + 1, total: LEVELS.length }); updHud(); };

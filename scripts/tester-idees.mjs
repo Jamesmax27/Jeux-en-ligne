@@ -11,10 +11,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { articleEnTete, sansArticle } from './titres-sans-article.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BAC = mkdtempSync(path.join(os.tmpdir(), 'fmg-idees-'));
-for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
+for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'scripts/titres-sans-article.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
   mkdirSync(path.dirname(path.join(BAC, f)), { recursive: true });
   copyFileSync(path.join(RACINE, f), path.join(BAC, f));
 }
@@ -78,6 +79,26 @@ try {
     assert.deepEqual(lire('file.json').map((x) => [x.id, x.note]), [['file-bonne', 8], ['file-faible', 4]]);
   });
 
+  test('ajouter : titre sans article au début', () => {
+    ecrire('prop.json', [{ titre: 'Le petit renard des neiges', accroche: 'Une accroche.', premieres_secondes: 'On touche.', relance: 'Le record.', description: DESCRIPTION, genre: 'puzzle', univers: ['nature'], ages: '6+', note: 8.2, avis: 'Bien.' }]);
+    lancer(['ajouter', 'prop.json']);
+    assert.deepEqual(lire('idees.json').map((x) => x.titre), ['Petit renard des neiges']);
+  });
+
+  test('titres-sans-article : 5 langues, accord allemand, exception', () => {
+    const cas = [
+      ['fr', 'Le petit renard des neiges', 'Petit renard des neiges'], ['fr', "L'île aux œufs", 'Île aux œufs'],
+      ['fr', 'Tour de Contrôle', 'Tour de Contrôle'], ['fr', 'Un Pas, Ils Avancent', 'Un Pas, Ils Avancent'],
+      ['en', 'The Little Snow Fox', 'Little Snow Fox'], ['es', 'El pequeño zorro de las nieves', 'Pequeño zorro de las nieves'],
+      ['pt', 'O raposinho das neves', 'Raposinho das neves'], ['de', 'Der kleine Schneefuchs', 'Kleiner Schneefuchs'],
+      ['de', 'Das große Pony-Derby', 'Großes Pony-Derby'], ['de', 'Die kleinen Köche', 'Kleine Köche'],
+      ['de', 'Die große Planetenreise', 'Große Planetenreise'], ['de', 'Die Höhlen von Brumefer', 'Höhlen von Brumefer'],
+    ];
+    for (const [l, avant, apres] of cas) assert.equal(sansArticle(avant, l), apres, `${l} : ${avant}`);
+    assert.equal(articleEnTete('Labyrinthe de la souris', 'fr'), null);
+    assert.equal(articleEnTete('Les Petites Planètes', 'fr'), 'Les');
+  });
+
   test('ajouter : avec le jury, une idée sans note est refusée', () => {
     ecrire('prop.json', [
       { titre: 'Sans note', description: DESCRIPTION, genre: 'puzzle', univers: ['nature'], ages: '6+' },
@@ -120,6 +141,19 @@ try {
     ecrire('prop.json', [{ titre: 'Nouvelle', description: DESCRIPTION }]);
     lancer(['preparer-jury', 'prop.json', '.jury/candidats.json']);
     assert.deepEqual(lire('.jury/candidats.json').candidats.map((c) => c.ref), ['nouvelle-1', 'a']);
+  });
+
+  test('reconcilier : PR réparée (ouverte) gardée en cours, panne sans essai, refus avec un essai', () => {
+    ecrire('idees.json', [
+      idee('reparee', { statut: 'en_cours', essais: 1 }), idee('panne', { statut: 'en_cours' }),
+      idee('refusee', { statut: 'en_cours', essais: 1 }), idee('attente'),
+    ]);
+    lancer(['reconcilier', '--ouvertes', 'reparee', '--echecs', 'refusee']);
+    const f = Object.fromEntries(lire('idees.json').map((x) => [x.id, x]));
+    assert.deepEqual([f.reparee.statut, f.reparee.essais], ['en_cours', 1]);
+    assert.deepEqual([f.panne.statut, f.panne.essais], ['en_attente', undefined]);
+    assert.deepEqual([f.refusee.statut, f.refusee.essais], ['en_attente', 2]);
+    assert.equal(f.attente.statut, 'en_attente');
   });
 
   test('sans le jury : fonctionnement inchangé', () => {

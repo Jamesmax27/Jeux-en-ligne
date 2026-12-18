@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Les Enclos de la ferme</title>
+<title>Enclos de la ferme</title>
 <script type="application/json" id="jel-i18n-textes" data-coin="haut-gauche" data-place="place-langue place-langue-pause">
 {
  "fr": {
-  "titre": "Les Enclos de la ferme",
+  "titre": "Enclos de la ferme",
   "titre.consigne": "À ton tour, pose une clôture. Ferme le 4e côté d'un enclos pour y mettre ton animal et rejouer !",
   "bouton.jouer": "Jouer",
   "bouton.multi": "Avec d'autres joueurs",
@@ -241,7 +241,7 @@
   "salon.auto": "The game starts by itself in {n} s"
  },
  "es": {
-  "titre": "Los Corrales de la granja",
+  "titre": "Corrales de la granja",
   "titre.consigne": "En tu turno, pon una valla. ¡Cierra el 4.º lado de un corral para meter a tu animal y volver a jugar!",
   "bouton.jouer": "Jugar",
   "bouton.multi": "Con otros jugadores",
@@ -358,7 +358,7 @@
   "salon.auto": "La partida empieza sola en {n} s"
  },
  "pt": {
-  "titre": "Os Cercados da fazenda",
+  "titre": "Cercados da fazenda",
   "titre.consigne": "Na sua vez, coloque uma cerca. Feche o 4º lado de um cercado para pôr seu animal nele e jogar de novo!",
   "bouton.jouer": "Jogar",
   "bouton.multi": "Com outros jogadores",
@@ -475,7 +475,7 @@
   "salon.auto": "A partida começa sozinha em {n} s"
  },
  "de": {
-  "titre": "Die Bauernhof-Gehege",
+  "titre": "Bauernhof-Gehege",
   "titre.consigne": "Setz in deinem Zug einen Zaun. Schließ die 4. Seite eines Geheges, um dein Tier hineinzubringen und noch mal zu spielen!",
   "bouton.jouer": "Spielen",
   "bouton.multi": "Mit anderen Spielern",
@@ -4493,6 +4493,79 @@
     3: { niveau: 17, part: 0.6, graine: 114 }
   };
 
+  // Image 3 (capturée sur un écran d'ordinateur) : le pré reste au centre, sur
+  // sa bande beige habituelle, et la ferme se prolonge jusqu'aux deux bords
+  // (ciel, collines, grange et silo à gauche, animaux et barrière à droite).
+  function dessinerFondApercuOrdi() {
+    const cv = $('fond'), w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const u = h / 10, hz = h * 0.42;
+    const demi = Math.min(w / 2, 340), cg = w / 2 - demi, cd = w / 2 + demi;   // bande centrale
+    const cote = cg;                                                              // largeur d'un côté
+    // ciel
+    let g = c.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, '#62b8ee'); g.addColorStop(1, '#d6f0ff');
+    c.fillStyle = g; c.fillRect(0, 0, w, hz + 2);
+    // soleil, à droite
+    const sx = cd + cote * 0.62, sy = h * 0.13, sr = u * 0.7;
+    c.strokeStyle = '#ffd84d'; c.lineWidth = u * 0.12; c.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.beginPath(); c.moveTo(sx + Math.cos(a) * sr * 1.3, sy + Math.sin(a) * sr * 1.3); c.lineTo(sx + Math.cos(a) * sr * 1.75, sy + Math.sin(a) * sr * 1.75); c.stroke(); }
+    c.fillStyle = '#ffe066'; rond(c, sx, sy, sr); c.fill();
+    c.fillStyle = '#fff3a8'; rond(c, sx - sr * 0.25, sy - sr * 0.25, sr * 0.45); c.fill();
+    nuage(c, cote * 0.12, h * 0.09, u * 0.42);
+    nuage(c, cote * 0.55, h * 0.2, u * 0.32);
+    nuage(c, cd + cote * 0.08, h * 0.27, u * 0.3);
+    // collines et prairie
+    c.fillStyle = '#a5db86';
+    c.beginPath(); c.moveTo(0, hz); c.bezierCurveTo(w * 0.12, hz - u * 1.4, w * 0.22, hz - u * 0.3, w * 0.35, hz - u * 0.7);
+    c.bezierCurveTo(w * 0.7, hz - u * 1.2, w * 0.85, hz - u * 1.6, w, hz - u * 0.6); c.lineTo(w, hz + u); c.lineTo(0, hz + u); c.fill();
+    c.fillStyle = '#8bcf68';
+    c.beginPath(); c.moveTo(0, hz + u * 0.3); c.bezierCurveTo(w * 0.3, hz - u * 0.5, w * 0.6, hz + u * 0.4, w, hz - u * 0.1); c.lineTo(w, hz + u * 2); c.lineTo(0, hz + u * 2); c.fill();
+    g = c.createLinearGradient(0, hz + u * 0.5, 0, h);
+    g.addColorStop(0, '#7cc95a'); g.addColorStop(1, '#4f9f3a');
+    c.fillStyle = g; c.fillRect(0, hz + u * 0.6, w, h);
+    if (cote > 90) {
+      const sol = hz + u * 1.1;
+      // à gauche : silo et grange
+      const L = Math.min(u * 2.9, cote * 0.72);
+      silo(c, cote * 0.04, sol, L * 0.3, L * 0.95);
+      grange(c, cote * 0.04 + L * 0.36, sol, L);
+      // à droite : la barrière du pré
+      barriere(c, cd - u, w + u, hz + u * 1.35, u * 0.7);
+      // herbes et fleurs
+      const al = graineHasard(31);
+      for (let i = 0; i < 90; i++) {
+        let x = al() * cote * 2; if (x > cote) x += cd - cote;
+        const y = hz + u * 1.5 + al() * (h - hz - u * 1.5);
+        if (al() < 0.55) { c.strokeStyle = '#3f8a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 3, y - 8); c.moveTo(x + 2, y); c.lineTo(x + 4, y - 7); c.stroke(); }
+        else { c.fillStyle = ['#fff', '#ffd84d', '#ff8fb5', '#c9a8ff'][Math.floor(al() * 4)]; rond(c, x, y, u * 0.08); c.fill(); c.fillStyle = '#f6b400'; rond(c, x, y, u * 0.03); c.fill(); }
+      }
+      // les animaux, tournés vers le pré du centre
+      const z = Math.min(u, cote / 4) / 100;
+      const bete = (k, x, y, zz, miroir) => {
+        c.save(); c.translate(x, y); if (miroir) c.scale(-1, 1); corps(c, k, 0, 0, zz); c.restore();
+      };
+      botte(c, cote * 0.78, hz + u * 2.6, u * 0.45, 900);
+      bete(0, cote * 0.34, hz + u * 3.3, z * 1.6, false);
+      bete(2, cote * 0.74, hz + u * 4.3, z * 1.1, false);
+      bete(1, cote * 0.36, hz + u * 5.1, z * 1.4, false);
+      bete(3, cd + cote * 0.56, hz + u * 2.8, z * 1.7, true);
+      bete(0, cd + cote * 0.3, hz + u * 4.5, z * 1.4, true);
+      bete(2, cd + cote * 0.76, hz + u * 5.2, z * 1.1, true);
+      botte(c, cd + cote * 0.8, hz + u * 4.0, u * 0.42, 900);
+    }
+    // bande centrale : le fond beige habituel de la partie, bordé de bois
+    c.save();
+    c.shadowColor = 'rgba(40,25,5,.35)'; c.shadowBlur = 18;
+    g = c.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, Math.max(demi, h * 0.6));
+    g.addColorStop(0, '#f3e3b4'); g.addColorStop(1, '#d9c08a');
+    c.fillStyle = g; rr(c, cg, -30, cd - cg, h + 60, 30); c.fill();
+    c.restore();
+    c.strokeStyle = '#9a6a33'; c.lineWidth = 5; rr(c, cg, -30, cd - cg, h + 60, 30); c.stroke();
+  }
+
   function ouvrirApercu(n) {
     const m = MOMENTS_APERCU[n];
     const al = graineHasard(m.graine * 7919 + 1);
@@ -4539,6 +4612,12 @@
     survol = vise >= 0 ? vise : sure;
     afficherEcran('jeu');
     majInterface();
+    if (n === 3) {
+      $('ecran-jeu').style.background = 'transparent';
+      $('fond').style.display = 'block';
+      dessinerFondApercuOrdi();
+      window.addEventListener('resize', dessinerFondApercuOrdi);
+    }
   }
 
   // ---------------------------------------------------------------------

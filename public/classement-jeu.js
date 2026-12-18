@@ -20,7 +20,7 @@
 import * as R from './profil-reglages.js';
 import { classement, etat } from './profil.js';
 import { chargerTextes, t } from './profil-textes.js';
-import { ligneClassement } from './classement-ligne.js';
+import { ligneClassement, medailles } from './classement-ligne.js';
 
 const bloc = document.getElementById('classement-jeu');
 const $ = (id) => document.getElementById(`classement-jeu-${id}`);
@@ -40,8 +40,10 @@ function afficherPage() {
   page = Math.min(Math.max(page, 0), pages - 1);
   const liste = $('liste');
   liste.textContent = '';
+  // Médailles : les 3 premiers qui ont un pseudo (chacun sa place, comme le classement du jeu).
+  const meds = medailles(top, { egalites: false });
   for (const ligne of top.slice(page * PAR_PAGE, (page + 1) * PAR_PAGE)) {
-    liste.append(ligneClassement(ligne, { points: texteEtoiles(ligne.points, max), moiId }));
+    liste.append(ligneClassement(ligne, { points: texteEtoiles(ligne.points, max), moiId, medaille: meds.get(ligne.id) ?? null }));
   }
   $('pages').hidden = pages < 2;
   $('page').textContent = t('classementJeu.page', { n: page + 1, total: pages });

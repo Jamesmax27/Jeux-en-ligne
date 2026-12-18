@@ -4136,16 +4136,244 @@ window.JEL_SIM = (function () {
   });
 
   document.addEventListener('visibilitychange', function () {
+    if (apercu) return;
     if (document.visibilityState === 'hidden' && enJeu && partie.mode === 'local' && !partie.resultat) ouvrirPause();
   });
   window.JEL_SAVE.surFermeture(function () {
+    if (apercu) return;
     if (session && session.type === 'solo' && enJeu) window.JEL_SAVE.save(JEU, donnees(session.i + 1));
   });
 
+  // --- Affiche (jaquette du jeu) -------------------------------------------------------------------
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une scène composée, sans
+  // interface ni texte, d'où sort la jaquette (CONSIGNES-JEU.md, section 5). Le serpent rose, en grand,
+  // ouvre la bouche sur une bille qui brille ; un serpent bleu fonce vers lui, une gemme dorée scintille,
+  // les billes d'un serpent éliminé brillent sur l'arène du lagon.
+  var apercu = 0;
+  function hasardFixe(graine) {
+    var a = graine >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  }
+  // Courbe lisse (Catmull-Rom) passant par les points donnés : renvoie des points espacés de « pas ».
+  function courbe(pts, pas) {
+    var fins = [], i, k;
+    for (i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (k = 0; k < 24; k++) {
+        var u = k / 24, u2 = u * u, u3 = u2 * u;
+        fins.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3)
+        ]);
+      }
+    }
+    fins.push(pts[pts.length - 1]);
+    var res = [fins[0]], reste = 0;
+    for (i = 1; i < fins.length; i++) {
+      var dx = fins[i][0] - fins[i - 1][0], dy = fins[i][1] - fins[i - 1][1], d = Math.sqrt(dx * dx + dy * dy), t0 = pas - reste;
+      while (t0 <= d) { res.push([fins[i - 1][0] + dx * t0 / d, fins[i - 1][1] + dy * t0 / d]); t0 += pas; }
+      reste = d - (t0 - pas);
+    }
+    return res;
+  }
+  function billeAffiche(g, x, y, r, couleur, force) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    var gr = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    gr.addColorStop(0, couleur); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = 0.55 * force; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 3, 0, 6.2832); g.fill();
+    g.restore();
+    g.fillStyle = couleur; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x - r * 0.32, y - r * 0.32, r * 0.35, 0, 6.2832); g.fill();
+  }
+  // Serpent de l'affiche : corps rayé en relief, ombre portée, tête expressive tournée vers « cible ».
+  function serpentAffiche(g, chemin0, r, peau, cible, bouche) {
+    var pts = courbe(chemin0, r * 0.5), n = pts.length, i, tete = pts[n - 1];
+    var taille = function (k) { return r * (0.5 + 0.5 * Math.min(1, k / 14)); };
+    g.fillStyle = 'rgba(0,10,20,.35)';
+    for (i = 0; i < n; i++) { g.beginPath(); g.arc(pts[i][0] + r * 0.18, pts[i][1] + r * 0.3, taille(i), 0, 6.2832); g.fill(); }
+    for (i = 0; i < n; i++) {
+      var x = pts[i][0], y = pts[i][1], ri = taille(i), col = peau[(Math.floor((n - 1 - i) / 4)) % 2];
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, ri, 0, 6.2832); g.fill();
+      var gr = g.createRadialGradient(x - ri * 0.4, y - ri * 0.45, ri * 0.05, x, y, ri);
+      gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(0.45, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(40,0,30,.28)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, ri, 0, 6.2832); g.fill();
+    }
+    // Tête
+    var a = Math.atan2(cible[1] - tete[1], cible[0] - tete[0]), R = r * 1.38;
+    g.save(); g.translate(tete[0], tete[1]); g.rotate(a);
+    g.fillStyle = peau[0]; g.beginPath(); g.ellipse(0, 0, R * 1.08, R, 0, 0, 6.2832); g.fill();
+    var gt = g.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.05, 0, 0, R * 1.1);
+    gt.addColorStop(0, 'rgba(255,255,255,.5)'); gt.addColorStop(0.5, 'rgba(255,255,255,.05)'); gt.addColorStop(1, 'rgba(40,0,30,.25)');
+    g.fillStyle = gt; g.beginPath(); g.ellipse(0, 0, R * 1.08, R, 0, 0, 6.2832); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = R * 0.07; g.beginPath(); g.ellipse(0, 0, R * 1.05, R * 0.97, 0, -2.4, -0.6); g.stroke();
+    if (bouche) {
+      g.fillStyle = '#6b0f2a'; g.beginPath(); g.ellipse(R * 0.72, 0, R * 0.3, R * 0.4, 0, 0, 6.2832); g.fill();
+      g.fillStyle = '#ff8fab'; g.beginPath(); g.ellipse(R * 0.68, R * 0.12, R * 0.14, R * 0.17, 0, 0, 6.2832); g.fill();
+    }
+    g.fillStyle = 'rgba(255,120,160,.55)';
+    for (var c = -1; c <= 1; c += 2) { g.beginPath(); g.ellipse(R * 0.35, c * R * 0.72, R * 0.16, R * 0.1, 0, 0, 6.2832); g.fill(); }
+    for (c = -1; c <= 1; c += 2) {
+      var ex = R * 0.15, ey = c * R * 0.45;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, R * 0.36, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = R * 0.04; g.stroke();
+      g.fillStyle = '#16121f'; g.beginPath(); g.arc(ex + R * 0.14, ey - c * R * 0.04, R * 0.2, 0, 6.2832); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + R * 0.08, ey - c * R * 0.04 - R * 0.08, R * 0.07, 0, 6.2832); g.fill();
+    }
+    g.restore();
+    return tete;
+  }
+  function dessinerAffiche() {
+    redimensionner();
+    var g = ctx, i, k;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // Sol de l'arène (lagon lumineux), sur toute la largeur.
+    var tuile = faireTuile(['#1a6b86', '#2387a6', '#0f4a60']);
+    var motif = g.createPattern(tuile, 'repeat');
+    var S = Math.min(W / 600, H / 800), ox = (W - 600 * S) / 2, oy = (H - 800 * S) / 2;
+    g.save(); g.translate(ox, oy); g.scale(S * 1.5, S * 1.5); g.fillStyle = motif;
+    g.fillRect(-ox / (S * 1.5) - 60, -oy / (S * 1.5) - 60, W / (S * 1.5) + 120, H / (S * 1.5) + 120); g.restore();
+    // Grande lumière en haut à droite, ombre douce en bas.
+    var lum = g.createRadialGradient(ox + 430 * S, oy + 150 * S, 10 * S, ox + 430 * S, oy + 150 * S, 620 * S);
+    lum.addColorStop(0, 'rgba(255,240,190,.55)'); lum.addColorStop(0.45, 'rgba(255,214,140,.18)'); lum.addColorStop(1, 'rgba(255,200,120,0)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = lum; g.fillRect(0, 0, W, H); g.restore();
+    var bas = g.createLinearGradient(0, oy + 560 * S, 0, oy + 800 * S);
+    bas.addColorStop(0, 'rgba(4,20,32,0)'); bas.addColorStop(1, 'rgba(4,20,32,.45)');
+    g.fillStyle = bas; g.fillRect(0, 0, W, H);
+
+    g.save(); g.translate(ox, oy); g.scale(S, S);
+    var x0 = -ox / S, x1 = (W - ox) / S;
+    // Billes semées sur toute la largeur visible.
+    var rnd = hasardFixe(20261115), nb = Math.round(70 * (x1 - x0) / 600);
+    for (i = 0; i < nb; i++) {
+      var bx = x0 + rnd() * (x1 - x0), by = -20 + rnd() * 840, br = 5 + rnd() * 6;
+      billeAffiche(g, bx, by, br, BILLES[(rnd() * 8) | 0], 0.8);
+    }
+    // Fond : petits serpents robots au loin.
+    g.globalAlpha = 0.85;
+    serpentAffiche(g, [[-40, 150], [40, 110], [120, 135], [200, 95], [250, 70]], 13, PEAUX[5], [300, 50], false);
+    serpentAffiche(g, [[640, 560], [590, 610], [560, 680], [600, 720]], 14, PEAUX[7], [640, 760], false);
+    g.globalAlpha = 1;
+    // Billes laissées par un serpent éliminé, en tas brillant.
+    for (k = 0; k < 26; k++) {
+      var aa = k * 0.62, dd = 14 + (k % 7) * 9;
+      billeAffiche(g, 120 + Math.cos(aa) * dd * 1.25, 470 + Math.sin(aa) * dd, 7 + (k % 3) * 2, k % 2 ? PEAUX[4][0] : PEAUX[4][1], 1);
+    }
+    // Gemme dorée.
+    gemmeDessin(g, 125, 215, 30, 0.3);
+    // Serpent bleu qui fonce vers le héros.
+    serpentAffiche(g, [[720, 235], [660, 270], [610, 300], [560, 350], [525, 400]], 27, PEAUX[1], [470, 470], false);
+    // Traits de vitesse derrière le bleu.
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.lineCap = 'round';
+    [[610, 360, 650, 330], [590, 395, 632, 368], [630, 400, 660, 380]].forEach(function (l) { g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); });
+    // La bille visée, juste devant la bouche du héros.
+    var cible = [492, 172];
+    billeAffiche(g, cible[0], cible[1], 19, '#ffca3a', 1.4);
+    // Héros : le serpent rose, en grand.
+    var tete = serpentAffiche(g, [[-90, 860], [10, 740], [150, 690], [320, 690], [450, 620], [470, 510], [400, 430], [370, 340], [420, 245]], 44, PEAUX[0], cible, true);
+    // Étincelles entre la bouche et la bille.
+    g.fillStyle = '#fff6d5';
+    [[462, 196, 5], [476, 220, 3.5], [524, 140, 4], [530, 200, 3], [452, 168, 3]].forEach(function (p) {
+      g.save(); g.translate(p[0], p[1]); g.beginPath();
+      for (var j = 0; j < 8; j++) { var rr = j % 2 ? p[2] * 0.35 : p[2] * 1.8, an = j * Math.PI / 4; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+      g.closePath(); g.fill(); g.restore();
+    });
+    // Premier plan : grosses billes floues coupées par les bords.
+    try { g.filter = 'blur(5px)'; } catch (e) { /* rien */ }
+    billeAffiche(g, x0 + 30, 40, 42, '#4cc9f0', 0.9);
+    billeAffiche(g, x1 - 15, 120, 34, '#ff7eb6', 0.9);
+    billeAffiche(g, x1 - 40, 790, 48, '#8ac926', 0.9);
+    try { g.filter = 'none'; } catch (e) { /* rien */ }
+    g.restore();
+    void tete;
+  }
+  function demarrerAffiche() {
+    var cacher = function () {
+      var els = document.querySelectorAll('.ecran, #hud, #tuto, #toast, #reseau, button, .jel-langue, jel-langue');
+      for (var i = 0; i < els.length; i++) els[i].style.setProperty('display', 'none', 'important');
+    };
+    cacher();
+    setTimeout(cacher, 300); setTimeout(cacher, 1200);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // --- Images du jeu (page du jeu) -----------------------------------------------------------------
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : le jeu s'ouvre
+  // en pleine partie, avec sa vraie interface (objectif, cœurs, classement, carte, turbo), sans écran
+  // titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md, section 5). La partie est jouée
+  // d'avance par le robot du jeu (graine fixe), puis figée : rien ne se gagne ni ne se perd, aucun son,
+  // rien n'est sauvegardé. 1 = niveau 1 ; 2 = niveau 10, le chasseur aux gros sourcils, arène du
+  // jardin ; 3 = niveau 20, le serpent géant, arène du lagon (écran d'ordinateur).
+  var MOMENTS_APERCU = {
+    1: { i: 0, graine: 4242, long: 26, max: 900 },
+    2: { i: 9, graine: 777, long: 44, max: 1400, role: 1 },
+    3: { i: 19, graine: 2027, long: 62, max: 2400, role: 2 }
+  };
+  function ouvrirApercu(n) {
+    apercu = n; muet = true;
+    var m = MOMENTS_APERCU[n];
+    session = { type: 'solo', i: m.i };
+    preparerJeu();
+    partie.local({ graine: m.graine, config: { sol: m.i, camps: 2, ctl: [3, 0] }, camp: 0 });
+    partie.pause(true);
+    var s = partie.s, e = s.etat, j;
+    // Le robot joue à la place du joueur jusqu'à une longueur plausible, serpent en vie.
+    for (j = 0; j < m.max && !s.resultat; j++) {
+      s.avancer([]);
+      var h = moi(s.etat);
+      if (h && h.v && SIM.longueur(h.M) >= m.long && j > 40) break;
+    }
+    e = s.etat;
+    e.ctl[0] = 0;
+    var hero = moi(e);
+    // Le chasseur ou le géant est amené près du héros, pour qu'on le voie : on essaie des places
+    // autour de lui et l'on garde la plus proche où il reste dans l'arène sans toucher personne.
+    if (m.role && hero) {
+      var x = null, q;
+      for (j = 0; j < e.s.length; j++) if (e.s[j].v && e.s[j].ro === m.role) x = e.s[j];
+      if (x) {
+        var rx = SIM.rayon(x.M), meilleur = null, mScore = 1e18;
+        for (var di = 0; di < 6; di++) for (var ai = 0; ai < 24; ai++) {
+          var dist = (140 + di * 50) * U, an = ai * Math.PI / 12;
+          var dx = hero.p[0] + Math.round(Math.cos(an) * dist) - x.p[0], dy = hero.p[1] + Math.round(Math.sin(an) * dist) - x.p[1];
+          var fautes = 0;
+          for (q = 0; q < x.p.length; q += 2) {
+            var nx = x.p[q] + dx, ny = x.p[q + 1] + dy;
+            if (nx * nx + ny * ny > (e.R - rx - 30 * U) * (e.R - rx - 30 * U)) fautes++;
+            for (var o = 0; o < e.s.length; o++) {
+              var y = e.s[o];
+              if (y === x || !y.v) continue;
+              var lim = rx + SIM.rayon(y.M) + 40 * U;
+              for (var p2 = 0; p2 < y.p.length; p2 += 4) { var ex = y.p[p2] - nx, ey = y.p[p2 + 1] - ny; if (ex * ex + ey * ey < lim * lim) { fautes++; break; } }
+            }
+          }
+          var score = fautes * 1e9 + dist + (Math.abs(Math.sin(an)) < 0.5 && n === 3 ? 0 : 50 * U);
+          if (score < mScore) { mScore = score; meilleur = [dx, dy]; }
+        }
+        for (q = 0; q < x.p.length; q += 2) { x.p[q] += meilleur[0]; x.p[q + 1] += meilleur[1]; }
+        if (s.prec) for (var w = 0; w < s.prec.s.length; w++) if (s.prec.s[w].i === x.i) { var px = s.prec.s[w].p; for (q = 0; q < px.length; q += 2) { px[q] += meilleur[0]; px[q + 1] += meilleur[1]; } }
+      }
+    }
+    if (hero) {
+      cam.x = hero.p[0] / U; cam.y = hero.p[1] / U;
+      cam.z = Math.max(0.55, Math.min(1.1, 1.1 - (SIM.rayon(hero.M) / U - 10) * 0.012));
+    }
+    avant = null;
+    majHUD(true);
+  }
+
   majSon();
-  majTitre();
-  montrer('titre');
-  requestAnimationFrame(boucle);
+  var numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    majTitre();
+    montrer('titre');
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

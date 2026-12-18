@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Rotors Rivaux</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="zone-langue zone-langue-pause">{}</script>
+<script id="jel-i18n"></script>
+<script id="jel-sauvegarde"></script>
+<script id="jel-tr"></script>
+<script id="jel-sim">/*RR:SIM*/</script>
+<style>
+/* Rotors Rivaux — cockpit de dessin animé : bleu nuit, crème, jaune d'aviation. */
+:root {
+  --nuit: #0f1a2e; --acier: #1d2c47; --acier2: #2f4a73; --ciel: #8fd3ff; --creme: #fff4dc; --creme2: #f3e2bb;
+  --encre: #0b1220; --or: #ffc93c; --or2: #ff9f1c; --vert: #3ddc84; --rouge: #ff4d4d; --bleu: #4aa8ff;
+  --bord: 3px solid var(--encre); --ombre: 0 4px 0 rgba(0, 0, 0, .38);
+  --haut: env(safe-area-inset-top, 0px); --bas: env(safe-area-inset-bottom, 0px); --g: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--creme); touch-action: none; overscroll-behavior: none;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 16px; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.hidden, .cache { display: none !important; }
+canvas { display: block; }
+#monde { position: fixed; inset: 0; width: 100%; height: 100%; }
+#voile { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 35%, rgba(15, 26, 46, .2), rgba(15, 26, 46, .8) 78%); pointer-events: none; }
+body.en-jeu #voile, body.affiche #voile { display: none; }
+body.affiche .ecran, body.affiche #hud { display: none !important; }
+
+/* --- Écrans de menu --------------------------------------------------------------------------- */
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; overflow-x: hidden;
+  padding: calc(14px + var(--haut)) calc(14px + var(--d)) calc(16px + var(--bas)) calc(14px + var(--g)); touch-action: pan-y; }
+.ecran > * { flex-shrink: 0; }
+.centre { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.logo { margin: 0; text-align: center; font-size: clamp(38px, 11vw, 76px); line-height: .95; letter-spacing: 1px; color: var(--or); font-weight: 900; font-style: italic;
+  text-shadow: 0 3px 0 var(--encre), 0 7px 0 rgba(0, 0, 0, .35), 0 0 30px rgba(255, 201, 60, .4); transform: rotate(-3deg); }
+.accroche { margin: 10px 0 0; text-align: center; font-size: 17px; line-height: 1.25; max-width: 30em; text-shadow: 0 2px 0 var(--encre); }
+.regles { margin: 0; text-align: center; font-size: 14px; max-width: 34em; line-height: 1.35; background: rgba(15, 26, 46, .62); border-radius: 14px; padding: 8px 12px; }
+.menu { display: flex; flex-direction: column; gap: 10px; width: min(100%, 360px); }
+.rang { display: flex; gap: 10px; align-items: stretch; }
+.rang > * { flex: 1; min-width: 0; }
+.btn { min-height: 48px; padding: 8px 14px; border: var(--bord); border-radius: 16px; background: var(--acier2); color: var(--creme); font-weight: 800; font-size: 16px;
+  box-shadow: var(--ombre); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; line-height: 1.1; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .38); }
+.btn:focus-visible, .mission:focus-visible, .rond:focus-visible, .tir:focus-visible { outline: 4px solid var(--ciel); outline-offset: 2px; }
+.btn.gros { min-height: 60px; font-size: 21px; border-radius: 20px; }
+.btn.or { background: linear-gradient(#ffe08a, var(--or2)); color: var(--encre); }
+.btn.vert { background: linear-gradient(#8ff0b9, #22b864); color: var(--encre); }
+.btn.rouge { background: linear-gradient(#ff8a8a, #e0383d); color: #fff; }
+.btn.petit { min-height: 44px; font-size: 14px; padding: 6px 10px; border-radius: 13px; }
+.btn[disabled] { opacity: .45; filter: grayscale(.6); cursor: default; }
+.btn.choisi { background: linear-gradient(#bfe6ff, #4aa8ff); color: var(--encre); outline: 4px solid var(--or); outline-offset: 1px; }
+.ico { width: 1.35em; height: 1.35em; display: inline-flex; flex: none; }
+.ico svg { width: 100%; height: 100%; display: block; }
+.retour { position: absolute; left: calc(10px + var(--g)); top: calc(10px + var(--haut)); z-index: 3; min-width: 48px; }
+.titreEcran { margin: 2px 56px 0; text-align: center; font-size: clamp(22px, 5.6vw, 32px); color: var(--or); text-shadow: 0 2px 0 var(--encre); font-weight: 900; }
+.carte { width: min(100%, 560px); background: var(--creme); color: var(--encre); border: var(--bord); border-radius: 20px; padding: 14px; box-shadow: var(--ombre); }
+.carte h2 { margin: 0 0 6px; font-size: 20px; }
+.carte p { margin: 6px 0; line-height: 1.35; }
+.note { font-size: 13.5px; opacity: .9; text-align: center; max-width: 34em; margin: 0; }
+.zoneLangue { display: flex; align-items: center; justify-content: center; min-height: 48px; }
+.pilule { background: rgba(15, 26, 46, .75); border: 2px solid var(--acier2); border-radius: 99px; padding: 5px 12px; display: inline-flex; gap: 6px; align-items: center; font-weight: 800; }
+.choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: min(100%, 560px); }
+.choix .btn { flex: 1 1 150px; }
+.etiq { font-weight: 800; font-size: 14px; text-align: center; margin: 4px 0 -4px; opacity: .9; }
+
+/* Missions */
+#misTete { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+#misGrille { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; width: min(100%, 880px); }
+.mission { position: relative; min-height: 108px; border: var(--bord); border-radius: 18px; box-shadow: var(--ombre); padding: 8px 6px 6px; display: flex; flex-direction: column;
+  align-items: center; gap: 3px; font-weight: 800; color: var(--creme); background: var(--acier2); }
+.mission .num { font-size: 26px; line-height: 1; color: var(--or); text-shadow: 0 2px 0 var(--encre); }
+.mission .ico { width: 30px; height: 30px; }
+.mission .et { font-size: 15px; letter-spacing: 1px; color: var(--or); }
+.mission .et i { font-style: normal; opacity: .3; }
+.mission.env0 { background: linear-gradient(#5d8fc4, #2f5687); }
+.mission.env1 { background: linear-gradient(#7a69c9, #3f3484); }
+.mission.env2 { background: linear-gradient(#d0703d, #7d2c1c); }
+.mission.fermee { background: #2b3446; color: #8b97ad; }
+.mission.fermee .num { color: #8b97ad; }
+.mission.prochaine { outline: 4px solid var(--or); outline-offset: 2px; animation: pouls 1.4s infinite; }
+@keyframes pouls { 50% { box-shadow: 0 0 0 7px rgba(255, 207, 77, .35), 0 6px 0 rgba(0, 0, 0, .3); } }
+
+/* Briefing */
+#brief .carte { display: flex; flex-direction: column; gap: 8px; }
+#briefScene { display: block; align-self: center; width: 100%; height: auto; max-height: 32vh; border-radius: 14px; border: var(--bord); background: var(--acier); object-fit: contain; }
+#briefLieu { font-weight: 800; font-size: 15px; opacity: .85; margin: 0; }
+#briefBut { font-size: 17px; font-weight: 800; margin: 0; }
+#briefDefis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; }
+#briefDefis li::before { content: "★ "; color: var(--or2); }
+#briefDefis li.fait::before { color: #19a35a; }
+#briefAdv { font-size: 14px; margin: 0; }
+
+/* Salon, code */
+#salon .carte, #code .carte { text-align: center; }
+#trCode { font-size: 46px; letter-spacing: 10px; font-weight: 900; color: var(--encre); background: #fff; border: var(--bord); border-radius: 14px; padding: 4px 10px 4px 20px; display: inline-block; }
+#trSaisie { font-size: 40px; letter-spacing: 12px; font-weight: 900; padding-left: 12px; min-height: 52px; }
+#trSieges { display: flex; justify-content: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+#trSieges i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--encre); background: #cdbf9d; }
+#trSieges i.pris { background: var(--vert); }
+#trPave { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; width: min(100%, 520px); }
+#trPave button { min-height: 44px; border: var(--bord); border-radius: 10px; background: var(--creme); color: var(--encre); font-weight: 900; font-size: 18px; padding: 0; }
+#trPave #trEffacer { grid-column: 1 / -1; justify-self: center; padding: 6px 18px; border-radius: 13px; background: var(--acier2); color: var(--creme); font-weight: 800; font-size: 14px; }
+#trCodeMessage { min-height: 1.4em; color: #ffb3b3; font-weight: 800; text-align: center; margin: 0; }
+
+/* Bilan */
+#bilanTitre { font-size: clamp(28px, 7.5vw, 46px); font-weight: 900; text-align: center; text-shadow: 0 3px 0 var(--encre); margin: 0; }
+#bilanTitre.gagne { color: var(--or); } #bilanTitre.perdu { color: #c3cde0; }
+#bilanSous { margin: 0; text-align: center; font-weight: 800; }
+#bilanEtoiles { font-size: 46px; letter-spacing: 6px; color: var(--or); text-shadow: 0 3px 0 var(--encre); line-height: 1; }
+#bilanEtoiles i { font-style: normal; opacity: .25; }
+#bilanDefis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+#bilanDefis li::before { content: "✖ "; color: #c0392b; }
+#bilanDefis li.fait::before { content: "✔ "; color: #19a35a; }
+#bilanListe { display: flex; flex-direction: column; gap: 6px; }
+.fiche { display: flex; align-items: center; gap: 8px; border: 2px solid var(--encre); border-radius: 12px; padding: 5px 8px; background: #fffaf0; font-size: 14px; line-height: 1.2; }
+.fiche.moi { outline: 3px solid var(--or2); background: #fff1c7; }
+.fiche .place { font-weight: 900; font-size: 18px; width: 1.6em; text-align: center; }
+.fiche .txt { flex: 1; min-width: 0; }
+.fiche .txt b { display: block; }
+.fiche .pts { font-weight: 900; font-size: 18px; }
+#bilanManches { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+.qui { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; }
+.pastille { flex: none; }
+
+/* --- Pendant la partie ------------------------------------------------------------------------ */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud .act { pointer-events: auto; }
+#haut { position: absolute; left: calc(8px + var(--g)); right: calc(8px + var(--d)); top: calc(8px + var(--haut)); display: flex; gap: 8px; align-items: flex-start; }
+.rond { width: 48px; height: 48px; flex: none; border-radius: 50%; border: var(--bord); background: var(--acier2); color: var(--creme); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ombre); padding: 0; pointer-events: auto; }
+.rond .ico { width: 26px; height: 26px; }
+#hInfos { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#hTemps { background: rgba(11, 18, 32, .78); border: 2px solid rgba(255, 244, 220, .35); border-radius: 12px; padding: 3px 10px; font-weight: 900; font-size: 17px; text-align: center; white-space: nowrap; }
+#hTemps small { font-size: 12px; opacity: .85; font-weight: 800; margin-left: 6px; }
+#hTemps.presse { color: #ffb3b3; }
+#hScore { background: rgba(11, 18, 32, .72); border-radius: 10px; padding: 2px 9px; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+#hObjectif { background: rgba(255, 244, 220, .94); color: var(--encre); border: 2px solid var(--encre); border-radius: 12px; padding: 3px 10px; font-weight: 900; font-size: 13.5px; text-align: center; max-width: 100%; }
+#radar { width: 128px; height: 80px; flex: none; border: 2px solid rgba(255, 244, 220, .55); border-radius: 10px; background: rgba(11, 18, 32, .55); }
+#hEtat { position: absolute; left: calc(8px + var(--g)); top: calc(64px + var(--haut)); display: flex; flex-direction: column; gap: 5px; width: 116px; }
+.barre { position: relative; height: 13px; border: 2px solid var(--encre); border-radius: 99px; background: rgba(11, 18, 32, .7); overflow: hidden; }
+.barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#8ff0b9, #22b864); transition: width .15s; }
+.barre.ch i { background: linear-gradient(#ffd36e, #ff7a1c); transition: none; }
+.barre.ch.sc i { background: #ff4d4d; animation: clignote .3s infinite; }
+.barre.pv.bas i { background: linear-gradient(#ff9b9b, #e0383d); }
+@keyframes clignote { 50% { opacity: .35; } }
+#hEffets { display: flex; gap: 4px; flex-wrap: wrap; }
+#hEffets span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--encre); background: var(--creme); color: var(--encre); display: inline-flex; align-items: center; justify-content: center; padding: 4px; }
+#hEffets span.fin { animation: clignote .4s infinite; }
+#hVies { display: flex; gap: 3px; }
+#hVies span { width: 22px; height: 16px; display: inline-flex; }
+#hVies span.perdue { opacity: .25; }
+#fil { position: absolute; right: calc(8px + var(--d)); top: calc(96px + var(--haut)); display: flex; flex-direction: column; gap: 4px; align-items: flex-end; max-width: 62vw; }
+#fil div { background: rgba(11, 18, 32, .78); border-radius: 9px; padding: 2px 8px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 4px; animation: entreeT .25s; }
+#fil div.moi { border: 2px solid var(--or); }
+#annonce { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; font-weight: 900; font-size: clamp(30px, 9vw, 64px); color: var(--or);
+  text-shadow: 0 3px 0 var(--encre), 0 0 24px rgba(0, 0, 0, .5); white-space: nowrap; animation: entree .3s; }
+#annonce small { display: block; font-size: .42em; color: var(--creme); margin-top: 6px; white-space: normal; }
+@keyframes entree { from { transform: translate(-50%, -50%) scale(.5); opacity: 0; } }
+@keyframes entreeT { from { transform: translateY(-8px); opacity: 0; } }
+#finManche { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 440px); max-height: 80%; overflow-y: auto; background: var(--creme); color: var(--encre); border: var(--bord);
+  border-radius: 20px; padding: 12px; box-shadow: 0 10px 0 rgba(0, 0, 0, .35); animation: entree .35s; }
+#finManche h3 { margin: 0 0 4px; text-align: center; font-size: 22px; }
+#finManche p { margin: 0 0 8px; text-align: center; font-weight: 800; }
+#finManche table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#finManche td, #finManche th { padding: 3px 4px; text-align: center; }
+#finManche th { font-size: 12px; opacity: .75; }
+#finManche td:nth-child(2) { text-align: left; }
+#finManche tr.moi { background: #ffe9a8; font-weight: 900; }
+#toasts { position: absolute; left: 50%; top: calc(150px + var(--haut)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(90%, 420px); }
+.toast { background: rgba(11, 18, 32, .9); border: 2px solid var(--ciel); border-radius: 12px; padding: 5px 12px; font-weight: 800; font-size: 14px; text-align: center; animation: entreeT .25s; }
+.toast.or { border-color: var(--or); color: var(--or); } .toast.rouge { border-color: var(--rouge); color: #ffc2c2; } .toast.vert { border-color: var(--vert); color: #b8f5d2; }
+#manette { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 3px solid rgba(255, 244, 220, .55); background: rgba(11, 18, 32, .3); }
+#manette i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255, 244, 220, .85); border: 3px solid var(--encre); }
+#aideManette { position: absolute; left: calc(22px + var(--g)); bottom: calc(26px + var(--bas)); width: 132px; height: 132px; border-radius: 50%; border: 3px dashed rgba(255, 244, 220, .45);
+  display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; font-weight: 800; color: rgba(255, 244, 220, .8); padding: 14px; }
+#actions { position: absolute; right: calc(14px + var(--d)); bottom: calc(18px + var(--bas)); display: flex; align-items: flex-end; gap: 12px; }
+.act { position: relative; border-radius: 50%; border: var(--bord); box-shadow: var(--ombre); padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 900; line-height: 1; }
+.act:active, .act.appui { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .38); }
+.tir { width: 92px; height: 92px; background: radial-gradient(circle at 40% 35%, #ff9a8a, #e0383d 70%); color: #fff; font-size: 13px; }
+.tir .ico { width: 40px; height: 40px; }
+#bBonus { width: 66px; height: 66px; background: radial-gradient(circle at 40% 35%, #fff4dc, #ffc93c 75%); color: var(--encre); font-size: 13px; margin-bottom: 30px; }
+#bBonus .ico { width: 34px; height: 34px; }
+#bBonus b { position: absolute; right: -6px; top: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--encre); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+#bBonus[disabled] { filter: grayscale(1); opacity: .45; }
+#bBonus b:empty { display: none; }
+#mort { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(11, 18, 32, .82); border: 2px solid var(--rouge); border-radius: 14px; padding: 6px 14px; font-weight: 900; text-align: center; }
+#reseau { position: absolute; left: 50%; top: calc(8px + var(--haut)); transform: translateX(-50%); z-index: 30; background: var(--rouge); color: #fff; border: var(--bord); border-radius: 12px; padding: 8px 14px; font-weight: 900; font-size: 14px; max-width: 92%; text-align: center; }
+
+/* Pause */
+#pause { background: rgba(11, 18, 32, .92); z-index: 40; }
+
+/* --- Écrans larges, téléphone couché ---------------------------------------------------------- */
+@media (min-width: 900px) {
+  .menu { width: 400px; }
+  #radar { width: 176px; height: 110px; }
+  #hEtat { width: 150px; }
+  #fil { top: calc(126px + var(--haut)); }
+  .tir { width: 104px; height: 104px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .ecran { gap: 8px; padding-top: calc(8px + var(--haut)); }
+  .logo { font-size: clamp(30px, 10vh, 50px); }
+  #titre .centre { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 26px; }
+  #titre .tete { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .regles { display: none; }
+  .btn.gros { min-height: 50px; font-size: 18px; }
+  #briefScene { max-height: 30vh; }
+  #brief .carte { width: min(100%, 760px); }
+  #trPave { grid-template-columns: repeat(11, 1fr); width: min(100%, 640px); gap: 4px; }
+  #trPave #trEffacer { grid-column: span 2; justify-self: stretch; padding: 0 4px; }
+  #code .centre { gap: 6px; }
+  #trSaisie { font-size: 30px; min-height: 38px; }
+  #trCodeMessage { min-height: 1.2em; }
+  /* Salon : la carte à gauche, les boutons à droite (téléphone couché, 260 à 330 px de haut sous la barre). */
+  #ligne .menu { flex-direction: row; align-items: stretch; width: min(100%, 780px); }
+  #ligne .menu .btn { flex: 1 1 0; min-height: 50px; font-size: 16px; }
+  #salon .centre { flex-direction: row; justify-content: center; align-items: center; gap: 16px; }
+  #salon .carte { width: min(56%, 520px); padding: 10px 12px; }
+  #salon .carte p { margin: 4px 0; }
+  #salon .menu { width: min(40%, 320px); }
+  #trSieges { margin: 4px 0; }
+  #trCode { font-size: 34px; }
+  .tir { width: 78px; height: 78px; }
+  #bBonus { width: 56px; height: 56px; margin-bottom: 22px; }
+  #radar { width: 120px; height: 72px; }
+  #hEtat { top: calc(60px + var(--haut)); }
+  #fil { top: calc(86px + var(--haut)); max-width: 40vw; }
+  #annonce { top: 34%; }
+}
+@media (orientation: portrait) and (max-width: 560px) { #hEtat { width: 84px; } }
+@media (max-width: 380px) { #trPave { grid-template-columns: repeat(7, 1fr); } #radar { width: 112px; height: 70px; } }
+@media (prefers-reduced-motion: reduce) { .mission.prochaine, .barre.ch.sc i, #hEffets span.fin { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="monde"></canvas>
+<div id="voile"></div>
+
+<section id="titre" class="ecran">
+  <div class="centre">
+    <div class="tete">
+      <h1 class="logo" data-i18n="titre">Rotors Rivaux</h1>
+      <p class="accroche" data-i18n="titre.accroche">Huit hélicos, une grotte, un seul as du pilotage.</p>
+    </div>
+    <div class="menu">
+      <button id="bJouer" class="btn gros or" data-icone="jouer"><span data-i18n="titre.jouer">Missions</span></button>
+      <button id="bEnLigne" class="btn gros vert" data-tr="jouer" data-icone="joueurs"><span data-i18n="titre.enLigne">Partie en ligne</span></button>
+      <div class="rang">
+        <button id="bLibre" class="btn" data-icone="robot"><span data-i18n="titre.libre">Contre des robots</span></button>
+        <button id="bOptions" class="btn" data-icone="son"><span data-i18n="titre.options">Options</span></button>
+      </div>
+      <div id="zone-langue" class="zoneLangue"></div>
+    </div>
+    <p class="regles" data-i18n="titre.regles">Pilote ton hélico dans les grottes, tire sur les rivaux et évite la roche. Celui qui abat le plus d'hélicos gagne la manche.</p>
+  </div>
+</section>
+
+<section id="missions" class="ecran cache">
+  <button id="misRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="missions.titre">Missions</h2>
+  <div id="misTete"><span class="pilule" id="misEtoiles"></span></div>
+  <div id="misGrille"></div>
+</section>
+
+<section id="brief" class="ecran cache">
+  <button id="briefRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" id="briefTitre"></h2>
+  <div class="carte">
+    <p id="briefLieu"></p>
+    <canvas id="briefScene" width="640" height="300"></canvas>
+    <p id="briefBut"></p>
+    <p id="briefAdv"></p>
+    <ul id="briefDefis"></ul>
+  </div>
+  <button id="briefGo" class="btn gros or" data-icone="jouer"><span data-i18n="brief.go">Décollage !</span></button>
+</section>
+
+<section id="libre" class="ecran cache">
+  <button id="libRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="libre.titre">Contre des robots</h2>
+  <p class="etiq" data-i18n="choix.mode">Combien d'hélicos ?</p>
+  <div class="choix" id="libModes"></div>
+  <p class="etiq" data-i18n="choix.arene">Arène de la première manche</p>
+  <div class="choix" id="libCartes"></div>
+  <p class="etiq" data-i18n="choix.niveau">Robots</p>
+  <div class="choix" id="libNiveaux"></div>
+  <button id="libGo" class="btn gros or" data-icone="jouer"><span data-i18n="libre.go">Décoller</span></button>
+</section>
+
+<section id="ligne" class="ecran cache">
+  <button id="trRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="tr.titre">Partie en ligne</h2>
+  <div class="centre">
+    <p class="etiq" data-i18n="choix.mode">Combien d'hélicos ?</p>
+    <div class="choix" id="trModes">
+      <button class="btn" data-act="trMode" data-v="melee"><span data-i18n="mode.melee">Chacun pour soi à 8</span></button>
+      <button class="btn" data-act="trMode" data-v="melee4"><span data-i18n="mode.melee4">Chacun pour soi à 4</span></button>
+      <button class="btn" data-act="trMode" data-v="duel"><span data-i18n="mode.duel">Duel à 2</span></button>
+    </div>
+    <div class="menu">
+      <button class="btn gros vert" data-tr="chercher" data-icone="joueurs"><span data-i18n="tr.rapide">Partie rapide</span></button>
+      <button class="btn" data-tr="creer" data-icone="plus"><span data-i18n="tr.creer">Créer une partie privée</span></button>
+      <button class="btn" data-tr="rejoindre" data-icone="cadenas"><span data-i18n="tr.rejoindre">Rejoindre avec un code</span></button>
+    </div>
+    <p class="note" data-i18n="tr.note">De 2 à 8 joueurs, 3 manches de 1 min 30. Des robots prennent les places libres : on ne sait qui est un robot qu'à la fin.</p>
+  </div>
+</section>
+
+<section id="salon" class="ecran cache">
+  <h2 class="titreEcran" id="salonTitre"></h2>
+  <div class="centre">
+    <div class="carte">
+      <div id="trCode" class="cache"></div>
+      <p id="trCodeAide" class="cache" data-i18n="tr.codeAide">Donne ce code à tes amis : ils le tapent dans « Rejoindre avec un code ».</p>
+      <div id="trSieges"></div>
+      <p id="trJoueurs" style="font-weight:900;font-size:18px"></p>
+      <p id="trCompte"></p>
+    </div>
+    <div class="menu">
+      <button id="trLancer" class="btn gros or cache"></button>
+      <button class="btn" data-tr="robot" data-icone="robot"><span data-i18n="tr.robots">Jouer avec des robots maintenant</span></button>
+      <button id="trAnnuler" class="btn petit" data-i18n="tr.annuler">Annuler</button>
+    </div>
+  </div>
+</section>
+
+<section id="code" class="ecran cache">
+  <button id="trCodeRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="tr.codeTitre">Code de la partie</h2>
+  <div class="centre">
+    <div id="trSaisie">····</div>
+    <p id="trCodeMessage"></p>
+    <div id="trPave"></div>
+    <button id="trEffacer" class="btn petit" data-i18n="tr.effacer">Effacer</button>
+  </div>
+</section>
+
+<section id="options" class="ecran cache">
+  <button id="optRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="options.titre">Options</h2>
+  <div class="centre">
+    <div class="menu">
+      <button id="optSon" class="btn" data-icone="son"></button>
+      <button id="optMusique" class="btn" data-icone="musique"></button>
+      <button id="optVibre" class="btn" data-icone="vibre"></button>
+      <div id="optEffacer" class="zoneLangue"></div>
+    </div>
+    <p class="note" data-i18n="options.touches">Ordinateur : flèches ou ZQSD pour piloter, Espace pour tirer, Maj ou E pour le bonus, Échap pour la pause.</p>
+  </div>
+</section>
+
+<section id="bilan" class="ecran cache">
+  <h2 id="bilanTitre"></h2>
+  <p id="bilanSous"></p>
+  <div id="bilanEtoiles" class="cache"></div>
+  <div class="carte" style="width:min(100%,640px)">
+    <ul id="bilanDefis" class="cache"></ul>
+    <div id="bilanListe"></div>
+    <p id="bilanManches"></p>
+  </div>
+  <div class="rang" style="width:min(100%,480px)">
+    <button id="bilanRetour" class="btn petit" data-icone="maison"><span data-i18n="bilan.menu">Menu</span></button>
+    <button id="bilanRejouer" class="btn" data-icone="rejouer"><span id="bilanRejouerTexte"></span></button>
+    <button id="bilanSuite" class="btn or"><span id="bilanSuiteTexte"></span></button>
+  </div>
+</section>
+
+<div id="hud" class="cache">
+  <div id="haut">
+    <button id="b-pause" class="rond" data-icone="pause" data-i18n-aria="pause.titre" aria-label="Pause"></button>
+    <div id="hInfos">
+      <div id="hTemps"></div>
+      <div id="hScore"></div>
+      <div id="hObjectif" class="cache"></div>
+    </div>
+    <canvas id="radar" width="256" height="160"></canvas>
+  </div>
+  <div id="hEtat">
+    <div class="barre pv" id="hPv"><i></i></div>
+    <div class="barre ch" id="hCh"><i></i></div>
+    <div id="hVies" class="cache"></div>
+    <div id="hEffets"></div>
+  </div>
+  <div id="fil"></div>
+  <div id="toasts"></div>
+  <div id="annonce" class="cache"></div>
+  <div id="mort" class="cache"></div>
+  <div id="finManche" class="cache"></div>
+  <div id="aideManette" class="cache" data-i18n="hud.aideManette">Pose ton doigt ici pour piloter</div>
+  <div id="manette" class="cache"><i></i></div>
+  <div id="actions">
+    <button id="bBonus" class="act" disabled data-i18n-aria="hud.bonus" aria-label="Bonus"><span class="ico"></span><b></b></button>
+    <button id="bTir" class="act tir" data-icone="tir" data-i18n-aria="hud.tir" aria-label="Tir"><span data-i18n="hud.tir">Tir</span></button>
+  </div>
+  <div id="reseau" class="cache"><span id="reseauTexte"></span></div>
+</div>
+
+<section id="pause" class="ecran cache">
+  <h2 class="titreEcran" data-i18n="pause.titre">Pause</h2>
+  <div class="centre">
+    <p id="pauseNote" class="note"></p>
+    <div class="menu">
+      <button id="b-reprendre" class="btn gros or" data-icone="jouer"><span data-i18n="pause.reprendre">Reprendre</span></button>
+      <div class="rang">
+        <button id="pauseSon" class="btn petit" data-icone="son"></button>
+        <button id="pauseMusique" class="btn petit" data-icone="musique"></button>
+      </div>
+      <button id="b-accueil" class="btn rouge" data-icone="maison"><span data-i18n="pause.quitter">Quitter la partie</span></button>
+      <div id="zone-langue-pause" class="zoneLangue"></div>
+    </div>
+  </div>
+</section>
+
+<script id="rr-jeu">/*RR:JEU*/</script>
+</body>
+</html>

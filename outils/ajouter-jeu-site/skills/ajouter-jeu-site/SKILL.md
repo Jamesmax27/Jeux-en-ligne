@@ -55,7 +55,7 @@ Lire tout le code : les niveaux (données réelles), les gestes au doigt, les to
 
 Proposer en une seule question, puis attendre la validation :
 
-- **titre** (60 caractères au plus) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/` (il donne aussi le nom de la branche `jeu-manuel/<id>`) ;
+- **titre** (60 caractères au plus, **sans article au début** dans aucune langue : « Petit renard des neiges », pas « Le petit renard des neiges » ; même règle pour les traductions, `titre_seo` et l'écran titre du jeu ; contrôlé par `scripts/regles-seo.mjs`) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/` (il donne aussi le nom de la branche `jeu-manuel/<id>`) ;
 - **genre** principal : un identifiant parmi les 13 ; **genres_secondaires** : 0 à 2 autres, seulement s'ils sont au cœur du jeu, jamais `autre` ;
 - **univers** : 1 ou 2 identifiants parmi les 12 (`autre` seul, si rien ne correspond : jamais affiché sur le site) ;
 - **ages** : âge minimum conseillé, au format `"6+"` ;

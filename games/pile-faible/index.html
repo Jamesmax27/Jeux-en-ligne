@@ -1,0 +1,3262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pile Faible</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="langueTitre languePause">
+{
+ "fr": {
+  "titre": "Pile Faible",
+  "age13": "Conseillé dès 13 ans",
+  "titre.consigne": "Garde le doigt sur l'écran pour allumer ta lampe et dirige le faisceau. Les créatures se figent dans la lumière, avancent dans le noir… et ta pile se vide.",
+  "titre.etoiles": "Étoiles : {n} sur {max}",
+  "jouer": "Jouer",
+  "nuits": "Nuits",
+  "lampes": "Lampes",
+  "retour": "Retour",
+  "suivant": "Suivant",
+  "cestParti": "C'est parti !",
+  "nuits.titre": "Les 20 nuits",
+  "nuits.aide": "Gagne une nuit pour ouvrir la suivante. Les étoiles dépendent de la pile qui te reste à l'aube.",
+  "nuits.fermee": "Nuit {n}, encore fermée",
+  "nuits.ouverte": "Nuit {n}, étoiles : {e} sur 3",
+  "lampes.titre": "Tes lampes",
+  "lampes.aide": "Chaque lampe a son faisceau. Les étoiles gagnées en ouvrent de nouvelles.",
+  "lampes.ferme": "Il te faut {n} étoiles",
+  "lampes.largeur": "Largeur",
+  "lampes.portee": "Portée",
+  "lampes.economie": "Économie",
+  "lampe.0.nom": "Lampe de poche",
+  "lampe.0.texte": "Celle de la table de nuit. Rien de spécial, mais elle ne t'a jamais lâché.",
+  "lampe.1.nom": "Lampe large",
+  "lampe.1.texte": "Un faisceau très ouvert pour surveiller toute la pièce, mais il ne porte pas loin.",
+  "lampe.2.nom": "Torche longue",
+  "lampe.2.texte": "Un rayon étroit qui traverse toute la maison. Il faut viser juste.",
+  "lampe.3.nom": "Lampe économe",
+  "lampe.3.texte": "Le même faisceau que la lampe de poche, mais elle vide ta pile bien moins vite.",
+  "lampe.4.nom": "Projecteur",
+  "lampe.4.texte": "Large et puissant : il fige tout ce qui bouge, loin et sur les côtés.",
+  "pause.aria": "Pause",
+  "pause.titre": "Pause",
+  "pause.texte": "Tout est figé. Même elles.",
+  "pause.reprendre": "Reprendre",
+  "pause.recommencer": "Recommencer la nuit",
+  "pause.accueil": "Accueil",
+  "son.aria": "Couper ou remettre le son",
+  "ampoule.aria": "Allumer l'ampoule du plafond (touche E)",
+  "aide.clavier": "Clavier : ← → ou Q D pour tourner · Espace ou ↑ pour allumer · E ampoule · P pause",
+  "heure.minuit": "Minuit",
+  "heure": "{h} h",
+  "pile.pourcent": "{n} %",
+  "nuit.nom": "Nuit {n} · {maison}",
+  "nuit.titre": "Nuit {n}",
+  "maison.chambre": "La chambre",
+  "maison.grenier": "Le grenier",
+  "maison.cave": "La cave",
+  "maison.hopital": "L'hôpital abandonné",
+  "alerte.grande": "La Grande Ombre arrive",
+  "creature.rampant": "Une ombre rampante",
+  "creature.araignee": "Une araignée d'ombre",
+  "creature.mannequin": "Un mannequin",
+  "creature.diviseur": "Une ombre qui se divise",
+  "creature.petite": "Un éclat d'ombre",
+  "creature.phalene": "Une phalène buveuse",
+  "creature.grande": "La Grande Ombre",
+  "conseil.rampant": "Garde ta lampe sur une ombre un peu moins de 2 secondes : elle recule et repart dans le noir.",
+  "conseil.araignee": "Les araignées bondissent d'un coup. Reviens sur elles entre deux sauts.",
+  "conseil.mannequin": "Les mannequins ne bougent que sous ta lampe. Passe ton faisceau à côté d'eux.",
+  "conseil.diviseur": "Une ombre rayée se coupe en deux après une seconde de lumière d'affilée. Éclaire-la par petits coups.",
+  "conseil.petite": "Les éclats sont rapides mais fragiles : une seconde de lampe suffit à les chasser.",
+  "conseil.phalene": "Les phalènes boivent ta pile quand tu les éclaires. Repousse-les vite, ou garde l'ampoule pour elles.",
+  "conseil.grande": "La Grande Ombre ne s'arrête jamais : la lumière la ralentit seulement. Garde-lui une bonne part de ta pile.",
+  "tuto.titre": "Comment survivre",
+  "tuto.1": "Garde le doigt sur l'écran : ta lampe s'allume et suit ton doigt.",
+  "tuto.2": "Dans la lumière, les créatures se figent. Dans le noir, elles avancent vers ton lit.",
+  "tuto.3": "La pile se vide quand la lampe est allumée. Lève le doigt dès que tu peux.",
+  "tuto.clavier": "Une créature que tu gardes près de 2 secondes dans ta lampe recule dans l'ombre (le cercle doré se remplit). Une seule qui touche le lit, et c'est fini.",
+  "nouveau.etiquette": "Nouveau",
+  "nouveau.piles.titre": "Piles de rechange",
+  "nouveau.piles.texte": "Une pile brille parfois au sol. Garde-la un instant dans ton faisceau : elle vole jusqu'à toi et rend 20 % de pile. Elle disparaît vite.",
+  "nouveau.araignee.titre": "Araignées d'ombre",
+  "nouveau.araignee.texte": "Elles attendent, puis bondissent d'un coup. La lumière les fige même en plein saut.",
+  "nouveau.grande.titre": "La Grande Ombre",
+  "nouveau.grande.texte": "Au milieu de la nuit, elle sort du mur. Ta lampe ne l'arrête pas : elle la ralentit seulement. Elle disparaît à l'aube.",
+  "nouveau.mannequin.titre": "Mannequins",
+  "nouveau.mannequin.texte": "Eux, c'est l'inverse : ils ne bougent QUE quand ta lampe les regarde. Fais passer ton faisceau à côté.",
+  "nouveau.lune.titre": "Clair de lune",
+  "nouveau.lune.texte": "La lune entre par les fenêtres et fige les créatures, sans vider ta pile. Mais les nuages la cachent souvent : quand la tache clignote, elle va s'éteindre.",
+  "nouveau.diviseur.titre": "Ombres qui se divisent",
+  "nouveau.diviseur.texte": "Une ombre rayée éclairée plus d'une seconde se coupe en deux petites ombres rapides. Éclaire-la par petits coups.",
+  "nouveau.ampoule.titre": "L'ampoule du plafond",
+  "nouveau.ampoule.texte": "Touche le bouton de l'ampoule (ou la touche E) : toute la maison s'allume une seconde et fige tout le monde, sans pile. Peu de charges par nuit !",
+  "nouveau.phalene.titre": "Phalènes buveuses",
+  "nouveau.phalene.texte": "La lumière les fige, mais tant que tu les éclaires, elles boivent ta pile deux fois plus vite.",
+  "nouveau.salles.titre": "Deux salles",
+  "nouveau.salles.texte": "L'hôpital abandonné. Tu es assis entre deux salles, avec un lit dans chacune. Les murs arrêtent ta lumière : vise par la porte.",
+  "nouveau.salles3.titre": "Trois salles",
+  "nouveau.salles3.texte": "Trois salles, trois lits. Tu ne vois les deux autres que par leurs portes. Les fenêtres et l'ampoule seront précieuses.",
+  "nouveau.finale.titre": "La dernière nuit",
+  "nouveau.finale.texte": "Deux minutes. Toutes les créatures, trois salles, et la Grande Ombre. Tiens jusqu'au lever du soleil.",
+  "fin.gagneTitre": "Nuit {n} : l'aube !",
+  "fin.aube": "Le soleil se lève et les ombres fondent.",
+  "fin.pileRestante": "de pile restante",
+  "fin.record": "Nouveau record !",
+  "fin.recordAncien": "Record : {n} %",
+  "fin.detail": "Piles ramassées : {piles} · Créatures repoussées : {banies}",
+  "fin.lampe": "Nouvelle lampe : {nom} !",
+  "fin.astuce2": "Garde au moins 25 % de pile pour 2 étoiles.",
+  "fin.astuce3": "Garde au moins 50 % de pile pour 3 étoiles.",
+  "fin.suivante": "Nuit suivante",
+  "fin.bilan": "Le bilan",
+  "fin.rejouer": "Rejouer",
+  "fin.nuits": "Nuits",
+  "fin.perduTitre": "Le lit est touché",
+  "fin.perduTexte": "{nom} t'a eu.",
+  "fin.tenu": "Tu as tenu jusqu'à cette heure-là.",
+  "fin.reessayer": "Réessayer",
+  "bilan.titre": "Les 20 nuits sont passées",
+  "bilan.texte": "Chambre, grenier, cave, hôpital : tu as tenu jusqu'à l'aube partout.",
+  "bilan.etoiles": "{n} étoiles sur {max}",
+  "bilan.parfaites": "Nuits parfaites : {n} sur 20",
+  "bilan.suite": "Rejoue les nuits pour finir avec plus de pile et viser les 3 étoiles."
+ },
+ "en": {
+  "titre": "Low Battery",
+  "age13": "Recommended for ages 13 and up",
+  "titre.consigne": "Keep your finger on the screen to turn on your flashlight and aim the beam. Creatures freeze in the light, creep forward in the dark… and your battery drains.",
+  "titre.etoiles": "Stars: {n} of {max}",
+  "jouer": "Play",
+  "nuits": "Nights",
+  "lampes": "Flashlights",
+  "retour": "Back",
+  "suivant": "Next",
+  "cestParti": "Let's go!",
+  "nuits.titre": "The 20 nights",
+  "nuits.aide": "Win a night to unlock the next one. Your stars depend on the battery you have left at dawn.",
+  "nuits.fermee": "Night {n}, still locked",
+  "nuits.ouverte": "Night {n}, stars: {e} of 3",
+  "lampes.titre": "Your flashlights",
+  "lampes.aide": "Each flashlight has its own beam. The stars you earn unlock new ones.",
+  "lampes.ferme": "You need {n} stars",
+  "lampes.largeur": "Width",
+  "lampes.portee": "Range",
+  "lampes.economie": "Economy",
+  "lampe.0.nom": "Pocket flashlight",
+  "lampe.0.texte": "The one from your nightstand. Nothing special, but it has never let you down.",
+  "lampe.1.nom": "Wide lamp",
+  "lampe.1.texte": "A very wide beam to watch the whole room, but it doesn't reach far.",
+  "lampe.2.nom": "Long torch",
+  "lampe.2.texte": "A narrow ray that crosses the whole house. You have to aim well.",
+  "lampe.3.nom": "Thrifty lamp",
+  "lampe.3.texte": "The same beam as the pocket flashlight, but it drains your battery much more slowly.",
+  "lampe.4.nom": "Spotlight",
+  "lampe.4.texte": "Wide and powerful: it freezes everything that moves, far away and to the sides.",
+  "pause.aria": "Pause",
+  "pause.titre": "Pause",
+  "pause.texte": "Everything is frozen. Even them.",
+  "pause.reprendre": "Resume",
+  "pause.recommencer": "Restart the night",
+  "pause.accueil": "Home",
+  "son.aria": "Turn sound off or on",
+  "ampoule.aria": "Turn on the ceiling bulb (E key)",
+  "aide.clavier": "Keyboard: ← → or A D to turn · Space or ↑ to light · E bulb · P pause",
+  "heure.minuit": "Midnight",
+  "heure": "{h} a.m.",
+  "pile.pourcent": "{n}%",
+  "nuit.nom": "Night {n} · {maison}",
+  "nuit.titre": "Night {n}",
+  "maison.chambre": "The bedroom",
+  "maison.grenier": "The attic",
+  "maison.cave": "The cellar",
+  "maison.hopital": "The abandoned hospital",
+  "alerte.grande": "The Great Shadow is coming",
+  "creature.rampant": "A crawling shadow",
+  "creature.araignee": "A shadow spider",
+  "creature.mannequin": "A mannequin",
+  "creature.diviseur": "A splitting shadow",
+  "creature.petite": "A shadow shard",
+  "creature.phalene": "A drinking moth",
+  "creature.grande": "The Great Shadow",
+  "conseil.rampant": "Keep your light on a shadow for a bit under 2 seconds: it backs off into the dark.",
+  "conseil.araignee": "Spiders leap all at once. Come back to them between two jumps.",
+  "conseil.mannequin": "Mannequins only move under your light. Swing your beam past them.",
+  "conseil.diviseur": "A striped shadow splits in two after one second of light in a row. Light it in short bursts.",
+  "conseil.petite": "Shards are fast but fragile: one second of light is enough to chase them off.",
+  "conseil.phalene": "Moths drink your battery while you light them. Push them back fast, or save the bulb for them.",
+  "conseil.grande": "The Great Shadow never stops: light only slows it down. Save a good share of your battery for it.",
+  "tuto.titre": "How to survive",
+  "tuto.1": "Keep your finger on the screen: your flashlight turns on and follows your finger.",
+  "tuto.2": "In the light, creatures freeze. In the dark, they move toward your bed.",
+  "tuto.3": "The battery drains while the light is on. Lift your finger whenever you can.",
+  "tuto.clavier": "A creature you keep in your light for almost 2 seconds backs off into the dark (the golden circle fills up). Just one touching the bed, and it's over.",
+  "nouveau.etiquette": "New",
+  "nouveau.piles.titre": "Spare batteries",
+  "nouveau.piles.texte": "Sometimes a battery glows on the floor. Hold it in your beam for a moment: it flies over to you and gives back 20% battery. It disappears quickly.",
+  "nouveau.araignee.titre": "Shadow spiders",
+  "nouveau.araignee.texte": "They wait, then leap all at once. Light freezes them even in mid-jump.",
+  "nouveau.grande.titre": "The Great Shadow",
+  "nouveau.grande.texte": "In the middle of the night, it comes out of the wall. Your light doesn't stop it: it only slows it down. It vanishes at dawn.",
+  "nouveau.mannequin.titre": "Mannequins",
+  "nouveau.mannequin.texte": "These are the opposite: they ONLY move when your light is looking at them. Swing your beam past them.",
+  "nouveau.lune.titre": "Moonlight",
+  "nouveau.lune.texte": "The moon shines in through the windows and freezes creatures without draining your battery. But clouds often hide it: when the patch flickers, it's about to go out.",
+  "nouveau.diviseur.titre": "Splitting shadows",
+  "nouveau.diviseur.texte": "A striped shadow lit for more than one second splits into two small, fast shadows. Light it in short bursts.",
+  "nouveau.ampoule.titre": "The ceiling bulb",
+  "nouveau.ampoule.texte": "Tap the bulb button (or the E key): the whole house lights up for one second and everyone freezes, at no battery cost. Only a few charges per night!",
+  "nouveau.phalene.titre": "Drinking moths",
+  "nouveau.phalene.texte": "Light freezes them, but while you light them, they drink your battery twice as fast.",
+  "nouveau.salles.titre": "Two wards",
+  "nouveau.salles.texte": "The abandoned hospital. You sit between two wards, with a bed in each one. Walls block your light: aim through the doorway.",
+  "nouveau.salles3.titre": "Three wards",
+  "nouveau.salles3.texte": "Three wards, three beds. You can only see the other two through their doorways. The windows and the bulb will be precious.",
+  "nouveau.finale.titre": "The last night",
+  "nouveau.finale.texte": "Two minutes. Every creature, three wards, and the Great Shadow. Hold on until sunrise.",
+  "fin.gagneTitre": "Night {n}: dawn!",
+  "fin.aube": "The sun comes up and the shadows melt away.",
+  "fin.pileRestante": "battery left",
+  "fin.record": "New record!",
+  "fin.recordAncien": "Record: {n}%",
+  "fin.detail": "Batteries picked up: {piles} · Creatures pushed back: {banies}",
+  "fin.lampe": "New flashlight: {nom}!",
+  "fin.astuce2": "Keep at least 25% battery for 2 stars.",
+  "fin.astuce3": "Keep at least 50% battery for 3 stars.",
+  "fin.suivante": "Next night",
+  "fin.bilan": "Summary",
+  "fin.rejouer": "Play again",
+  "fin.nuits": "Nights",
+  "fin.perduTitre": "The bed was touched",
+  "fin.perduTexte": "{nom} got you.",
+  "fin.tenu": "You held out until this time.",
+  "fin.reessayer": "Try again",
+  "bilan.titre": "All 20 nights are over",
+  "bilan.texte": "Bedroom, attic, cellar, hospital: you made it to dawn everywhere.",
+  "bilan.etoiles": "{n} stars of {max}",
+  "bilan.parfaites": "Perfect nights: {n} of 20",
+  "bilan.suite": "Replay the nights to finish with more battery and aim for 3 stars."
+ },
+ "es": {
+  "titre": "Pila Baja",
+  "age13": "Recomendado a partir de 13 años",
+  "titre.consigne": "Mantén el dedo en la pantalla para encender tu linterna y dirige el haz. Las criaturas se congelan en la luz, avanzan en la oscuridad… y tu pila se gasta.",
+  "titre.etoiles": "Estrellas: {n} de {max}",
+  "jouer": "Jugar",
+  "nuits": "Noches",
+  "lampes": "Linternas",
+  "retour": "Volver",
+  "suivant": "Siguiente",
+  "cestParti": "¡Vamos!",
+  "nuits.titre": "Las 20 noches",
+  "nuits.aide": "Gana una noche para abrir la siguiente. Las estrellas dependen de la pila que te queda al amanecer.",
+  "nuits.fermee": "Noche {n}, todavía cerrada",
+  "nuits.ouverte": "Noche {n}, estrellas: {e} de 3",
+  "lampes.titre": "Tus linternas",
+  "lampes.aide": "Cada linterna tiene su propio haz. Las estrellas que ganas abren otras nuevas.",
+  "lampes.ferme": "Necesitas {n} estrellas",
+  "lampes.largeur": "Anchura",
+  "lampes.portee": "Alcance",
+  "lampes.economie": "Ahorro",
+  "lampe.0.nom": "Linterna de bolsillo",
+  "lampe.0.texte": "La de tu mesita de noche. Nada especial, pero nunca te ha fallado.",
+  "lampe.1.nom": "Linterna ancha",
+  "lampe.1.texte": "Un haz muy abierto para vigilar todo el cuarto, pero no llega lejos.",
+  "lampe.2.nom": "Linterna larga",
+  "lampe.2.texte": "Un rayo estrecho que atraviesa toda la casa. Hay que apuntar bien.",
+  "lampe.3.nom": "Linterna ahorradora",
+  "lampe.3.texte": "El mismo haz que la linterna de bolsillo, pero gasta tu pila mucho más despacio.",
+  "lampe.4.nom": "Foco",
+  "lampe.4.texte": "Ancho y potente: congela todo lo que se mueve, lejos y a los lados.",
+  "pause.aria": "Pausa",
+  "pause.titre": "Pausa",
+  "pause.texte": "Todo está congelado. Incluso ellas.",
+  "pause.reprendre": "Seguir",
+  "pause.recommencer": "Reiniciar la noche",
+  "pause.accueil": "Inicio",
+  "son.aria": "Quitar o poner el sonido",
+  "ampoule.aria": "Encender la bombilla del techo (tecla E)",
+  "aide.clavier": "Teclado: ← → o A D para girar · Espacio o ↑ para encender · E bombilla · P pausa",
+  "heure.minuit": "Medianoche",
+  "heure": "Las {h}",
+  "pile.pourcent": "{n} %",
+  "nuit.nom": "Noche {n} · {maison}",
+  "nuit.titre": "Noche {n}",
+  "maison.chambre": "El cuarto",
+  "maison.grenier": "El desván",
+  "maison.cave": "El sótano",
+  "maison.hopital": "El hospital abandonado",
+  "alerte.grande": "Llega la Gran Sombra",
+  "creature.rampant": "Una sombra rastrera",
+  "creature.araignee": "Una araña de sombra",
+  "creature.mannequin": "Un maniquí",
+  "creature.diviseur": "Una sombra que se divide",
+  "creature.petite": "Un fragmento de sombra",
+  "creature.phalene": "Una polilla bebedora",
+  "creature.grande": "La Gran Sombra",
+  "conseil.rampant": "Mantén la luz sobre una sombra un poco menos de 2 segundos: retrocede y vuelve a la oscuridad.",
+  "conseil.araignee": "Las arañas saltan de golpe. Vuelve a ellas entre dos saltos.",
+  "conseil.mannequin": "Los maniquíes solo se mueven bajo tu luz. Pasa el haz por su lado.",
+  "conseil.diviseur": "Una sombra rayada se parte en dos tras un segundo seguido de luz. Ilumínala con golpes cortos.",
+  "conseil.petite": "Los fragmentos son rápidos pero frágiles: un segundo de luz basta para echarlos.",
+  "conseil.phalene": "Las polillas se beben tu pila mientras las iluminas. Hazlas retroceder rápido, o guarda la bombilla para ellas.",
+  "conseil.grande": "La Gran Sombra nunca se detiene: la luz solo la frena. Guárdale una buena parte de tu pila.",
+  "tuto.titre": "Cómo sobrevivir",
+  "tuto.1": "Mantén el dedo en la pantalla: tu linterna se enciende y sigue tu dedo.",
+  "tuto.2": "En la luz, las criaturas se congelan. En la oscuridad, avanzan hacia tu cama.",
+  "tuto.3": "La pila se gasta con la linterna encendida. Levanta el dedo siempre que puedas.",
+  "tuto.clavier": "Una criatura que mantienes casi 2 segundos en tu luz retrocede a la sombra (el círculo dorado se llena). Con que una sola toque la cama, se acabó.",
+  "nouveau.etiquette": "Nuevo",
+  "nouveau.piles.titre": "Pilas de repuesto",
+  "nouveau.piles.texte": "A veces brilla una pila en el suelo. Mantenla un momento en tu haz: vuela hasta ti y te devuelve un 20 % de pila. Desaparece pronto.",
+  "nouveau.araignee.titre": "Arañas de sombra",
+  "nouveau.araignee.texte": "Esperan y luego saltan de golpe. La luz las congela incluso en pleno salto.",
+  "nouveau.grande.titre": "La Gran Sombra",
+  "nouveau.grande.texte": "A mitad de la noche, sale de la pared. Tu linterna no la detiene: solo la frena. Desaparece al amanecer.",
+  "nouveau.mannequin.titre": "Maniquíes",
+  "nouveau.mannequin.texte": "Ellos son lo contrario: SOLO se mueven cuando tu linterna los mira. Pasa el haz por su lado.",
+  "nouveau.lune.titre": "Luz de luna",
+  "nouveau.lune.texte": "La luna entra por las ventanas y congela a las criaturas sin gastar tu pila. Pero las nubes la tapan a menudo: cuando la mancha parpadea, se va a apagar.",
+  "nouveau.diviseur.titre": "Sombras que se dividen",
+  "nouveau.diviseur.texte": "Una sombra rayada iluminada más de un segundo se parte en dos sombras pequeñas y rápidas. Ilumínala con golpes cortos.",
+  "nouveau.ampoule.titre": "La bombilla del techo",
+  "nouveau.ampoule.texte": "Toca el botón de la bombilla (o la tecla E): toda la casa se ilumina un segundo y todos se congelan, sin gastar pila. ¡Pocas cargas por noche!",
+  "nouveau.phalene.titre": "Polillas bebedoras",
+  "nouveau.phalene.texte": "La luz las congela, pero mientras las iluminas, se beben tu pila el doble de rápido.",
+  "nouveau.salles.titre": "Dos salas",
+  "nouveau.salles.texte": "El hospital abandonado. Estás sentado entre dos salas, con una cama en cada una. Las paredes detienen tu luz: apunta por la puerta.",
+  "nouveau.salles3.titre": "Tres salas",
+  "nouveau.salles3.texte": "Tres salas, tres camas. Solo ves las otras dos por sus puertas. Las ventanas y la bombilla serán muy valiosas.",
+  "nouveau.finale.titre": "La última noche",
+  "nouveau.finale.texte": "Dos minutos. Todas las criaturas, tres salas y la Gran Sombra. Aguanta hasta que salga el sol.",
+  "fin.gagneTitre": "Noche {n}: ¡amanece!",
+  "fin.aube": "Sale el sol y las sombras se deshacen.",
+  "fin.pileRestante": "de pila restante",
+  "fin.record": "¡Nuevo récord!",
+  "fin.recordAncien": "Récord: {n} %",
+  "fin.detail": "Pilas recogidas: {piles} · Criaturas rechazadas: {banies}",
+  "fin.lampe": "¡Nueva linterna: {nom}!",
+  "fin.astuce2": "Guarda al menos un 25 % de pila para 2 estrellas.",
+  "fin.astuce3": "Guarda al menos un 50 % de pila para 3 estrellas.",
+  "fin.suivante": "Noche siguiente",
+  "fin.bilan": "El resumen",
+  "fin.rejouer": "Jugar otra vez",
+  "fin.nuits": "Noches",
+  "fin.perduTitre": "Tocaron la cama",
+  "fin.perduTexte": "{nom} te atrapó.",
+  "fin.tenu": "Aguantaste hasta esta hora.",
+  "fin.reessayer": "Reintentar",
+  "bilan.titre": "Las 20 noches han pasado",
+  "bilan.texte": "Cuarto, desván, sótano, hospital: aguantaste hasta el amanecer en todas partes.",
+  "bilan.etoiles": "{n} estrellas de {max}",
+  "bilan.parfaites": "Noches perfectas: {n} de 20",
+  "bilan.suite": "Vuelve a jugar las noches para terminar con más pila y conseguir las 3 estrellas."
+ },
+ "pt": {
+  "titre": "Pilha Fraca",
+  "age13": "Recomendado a partir de 13 anos",
+  "titre.consigne": "Mantenha o dedo na tela para acender sua lanterna e mire o facho. As criaturas congelam na luz, avançam no escuro… e sua pilha vai acabando.",
+  "titre.etoiles": "Estrelas: {n} de {max}",
+  "jouer": "Jogar",
+  "nuits": "Noites",
+  "lampes": "Lanternas",
+  "retour": "Voltar",
+  "suivant": "Próximo",
+  "cestParti": "Vamos lá!",
+  "nuits.titre": "As 20 noites",
+  "nuits.aide": "Vença uma noite para abrir a próxima. As estrelas dependem da pilha que sobra no amanhecer.",
+  "nuits.fermee": "Noite {n}, ainda fechada",
+  "nuits.ouverte": "Noite {n}, estrelas: {e} de 3",
+  "lampes.titre": "Suas lanternas",
+  "lampes.aide": "Cada lanterna tem seu próprio facho. As estrelas que você ganha abrem novas.",
+  "lampes.ferme": "Você precisa de {n} estrelas",
+  "lampes.largeur": "Largura",
+  "lampes.portee": "Alcance",
+  "lampes.economie": "Economia",
+  "lampe.0.nom": "Lanterna de bolso",
+  "lampe.0.texte": "A do seu criado-mudo. Nada de especial, mas nunca te deixou na mão.",
+  "lampe.1.nom": "Lanterna larga",
+  "lampe.1.texte": "Um facho bem aberto para vigiar o quarto todo, mas que não vai longe.",
+  "lampe.2.nom": "Lanterna longa",
+  "lampe.2.texte": "Um raio estreito que atravessa a casa toda. É preciso mirar bem.",
+  "lampe.3.nom": "Lanterna econômica",
+  "lampe.3.texte": "O mesmo facho da lanterna de bolso, mas gasta sua pilha bem mais devagar.",
+  "lampe.4.nom": "Holofote",
+  "lampe.4.texte": "Largo e potente: congela tudo o que se mexe, longe e dos lados.",
+  "pause.aria": "Pausa",
+  "pause.titre": "Pausa",
+  "pause.texte": "Tudo está congelado. Até elas.",
+  "pause.reprendre": "Continuar",
+  "pause.recommencer": "Recomeçar a noite",
+  "pause.accueil": "Início",
+  "son.aria": "Desligar ou ligar o som",
+  "ampoule.aria": "Acender a lâmpada do teto (tecla E)",
+  "aide.clavier": "Teclado: ← → ou A D para girar · Espaço ou ↑ para acender · E lâmpada · P pausa",
+  "heure.minuit": "Meia-noite",
+  "heure": "{h}h",
+  "pile.pourcent": "{n} %",
+  "nuit.nom": "Noite {n} · {maison}",
+  "nuit.titre": "Noite {n}",
+  "maison.chambre": "O quarto",
+  "maison.grenier": "O sótão",
+  "maison.cave": "O porão",
+  "maison.hopital": "O hospital abandonado",
+  "alerte.grande": "A Grande Sombra está chegando",
+  "creature.rampant": "Uma sombra rastejante",
+  "creature.araignee": "Uma aranha de sombra",
+  "creature.mannequin": "Um manequim",
+  "creature.diviseur": "Uma sombra que se divide",
+  "creature.petite": "Um caco de sombra",
+  "creature.phalene": "Uma mariposa bebedora",
+  "creature.grande": "A Grande Sombra",
+  "conseil.rampant": "Mantenha a luz numa sombra por um pouco menos de 2 segundos: ela recua e volta para o escuro.",
+  "conseil.araignee": "As aranhas pulam de uma vez. Volte para elas entre dois pulos.",
+  "conseil.mannequin": "Os manequins só se mexem sob a sua luz. Passe o facho ao lado deles.",
+  "conseil.diviseur": "Uma sombra listrada se parte em duas depois de um segundo seguido de luz. Ilumine-a com toques curtos.",
+  "conseil.petite": "Os cacos são rápidos, mas frágeis: um segundo de luz basta para espantá-los.",
+  "conseil.phalene": "As mariposas bebem sua pilha enquanto você as ilumina. Faça-as recuar rápido, ou guarde a lâmpada para elas.",
+  "conseil.grande": "A Grande Sombra nunca para: a luz só a deixa mais lenta. Guarde uma boa parte da pilha para ela.",
+  "tuto.titre": "Como sobreviver",
+  "tuto.1": "Mantenha o dedo na tela: sua lanterna acende e segue o seu dedo.",
+  "tuto.2": "Na luz, as criaturas congelam. No escuro, elas avançam para a sua cama.",
+  "tuto.3": "A pilha gasta enquanto a lanterna está acesa. Levante o dedo sempre que puder.",
+  "tuto.clavier": "Uma criatura que você mantém quase 2 segundos na luz recua para a sombra (o círculo dourado se enche). Basta uma tocar a cama, e acabou.",
+  "nouveau.etiquette": "Novo",
+  "nouveau.piles.titre": "Pilhas reservas",
+  "nouveau.piles.texte": "Às vezes uma pilha brilha no chão. Mantenha-a um instante no facho: ela voa até você e devolve 20 % de pilha. Ela some rápido.",
+  "nouveau.araignee.titre": "Aranhas de sombra",
+  "nouveau.araignee.texte": "Elas esperam e depois pulam de uma vez. A luz as congela até no meio do pulo.",
+  "nouveau.grande.titre": "A Grande Sombra",
+  "nouveau.grande.texte": "No meio da noite, ela sai da parede. Sua lanterna não a para: só a deixa mais lenta. Ela some no amanhecer.",
+  "nouveau.mannequin.titre": "Manequins",
+  "nouveau.mannequin.texte": "Eles são o contrário: SÓ se mexem quando a sua lanterna olha para eles. Passe o facho ao lado.",
+  "nouveau.lune.titre": "Luz da lua",
+  "nouveau.lune.texte": "A lua entra pelas janelas e congela as criaturas sem gastar sua pilha. Mas as nuvens a escondem com frequência: quando a mancha pisca, ela vai apagar.",
+  "nouveau.diviseur.titre": "Sombras que se dividem",
+  "nouveau.diviseur.texte": "Uma sombra listrada iluminada por mais de um segundo se parte em duas sombras pequenas e rápidas. Ilumine-a com toques curtos.",
+  "nouveau.ampoule.titre": "A lâmpada do teto",
+  "nouveau.ampoule.texte": "Toque no botão da lâmpada (ou na tecla E): a casa inteira acende por um segundo e todos congelam, sem gastar pilha. Poucas cargas por noite!",
+  "nouveau.phalene.titre": "Mariposas bebedoras",
+  "nouveau.phalene.texte": "A luz as congela, mas enquanto você as ilumina, elas bebem sua pilha duas vezes mais rápido.",
+  "nouveau.salles.titre": "Duas alas",
+  "nouveau.salles.texte": "O hospital abandonado. Você está sentado entre duas alas, com uma cama em cada uma. As paredes bloqueiam sua luz: mire pela porta.",
+  "nouveau.salles3.titre": "Três alas",
+  "nouveau.salles3.texte": "Três alas, três camas. Você só vê as outras duas pelas portas. As janelas e a lâmpada vão valer ouro.",
+  "nouveau.finale.titre": "A última noite",
+  "nouveau.finale.texte": "Dois minutos. Todas as criaturas, três alas e a Grande Sombra. Aguente até o sol nascer.",
+  "fin.gagneTitre": "Noite {n}: amanheceu!",
+  "fin.aube": "O sol nasce e as sombras derretem.",
+  "fin.pileRestante": "de pilha restante",
+  "fin.record": "Novo recorde!",
+  "fin.recordAncien": "Recorde: {n} %",
+  "fin.detail": "Pilhas pegas: {piles} · Criaturas afastadas: {banies}",
+  "fin.lampe": "Nova lanterna: {nom}!",
+  "fin.astuce2": "Guarde pelo menos 25 % de pilha para ganhar 2 estrelas.",
+  "fin.astuce3": "Guarde pelo menos 50 % de pilha para ganhar 3 estrelas.",
+  "fin.suivante": "Próxima noite",
+  "fin.bilan": "O resumo",
+  "fin.rejouer": "Jogar de novo",
+  "fin.nuits": "Noites",
+  "fin.perduTitre": "A cama foi tocada",
+  "fin.perduTexte": "{nom} te pegou.",
+  "fin.tenu": "Você aguentou até este horário.",
+  "fin.reessayer": "Tentar de novo",
+  "bilan.titre": "As 20 noites passaram",
+  "bilan.texte": "Quarto, sótão, porão, hospital: você aguentou até o amanhecer em todos.",
+  "bilan.etoiles": "{n} estrelas de {max}",
+  "bilan.parfaites": "Noites perfeitas: {n} de 20",
+  "bilan.suite": "Jogue as noites de novo para terminar com mais pilha e buscar as 3 estrelas."
+ },
+ "de": {
+  "titre": "Schwache Batterie",
+  "age13": "Empfohlen ab 13 Jahren",
+  "titre.consigne": "Lass den Finger auf dem Bildschirm, um deine Lampe einzuschalten, und lenke den Lichtkegel. Kreaturen erstarren im Licht, kriechen im Dunkeln… und deine Batterie wird leer.",
+  "titre.etoiles": "Sterne: {n} von {max}",
+  "jouer": "Spielen",
+  "nuits": "Nächte",
+  "lampes": "Lampen",
+  "retour": "Zurück",
+  "suivant": "Weiter",
+  "cestParti": "Los geht's!",
+  "nuits.titre": "Die 20 Nächte",
+  "nuits.aide": "Gewinne eine Nacht, um die nächste zu öffnen. Die Sterne hängen von der Batterie ab, die dir am Morgen bleibt.",
+  "nuits.fermee": "Nacht {n}, noch gesperrt",
+  "nuits.ouverte": "Nacht {n}, Sterne: {e} von 3",
+  "lampes.titre": "Deine Lampen",
+  "lampes.aide": "Jede Lampe hat ihren eigenen Lichtkegel. Mit gewonnenen Sternen schaltest du neue frei.",
+  "lampes.ferme": "Du brauchst {n} Sterne",
+  "lampes.largeur": "Breite",
+  "lampes.portee": "Reichweite",
+  "lampes.economie": "Sparsamkeit",
+  "lampe.0.nom": "Taschenlampe",
+  "lampe.0.texte": "Die vom Nachttisch. Nichts Besonderes, aber sie hat dich nie im Stich gelassen.",
+  "lampe.1.nom": "Breite Lampe",
+  "lampe.1.texte": "Ein sehr breiter Lichtkegel für das ganze Zimmer, aber er reicht nicht weit.",
+  "lampe.2.nom": "Lange Fackel",
+  "lampe.2.texte": "Ein schmaler Strahl, der durchs ganze Haus reicht. Du musst genau zielen.",
+  "lampe.3.nom": "Sparlampe",
+  "lampe.3.texte": "Derselbe Lichtkegel wie die Taschenlampe, aber sie leert deine Batterie viel langsamer.",
+  "lampe.4.nom": "Scheinwerfer",
+  "lampe.4.texte": "Breit und stark: Er lässt alles erstarren, was sich bewegt, weit weg und an den Seiten.",
+  "pause.aria": "Pause",
+  "pause.titre": "Pause",
+  "pause.texte": "Alles ist erstarrt. Sogar sie.",
+  "pause.reprendre": "Weiter",
+  "pause.recommencer": "Nacht neu starten",
+  "pause.accueil": "Startseite",
+  "son.aria": "Ton aus- oder einschalten",
+  "ampoule.aria": "Deckenlampe einschalten (Taste E)",
+  "aide.clavier": "Tastatur: ← → oder A D zum Drehen · Leertaste oder ↑ für Licht · E Deckenlampe · P Pause",
+  "heure.minuit": "Mitternacht",
+  "heure": "{h} Uhr",
+  "pile.pourcent": "{n} %",
+  "nuit.nom": "Nacht {n} · {maison}",
+  "nuit.titre": "Nacht {n}",
+  "maison.chambre": "Das Kinderzimmer",
+  "maison.grenier": "Der Dachboden",
+  "maison.cave": "Der Keller",
+  "maison.hopital": "Das verlassene Krankenhaus",
+  "alerte.grande": "Der Große Schatten kommt",
+  "creature.rampant": "Ein kriechender Schatten",
+  "creature.araignee": "Eine Schattenspinne",
+  "creature.mannequin": "Eine Schaufensterpuppe",
+  "creature.diviseur": "Ein Schatten, der sich teilt",
+  "creature.petite": "Ein Schattensplitter",
+  "creature.phalene": "Eine durstige Motte",
+  "creature.grande": "Der Große Schatten",
+  "conseil.rampant": "Halte dein Licht knapp 2 Sekunden auf einen Schatten: Er weicht zurück ins Dunkel.",
+  "conseil.araignee": "Spinnen springen ganz plötzlich. Leuchte sie zwischen zwei Sprüngen wieder an.",
+  "conseil.mannequin": "Schaufensterpuppen bewegen sich nur in deinem Licht. Führ den Lichtkegel an ihnen vorbei.",
+  "conseil.diviseur": "Ein gestreifter Schatten teilt sich nach einer Sekunde Licht am Stück. Leuchte ihn nur kurz an.",
+  "conseil.petite": "Splitter sind schnell, aber schwach: Eine Sekunde Licht reicht, um sie zu verjagen.",
+  "conseil.phalene": "Motten trinken deine Batterie, solange du sie anleuchtest. Vertreib sie schnell oder heb die Deckenlampe für sie auf.",
+  "conseil.grande": "Der Große Schatten hält nie an: Licht bremst ihn nur. Heb einen guten Teil deiner Batterie für ihn auf.",
+  "tuto.titre": "So überlebst du",
+  "tuto.1": "Lass den Finger auf dem Bildschirm: Deine Lampe geht an und folgt deinem Finger.",
+  "tuto.2": "Im Licht erstarren die Kreaturen. Im Dunkeln kriechen sie auf dein Bett zu.",
+  "tuto.3": "Die Batterie leert sich, solange die Lampe an ist. Heb den Finger, wann immer du kannst.",
+  "tuto.clavier": "Eine Kreatur, die du fast 2 Sekunden im Licht hältst, weicht in die Schatten zurück (der goldene Kreis füllt sich). Berührt nur eine das Bett, ist es vorbei.",
+  "nouveau.etiquette": "Neu",
+  "nouveau.piles.titre": "Ersatzbatterien",
+  "nouveau.piles.texte": "Manchmal leuchtet eine Batterie auf dem Boden. Halte sie kurz im Lichtkegel: Sie fliegt zu dir und gibt dir 20 % Batterie zurück. Sie verschwindet schnell.",
+  "nouveau.araignee.titre": "Schattenspinnen",
+  "nouveau.araignee.texte": "Sie warten und springen dann ganz plötzlich. Licht lässt sie sogar mitten im Sprung erstarren.",
+  "nouveau.grande.titre": "Der Große Schatten",
+  "nouveau.grande.texte": "Mitten in der Nacht kommt er aus der Wand. Deine Lampe hält ihn nicht auf: Sie bremst ihn nur. Im Morgengrauen verschwindet er.",
+  "nouveau.mannequin.titre": "Schaufensterpuppen",
+  "nouveau.mannequin.texte": "Sie sind das Gegenteil: Sie bewegen sich NUR, wenn deine Lampe sie ansieht. Führ den Lichtkegel an ihnen vorbei.",
+  "nouveau.lune.titre": "Mondlicht",
+  "nouveau.lune.texte": "Der Mond scheint durch die Fenster und lässt Kreaturen erstarren, ohne deine Batterie zu leeren. Aber oft verdecken ihn Wolken: Wenn der Fleck flackert, geht er gleich aus.",
+  "nouveau.diviseur.titre": "Schatten, die sich teilen",
+  "nouveau.diviseur.texte": "Ein gestreifter Schatten, der länger als eine Sekunde im Licht ist, teilt sich in zwei kleine, schnelle Schatten. Leuchte ihn nur kurz an.",
+  "nouveau.ampoule.titre": "Die Deckenlampe",
+  "nouveau.ampoule.texte": "Tippe auf den Lampenknopf (oder Taste E): Das ganze Haus wird eine Sekunde lang hell und alle erstarren, ohne Batterie zu kosten. Nur wenige Ladungen pro Nacht!",
+  "nouveau.phalene.titre": "Durstige Motten",
+  "nouveau.phalene.texte": "Licht lässt sie erstarren, aber solange du sie anleuchtest, trinken sie deine Batterie doppelt so schnell.",
+  "nouveau.salles.titre": "Zwei Säle",
+  "nouveau.salles.texte": "Das verlassene Krankenhaus. Du sitzt zwischen zwei Sälen, in jedem steht ein Bett. Wände halten dein Licht auf: Ziel durch die Tür.",
+  "nouveau.salles3.titre": "Drei Säle",
+  "nouveau.salles3.texte": "Drei Säle, drei Betten. Die anderen beiden siehst du nur durch ihre Türen. Die Fenster und die Deckenlampe sind Gold wert.",
+  "nouveau.finale.titre": "Die letzte Nacht",
+  "nouveau.finale.texte": "Zwei Minuten. Alle Kreaturen, drei Säle und der Große Schatten. Halte durch bis zum Sonnenaufgang.",
+  "fin.gagneTitre": "Nacht {n}: Morgengrauen!",
+  "fin.aube": "Die Sonne geht auf und die Schatten schmelzen.",
+  "fin.pileRestante": "Batterie übrig",
+  "fin.record": "Neuer Rekord!",
+  "fin.recordAncien": "Rekord: {n} %",
+  "fin.detail": "Batterien gesammelt: {piles} · Kreaturen vertrieben: {banies}",
+  "fin.lampe": "Neue Lampe: {nom}!",
+  "fin.astuce2": "Behalte mindestens 25 % Batterie für 2 Sterne.",
+  "fin.astuce3": "Behalte mindestens 50 % Batterie für 3 Sterne.",
+  "fin.suivante": "Nächste Nacht",
+  "fin.bilan": "Bilanz",
+  "fin.rejouer": "Nochmal spielen",
+  "fin.nuits": "Nächte",
+  "fin.perduTitre": "Das Bett wurde berührt",
+  "fin.perduTexte": "{nom} hat dich erwischt.",
+  "fin.tenu": "So lange hast du durchgehalten.",
+  "fin.reessayer": "Nochmal versuchen",
+  "bilan.titre": "Alle 20 Nächte sind vorbei",
+  "bilan.texte": "Kinderzimmer, Dachboden, Keller, Krankenhaus: Überall hast du bis zum Morgen durchgehalten.",
+  "bilan.etoiles": "{n} Sterne von {max}",
+  "bilan.parfaites": "Perfekte Nächte: {n} von 20",
+  "bilan.suite": "Spiel die Nächte noch einmal, um mit mehr Batterie fertig zu werden und 3 Sterne zu holen."
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#07070d;color:#efe9dc;font-family:system-ui,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid #5b5470;background:#1c1828;border-radius:14px;min-height:44px;min-width:44px;padding:8px 16px;font-weight:700;font-size:16px;line-height:1.15}
+button:hover{background:#28223a}
+button:focus-visible{outline:3px solid #ffd77a;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.gros{font-size:22px;padding:14px 34px;background:linear-gradient(#ffd77a,#e0a43c);color:#221405;border-color:#ffe9b0;box-shadow:0 0 28px rgba(255,200,90,.45)}
+.gros:hover{background:linear-gradient(#ffe39a,#eab352)}
+.principal{background:#e8b44e;color:#20140a;border-color:#ffe2a0}
+.principal:hover{background:#f3c566}
+.ecran{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+.ecran.visible{display:flex}
+.panneau{background:rgba(14,12,22,.92);border:2px solid #4a4360;border-radius:20px;padding:18px 18px 16px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.panneau.large{max-width:760px}
+.panneau h2{margin:2px 0 10px;font-size:24px;color:#ffd98a}
+.panneau p{margin:8px 0;line-height:1.4}
+.boutons{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+/* Écran titre */
+#ecTitre{background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 0,rgba(0,0,0,.55) 70%)}
+.titreBloc{text-align:center;max-width:560px;width:100%}
+.titreBloc h1{margin:0;font-size:clamp(44px,12vw,92px);letter-spacing:.02em;line-height:1;color:#fff4d8;text-shadow:0 0 18px rgba(255,214,120,.75),0 0 60px rgba(255,170,60,.45),0 4px 0 #2a1c08}
+.age{display:inline-block;margin:12px 0 4px;padding:4px 12px;border-radius:999px;background:#5b1621;color:#ffd6d6;font-weight:800;font-size:14px;border:1px solid #a33a48}
+.consigne{font-size:17px;line-height:1.4;margin:10px auto 18px;max-width:440px;color:#e8e1d2;text-shadow:0 2px 6px #000}
+.ligne{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px}
+#titreEtoiles{margin-top:12px;color:#ffd77a;font-weight:700;min-height:1.3em}
+/* HUD */
+#hud{position:fixed;left:0;right:0;top:0;z-index:10;display:none;align-items:flex-start;justify-content:space-between;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 0;pointer-events:none}
+#hud.visible{display:flex}
+#hud>*{pointer-events:auto}
+.rond{width:48px;height:48px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(20,17,30,.82)}
+.rond svg{width:24px;height:24px}
+#horloge{flex:1;max-width:340px;text-align:center;background:rgba(12,10,20,.78);border:1px solid #3e3852;border-radius:14px;padding:5px 10px 6px;pointer-events:none}
+#heure{font-weight:800;font-size:18px;color:#cfd8ff}
+#nomNuit{font-size:12px;line-height:1.15;color:#a9a2bb;margin-top:2px}
+.barreNuit{height:7px;border-radius:5px;background:#231f33;margin-top:4px;overflow:hidden}
+#barreNuit{display:block;height:100%;width:0;background:linear-gradient(90deg,#3c4a9c,#c07a4a,#ffd27a);border-radius:5px}
+#droite{display:flex;gap:8px;align-items:flex-start}
+#pileBox{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(12,10,20,.78);border:1px solid #3e3852;border-radius:14px;padding:6px 8px}
+.pile{position:relative;width:62px;height:24px;border:3px solid #d9d4c6;border-radius:5px;padding:2px}
+.pile::after{content:"";position:absolute;right:-8px;top:5px;width:5px;height:9px;background:#d9d4c6;border-radius:0 3px 3px 0}
+#pileJauge{display:block;height:100%;width:100%;background:#7be36d;border-radius:2px;transition:background .3s}
+#pileTxt{font-size:13px;font-weight:800}
+#pileBox.faible .pile{border-color:#ff6a5a;animation:clignote .6s infinite}
+@keyframes clignote{50%{opacity:.45}}
+#btnAmpoule{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:none;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;background:rgba(40,32,18,.9);border-color:#ffd77a;min-height:56px}
+#btnAmpoule.visible{display:flex}
+#btnAmpoule svg{width:30px;height:30px}
+#ampCharges{display:flex;gap:5px}
+#ampCharges i{width:12px;height:12px;border-radius:50%;background:#ffd77a;box-shadow:0 0 8px #ffd77a}
+#ampCharges i.vide{background:#3b3426;box-shadow:none}
+#carteNuit{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:12;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+#carteNuit.visible{opacity:1}
+#carteTitre{display:block;font-size:clamp(30px,8vw,54px);color:#fff2d0;text-shadow:0 0 20px rgba(255,200,100,.6),0 3px 0 #000}
+#carteSous{display:block;font-size:18px;color:#c9c1dc;margin-top:6px;text-shadow:0 2px 4px #000}
+#aideClavier{position:fixed;left:10px;bottom:10px;z-index:9;font-size:12px;color:#8e88a2;display:none;max-width:45%}
+#aideClavier.visible{display:block}
+/* Fenêtres */
+#fenDemo{display:block;width:100%;max-width:360px;aspect-ratio:16/10;margin:6px auto 8px;border-radius:12px;border:1px solid #4a4360;background:#05050a}
+#fenCorps{line-height:1.4}
+.etapes{text-align:left;margin:6px auto;max-width:400px;padding:0;list-style:none}
+.etapes li{padding:6px 10px;border-radius:10px;margin:4px 0;color:#a49eb4;transition:background .3s,color .3s}
+.etapes li.actif{background:#2b2440;color:#fff3d6}
+.nouveau{display:inline-block;background:#ffd77a;color:#2a1a05;font-weight:900;border-radius:999px;padding:2px 10px;font-size:13px;margin-bottom:6px}
+.etoilesBilan{display:flex;justify-content:center;gap:10px;margin:8px 0}
+.etoilesBilan svg{width:54px;height:54px;transform:scale(.3);opacity:.25;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+.etoilesBilan svg.on{transform:scale(1);opacity:1}
+.chiffre{font-size:40px;font-weight:900;color:#9ff08f;margin:4px 0}
+.record{color:#ffd77a;font-weight:800}
+.deblocage{color:#9fd7ff;font-weight:800}
+.conseil{color:#c9c1dc;font-size:15px}
+/* Nuits */
+.maisonTitre{margin:14px 0 6px;font-weight:800;color:#d9cfee;text-align:left;display:flex;align-items:center;gap:8px}
+.maisonTitre i{display:inline-block;width:14px;height:14px;border-radius:4px}
+.grille{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.nuit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;min-height:64px;border-radius:14px}
+.nuit b{font-size:20px}
+.nuit .mini{display:flex;gap:1px}
+.nuit .mini svg{width:13px;height:13px}
+.nuit small{font-size:11px;color:#a9a2bb}
+.nuit.ferme{opacity:.45}
+.nuit.ferme svg.cadenas{width:20px;height:20px}
+/* Lampes */
+.lampe{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:6px 0;padding:10px 12px}
+.lampe canvas{width:72px;height:52px;flex:0 0 auto;border-radius:8px;background:#07070d}
+.lampe .txt{flex:1}
+.lampe .txt small{display:block;color:#b2abc4;font-weight:500;font-size:13px;margin-top:2px}
+.lampe.choisie{border-color:#ffd77a;background:#30281a}
+.jauges{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;font-size:12px;color:#b2abc4;font-weight:600;margin-top:4px}
+.jauges span i{display:block;height:6px;border-radius:3px;background:#ffd77a}
+.jauges span{display:block;background:#2a2538;border-radius:3px;height:6px;overflow:hidden}
+.cache{display:none!important}
+@media (max-height:520px){.titreBloc h1{font-size:44px}.consigne{margin:6px auto 10px;font-size:15px}.gros{padding:10px 28px;font-size:19px}.panneau{padding:12px}#fenDemo{max-width:260px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <button id="btnPause" class="rond" type="button" data-i18n-aria="pause.aria" data-i18n-title="pause.aria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#efe9dc"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#efe9dc"/></svg></button>
+  <div id="horloge"><div id="heure"></div><div class="barreNuit"><i id="barreNuit"></i></div><div id="nomNuit"></div></div>
+  <div id="droite">
+    <div id="pileBox"><div class="pile"><i id="pileJauge"></i></div><span id="pileTxt"></span></div>
+    <button id="btnSon" class="rond" type="button" data-i18n-aria="son.aria" data-i18n-title="son.aria"></button>
+  </div>
+</div>
+<button id="btnAmpoule" type="button" data-i18n-aria="ampoule.aria" data-i18n-title="ampoule.aria"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a9 9 0 0 0-5 16.5V23h10v-3.5A9 9 0 0 0 16 3z" fill="#ffe08a" stroke="#7a5a1a" stroke-width="1.5"/><rect x="11" y="24" width="10" height="3" rx="1" fill="#b9b2a0"/><rect x="12.5" y="27.5" width="7" height="2.5" rx="1" fill="#8d8676"/><path d="M13 12l3 4 3-4" fill="none" stroke="#c08a2a" stroke-width="1.5"/></svg><span id="ampCharges"></span></button>
+<div id="carteNuit"><b id="carteTitre"></b><span id="carteSous"></span></div>
+<div id="aideClavier" data-i18n="aide.clavier"></div>
+
+<section id="ecTitre" class="ecran visible">
+  <div class="titreBloc">
+    <h1 data-i18n="titre"></h1>
+    <div class="age" data-i18n="age13"></div>
+    <p class="consigne" data-i18n="titre.consigne"></p>
+    <button id="btnJouer" class="gros" type="button" data-i18n="jouer"></button>
+    <div class="ligne">
+      <button id="btnNuits" type="button" data-i18n="nuits"></button>
+      <button id="btnLampes" type="button" data-i18n="lampes"></button>
+      <button id="btnSonTitre" class="rond" type="button" data-i18n-aria="son.aria" data-i18n-title="son.aria"></button>
+    </div>
+    <div class="ligne"><span id="langueTitre"></span><span id="effacerBox"></span></div>
+    <div id="titreEtoiles"></div>
+  </div>
+</section>
+
+<section id="ecNuits" class="ecran">
+  <div class="panneau large">
+    <h2 data-i18n="nuits.titre"></h2>
+    <p data-i18n="nuits.aide"></p>
+    <div id="listeNuits"></div>
+    <div class="boutons"><button id="nuitsRetour" type="button" data-i18n="retour"></button></div>
+  </div>
+</section>
+
+<section id="ecLampes" class="ecran">
+  <div class="panneau">
+    <h2 data-i18n="lampes.titre"></h2>
+    <p data-i18n="lampes.aide"></p>
+    <div id="listeLampes"></div>
+    <div class="boutons"><button id="lampesRetour" type="button" data-i18n="retour"></button></div>
+  </div>
+</section>
+
+<section id="ecPause" class="ecran">
+  <div class="panneau">
+    <h2 data-i18n="pause.titre"></h2>
+    <p data-i18n="pause.texte"></p>
+    <div class="boutons" style="flex-direction:column;align-items:stretch;max-width:280px;margin:14px auto 0">
+      <button id="pReprendre" class="principal" type="button" data-i18n="pause.reprendre"></button>
+      <button id="pRecommencer" type="button" data-i18n="pause.recommencer"></button>
+      <button id="pAccueil" type="button" data-i18n="pause.accueil"></button>
+    </div>
+    <div class="ligne"><span id="languePause"></span><button id="btnSonPause" class="rond" type="button" data-i18n-aria="son.aria" data-i18n-title="son.aria"></button></div>
+  </div>
+</section>
+
+<section id="ecFen" class="ecran">
+  <div class="panneau" id="fen">
+    <div id="fenEtiquette"></div>
+    <h2 id="fenTitre"></h2>
+    <canvas id="fenDemo" width="640" height="400"></canvas>
+    <div id="fenCorps"></div>
+    <div class="boutons" id="fenBoutons"></div>
+  </div>
+</section>
+
+<script>
+'use strict';
+/* ==========================================================================
+   Pile Faible — survie en vue de dessus (13 ans et +).
+   Un seul geste : on garde le doigt sur l'écran pour allumer la lampe et on
+   glisse pour diriger le faisceau. Les créatures se figent dans la lumière et
+   avancent dans le noir ; chaque seconde allumée vide la pile. Il faut tenir
+   jusqu'à l'aube sans qu'une créature touche un lit.
+
+   Le monde mesure 600 × 900 unités (x : côté court, y : côté long). Sur un
+   écran en paysage, il est tourné d'un quart de tour (voir poserVue()).
+   ========================================================================== */
+const JEU = 'pile-faible';
+const T = (k, v) => (window.JEL_I18N ? window.JEL_I18N.t(k, v) : k);
+const NB = (x) => (window.JEL_I18N ? window.JEL_I18N.nombre(x) : String(x));
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, k) => a + (b - a) * k;
+const MW = 600, MH = 900; // taille du monde
+const TAU = Math.PI * 2;
+
+/* ---------- Hasard reproductible (même nuit = mêmes apparitions) ---------- */
+function alea(graine) {
+  let a = graine >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ---------- Créatures ----------
+   r : rayon ; v : vitesse (unités/s) ; ban : secondes de lampe pour la faire
+   reculer dans l'ombre (0 = jamais). */
+const TYPES = {
+  rampant:   { r: 20, v: 26, ban: 1.6, yeux: '#ff4f45' },
+  araignee:  { r: 18, v: 0, ban: 1.4, yeux: '#ffd23e' },
+  mannequin: { r: 21, v: 42, ban: 0, yeux: '#1a1410' },
+  diviseur:  { r: 26, v: 21, ban: 2.0, yeux: '#ff6ff0' },
+  petite:    { r: 14, v: 33, ban: 0.8, yeux: '#ff6ff0' },
+  phalene:   { r: 19, v: 25, ban: 1.3, yeux: '#c8ff5a' },
+  grande:    { r: 54, v: 12, ban: 0, yeux: '#fff3d8' },
+};
+// La Grande Ombre : vitesse calculée à son arrivée pour qu'elle atteigne le lit
+// en GRANDE_PART du temps restant si on ne l'éclaire jamais ; la lumière la ralentit.
+const GRANDE_PART = 0.75, GRANDE_FREIN = 0.2;
+const PHALENE_SOIF = 1.0;    // une phalène éclairée ajoute 100 % à la vidange de la pile
+const SAUT = { duree: 0.32, distance: 92, attente: [1.5, 2.3] };
+const SPLIT = 0.9;           // secondes de lumière continue avant qu'une ombre se divise
+const AMPOULE_DUREE = 1.0;   // l'ampoule du plafond reste allumée 1 seconde
+const PILE_RECHANGE = 20;    // une pile ramassée rend 20 %
+const PILE_VIE = 12;         // secondes avant qu'une pile au sol disparaisse
+const PILE_PRISE = 0.7;      // secondes de faisceau pour ramasser une pile
+
+/* ---------- Maisons (une toutes les 5 nuits) ---------- */
+const MAISONS = [
+  { id: 'chambre', teinte: '#c9894a' },
+  { id: 'grenier', teinte: '#a3814f' },
+  { id: 'cave', teinte: '#7d8590' },
+  { id: 'hopital', teinte: '#6fae9c' },
+];
+
+/* ---------- Les 20 nuits ----------
+   dur : durée de la nuit (s) ; pileSec : secondes de lumière que tient une pile
+   pleine ; inter : écart entre deux apparitions ; max : créatures en même temps ;
+   vit : multiplicateur de vitesse ; types : poids des créatures ; piles : piles de
+   rechange ; lune : fenêtres ; ampoules : charges de l'ampoule ; mannequins :
+   mannequins posés au départ ; grande : la Grande Ombre arrive ; salles : 1 à 3. */
+const N = (o) => Object.assign({ maison: 0, salles: 1, dur: 60, pileSec: 60, inter: [5, 7], max: 3, vit: 1, types: { rampant: 1 }, piles: 0, lune: false, ampoules: 0, mannequins: 0, grande: false, debut: 1, nouveau: [] }, o);
+const NIVEAUX = [
+  N({ maison: 0, dur: 60, pileSec: 55, inter: [5.5, 7], max: 3, debut: 1, nouveau: ['base'] }),
+  N({ maison: 0, dur: 65, pileSec: 66, inter: [4.6, 6], max: 4, vit: 1.05, debut: 2 }),
+  N({ maison: 0, dur: 70, pileSec: 62, inter: [4.2, 5.6], max: 4, vit: 1.05, piles: 2, nouveau: ['piles'] }),
+  N({ maison: 0, dur: 75, pileSec: 62, inter: [3.9, 5.2], max: 5, vit: 1.08, types: { rampant: 0.65, araignee: 0.35 }, piles: 2, nouveau: ['araignee'] }),
+  N({ maison: 0, dur: 80, pileSec: 88, inter: [3.8, 5.2], max: 5, vit: 1.1, types: { rampant: 0.7, araignee: 0.3 }, piles: 3, grande: true, nouveau: ['grande'] }),
+  N({ maison: 1, dur: 80, pileSec: 72, inter: [4.2, 5.6], max: 5, vit: 1.1, mannequins: 2, piles: 2, nouveau: ['mannequin'] }),
+  N({ maison: 1, dur: 85, pileSec: 74, inter: [3.8, 5.0], max: 5, vit: 1.12, types: { rampant: 0.8, araignee: 0.2 }, mannequins: 2, lune: true, piles: 2, nouveau: ['lune'] }),
+  N({ maison: 1, dur: 90, pileSec: 74, inter: [3.5, 4.7], max: 6, vit: 1.14, types: { rampant: 0.6, araignee: 0.4 }, mannequins: 3, lune: true, piles: 2 }),
+  N({ maison: 1, dur: 90, pileSec: 64, inter: [3.4, 4.6], max: 6, vit: 1.16, types: { rampant: 0.7, araignee: 0.3 }, mannequins: 3, lune: true, piles: 1 }),
+  N({ maison: 1, dur: 95, pileSec: 95, inter: [3.4, 4.6], max: 6, vit: 1.16, types: { rampant: 0.6, araignee: 0.4 }, mannequins: 2, lune: true, piles: 3, grande: true }),
+  N({ maison: 2, dur: 90, pileSec: 79, inter: [4.0, 5.2], max: 5, vit: 1.15, types: { rampant: 0.5, diviseur: 0.5 }, piles: 2, nouveau: ['diviseur'] }),
+  N({ maison: 2, dur: 95, pileSec: 80, inter: [3.6, 4.9], max: 6, vit: 1.17, types: { rampant: 0.5, diviseur: 0.3, araignee: 0.2 }, ampoules: 2, piles: 2, nouveau: ['ampoule'] }),
+  N({ maison: 2, dur: 95, pileSec: 90, inter: [3.6, 4.9], max: 6, vit: 1.18, types: { rampant: 0.45, phalene: 0.35, diviseur: 0.2 }, ampoules: 2, piles: 2, nouveau: ['phalene'] }),
+  N({ maison: 2, dur: 100, pileSec: 98, inter: [3.3, 4.5], max: 7, vit: 1.2, types: { rampant: 0.35, araignee: 0.2, diviseur: 0.25, phalene: 0.2 }, ampoules: 2, mannequins: 2, piles: 2 }),
+  N({ maison: 2, dur: 105, pileSec: 122, inter: [3.2, 4.4], max: 7, vit: 1.2, types: { rampant: 0.4, diviseur: 0.35, phalene: 0.25 }, ampoules: 3, piles: 3, grande: true }),
+  N({ maison: 3, salles: 2, dur: 100, pileSec: 96, inter: [3.5, 4.7], max: 6, vit: 1.2, types: { rampant: 0.6, araignee: 0.2, diviseur: 0.2 }, piles: 2, nouveau: ['salles'] }),
+  N({ maison: 3, salles: 2, dur: 105, pileSec: 105, inter: [3.3, 4.5], max: 7, vit: 1.22, types: { rampant: 0.4, araignee: 0.2, phalene: 0.2, diviseur: 0.2 }, lune: true, ampoules: 2, mannequins: 2, piles: 2 }),
+  N({ maison: 3, salles: 3, dur: 110, pileSec: 97, inter: [3.4, 4.6], max: 7, vit: 1.22, types: { rampant: 0.6, araignee: 0.2, diviseur: 0.2 }, lune: true, ampoules: 2, piles: 3, nouveau: ['salles3'] }),
+  N({ maison: 3, salles: 3, dur: 115, pileSec: 126, inter: [3.1, 4.3], max: 8, vit: 1.25, types: { rampant: 0.35, araignee: 0.2, diviseur: 0.2, phalene: 0.25 }, lune: true, ampoules: 3, mannequins: 3, piles: 3 }),
+  N({ maison: 3, salles: 3, dur: 120, pileSec: 158, inter: [3.0, 4.1], max: 8, vit: 1.27, types: { rampant: 0.35, araignee: 0.2, diviseur: 0.2, phalene: 0.25 }, lune: true, ampoules: 3, mannequins: 2, piles: 4, grande: true, nouveau: ['finale'] }),
+];
+window.JEL_NIVEAUX = NIVEAUX.length;
+const NB_NIV = NIVEAUX.length;
+
+/* ---------- Lampes à débloquer avec les étoiles ----------
+   demi : demi-angle du faisceau (degrés) ; portee : unités ; conso : facteur de vidange. */
+const LAMPES = [
+  { demi: 23, portee: 360, conso: 1.0, seuil: 0, coul: '#ffe2a0' },
+  { demi: 37, portee: 270, conso: 1.1, seuil: 10, coul: '#fff0c8' },
+  { demi: 14, portee: 560, conso: 0.9, seuil: 22, coul: '#d8ecff' },
+  { demi: 23, portee: 330, conso: 0.72, seuil: 34, coul: '#c8ffd8' },
+  { demi: 31, portee: 470, conso: 0.95, seuil: 46, coul: '#ffd0a0' },
+];
+
+/* ---------- Plans des maisons ----------
+   Construit la carte d'une nuit : obstacles (arrêtent la lumière, pas les
+   ombres, qui glissent sous les meubles), décor, cibles (lits et joueur),
+   points d'apparition, fenêtres, postes des mannequins et des piles. */
+function rect(x, y, w, h, o) { return Object.assign({ x, y, w, h }, o || {}); }
+function construireCarte(niv) {
+  const L = NIVEAUX[niv];
+  const c = { maison: L.maison, salles: L.salles, obst: [], deco: [], cibles: [], spawns: [], fenetres: [], postesM: [], postesP: [], murs: [], ampoulesPos: [] };
+  const lit = (x, y, w, h, joueur) => c.cibles.push(rect(x, y, w, h, { joueur: !!joueur, salles: [0] }));
+  if (L.salles === 1) {
+    c.salleDe = () => 0;
+    if (L.maison === 0) { // chambre
+      lit(235, 470, 130, 200, true); c.origine = { x: 300, y: 522 };
+      c.obst.push(rect(18, 110, 72, 160, { t: 'armoire' }), rect(450, 18, 130, 42, { t: 'etagere' }), rect(440, 790, 120, 70, { t: 'coffre' }));
+      c.deco.push(rect(470, 470, 110, 160, { t: 'bureau' }), rect(150, 690, 300, 150, { t: 'tapis' }), rect(80, 760, 60, 60, { t: 'jouet' }), rect(240, 410, 50, 50, { t: 'table' }));
+      c.spawns.push({ x: 120, y: 12, nom: 'porte' }, { x: 98, y: 190 }, { x: 588, y: 330 }, { x: 570, y: 655 }, { x: 300, y: 890 }, { x: 22, y: 870 }, { x: 586, y: 80 }, { x: 14, y: 520 });
+      c.fenetres.push({ cote: 'd', pos: 300 });
+      c.postesM.push({ x: 110, y: 330 }, { x: 500, y: 250 }, { x: 120, y: 820 });
+    } else if (L.maison === 1) { // grenier
+      lit(240, 400, 120, 180, true); c.origine = { x: 300, y: 448 };
+      c.obst.push(rect(80, 220, 72, 62, { t: 'cartons' }), rect(430, 640, 84, 70, { t: 'cartons' }), rect(440, 170, 64, 64, { t: 'cheminee' }), rect(110, 690, 96, 56, { t: 'malle' }));
+      c.deco.push(rect(0, 120, MW, 22, { t: 'poutre' }), rect(0, 760, MW, 22, { t: 'poutre' }), rect(250, 620, 100, 70, { t: 'tapis' }), rect(500, 420, 70, 90, { t: 'miroir' }));
+      c.spawns.push({ x: 20, y: 36 }, { x: 580, y: 36 }, { x: 12, y: 470 }, { x: 588, y: 520 }, { x: 40, y: 880 }, { x: 560, y: 882 }, { x: 300, y: 12 }, { x: 300, y: 890, nom: 'trappe' });
+      c.fenetres.push({ cote: 'g', pos: 330 }, { cote: 'd', pos: 610 }, { cote: 'h', pos: 200 });
+      c.postesM.push({ x: 120, y: 120 }, { x: 480, y: 830 }, { x: 70, y: 560 }, { x: 520, y: 330 });
+    } else { // cave
+      lit(250, 520, 110, 170, true); c.origine = { x: 305, y: 565 };
+      c.obst.push(rect(140, 300, 44, 44, { t: 'pilier' }), rect(416, 300, 44, 44, { t: 'pilier' }), rect(140, 770, 44, 44, { t: 'pilier' }), rect(416, 770, 44, 44, { t: 'pilier' }), rect(470, 50, 100, 92, { t: 'chaudiere' }), rect(18, 450, 42, 170, { t: 'etagere' }));
+      c.deco.push(rect(250, 30, 100, 120, { t: 'escalier' }), rect(80, 90, 60, 60, { t: 'tonneau' }), rect(510, 600, 60, 60, { t: 'tonneau' }), rect(260, 760, 80, 60, { t: 'grille' }));
+      c.spawns.push({ x: 60, y: 30 }, { x: 590, y: 250 }, { x: 12, y: 260 }, { x: 20, y: 880 }, { x: 580, y: 880 }, { x: 300, y: 890 }, { x: 590, y: 600 }, { x: 300, y: 12, nom: 'escalier' });
+      c.fenetres.push({ cote: 'g', pos: 160 }, { cote: 'd', pos: 470 });
+      c.postesM.push({ x: 100, y: 200 }, { x: 520, y: 220 }, { x: 90, y: 700 }, { x: 520, y: 840 });
+      c.ampoulesPos.push({ x: 300, y: 380 });
+    }
+  } else if (L.salles === 2) { // hôpital, deux salles
+    c.salleDe = (x, y) => (y < 450 ? 0 : 1);
+    c.obst.push(rect(0, 440, 210, 20, { t: 'mur' }), rect(390, 440, 210, 20, { t: 'mur' }), rect(36, 190, 64, 90, { t: 'armoireH' }), rect(500, 680, 64, 90, { t: 'armoireH' }));
+    c.cibles.push(rect(272, 424, 56, 52, { joueur: true, salles: [0, 1], t: 'fauteuil' }));
+    c.cibles.push(rect(240, 96, 120, 150, { salles: [0], t: 'litH' }), rect(240, 654, 120, 150, { salles: [1], t: 'litH' }));
+    c.origine = { x: 300, y: 450 };
+    c.deco.push(rect(420, 80, 120, 14, { t: 'rideau' }), rect(60, 806, 120, 14, { t: 'rideau' }), rect(470, 300, 60, 60, { t: 'chariot' }));
+    c.spawns.push({ x: 20, y: 22, s: 0 }, { x: 580, y: 22, s: 0 }, { x: 12, y: 330, s: 0 }, { x: 588, y: 360, s: 0 }, { x: 300, y: 10, s: 0 },
+      { x: 20, y: 880, s: 1 }, { x: 580, y: 880, s: 1 }, { x: 12, y: 600, s: 1 }, { x: 588, y: 560, s: 1 }, { x: 300, y: 892, s: 1 });
+    c.fenetres.push({ cote: 'd', pos: 200 }, { cote: 'g', pos: 700 });
+    c.postesM.push({ x: 90, y: 90 }, { x: 510, y: 840 }, { x: 520, y: 230 }, { x: 90, y: 600 });
+    c.ampoulesPos.push({ x: 300, y: 300 }, { x: 300, y: 600 });
+  } else { // hôpital, trois salles
+    c.salleDe = (x, y) => (y < 290 ? 0 : y < 610 ? 1 : 2);
+    c.obst.push(rect(0, 280, 200, 20, { t: 'mur' }), rect(400, 280, 200, 20, { t: 'mur' }), rect(0, 600, 200, 20, { t: 'mur' }), rect(400, 600, 200, 20, { t: 'mur' }), rect(500, 120, 60, 80, { t: 'armoireH' }), rect(40, 700, 60, 80, { t: 'armoireH' }));
+    c.cibles.push(rect(272, 424, 56, 52, { joueur: true, salles: [1], t: 'fauteuil' }));
+    c.cibles.push(rect(240, 70, 120, 140, { salles: [0], t: 'litH' }), rect(240, 690, 120, 140, { salles: [2], t: 'litH' }));
+    c.origine = { x: 300, y: 450 };
+    c.deco.push(rect(80, 340, 120, 60, { t: 'bureauH' }), rect(430, 480, 110, 14, { t: 'rideau' }));
+    c.spawns.push({ x: 20, y: 22, s: 0 }, { x: 580, y: 22, s: 0 }, { x: 300, y: 10, s: 0 }, { x: 12, y: 200, s: 0 },
+      { x: 12, y: 380, s: 1 }, { x: 588, y: 400, s: 1 }, { x: 588, y: 540, s: 1 }, { x: 12, y: 540, s: 1 },
+      { x: 20, y: 880, s: 2 }, { x: 580, y: 880, s: 2 }, { x: 300, y: 892, s: 2 }, { x: 588, y: 700, s: 2 });
+    c.fenetres.push({ cote: 'g', pos: 130 }, { cote: 'd', pos: 760 }, { cote: 'd', pos: 160 });
+    c.postesM.push({ x: 520, y: 40 }, { x: 80, y: 860 }, { x: 540, y: 340 }, { x: 70, y: 250 });
+    c.ampoulesPos.push({ x: 300, y: 150 }, { x: 300, y: 450 }, { x: 300, y: 750 });
+  }
+  c.bornes = L.salles === 1 ? [[0, MH]] : L.salles === 2 ? [[0, 440], [460, MH]] : [[0, 280], [300, 600], [620, MH]];
+  for (const s of c.spawns) if (s.s === undefined) s.s = c.salleDe(s.x, s.y);
+  for (const p of c.postesM) p.s = c.salleDe(p.x, p.y);
+  // Postes des piles : une grille de points libres, loin des cibles.
+  for (let y = 60; y < MH - 40; y += 70) for (let x = 50; x < MW - 40; x += 70) {
+    if (c.obst.some((o) => x > o.x - 18 && x < o.x + o.w + 18 && y > o.y - 18 && y < o.y + o.h + 18)) continue;
+    if (c.cibles.some((b) => distRect(x, y, b) < 110)) continue;
+    c.postesP.push({ x, y });
+  }
+  // Taches de lune : un trapèze au sol devant chaque fenêtre.
+  c.fenetres = c.fenetres.map((f, i) => {
+    const p = f.pos, l = 46, prof = 200, d = 70;
+    let poly;
+    if (f.cote === 'g') poly = [[0, p - l], [0, p + l], [prof, p + l + d], [prof, p - l + d]];
+    else if (f.cote === 'd') poly = [[MW, p - l], [MW, p + l], [MW - prof, p + l + d], [MW - prof, p - l + d]];
+    else poly = [[p - l, 0], [p + l, 0], [p + l + d, prof], [p - l + d, prof]];
+    return { cote: f.cote, pos: p, poly, phase: i * 4.3 };
+  });
+  if (!L.lune) c.fenetresActives = []; else c.fenetresActives = c.fenetres;
+  // Segments qui arrêtent la lumière : bords des obstacles et des murs extérieurs.
+  c.segs = [[0, 0, MW, 0], [MW, 0, MW, MH], [MW, MH, 0, MH], [0, MH, 0, 0]];
+  for (const o of c.obst) c.segs.push([o.x, o.y, o.x + o.w, o.y], [o.x + o.w, o.y, o.x + o.w, o.y + o.h], [o.x + o.w, o.y + o.h, o.x, o.y + o.h], [o.x, o.y + o.h, o.x, o.y]);
+  return c;
+}
+function distRect(x, y, b) {
+  const dx = Math.max(b.x - x, 0, x - (b.x + b.w)), dy = Math.max(b.y - y, 0, y - (b.y + b.h));
+  return Math.hypot(dx, dy);
+}
+function procheRect(x, y, b) { return { x: clamp(x, b.x, b.x + b.w), y: clamp(y, b.y, b.y + b.h) }; }
+
+/* ---------- Géométrie de la lumière ---------- */
+// Distance du premier obstacle sur un rayon partant de (ox, oy) dans la direction a.
+function lancerRayon(segs, ox, oy, a, R) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let best = R;
+  for (const s of segs) {
+    const ex = s[2] - s[0], ey = s[3] - s[1];
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const fx = s[0] - ox, fy = s[1] - oy;
+    const t = (fx * ey - fy * ex) / den;
+    const u = (fx * dy - fy * dx) / den;
+    if (t > 0.5 && u >= 0 && u <= 1 && t < best) best = t;
+  }
+  return best;
+}
+// Le segment O→P traverse-t-il un obstacle ?
+function bloque(segs, ox, oy, px, py) {
+  const dx = px - ox, dy = py - oy;
+  for (const s of segs) {
+    const ex = s[2] - s[0], ey = s[3] - s[1];
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const fx = s[0] - ox, fy = s[1] - oy;
+    const t = (fx * ey - fy * ex) / den;
+    const u = (fx * dy - fy * dx) / den;
+    if (t > 0.001 && t < 0.999 && u >= 0 && u <= 1) return true;
+  }
+  return false;
+}
+function polyFaisceau(segs, o, ang, demi, R) {
+  const pts = [[o.x, o.y]];
+  const n = 56;
+  for (let i = 0; i <= n; i++) {
+    const a = ang - demi + (2 * demi * i) / n;
+    const d = lancerRayon(segs, o.x, o.y, a, R);
+    pts.push([o.x + Math.cos(a) * d, o.y + Math.sin(a) * d]);
+  }
+  return pts;
+}
+function dansPoly(x, y, poly) {
+  let dedans = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+function diffAngle(a, b) { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+
+/* ---------- Progression (sauvegarde JEL_SAVE) ---------- */
+const P = { etoiles: new Array(NB_NIV).fill(0), records: new Array(NB_NIV).fill(-1), niveau: 1, lampe: 0, vus: [], fini: false };
+function tableau(a, n, def) { const r = new Array(n).fill(def); if (Array.isArray(a)) for (let i = 0; i < n; i++) { const v = Number(a[i]); if (isFinite(v)) r[i] = v; } return r; }
+function chargerProgression() {
+  let d = null;
+  try { d = JEL_SAVE.load(JEU); } catch (e) { d = null; }
+  d = d || {};
+  P.etoiles = tableau(d.etoiles, NB_NIV, 0).map((v) => clamp(Math.floor(v), 0, 3));
+  P.records = tableau(d.records, NB_NIV, -1).map((v) => clamp(Math.round(v), -1, 100));
+  P.niveau = clamp(Math.floor(Number(d.niveau) || 1), 1, NB_NIV);
+  P.lampe = clamp(Math.floor(Number(d.lampe) || 0), 0, LAMPES.length - 1);
+  P.vus = Array.isArray(d.vus) ? d.vus.filter((x) => typeof x === 'string') : [];
+  P.fini = !!d.fini;
+  if (d.options && typeof d.options.son === 'boolean') SON.muet = !d.options.son;
+  if (etoilesTotal() < LAMPES[P.lampe].seuil) P.lampe = 0;
+}
+function etoilesTotal() { return P.etoiles.reduce((a, b) => a + b, 0); }
+function nuitsOuvertes() { let n = 1; for (let i = 0; i < NB_NIV; i++) if (P.etoiles[i] > 0) n = Math.max(n, i + 2); return clamp(Math.max(n, P.niveau), 1, NB_NIV); }
+function scoreTotal() { return P.records.reduce((a, b) => a + Math.max(0, b), 0); }
+function ecrireProgression(niveauReprise) {
+  if (apercu) return;
+  try {
+    JEL_SAVE.save(JEU, { niveau: clamp(niveauReprise, 1, NB_NIV), score: scoreTotal(), etoiles: P.etoiles.slice(), records: P.records.slice(), lampe: P.lampe, vus: P.vus.slice(), fini: P.fini, options: { son: !SON.muet } });
+  } catch (e) { /* pas de sauvegarde possible : le jeu continue */ }
+}
+// Réglages hors partie (son, lampe) : écrits seulement si une sauvegarde existe déjà.
+function ecrireReglages() {
+  try { localStorage.setItem('pile-faible-son', SON.muet ? '0' : '1'); } catch (e) { /* stockage refusé */ }
+  if (apercu) return;
+  try { if (JEL_SAVE.existe(JEU)) JEL_SAVE.save(JEU, { lampe: P.lampe, vus: P.vus.slice(), options: { son: !SON.muet } }); } catch (e) { /* rien */ }
+}
+
+/* ---------- Sons (Web Audio, aucun fichier, rien avant le premier geste) ---------- */
+const SON = {
+  ctx: null, muet: false, maitre: null, bruit: null, hum: null, humGain: null,
+  init() {
+    if (this.ctx || apercu || window.JEL_AFFICHE) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.maitre = this.ctx.createGain(); this.maitre.gain.value = this.muet ? 0 : 0.8; this.maitre.connect(this.ctx.destination);
+      const n = this.ctx.sampleRate, buf = this.ctx.createBuffer(1, n, n), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.bruit = buf;
+      // Bourdonnement de la lampe (très discret).
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 96;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340;
+      this.humGain = this.ctx.createGain(); this.humGain.gain.value = 0;
+      o.connect(f); f.connect(this.humGain); this.humGain.connect(this.maitre); o.start();
+    } catch (e) { this.ctx = null; }
+  },
+  reveil() { this.init(); try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { /* rien */ } },
+  basculer() { this.muet = !this.muet; if (this.maitre) this.maitre.gain.value = this.muet ? 0 : 0.8; majBoutonsSon(); ecrireReglages(); },
+  pret() { return this.ctx && !this.muet; },
+  note(freq, dur, type, vol, glisse, delai) {
+    if (!this.pret()) return;
+    const c = this.ctx, t0 = c.currentTime + (delai || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (glisse) o.frequency.exponentialRampToValueAtTime(Math.max(20, glisse), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.maitre); o.start(t0); o.stop(t0 + dur + 0.05);
+  },
+  souffle(dur, vol, freq, q, delai, type) {
+    if (!this.pret()) return;
+    const c = this.ctx, t0 = c.currentTime + (delai || 0);
+    const s = c.createBufferSource(); s.buffer = this.bruit;
+    const f = c.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq || 800; f.Q.value = q || 1;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(this.maitre); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05);
+  },
+  bourdon(on) { if (this.humGain && this.ctx) this.humGain.gain.setTargetAtTime(on && !this.muet ? 0.035 : 0, this.ctx.currentTime, 0.05); },
+  clic() { this.note(880, 0.06, 'square', 0.08); },
+  lampe(on) { this.souffle(0.04, 0.25, on ? 3200 : 2200, 6); this.note(on ? 1400 : 900, 0.03, 'square', 0.06); },
+  givre() { this.souffle(0.22, 0.12, 5200, 3); this.note(2600, 0.12, 'triangle', 0.04, 3600); },
+  apparition() { this.souffle(0.9, 0.12, 300, 2, 0, 'lowpass'); this.note(70, 0.8, 'sine', 0.12, 55); },
+  recul() { this.note(520, 0.35, 'sawtooth', 0.06, 140); this.souffle(0.4, 0.12, 1200, 1.5); },
+  pile() { [660, 880, 1320].forEach((f, i) => this.note(f, 0.14, 'triangle', 0.14, 0, i * 0.07)); },
+  pileApparait() { this.note(1760, 0.08, 'sine', 0.08); this.note(2350, 0.1, 'sine', 0.06, 0, 0.09); },
+  bip() { this.note(1180, 0.09, 'square', 0.07); },
+  coeur() { this.note(58, 0.16, 'sine', 0.35, 44); this.note(52, 0.14, 'sine', 0.28, 40, 0.18); },
+  saut() { this.souffle(0.12, 0.18, 900, 2); this.note(180, 0.1, 'triangle', 0.1, 90); },
+  division() { this.note(300, 0.25, 'sawtooth', 0.08, 900); this.souffle(0.25, 0.14, 700, 3); },
+  ampoule() { this.souffle(0.06, 0.4, 4000, 2); this.note(120, 0.6, 'sawtooth', 0.05, 118); },
+  lune() { this.note(523, 0.5, 'sine', 0.05); this.note(784, 0.6, 'sine', 0.04, 0, 0.12); },
+  grande() { this.note(48, 1.6, 'sawtooth', 0.12, 36); this.souffle(1.4, 0.16, 200, 1, 0, 'lowpass'); },
+  mannequin() { this.souffle(0.07, 0.15, 1800, 8); this.note(240, 0.05, 'square', 0.05); },
+  aube() { [392, 494, 587, 784].forEach((f, i) => this.note(f, 1.2, 'sine', 0.09, 0, i * 0.18)); },
+  victoire() { [523, 659, 784, 1046].forEach((f, i) => this.note(f, 0.3, 'triangle', 0.16, 0, i * 0.11)); },
+  defaite() { this.note(220, 1.0, 'sawtooth', 0.2, 50); this.souffle(0.9, 0.3, 500, 1, 0, 'lowpass'); this.note(1300, 0.4, 'square', 0.05, 200, 0.05); },
+  etoile(i) { this.note(880 * Math.pow(1.26, i), 0.22, 'triangle', 0.16); },
+};
+function iconeSon() {
+  return SON.muet
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#efe9dc"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a6a" stroke-width="2.2" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#efe9dc"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#efe9dc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+}
+function majBoutonsSon() { for (const id of ['btnSon', 'btnSonTitre', 'btnSonPause']) { const b = $(id); if (b) { b.innerHTML = iconeSon(); b.setAttribute('aria-pressed', SON.muet ? 'true' : 'false'); } } }
+
+/* ---------- Écran et vue ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+const nuitC = document.createElement('canvas'), nc = nuitC.getContext('2d');
+let W = 390, H = 844, DPR = 1, V = { s: 1, ox: 0, oy: 0, pays: false };
+let apercu = 0;
+function redim() {
+  W = window.innerWidth || 390; H = window.innerHeight || 844;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  nuitC.width = cv.width; nuitC.height = cv.height;
+  poserVue();
+  decorCache = null;
+  if (window.JEL_AFFICHE) dessinerAffiche();
+}
+// Place le monde (600 × 900) dans l'écran : debout sur un écran en portrait,
+// couché sur un écran en paysage. Haut et bas laissés au bandeau et au bouton.
+function poserVue() {
+  const pays = W > H * 1.05;
+  const haut = pays ? 70 : 92, bas = pays ? 70 : 84, cote = 8;
+  const lw = pays ? MH : MW, lh = pays ? MW : MH;
+  const s = Math.min((W - 2 * cote) / lw, (H - haut - bas) / lh);
+  V = { s, pays, ox: (W - lw * s) / 2, oy: haut + (H - haut - bas - lh * s) / 2, lw: lw * s, lh: lh * s };
+}
+function vueMonde(g) {
+  const k = DPR;
+  if (V.pays) g.setTransform(0, -V.s * k, V.s * k, 0, V.ox * k, (V.oy + MW * V.s) * k);
+  else g.setTransform(V.s * k, 0, 0, V.s * k, V.ox * k, V.oy * k);
+}
+function ecranVersMonde(px, py) {
+  if (V.pays) return { x: MW - (py - V.oy) / V.s, y: (px - V.ox) / V.s };
+  return { x: (px - V.ox) / V.s, y: (py - V.oy) / V.s };
+}
+window.addEventListener('resize', redim);
+
+/* ---------- État de la partie ---------- */
+let G = null;
+function nouvellePartie(niv, demo) {
+  const L = NIVEAUX[niv];
+  const carte = construireCarte(niv);
+  const lp = LAMPES[P.lampe];
+  G = {
+    niv, L, carte, demo: !!demo,
+    phase: demo ? 'demo' : 'intro', t: 0, tIntro: 0, horloge: 0,
+    pile: 100, allume: false, angle: -Math.PI / 2, demi: (lp.demi * Math.PI) / 180, portee: lp.portee, conso: lp.conso, coulLampe: lp.coul,
+    faisceau: null, creatures: [], piles: [], particules: [], ampoule: 0, ampCharges: L.ampoules,
+    rng: alea(9173 + niv * 7919), prochain: 2.2, dernieresEntrees: [], pilesProgramme: [], grandeFaite: false,
+    secousse: 0, flash: 0, rouge: 0, coeur: 0, scintille: 0, scintilleOff: 0, finAnim: 0, tueur: null, utilisee: 0, bipT: 0,
+    pilesPrises: 0, banies: 0, etaitAllume: false, etaitVeut: false, aube: 0, lunes: carte.fenetresActives.map(() => 1),
+  };
+  // Piles de rechange : réparties dans la nuit.
+  for (let k = 0; k < L.piles; k++) G.pilesProgramme.push(L.dur * (0.18 + (0.68 * (k + 0.5)) / L.piles) + G.rng() * 4 - 2);
+  // Créatures déjà là au début de la nuit.
+  if (niv === 0 && !demo) {
+    ajouterCreature('rampant', { x: 40, y: 420, s: 0 }, true); // une silhouette déjà au bord du lit
+  } else {
+    for (let k = 0; k < L.debut; k++) apparaitre(true);
+  }
+  // Mannequins : posés au départ, immobiles tant qu'on ne les regarde pas.
+  const postes = carte.postesM.slice();
+  for (let k = 0; k < L.mannequins && postes.length; k++) {
+    const p = postes.splice(Math.floor(G.rng() * postes.length), 1)[0];
+    ajouterCreature('mannequin', p, true);
+  }
+  // Angle de départ : vers le haut de la pièce (ou le centre).
+  G.angle = -Math.PI / 2;
+  majHUD(true);
+}
+function cibleDe(c) {
+  let best = null, bd = 1e9;
+  for (const b of G.carte.cibles) {
+    if (!b.salles.includes(c.s)) continue;
+    const d = distRect(c.x, c.y, b);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best || G.carte.cibles[0];
+}
+function ajouterCreature(type, p, deja) { const c = creerCreature(type, p, deja); G.creatures.push(c); return c; }
+function creerCreature(type, p, deja) {
+  const d = TYPES[type];
+  const c = { type, x: p.x, y: p.y, s: p.s === undefined ? G.carte.salleDe(p.x, p.y) : p.s, r: d.r, app: deja ? 1 : 0, lum: 0, cont: 0, gel: 0, lit: false, litL: false, etat: 'vie', fuite: 0, dir: 0, att: 1 + G.rng(), saut: 0, sx: 0, sy: 0, ph: G.rng() * TAU, origX: p.x, origY: p.y, bouge: 0, id: Math.random() };
+  c.cible = cibleDe(c);
+  const q = procheRect(c.x, c.y, c.cible);
+  c.dir = Math.atan2(q.y - c.y, q.x - c.x);
+  return c;
+}
+function apparaitre(deja) {
+  const L = G.L;
+  // Type tiré selon les poids de la nuit.
+  let tot = 0; for (const k in L.types) tot += L.types[k];
+  let r = G.rng() * tot, type = 'rampant';
+  for (const k in L.types) { r -= L.types[k]; if (r <= 0) { type = k; break; } }
+  // Entrée : pas l'une des deux dernières utilisées.
+  const libres = G.carte.spawns.map((s, i) => i).filter((i) => !G.dernieresEntrees.includes(i));
+  const i = libres[Math.floor(G.rng() * libres.length)];
+  G.dernieresEntrees.push(i); if (G.dernieresEntrees.length > 2) G.dernieresEntrees.shift();
+  const sp = G.carte.spawns[i];
+  ajouterCreature(type, sp, deja);
+  if (!deja) SON.apparition();
+}
+function apparaitreGrande() {
+  // La Grande Ombre arrive par l'entrée la plus éloignée des lits.
+  let best = G.carte.spawns[0], bd = -1;
+  for (const s of G.carte.spawns) {
+    const c = { x: s.x, y: s.y, s: s.s };
+    const d = distRect(s.x, s.y, cibleDe(c));
+    if (d > bd) { bd = d; best = s; }
+  }
+  const g = ajouterCreature('grande', best, false);
+  const reste = Math.max(10, G.L.dur - G.t);
+  g.vg = Math.max(6, (distRect(g.x, g.y, g.cible) - g.r * 0.5) / (reste * GRANDE_PART));
+  SON.grande();
+  G.secousse = 0.6;
+  banniere(T('alerte.grande'));
+}
+
+/* ---------- Entrées : doigt, souris, clavier ---------- */
+const E = { bas: false, px: 0, py: 0, souris: false, touches: {}, clavierAllume: false };
+function surCanvas(ev) { return ev.target === cv; }
+cv.addEventListener('pointerdown', (ev) => {
+  SON.reveil();
+  if (!G || G.demo) return;
+  if (G.phase === 'intro') { G.tIntro = Math.max(G.tIntro, 1.2); }
+  E.bas = true; E.px = ev.clientX; E.py = ev.clientY; E.souris = ev.pointerType === 'mouse';
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* rien */ }
+  viser(E.px, E.py);
+  ev.preventDefault();
+});
+cv.addEventListener('pointermove', (ev) => {
+  if (!G || G.demo) return;
+  E.px = ev.clientX; E.py = ev.clientY;
+  if (E.bas || ev.pointerType === 'mouse') viser(E.px, E.py);
+});
+const lever = () => { E.bas = false; };
+cv.addEventListener('pointerup', lever);
+cv.addEventListener('pointercancel', lever);
+cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+function viser(px, py) {
+  if (!G) return;
+  const m = ecranVersMonde(px, py);
+  const o = G.carte.origine;
+  if (Math.hypot(m.x - o.x, m.y - o.y) > 6) G.angle = Math.atan2(m.y - o.y, m.x - o.x);
+}
+window.addEventListener('keydown', (ev) => {
+  SON.reveil();
+  const k = ev.code;
+  if ((k === 'Escape' || k === 'KeyP') && G && !G.demo) {
+    if (G.phase === 'jeu' || G.phase === 'intro') { mettrePause(); ev.preventDefault(); return; }
+    if (G.phase === 'pause') { reprendre(); ev.preventDefault(); return; }
+  }
+  if (!G || G.demo || (G.phase !== 'jeu' && G.phase !== 'intro')) return;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyQ', 'KeyZ', 'KeyE', 'KeyB'].includes(k)) ev.preventDefault();
+  E.touches[k] = true;
+  if (k === 'KeyE' || k === 'KeyB') utiliserAmpoule();
+  if (G.phase === 'intro') G.tIntro = Math.max(G.tIntro, 1.2);
+  $('aideClavier').classList.add('visible');
+});
+window.addEventListener('keyup', (ev) => { E.touches[ev.code] = false; });
+window.addEventListener('blur', () => { E.touches = {}; E.bas = false; });
+function clavierAllume() { const t = E.touches; return !!(t.Space || t.ArrowUp || t.KeyW || t.KeyZ); }
+function clavierTourne() { const t = E.touches; return (t.ArrowRight || t.KeyD ? 1 : 0) - (t.ArrowLeft || t.KeyA || t.KeyQ ? 1 : 0); }
+
+$('btnAmpoule').addEventListener('click', () => { SON.reveil(); utiliserAmpoule(); });
+function utiliserAmpoule() {
+  if (!G || G.phase !== 'jeu' || G.ampCharges <= 0 || G.ampoule > 0) return;
+  G.ampCharges--; G.ampoule = AMPOULE_DUREE; G.flash = 0.5;
+  SON.ampoule();
+  majHUD(true);
+}
+
+/* ---------- Mise à jour ---------- */
+function eclaireLampe(c) {
+  if (!G.allume) return false;
+  const o = G.carte.origine;
+  const dx = c.x - o.x, dy = c.y - o.y, d = Math.hypot(dx, dy);
+  if (d > G.portee + c.r * 0.6) return false;
+  const marge = d > 1 ? Math.atan(c.r * 0.7 / d) : Math.PI;
+  if (Math.abs(diffAngle(Math.atan2(dy, dx), G.angle)) > G.demi + marge) return false;
+  const segs = G.carte.segs;
+  if (!bloque(segs, o.x, o.y, c.x, c.y)) return true;
+  // Bords de la créature : une ombre à moitié cachée derrière un meuble reste éclairée.
+  const nx = -dy / (d || 1), ny = dx / (d || 1), k = c.r * 0.75;
+  return !bloque(segs, o.x, o.y, c.x + nx * k, c.y + ny * k) || !bloque(segs, o.x, o.y, c.x - nx * k, c.y - ny * k);
+}
+function forceLune(i) {
+  // Cycle d'une fenêtre : lune 7 s, nuages qui arrivent 1,5 s (clignote), noir 4,5 s, retour 0,6 s.
+  const per = 13.6, t = (G.t + G.carte.fenetresActives[i].phase) % per;
+  if (t < 0.6) return t / 0.6;
+  if (t < 7.6) return 1;
+  if (t < 9.1) { const k = (t - 7.6) / 1.5; return (1 - k) * (0.55 + 0.45 * Math.cos(k * 18)); }
+  return 0;
+}
+function eclaireLune(c) {
+  const f = G.carte.fenetresActives;
+  for (let i = 0; i < f.length; i++) if (G.lunes[i] > 0.5 && dansPoly(c.x, c.y, f[i].poly)) return true;
+  return false;
+}
+function particules(x, y, n, coul, vit, taille, vie) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = vit * (0.3 + Math.random());
+    G.particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: vie * (0.6 + Math.random() * 0.6), max: vie, coul, taille: taille * (0.6 + Math.random() * 0.8) });
+  }
+}
+function majJeu(dt) {
+  const L = G.L;
+  G.t += dt;
+  // --- Lampe ---
+  const tour = clavierTourne();
+  if (tour) G.angle += tour * 3.2 * dt;
+  let veut = E.bas || clavierAllume();
+  if (G.pile < 15 && G.pile > 0) { // la pile faiblit : le faisceau grésille
+    G.scintilleOff -= dt;
+    if (G.scintilleOff <= 0 && Math.random() < dt * (G.pile < 6 ? 3 : 1.4)) G.scintilleOff = 0.06 + Math.random() * 0.16;
+  } else G.scintilleOff = 0;
+  G.allume = veut && G.pile > 0 && G.scintilleOff <= 0;
+  if (veut !== G.etaitVeut) { SON.lampe(veut); G.etaitVeut = veut; }
+  G.etaitAllume = G.allume;
+  SON.bourdon(G.allume);
+  G.faisceau = G.allume ? polyFaisceau(G.carte.segs, G.carte.origine, G.angle, G.demi, G.portee) : null;
+  // --- Ampoule et lune ---
+  if (G.ampoule > 0) G.ampoule = Math.max(0, G.ampoule - dt);
+  for (let i = 0; i < G.lunes.length; i++) {
+    const avant = G.lunes[i];
+    G.lunes[i] = forceLune(i);
+    if (avant < 0.2 && G.lunes[i] >= 0.2) SON.lune();
+  }
+  // --- Créatures ---
+  let buveuses = 0, dmin = 1e9;
+  const restes = [];
+  for (const c of G.creatures) {
+    const d = TYPES[c.type];
+    c.ph += dt;
+    if (c.etat === 'fuite') {
+      c.fuite += dt;
+      const a = Math.atan2(c.origY - c.y, c.origX - c.x);
+      c.x += Math.cos(a) * 160 * dt; c.y += Math.sin(a) * 160 * dt;
+      if (c.fuite < 0.9) restes.push(c);
+      continue;
+    }
+    if (c.app < 1) { c.app = Math.min(1, c.app + dt / 0.8); restes.push(c); continue; }
+    const litL = eclaireLampe(c), litM = eclaireLune(c), litB = G.ampoule > 0;
+    const lit = litL || litM || litB;
+    if (lit && !c.lit && c.type !== 'mannequin') { if (Math.random() < 0.6) SON.givre(); particules(c.x, c.y, 6, '#cfeaff', 40, 2.2, 0.5); }
+    c.lit = lit; c.litL = litL;
+    c.gel = clamp(c.gel + (lit && c.type !== 'mannequin' ? dt * 5 : -dt * 3), 0, 1);
+    c.cible = cibleDe(c);
+    const q = procheRect(c.x, c.y, c.cible);
+    const vers = Math.atan2(q.y - c.y, q.x - c.x);
+    const vit = d.v * L.vit;
+    let pas = 0;
+    if (c.type === 'mannequin') {
+      if (litL || litB) { pas = vit; if (Math.random() < dt * 6) SON.mannequin(); c.bouge = 0.2; }
+      c.bouge = Math.max(0, c.bouge - dt);
+    } else if (c.type === 'grande') {
+      pas = (c.vg || vit) * (lit ? GRANDE_FREIN : 1);
+    } else if (c.type === 'araignee') {
+      if (!lit) {
+        if (c.saut > 0) {
+          const k = Math.min(dt, c.saut);
+          c.x += c.sx * k; c.y += c.sy * k; c.saut -= dt;
+        } else {
+          c.att -= dt;
+          if (c.att <= 0) {
+            const v = SAUT.distance / SAUT.duree;
+            c.sx = Math.cos(vers) * v; c.sy = Math.sin(vers) * v; c.saut = SAUT.duree; c.dir = vers;
+            c.att = SAUT.attente[0] + G.rng() * (SAUT.attente[1] - SAUT.attente[0]);
+            SON.saut();
+          }
+        }
+      }
+    } else if (!lit) pas = vit * (c.type === 'phalene' ? 0.8 + 0.4 * Math.sin(c.ph * 4) : 1);
+    if (pas > 0) {
+      let a = vers;
+      if (c.type === 'phalene') a += Math.sin(c.ph * 3) * 0.5;
+      c.x += Math.cos(a) * pas * dt; c.y += Math.sin(a) * pas * dt;
+      c.dir = lerpAngle(c.dir, vers, Math.min(1, dt * 6));
+    }
+    if (c.type === 'phalene' && litL) buveuses++;
+    // Faire reculer : temps passé dans le faisceau de la lampe.
+    if (litL && d.ban > 0) {
+      c.lum += dt;
+      if (c.lum >= d.ban) { c.etat = 'fuite'; G.banies++; SON.recul(); particules(c.x, c.y, 14, '#ffe6a8', 90, 3, 0.7); restes.push(c); continue; }
+    }
+    // Ombre qui se divise : trop longtemps dans une lumière continue.
+    if (c.type === 'diviseur') {
+      c.cont = lit ? c.cont + dt : 0;
+      if (c.cont >= SPLIT) {
+        SON.division(); particules(c.x, c.y, 18, '#ff8cf2', 110, 3, 0.6);
+        const nx = -Math.sin(vers), ny = Math.cos(vers);
+        for (const sgn of [-1, 1]) {
+          const p = creerCreature('petite', { x: clamp(c.x + nx * sgn * 26, 10, MW - 10), y: clamp(c.y + ny * sgn * 26, 10, MH - 10), s: c.s }, true);
+          p.origX = c.origX; p.origY = c.origY; p.pousse = { vx: nx * sgn * 140, vy: ny * sgn * 140, t: 0.45 };
+          restes.push(p);
+        }
+        c.etat = 'mort';
+        continue;
+      }
+    }
+    if (c.pousse && c.pousse.t > 0) { c.x += c.pousse.vx * dt; c.y += c.pousse.vy * dt; c.pousse.t -= dt; c.x = clamp(c.x, 8, MW - 8); c.y = clamp(c.y, 8, MH - 8); }
+    // Garder la créature dans sa salle.
+    const bornes = G.carte.bornes[c.s] || [0, MH];
+    c.x = clamp(c.x, 6, MW - 6); c.y = clamp(c.y, bornes[0] + 6, bornes[1] - 6);
+    const dc = distRect(c.x, c.y, c.cible);
+    dmin = Math.min(dmin, dc - c.r);
+    if (dc < c.r * 0.55) { perdre(c); return; }
+    restes.push(c);
+  }
+  G.creatures = restes.filter((c, i, a) => c.etat !== 'mort' && a.indexOf(c) === i);
+  // Les ombres ne se chevauchent pas.
+  const vivantes = G.creatures.filter((c) => c.etat === 'vie' && c.app >= 1);
+  for (let i = 0; i < vivantes.length; i++) for (let j = i + 1; j < vivantes.length; j++) {
+    const a = vivantes[i], b = vivantes[j];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, m = (a.r + b.r) * 0.8;
+    if (d < m) { const k = (m - d) / 2; a.x -= (dx / d) * k; a.y -= (dy / d) * k; b.x += (dx / d) * k; b.y += (dy / d) * k; }
+  }
+  // --- Pile ---
+  if (G.allume) {
+    const base = 100 / L.pileSec;
+    G.pile = Math.max(0, G.pile - dt * base * (G.conso + buveuses * PHALENE_SOIF));
+    G.utilisee += dt;
+  }
+  if (G.pile < 15 && G.pile > 0) { G.bipT -= dt; if (G.bipT <= 0) { SON.bip(); G.bipT = G.pile < 6 ? 0.7 : 1.6; } }
+  // --- Piles de rechange ---
+  while (G.pilesProgramme.length && G.t >= G.pilesProgramme[0]) {
+    G.pilesProgramme.shift();
+    const libres = G.carte.postesP.filter((p) => !G.creatures.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 50));
+    if (libres.length) { const p = libres[Math.floor(G.rng() * libres.length)]; G.piles.push({ x: p.x, y: p.y, vie: PILE_VIE, prise: 0, vol: 0 }); SON.pileApparait(); }
+  }
+  for (const b of G.piles) {
+    if (b.vol > 0) {
+      b.vol += dt / 0.55;
+      if (b.vol >= 1) { b.fin = true; G.pile = Math.min(100, G.pile + PILE_RECHANGE); G.pilesPrises++; SON.pile(); particules(G.carte.origine.x, G.carte.origine.y, 16, '#9ff08f', 80, 3, 0.7); }
+      continue;
+    }
+    b.vie -= dt;
+    if (b.vie <= 0) { b.fin = true; continue; }
+    if (eclaireLampe({ x: b.x, y: b.y, r: 10 })) { b.prise += dt; if (b.prise >= PILE_PRISE) { b.vol = 0.001; b.dx = b.x; b.dy = b.y; } }
+  }
+  G.piles = G.piles.filter((b) => !b.fin);
+  // --- Apparitions ---
+  G.prochain -= dt;
+  const actives = G.creatures.filter((c) => c.etat === 'vie' && c.type !== 'mannequin' && c.type !== 'grande').length;
+  if (G.prochain <= 0 && G.t < L.dur - 6) {
+    if (actives < L.max) { apparaitre(false); G.prochain = L.inter[0] + G.rng() * (L.inter[1] - L.inter[0]); }
+    else G.prochain = 0.6;
+  }
+  if (L.grande && !G.grandeFaite && G.t >= L.dur * 0.42) { G.grandeFaite = true; apparaitreGrande(); }
+  // --- Danger : cœur qui bat ---
+  if (dmin < 160) {
+    G.coeur -= dt;
+    const k = clamp(dmin / 160, 0, 1);
+    G.rouge = Math.max(G.rouge, (1 - k) * 0.55);
+    if (G.coeur <= 0) { SON.coeur(); G.coeur = 0.38 + k * 0.62; if (k < 0.3) G.secousse = Math.max(G.secousse, 0.15); }
+  }
+  // --- Aube ---
+  if (G.t >= L.dur) { G.phase = 'aube'; G.aube = 0; G.allume = false; SON.bourdon(false); SON.aube(); }
+}
+function lerpAngle(a, b, k) { return a + diffAngle(b, a) * k; }
+function majEffets(dt) {
+  for (const p of G.particules) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.vie -= dt; }
+  G.particules = G.particules.filter((p) => p.vie > 0);
+  G.secousse = Math.max(0, G.secousse - dt);
+  G.flash = Math.max(0, G.flash - dt * 1.6);
+  G.rouge = Math.max(0, G.rouge - dt * 0.8);
+}
+
+/* ---------- Boucle ---------- */
+let dernier = 0;
+function boucle(ts) {
+  const dt = Math.min(0.05, (ts - (dernier || ts)) / 1000);
+  dernier = ts;
+  if (G && !G.fige) {
+    if (G.phase === 'intro') {
+      G.tIntro += dt;
+      if (G.tIntro > 1.8) { G.phase = 'jeu'; $('carteNuit').classList.remove('visible'); }
+      if (E.bas || clavierAllume()) { G.allume = G.pile > 0; G.faisceau = G.allume ? polyFaisceau(G.carte.segs, G.carte.origine, G.angle, G.demi, G.portee) : null; }
+      else { G.allume = false; G.faisceau = null; }
+      if (clavierTourne()) G.angle += clavierTourne() * 3.2 * dt;
+    } else if (G.phase === 'jeu') majJeu(dt);
+    else if (G.phase === 'aube') {
+      G.aube += dt; G.t += dt * 0.2;
+      for (const c of G.creatures) if (c.etat === 'vie') { c.etat = 'fuite'; particules(c.x, c.y, 10, '#ffcf9a', 60, 3, 0.8); }
+      for (const c of G.creatures) c.fuite += dt;
+      G.creatures = G.creatures.filter((c) => c.fuite < 1.2);
+      if (G.aube > 2.2) gagner();
+    } else if (G.phase === 'mort') {
+      G.finAnim += dt;
+      if (G.finAnim > 1.5 && !G.finMontree) { G.finMontree = true; montrerDefaite(); }
+    } else if (G.phase === 'demo') majDemo(dt);
+    majEffets(dt);
+    if (G.phase === 'jeu' || G.phase === 'intro') majHUD(false);
+  }
+  if (G) dessiner(ts / 1000);
+  requestAnimationFrame(boucle);
+}
+
+/* ---------- Fond de l'écran titre : la chambre, un faisceau qui balaie ---------- */
+function lancerDemo() {
+  nouvellePartie(0, true);
+  G.creatures = [];
+  ajouterCreature('rampant', { x: 120, y: 300 }, true);
+  ajouterCreature('rampant', { x: 480, y: 220 }, true);
+  ajouterCreature('araignee', { x: 470, y: 760 }, true);
+  ajouterCreature('rampant', { x: 140, y: 760 }, true);
+  G.allume = true; G.pile = 100;
+}
+function majDemo(dt) {
+  G.t += dt;
+  G.angle = -Math.PI / 2 + Math.sin(G.t * 0.45) * 2.2;
+  G.allume = Math.sin(G.t * 1.3) > -0.85;
+  G.faisceau = G.allume ? polyFaisceau(G.carte.segs, G.carte.origine, G.angle, G.demi, G.portee) : null;
+  for (const c of G.creatures) {
+    c.ph += dt; c.lit = eclaireLampe(c); c.litL = c.lit;
+    c.gel = clamp(c.gel + (c.lit ? dt * 5 : -dt * 3), 0, 1);
+    const q = procheRect(c.x, c.y, c.cible);
+    const vers = Math.atan2(q.y - c.y, q.x - c.x);
+    c.dir = lerpAngle(c.dir, vers, 0.1);
+    if (!c.lit && distRect(c.x, c.y, c.cible) > 120) { c.x += Math.cos(vers) * 10 * dt; c.y += Math.sin(vers) * 10 * dt; }
+    if (distRect(c.x, c.y, c.cible) <= 120) { c.x = c.origX; c.y = c.origY; }
+  }
+}
+
+/* ---------- Dessin ---------- */
+let decorCache = null, solCache = null, solCle = '';
+// Décor autour de la pièce (murs de la maison) : il remplit tout l'écran.
+function preparerDecor() {
+  const c = document.createElement('canvas');
+  c.width = cv.width; c.height = cv.height;
+  const g = c.getContext('2d');
+  const m = G ? G.carte.maison : 0;
+  const fonds = ['#17121c', '#1a1510', '#121417', '#0f1817'];
+  g.fillStyle = fonds[m]; g.fillRect(0, 0, c.width, c.height);
+  const r = alea(77 + m);
+  const k = DPR;
+  if (m === 0) { // papier peint à rayures et petites lunes
+    for (let x = 0; x < c.width; x += 34 * k) { g.fillStyle = (x / (34 * k)) % 2 ? '#1d1724' : '#191420'; g.fillRect(x, 0, 17 * k, c.height); }
+    g.fillStyle = 'rgba(120,100,150,.18)';
+    for (let y = 10 * k; y < c.height; y += 46 * k) for (let x = 8 * k; x < c.width; x += 68 * k) { g.beginPath(); g.arc(x + ((y / k) % 92 ? 34 * k : 0), y, 4 * k, 0, TAU); g.fill(); }
+  } else if (m === 1) { // planches
+    for (let y = 0; y < c.height; y += 26 * k) { g.fillStyle = `rgb(${34 + r() * 10},${26 + r() * 8},${18 + r() * 6})`; g.fillRect(0, y, c.width, 24 * k); }
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    for (let y = 0; y < c.height; y += 26 * k) for (let x = r() * 200 * k; x < c.width; x += (140 + r() * 120) * k) g.fillRect(x, y, 2 * k, 24 * k);
+  } else if (m === 2) { // pierres
+    for (let y = 0; y < c.height; y += 30 * k) for (let x = ((y / (30 * k)) % 2) * -24 * k; x < c.width; x += 48 * k) {
+      const v = 26 + r() * 14; g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(x + 1.5 * k, y + 1.5 * k, 45 * k, 27 * k);
+    }
+  } else { // carrelage
+    for (let y = 0; y < c.height; y += 32 * k) for (let x = 0; x < c.width; x += 32 * k) {
+      const v = 22 + r() * 9; g.fillStyle = `rgb(${v},${v + 12},${v + 9})`; g.fillRect(x + 1 * k, y + 1 * k, 30 * k, 30 * k);
+    }
+  }
+  // Vignette sombre vers les bords.
+  const grd = g.createRadialGradient(c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.3, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.75);
+  grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = grd; g.fillRect(0, 0, c.width, c.height);
+  decorCache = c;
+}
+// Sol, murs et meubles de la carte, dessinés une fois.
+function preparerSol() {
+  const cle = G.niv + ':' + G.carte.salles;
+  if (solCache && solCle === cle) return;
+  solCle = cle;
+  const q = 2;
+  const c = document.createElement('canvas'); c.width = MW * q; c.height = MH * q;
+  const g = c.getContext('2d'); g.scale(q, q);
+  const m = G.carte.maison, r = alea(500 + G.niv);
+  // Sol
+  if (m === 0) {
+    for (let x = 0; x < MW; x += 50) { g.fillStyle = `rgb(${120 + r() * 20},${78 + r() * 14},${46 + r() * 10})`; g.fillRect(x, 0, 49, MH); }
+    g.strokeStyle = 'rgba(40,22,10,.5)'; g.lineWidth = 1.5;
+    for (let x = 0; x < MW; x += 50) for (let y = r() * 200; y < MH; y += 180 + r() * 120) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 49, y); g.stroke(); }
+  } else if (m === 1) {
+    for (let y = 0; y < MH; y += 44) { g.fillStyle = `rgb(${104 + r() * 22},${82 + r() * 16},${58 + r() * 12})`; g.fillRect(0, y, MW, 43); }
+    g.fillStyle = 'rgba(30,20,10,.55)';
+    for (let y = 0; y < MH; y += 44) for (let x = r() * 100; x < MW; x += 120 + r() * 140) { g.beginPath(); g.arc(x, y + 22, 2.5, 0, TAU); g.fill(); }
+  } else if (m === 2) {
+    g.fillStyle = '#6c7078'; g.fillRect(0, 0, MW, MH);
+    for (let i = 0; i < 380; i++) { const v = 90 + r() * 40; g.fillStyle = `rgba(${v},${v},${v + 6},.35)`; g.fillRect(r() * MW, r() * MH, 2 + r() * 8, 2 + r() * 6); }
+    g.strokeStyle = 'rgba(30,30,36,.5)'; g.lineWidth = 2;
+    for (let k = 0; k < 6; k++) { g.beginPath(); let x = r() * MW, y = r() * MH; g.moveTo(x, y); for (let j = 0; j < 5; j++) { x += r() * 60 - 30; y += r() * 60 - 30; g.lineTo(x, y); } g.stroke(); }
+  } else {
+    for (let y = 0; y < MH; y += 40) for (let x = 0; x < MW; x += 40) { const v = 150 + r() * 22; g.fillStyle = `rgb(${v - 20},${v + 8},${v - 4})`; g.fillRect(x + 1, y + 1, 38, 38); }
+    g.fillStyle = 'rgba(40,60,50,.25)';
+    for (let i = 0; i < 30; i++) { g.beginPath(); g.ellipse(r() * MW, r() * MH, 10 + r() * 40, 6 + r() * 20, r() * 3, 0, TAU); g.fill(); }
+  }
+  // Fenêtres (montrées même sans lune : rideaux tirés)
+  for (const f of G.carte.fenetres) dessinerFenetre(g, f, G.L.lune);
+  // Décor bas
+  for (const d of G.carte.deco) dessinerMeuble(g, d);
+  // Cibles
+  for (const b of G.carte.cibles) dessinerLit(g, b, m);
+  // Obstacles hauts
+  for (const o of G.carte.obst) dessinerMeuble(g, o);
+  // Murs extérieurs (bord épais)
+  g.strokeStyle = '#08060a'; g.lineWidth = 10; g.strokeRect(5, 5, MW - 10, MH - 10);
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2; g.strokeRect(10, 10, MW - 20, MH - 20);
+  solCache = c;
+}
+function dessinerFenetre(g, f, ouverte) {
+  g.save();
+  const p = f.pos;
+  g.fillStyle = ouverte ? '#2f4a7a' : '#2a1d2e';
+  g.strokeStyle = '#d6cfc0'; g.lineWidth = 3;
+  if (f.cote === 'g') { g.fillRect(0, p - 46, 12, 92); g.strokeRect(0, p - 46, 12, 92); }
+  else if (f.cote === 'd') { g.fillRect(MW - 12, p - 46, 12, 92); g.strokeRect(MW - 12, p - 46, 12, 92); }
+  else { g.fillRect(p - 46, 0, 92, 12); g.strokeRect(p - 46, 0, 92, 12); }
+  g.restore();
+}
+function boite(g, x, y, w, h, coul, bord, rad) {
+  g.fillStyle = coul; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, rad || 4) : g.rect(x, y, w, h); g.fill();
+  if (bord) { g.strokeStyle = bord; g.lineWidth = 2; g.stroke(); }
+}
+function dessinerMeuble(g, o) {
+  const { x, y, w, h } = o;
+  g.save();
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 6, y + 6, w, h);
+  switch (o.t) {
+    case 'armoire': boite(g, x, y, w, h, '#5a3a22', '#2a180c'); g.strokeStyle = '#2a180c'; g.beginPath(); g.moveTo(x + w / 2, y + 6); g.lineTo(x + w / 2, y + h - 6); g.stroke(); g.fillStyle = '#d9b46a'; g.fillRect(x + w / 2 - 6, y + h / 2 - 4, 3, 8); g.fillRect(x + w / 2 + 3, y + h / 2 - 4, 3, 8); break;
+    case 'etagere': boite(g, x, y, w, h, '#6b4a2c', '#2a180c'); for (let i = 0; i < 6; i++) { g.fillStyle = ['#9b3a3a', '#3a6a9b', '#c9a24a', '#4a8a5a', '#7a4a8a', '#c97a3a'][i]; if (w > h) g.fillRect(x + 6 + i * (w - 12) / 6, y + 6, (w - 12) / 6 - 3, h - 12); else g.fillRect(x + 6, y + 6 + i * (h - 12) / 6, w - 12, (h - 12) / 6 - 3); } break;
+    case 'coffre': boite(g, x, y, w, h, '#8a3a2a', '#3a140a', 8); g.fillStyle = '#e0c060'; g.fillRect(x + w / 2 - 8, y + h / 2 - 5, 16, 10); break;
+    case 'bureau': boite(g, x, y, w, h, '#7a5634', '#3a2614'); boite(g, x + 14, y + 20, 50, 34, '#1d2a3a', '#0a0f16'); g.fillStyle = '#f2eee2'; g.fillRect(x + 20, y + 80, 34, 44); break;
+    case 'tapis': g.fillStyle = '#4a2f5c'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, TAU); g.fill(); g.strokeStyle = '#8a6aa0'; g.lineWidth = 4; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w / 2 - 12, h / 2 - 12, 0, 0, TAU); g.stroke(); break;
+    case 'jouet': g.fillStyle = '#c99a5a'; g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2.4, 0, TAU); g.fill(); g.beginPath(); g.arc(x + w / 2 - 14, y + h / 2 - 16, 9, 0, TAU); g.arc(x + w / 2 + 14, y + h / 2 - 16, 9, 0, TAU); g.fill(); g.fillStyle = '#2a1a0a'; g.fillRect(x + w / 2 - 8, y + h / 2 - 4, 4, 4); g.fillRect(x + w / 2 + 4, y + h / 2 - 4, 4, 4); break;
+    case 'table': boite(g, x, y, w, h, '#6a4a2a', '#2a180c', 25); break;
+    case 'cartons': boite(g, x, y, w, h * 0.55, '#b58a52', '#5a3e1a'); boite(g, x + 8, y + h * 0.45, w - 10, h * 0.55, '#a37a44', '#5a3e1a'); g.strokeStyle = '#d8c090'; g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h * 0.55); g.stroke(); break;
+    case 'cheminee': boite(g, x, y, w, h, '#6a4038', '#2a1410'); g.fillStyle = '#1a0c0a'; g.fillRect(x + 12, y + 12, w - 24, h - 24); break;
+    case 'malle': boite(g, x, y, w, h, '#4a3a5a', '#1a1222', 6); g.fillStyle = '#c9a24a'; g.fillRect(x + 10, y, 6, h); g.fillRect(x + w - 16, y, 6, h); break;
+    case 'poutre': g.fillStyle = 'rgba(40,26,14,.55)'; g.fillRect(x, y, w, h); break;
+    case 'miroir': boite(g, x, y, w, h, '#3a3040', '#c9a24a', 30); g.fillStyle = 'rgba(160,190,220,.25)'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w / 2 - 8, h / 2 - 8, 0, 0, TAU); g.fill(); break;
+    case 'pilier': boite(g, x, y, w, h, '#8a8e96', '#3a3e46'); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + w * 0.6, y, w * 0.4, h); break;
+    case 'chaudiere': boite(g, x, y, w, h, '#5a5e66', '#22252a', 10); g.fillStyle = '#c84a2a'; g.beginPath(); g.arc(x + w / 2, y + h / 2, 14, 0, TAU); g.fill(); g.strokeStyle = '#999'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + w, y + 20); g.lineTo(x + w + 18, y + 20); g.stroke(); break;
+    case 'escalier': for (let i = 0; i < 6; i++) boite(g, x, y + i * h / 6, w, h / 6 - 2, `rgb(${70 + i * 8},${66 + i * 8},${62 + i * 8})`, '#2a2a2a', 2); break;
+    case 'tonneau': g.fillStyle = '#6a4424'; g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2, 0, TAU); g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 3; g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2 - 6, 0, TAU); g.stroke(); break;
+    case 'grille': boite(g, x, y, w, h, '#2a2c30', '#555'); g.strokeStyle = '#555'; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(x + i * w / 6, y); g.lineTo(x + i * w / 6, y + h); g.stroke(); } break;
+    case 'mur': g.fillStyle = '#1a2422'; g.fillRect(x, y, w, h); g.fillStyle = '#5a7a70'; g.fillRect(x, y, w, 4); g.fillRect(x, y + h - 4, w, 4); break;
+    case 'armoireH': boite(g, x, y, w, h, '#a8b8b2', '#4a5a54', 4); g.fillStyle = '#c84a4a'; g.fillRect(x + w / 2 - 8, y + h / 2 - 3, 16, 6); g.fillRect(x + w / 2 - 3, y + h / 2 - 8, 6, 16); break;
+    case 'rideau': g.fillStyle = '#7aa89a'; for (let i = 0; i < w; i += 12) { g.beginPath(); g.arc(x + i + 6, y + h / 2, 7, 0, TAU); g.fill(); } break;
+    case 'chariot': boite(g, x, y, w, h, '#b0b6b4', '#555', 6); g.fillStyle = '#e0e6e4'; g.fillRect(x + 8, y + 8, 18, 12); g.fillStyle = '#7ab0d0'; g.fillRect(x + 32, y + 30, 14, 20); break;
+    case 'bureauH': boite(g, x, y, w, h, '#8a9690', '#3a4642', 6); g.fillStyle = '#f2f2ea'; g.fillRect(x + 12, y + 12, 30, 36); g.fillStyle = '#20302c'; g.fillRect(x + 60, y + 10, 44, 30); break;
+  }
+  g.restore();
+}
+function dessinerLit(g, b, m) {
+  const { x, y, w, h } = b;
+  g.save();
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + 6, y + 6, w, h);
+  if (b.t === 'fauteuil') {
+    boite(g, x, y, w, h, '#3a4a5a', '#141c24', 10);
+    g.fillStyle = '#20262c'; g.fillRect(x - 6, y + 6, 6, h - 12); g.fillRect(x + w, y + 6, 6, h - 12);
+  } else {
+    const hop = b.t === 'litH';
+    boite(g, x, y, w, h, hop ? '#c8ccc8' : '#4a2e1c', hop ? '#6a706c' : '#24140a', 6);
+    boite(g, x + 6, y + 6, w - 12, h - 12, hop ? '#e8ece6' : '#e8e0cc', null, 4);
+    boite(g, x + 14, y + 12, w - 28, 36, '#ffffff', 'rgba(0,0,0,.15)', 10); // oreiller
+    // Couverture
+    const coul = hop ? '#8fb7c4' : m === 1 ? '#6a5a8a' : m === 2 ? '#5a6a4a' : '#3d5a9a';
+    boite(g, x + 6, y + h * 0.38, w - 12, h * 0.62 - 6, coul, null, 4);
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + 6, y + h * 0.38 + i * (h * 0.62) / 4); g.lineTo(x + w - 6, y + h * 0.38 + i * (h * 0.62) / 4); g.stroke(); }
+    if (hop && !b.joueur) { // patient endormi
+      g.fillStyle = '#d9b48a'; g.beginPath(); g.arc(x + w / 2, y + 32, 14, 0, TAU); g.fill();
+      g.fillStyle = '#4a3a2a'; g.beginPath(); g.arc(x + w / 2, y + 26, 14, Math.PI, TAU); g.fill();
+    }
+  }
+  g.restore();
+}
+// Le joueur : assis sur son lit (ou dans son fauteuil), la lampe à la main.
+function dessinerJoueur(g, tt) {
+  const o = G.carte.origine;
+  g.save(); g.translate(o.x, o.y);
+  // Corps (sweat)
+  g.fillStyle = '#2f6a5a'; g.beginPath(); g.ellipse(0, 10, 20, 15, 0, 0, TAU); g.fill();
+  // Bras vers la lampe
+  const a = G.angle;
+  g.strokeStyle = '#2f6a5a'; g.lineWidth = 9; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(Math.cos(a + 1.2) * 12, 6 + Math.sin(a + 1.2) * 8); g.lineTo(Math.cos(a) * 24, Math.sin(a) * 24); g.stroke();
+  // Lampe
+  g.save(); g.rotate(a); g.translate(24, 0);
+  boite(g, -4, -5, 20, 10, '#3a3a40', '#111', 3);
+  g.fillStyle = G.allume ? '#fff6d0' : '#6a6a60'; g.fillRect(14, -6, 5, 12);
+  if (G.allume) { g.fillStyle = 'rgba(255,240,190,.6)'; g.beginPath(); g.arc(18, 0, 9, 0, TAU); g.fill(); }
+  g.restore();
+  // Tête et capuche
+  g.fillStyle = '#e0b48a'; g.beginPath(); g.arc(0, -4, 11, 0, TAU); g.fill();
+  g.fillStyle = '#2a1a12'; g.beginPath(); g.arc(Math.cos(a + Math.PI) * 3, -4 + Math.sin(a + Math.PI) * 3, 10, 0, TAU); g.fill();
+  g.restore();
+}
+// Une créature, dans son repère (x, y). mode : 'corps' ou 'yeux'.
+function dessinerCreature(g, c, tt, mode) {
+  const d = TYPES[c.type];
+  let alpha = c.app;
+  if (c.etat === 'fuite') alpha = clamp(1 - c.fuite / 0.9, 0, 1);
+  if (alpha <= 0) return;
+  const echelle = c.etat === 'fuite' ? 1 - c.fuite * 0.4 : 0.6 + 0.4 * c.app;
+  const r = c.r * echelle;
+  const fige = c.gel > 0.05;
+  const vibre = (c.type === 'mannequin' && c.bouge > 0) || (fige && c.etat === 'vie') ? Math.sin(tt * 70 + c.ph) * 1.2 * (c.type === 'mannequin' ? 1 : c.gel) : 0;
+  g.save(); g.globalAlpha = alpha; g.translate(c.x + vibre, c.y); g.rotate(c.dir);
+  if (mode === 'yeux') {
+    if (c.type === 'mannequin') { g.restore(); return; }
+    const coul = d.yeux;
+    g.shadowColor = coul; g.shadowBlur = 10;
+    g.fillStyle = coul;
+    if (c.type === 'grande') { for (let i = 0; i < 6; i++) { const ay = -r * 0.5 + (i % 3) * r * 0.5, ax = r * 0.35 + (i < 3 ? 0 : -r * 0.3); g.beginPath(); g.arc(ax, ay, 3.6, 0, TAU); g.fill(); } }
+    else { const e = r * 0.36, f = r * 0.42; g.beginPath(); g.arc(f, -e, Math.max(2, r * 0.13), 0, TAU); g.arc(f, e, Math.max(2, r * 0.13), 0, TAU); g.fill(); }
+    g.restore(); return;
+  }
+  if (mode === 'contour') { // silhouette à peine visible dans le noir
+    g.strokeStyle = 'rgba(150,120,200,.35)'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, 0, r * 1.05, 0, TAU); g.stroke();
+    g.restore(); return;
+  }
+  const corps = fige ? '#2c2440' : '#120c1c';
+  if (c.type === 'mannequin') {
+    g.fillStyle = '#d8c8a6'; g.strokeStyle = '#6a5a40'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(-2, 0, r * 0.75, r * 1.25, 0, 0, TAU); g.fill(); g.stroke(); // épaules
+    g.lineWidth = 5; g.strokeStyle = '#cbb994'; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, -r * 1.1); g.lineTo(r * 1.0, -r * 1.3); g.moveTo(0, r * 1.1); g.lineTo(r * 1.0, r * 1.3); g.stroke(); // bras tendus
+    g.fillStyle = '#6a5a40'; for (const p of [[0, -r * 1.1], [0, r * 1.1], [r * 1.0, -r * 1.3], [r * 1.0, r * 1.3]]) { g.beginPath(); g.arc(p[0], p[1], 3, 0, TAU); g.fill(); }
+    g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(r * 0.25, 0, r * 0.55, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#1a1410'; g.beginPath(); g.arc(r * 0.55, -r * 0.2, 2, 0, TAU); g.arc(r * 0.55, r * 0.2, 2, 0, TAU); g.fill();
+  } else if (c.type === 'araignee') {
+    g.strokeStyle = corps; g.lineWidth = 3; g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+      const a = (-0.9 + i * 0.6), pli = Math.sin(tt * 10 + i + (c.saut > 0 ? 3 : 0)) * (fige ? 0 : 0.2);
+      g.beginPath(); g.moveTo(0, 0);
+      const kx = Math.cos(a) * r * 1.2, ky = s * (r * 1.1 + pli * r);
+      g.lineTo(kx, ky); g.lineTo(kx + Math.cos(a) * r * 0.8 - r * 0.3, ky + s * r * 0.6); g.stroke();
+    }
+    g.fillStyle = corps; g.beginPath(); g.ellipse(-r * 0.2, 0, r * 0.8, r * 0.65, 0, 0, TAU); g.fill();
+    g.beginPath(); g.arc(r * 0.6, 0, r * 0.45, 0, TAU); g.fill();
+  } else if (c.type === 'phalene') {
+    const bat = fige ? 0.9 : 0.6 + Math.abs(Math.sin(tt * 14 + c.ph)) * 0.6;
+    g.fillStyle = fige ? '#3a3448' : '#1a1424';
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(-r * 0.1, s * r * 0.9 * bat, r * 0.75, r * 1.0 * bat, s * 0.4, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(200,255,120,.25)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(-r * 0.1, s * r * 0.95 * bat, r * 0.25, 0, TAU); g.fill(); }
+    g.fillStyle = corps; g.beginPath(); g.ellipse(0, 0, r * 0.75, r * 0.3, 0, 0, TAU); g.fill();
+  } else {
+    // Ombres : rampant, diviseur, petite, grande
+    const nb = c.type === 'grande' ? 14 : 9;
+    // Tentacules qui traînent derrière
+    g.strokeStyle = corps; g.lineCap = 'round';
+    const nt = c.type === 'grande' ? 9 : 4;
+    for (let i = 0; i < nt; i++) {
+      const base = Math.PI + (i - (nt - 1) / 2) * (c.type === 'grande' ? 0.32 : 0.45);
+      const ond = fige ? 0 : Math.sin(tt * 5 + i * 1.3 + c.ph) * 0.35;
+      g.lineWidth = Math.max(2, r * 0.22);
+      g.beginPath(); g.moveTo(Math.cos(base) * r * 0.6, Math.sin(base) * r * 0.6);
+      g.quadraticCurveTo(Math.cos(base + ond) * r * 1.3, Math.sin(base + ond) * r * 1.3, Math.cos(base - ond) * r * 1.9, Math.sin(base - ond) * r * 1.9);
+      g.stroke();
+    }
+    // Griffes vers l'avant
+    g.lineWidth = Math.max(1.5, r * 0.1);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(r * 0.5, s * r * 0.6); g.quadraticCurveTo(r * 1.1, s * r * 0.9, r * 1.35, s * r * 0.5); g.stroke(); }
+    g.fillStyle = corps;
+    g.beginPath();
+    for (let i = 0; i <= nb; i++) {
+      const a = (i / nb) * TAU, k = 1 + (fige ? 0.02 : 0.13) * Math.sin(tt * 4 + i * 1.7 + c.ph);
+      const px = Math.cos(a) * r * k * 1.05, py = Math.sin(a) * r * k * 0.92;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.fill();
+    if (c.type === 'diviseur') { g.strokeStyle = `rgba(255,120,240,${0.4 + 0.3 * Math.sin(tt * 6)})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-r * 0.9, 0); g.lineTo(r * 0.9, 0); g.stroke(); }
+    if (c.type === 'grande') { g.fillStyle = 'rgba(80,20,40,.5)'; g.beginPath(); g.arc(r * 0.2, 0, r * 0.55, 0, TAU); g.fill(); }
+  }
+  // Givre quand la créature est figée
+  if (fige && c.type !== 'mannequin') {
+    g.strokeStyle = `rgba(200,235,255,${0.75 * c.gel})`; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, r * 1.08, 0, TAU); g.stroke();
+    g.fillStyle = `rgba(220,245,255,${0.85 * c.gel})`;
+    for (let i = 0; i < 5; i++) { const a = i * 1.26 + c.ph; g.beginPath(); g.arc(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.85, 1.6, 0, TAU); g.fill(); }
+  }
+  g.rotate(-c.dir);
+  // Jauge de recul (temps passé dans la lampe)
+  if (c.litL && c.lum > 0 && TYPES[c.type].ban > 0 && c.etat === 'vie') {
+    g.strokeStyle = 'rgba(255,214,110,.9)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(0, 0, r * 1.35 + 4, -Math.PI / 2, -Math.PI / 2 + TAU * (c.lum / TYPES[c.type].ban)); g.stroke();
+  }
+  g.restore();
+}
+function dessinerPileSol(g, b, tt) {
+  let x = b.x, y = b.y, sc = 1;
+  if (b.vol > 0) { const o = G.carte.origine, k = b.vol; x = lerp(b.dx, o.x, k); y = lerp(b.dy, o.y, k) - Math.sin(k * Math.PI) * 60; sc = 1 - k * 0.5; }
+  g.save(); g.translate(x, y); g.scale(sc, sc); g.rotate(0.5);
+  const cl = b.vie < 3 && b.vol === 0 ? (Math.sin(tt * 20) > 0 ? 1 : 0.35) : 1;
+  g.globalAlpha = cl;
+  g.shadowColor = '#9ff08f'; g.shadowBlur = 14;
+  boite(g, -7, -14, 14, 28, '#2a7a3a', '#0a2a10', 3);
+  g.shadowBlur = 0;
+  g.fillStyle = '#d9d4c6'; g.fillRect(-4, -18, 8, 5);
+  g.fillStyle = '#e8f080'; g.fillRect(-5, -4, 10, 4);
+  if (b.prise > 0 && b.vol === 0) { g.rotate(-0.5); g.strokeStyle = '#9ff08f'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 22, -Math.PI / 2, -Math.PI / 2 + TAU * b.prise / PILE_PRISE); g.stroke(); }
+  g.restore();
+}
+function cheminPoly(g, poly) { g.beginPath(); g.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]); g.closePath(); }
+
+function dessiner(tt) {
+  if (!decorCache) preparerDecor();
+  preparerSol();
+  const k = DPR;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(decorCache, 0, 0);
+  // Secousse
+  let sx = 0, sy = 0;
+  if (G.secousse > 0) { sx = (Math.random() - 0.5) * 14 * G.secousse; sy = (Math.random() - 0.5) * 14 * G.secousse; }
+  const vx = V.ox, vy = V.oy;
+  V.ox += sx; V.oy += sy;
+  // --- Monde éclairé ---
+  vueMonde(ctx);
+  ctx.drawImage(solCache, 0, 0, MW, MH);
+  const fen = G.carte.fenetresActives;
+  for (let i = 0; i < fen.length; i++) if (G.lunes[i] > 0.05) {
+    ctx.save(); ctx.globalAlpha = 0.35 * G.lunes[i]; ctx.fillStyle = '#9fc4ff'; cheminPoly(ctx, fen[i].poly); ctx.fill(); ctx.restore();
+  }
+  for (const b of G.piles) dessinerPileSol(ctx, b, tt);
+  for (const c of G.creatures) dessinerCreature(ctx, c, tt, 'corps');
+  dessinerJoueur(ctx, tt);
+  // --- Le noir ---
+  nc.setTransform(1, 0, 0, 1, 0, 0);
+  nc.globalCompositeOperation = 'source-over';
+  nc.clearRect(0, 0, nuitC.width, nuitC.height);
+  vueMonde(nc);
+  const aube = G.phase === 'aube' ? clamp(G.aube / 2, 0, 1) : G.phase === 'demo' ? 0 : clamp((G.t - G.L.dur + 6) / 6, 0, 1) * 0.35;
+  nc.fillStyle = `rgba(3,3,12,${0.84 - aube * 0.6})`;
+  nc.fillRect(-2, -2, MW + 4, MH + 4);
+  nc.globalCompositeOperation = 'destination-out';
+  const o = G.carte.origine;
+  // Halo autour du joueur
+  let gr = nc.createRadialGradient(o.x, o.y, 0, o.x, o.y, 110);
+  gr.addColorStop(0, 'rgba(0,0,0,.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  nc.fillStyle = gr; nc.beginPath(); nc.arc(o.x, o.y, 110, 0, TAU); nc.fill();
+  if (G.faisceau) {
+    gr = nc.createRadialGradient(o.x, o.y, 10, o.x, o.y, G.portee);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.7, 'rgba(0,0,0,.92)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    nc.fillStyle = gr; cheminPoly(nc, G.faisceau); nc.fill();
+  }
+  for (let i = 0; i < fen.length; i++) if (G.lunes[i] > 0.02) { nc.globalAlpha = 0.72 * G.lunes[i]; nc.fillStyle = '#000'; cheminPoly(nc, fen[i].poly); nc.fill(); nc.globalAlpha = 1; }
+  for (const b of G.piles) { gr = nc.createRadialGradient(b.x, b.y, 0, b.x, b.y, 30); gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); nc.fillStyle = gr; nc.beginPath(); nc.arc(b.x, b.y, 30, 0, TAU); nc.fill(); }
+  if (G.ampoule > 0) { nc.globalAlpha = clamp(G.ampoule / AMPOULE_DUREE, 0, 1) * 0.95; nc.fillStyle = '#000'; nc.fillRect(0, 0, MW, MH); nc.globalAlpha = 1; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(nuitC, 0, 0);
+  // --- Teintes de lumière, yeux, effets ---
+  vueMonde(ctx);
+  if (G.faisceau) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    gr = ctx.createRadialGradient(o.x, o.y, 10, o.x, o.y, G.portee);
+    gr.addColorStop(0, hexA(G.coulLampe, 0.22)); gr.addColorStop(1, hexA(G.coulLampe, 0));
+    ctx.fillStyle = gr; cheminPoly(ctx, G.faisceau); ctx.fill(); ctx.restore();
+  }
+  for (let i = 0; i < fen.length; i++) if (G.lunes[i] > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12 * G.lunes[i]; ctx.fillStyle = '#7aa8ff'; cheminPoly(ctx, fen[i].poly); ctx.fill(); ctx.restore(); }
+  for (const c of G.creatures) if (!c.lit && c.etat === 'vie' && c.app > 0.5) dessinerCreature(ctx, c, tt, 'contour');
+  for (const c of G.creatures) dessinerCreature(ctx, c, tt, 'yeux');
+  if (G.ampoule > 0) {
+    for (const p of G.carte.ampoulesPos) { ctx.save(); ctx.globalAlpha = G.ampoule; ctx.fillStyle = '#fff6c0'; ctx.shadowColor = '#fff0a0'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, TAU); ctx.fill(); ctx.restore(); }
+  }
+  for (const p of G.particules) { ctx.globalAlpha = clamp(p.vie / p.max, 0, 1); ctx.fillStyle = p.coul; ctx.beginPath(); ctx.arc(p.x, p.y, p.taille, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // Aube : lumière dorée par les bords
+  if (aube > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,170,90,${aube * 0.18})`; ctx.fillRect(0, 0, MW, MH); ctx.restore(); }
+  V.ox = vx; V.oy = vy;
+  // --- Effets d'écran ---
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  if (G.rouge > 0.01) {
+    const g2 = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.7);
+    g2.addColorStop(0, 'rgba(120,0,10,0)'); g2.addColorStop(1, `rgba(150,0,12,${G.rouge * (0.7 + 0.3 * Math.sin(tt * 9))})`);
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  }
+  if (G.flash > 0) { ctx.fillStyle = `rgba(255,248,220,${G.flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+  if (G.phase === 'mort') {
+    const a = clamp(G.finAnim / 0.8, 0, 1);
+    ctx.fillStyle = `rgba(0,0,0,${a * 0.85})`; ctx.fillRect(0, 0, W, H);
+    if (G.tueur) { // les yeux de la créature, en grand
+      const coul = TYPES[G.tueur.type].yeux === '#1a1410' ? '#f0e6cc' : TYPES[G.tueur.type].yeux;
+      const s = Math.min(W, H) * (0.05 + a * 0.06);
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = coul; ctx.shadowColor = coul; ctx.shadowBlur = 40;
+      ctx.beginPath(); ctx.ellipse(W / 2 - s * 1.6, H * 0.42, s, s * 0.6, 0.2, 0, TAU); ctx.ellipse(W / 2 + s * 1.6, H * 0.42, s, s * 0.6, -0.2, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  }
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+/* ---------- HUD ---------- */
+let hudCache = {};
+function majHUD(force) {
+  if (!G || G.demo) return;
+  const L = G.L;
+  const h = Math.min(6, Math.floor((G.t / L.dur) * 6));
+  const txtH = h === 0 ? T('heure.minuit') : T('heure', { h });
+  if (force || hudCache.h !== txtH) { $('heure').textContent = txtH; hudCache.h = txtH; }
+  $('barreNuit').style.width = clamp((G.t / L.dur) * 100, 0, 100) + '%';
+  const p = Math.ceil(G.pile);
+  if (force || hudCache.p !== p) {
+    hudCache.p = p;
+    $('pileTxt').textContent = T('pile.pourcent', { n: p });
+    const j = $('pileJauge');
+    j.style.width = p + '%';
+    j.style.background = p > 50 ? '#7be36d' : p > 25 ? '#ffd23e' : p > 14 ? '#ff9a3e' : '#ff5a4a';
+    $('pileBox').classList.toggle('faible', p < 15);
+  }
+  if (force) {
+    $('nomNuit').textContent = T('nuit.nom', { n: G.niv + 1, maison: T('maison.' + MAISONS[L.maison].id) });
+    const b = $('btnAmpoule');
+    b.classList.toggle('visible', L.ampoules > 0);
+    const ch = $('ampCharges'); ch.innerHTML = '';
+    for (let i = 0; i < L.ampoules; i++) { const e = document.createElement('i'); if (i >= G.ampCharges) e.className = 'vide'; ch.appendChild(e); }
+    b.disabled = G.ampCharges <= 0;
+  }
+}
+let banniereT = null;
+function banniere(txt, sous) {
+  $('carteTitre').textContent = txt; $('carteSous').textContent = sous || '';
+  $('carteNuit').classList.add('visible');
+  clearTimeout(banniereT);
+  banniereT = setTimeout(() => { if (!G || G.phase !== 'intro') $('carteNuit').classList.remove('visible'); }, 1800);
+}
+
+/* ---------- Écrans ---------- */
+function montrer(id) {
+  for (const e of document.querySelectorAll('.ecran')) e.classList.remove('visible');
+  if (id) $('aideClavier').classList.remove('visible');
+  if (id) $(id).classList.add('visible');
+}
+function versTitre() {
+  montrer('ecTitre');
+  $('hud').classList.remove('visible'); $('btnAmpoule').classList.remove('visible'); $('carteNuit').classList.remove('visible');
+  SON.bourdon(false);
+  lancerDemo();
+  const n = etoilesTotal();
+  $('titreEtoiles').textContent = n > 0 ? T('titre.etoiles', { n, max: NB_NIV * 3 }) : '';
+  setTimeout(() => { try { $('btnJouer').focus(); } catch (e) { /* rien */ } }, 50);
+}
+function lancerNiveau(i) {
+  SON.reveil();
+  i = clamp(i, 0, NB_NIV - 1);
+  P.niveau = i + 1;
+  E.bas = false; E.touches = {};
+  nouvellePartie(i, false);
+  decorCache = null;
+  montrer(null);
+  $('hud').classList.add('visible');
+  const nouveautes = NIVEAUX[i].nouveau.filter((k) => !P.vus.includes(k));
+  const debut = () => {
+    G.phase = 'intro'; G.tIntro = 0;
+    $('carteTitre').textContent = T('nuit.titre', { n: i + 1 });
+    $('carteSous').textContent = T('maison.' + MAISONS[NIVEAUX[i].maison].id);
+    $('carteNuit').classList.add('visible');
+  };
+  if (nouveautes.length) {
+    G.phase = 'regles';
+    montrerNouveautes(nouveautes, 0, () => { P.vus.push(...nouveautes.filter((k) => !P.vus.includes(k))); ecrireReglages(); montrer(null); debut(); });
+  } else debut();
+}
+function mettrePause() {
+  if (!G || (G.phase !== 'jeu' && G.phase !== 'intro')) return;
+  G.avantPause = G.phase; G.phase = 'pause';
+  E.bas = false; E.touches = {};
+  SON.bourdon(false);
+  montrer('ecPause');
+  setTimeout(() => { try { $('pReprendre').focus(); } catch (e) { /* rien */ } }, 30);
+}
+function reprendre() {
+  if (!G || G.phase !== 'pause') return;
+  G.phase = G.avantPause || 'jeu';
+  montrer(null);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) mettrePause(); });
+$('btnPause').addEventListener('click', () => { SON.clic(); mettrePause(); });
+$('pReprendre').addEventListener('click', () => { SON.clic(); reprendre(); });
+$('pRecommencer').addEventListener('click', () => { SON.clic(); lancerNiveau(G.niv); });
+$('pAccueil').addEventListener('click', () => { SON.clic(); ecrireProgression(G.niv + 1); versTitre(); });
+
+function perdre(c) {
+  G.phase = 'mort'; G.finAnim = 0; G.tueur = c; G.finMontree = false;
+  G.allume = false; SON.bourdon(false);
+  G.secousse = 1; G.rouge = 1;
+  SON.defaite();
+  if (window.FMG) window.FMG.reportEnd({ completed: false, level: G.niv + 1 });
+}
+function etoileSVG(cls) { return `<svg class="${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#ffd23e" stroke="#7a5a10" stroke-width="1"/></svg>`; }
+function gagner() {
+  if (G.phase === 'gagne') return;
+  G.phase = 'gagne';
+  const i = G.niv;
+  const pile = Math.round(G.pile);
+  const et = pile >= 50 ? 3 : pile >= 25 ? 2 : 1;
+  const avantEt = etoilesTotal();
+  const ancienRec = P.records[i];
+  const record = pile > ancienRec;
+  P.etoiles[i] = Math.max(P.etoiles[i], et);
+  if (record) P.records[i] = pile;
+  const toutFini = P.etoiles.every((v) => v > 0);
+  const premiereFin = toutFini && !P.fini;
+  if (toutFini) P.fini = true;
+  ecrireProgression(Math.min(NB_NIV, i + 2));
+  if (window.FMG) window.FMG.reportEnd({ completed: true, level: i + 1 });
+  if (toutFini) { if (window.FMG) window.FMG.reportComplete({ stars: etoilesTotal(), maxStars: NIVEAUX.length * 3 }); }
+  SON.victoire();
+  $('hud').classList.remove('visible'); $('btnAmpoule').classList.remove('visible');
+  // Lampe débloquée ?
+  const apres = etoilesTotal();
+  const nouvelle = LAMPES.findIndex((l) => l.seuil > avantEt && l.seuil <= apres);
+  const corps = document.createElement('div');
+  corps.innerHTML = `<p>${esc(T('fin.aube'))}</p><div class="etoilesBilan">${etoileSVG()}${etoileSVG()}${etoileSVG()}</div><div class="chiffre" id="compteur"></div><p>${esc(T('fin.pileRestante'))}</p>`;
+  const lignes = [];
+  lignes.push(record ? `<p class="record">${esc(T('fin.record'))}</p>` : `<p>${esc(T('fin.recordAncien', { n: Math.max(0, ancienRec) }))}</p>`);
+  lignes.push(`<p class="conseil">${esc(T('fin.detail', { piles: G.pilesPrises, banies: G.banies }))}</p>`);
+  if (nouvelle >= 0) lignes.push(`<p class="deblocage">${esc(T('fin.lampe', { nom: T('lampe.' + nouvelle + '.nom') }))}</p>`);
+  if (et < 3) lignes.push(`<p class="conseil">${esc(T(et === 1 ? 'fin.astuce2' : 'fin.astuce3'))}</p>`);
+  corps.insertAdjacentHTML('beforeend', lignes.join(''));
+  const boutons = [];
+  if (i < NB_NIV - 1) boutons.push({ cle: 'fin.suivante', principal: true, action: () => lancerNiveau(i + 1) });
+  else boutons.push({ cle: 'fin.bilan', principal: true, action: () => montrerBilanFinal() });
+  boutons.push({ cle: 'fin.rejouer', action: () => lancerNiveau(i) }, { cle: 'fin.nuits', action: () => ouvrirNuits() });
+  ouvrirFenetre({ etiquette: '', titre: T('fin.gagneTitre', { n: i + 1 }), corps, boutons, demo: null });
+  // Étoiles qui s'allument, compteur qui défile.
+  const svgs = corps.querySelectorAll('.etoilesBilan svg');
+  for (let k = 0; k < et; k++) setTimeout(() => { svgs[k].classList.add('on'); SON.etoile(k); }, 350 + k * 380);
+  const cpt = corps.querySelector('#compteur');
+  const t0 = performance.now();
+  const anim = (ts) => { const kk = clamp((ts - t0) / 1000, 0, 1); cpt.textContent = T('pile.pourcent', { n: Math.round(pile * kk) }); if (kk < 1 && $('ecFen').classList.contains('visible')) requestAnimationFrame(anim); };
+  requestAnimationFrame(anim);
+  if (premiereFin) setTimeout(() => SON.aube(), 900);
+}
+function montrerDefaite() {
+  const i = G.niv;
+  const h = Math.min(6, Math.floor((G.t / G.L.dur) * 6));
+  const corps = document.createElement('div');
+  const nomC = T('creature.' + G.tueur.type);
+  corps.innerHTML = `<p>${esc(T('fin.perduTexte', { nom: nomC }))}</p><p class="chiffre" style="color:#ff8a7a">${esc(h === 0 ? T('heure.minuit') : T('heure', { h }))}</p><p>${esc(T('fin.tenu'))}</p><p class="conseil">${esc(T('conseil.' + G.tueur.type))}</p>`;
+  if (P.records[i] >= 0) corps.insertAdjacentHTML('beforeend', `<p class="record">${esc(T('fin.recordAncien', { n: P.records[i] }))}</p>`);
+  ouvrirFenetre({ titre: T('fin.perduTitre'), corps, demo: null, boutons: [
+    { cle: 'fin.reessayer', principal: true, action: () => lancerNiveau(i) },
+    { cle: 'fin.nuits', action: () => ouvrirNuits() },
+    { cle: 'pause.accueil', action: () => versTitre() },
+  ] });
+  $('hud').classList.remove('visible'); $('btnAmpoule').classList.remove('visible');
+}
+function montrerBilanFinal() {
+  const parfaites = P.etoiles.filter((v) => v === 3).length;
+  const corps = document.createElement('div');
+  corps.innerHTML = `<p>${esc(T('bilan.texte'))}</p><div class="chiffre" style="color:#ffd23e">${esc(T('bilan.etoiles', { n: etoilesTotal(), max: NB_NIV * 3 }))}</div><p>${esc(T('bilan.parfaites', { n: parfaites }))}</p><p class="conseil">${esc(T('bilan.suite'))}</p>`;
+  ouvrirFenetre({ titre: T('bilan.titre'), corps, demo: 'aube', boutons: [{ cle: 'fin.nuits', principal: true, action: () => ouvrirNuits() }, { cle: 'pause.accueil', action: () => versTitre() }] });
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* ---------- Fenêtre générique (règles, nouveautés, fins) ---------- */
+let demoCourante = null, demoT0 = 0, demoEtapes = null;
+function ouvrirFenetre(o) {
+  $('fenEtiquette').innerHTML = o.etiquette ? `<span class="nouveau">${esc(o.etiquette)}</span>` : '';
+  $('fenTitre').textContent = o.titre || '';
+  const corps = $('fenCorps'); corps.innerHTML = '';
+  if (typeof o.corps === 'string') corps.textContent = o.corps; else if (o.corps) corps.appendChild(o.corps);
+  demoCourante = o.demo || null; demoT0 = performance.now();
+  demoEtapes = corps.querySelectorAll('.etapes li');
+  $('fenDemo').classList.toggle('cache', !demoCourante);
+  const bx = $('fenBoutons'); bx.innerHTML = '';
+  for (const b of o.boutons || []) {
+    const e = document.createElement('button'); e.type = 'button';
+    e.textContent = T(b.cle); if (b.principal) e.className = 'principal';
+    e.addEventListener('click', () => { SON.reveil(); SON.clic(); b.action(); });
+    bx.appendChild(e);
+  }
+  montrer('ecFen');
+  setTimeout(() => { const p = bx.querySelector('button'); if (p) try { p.focus(); } catch (e) { /* rien */ } }, 40);
+}
+function montrerNouveautes(liste, k, fin) {
+  const cle = liste[k];
+  const corps = document.createElement('div');
+  if (cle === 'base') {
+    corps.innerHTML = `<ol class="etapes"><li>${esc(T('tuto.1'))}</li><li>${esc(T('tuto.2'))}</li><li>${esc(T('tuto.3'))}</li></ol><p class="conseil">${esc(T('tuto.clavier'))}</p>`;
+  } else corps.innerHTML = `<p>${esc(T('nouveau.' + cle + '.texte'))}</p>`;
+  ouvrirFenetre({
+    etiquette: cle === 'base' ? '' : T('nouveau.etiquette'),
+    titre: T(cle === 'base' ? 'tuto.titre' : 'nouveau.' + cle + '.titre'),
+    corps, demo: cle,
+    boutons: [{ cle: k < liste.length - 1 ? 'suivant' : 'cestParti', principal: true, action: () => (k < liste.length - 1 ? montrerNouveautes(liste, k + 1, fin) : fin()) }],
+  });
+}
+// Le joueur passe une fenêtre d'un toucher n'importe où sur la démonstration.
+$('fenDemo').addEventListener('click', () => { const b = $('fenBoutons').querySelector('button.principal'); if (b) b.click(); });
+
+/* ---------- Démonstrations animées (tutoriel et nouveautés) ---------- */
+const fd = $('fenDemo'), fdc = fd.getContext('2d');
+function boucleDemo(ts) {
+  if (demoCourante && $('ecFen').classList.contains('visible')) dessinerDemo(demoCourante, (ts - demoT0) / 1000);
+  requestAnimationFrame(boucleDemo);
+}
+function mini(type, x, y, extra) { return Object.assign({ type, x, y, r: TYPES[type].r, app: 1, etat: 'vie', gel: 0, ph: 1, dir: 0, lum: 0, litL: false, saut: 0, bouge: 0 }, extra || {}); }
+function main(g, x, y, appuie) {
+  g.save(); g.translate(x, y);
+  g.globalAlpha = 0.95;
+  g.fillStyle = '#f4dcc0'; g.strokeStyle = '#4a3020'; g.lineWidth = 2.5;
+  g.beginPath(); g.roundRect ? g.roundRect(-9, 0, 18, 46, 9) : g.rect(-9, 0, 18, 46); g.fill(); g.stroke();
+  g.beginPath(); g.roundRect ? g.roundRect(-20, 30, 44, 42, 14) : g.rect(-20, 30, 44, 42); g.fill(); g.stroke();
+  if (appuie) { g.strokeStyle = 'rgba(255,230,150,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 16, 0, TAU); g.stroke(); }
+  g.restore();
+}
+function demoScene(g, o, ang, demi, R, allume, lunes) {
+  // Sol
+  g.fillStyle = '#4a3220'; g.fillRect(0, 0, 320, 200);
+  g.strokeStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < 320; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 200); g.stroke(); }
+  // Noir avec le faisceau découpé (règle pair-impair)
+  g.save(); g.beginPath(); g.rect(0, 0, 320, 200);
+  if (allume) { g.moveTo(o.x, o.y); for (let i = 0; i <= 20; i++) { const a = ang - demi + (2 * demi * i) / 20; g.lineTo(o.x + Math.cos(a) * R, o.y + Math.sin(a) * R); } g.closePath(); }
+  if (lunes) for (const p of lunes) { g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); }
+  g.fillStyle = 'rgba(3,3,10,.86)'; g.fill('evenodd'); g.restore();
+  if (allume) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,220,140,.12)'; g.beginPath(); g.moveTo(o.x, o.y); for (let i = 0; i <= 20; i++) { const a = ang - demi + (2 * demi * i) / 20; g.lineTo(o.x + Math.cos(a) * R, o.y + Math.sin(a) * R); } g.fill(); g.restore(); }
+}
+function demoLit(g, x, y) { boite(g, x - 26, y - 40, 52, 80, '#4a2e1c', '#24140a', 6); boite(g, x - 22, y - 36, 44, 72, '#e8e0cc', null, 4); boite(g, x - 22, y - 8, 44, 44, '#3d5a9a', null, 4); g.fillStyle = '#e0b48a'; g.beginPath(); g.arc(x, y - 18, 9, 0, TAU); g.fill(); }
+function demoPile(g, x, y, n) { g.strokeStyle = '#d9d4c6'; g.lineWidth = 2; g.strokeRect(x, y, 44, 16); g.fillStyle = '#d9d4c6'; g.fillRect(x + 44, y + 4, 3, 8); g.fillStyle = n > 50 ? '#7be36d' : n > 25 ? '#ffd23e' : '#ff5a4a'; g.fillRect(x + 2, y + 2, 40 * n / 100, 12); }
+function dessinerDemo(type, t) {
+  const g = fdc;
+  g.setTransform(fd.width / 320, 0, 0, fd.height / 200, 0, 0);
+  const o = { x: 60, y: 100 };
+  const dessinerC = (c) => { dessinerCreature(g, c, t, 'corps'); dessinerCreature(g, c, t, 'yeux'); };
+  if (type === 'base') {
+    const ph = Math.floor(t / 2.8) % 3, k = (t % 2.8) / 2.8;
+    if (demoEtapes) demoEtapes.forEach((li, i) => li.classList.toggle('actif', i === ph));
+    const cx = ph === 1 ? 230 - k * 80 : ph === 2 ? 150 : 230;
+    const allume = ph !== 1;
+    const ang = ph === 2 ? Math.sin(t * 2) * 0.6 : 0;
+    demoScene(g, o, ang, 0.36, 260, allume);
+    demoLit(g, o.x, o.y);
+    dessinerC(mini('rampant', cx, 100 + (ph === 2 ? 40 : 0), { gel: allume && Math.abs(Math.atan2((ph === 2 ? 40 : 0), cx - o.x) - ang) < 0.36 ? 1 : 0, dir: Math.PI }));
+    main(g, ph === 1 ? 250 : 245 + Math.cos(ang) * 10, ph === 1 ? 60 : 100 + Math.sin(ang) * 60, allume);
+    demoPile(g, 262, 10, ph === 2 ? 100 - k * 70 : ph === 1 ? 70 : 100 - k * 30);
+    return;
+  }
+  if (type === 'piles') {
+    const k = (t % 3.2) / 3.2;
+    demoScene(g, o, 0.25, 0.3, 260, k > 0.15 && k < 0.6);
+    demoLit(g, o.x, o.y);
+    const bx = k < 0.6 ? 220 : lerp(220, o.x, (k - 0.6) / 0.3), by = k < 0.6 ? 150 : lerp(150, o.y, (k - 0.6) / 0.3);
+    if (k < 0.9) { g.save(); g.translate(bx, by); g.shadowColor = '#9ff08f'; g.shadowBlur = 14; boite(g, -7, -14, 14, 28, '#2a7a3a', '#0a2a10', 3); g.restore(); }
+    demoPile(g, 262, 10, k < 0.9 ? 30 : 60);
+    main(g, 250, 160, k > 0.15 && k < 0.6);
+    return;
+  }
+  if (type === 'araignee') {
+    const k = (t % 3) / 3;
+    const allume = k > 0.55;
+    demoScene(g, o, 0, 0.35, 260, allume);
+    demoLit(g, o.x, o.y);
+    const x = k < 0.25 ? 260 : k < 0.35 ? lerp(260, 190, (k - 0.25) / 0.1) : k < 0.5 ? 190 : k < 0.55 ? lerp(190, 160, (k - 0.5) / 0.05) : 160;
+    dessinerC(mini('araignee', x, 100, { dir: Math.PI, gel: allume ? 1 : 0, saut: k > 0.25 && k < 0.35 ? 1 : 0 }));
+    return;
+  }
+  if (type === 'grande') {
+    const k = (t % 4) / 4, allume = k > 0.4;
+    demoScene(g, o, 0, 0.45, 280, allume);
+    demoLit(g, o.x, o.y);
+    const x = k < 0.4 ? 290 - k * 150 : 230 - (k - 0.4) * 40;
+    dessinerC(mini('grande', x, 100, { r: 34, dir: Math.PI, gel: allume ? 1 : 0 }));
+    return;
+  }
+  if (type === 'mannequin') {
+    const k = (t % 4) / 4, vers = k < 0.5 ? -0.5 : 0.5;
+    demoScene(g, o, vers, 0.3, 260, true);
+    demoLit(g, o.x, o.y);
+    const mx = k < 0.5 ? 230 - k * 80 : 190;
+    dessinerC(mini('mannequin', mx, 50, { dir: Math.atan2(50, -170), bouge: k < 0.5 ? 1 : 0 }));
+    dessinerC(mini('rampant', 220, 150, { dir: Math.PI, gel: k >= 0.5 ? 1 : 0 }));
+    return;
+  }
+  if (type === 'lune') {
+    const k = (t % 4) / 4, force = k < 0.6 ? 1 : k < 0.75 ? 0.5 + 0.5 * Math.cos(k * 120) : 0;
+    const poly = [[200, 0], [280, 0], [320, 120], [240, 120]];
+    demoScene(g, o, 0, 0.3, 260, false, force > 0.5 ? [poly] : null);
+    if (force > 0.05) { g.save(); g.globalAlpha = 0.3 * force; g.fillStyle = '#9fc4ff'; cheminPoly(g, poly); g.fill(); g.restore(); }
+    g.fillStyle = '#2f4a7a'; g.fillRect(200, 0, 80, 8);
+    demoLit(g, o.x, o.y);
+    dessinerC(mini('rampant', k < 0.6 ? 255 : 255 - (k - 0.6) * 200, 70, { dir: 2.7, gel: force > 0.5 ? 1 : 0 }));
+    return;
+  }
+  if (type === 'diviseur') {
+    const k = (t % 3.4) / 3.4, allume = k > 0.2 && k < 0.55;
+    demoScene(g, o, 0, 0.4, 260, allume);
+    demoLit(g, o.x, o.y);
+    if (k < 0.5) dessinerC(mini('diviseur', 210, 100, { dir: Math.PI, gel: allume ? 1 : 0 }));
+    else { const e = Math.min(1, (k - 0.5) / 0.15) * 40; dessinerC(mini('petite', 205, 100 - e, { dir: Math.PI })); dessinerC(mini('petite', 205, 100 + e, { dir: Math.PI })); }
+    return;
+  }
+  if (type === 'ampoule') {
+    const k = (t % 3) / 3, flash = k > 0.3 && k < 0.5;
+    demoScene(g, o, 0, 0.3, 260, false);
+    if (flash) { g.fillStyle = 'rgba(255,240,200,.55)'; g.fillRect(0, 0, 320, 200); }
+    demoLit(g, o.x, o.y);
+    g.fillStyle = flash ? '#fff6c0' : '#6a6450'; g.beginPath(); g.arc(180, 100, 9, 0, TAU); g.fill();
+    for (const p of [[250, 40], [270, 160], [130, 175]]) dessinerC(mini('rampant', p[0] - (flash ? 0 : (k > 0.5 ? (k - 0.5) : k) * 30), p[1], { dir: Math.atan2(100 - p[1], 60 - p[0]), gel: flash ? 1 : 0 }));
+    main(g, 180, 130, flash);
+    return;
+  }
+  if (type === 'phalene') {
+    const k = (t % 3) / 3, allume = k > 0.3;
+    demoScene(g, o, 0, 0.35, 260, allume);
+    demoLit(g, o.x, o.y);
+    dessinerC(mini('phalene', allume ? 190 : 260 - k * 220, 100, { dir: Math.PI, gel: allume ? 1 : 0 }));
+    demoPile(g, 262, 10, allume ? 90 - (k - 0.3) * 110 : 90);
+    return;
+  }
+  if (type === 'salles' || type === 'salles3' || type === 'finale') {
+    const ang = Math.sin(t * 1.4) * 1.4;
+    const oc = { x: 160, y: 100 };
+    demoScene(g, oc, ang - Math.PI / 2, 0.3, 200, true);
+    g.fillStyle = '#1a2422'; g.fillRect(0, 96, 120, 8); g.fillRect(200, 96, 120, 8);
+    if (type !== 'salles') { g.fillRect(0, 40, 110, 6); g.fillRect(210, 40, 110, 6); }
+    demoLit(g, 160, 30); demoLit(g, 160, 170);
+    dessinerC(mini('rampant', 60, 40, { dir: 0.3 })); dessinerC(mini('rampant', 260, 160, { dir: 3 }));
+    if (type === 'finale') dessinerC(mini('grande', 270, 60, { r: 30, dir: 2.8 }));
+    g.fillStyle = '#3a4a5a'; g.fillRect(150, 92, 20, 16);
+    return;
+  }
+  if (type === 'aube') {
+    g.fillStyle = '#20141a'; g.fillRect(0, 0, 320, 200);
+    const gr = g.createLinearGradient(0, 200, 0, 0); gr.addColorStop(0, '#ffb060'); gr.addColorStop(1, '#3a2a5a');
+    g.fillStyle = gr; g.fillRect(0, 0, 320, 200);
+    g.fillStyle = '#ffe6a0'; g.beginPath(); g.arc(160, 200 - Math.min(1, t / 3) * 60, 40, 0, TAU); g.fill();
+    for (let i = 0; i < 20; i++) { g.fillStyle = `rgba(255,220,120,${0.5 + 0.5 * Math.sin(t * 3 + i)})`; g.beginPath(); g.arc((i * 53) % 320, (i * 37 + t * 20) % 200, 2, 0, TAU); g.fill(); }
+  }
+}
+
+/* ---------- Sélection des nuits et des lampes ---------- */
+function ouvrirNuits() {
+  const liste = $('listeNuits'); liste.innerHTML = '';
+  const ouvertes = nuitsOuvertes();
+  for (let m = 0; m < MAISONS.length; m++) {
+    const t = document.createElement('div'); t.className = 'maisonTitre';
+    t.innerHTML = `<i style="background:${MAISONS[m].teinte}"></i>`;
+    t.appendChild(document.createTextNode(T('maison.' + MAISONS[m].id)));
+    liste.appendChild(t);
+    const gr = document.createElement('div'); gr.className = 'grille';
+    for (let i = m * 5; i < m * 5 + 5; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'nuit';
+      const ouverte = i < ouvertes;
+      if (!ouverte) {
+        b.classList.add('ferme'); b.disabled = true;
+        b.innerHTML = `<b>${NB(i + 1)}</b><svg class="cadenas" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#8e88a2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#8e88a2" stroke-width="2.5" fill="none"/></svg>`;
+        b.setAttribute('aria-label', T('nuits.fermee', { n: i + 1 }));
+      } else {
+        let mini = '';
+        for (let k = 0; k < 3; k++) mini += k < P.etoiles[i] ? etoileSVG() : etoileSVG().replace('#ffd23e', '#3a3448').replace('#7a5a10', '#55506a');
+        b.innerHTML = `<b>${NB(i + 1)}</b><span class="mini">${mini}</span>` + (P.records[i] >= 0 ? `<small>${esc(T('pile.pourcent', { n: P.records[i] }))}</small>` : '');
+        b.setAttribute('aria-label', T('nuits.ouverte', { n: i + 1, e: P.etoiles[i] }));
+        b.addEventListener('click', () => { SON.reveil(); SON.clic(); lancerNiveau(i); });
+      }
+      gr.appendChild(b);
+    }
+    liste.appendChild(gr);
+  }
+  montrer('ecNuits');
+}
+function ouvrirLampes() {
+  const liste = $('listeLampes'); liste.innerHTML = '';
+  const tot = etoilesTotal();
+  LAMPES.forEach((l, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lampe' + (i === P.lampe ? ' choisie' : '');
+    const ouverte = tot >= l.seuil;
+    const cv2 = document.createElement('canvas'); cv2.width = 144; cv2.height = 104;
+    const g = cv2.getContext('2d');
+    g.fillStyle = '#07070d'; g.fillRect(0, 0, 144, 104);
+    if (ouverte) {
+      const gr = g.createRadialGradient(10, 52, 4, 10, 52, l.portee / 4);
+      gr.addColorStop(0, hexA(l.coul, 0.9)); gr.addColorStop(1, hexA(l.coul, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(10, 52); const d = (l.demi * Math.PI) / 180; g.arc(10, 52, l.portee / 4, -d, d); g.closePath(); g.fill();
+    }
+    g.fillStyle = ouverte ? '#3a3a40' : '#2a2830'; g.fillRect(2, 46, 12, 12);
+    const txt = document.createElement('div'); txt.className = 'txt';
+    const nom = document.createElement('div'); nom.textContent = T('lampe.' + i + '.nom');
+    const desc = document.createElement('small'); desc.textContent = ouverte ? T('lampe.' + i + '.texte') : T('lampes.ferme', { n: l.seuil });
+    txt.appendChild(nom); txt.appendChild(desc);
+    if (ouverte) {
+      const j = document.createElement('div'); j.className = 'jauges';
+      const ajout = (cle, v) => { const s = document.createElement('div'); s.textContent = T(cle); const bar = document.createElement('span'); bar.innerHTML = `<i style="width:${Math.round(clamp(v, 0.05, 1) * 100)}%"></i>`; j.appendChild(s); j.appendChild(bar); };
+      ajout('lampes.largeur', l.demi / 40); ajout('lampes.portee', l.portee / 560); ajout('lampes.economie', (1.25 - l.conso) / 0.55);
+      txt.appendChild(j);
+    }
+    b.appendChild(cv2); b.appendChild(txt);
+    if (!ouverte) b.disabled = true;
+    b.addEventListener('click', () => { SON.reveil(); SON.clic(); P.lampe = i; ecrireReglages(); ouvrirLampes(); });
+    liste.appendChild(b);
+  });
+  montrer('ecLampes');
+}
+$('btnNuits').addEventListener('click', () => { SON.reveil(); SON.clic(); ouvrirNuits(); });
+$('btnLampes').addEventListener('click', () => { SON.reveil(); SON.clic(); ouvrirLampes(); });
+$('nuitsRetour').addEventListener('click', () => { SON.clic(); versTitre(); });
+$('lampesRetour').addEventListener('click', () => { SON.clic(); versTitre(); });
+for (const id of ['btnSon', 'btnSonTitre', 'btnSonPause']) $(id).addEventListener('click', () => { SON.reveil(); SON.basculer(); });
+$('btnJouer').addEventListener('click', () => {
+  SON.reveil(); SON.clic();
+  JEL_SAVE.reprise({
+    jeu: JEU,
+    onContinuer: (d) => { chargerProgression(); lancerNiveau(clamp(Math.floor(Number(d.niveau) || 1), 1, NB_NIV) - 1); },
+    onNouvelle: () => lancerNiveau(0),
+    onEffacer: () => { chargerProgression(); versTitre(); },
+  });
+});
+JEL_SAVE.surFermeture(() => {
+  if (G && !G.demo && ['jeu', 'intro', 'pause', 'regles'].includes(G.phase)) ecrireProgression(G.niv + 1);
+});
+
+/* ---------- Affiche du jeu (jaquette) ----------
+   Scène composée, sans interface ni texte : l'adolescent assis dans son lit,
+   lampe à la main ; le faisceau fige une grande ombre aux griffes tendues,
+   d'autres yeux attendent dans le noir ; la lune entre par la fenêtre. */
+function dessinerAffiche() {
+  for (const e of document.querySelectorAll('.ecran, #hud, #btnAmpoule, #carteNuit, #aideClavier, jel-langue, .jel-langue')) e.style.display = 'none';
+  const g = ctx;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const w = W, h = H, u = Math.min(w / 600, h / 800);
+  g.save();
+  g.translate((w - 600 * u) / 2, (h - 800 * u) / 2); g.scale(u, u);
+  // Fond : mur de la chambre, du bleu nuit au violet
+  let gr = g.createLinearGradient(0, 0, 0, 800); gr.addColorStop(0, '#1e2246'); gr.addColorStop(1, '#14102a');
+  g.fillStyle = gr; g.fillRect(-400, -200, 1400, 1200);
+  // Papier peint
+  g.fillStyle = 'rgba(160,150,220,.08)'; for (let x = -400; x < 1000; x += 40) g.fillRect(x, -200, 18, 1200);
+  // Fenêtre et lune (à gauche)
+  g.fillStyle = '#2c4c8c'; g.fillRect(40, 70, 170, 210);
+  gr = g.createRadialGradient(110, 140, 5, 110, 140, 110); gr.addColorStop(0, 'rgba(230,240,255,1)'); gr.addColorStop(0.25, 'rgba(180,210,255,.6)'); gr.addColorStop(1, 'rgba(60,100,180,0)');
+  g.fillStyle = gr; g.fillRect(40, 70, 170, 210);
+  g.fillStyle = '#f4f6ff'; g.beginPath(); g.arc(110, 140, 30, 0, TAU); g.fill();
+  g.strokeStyle = '#d8cfbf'; g.lineWidth = 8; g.strokeRect(40, 70, 170, 210); g.beginPath(); g.moveTo(125, 70); g.lineTo(125, 280); g.moveTo(40, 175); g.lineTo(210, 175); g.stroke();
+  // Rayon de lune au sol
+  g.fillStyle = 'rgba(150,190,255,.16)'; g.beginPath(); g.moveTo(40, 280); g.lineTo(210, 280); g.lineTo(330, 800); g.lineTo(-60, 800); g.fill();
+  // Armoire entrouverte (à droite) avec des yeux
+  g.fillStyle = '#3a2618'; g.fillRect(470, 40, 160, 420);
+  g.fillStyle = '#0a0608'; g.fillRect(500, 60, 60, 380);
+  g.fillStyle = '#4a3020'; g.save(); g.translate(560, 60); g.transform(1, 0.12, 0, 1, 0, 0); g.fillRect(0, 0, 70, 380); g.restore();
+  const yeux = (x, y, s, c) => { g.save(); g.shadowColor = c; g.shadowBlur = 16; g.fillStyle = c; g.beginPath(); g.ellipse(x - s * 1.4, y, s, s * 0.55, 0.15, 0, TAU); g.ellipse(x + s * 1.4, y, s, s * 0.55, -0.15, 0, TAU); g.fill(); g.restore(); };
+  yeux(530, 200, 6, '#ff4f45'); yeux(525, 330, 5, '#ffd23e');
+  // Faisceau (de la lampe vers le haut à droite)
+  const L0 = { x: 250, y: 470 };
+  const ang = -0.78, demi = 0.26, R = 560;
+  gr = g.createRadialGradient(L0.x, L0.y, 10, L0.x, L0.y, R);
+  gr.addColorStop(0, 'rgba(255,240,190,.95)'); gr.addColorStop(0.5, 'rgba(255,220,140,.55)'); gr.addColorStop(1, 'rgba(255,200,110,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(L0.x, L0.y); g.arc(L0.x, L0.y, R, ang - demi, ang + demi); g.closePath(); g.fill();
+  // Poussière dans le faisceau
+  const r = alea(42);
+  for (let i = 0; i < 60; i++) { const a = ang + (r() * 2 - 1) * demi, d = 60 + r() * 420; g.fillStyle = `rgba(255,250,220,${0.25 + r() * 0.5})`; g.beginPath(); g.arc(L0.x + Math.cos(a) * d, L0.y + Math.sin(a) * d, 1 + r() * 2, 0, TAU); g.fill(); }
+  // La créature figée dans le faisceau
+  g.save(); g.translate(430, 230);
+  g.strokeStyle = '#2a2240'; g.lineCap = 'round';
+  for (let i = 0; i < 7; i++) { const a = -1.4 + i * 0.47; g.lineWidth = 12 - i * 0.6; g.beginPath(); g.moveTo(0, 30); g.quadraticCurveTo(Math.cos(a) * 90, 40 + Math.sin(a) * 60, Math.cos(a) * 150 + 20, 120 + Math.sin(a) * 90); g.stroke(); }
+  g.fillStyle = '#2a2240'; g.beginPath(); g.ellipse(0, 0, 78, 110, -0.25, 0, TAU); g.fill();
+  // Bras et griffes vers le lit
+  g.lineWidth = 16; g.strokeStyle = '#2a2240';
+  g.beginPath(); g.moveTo(-40, 20); g.quadraticCurveTo(-120, 40, -150, 120); g.stroke();
+  g.beginPath(); g.moveTo(30, 60); g.quadraticCurveTo(-20, 130, -60, 190); g.stroke();
+  g.lineWidth = 4; g.strokeStyle = '#e6eef8';
+  for (const p of [[-150, 120], [-60, 190]]) for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(p[0], p[1]); g.quadraticCurveTo(p[0] - 14, p[1] + 14 + k * 6, p[0] - 8 + k * 10, p[1] + 34); g.stroke(); }
+  // Contour de givre éclairé
+  g.strokeStyle = 'rgba(210,235,255,.9)'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 80, 112, -0.25, Math.PI * 0.55, Math.PI * 1.35); g.stroke();
+  g.fillStyle = 'rgba(230,245,255,.95)'; for (let i = 0; i < 18; i++) { const a = Math.PI * 0.5 + r() * 1.0 * Math.PI; g.beginPath(); g.arc(Math.cos(a) * 78, Math.sin(a) * 108, 2 + r() * 2.5, 0, TAU); g.fill(); }
+  yeux(-18, -40, 11, '#ff4f45');
+  // Bouche
+  g.strokeStyle = '#ff9a8a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-40, 0); for (let i = 0; i < 6; i++) g.lineTo(-40 + i * 12, i % 2 ? 10 : 0); g.stroke();
+  g.restore();
+  // Lit : tête de lit, couverture
+  g.fillStyle = '#3a2214'; g.fillRect(40, 430, 120, 300);
+  gr = g.createLinearGradient(0, 520, 0, 800); gr.addColorStop(0, '#3d5a9a'); gr.addColorStop(1, '#1a2850');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 600); g.quadraticCurveTo(200, 540, 420, 590); g.lineTo(640, 640); g.lineTo(640, 820); g.lineTo(0, 820); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, 650 + i * 40); g.quadraticCurveTo(220, 600 + i * 40, 640, 690 + i * 30); g.stroke(); }
+  g.fillStyle = '#f0ead8'; g.beginPath(); g.ellipse(120, 470, 90, 40, -0.1, 0, TAU); g.fill(); // oreiller
+  // L'ado assis, capuche, lampe tendue (héros, grand)
+  g.save(); g.translate(205, 470);
+  // Torse (sweat vert)
+  g.fillStyle = '#2f6a5a'; g.beginPath(); g.moveTo(-80, 140); g.quadraticCurveTo(-90, 10, -20, -20); g.quadraticCurveTo(50, -20, 60, 40); g.lineTo(70, 140); g.fill();
+  // Contour lumineux (lumière de la lampe)
+  g.strokeStyle = 'rgba(255,230,160,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(-20, -20); g.quadraticCurveTo(50, -20, 60, 40); g.stroke();
+  // Bras tendu vers la créature, lampe
+  g.strokeStyle = '#2f6a5a'; g.lineWidth = 26; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 20); g.lineTo(55, 0); g.stroke();
+  g.fillStyle = '#e0b48a'; g.beginPath(); g.arc(58, -2, 13, 0, TAU); g.fill();
+  g.save(); g.translate(58, -2); g.rotate(ang); g.fillStyle = '#2a2a30'; g.fillRect(-10, -9, 44, 18); g.fillStyle = '#4a4a52'; g.fillRect(30, -13, 12, 26); g.fillStyle = '#fffbe6'; g.shadowColor = '#fff0b0'; g.shadowBlur = 30; g.fillRect(40, -11, 5, 22); g.restore();
+  // Tête et capuche
+  g.fillStyle = '#244f43'; g.beginPath(); g.arc(-20, -70, 52, 0, TAU); g.fill();
+  g.fillStyle = '#e0b48a'; g.beginPath(); g.ellipse(-8, -66, 34, 40, 0.15, 0, TAU); g.fill();
+  g.fillStyle = '#3a2216'; g.beginPath(); g.ellipse(-12, -98, 36, 18, 0.1, Math.PI, TAU); g.fill();
+  // Visage tourné vers la créature : œil inquiet, sourcil, bouche serrée
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(8, -70, 9, 7, 0, 0, TAU); g.fill();
+  g.fillStyle = '#1a1010'; g.beginPath(); g.arc(12, -71, 4, 0, TAU); g.fill();
+  g.strokeStyle = '#3a2216'; g.lineWidth = 4; g.beginPath(); g.moveTo(-2, -84); g.lineTo(18, -88); g.stroke();
+  g.strokeStyle = '#8a4a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, -44); g.lineTo(18, -46); g.stroke();
+  g.strokeStyle = 'rgba(255,230,160,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(-8, -66, 34, 40, 0.15, -1.3, 0.6); g.stroke();
+  g.restore();
+  // Pile de rechange qui brille au sol (premier plan)
+  g.save(); g.translate(480, 640); g.rotate(-0.5); g.shadowColor = '#9ff08f'; g.shadowBlur = 24; boite(g, -16, -32, 32, 64, '#2a8a3a', '#0a2a10', 5); g.shadowBlur = 0; g.fillStyle = '#d9d4c6'; g.fillRect(-8, -40, 16, 9); g.fillStyle = '#e8f080'; g.fillRect(-10, -8, 20, 8); g.restore();
+  // Ombre rampante au premier plan à gauche, yeux dans le noir
+  g.fillStyle = 'rgba(8,6,14,.85)'; g.beginPath(); g.ellipse(-10, 380, 90, 60, 0.3, 0, TAU); g.fill();
+  yeux(40, 370, 7, '#ff6ff0');
+  // Vignette
+  gr = g.createRadialGradient(300, 380, 200, 300, 400, 560); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = gr; g.fillRect(-400, -200, 1400, 1200);
+  g.restore();
+}
+
+/* ---------- Images du jeu (window.JEL_APERCU) ----------
+   Le jeu s'ouvre en pleine partie, état posé par le code, puis se fige. */
+function ouvrirApercu(n) {
+  apercu = n;
+  const niv = n === 1 ? 0 : n === 2 ? 7 : 18;
+  nouvellePartie(niv, false);
+  G.phase = 'jeu';
+  G.creatures = [];
+  if (n === 1) {
+    G.t = 14; G.pile = 82; G.angle = -1.95; G.allume = true;
+    ajouterCreature('rampant', { x: 200, y: 300 }, true).lum = 1.1;
+    ajouterCreature('rampant', { x: 250, y: 190 }, true).lum = 0.5;
+    ajouterCreature('rampant', { x: 470, y: 400 }, true);
+    ajouterCreature('rampant', { x: 330, y: 790 }, true);
+    ajouterCreature('rampant', { x: 90, y: 600 }, true);
+    G.piles.push({ x: 150, y: 210, vie: 9, prise: 0.35, vol: 0 });
+  } else if (n === 2) {
+    G.t = 40; G.pile = 57; G.angle = 0.75; G.allume = true;
+    ajouterCreature('mannequin', { x: 110, y: 150 }, true);
+    ajouterCreature('araignee', { x: 470, y: 690 }, true).lum = 0.8;
+    ajouterCreature('rampant', { x: 120, y: 360 }, true);
+    ajouterCreature('rampant', { x: 520, y: 260 }, true);
+    ajouterCreature('rampant', { x: 300, y: 820 }, true);
+  } else {
+    G.t = 80; G.pile = 41; G.angle = -1.45; G.allume = true; G.ampCharges = 2;
+    ajouterCreature('grande', { x: 140, y: 120 }, true);
+    ajouterCreature('diviseur', { x: 330, y: 200 }, true);
+    ajouterCreature('phalene', { x: 470, y: 520 }, true);
+    ajouterCreature('rampant', { x: 90, y: 400 }, true);
+    ajouterCreature('araignee', { x: 450, y: 780 }, true);
+    ajouterCreature('mannequin', { x: 90, y: 850 }, true);
+    G.piles.push({ x: 470, y: 380, vie: 9, prise: 0, vol: 0 });
+  }
+  G.faisceau = polyFaisceau(G.carte.segs, G.carte.origine, G.angle, G.demi, G.portee);
+  for (let i = 0; i < G.lunes.length; i++) G.lunes[i] = 1;
+  for (const c of G.creatures) { c.lit = eclaireLampe(c) || eclaireLune(c); c.litL = eclaireLampe(c); c.gel = c.lit && c.type !== 'mannequin' ? 1 : 0; const q = procheRect(c.x, c.y, c.cible); c.dir = Math.atan2(q.y - c.y, q.x - c.x); }
+  G.fige = true;
+  montrer(null);
+  $('hud').classList.add('visible');
+  majHUD(true);
+  $('carteNuit').classList.remove('visible');
+}
+
+/* ---------- Démarrage ---------- */
+try { const s = localStorage.getItem('pile-faible-son'); if (s === '0') SON.muet = true; } catch (e) { /* stockage refusé */ }
+chargerProgression();
+majBoutonsSon();
+redim();
+try { JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('effacerBox'), apres: () => { chargerProgression(); versTitre(); } }); } catch (e) { /* rien */ }
+requestAnimationFrame(boucleDemo);
+(function init() {
+  if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
+  if (window.JEL_APERCU) { ouvrirApercu(Number(window.JEL_APERCU)); requestAnimationFrame(boucle); return; }
+  versTitre();
+  requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>

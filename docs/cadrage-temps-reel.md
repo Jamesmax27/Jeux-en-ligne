@@ -317,7 +317,7 @@ Rien n'est changé maintenant (ni l'idéation, ni la fabrication, ni la vérific
 
 ## 15. Hors périmètre
 
-- Jeux de tir **entre joueurs** et d'action rapide où un joueur vise un autre joueur (latence, prédiction et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible : section 17.
+- Jeux de tir **entre joueurs** où la latence se joue à la milliseconde (prédiction du geste et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible (section 17), et un combat entre joueurs à vitesse modérée, sans prédiction, aussi : Rotors Rivaux (section 22).
 - Spectateurs, parties entre amis par le bouton « Rejoindre » (possible plus tard avec le même Duel). Plus de 2 joueurs : fait (section 16).
 
 ## 16. Modes à plusieurs joueurs et choix de la carte (12 novembre 2026)
@@ -487,3 +487,61 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Partie privée sans choix pour celui qui rejoint** : la première lettre du code de salon donne le mode (rang dans `ALPHABET_SALON` modulo le nombre de modes ; le créateur tire des codes jusqu'à tomber juste) ; celui qui rejoint envoie la carte « `*` », le groupe prend celle du créateur.
 - **Chacun se voit en camp 0** : le jeu donne au rendu une vue de l'état où le camp du joueur et le camp 0 sont échangés ; les ordres (numéros de régions) partent tels quels.
 - Les données du jeu et sa simulation sont dans le même bloc `jel-sim` (le Worker ne recopie que ce bloc).
+
+## 20. Jeu d'infiltration coopératif : Casse en Douce (28 novembre 2026)
+
+**Casse en Douce** (`games/casse-en-douce/`, cadrage : `docs/cadrage-casse-en-douce.md`) est le deuxième jeu coopératif du moteur, après Le Dernier Sas. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Places libres vides** (`essais: { cooperatif: true, placesVides: true, … }`) : une place sans joueur n'est pas un robot coéquipier (un robot repéré gâcherait l'infiltration). Un camp tenu par « le robot » (`ctl` ≠ 0 : place libre, joueur parti ou coupé) est un voleur absent, que les gardes ne voient pas ; `bot()` ne renvoie aucun ordre. Si le joueur revient, son voleur reparaît où il était.
+- **Contrôle** (`tester-temps-reel.mjs`, fonction `placesVides`) : la comparaison des niveaux de robots n'a pas de sens ici. À la place : une partie sans aucun joueur doit finir seule (abandon), et des missions jouées par les voleurs d'essai du jeu (`essais.ordres`) à 1, 2, 3 et 4 joueurs doivent toutes finir, avec un score par camp et sans équipe gagnante.
+- **Le joueur est maître de son corps** : l'appareil déplace son voleur tout de suite et envoie sa position (ordre `BOUGER`, 10 fois par seconde au plus, en millimètres et milliradians) ; la simulation la valide (vitesse, murs) et fait tout le reste : gardes, caméras, lasers, portes, butin, alerte. Une action longue (crocheter, découper une vitrine) est lancée par un ordre et comptée par la simulation.
+- **Tick de 50 ms** (`reglages: { tickMs: 50, delaiEntree: 1 }`), comme Le Dernier Sas ; lieux décrits par des plans bâtis à la première utilisation et gardés en mémoire (ils ne sont pas dans l'état : l'instantané reste petit, 4 à 6 Ko).
+- **`config.niveau`** (1 à 3) est le contrat choisi, pas le niveau de robots ; `config.carte` est le lieu.
+
+## 22. Combat entre joueurs : Rotors Rivaux (17 décembre 2026)
+
+**Rotors Rivaux** (`games/rotors-rivaux/`, cadrage : `docs/cadrage-rotors-rivaux.md`) est le premier jeu du moteur où les joueurs se tirent dessus, et le premier jeu d'affrontement à 8 places. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Sans prédiction** : chaque appareil joue la même simulation, avec un tick de délai (`reglages: { tickMs: 50, delaiEntree: 1 }`), et dessine une position intermédiaire entre les deux derniers états. Le délai entre le geste et l'hélico est d'un tick plus le trajet réseau (50 à 150 ms en wifi ou en 4G) : acceptable parce que les hélicos ont de l'inertie et que les balles sont des objets de la simulation (aucun tir instantané). Personne ne voit une version différente de la partie : pas de correction après coup.
+- **Modes** : `duel` (2 places, premier mode, donc celui d'une recherche qui n'en précise aucun), `melee` (8 places) et `melee4` (4 places), chacun pour soi, sans robot imposé ; des robots prennent les places libres et ne sont révélés qu'au bilan. Une partie privée est toujours en `melee` (la Rencontre range un salon par code et par mode) : on la lance quand on veut, robots aux places libres.
+- **Trois manches** de 1 min 30, chacune dans un environnement (glace, orage, volcan) ; `fin()` renvoie un score par camp, le camp gagnant (−1 en cas d'égalité) et le classement.
+- **Débit** : le jeu n'envoie l'ordre de pilotage que lorsqu'il change (au plus toutes les 50 ms) ; tir tenu et relâché, bonus. En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus. À 8 joueurs en étoile, l'hôte tient 7 liaisons (politique de confidentialité : il voit 7 adresses IP au plus).
+- **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
+- **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
+
+## 23. Jeu de rythme à 8 : Tempête de cocos (17 décembre 2026)
+
+**Tempête de cocos** (`games/tempete-de-cocos/`, cadrage : `docs/cadrage-tempete-de-cocos.md`) est, après Rotors Rivaux (section 22), le deuxième jeu d'affrontement du moteur à 8 places, et le premier où l'on joue en équipes (`"places": 8`, 8 camps : 4 contre 4, chacun pour soi, 4 équipes de 2, tous contre la Grande Pieuvre). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même. (La section 21 est celle de « Qui a jeté le sort ? », développé le même mois sur une autre branche.)
+
+- **Le coup est jugé à l'heure du geste** : l'ordre `FRAPPER [1, zone, kFrappe, msDansLeTick]` porte l'heure exacte du toucher sur l'appareil ; la simulation cherche l'objet ouvert de ce marin, à cette hauteur, le plus proche de cette heure (2 s dans le passé et 0,5 s dans le futur de l'état au plus). Le délai du réseau ne change donc pas le jugement ; un objet reste ouvert 2 s après son arrivée pour un geste relayé en retard.
+- **Objets en horaires** : un objet est un départ et une arrivée en ms de partie, pas une position ; le dessin calcule la trajectoire. L'état reste petit (instantané de 2 à 4 Ko à 8 marins, 0,01 ms par tick).
+- **Horloge d'affichage lissée** : l'appareil dessine à une heure qui suit l'horloge réelle et se recale doucement sur l'état (200 ms d'avance au plus) : un paquet en retard ne fige jamais un objet en l'air.
+- **Mode dans le code de salon** : la Rencontre réunit les joueurs d'un même code et d'un même mode ; celui qui rejoint ne choisit rien : le mode est lu dans la première lettre du code (`modeDuCode` et `codePourMode` de `sources/tempete-de-cocos/jeu/60-menus.js`). La partie rapide ne propose que le 4 contre 4 (décision du propriétaire).
+- **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
+- **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
+
+## 24. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes, Banquise en Miettes (17 décembre 2026)
+
+**Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
+
+- **8 camps**, tick de 50 ms (`reglages: { tickMs: 50, delaiEntree: 2 }`), robots tous les 2 ticks (`periodeBot: 2`).
+- **Mode caché `duel` en premier** (2 places) : c'est le mode par défaut du moteur et du Worker (appariement à deux de `tester-temps-reel.mjs`) ; les écrans proposent `outils.MODES_MENU` (chacun pour soi à 8 et à 4, 4 contre 4, 4 équipes de 2). Le testeur prend pour le Worker le premier jeu non coopératif par ordre alphabétique : un jeu de fête qui trie avant `bataille-des-cellules` devient ce jeu-là.
+- **Cartes** : les 8 jardins ; le jardin de la première manche est la carte (choisie, ou tirée par le serveur), les deux suivants sont tirés dans l'état. Un groupe de 8 vrais joueurs est rare : « Lancer avec n joueurs » ou fin des 15 s, robots aux places libres.
+- **Robots cachés jusqu'au bilan** (choix du propriétaire) : pendant la partie, chacun n'est qu'une couleur ; le départ d'un joueur remplacé par un robot n'est pas dévoilé.
+- **Ordres de direction** (`[1, jx, jy]`, centièmes) envoyés seulement quand la direction change, 9 par seconde au plus (`ENVOI_MS` de `50-partie.js`), sous la limite de débit du Duel.
+- Écran « Jouer en ligne » : choix du mode (`data-act="trMode"`), puis « Partie rapide » (`data-tr="chercher"`), « Créer une partie privée » (`data-tr="creer"`) ou « Rejoindre avec un code » (`data-tr="rejoindre"`) ; bandeau de réseau `#reseau` avec les classes `hidden` et `cache`.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs jardin-des-couleurs`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 91 %, moyen contre facile 78 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+**Comètes Rebondissantes** (`games/cometes-rebondissantes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un bouclier doit suivre la comète d'assez près.
+- Ordres : `[1, jx]` (bouclier, centièmes, envoyé seulement quand la direction change, même limite de 9 par seconde) et `[2]` (renvoi puissant).
+- **Cartes** : les 8 arènes ; l'arène de la première manche est la carte, les deux suivantes sont tirées dans l'état.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs cometes-rebondissantes`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 98 %, moyen contre facile 93 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart, reconnexion ; navigateur : partie contre le robot sans requête, hors ligne, pair-à-pair, relais forcé, coupures, partie à 4 places lancée à 2.
+
+**Banquise en Miettes** (`games/banquise-en-miettes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un pingouin doit freiner avant l'eau et sauter à temps.
+- Ordres : `[1, jx, jy]` (direction dans le repère de la banquise, centièmes, tournée d'après le côté de la caméra par `ordreDirection` de `jeu/30-regles.js`, envoyée seulement quand elle change, même limite de 9 par seconde), `[2]` (saut) et `[3]` (glissade).
+- **Cartes** : les 8 formes de banquise ; la forme de la première manche est la carte, les deux suivantes sont tirées dans l'état. La grille (9, 11 ou 13 glaçons de côté) suit le nombre de places.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs banquise-en-miettes`) : partie en ligne de 83 à 164 s ; robot difficile contre facile 95 %, moyen contre facile 88 % ; `wrangler dev` à 4 joueurs : parties finies à 0, 150 et 400 ms de latence avec pertes, aucun écart, robot pendant une coupure de 12,5 s puis reprise ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais forcé, coupures de 6 à 16 s, partie à 4 places lancée à 2.

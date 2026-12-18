@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="titre">La brigade des petits pompiers</title>
+<title data-i18n="titre">Brigade des petits pompiers</title>
 <script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="langue-titre langue-pause">
 {
  "fr": {
-  "titre": "La brigade des petits pompiers",
+  "titre": "Brigade des petits pompiers",
   "accueil.consigne": "Touche les petites flammes du village pour les arroser avant qu'elles grandissent, et sauve les chats perchés !",
   "bouton.jouer": "Jouer",
   "bouton.niveaux": "Niveaux",
@@ -144,7 +144,7 @@
   "casque.condition": "Réussis les {n} missions avec au moins {e} étoiles pour le gagner."
  },
  "en": {
-  "titre": "The Little Firefighters Brigade",
+  "titre": "Little Firefighters Brigade",
   "accueil.consigne": "Tap the little flames in the village to spray them before they grow, and rescue the cats stuck up in the trees!",
   "bouton.jouer": "Play",
   "bouton.niveaux": "Levels",
@@ -281,7 +281,7 @@
   "casque.condition": "Complete the {n} missions with at least {e} stars to win it."
  },
  "es": {
-  "titre": "La brigada de los pequeños bomberos",
+  "titre": "Brigada de los pequeños bomberos",
   "accueil.consigne": "¡Toca las llamitas del pueblo para mojarlas antes de que crezcan, y rescata a los gatos subidos a los árboles!",
   "bouton.jouer": "Jugar",
   "bouton.niveaux": "Niveles",
@@ -418,7 +418,7 @@
   "casque.condition": "Supera las {n} misiones con al menos {e} estrellas para ganarlo."
  },
  "pt": {
-  "titre": "A brigada dos pequenos bombeiros",
+  "titre": "Brigada dos pequenos bombeiros",
   "accueil.consigne": "Toque nas chaminhas da vila para molhá-las antes que cresçam, e salve os gatos presos nas árvores!",
   "bouton.jouer": "Jogar",
   "bouton.niveaux": "Níveis",
@@ -555,7 +555,7 @@
   "casque.condition": "Passe pelas {n} missões com pelo menos {e} estrelas para ganhá-lo."
  },
  "de": {
-  "titre": "Die Brigade der kleinen Feuerwehrleute",
+  "titre": "Brigade der kleinen Feuerwehrleute",
   "accueil.consigne": "Tippe auf die kleinen Flammen im Dorf, um sie zu löschen, bevor sie wachsen, und rette die Katzen oben in den Bäumen!",
   "bouton.jouer": "Spielen",
   "bouton.niveaux": "Level",
@@ -1687,7 +1687,7 @@
     <span id="langue-titre" class="coin-langue"></span>
   </div>
   <div id="titre-haut">
-    <h1 data-i18n="titre">La brigade des petits pompiers</h1>
+    <h1 data-i18n="titre">Brigade des petits pompiers</h1>
     <p data-i18n="accueil.consigne"></p>
   </div>
   <div id="titre-bas">
@@ -2535,10 +2535,13 @@
     dessinerFond(g, d, h, b, nuit);
     const fenetres = [];
     for (const mai of m.maisons.slice(0, 3)) dessinerMaison(mai, fenetres);
+    if (m.decor) for (const mai of m.decor.fond) dessinerMaison(mai, fenetres);
     dessinerManche();
     // pelouse devant
     for (const mai of m.maisons.slice(3)) dessinerMaison(mai, fenetres);
+    if (m.decor) for (const mai of m.decor.avant) dessinerMaison(mai, fenetres);
     ARBRES.forEach((a) => dessinerArbre(a));
+    if (m.decor) m.decor.arbres.forEach((a) => dessinerArbre(a));
     for (const l of m.lieux) {
       if (l.type === 'bbq') dessinerBBQ(l.bx, l.by);
       if (l.type === 'feuilles') dessinerTasFeuilles(l.bx, l.by);
@@ -3426,7 +3429,11 @@
     horloge += dt;
     if (etat === 'jeu') majPartie(dt);
     if (etat === 'tuto') tutoTemps += dt;
-    if (monde && etat !== 'pause') {
+    if (etat === 'apercu') {
+      // Images du jeu : partie figée, seules les flammes ondulent et les gyrophares tournent
+      for (const f of monde.flammes) f.phase += dt;
+      for (const c of monde.camions) c.gyro += dt;
+    } else if (monde && etat !== 'pause') {
       majAnimations(dt);
       if (monde.titre) for (const f of monde.flammes) f.phase += dt;
       if (monde.titre) for (const c of monde.camions) c.gyro += dt;
@@ -3759,11 +3766,136 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Images du jeu (page du jeu) : window.JEL_APERCU = 1, 2 ou 3, posé seulement par le robot
+  // (scripts/apercus-jeu.mjs). Le jeu s'ouvre en pleine partie, avec sa vraie barre du haut,
+  // puis se fige : ni écran titre, ni tutoriel, ni son, ni sauvegarde, ni fin de partie.
+  //   1 : mission 1, le camion arrose une cheminée ;
+  //   2 : mission 15, vent, nuage de pluie, deux camions (l'un remplit sa citerne), un chat pressé ;
+  //   3 : mission 22, la nuit, trois camions : grand feu de la boulangerie, flammèche bleue,
+  //       grande échelle vers un chat ; village prolongé sur les côtés (écran d'ordinateur).
+  // ---------------------------------------------------------------------------
+  const APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+
+  // Maisons et arbres de plus, de part et d'autre du village (écran large)
+  function decorLarge() {
+    const maison = (x, w, base, h, toit, cote, k) => {
+      const mai = { x, w, base, h, toit, cote, mur: COULEURS_MURS[k % COULEURS_MURS.length], toitC: COULEURS_TOITS[(k * 3) % COULEURS_TOITS.length], boulangerie: false };
+      mai.chem = cheminee(mai, false);
+      return mai;
+    };
+    const fond = [], avant = [], arbres = [];
+    [-130, -260, -390, -520, 425, 550, 675, 800].forEach((x, k) => fond.push(maison(x, 92 + (k % 3) * 5, 300, 78 + (k % 4) * 3, 50 + (k % 2) * 4, k % 2 ? 0.3 : 0.72, k + 2)));
+    [-150, -330, -510, 430, 610, 790].forEach((x, k) => avant.push(maison(x, 112, 470, 84 + (k % 2) * 4, 52 + (k % 3) * 2, k % 2 ? 0.72 : 0.3, k + 5)));
+    [-14, -190, -370, -550, 576, 756, 936].forEach((x, k) => arbres.push({ x, y: 392 + (k % 2) * 6, r: 27 + (k % 3) }));
+    return { fond, avant, arbres };
+  }
+
+  function ouvrirApercu(n) {
+    // Hasard à graine fixe : la capture est toujours la même
+    const tirage = graine(97 + n);
+    Math.random = tirage;
+    sonActif = false;
+    const MOMENTS = {
+      1: { niv: 1, temps: 11, score: 15, lancees: 3, eteints: 1, coeurs: 3, chatsSauves: 0 },
+      2: { niv: 15, temps: 37, score: 115, lancees: 7, eteints: 3, coeurs: 3, chatsSauves: 1 },
+      3: { niv: 22, temps: 58, score: 210, lancees: 9, eteints: 5, coeurs: 2, chatsSauves: 1 },
+    };
+    const mo = MOMENTS[n];
+    niveau = mo.niv;
+    L = NIVEAUX[niveau - 1];
+    ref = references(L);
+    monde = creerMonde(niveau, false);
+    const m = monde;
+    Object.assign(m, { temps: mo.temps, score: mo.score, lancees: mo.lancees, eteints: mo.eteints, coeurs: mo.coeurs, chatsSauves: mo.chatsSauves, chatsVenus: mo.chatsSauves });
+    const chem = (i) => m.lieux[i];                                   // cheminées : maisons 0 à 4
+    const lieu = (type, k) => m.lieux.filter((l) => l.type === type)[k];
+    const forces = new Map();
+    const feu = (l, force, opts) => { const f = nouvelleFlamme(l, force, opts); f.pic = force; forces.set(f, force); return f; };
+    const chat = (arbre, patience, pelage) => {
+      const a = ARBRES[arbre];
+      const c = { arbre, x: a.x, y: a.y - a.r + 4, patience, max: L.patience, etat: 'attend', t: 3, pelage: PELAGES[pelage], camion: null, vx: 0 };
+      m.chats.push(c); m.chatsVenus++;
+      return c;
+    };
+    // le doigt vise un peu contre le vent pour que l'eau tombe sur la flamme
+    const viser = (id, camion, f) => { const c = centreFlamme(f); const b = buse(camion); c.x -= m.vent * 60 * bornee((b.y - c.y) / 350, 0.3, 1.3); jets.set(id, { camion, x: c.x, y: c.y, t: 0.5, relache: false, vide: false, loin: false, impact: null, actif: false }); };
+    if (n === 1) {
+      const a = feu(chem(1), 0.62);
+      feu(chem(4), 0.4);
+      m.camions[0].x = 214;
+      viser('a', m.camions[0], a);
+    } else if (n === 2) {
+      m.vent = m.ventCible = 0.6;
+      const a = feu(chem(0), 0.6);
+      feu(chem(4), 0.5);
+      feu(lieu('bbq', 2), 0.72);
+      feu(lieu('feuilles', 0), 0.4);
+      chat(0, 4.5, 0);
+      const [c0, c1] = m.camions;
+      c0.x = 132; c0.eau = Math.round(c0.cap * 0.6);
+      // le deuxième camion remplit sa citerne à la borne
+      c1.x = 338; c1.eau = Math.round(c1.cap * 0.3);
+      c1.tache = { type: 'remplir', phase: 'remplit', borne: BORNES[1], cible: 338, t: 0.4 };
+      // le nuage de pluie, touché, arrose la cheminée de droite
+      m.nuage = { x: 308, y: 140, vx: 0, pluie: 2, utilise: true };
+      viser('a', c0, a);
+    } else {
+      m.decor = decorLarge();
+      const g = feu(lieu('geante', 0), 0.62);
+      feu(chem(2), 0.5, { sauteuse: true });
+      const b = feu(lieu('bbq', 3), 0.55);
+      feu(lieu('feuilles', 0), 0.3);
+      const ch = chat(1, 9, 1);
+      const [c0, c1, c2] = m.camions;
+      c0.eau = Math.round(c0.cap * 0.7); c1.eau = Math.round(c1.cap * 0.4); c2.eau = Math.round(c2.cap * 0.35);
+      c0.x = 96;
+      // la grande échelle se déplie vers le chat
+      c1.x = bornee(ch.x - 8, 50, 350);
+      c1.tache = { type: 'echelle', phase: 'monte', chat: ch, cible: c1.x, t: 0.7 };
+      c1.ext = 0.72; ch.etat = 'echelle'; ch.camion = c1;
+      c2.x = 318;
+      viser('a', c0, g);
+      viser('b', c2, b);
+    }
+    // Quelques instants de jet (sans apparition ni perte de cœur), forces tenues
+    m.particules = [];
+    for (let i = 0; i < 40; i++) {
+      for (const [f, v] of forces) f.force = v;
+      majJets(1 / 60);
+      majAnimations(1 / 60);
+      for (const f of m.flammes) f.phase += 1 / 60;
+      horloge += 1 / 60;
+    }
+    for (const [f, v] of forces) f.force = v;
+    // Vapeur au-dessus des flammes arrosées
+    for (const j of jets.values()) {
+      if (!j.impact) continue;
+      for (let k = 0; k < 5; k++) m.particules.push({ type: 'vapeur', x: j.impact.x + hasard(-10, 10), y: j.impact.y - hasard(4, 24), vx: 0, vy: 0, vie: hasard(0.5, 0.9), max: 1.1, r: hasard(5, 9) });
+    }
+    // Pluie du nuage
+    if (m.nuage && m.nuage.pluie > 0) {
+      for (let k = 0; k < 45; k++) m.particules.push({ type: 'pluie', x: m.nuage.x + hasard(-45, 45), y: m.nuage.y + hasard(20, 190), vx: m.vent * 40, vy: 420, vie: 1, max: 1.2, r: 1 });
+    }
+    // Écran de partie : barre du haut seulement
+    etat = 'apercu';
+    montrer(null);
+    $('tuto').classList.add('cache');
+    $('bandeau').classList.add('cache');
+    $('message').classList.add('discret');
+    montrerHud(true);
+    majHud();
+  }
+
+  // ---------------------------------------------------------------------------
   // Démarrage : affiche pour le robot du site, sinon écran titre et boucle du jeu
   // ---------------------------------------------------------------------------
   majBoutonsSon();
   if (window.JEL_AFFICHE) demarrerAffiche();
-  else {
+  else if (APERCU) {
+    redimensionner();
+    ouvrirApercu(APERCU);
+    requestAnimationFrame(boucle);
+  } else {
     redimensionner();
     preparerTitre();
     requestAnimationFrame(boucle);

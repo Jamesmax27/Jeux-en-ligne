@@ -1774,6 +1774,7 @@
   // Progression gardée par le site (module jel-sauvegarde) : niveau où
   // reprendre (à partir de 1) et score cumulé de la partie.
   const JEU = 'puzzle-d-animaux';
+  let apercu = 0, apercuFige = false; // image du jeu (window.JEL_APERCU) : partie posée puis figée, rien d'enregistré
   let reprendreA = 0;  // niveau à reprendre pendant cette visite (0 = aucune partie lancée)
   let scorePartie = 0;
   // Meilleures étoiles par niveau, gardées aussi par le site (le cadre isolé
@@ -1789,7 +1790,7 @@
     }
   } catch (e) { /* sauvegarde illisible : valeurs par défaut */ }
   JEL_SAVE.surFermeture(() => {
-    if (reprendreA && J.ecran !== 'titre') JEL_SAVE.save(JEU, { niveau: reprendreA, score: scorePartie });
+    if (reprendreA && J.ecran !== 'titre' && !apercu) JEL_SAVE.save(JEU, { niveau: reprendreA, score: scorePartie });
   });
 
   /* =====================================================================
@@ -2683,7 +2684,7 @@
   $('b-recommencer').addEventListener('click', () => { SON.clic(); lancerNiveau(J.niv); });
   $('b-pause-niveaux').addEventListener('click', () => { SON.clic(); ouvrirNiveaux(); });
   $('b-pause-accueil').addEventListener('click', () => { SON.clic(); ouvrirTitre(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && J.ecran === 'jeu' && !J.fini) ouvrirPause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && J.ecran === 'jeu' && !J.fini && !apercu) ouvrirPause(); });
 
   let tutoType = null, tutoT = 0;
   function ouvrirTuto(type) {
@@ -2968,7 +2969,7 @@
     c.save();
     c.beginPath(); c.rect(R.x - 4, R.y - 4, R.w + 8, R.h + 8); c.clip();
     const gr = c.createRadialGradient(l.x, l.y, rayon * 0.35, l.x, l.y, rayon);
-    gr.addColorStop(0, 'rgba(10,14,40,0)'); gr.addColorStop(1, 'rgba(10,14,40,.95)');
+    gr.addColorStop(0, 'rgba(10,14,40,0)'); gr.addColorStop(1, apercu ? 'rgba(10,14,40,.84)' : 'rgba(10,14,40,.95)'); // image du jeu : nuit un peu plus claire
     c.fillStyle = gr; c.fillRect(R.x - 4, R.y - 4, R.w + 8, R.h + 8);
     c.fillStyle = 'rgba(255,236,150,.6)';
     [[0.1, 0.15], [0.85, 0.2], [0.5, 0.9], [0.2, 0.75], [0.7, 0.6]].forEach(([fx0, fy0], i) => {
@@ -2981,7 +2982,7 @@
      MISE À JOUR (chaque image)
      ===================================================================== */
   function maj(dt) {
-    if (J.ecran !== 'jeu' || J.pause) return;
+    if (J.ecran !== 'jeu' || J.pause || apercuFige) return;
     const N = J.N;
     if (!J.fini) {
       J.temps += dt;
@@ -3193,15 +3194,242 @@
   }
 
   window.addEventListener('resize', () => {
+    if (apercu) { apercuFige = false; ouvrirApercu(apercu); return; } // image du jeu : même moment, à la nouvelle taille
     if (J.ecran === 'titre') { preparerTitre(); return; }
     if (!J.N || J.ecran === 'niveaux') return;
     dimensions(); J.tenue = null; geste = null; preparerPieces(false); if (J.ecran === 'pause' || J.ecran === 'fin') dessiner(0);
   });
 
+  /* =====================================================================
+     AFFICHE (jaquette du jeu)
+     Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) :
+     une scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5).
+     Un grand lion en puzzle dans la savane : une main glisse la dernière pièce
+     à sa place, une autre s'envole ; des pièces d'autres animaux flottent autour.
+     ===================================================================== */
+  let affiche = null;
+  function cacherInterface() {
+    document.querySelectorAll('.ecran, #barre, #scene, #bulle, button, .jel-langue, #lang-titre, #lang-pause')
+      .forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+  function preparerAffiche() {
+    const cv = affiche.cv, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const W = window.innerWidth, H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const k = Math.min(W / 600, H / 800), B = 420 * k, cw = B / 3, T = cw * 0.22;
+    const img = imageAnimal('lion', B * dpr), bordsDe = genererBords(3, 3, hasard(77));
+    const pieces = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) pieces.push(Object.assign({ c, r }, fabriquerPiece(img, B, c, r, cw, cw, bordsDe(c, r), T, dpr)));
+    // Pièces d'autres animaux, chacune avec tout son dessin : [animal, x, y, taille, angle, bords].
+    const amis = [
+      ['poussin', -0.355, 0.20, 112, -0.32, [1, 1, -1, 1]],
+      ['panda', 0.37, 0.49, 124, 0.28, [-1, 1, 1, 1]],
+      ['grenouille', -0.39, 0.66, 138, 0.18, [1, -1, 1, 1]],
+      ['perroquet', 0.36, 0.83, 176, -0.22, [1, 1, 1, -1]]
+    ].map(([a, fx0, fy0, s, ang, b]) => {
+      const t = s * k;
+      return Object.assign({ fx: fx0, fy: fy0, t, ang }, fabriquerPiece(imageAnimal(a, t * dpr), t, 0, 0, t, t, b, t * 0.2, dpr));
+    });
+    Object.assign(affiche, { dpr, W, H, k, B, cw, pieces, amis });
+  }
+  function dessinerAffiche() {
+    const A = affiche, c = A.cv.getContext('2d'), { W, H, k, B, cw } = A, t = A.t;
+    const cx = W / 2;
+    c.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
+    // Ciel de la savane, sur toute la largeur.
+    let gr = c.createLinearGradient(0, 0, 0, H * 0.7);
+    gr.addColorStop(0, '#5fbcf5'); gr.addColorStop(0.55, '#a9e0f7'); gr.addColorStop(1, '#ffe4a3');
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    // Soleil (la source de lumière), en haut à droite, avec ses rayons.
+    const sx = cx + 190 * k, sy = 150 * k;
+    gr = c.createRadialGradient(sx, sy, 10 * k, sx, sy, 420 * k);
+    gr.addColorStop(0, 'rgba(255,250,215,1)'); gr.addColorStop(0.25, 'rgba(255,236,160,.75)'); gr.addColorStop(1, 'rgba(255,236,160,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(sx, sy); c.rotate(t * 0.08); c.fillStyle = 'rgba(255,248,200,.32)';
+    for (let i = 0; i < 14; i++) { c.rotate(TAU / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.max(W, H) * 1.2, -34 * k); c.lineTo(Math.max(W, H) * 1.2, 34 * k); c.closePath(); c.fill(); }
+    c.restore();
+    c.fillStyle = '#fff2a8'; c.beginPath(); c.arc(sx, sy, 46 * k, 0, TAU); c.fill();
+    c.fillStyle = '#ffe066'; c.beginPath(); c.arc(sx, sy, 38 * k, 0, TAU); c.fill();
+    // Nuages (dessins du jeu, agrandis).
+    g = c;
+    [[cx - 250 * k, 92 * k, 4.2], [cx - 30 * k, 40 * k, 3], [cx + 380 * k, 260 * k, 3.6], [cx - 560 * k, 220 * k, 3.4], [cx + 560 * k, 70 * k, 3]].forEach(([x, y, s], i) => {
+      c.save(); c.translate(x + Math.sin(t * 0.4 + i) * 6 * k, y); c.scale(s * k, s * k); nuage(0, 0, 1); c.restore();
+    });
+    // Collines lointaines et acacias.
+    const sol = 560 * k;
+    c.fillStyle = '#efc76a'; c.beginPath(); c.moveTo(0, sol - 30 * k);
+    for (let x = 0; x <= W + 40; x += 40) c.lineTo(x, sol - 40 * k + Math.sin(x / (90 * k)) * 16 * k);
+    c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+    const acacia = (x, y, s) => {
+      c.save(); c.translate(x, y); c.scale(s * k, s * k);
+      c.strokeStyle = '#7a5230'; c.lineCap = 'round'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(3, -60); c.moveTo(2, -45); c.lineTo(-18, -66); c.moveTo(3, -48); c.lineTo(22, -68); c.stroke();
+      c.fillStyle = '#6d8f3a'; c.beginPath(); c.ellipse(2, -72, 52, 13, 0, 0, TAU); c.fill();
+      c.fillStyle = '#86a94a'; c.beginPath(); c.ellipse(-6, -76, 34, 8, 0, 0, TAU); c.fill();
+      c.restore();
+    };
+    acacia(cx - 225 * k, sol - 26 * k, 1.1); acacia(cx + 250 * k, sol - 34 * k, 0.75); acacia(cx - 520 * k, sol - 20 * k, 0.9); acacia(cx + 520 * k, sol - 28 * k, 1);
+    gr = c.createLinearGradient(0, sol, 0, H);
+    gr.addColorStop(0, '#e2b04c'); gr.addColorStop(1, '#c48d2c');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(0, sol + 10 * k);
+    for (let x = 0; x <= W + 40; x += 40) c.lineTo(x, sol + Math.sin(x / (70 * k) + 1) * 10 * k);
+    c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
+    // Plateau du puzzle, légèrement penché.
+    const bx = cx - B / 2 - 6 * k, by = 128 * k, ang = -0.05;
+    const ox = bx + B / 2, oy = by + B / 2;
+    c.save(); c.translate(ox, oy); c.rotate(ang); c.translate(-B / 2, -B / 2);
+    c.shadowColor = 'rgba(70,40,90,.4)'; c.shadowBlur = 30 * k; c.shadowOffsetY = 14 * k;
+    c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect ? c.roundRect(-14 * k, -14 * k, B + 28 * k, B + 28 * k, 16 * k) : c.rect(-14 * k, -14 * k, B + 28 * k, B + 28 * k); c.fill();
+    c.shadowColor = 'transparent';
+    c.fillStyle = '#efe6d6'; c.fillRect(0, 0, B, B);
+    // Cases vides : contour en pointillés, comme pendant la partie.
+    const volantes = [2, 6];
+    c.setLineDash([7 * k, 6 * k]); c.lineWidth = 2.4 * k; c.strokeStyle = 'rgba(106,63,181,.6)';
+    volantes.forEach((i) => { const p = A.pieces[i]; c.save(); c.translate(p.c * cw, p.r * cw); c.stroke(p.chemin); c.restore(); });
+    c.setLineDash([]);
+    A.pieces.forEach((p, i) => {
+      if (volantes.includes(i)) return;
+      const w = cw + 2 * p.pad;
+      c.drawImage(p.endroit, (p.c + 0.5) * cw - w / 2, (p.r + 0.5) * cw - w / 2, w, w);
+    });
+    c.lineWidth = 4 * k; c.strokeStyle = '#7b61d9'; c.strokeRect(-2 * k, -2 * k, B + 4 * k, B + 4 * k);
+    // Lumière dorée sur la case où la pièce va s'emboîter.
+    const p2 = A.pieces[2], tx = (p2.c + 0.5) * cw, ty = (p2.r + 0.5) * cw;
+    gr = c.createRadialGradient(tx, ty, 4 * k, tx, ty, cw * 0.9);
+    gr.addColorStop(0, 'rgba(255,240,150,.85)'); gr.addColorStop(1, 'rgba(255,240,150,0)');
+    c.fillStyle = gr; c.fillRect(tx - cw, ty - cw, cw * 2, cw * 2);
+    c.restore();
+    // Repère écran d'un point du plateau.
+    const surPlateau = (x, y) => {
+      const dx = x - B / 2, dy = y - B / 2;
+      return [ox + dx * Math.cos(ang) - dy * Math.sin(ang), oy + dx * Math.sin(ang) + dy * Math.cos(ang)];
+    };
+    const piece = (p, x, y, a, s, ombre) => {
+      const w = cw + 2 * p.pad;
+      c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
+      if (ombre) { c.shadowColor = 'rgba(50,25,80,.45)'; c.shadowBlur = 22 * k; c.shadowOffsetY = 14 * k; }
+      c.drawImage(p.endroit, -w / 2, -w / 2, w, w);
+      c.shadowColor = 'transparent'; c.translate(-cw / 2, -cw / 2);
+      c.lineWidth = 4 * k / s; c.strokeStyle = '#fff'; c.stroke(p.chemin);
+      c.restore();
+    };
+    // Pièce qui s'envole vers la gauche.
+    const [gx, gy] = surPlateau((A.pieces[6].c + 0.5) * cw, (A.pieces[6].r + 0.5) * cw);
+    piece(A.pieces[6], gx - 70 * k, gy + 30 * k + Math.sin(t * 2.2) * 5 * k, -0.42, 1.08, true);
+    // Pièce glissée au doigt juste au-dessus de sa place.
+    const [px, py] = surPlateau(tx, ty);
+    const hx = px + 4 * k, hy = py - 104 * k + Math.sin(t * 2) * 4 * k;
+    piece(p2, hx, hy, 0.16, 1.14, true);
+    // Étincelles autour de la case.
+    c.fillStyle = '#ffd43b'; c.shadowColor = '#ffb000'; c.shadowBlur = 12 * k;
+    for (let i = 0; i < 7; i++) {
+      const a = i * TAU / 7 + 0.4, d = (cw * 0.78 + Math.sin(t * 3 + i) * 6 * k);
+      dessinerEtoile(c, px + Math.cos(a) * d, py + Math.sin(a) * d, (9 + (i % 3) * 4) * k);
+    }
+    c.shadowBlur = 0;
+    // La main de l'enfant qui tient la pièce (dessin du tutoriel, agrandi).
+    c.save(); c.translate(hx + 20 * k, hy + 26 * k); c.scale(2.3 * k, 2.3 * k); main(c, 0, 0, 0); c.restore();
+    // Pièces des autres animaux qui flottent (le perroquet au premier plan, coupé par le bord).
+    A.amis.forEach((q, i) => {
+      const w = q.t + 2 * q.pad;
+      c.save(); c.translate(cx + q.fx * 600 * k, q.fy * 800 * k + Math.sin(t * 1.5 + i * 1.3) * 6 * k); c.rotate(q.ang + Math.sin(t + i) * 0.04);
+      c.shadowColor = 'rgba(60,30,90,.35)'; c.shadowBlur = 16 * k; c.shadowOffsetY = 8 * k;
+      c.drawImage(q.endroit, -w / 2, -w / 2, w, w); c.restore();
+    });
+    // Confettis de fête.
+    const couleurs = ['#ff6fae', '#4dabf7', '#69db7c', '#b197fc', '#ff922b', '#ffd43b'];
+    const conf = hasard(9);
+    for (let i = 0; i < 34; i++) {
+      const x = cx + (conf() - 0.5) * Math.max(W, 600 * k), y = (40 + conf() * 520) * k + Math.sin(t * 2 + i) * 4 * k;
+      if (Math.hypot(x - ox, y - oy) < 170 * k) { conf(); continue; } // le visage du lion reste net
+      c.save(); c.translate(x, y); c.rotate(conf() * TAU + t); c.fillStyle = couleurs[i % 6];
+      c.fillRect(-6 * k, -2.5 * k, 12 * k, 5 * k); c.restore();
+    }
+    // Premier plan : grandes herbes et fleurs dans les coins du bas.
+    g = c;
+    [[cx - 270 * k, 780 * k, 9, '#ff6fae'], [cx - 180 * k, 800 * k, 7, '#fff'], [cx + 120 * k, 805 * k, 6.5, '#b388ff']].forEach(([x, y, s, col]) => {
+      c.save(); c.translate(x, y); c.scale(k, k);
+      c.strokeStyle = '#4c9a3c'; c.lineWidth = 6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, 30); c.quadraticCurveTo(-8, -20, 4, -60); c.stroke();
+      c.translate(4, -64); c.scale(s, s); fleur(0, 0, 1, col); c.restore();
+    });
+    c.strokeStyle = '#a87422'; c.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {
+      const x = (i / 25) * W, h = (40 + ((i * 37) % 5) * 12) * k;
+      c.lineWidth = 4 * k; c.beginPath(); c.moveTo(x, H); c.quadraticCurveTo(x + 6 * k, H - h * 0.6, x + (i % 2 ? 14 : -10) * k, H - h); c.stroke();
+    }
+  }
+  function demarrerAffiche() {
+    cacherInterface();
+    setTimeout(cacherInterface, 300); setTimeout(cacherInterface, 1200);
+    const cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:100;display:block';
+    document.body.appendChild(cv);
+    affiche = { cv, t: 0 };
+    preparerAffiche();
+    window.addEventListener('resize', preparerAffiche);
+    let avantA = performance.now();
+    const tourner = (now) => { affiche.t += Math.min(0.05, (now - avantA) / 1000); avantA = now; dessinerAffiche(); requestAnimationFrame(tourner); };
+    dessinerAffiche();
+    requestAnimationFrame(tourner);
+  }
+
+  /* =====================================================================
+     IMAGES DU JEU (page du jeu)
+     Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par
+     le jeu) : le jeu s'ouvre en pleine partie, avec sa vraie interface, puis se
+     fige. Ni écran titre, ni tutoriel, ni son, ni sauvegarde.
+     1 = premier puzzle (poussin) ; 2 = papillon avec intrus et panier ;
+     3 = paon, dernier puzzle : nuit, pièces tournées, de dos, intrus, sablier.
+     ===================================================================== */
+  const MOMENTS_APERCU = {
+    1: { niv: 0, poses: [[0, 0]], tenue: [1, 1], decale: [0.42, -0.32], temps: 6 },
+    2: { niv: 14, poses: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [3, 1], [0, 2]], tenue: 'intrus', temps: 41 },
+    3: { niv: 29, poses: [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]], tenue: [2, 3], decale: [0.15, -0.45], temps: 96, lumiere: [0.3, 0.45] }
+  };
+  function ouvrirApercu(n) {
+    apercu = n;
+    const m = MOMENTS_APERCU[n];
+    Math.random = hasard(4242 + n * 13); // partie toujours identique
+    ['glisser', 'modele', 'sablier', 'tourner', 'cadre', 'intrus', 'retourner', 'nuit'].forEach((k) => { sauvegarde.tutos[k] = true; }); // en mémoire seulement
+    lancerNiveau(m.niv);
+    const trouve = (c, r) => J.pieces.find((p) => !p.intrus && p.c === c && p.r === r);
+    const poser = (p) => Object.assign(p, { place: true, rot: 0, ang: 0, face: true, flip: 1, x: cibleX(p), y: cibleY(p), s: 1, z: 0 });
+    m.poses.forEach(([c, r]) => poser(trouve(c, r)));
+    // Pièce tenue au doigt, juste à côté de sa place (ou un intrus qui part au panier).
+    let tenue = null;
+    if (m.tenue === 'intrus') {
+      tenue = J.pieces.find((p) => p.intrus);
+      Object.assign(tenue, { face: true, flip: 1, rot: 0, ang: 0, s: 1, x: D.panier.x - D.cw * 0.35, y: D.panier.y - D.ch * 0.85 });
+    } else if (m.tenue) {
+      tenue = trouve(m.tenue[0], m.tenue[1]);
+      Object.assign(tenue, { face: true, flip: 1, rot: 0, ang: 0, s: 1, x: cibleX(tenue) + D.cw * m.decale[0], y: cibleY(tenue) + D.ch * m.decale[1] });
+    }
+    if (tenue) { J.tenue = tenue; auDessus(tenue); }
+    // Les autres pièces se rangent dans la réserve, à la taille qu'elles ont pendant la partie.
+    const tout = J.pieces;
+    J.pieces = tout.filter((p) => !p.place && p !== tenue).sort((a, b) => a.ordre - b.ordre);
+    J.pieces.forEach((p, i) => { p.ordre = i; });
+    rangerReserve(true);
+    J.pieces = tout;
+    J.temps = m.temps;
+    if (m.lumiere) { const R = D.reserve; J.lumiere = { x: R.x + R.w * m.lumiere[0], y: R.y + R.h * m.lumiere[1] }; }
+    majChrono();
+    setTimeout(() => { apercuFige = true; }, 600);
+  }
+
   // Démarrage.
   dimensions();
-  ouvrirTitre();
-  requestAnimationFrame(boucle);
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) {
+    demarrerAffiche();
+  } else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+  } else {
+    ouvrirTitre();
+    requestAnimationFrame(boucle);
+  }
 })();
 </script>
 </body>

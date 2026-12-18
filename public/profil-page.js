@@ -113,6 +113,8 @@ function afficher() {
   const rang = R.rangPourNiveau(e.niveau);
   peindreAvatar($('profil-avatar'), { avatar: e.avatar, cadre: e.cadre, niveau: e.niveau, aura: true, anime: true });
   $('profil-nom').textContent = nomAffiche(e, t);
+  // Sans pseudo : pas de médaille ni de podium au classement (rappel sous le nom).
+  $('profil-pseudo-rappel').hidden = !!e.pseudo;
   const niveau = $('profil-niveau');
   niveau.textContent = `${t('profil.niveau', { n: e.niveau })} · `;
   const nomRang = document.createElement('span');
@@ -417,6 +419,14 @@ function brancherPseudo() {
     envoyer(valeur);
   });
   $('profil-pseudo-defaut').addEventListener('click', () => envoyer(null));
+  // Adresse en #pseudo (rappel du classement, nouveautés) : le champ du pseudo s'ouvre.
+  const depuisAdresse = () => {
+    if (location.hash !== '#pseudo') return;
+    ouvrir(true);
+    form.scrollIntoView({ block: 'center' });
+  };
+  window.addEventListener('hashchange', depuisAdresse);
+  depuisAdresse();
 }
 
 // --- Code de sauvegarde ---------------------------------------------------------------------

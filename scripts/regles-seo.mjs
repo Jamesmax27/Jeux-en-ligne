@@ -15,6 +15,9 @@
 //   competences      « Ce que le jeu fait travailler » : 2 à 4      20 à 160 caractères
 //                    compétences séparées par des virgules
 //   jaquette_alt     texte alternatif de la jaquette               40 à 125 caractères
+// Titre ("title") et titre_seo : jamais d'article au début, dans aucune langue
+// (« Petit renard des neiges », pas « Le petit renard des neiges » ; décision du
+// propriétaire du 29 novembre 2026) : scripts/titres-sans-article.mjs.
 // À la racine seulement : "maj" (AAAA-MM-JJ, facultatif) = date de la dernière
 // modification du jeu ou de ses textes (sert de lastmod au sitemap).
 // Bloc affiché sur la page (presentation + regles + âge + compétences) :
@@ -41,6 +44,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { articleEnTete, sansArticle } from './titres-sans-article.mjs';
 
 const RACINE_DEPOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -194,6 +198,10 @@ export function problemesChamps(fiche) {
     }
     if (tx.jaquette_alt && RE_ALT_DEBUT.test(tx.jaquette_alt)) {
       ajouter('attention', lang, 'jaquette_alt', `"${ou}jaquette_alt" : décrire ce que montre l'image, sans commencer par « image », « jaquette »…`);
+    }
+    for (const champ of ['title', 'titre_seo']) {
+      const article = articleEnTete(tx[champ], lang);
+      if (article) ajouter('erreur', lang, champ, `"${ou}${champ}" commence par l'article « ${article} » : écrire « ${sansArticle(tx[champ], lang)} » (pas d'article au début d'un titre)`);
     }
     if (tx.titre_seo && tx.title && tx.titre_seo === tx.title) {
       ajouter('attention', lang, 'titre_seo', `"${ou}titre_seo" identique au titre : y ajouter ce qu'est le jeu (genre, âge…)`);

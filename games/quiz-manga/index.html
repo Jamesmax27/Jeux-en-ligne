@@ -3033,6 +3033,16 @@ button { font: inherit; color: inherit; }
    ========================================================================== */
 
 const JEU = 'quiz-manga';
+// Images du jeu (robot seulement) : hasard à graine fixe, pour que les captures soient toujours les mêmes.
+if (window.JEL_APERCU) {
+  let graine = 20261211 + (window.JEL_APERCU | 0) * 7919;
+  Math.random = () => {
+    graine = (graine + 0x6D2B79F5) | 0;
+    let t = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 // Traduction ; espace insécable avant « ? ! : ; » pour éviter un signe seul en début de ligne.
 const tr = (cle, vars) => String(window.JEL_I18N.t(cle, vars)).replace(/ ([?!:;»])/g, ' $1');
 const nb = (x) => window.JEL_I18N.nombre(x);
@@ -4206,6 +4216,7 @@ function montrerIntros(liste, apres) {
    Pause
    ========================================================================== */
 function mettrePause() {
+  if (window.JEL_APERCU || window.JEL_AFFICHE) return;
   if (!E || !E.enCours || enPause || introOuverte) return;
   enPause = true;
   $('voile-pause').classList.add('ouvert');
@@ -4319,8 +4330,156 @@ document.addEventListener('keydown', (e) => {
 
 // Sauvegarde à la fermeture de la page, seulement pendant une partie.
 JEL_SAVE.surFermeture(() => {
+  if (window.JEL_APERCU || window.JEL_AFFICHE) return;
   if (E && E.enCours) JEL_SAVE.save(JEU, { niveau: E.niveau, score: E.score, progres });
 });
+
+/* ==========================================================================
+   Affiche du jeu (window.JEL_AFFICHE, posé par le robot seulement) :
+   scène composée plein écran, sans texte, sans bouton, sans son.
+   ========================================================================== */
+function petale(x, y, s, rot, c = '#ff8fb1') {
+  return `<path d="M0,0 C${-9 * s},${-12 * s} ${-4 * s},${-26 * s} 0,${-30 * s} C${4 * s},${-26 * s} ${9 * s},${-12 * s} 0,0 Z" transform="translate(${x},${y}) rotate(${rot})" fill="${c}" stroke="${S}" stroke-width="${Math.max(1, s * 0.6)}"/>`;
+}
+// Petite scène du jeu (scene()) posée dans un rectangle du dessin.
+const sceneDans = (i, x, y, w, h) => scene(i).replace('<svg ', `<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
+function afficheSVG() {
+  const cx = 300, cy = 322;
+  // Rayons de lumière derrière Mochi.
+  let rayons = '';
+  for (let i = 0; i < 28; i++) {
+    const a1 = i / 28 * Math.PI * 2, a2 = a1 + Math.PI / 40;
+    rayons += `<polygon points="${cx},${cy} ${(cx + Math.cos(a1) * 1500).toFixed(0)},${(cy + Math.sin(a1) * 1500).toFixed(0)} ${(cx + Math.cos(a2) * 1500).toFixed(0)},${(cy + Math.sin(a2) * 1500).toFixed(0)}" fill="#fff" opacity=".38"/>`;
+  }
+  // Traits de vitesse du manga, sur les bords.
+  let traits = '';
+  for (let i = 0; i < 70; i++) {
+    const a = i / 70 * Math.PI * 2, r1 = 380 + (i % 3) * 30;
+    traits += `<path d="M${(cx + Math.cos(a) * r1).toFixed(0)},${(cy + Math.sin(a) * r1 * 1.15).toFixed(0)} L${(cx + Math.cos(a) * 900).toFixed(0)},${(cy + Math.sin(a) * 900).toFixed(0)}" stroke="${S}" stroke-width="${i % 2 ? 1.5 : 3}" opacity=".16"/>`;
+  }
+  // Cerisiers en fleurs (fond).
+  const cerisier = (x, y, k) => {
+    let f = `<path d="M${x},${y + 150} Q${x + 8},${y + 60} ${x - 10},${y}" stroke="#7a4b2a" stroke-width="${10 * k}" fill="none" stroke-linecap="round"/>`;
+    [[0, 0, 60], [-55, 20, 45], [50, 15, 48], [-25, -35, 42], [30, -30, 40], [5, 40, 38]].forEach(([dx, dy, r], i) => {
+      f += `<circle cx="${x + dx * k}" cy="${y + dy * k}" r="${r * k}" fill="${i % 2 ? '#ffb3cc' : '#ffc6d6'}"/>`;
+    });
+    return f;
+  };
+  // Montagnes et portique au loin.
+  const fond = `<path d="M-1400,560 L-200,470 L120,520 L330,455 L470,395 L560,440 L760,480 L2000,430 L2000,900 L-1400,900 Z" fill="#d7c4ef"/>` +
+    `<path d="M410,430 L470,395 L530,430 L505,428 L488,442 L470,430 L452,444 L436,428 Z" fill="#fff"/>` +
+    `<path d="M-1400,600 L-300,540 L150,575 L420,545 L800,575 L2000,540 L2000,900 L-1400,900 Z" fill="#c6aee6"/>` +
+    `<g transform="translate(58,470)" fill="#e63946" stroke="${S}" stroke-width="2"><path d="M-6,0 L-2,70 L6,70 L4,0 Z"/><path d="M56,0 L58,70 L66,70 L66,0 Z"/><path d="M-22,-8 Q30,-18 82,-8 L80,2 Q30,-8 -20,2 Z"/><rect x="-10" y="12" width="80" height="7"/></g>`;
+  // Corps de Mochi : bras levé de joie, l'autre patte tient le grand stylo.
+  const corps = `<ellipse cx="300" cy="575" rx="120" ry="112" fill="#fff4e6" stroke="${S}" stroke-width="5"/>` +
+    `<path d="M330,470 Q420,480 418,580 Q380,520 330,520 Z" fill="#f2a23a"/>` +
+    `<ellipse cx="300" cy="600" rx="62" ry="58" fill="#fffaf2"/>` +
+    `<path d="M212,525 Q170,480 150,420" stroke="${S}" stroke-width="44" stroke-linecap="round" fill="none"/>` +
+    `<path d="M212,525 Q170,480 150,420" stroke="#fff4e6" stroke-width="34" stroke-linecap="round" fill="none"/>` +
+    `<circle cx="148" cy="410" r="28" fill="#fff4e6" stroke="${S}" stroke-width="5"/>` +
+    `<g fill="#ffb3c6"><circle cx="138" cy="404" r="5"/><circle cx="150" cy="398" r="5"/><circle cx="161" cy="405" r="5"/><ellipse cx="149" cy="417" rx="8" ry="6"/></g>`;
+  const stylo = `<g transform="rotate(32 400 640)"><rect x="388" y="520" width="26" height="140" rx="10" fill="#2d2a4a" stroke="${S}" stroke-width="4"/><rect x="388" y="560" width="26" height="20" fill="#ffd23f" stroke="${S}" stroke-width="3"/><path d="M388,660 L414,660 L401,700 Z" fill="#c9c9d6" stroke="${S}" stroke-width="4" stroke-linejoin="round"/></g>` +
+    `<circle cx="408" cy="626" r="28" fill="#fff4e6" stroke="${S}" stroke-width="5"/>`;
+  // Le manga ouvert au premier plan.
+  const livre = `<path d="M-20,668 Q150,640 300,690 Q450,640 620,668 L640,860 L-40,860 Z" fill="#3a3550"/>` +
+    `<path d="M10,660 Q160,636 300,684 L300,860 L0,860 Z" fill="#fff" stroke="${S}" stroke-width="5" stroke-linejoin="round"/>` +
+    `<path d="M590,660 Q440,636 300,684 L300,860 L600,860 Z" fill="#fffaf0" stroke="${S}" stroke-width="5" stroke-linejoin="round"/>` +
+    `<g transform="skewY(4) translate(0,-12)">${sceneDans(0, 40, 676, 110, 90)}<rect x="40" y="676" width="110" height="90" fill="none" stroke="${S}" stroke-width="4"/>` +
+    `${sceneDans(4, 160, 684, 120, 90)}<rect x="160" y="684" width="120" height="90" fill="none" stroke="${S}" stroke-width="4"/></g>` +
+    `<g transform="skewY(-4) translate(0,26)">${sceneDans(6, 320, 676, 120, 90)}<rect x="320" y="676" width="120" height="90" fill="none" stroke="${S}" stroke-width="4"/>` +
+    `${sceneDans(8, 450, 668, 110, 90)}<rect x="450" y="668" width="110" height="90" fill="none" stroke="${S}" stroke-width="4"/></g>` +
+    `<path d="M300,684 L300,860" stroke="${S}" stroke-width="5"/>`;
+  // Case qui montre une émotion dessinée (question du jeu).
+  const caseEmo = `<g transform="rotate(-9 92 525)"><rect x="22" y="455" width="140" height="140" fill="#fff8ec" stroke="${S}" stroke-width="5" filter="url(#ombre)"/>` +
+    `<svg x="32" y="462" width="120" height="125" viewBox="0 0 100 100">${visage({ emo: 'emerveille', coiffure: 1, cheveux: '#4f7cff', yeux: '#9b5de5' })}</svg></g>`;
+  // Bulle de réponse juste (coche verte dessinée).
+  const bonne = `<g transform="translate(24,112) scale(1.55)"><g filter="url(#ombre)">${bulle('nuage').replace(/<svg[^>]*>|<\/svg>/g, '')}</g>` +
+    `<circle cx="60" cy="38" r="21" fill="#22a866" stroke="${S}" stroke-width="3"/><path d="M49,38 L57,47 L72,29" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  // Taro, le rival, dépité (goutte de sueur), coupé par le bord.
+  const rival = `<g transform="translate(452,228) rotate(8) scale(1.55)" filter="url(#ombre)">${taro('triste')}</g>` +
+    `<g stroke="${S}" stroke-width="3" stroke-linecap="round"><path d="M452,214 L438,192"/><path d="M474,206 L470,182"/><path d="M496,206 L504,184"/></g>`;
+  const etincelles = scintille(232, 150, 16) + scintille(120, 340, 12) + scintille(530, 470, 15) + scintille(420, 140, 11, '#fff') + scintille(100, 405, 9, '#fff') + scintille(200, 400, 10);
+  const petalesNets = [[190, 120, 1.1, 30], [560, 160, 1.3, -40], [250, 470, 1, 70], [520, 560, 1.2, 15], [60, 320, 1, -20], [380, 115, 0.9, 110], [460, 600, 1, -70]]
+    .map(([x, y, s, r]) => petale(x, y, s, r)).join('');
+  const petalesFlous = `<g filter="url(#flou)">${petale(30, 110, 3.2, 35, '#ff9fbe')}${petale(592, 520, 3.2, -60, '#ffb3cc')}${petale(560, 690, 3.4, 140, '#ff9fbe')}</g>`;
+  return `<svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="aff-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb6"/><stop offset=".3" stop-color="#ffc2d8"/><stop offset=".55" stop-color="#ffe9c9"/><stop offset=".8" stop-color="#fff3d1"/><stop offset="1" stop-color="#f7d6ff"/></linearGradient>
+      <radialGradient id="aff-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffef4"/><stop offset=".4" stop-color="#fff6bd" stop-opacity=".95"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+      <filter id="flou" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="lueur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="ombre" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="6" dy="7" stdDeviation="0" flood-color="#1d1b26" flood-opacity=".9"/></filter>
+    </defs>
+    <rect x="-1400" y="-300" width="3400" height="1400" fill="url(#aff-ciel)"/>
+    ${rayons}
+    <circle cx="${cx}" cy="${cy}" r="330" fill="url(#aff-halo)"/>
+    ${fond}
+    ${cerisier(-20, 380, 1.3)}${cerisier(650, 360, 1.4)}
+    ${traits}
+    ${rival}
+    ${bonne}
+    <ellipse cx="300" cy="420" rx="200" ry="230" fill="#fff" opacity=".85" filter="url(#lueur)"/>
+    ${corps}
+    <g transform="translate(${cx - 60 * 3.1},${cy - 66 * 3.1}) scale(3.1)">${mochi('wow')}</g>
+    ${caseEmo}
+    ${etincelles}
+    ${livre}
+    ${stylo}
+    ${petalesNets}
+    ${petalesFlous}
+  </svg>`;
+}
+function demarrerAffiche() {
+  const style = document.createElement('style');
+  style.textContent = '#app{display:none!important}.jel-langue{display:none!important}button{display:none!important}' +
+    '#affiche{position:fixed;inset:0;overflow:hidden;background:#ffd6e6}#affiche svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}';
+  document.head.appendChild(style);
+  const zone = document.createElement('div'); zone.id = 'affiche'; zone.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(zone);
+  const dessiner = () => { zone.innerHTML = afficheSVG(); };
+  dessiner();
+  addEventListener('resize', dessiner);
+  // Le bouton de langue est parfois créé après ce script, avec un style en ligne.
+  const cacher = () => document.querySelectorAll('.jel-langue').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  cacher(); setTimeout(cacher, 50); setTimeout(cacher, 400); setTimeout(cacher, 1200);
+}
+
+/* ==========================================================================
+   Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé par le robot seulement) :
+   une vraie partie ouverte directement, puis figée (sans fenêtre de pause).
+   ========================================================================== */
+function ouvrirApercu(n) {
+  progres.son = false;
+  progres.debloque = NIVEAUX.length;              // rien à écrire en lançant le chapitre
+  progres.vus = Object.keys(DEMOS);                // aucune fiche « Nouveau ! »
+  const reglages = {
+    1: { niveau: 1, idx: 2, type: 'qcm', cases: ['bon', 'bon'], score: 200 },
+    2: { niveau: 11, idx: 4, type: 'page', cases: ['bon', 'bon', 'faux', 'bon'], score: 1180, coeurs: 2, touches: 2, chrono: 0.55 },
+    3: { niveau: 21, idx: 7, type: 'emo', duel: [4, 3], score: 1240, taro: 0.42 },
+  }[n] || null;
+  if (!reglages) return;
+  if (n === 3) document.documentElement.classList.add('apercu-large');
+  lancerNiveau(reglages.niveau);
+  taches = [];
+  $('banniere').classList.remove('visible');
+  E.idx = reglages.idx;
+  E.types[E.idx] = reglages.type;
+  if (reglages.cases) [...$('progres').children].forEach((x, i) => { if (reglages.cases[i]) x.className = reglages.cases[i]; });
+  if (reglages.coeurs) E.coeurs = reglages.coeurs;
+  if (reglages.duel) { E.moi = reglages.duel[0]; E.taro = reglages.duel[1]; }
+  E.score = E.scoreAffiche = reglages.score;
+  $('info-score').textContent = tr('points', { n: E.score });
+  afficherQuestion();
+  // Quelques cases déjà touchées dans le bon ordre.
+  for (let k = 0; k < (reglages.touches || 0); k++) {
+    const i = E.q.ordre[k];
+    toucherOrdre(i, $('visuel').querySelector(`[data-k="${i}"]`));
+  }
+  if (reglages.chrono && E.chronoMax) { E.chrono = E.chronoMax * reglages.chrono; $('chrono-barre').style.transform = `scaleX(${reglages.chrono})`; }
+  if (reglages.taro && E.taroMax) { E.taroT = E.taroMax * reglages.taro; $('chrono-barre').style.transform = `scaleX(${reglages.taro})`; }
+  majBarre();
+  // La boucle n'est pas lancée : chrono et barre de Taro restent figés, rien ne se gagne ni ne se perd.
+}
 
 /* ---------- Démarrage ---------- */
 lireProgres();
@@ -4333,7 +4492,9 @@ $('dessin-titre').innerHTML = dessinTitre();
 $('dessin-titre').firstElementChild.setAttribute('aria-label', tr('sceneAria'));
 majBoutonsSon();
 majTitre();
-requestAnimationFrame(boucle);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (window.JEL_APERCU) ouvrirApercu(window.JEL_APERCU | 0);
+else requestAnimationFrame(boucle);
 </script>
 <style>
 /* ---------- Démonstrations des fiches « Nouveau ! » ---------- */
@@ -4376,6 +4537,21 @@ requestAnimationFrame(boucle);
 .d-coeurs { font-size: 2.6rem; display: flex; gap: 8px; }
 .demo.anime .d-coeurs .part { opacity: .15; filter: grayscale(1); transform: scale(.6); transition: all .5s; }
 .d-coeurs .part { transition: all .5s; }
+/* ---------- Image du jeu sur ordinateur (window.JEL_APERCU = 3 seulement) ---------- */
+html.apercu-large .ecran { max-width: none; padding: 14px 32px 16px; }
+html.apercu-large #ecran-jeu { gap: 10px; }
+html.apercu-large #duel { height: 74px; gap: 14px; }
+html.apercu-large #duel .tete { width: 72px; height: 72px; }
+html.apercu-large #duel .points i { height: 22px; border-radius: 11px; }
+html.apercu-large #chrono { height: 18px; border-radius: 9px; }
+html.apercu-large #carte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 28px; row-gap: 10px; padding: 14px 22px; }
+html.apercu-large #bandeau-eclair, html.apercu-large .tete-question { grid-column: 1 / -1; }
+html.apercu-large #question { font-size: 1.6rem; }
+html.apercu-large #mochi-mini { width: 64px; height: 64px; }
+html.apercu-large #visuel { grid-column: 1; grid-row: 2; background: repeating-conic-gradient(#ffe0ea 0 7deg, #fff 7deg 14deg); border: 3px dashed var(--sakura); border-radius: 16px; }
+html.apercu-large #visuel > svg { max-height: none; height: 92%; }
+html.apercu-large #reponses { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 14px; }
+html.apercu-large .rep { min-height: 68px; font-size: 1.35rem; }
 </style>
 </body>
 </html>

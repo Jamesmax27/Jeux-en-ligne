@@ -45,7 +45,7 @@ Prendre le code HTML complet et final (plusieurs versions : la dernière, à con
 
 Proposer en une seule question, puis attendre la réponse :
 
-- **titre** (60 caractères au plus) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/`. Il ne changera plus : il est dans l'adresse de la page du jeu ;
+- **titre** (60 caractères au plus, **sans article au début** dans aucune langue : « Petit renard des neiges », pas « Le petit renard des neiges » ; même règle pour les traductions, `titre_seo` et l'écran titre du jeu ; contrôlé par `scripts/regles-seo.mjs`) et **id** : minuscules sans accents, chiffres et tirets, absent de `games/`. Il ne changera plus : il est dans l'adresse de la page du jeu ;
 - **genre** principal (un parmi les 13) ; **genres_secondaires** : 0 à 2 autres, seulement s'ils sont au cœur du jeu, jamais `autre` ; **univers** : 1 ou 2 parmi les 12 (`autre` seul si rien ne correspond : jamais affiché sur le site) ; **ages** : âge minimum, au format `"6+"`. Uniquement les identifiants de `public/taxonomie.js` : interdit d'en créer, et le champ `tags` n'existe plus ;
 - `"non_traduisible": true` si le jeu repose sur des mots ou des lettres du français (l'interface reste traduite) ;
 - les **écarts** avec le minimum obligatoire de `CONSIGNES-JEU.md`, section 2 : écran titre, 20 niveaux au moins, nouveautés au fil des niveaux, tutoriel animé, pause et Rejouer, tactile et clavier, étoiles, sauvegarde `save.js`, sélection des niveaux, sons Web Audio avec bouton pour couper, effets, écrans de victoire et de défaite. Proposer de compléter le jeu (conseillé) ou de le publier tel quel : c'est l'utilisateur qui décide. `"consignes": 2` seulement si tout le minimum est respecté.
@@ -164,9 +164,10 @@ node scripts/controle-taxonomie.mjs <id>
 node scripts/verifier-seo.mjs <id>
 node scripts/idees.mjs controler <id>        (seulement avec "idee" ; après verifier-seo, qui construit le catalogue)
 node scripts/tester-multijoueur.mjs <id> --navigateur   (seulement pour un jeu multijoueur : docs/multijoueur.md)
+node scripts/tests-jeux.mjs <id>                        (seulement pour un jeu à sources ou à test dédié, inscrit dans scripts/tests-jeux.json)
 ```
 
-Tout doit être bon. Puis `git status` : seuls `games/<id>/index.html`, `games/<id>/cover.webp` et `games/<id>/game.json` sont nouveaux. Tout autre changement ne s'enregistre pas. Une page de `public/` encore suivie par git et régénérée par le build se remet comme avant (`git checkout -- <fichier>`). Pour le reste, le signaler à l'utilisateur.
+Tout doit être bon. Puis `git status` : seuls `games/<id>/index.html`, `games/<id>/cover.webp` et `games/<id>/game.json` sont nouveaux. Tout autre changement ne s'enregistre pas. Exception, le jeu à sources (`sources/<id>/assembler.mjs`) ou à test dédié en Node (`scripts/tester-<id>.mjs`) : ces fichiers et son entrée dans `scripts/tests-jeux.json` s'enregistrent avec lui ; **jamais d'étape dans `validate.yml`**, qui ferait recontrôler tous les jeux. Une page de `public/` encore suivie par git et régénérée par le build se remet comme avant (`git checkout -- <fichier>`). Pour le reste, le signaler à l'utilisateur.
 
 ### 13. Publier
 

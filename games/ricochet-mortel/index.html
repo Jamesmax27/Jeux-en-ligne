@@ -1,0 +1,3450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ricochet Mortel</title>
+<script type="application/json" id="jel-i18n-textes" data-place="langue-titre langue-pause">
+{
+ "fr": {
+  "titre": "Ricochet Mortel",
+  "age": "Conseillé dès 13 ans",
+  "accroche": "Une seule balle d'argent par pièce. Vise, fais-la ricocher et abats toutes les créatures d'un seul tir.",
+  "bouton.jouer": "Jouer",
+  "bouton.niveaux": "Niveaux",
+  "bouton.reprendre": "Reprendre",
+  "bouton.recommencer": "Recommencer",
+  "bouton.accueil": "Accueil",
+  "bouton.suivant": "Niveau suivant",
+  "bouton.revoir": "Revoir le tir",
+  "bouton.rejouer": "Rejouer",
+  "bouton.reessayer": "Réessayer",
+  "bouton.indice": "Indice",
+  "bouton.compris": "Compris",
+  "bouton.bilan": "Voir le bilan",
+  "bouton.tirer": "Tirer",
+  "bouton.retour": "Retour",
+  "aria.pause": "Pause",
+  "aria.son": "Couper ou remettre le son",
+  "aria.gauche": "Viser un peu plus à gauche",
+  "aria.droite": "Viser un peu plus à droite",
+  "aria.recommencer": "Recommencer la pièce",
+  "aria.creatures": "Créatures encore debout",
+  "aria.rebonds": "Rebonds de la balle",
+  "aria.niveau": "Niveau {n}, étoiles : {e} sur 3",
+  "aria.verrou": "Niveau {n}, pas encore ouvert",
+  "aria.balle": "Changer de balle (actuelle : {balle})",
+  "balle.argent": "Balle d'argent",
+  "balle.percante": "Balle perçante : traverse les planches",
+  "balle.eclat": "Balle éclatée : se divise en trois au premier rebond",
+  "hud.niveau": "Niveau {n}",
+  "hud.parfait": {
+   "one": "Coup parfait : {n} rebond",
+   "other": "Coup parfait : {n} rebonds"
+  },
+  "lieu.manoir": "Le manoir",
+  "lieu.chapelle": "La chapelle",
+  "lieu.caves": "Les caves",
+  "lieu.theatre": "Le théâtre",
+  "niveaux.titre": "Choisis une pièce",
+  "niveaux.etoiles": "Étoiles : {n} sur {max}",
+  "pause.titre": "Pause",
+  "clavier.aide": "Clavier : ← → viser finement · ↑ ↓ viser vite · Espace tirer · Tab choisir un miroir · R le tourner · B changer de balle · P pause · M son",
+  "tuto.viser": "Pose le doigt dans la pièce et glisse pour viser",
+  "tuto.lacher": "Lâche pour tirer ! Reviens sur le chasseur pour annuler.",
+  "tuto.clavier": "Clavier : ← → pour viser, Espace pour tirer",
+  "debut.objectif": {
+   "one": "Abats la créature d'un seul tir",
+   "other": "Abats les {n} créatures d'un seul tir"
+  },
+  "indice.actif": "Indice : ta visée suit la ligne dorée d'un tir gagnant. Tourne les miroirs comme leur reflet doré, puis tire au bon moment.",
+  "combo.deux": "Doublé !",
+  "combo.trois": "Triplé !",
+  "combo.plus": "{n} d'un coup !",
+  "fin.gagne": "Pièce nettoyée !",
+  "fin.parfait": "Coup parfait !",
+  "fin.perdu": "Raté…",
+  "fin.reste": {
+   "one": "Il reste {n} créature debout.",
+   "other": "Il reste {n} créatures debout."
+  },
+  "fin.rebonds": {
+   "one": "Dernière créature abattue après {n} rebond",
+   "other": "Dernière créature abattue après {n} rebonds"
+  },
+  "fin.score": "Score : {n}",
+  "fin.record": "Record : {n}",
+  "fin.nouveauRecord": "Nouveau record !",
+  "fin.eclat": "Avec la balle éclatée, 2 étoiles au plus.",
+  "fin.mieux": {
+   "one": "Coup parfait possible en {n} rebond.",
+   "other": "Coup parfait possible en {n} rebonds."
+  },
+  "fin.debloque.percante": "Nouvelle balle : la balle perçante !",
+  "fin.debloque.eclat": "Nouvelle balle : la balle éclatée !",
+  "fin.conseilIndice": "Coincé ? Un indice t'attend.",
+  "revoir.bulle": "Le tir, rejoué",
+  "fiche.miroir.titre": "Miroirs tournants",
+  "fiche.miroir.texte": "Touche un miroir pour le faire pivoter. La balle rebondit dessus : oriente-les avant de tirer.",
+  "fiche.armure.titre": "Créatures en armure",
+  "fiche.armure.texte": "Il faut les toucher deux fois. Fais rebondir la balle juste derrière elles : elle les frappe à l'aller et au retour.",
+  "fiche.lustre.titre": "Lustres",
+  "fiche.lustre.texte": "Coupe la chaîne d'un lustre : il tombe et écrase tout ce qui est dessous, même une armure.",
+  "fiche.percante.titre": "Planches et balle perçante",
+  "fiche.percante.texte": "Une planche renvoie la balle d'argent. Choisis la balle perçante en bas de l'écran : elle passe au travers.",
+  "fiche.porte.titre": "Portes qui écoutent",
+  "fiche.porte.texte": "Un rebond dans le cercle d'une porte fait du bruit : elle s'ouvre un instant plus tard. Fais revenir la balle pour passer.",
+  "fiche.eclat.titre": "Balle éclatée",
+  "fiche.eclat.texte": "Elle se divise en trois au premier rebond. Pratique quand tu bloques, mais elle ne donne que 2 étoiles.",
+  "fiche.mobile.titre": "Créatures qui rôdent",
+  "fiche.mobile.texte": "Certaines créatures vont et viennent. Regarde leur trajet et tire au bon moment.",
+  "fiche.spectre.titre": "Spectres",
+  "fiche.spectre.texte": "Invisibles à l'œil nu : tu les vois près des miroirs, ou quand ta ligne de visée les frôle.",
+  "bilan.titre": "Toutes les pièces sont nettoyées !",
+  "bilan.texte": "Le manoir, la chapelle, les caves et le théâtre sont enfin silencieux… jusqu'à la prochaine pleine lune.",
+  "bilan.etoiles": "Étoiles : {n} sur {max}",
+  "bilan.score": "Score total : {n}"
+ },
+ "en": {
+  "titre": "Deadly Ricochet",
+  "age": "Recommended for ages 13 and up",
+  "accroche": "One silver bullet per room. Aim, make it ricochet and take down every creature with a single shot.",
+  "bouton.jouer": "Play",
+  "bouton.niveaux": "Levels",
+  "bouton.reprendre": "Resume",
+  "bouton.recommencer": "Restart",
+  "bouton.accueil": "Home",
+  "bouton.suivant": "Next level",
+  "bouton.revoir": "Watch the shot",
+  "bouton.rejouer": "Play again",
+  "bouton.reessayer": "Try again",
+  "bouton.indice": "Hint",
+  "bouton.compris": "Got it",
+  "bouton.bilan": "See the results",
+  "bouton.tirer": "Shoot",
+  "bouton.retour": "Back",
+  "aria.pause": "Pause",
+  "aria.son": "Turn the sound off or on",
+  "aria.gauche": "Aim a little more to the left",
+  "aria.droite": "Aim a little more to the right",
+  "aria.recommencer": "Restart the room",
+  "aria.creatures": "Creatures still standing",
+  "aria.rebonds": "Bullet bounces",
+  "aria.niveau": "Level {n}, stars: {e} out of 3",
+  "aria.verrou": "Level {n}, not open yet",
+  "aria.balle": "Change bullet (current: {balle})",
+  "balle.argent": "Silver bullet",
+  "balle.percante": "Piercing bullet: goes through planks",
+  "balle.eclat": "Shatter bullet: splits into three at the first bounce",
+  "hud.niveau": "Level {n}",
+  "hud.parfait": {
+   "one": "Perfect shot: {n} bounce",
+   "other": "Perfect shot: {n} bounces"
+  },
+  "lieu.manoir": "The manor",
+  "lieu.chapelle": "The chapel",
+  "lieu.caves": "The cellars",
+  "lieu.theatre": "The theater",
+  "niveaux.titre": "Pick a room",
+  "niveaux.etoiles": "Stars: {n} out of {max}",
+  "pause.titre": "Pause",
+  "clavier.aide": "Keyboard: ← → fine aim · ↑ ↓ fast aim · Space shoot · Tab pick a mirror · R turn it · B change bullet · P pause · M sound",
+  "tuto.viser": "Put your finger in the room and slide to aim",
+  "tuto.lacher": "Let go to shoot! Slide back onto the hunter to cancel.",
+  "tuto.clavier": "Keyboard: ← → to aim, Space to shoot",
+  "debut.objectif": {
+   "one": "Take down the creature with a single shot",
+   "other": "Take down all {n} creatures with a single shot"
+  },
+  "indice.actif": "Hint: your aim follows the golden line of a winning shot. Turn the mirrors to match their golden outline, then shoot at the right moment.",
+  "combo.deux": "Double kill!",
+  "combo.trois": "Triple kill!",
+  "combo.plus": "{n} at once!",
+  "fin.gagne": "Room cleared!",
+  "fin.parfait": "Perfect shot!",
+  "fin.perdu": "Missed…",
+  "fin.reste": {
+   "one": "{n} creature is still standing.",
+   "other": "{n} creatures are still standing."
+  },
+  "fin.rebonds": {
+   "one": "Last creature down after {n} bounce",
+   "other": "Last creature down after {n} bounces"
+  },
+  "fin.score": "Score: {n}",
+  "fin.record": "Best: {n}",
+  "fin.nouveauRecord": "New record!",
+  "fin.eclat": "With the shatter bullet, 2 stars at most.",
+  "fin.mieux": {
+   "one": "A perfect shot is possible in {n} bounce.",
+   "other": "A perfect shot is possible in {n} bounces."
+  },
+  "fin.debloque.percante": "New bullet: the piercing bullet!",
+  "fin.debloque.eclat": "New bullet: the shatter bullet!",
+  "fin.conseilIndice": "Stuck? A hint is waiting for you.",
+  "revoir.bulle": "The shot, replayed",
+  "fiche.miroir.titre": "Turning mirrors",
+  "fiche.miroir.texte": "Tap a mirror to rotate it. The bullet bounces off it: line them up before you shoot.",
+  "fiche.armure.titre": "Armored creatures",
+  "fiche.armure.texte": "They must be hit twice. Bounce the bullet right behind them: it hits them on the way in and on the way back.",
+  "fiche.lustre.titre": "Chandeliers",
+  "fiche.lustre.texte": "Cut a chandelier's chain: it falls and crushes everything below, even armor.",
+  "fiche.percante.titre": "Planks and the piercing bullet",
+  "fiche.percante.texte": "A plank bounces the silver bullet back. Pick the piercing bullet at the bottom of the screen: it goes right through.",
+  "fiche.porte.titre": "Listening doors",
+  "fiche.porte.texte": "A bounce inside a door's circle makes noise: the door opens a moment later. Bring the bullet back to get through.",
+  "fiche.eclat.titre": "Shatter bullet",
+  "fiche.eclat.texte": "It splits into three at the first bounce. Handy when you're stuck, but it only gives 2 stars.",
+  "fiche.mobile.titre": "Prowling creatures",
+  "fiche.mobile.texte": "Some creatures move back and forth. Watch their path and shoot at the right moment.",
+  "fiche.spectre.titre": "Ghosts",
+  "fiche.spectre.texte": "Invisible to the naked eye: you see them near mirrors, or when your aiming line brushes past them.",
+  "bilan.titre": "Every room is cleared!",
+  "bilan.texte": "The manor, the chapel, the cellars and the theater are finally silent… until the next full moon.",
+  "bilan.etoiles": "Stars: {n} out of {max}",
+  "bilan.score": "Total score: {n}"
+ },
+ "es": {
+  "titre": "Rebote Mortal",
+  "age": "Recomendado a partir de 13 años",
+  "accroche": "Una sola bala de plata por habitación. Apunta, hazla rebotar y derriba a todas las criaturas de un solo disparo.",
+  "bouton.jouer": "Jugar",
+  "bouton.niveaux": "Niveles",
+  "bouton.reprendre": "Continuar",
+  "bouton.recommencer": "Reiniciar",
+  "bouton.accueil": "Inicio",
+  "bouton.suivant": "Siguiente nivel",
+  "bouton.revoir": "Ver el disparo",
+  "bouton.rejouer": "Volver a jugar",
+  "bouton.reessayer": "Reintentar",
+  "bouton.indice": "Pista",
+  "bouton.compris": "Entendido",
+  "bouton.bilan": "Ver el resumen",
+  "bouton.tirer": "Disparar",
+  "bouton.retour": "Volver",
+  "aria.pause": "Pausa",
+  "aria.son": "Quitar o poner el sonido",
+  "aria.gauche": "Apuntar un poco más a la izquierda",
+  "aria.droite": "Apuntar un poco más a la derecha",
+  "aria.recommencer": "Reiniciar la habitación",
+  "aria.creatures": "Criaturas que siguen en pie",
+  "aria.rebonds": "Rebotes de la bala",
+  "aria.niveau": "Nivel {n}, estrellas: {e} de 3",
+  "aria.verrou": "Nivel {n}, todavía cerrado",
+  "aria.balle": "Cambiar de bala (actual: {balle})",
+  "balle.argent": "Bala de plata",
+  "balle.percante": "Bala perforante: atraviesa las tablas",
+  "balle.eclat": "Bala fragmentada: se divide en tres en el primer rebote",
+  "hud.niveau": "Nivel {n}",
+  "hud.parfait": {
+   "one": "Disparo perfecto: {n} rebote",
+   "other": "Disparo perfecto: {n} rebotes"
+  },
+  "lieu.manoir": "La mansión",
+  "lieu.chapelle": "La capilla",
+  "lieu.caves": "Los sótanos",
+  "lieu.theatre": "El teatro",
+  "niveaux.titre": "Elige una habitación",
+  "niveaux.etoiles": "Estrellas: {n} de {max}",
+  "pause.titre": "Pausa",
+  "clavier.aide": "Teclado: ← → apuntar con precisión · ↑ ↓ apuntar rápido · Espacio disparar · Tab elegir un espejo · R girarlo · B cambiar de bala · P pausa · M sonido",
+  "tuto.viser": "Pon el dedo en la habitación y desliza para apuntar",
+  "tuto.lacher": "¡Suelta para disparar! Vuelve sobre el cazador para cancelar.",
+  "tuto.clavier": "Teclado: ← → para apuntar, Espacio para disparar",
+  "debut.objectif": {
+   "one": "Derriba a la criatura de un solo disparo",
+   "other": "Derriba a las {n} criaturas de un solo disparo"
+  },
+  "indice.actif": "Pista: tu puntería sigue la línea dorada de un disparo ganador. Gira los espejos como su reflejo dorado y dispara en el momento justo.",
+  "combo.deux": "¡Doble!",
+  "combo.trois": "¡Triple!",
+  "combo.plus": "¡{n} de golpe!",
+  "fin.gagne": "¡Habitación limpia!",
+  "fin.parfait": "¡Disparo perfecto!",
+  "fin.perdu": "Fallaste…",
+  "fin.reste": {
+   "one": "Queda {n} criatura en pie.",
+   "other": "Quedan {n} criaturas en pie."
+  },
+  "fin.rebonds": {
+   "one": "Última criatura derribada tras {n} rebote",
+   "other": "Última criatura derribada tras {n} rebotes"
+  },
+  "fin.score": "Puntos: {n}",
+  "fin.record": "Récord: {n}",
+  "fin.nouveauRecord": "¡Nuevo récord!",
+  "fin.eclat": "Con la bala fragmentada, 2 estrellas como máximo.",
+  "fin.mieux": {
+   "one": "Se puede lograr el disparo perfecto con {n} rebote.",
+   "other": "Se puede lograr el disparo perfecto con {n} rebotes."
+  },
+  "fin.debloque.percante": "Nueva bala: ¡la bala perforante!",
+  "fin.debloque.eclat": "Nueva bala: ¡la bala fragmentada!",
+  "fin.conseilIndice": "¿Atascado? Te espera una pista.",
+  "revoir.bulle": "El disparo, otra vez",
+  "fiche.miroir.titre": "Espejos giratorios",
+  "fiche.miroir.texte": "Toca un espejo para hacerlo girar. La bala rebota en él: oriéntalos antes de disparar.",
+  "fiche.armure.titre": "Criaturas con armadura",
+  "fiche.armure.texte": "Hay que darles dos veces. Haz rebotar la bala justo detrás de ellas: las golpea a la ida y a la vuelta.",
+  "fiche.lustre.titre": "Candelabros",
+  "fiche.lustre.texte": "Corta la cadena de un candelabro: cae y aplasta todo lo que hay debajo, incluso una armadura.",
+  "fiche.percante.titre": "Tablas y bala perforante",
+  "fiche.percante.texte": "Una tabla devuelve la bala de plata. Elige la bala perforante abajo en la pantalla: la atraviesa.",
+  "fiche.porte.titre": "Puertas que escuchan",
+  "fiche.porte.texte": "Un rebote dentro del círculo de una puerta hace ruido: se abre un instante después. Haz volver la bala para pasar.",
+  "fiche.eclat.titre": "Bala fragmentada",
+  "fiche.eclat.texte": "Se divide en tres en el primer rebote. Útil cuando te atascas, pero solo da 2 estrellas.",
+  "fiche.mobile.titre": "Criaturas que merodean",
+  "fiche.mobile.texte": "Algunas criaturas van y vienen. Observa su recorrido y dispara en el momento justo.",
+  "fiche.spectre.titre": "Espectros",
+  "fiche.spectre.texte": "Invisibles a simple vista: los ves cerca de los espejos, o cuando tu línea de puntería los roza.",
+  "bilan.titre": "¡Todas las habitaciones están limpias!",
+  "bilan.texte": "La mansión, la capilla, los sótanos y el teatro por fin están en silencio… hasta la próxima luna llena.",
+  "bilan.etoiles": "Estrellas: {n} de {max}",
+  "bilan.score": "Puntuación total: {n}"
+ },
+ "pt": {
+  "titre": "Ricochete Mortal",
+  "age": "Recomendado a partir de 13 anos",
+  "accroche": "Uma única bala de prata por cômodo. Mire, faça ela ricochetear e derrube todas as criaturas com um só tiro.",
+  "bouton.jouer": "Jogar",
+  "bouton.niveaux": "Fases",
+  "bouton.reprendre": "Continuar",
+  "bouton.recommencer": "Recomeçar",
+  "bouton.accueil": "Início",
+  "bouton.suivant": "Próxima fase",
+  "bouton.revoir": "Rever o tiro",
+  "bouton.rejouer": "Jogar de novo",
+  "bouton.reessayer": "Tentar de novo",
+  "bouton.indice": "Dica",
+  "bouton.compris": "Entendi",
+  "bouton.bilan": "Ver o resultado",
+  "bouton.tirer": "Atirar",
+  "bouton.retour": "Voltar",
+  "aria.pause": "Pausa",
+  "aria.son": "Desligar ou ligar o som",
+  "aria.gauche": "Mirar um pouco mais à esquerda",
+  "aria.droite": "Mirar um pouco mais à direita",
+  "aria.recommencer": "Recomeçar o cômodo",
+  "aria.creatures": "Criaturas ainda de pé",
+  "aria.rebonds": "Ricochetes da bala",
+  "aria.niveau": "Fase {n}, estrelas: {e} de 3",
+  "aria.verrou": "Fase {n}, ainda fechada",
+  "aria.balle": "Trocar de bala (atual: {balle})",
+  "balle.argent": "Bala de prata",
+  "balle.percante": "Bala perfurante: atravessa as tábuas",
+  "balle.eclat": "Bala estilhaçada: se divide em três no primeiro ricochete",
+  "hud.niveau": "Fase {n}",
+  "hud.parfait": {
+   "one": "Tiro perfeito: {n} ricochete",
+   "other": "Tiro perfeito: {n} ricochetes"
+  },
+  "lieu.manoir": "A mansão",
+  "lieu.chapelle": "A capela",
+  "lieu.caves": "Os porões",
+  "lieu.theatre": "O teatro",
+  "niveaux.titre": "Escolha um cômodo",
+  "niveaux.etoiles": "Estrelas: {n} de {max}",
+  "pause.titre": "Pausa",
+  "clavier.aide": "Teclado: ← → mira precisa · ↑ ↓ mira rápida · Espaço atirar · Tab escolher um espelho · R girá-lo · B trocar de bala · P pausa · M som",
+  "tuto.viser": "Encoste o dedo no cômodo e deslize para mirar",
+  "tuto.lacher": "Solte para atirar! Volte até o caçador para cancelar.",
+  "tuto.clavier": "Teclado: ← → para mirar, Espaço para atirar",
+  "debut.objectif": {
+   "one": "Derrube a criatura com um só tiro",
+   "other": "Derrube as {n} criaturas com um só tiro"
+  },
+  "indice.actif": "Dica: sua mira segue a linha dourada de um tiro vencedor. Gire os espelhos como o reflexo dourado e atire na hora certa.",
+  "combo.deux": "Dois de uma vez!",
+  "combo.trois": "Três de uma vez!",
+  "combo.plus": "{n} de uma vez!",
+  "fin.gagne": "Cômodo limpo!",
+  "fin.parfait": "Tiro perfeito!",
+  "fin.perdu": "Errou…",
+  "fin.reste": {
+   "one": "Ainda há {n} criatura de pé.",
+   "other": "Ainda há {n} criaturas de pé."
+  },
+  "fin.rebonds": {
+   "one": "Última criatura derrubada após {n} ricochete",
+   "other": "Última criatura derrubada após {n} ricochetes"
+  },
+  "fin.score": "Pontos: {n}",
+  "fin.record": "Recorde: {n}",
+  "fin.nouveauRecord": "Novo recorde!",
+  "fin.eclat": "Com a bala estilhaçada, no máximo 2 estrelas.",
+  "fin.mieux": {
+   "one": "Dá para fazer o tiro perfeito com {n} ricochete.",
+   "other": "Dá para fazer o tiro perfeito com {n} ricochetes."
+  },
+  "fin.debloque.percante": "Bala nova: a bala perfurante!",
+  "fin.debloque.eclat": "Bala nova: a bala estilhaçada!",
+  "fin.conseilIndice": "Travou? Tem uma dica esperando por você.",
+  "revoir.bulle": "O tiro, de novo",
+  "fiche.miroir.titre": "Espelhos giratórios",
+  "fiche.miroir.texte": "Toque num espelho para girá-lo. A bala ricocheteia nele: posicione os espelhos antes de atirar.",
+  "fiche.armure.titre": "Criaturas de armadura",
+  "fiche.armure.texte": "É preciso acertá-las duas vezes. Faça a bala ricochetear logo atrás delas: ela as atinge na ida e na volta.",
+  "fiche.lustre.titre": "Lustres",
+  "fiche.lustre.texte": "Corte a corrente de um lustre: ele cai e esmaga tudo o que estiver embaixo, até uma armadura.",
+  "fiche.percante.titre": "Tábuas e bala perfurante",
+  "fiche.percante.texte": "Uma tábua devolve a bala de prata. Escolha a bala perfurante na parte de baixo da tela: ela atravessa.",
+  "fiche.porte.titre": "Portas que escutam",
+  "fiche.porte.texte": "Um ricochete dentro do círculo de uma porta faz barulho: ela se abre um instante depois. Faça a bala voltar para passar.",
+  "fiche.eclat.titre": "Bala estilhaçada",
+  "fiche.eclat.texte": "Ela se divide em três no primeiro ricochete. Ajuda quando você trava, mas só dá 2 estrelas.",
+  "fiche.mobile.titre": "Criaturas que rondam",
+  "fiche.mobile.texte": "Algumas criaturas vão e voltam. Observe o trajeto delas e atire na hora certa.",
+  "fiche.spectre.titre": "Espectros",
+  "fiche.spectre.texte": "Invisíveis a olho nu: você os vê perto dos espelhos, ou quando a sua linha de mira passa raspando por eles.",
+  "bilan.titre": "Todos os cômodos estão limpos!",
+  "bilan.texte": "A mansão, a capela, os porões e o teatro enfim estão em silêncio… até a próxima lua cheia.",
+  "bilan.etoiles": "Estrelas: {n} de {max}",
+  "bilan.score": "Pontuação total: {n}"
+ },
+ "de": {
+  "titre": "Tödlicher Querschläger",
+  "age": "Empfohlen ab 13 Jahren",
+  "accroche": "Eine einzige Silberkugel pro Zimmer. Ziele, lass sie abprallen und erledige alle Kreaturen mit einem einzigen Schuss.",
+  "bouton.jouer": "Spielen",
+  "bouton.niveaux": "Level",
+  "bouton.reprendre": "Weiter",
+  "bouton.recommencer": "Neu starten",
+  "bouton.accueil": "Startseite",
+  "bouton.suivant": "Nächstes Level",
+  "bouton.revoir": "Schuss ansehen",
+  "bouton.rejouer": "Noch mal",
+  "bouton.reessayer": "Noch ein Versuch",
+  "bouton.indice": "Tipp",
+  "bouton.compris": "Verstanden",
+  "bouton.bilan": "Bilanz ansehen",
+  "bouton.tirer": "Schießen",
+  "bouton.retour": "Zurück",
+  "aria.pause": "Pause",
+  "aria.son": "Ton aus- oder einschalten",
+  "aria.gauche": "Etwas weiter nach links zielen",
+  "aria.droite": "Etwas weiter nach rechts zielen",
+  "aria.recommencer": "Zimmer neu starten",
+  "aria.creatures": "Kreaturen, die noch stehen",
+  "aria.rebonds": "Abpraller der Kugel",
+  "aria.niveau": "Level {n}, Sterne: {e} von 3",
+  "aria.verrou": "Level {n}, noch geschlossen",
+  "aria.balle": "Kugel wechseln (jetzt: {balle})",
+  "balle.argent": "Silberkugel",
+  "balle.percante": "Durchschlagskugel: geht durch Bretter",
+  "balle.eclat": "Splitterkugel: teilt sich beim ersten Abprall in drei",
+  "hud.niveau": "Level {n}",
+  "hud.parfait": {
+   "one": "Perfekter Schuss: {n} Abprall",
+   "other": "Perfekter Schuss: {n} Abpraller"
+  },
+  "lieu.manoir": "Das Herrenhaus",
+  "lieu.chapelle": "Die Kapelle",
+  "lieu.caves": "Die Keller",
+  "lieu.theatre": "Das Theater",
+  "niveaux.titre": "Wähle ein Zimmer",
+  "niveaux.etoiles": "Sterne: {n} von {max}",
+  "pause.titre": "Pause",
+  "clavier.aide": "Tastatur: ← → genau zielen · ↑ ↓ schnell zielen · Leertaste schießen · Tab Spiegel wählen · R drehen · B Kugel wechseln · P Pause · M Ton",
+  "tuto.viser": "Leg den Finger ins Zimmer und zieh, um zu zielen",
+  "tuto.lacher": "Loslassen zum Schießen! Zurück auf den Jäger zum Abbrechen.",
+  "tuto.clavier": "Tastatur: ← → zum Zielen, Leertaste zum Schießen",
+  "debut.objectif": {
+   "one": "Erledige die Kreatur mit einem einzigen Schuss",
+   "other": "Erledige alle {n} Kreaturen mit einem einzigen Schuss"
+  },
+  "indice.actif": "Tipp: Dein Zielen folgt der goldenen Linie eines Siegerschusses. Dreh die Spiegel wie ihr goldener Umriss und schieß im richtigen Moment.",
+  "combo.deux": "Doppeltreffer!",
+  "combo.trois": "Dreifachtreffer!",
+  "combo.plus": "{n} auf einmal!",
+  "fin.gagne": "Zimmer gesäubert!",
+  "fin.parfait": "Perfekter Schuss!",
+  "fin.perdu": "Daneben…",
+  "fin.reste": {
+   "one": "{n} Kreatur steht noch.",
+   "other": "{n} Kreaturen stehen noch."
+  },
+  "fin.rebonds": {
+   "one": "Letzte Kreatur nach {n} Abprall erledigt",
+   "other": "Letzte Kreatur nach {n} Abprallern erledigt"
+  },
+  "fin.score": "Punkte: {n}",
+  "fin.record": "Rekord: {n}",
+  "fin.nouveauRecord": "Neuer Rekord!",
+  "fin.eclat": "Mit der Splitterkugel gibt es höchstens 2 Sterne.",
+  "fin.mieux": {
+   "one": "Ein perfekter Schuss geht mit {n} Abprall.",
+   "other": "Ein perfekter Schuss geht mit {n} Abprallern."
+  },
+  "fin.debloque.percante": "Neue Kugel: die Durchschlagskugel!",
+  "fin.debloque.eclat": "Neue Kugel: die Splitterkugel!",
+  "fin.conseilIndice": "Kommst du nicht weiter? Ein Tipp wartet auf dich.",
+  "revoir.bulle": "Der Schuss, noch einmal",
+  "fiche.miroir.titre": "Drehspiegel",
+  "fiche.miroir.texte": "Tippe auf einen Spiegel, um ihn zu drehen. Die Kugel prallt daran ab: Richte sie vor dem Schuss aus.",
+  "fiche.armure.titre": "Gepanzerte Kreaturen",
+  "fiche.armure.texte": "Sie müssen zweimal getroffen werden. Lass die Kugel direkt hinter ihnen abprallen: Sie trifft sie auf dem Hin- und auf dem Rückweg.",
+  "fiche.lustre.titre": "Kronleuchter",
+  "fiche.lustre.texte": "Durchschieß die Kette eines Kronleuchters: Er stürzt herab und zerquetscht alles darunter, sogar eine Rüstung.",
+  "fiche.percante.titre": "Bretter und Durchschlagskugel",
+  "fiche.percante.texte": "Ein Brett wirft die Silberkugel zurück. Wähle unten auf dem Bildschirm die Durchschlagskugel: Sie geht hindurch.",
+  "fiche.porte.titre": "Lauschende Türen",
+  "fiche.porte.texte": "Ein Abprall im Kreis einer Tür macht Lärm: Sie geht einen Augenblick später auf. Lass die Kugel zurückkommen, um hindurchzufliegen.",
+  "fiche.eclat.titre": "Splitterkugel",
+  "fiche.eclat.texte": "Sie teilt sich beim ersten Abprall in drei. Praktisch, wenn du feststeckst, aber sie bringt nur 2 Sterne.",
+  "fiche.mobile.titre": "Umherschleichende Kreaturen",
+  "fiche.mobile.texte": "Manche Kreaturen laufen hin und her. Beobachte ihren Weg und schieß im richtigen Moment.",
+  "fiche.spectre.titre": "Geister",
+  "fiche.spectre.texte": "Mit bloßem Auge unsichtbar: Du siehst sie in der Nähe von Spiegeln oder wenn deine Ziellinie sie streift.",
+  "bilan.titre": "Alle Zimmer sind gesäubert!",
+  "bilan.texte": "Herrenhaus, Kapelle, Keller und Theater sind endlich still … bis zum nächsten Vollmond.",
+  "bilan.etoiles": "Sterne: {n} von {max}",
+  "bilan.score": "Gesamtpunktzahl: {n}"
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<style>
+  :root {
+    --nuit: #0f0a13; --panneau: #1d1420; --bord: #5b4660; --craie: #f1ead9; --doux: #c7b9b0;
+    --or: #e8c36a; --argent: #dfe6ee; --rouge: #c2465a; --vert: #9fd18b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--craie);
+    font: 600 16px/1.3 ui-rounded, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+  .cache { display: none !important; }
+
+  /* Barres de jeu */
+  .hud { position: fixed; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 6px max(10px, env(safe-area-inset-left)); pointer-events: none; z-index: 5; }
+  .hud > * { pointer-events: auto; }
+  #hud-haut { top: 0; height: 58px; background: linear-gradient(#0f0a13ee, #0f0a1300); }
+  #hud-bas { bottom: 0; height: 84px; justify-content: center; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: linear-gradient(#0f0a1300, #0f0a13ee); }
+  .rond { width: 46px; height: 46px; min-width: 46px; border-radius: 50%; border: 2px solid var(--bord); background: #1d1420d9; display: grid; place-items: center; padding: 0; }
+  .rond svg { width: 24px; height: 24px; }
+  .rond.actif { border-color: var(--or); box-shadow: 0 0 10px #e8c36a88; }
+  #hud-titre { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; text-align: center; }
+  #hud-niveau { font-size: 15px; color: var(--or); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #hud-infos { display: flex; gap: 6px; margin-top: 3px; }
+  .pastille { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px; border-radius: 12px; background: #1d1420d9; border: 1px solid var(--bord); font-size: 13.5px; white-space: nowrap; }
+  .pastille svg { width: 15px; height: 15px; }
+  #b-balle { margin-right: 6px; border-color: var(--or); }
+  #b-balle svg { width: 28px; height: 28px; }
+  #b-tirer { min-width: 108px; height: 54px; padding: 0 20px; border-radius: 27px; border: 2px solid var(--or); background: linear-gradient(#f3d58c, #c99a3e); color: #241509; font-size: 18px; box-shadow: 0 0 14px #e8c36a66; }
+  #b-tirer:disabled { opacity: .45; box-shadow: none; }
+  #b-recommencer { margin-left: 6px; }
+
+  .bulle { position: fixed; left: 50%; transform: translateX(-50%); top: 66px; max-width: min(92vw, 520px); padding: 9px 16px; border-radius: 16px;
+    background: #1d1420ee; border: 1px solid var(--or); color: var(--craie); font-size: 15px; text-align: center; z-index: 6; pointer-events: none; }
+  .bulle small { display: block; color: var(--doux); font-size: 13px; margin-top: 3px; }
+  #annonce { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: 34px; color: var(--or); text-shadow: 0 0 16px #000, 0 2px 0 #5a3a10; z-index: 6; pointer-events: none; white-space: nowrap; animation: annonce 1.1s ease-out forwards; }
+  @keyframes annonce { 0% { transform: translate(-50%, -30%) scale(.6); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -80%) scale(1); opacity: 0; } }
+
+  /* Écrans */
+  .ecran { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; background: radial-gradient(ellipse at center, #0f0a1399, #0f0a13e6); overflow-y: auto; }
+  .carte { width: min(400px, 100%); margin: auto; padding: 20px 18px 16px; border-radius: 20px; background: #1d1420f2; border: 1px solid var(--bord); box-shadow: 0 16px 50px #000a; text-align: center; }
+  .carte h2 { margin: 0 0 8px; font-size: 24px; color: var(--or); }
+  .carte p { margin: 0 0 12px; color: var(--doux); }
+  .bouton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; margin: 0 0 10px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--or); background: transparent; font-size: 17px; }
+  .bouton.principal { background: linear-gradient(#f3d58c, #c99a3e); color: #241509; }
+  .ligne-boutons { display: flex; gap: 10px; justify-content: center; }
+  .ligne-boutons .bouton { flex: 1; }
+
+  #ecran-titre { background: linear-gradient(#0f0a1355, #0f0a13cc 70%); }
+  #ecran-titre .carte { background: transparent; border: 0; box-shadow: none; }
+  #titre-jeu { margin: 0; font-size: clamp(40px, 12vw, 72px); line-height: .95; color: var(--argent); letter-spacing: 1px;
+    text-shadow: 0 0 22px #b9d4ff88, 0 3px 0 #3a2a44, 0 6px 18px #000; font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+  #age { display: inline-block; margin: 14px 0 10px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--rouge); color: #f3b6bf; font-size: 14px; }
+  #accroche { font-size: 16px; color: var(--craie); text-shadow: 0 1px 6px #000; margin-bottom: 18px; }
+  .coin-langue { min-height: 44px; display: flex; justify-content: center; margin-top: 6px; }
+  #b-son-titre { margin: 4px auto 0; }
+
+  #grille { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .groupe h3 { margin: 0 0 6px; font-size: 15px; color: var(--doux); }
+  .cases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .case { min-height: 58px; border-radius: 12px; border: 2px solid var(--bord); background: #120c16; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; }
+  .case b { font-size: 18px; }
+  .case span { font-size: 12px; color: var(--or); letter-spacing: 1px; }
+  .case.ferme { opacity: .45; cursor: not-allowed; }
+  .case.courant { border-color: var(--or); }
+  #total-etoiles { color: var(--or); }
+
+  #fin-etoiles { display: flex; justify-content: center; gap: 8px; margin: 4px 0 10px; }
+  #fin-etoiles svg { width: 54px; height: 54px; opacity: 0; transform: scale(.3); }
+  #fin-etoiles svg.vue { animation: etoile .45s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+  @keyframes etoile { to { opacity: 1; transform: scale(1); } }
+  .infos-fin { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; color: var(--craie); }
+  .infos-fin .note { color: var(--or); }
+  .infos-fin .discret { color: var(--doux); font-size: 14px; }
+
+  #fiche-dessin { width: 260px; height: 190px; max-width: 100%; border-radius: 14px; background: #120c16; border: 1px solid var(--bord); margin-bottom: 10px; }
+  .aide-clavier { font-size: 13px; color: var(--doux); margin: 6px 0 12px; }
+
+  body.affiche .hud, body.affiche .ecran, body.affiche .bulle, body.affiche #annonce { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { #annonce, #fin-etoiles svg.vue { animation-duration: .01s; } }
+  @media (min-width: 900px) { .carte { width: 440px; } }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- Barre du haut -->
+<div id="hud-haut" class="hud cache">
+  <button id="b-pause" class="rond" type="button" data-i18n-aria="aria.pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#f1ead9"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#f1ead9"/></svg></button>
+  <div id="hud-titre"><span id="hud-niveau"></span>
+    <span id="hud-infos">
+      <span class="pastille" id="p-cr" data-i18n-title="aria.creatures"><svg viewBox="0 0 24 24"><path d="M12 3c-5 0-8 3.5-8 8 0 3 1.5 5 3.5 6v3h9v-3c2-1 3.5-3 3.5-6 0-4.5-3-8-8-8z" fill="#8fa07a"/><circle cx="9" cy="11" r="2" fill="#ffd84a"/><circle cx="15" cy="11" r="2" fill="#ffd84a"/></svg><b id="n-cr"></b></span>
+      <span class="pastille" id="p-reb" data-i18n-title="aria.rebonds"><svg viewBox="0 0 24 24"><path d="M3 19 L10 6 L15 14 L21 5" fill="none" stroke="#dfe6ee" stroke-width="2.4" stroke-linejoin="round"/><circle cx="21" cy="5" r="2.4" fill="#fff"/></svg><b id="n-reb"></b></span>
+      <span class="pastille" id="p-par"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="#f2c85a"/></svg><b id="n-par"></b></span>
+    </span>
+  </div>
+  <button id="b-son" class="rond" type="button" data-i18n-aria="aria.son"></button>
+</div>
+
+<!-- Barre du bas -->
+<div id="hud-bas" class="hud cache">
+  <button id="b-balle" class="rond" type="button"></button>
+  <button id="b-gauche" class="rond" type="button" data-i18n-aria="aria.gauche"><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" fill="none" stroke="#f1ead9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="b-tirer" type="button" data-i18n="bouton.tirer"></button>
+  <button id="b-droite" class="rond" type="button" data-i18n-aria="aria.droite"><svg viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19" fill="none" stroke="#f1ead9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="b-recommencer" class="rond" type="button" data-i18n-aria="aria.recommencer"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="#f1ead9" stroke-width="2.6" stroke-linecap="round"/><path d="M4 4 V9 H9" fill="none" stroke="#f1ead9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<div id="bulle" class="bulle cache"></div>
+
+<!-- Écran titre -->
+<div id="ecran-titre" class="ecran cache">
+  <div class="carte">
+    <h1 id="titre-jeu" data-i18n="titre"></h1>
+    <div id="age" data-i18n="age"></div>
+    <p id="accroche" data-i18n="accroche"></p>
+    <button id="b-jouer" class="bouton principal" type="button" data-i18n="bouton.jouer"></button>
+    <button id="b-niveaux-titre" class="bouton" type="button" data-i18n="bouton.niveaux"></button>
+    <button id="b-son-titre" class="rond" type="button" data-i18n-aria="aria.son"></button>
+    <div id="langue-titre" class="coin-langue"></div>
+  </div>
+</div>
+
+<!-- Choix des niveaux -->
+<div id="ecran-niveaux" class="ecran cache">
+  <div class="carte">
+    <h2 data-i18n="niveaux.titre"></h2>
+    <p id="total-etoiles"></p>
+    <div id="grille"></div>
+    <button id="b-niveaux-retour" class="bouton" type="button" style="margin-top:14px" data-i18n="bouton.retour"></button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="ecran-pause" class="ecran cache">
+  <div class="carte">
+    <h2 data-i18n="pause.titre"></h2>
+    <button id="b-reprendre" class="bouton principal" type="button" data-i18n="bouton.reprendre"></button>
+    <button id="b-pause-recommencer" class="bouton" type="button" data-i18n="bouton.recommencer"></button>
+    <button id="b-pause-niveaux" class="bouton" type="button" data-i18n="bouton.niveaux"></button>
+    <button id="b-pause-accueil" class="bouton" type="button" data-i18n="bouton.accueil"></button>
+    <p class="aide-clavier" data-i18n="clavier.aide"></p>
+    <div class="ligne-boutons"><button id="b-son-pause" class="rond" type="button" data-i18n-aria="aria.son"></button></div>
+    <div id="langue-pause" class="coin-langue"></div>
+  </div>
+</div>
+
+<!-- Fin de niveau -->
+<div id="ecran-fin" class="ecran cache">
+  <div class="carte">
+    <h2 id="fin-titre"></h2>
+    <div id="fin-etoiles"></div>
+    <div class="infos-fin" id="fin-infos"></div>
+    <button id="b-suivant" class="bouton principal" type="button" data-i18n="bouton.suivant"></button>
+    <button id="b-reessayer" class="bouton principal" type="button" data-i18n="bouton.reessayer"></button>
+    <button id="b-indice" class="bouton" type="button" data-i18n="bouton.indice"></button>
+    <div class="ligne-boutons">
+      <button id="b-revoir" class="bouton" type="button" data-i18n="bouton.revoir"></button>
+      <button id="b-rejouer" class="bouton" type="button" data-i18n="bouton.rejouer"></button>
+    </div>
+    <button id="b-fin-niveaux" class="bouton" type="button" data-i18n="bouton.niveaux"></button>
+  </div>
+</div>
+
+<!-- Fiche d'une nouvelle mécanique -->
+<div id="ecran-fiche" class="ecran cache">
+  <div class="carte">
+    <canvas id="fiche-dessin" width="520" height="380"></canvas>
+    <h2 id="fiche-titre"></h2>
+    <p id="fiche-texte"></p>
+    <button id="b-compris" class="bouton principal" type="button" data-i18n="bouton.compris"></button>
+  </div>
+</div>
+
+<!-- Bilan -->
+<div id="ecran-bilan" class="ecran cache">
+  <div class="carte">
+    <h2 data-i18n="bilan.titre"></h2>
+    <p data-i18n="bilan.texte"></p>
+    <div class="infos-fin" id="bilan-infos"></div>
+    <button id="b-bilan-rejouer" class="bouton principal" type="button" data-i18n="bouton.rejouer"></button>
+    <button id="b-bilan-niveaux" class="bouton" type="button" data-i18n="bouton.niveaux"></button>
+    <button id="b-bilan-accueil" class="bouton" type="button" data-i18n="bouton.accueil"></button>
+  </div>
+</div>
+
+<script id="rm-sim">
+/* ==========================================================================
+   Ricochet Mortel — simulation des tirs (pure, sans page ni hasard)
+   Monde : pièce de 600 × 900 unités, plafond en y = 0, sol en y = 900.
+   Pas fixe de 1/240 s : un tir rejoué donne exactement le même trajet.
+   ========================================================================== */
+(function (racine) {
+  'use strict';
+
+  const L = 600, H = 900;          // taille de la pièce
+  const VITESSE = 1100;            // unités par seconde
+  const PAS = 1 / 240;             // pas fixe de la simulation
+  const GRAVITE = 2400;            // chute des lustres
+  const OUIE = 190;                // rayon d'écoute d'une porte
+  const DELAI_PORTE = 0.22;        // la porte s'ouvre un peu après le bruit
+  const RAYONS = { g: 22, a: 27, s: 21 };
+  const PV = { g: 1, a: 2, s: 1 };
+
+  // ---------------------------------------------------------------------
+  // Les 20 niveaux. Coordonnées dans la pièce de 600 × 900.
+  //  lieu      manoir, chapelle, caves, theatre (un nouveau lieu tous les 5 niveaux)
+  //  tireur    position du chasseur
+  //  rebonds   rebonds permis avant que la balle s'arrête
+  //  apercu    rebonds montrés par la ligne de visée
+  //  par       rebonds du coup parfait (3 étoiles, minimum trouvé par le solveur) ; par + 2 : 2 étoiles
+  //  plan      tir prévu [angle en degrés (90 = vers le haut), rebonds tracés, angles des miroirs, balle]
+  //  murs      blocs de pierre [x, y, largeur, hauteur]
+  //  lignes    murs fins [x1, y1, x2, y2]
+  //  miroirs   [cx, cy, longueur, angle en degrés] : tournent de 45° au toucher
+  //  bois      planches [x1, y1, x2, y2] : la balle perçante les traverse
+  //  portes    [x1, y1, x2, y2] : s'ouvrent au bruit d'un rebond proche
+  //  lustres   [x, y du plafond, y du lustre, largeur]
+  //  cr        créatures : [x, y, type (g goule, a armure, s spectre), dx, dy, période, phase],
+  //            ['p', f, type, …] posée sur le tir prévu, ['r', k, d, type] tapie près du k-ième rebond
+  //  nouveau   mécanique présentée au premier passage
+  //  sol       tir gagnant de l'indice quand le tir prévu ne suffit pas [angle, angles des miroirs]
+  // ---------------------------------------------------------------------
+  const NIVEAUX = [
+    // ---------------- Manoir ----------------
+    { lieu: 'manoir', tireur: [300, 830], rebonds: 6, apercu: 2, par: 1, nouveau: 'base', plan: [63.1, 1],
+      cr: [['p', 0.45, 'g'], ['p', 0.85, 'g'], ['p', 1.6, 'g']] },
+    { lieu: 'manoir', tireur: [120, 830], rebonds: 6, apercu: 2, par: 2, plan: [40, 2],
+      murs: [[40, 250, 160, 36]], cr: [['p', 0.5, 'g'], ['p', 1.5, 'g'], ['p', 2.6, 'g']] },
+    { lieu: 'manoir', tireur: [300, 830], rebonds: 7, apercu: 2, par: 3, plan: [97, 3],
+      murs: [[0, 450, 230, 36], [370, 450, 230, 36]], cr: [['p', 0.25, 'g'], ['p', 1.3, 'g'], ['p', 2.75, 'g'], ['p', 3.5, 'g']] },
+    { lieu: 'manoir', tireur: [100, 830], rebonds: 7, apercu: 2, par: 3, nouveau: 'miroir', plan: [41.4, 3, [90]],
+      murs: [[0, 420, 380, 40]], miroirs: [[470, 470, 110, 0]], cr: [['p', 1.3, 'g'], ['p', 1.7, 'g'], ['p', 3.4, 'g']] },
+    { lieu: 'manoir', tireur: [300, 840], rebonds: 8, apercu: 1, par: 4, plan: [27.92, 5, [90, 90]],
+      murs: [[220, 360, 160, 36], [0, 600, 150, 30], [450, 600, 150, 30]], miroirs: [[500, 700, 100, 0], [265, 295, 100, 0]],
+      cr: [['p', 1.3, 'g'], ['p', 2.5, 'g'], ['p', 4.5, 'g'], ['p', 5.5, 'g']] },
+    // ---------------- Chapelle ----------------
+    { lieu: 'chapelle', tireur: [300, 840], rebonds: 7, apercu: 1, par: 1, nouveau: 'armure', plan: [118, 3],
+      murs: [[260, 420, 80, 80]], cr: [['p', 0.45, 'g'], ['r', 1, 24, 'a'], ['p', 1.4, 'g']] },
+    { lieu: 'chapelle', tireur: [520, 840], rebonds: 8, apercu: 1, par: 3, plan: [101.2, 3, [45]],
+      murs: [[0, 520, 300, 36]], miroirs: [[420, 300, 110, 0]], cr: [['r', 1, 27, 'a'], ['r', 2, 27, 'a'], ['p', 2.5, 'g'], ['p', 3.6, 'g']] },
+    { lieu: 'chapelle', tireur: [300, 840], rebonds: 7, apercu: 1, par: 1, nouveau: 'lustre', plan: [84, 2],
+      murs: [[0, 380, 220, 30], [380, 380, 220, 30]], lustres: [[460, 0, 260, 110]],
+      cr: [[460, 355, 'a'], ['p', 0.3, 'g'], ['p', 1.5, 'g']] },
+    { lieu: 'chapelle', tireur: [80, 840], rebonds: 8, apercu: 1, par: 2, nouveau: 'percante', plan: [65, 3, [], 'percante'],
+      murs: [[200, 560, 400, 36]], bois: [[300, 120, 300, 560]], lustres: [[450, 0, 150, 110]],
+      cr: [[450, 535, 'a'], ['p', 0.35, 'g'], ['p', 1.6, 'g'], ['p', 3.3, 'g']] },
+    { lieu: 'chapelle', tireur: [300, 840], rebonds: 9, apercu: 1, par: 5, plan: [66, 4, [0]],
+      murs: [[0, 600, 200, 30], [400, 600, 200, 30], [290, 200, 50, 50]], miroirs: [[300, 470, 100, 90]],
+      bois: [[200, 320, 200, 600]], lustres: [[100, 0, 400, 110], [500, 0, 400, 110]],
+      cr: [[100, 575, 'a'], [500, 575, 'a'], ['p', 2.4, 'g'], ['p', 4.5, 'g']] },
+    // ---------------- Caves ----------------
+    { lieu: 'caves', tireur: [382, 840], rebonds: 8, apercu: 1, par: 4, nouveau: 'porte', plan: [76.55, 5],
+      murs: [[0, 420, 430, 36], [550, 420, 50, 36]], portes: [[430, 438, 550, 438]],
+      cr: [['p', 1.5, 'g'], ['p', 3.7, 'g'], ['p', 4.5, 'g']] },
+    { lieu: 'caves', tireur: [500, 840], rebonds: 8, apercu: 1, par: 2, plan: [100.5, 3, [45]],
+      murs: [[480, 300, 120, 30], [0, 460, 180, 30]], lignes: [[480, 0, 480, 60], [480, 180, 480, 300]], portes: [[480, 60, 480, 180]],
+      lustres: [[90, 0, 260, 110]], miroirs: [[400, 265, 110, 90]],
+      cr: [[90, 435, 'a'], ['p', 0.4, 'g'], ['p', 1.35, 'g'], ['p', 2.9, 'g']] },
+    { lieu: 'caves', tireur: [300, 840], rebonds: 8, apercu: 1, par: 2, nouveau: 'eclat', plan: [97, 3],
+      murs: [[0, 420, 160, 30], [440, 420, 160, 30]],
+      cr: [['p', 0.4, 'g'], ['r', 1, 27, 'a'], ['p', 1.6, 'g'], ['p', 2.45, 'g'], ['p', 3.5, 'g']] },
+    { lieu: 'caves', tireur: [500, 840], rebonds: 9, apercu: 1, par: 3, nouveau: 'mobile', plan: [101.18, 4, [45]],
+      murs: [[0, 300, 200, 30]], lignes: [[200, 0, 200, 60]], portes: [[200, 60, 200, 300]], bois: [[300, 380, 300, 700]],
+      miroirs: [[400, 300, 110, 0]],
+      cr: [['p', 0.4, 'g'], ['p', 2.5, 'g', 0, 50, 2.4, 0], ['r', 3, 27, 'a'], ['p', 3.85, 'g']] },
+    { lieu: 'caves', tireur: [218, 840], rebonds: 10, apercu: 1, par: 5, plan: [103.45, 5],
+      murs: [[0, 420, 50, 36], [170, 420, 430, 36]], portes: [[50, 438, 170, 438]], lustres: [[240, 0, 220, 110]],
+      cr: [[240, 395, 'a'], ['p', 1.5, 'g', 0, 60, 2.8, 0], ['p', 3.6, 'g', 50, 0, 3.2, 1], ['p', 5.5, 'g']] },
+    // ---------------- Théâtre ----------------
+    { lieu: 'theatre', tireur: [300, 840], rebonds: 8, apercu: 1, par: 4, nouveau: 'spectre', plan: [55, 4, [45, 135]],
+      murs: [[230, 420, 140, 36]], miroirs: [[80, 600, 110, 90], [520, 600, 110, 90]],
+      cr: [['p', 0.5, 's'], ['p', 1.5, 'g'], ['p', 3.5, 's'], ['p', 4.5, 's']] },
+    { lieu: 'theatre', tireur: [100, 840], rebonds: 9, apercu: 1, par: 6, plan: [62, 5, [135, 90]], sol: [44.1, [45, 135]],
+      murs: [[200, 520, 400, 36]], miroirs: [[480, 300, 110, 45], [120, 300, 110, 90]], lustres: [[300, 0, 250, 140]],
+      cr: [[300, 495, 'a'], ['p', 1.4, 's'], ['p', 2.6, 's'], ['p', 4.5, 'g']] },
+    { lieu: 'theatre', tireur: [500, 840], rebonds: 10, apercu: 1, par: 3, plan: [150, 6, [45, 90]],
+      murs: [[0, 380, 260, 36], [380, 380, 220, 36]], portes: [[260, 398, 380, 398]], bois: [[150, 416, 150, 700]],
+      miroirs: [[300, 680, 110, 0], [300, 160, 110, 90]],
+      cr: [['p', 0.5, 's'], ['r', 2, 27, 'a'], ['p', 3.5, 'g', 0, 50, 2.6, 0], ['p', 4.25, 's'], ['p', 5.5, 'a']] },
+    { lieu: 'theatre', tireur: [300, 850], rebonds: 10, apercu: 1, par: 2, plan: [67.6, 5, [0, 135]],
+      murs: [[0, 560, 180, 30], [420, 560, 180, 30], [240, 300, 120, 30]],
+      miroirs: [[90, 330, 110, 0], [500, 330, 110, 0]], lustres: [[150, 0, 150, 110], [420, 0, 170, 110]],
+      cr: [[150, 535, 'a'], [440, 535, 'g'], ['p', 1.5, 's'], ['r', 2, 27, 'a'], ['p', 2.7, 's'], ['p', 4.3, 'g', 50, 0, 3, 0]] },
+    { lieu: 'theatre', tireur: [300, 850], rebonds: 12, apercu: 1, par: 9, plan: [112.4, 7, [45, 90]], sol: [106.5, [0, 90]],
+      murs: [[0, 560, 180, 30], [420, 560, 180, 30], [240, 300, 120, 30], [420, 200, 180, 30]],
+      lignes: [[420, 0, 420, 60]], portes: [[420, 60, 420, 200]], bois: [[300, 600, 300, 900]],
+      miroirs: [[100, 330, 110, 0], [510, 380, 110, 90]],
+      cr: [['p', 1.5, 's'], ['p', 2.5, 'g'], ['p', 3.5, 'a'], ['p', 4.5, 's'], ['p', 5.5, 'g'], ['p', 6.5, 'a']] },
+  ];
+
+  // ---------------------------------------------------------------------
+  // Géométrie
+  // ---------------------------------------------------------------------
+  function seg(x1, y1, x2, y2, type) { return { x1, y1, x2, y2, type, actif: true }; }
+
+  function majMiroir(m) {
+    const a = m.ang * Math.PI / 180, h = m.len / 2;
+    m.x1 = m.cx - Math.cos(a) * h; m.y1 = m.cy - Math.sin(a) * h;
+    m.x2 = m.cx + Math.cos(a) * h; m.y2 = m.cy + Math.sin(a) * h;
+  }
+
+  // Rayon P + s·D contre le segment : distance s, ou -1.
+  function rayonSegment(px, py, dx, dy, S) {
+    const ex = S.x2 - S.x1, ey = S.y2 - S.y1;
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) return -1;
+    const wx = S.x1 - px, wy = S.y1 - py;
+    const s = (wx * ey - wy * ex) / den;
+    const u = (wx * dy - wy * dx) / den;
+    if (u < -1e-9 || u > 1 + 1e-9 || s <= 1e-7) return -1;
+    return s;
+  }
+
+  // Le segment [P, Q] croise-t-il le segment S ?
+  function croise(px, py, qx, qy, S) {
+    const dx = qx - px, dy = qy - py, l = Math.hypot(dx, dy);
+    if (l < 1e-9) return false;
+    const s = rayonSegment(px, py, dx / l, dy / l, S);
+    return s > 0 && s <= l;
+  }
+
+  // Distance du point C au segment [P, Q]
+  function distSeg(cx, cy, px, py, qx, qy) {
+    const dx = qx - px, dy = qy - py, l2 = dx * dx + dy * dy;
+    let u = l2 > 0 ? ((cx - px) * dx + (cy - py) * dy) / l2 : 0;
+    u = Math.max(0, Math.min(1, u));
+    return Math.hypot(px + dx * u - cx, py + dy * u - cy);
+  }
+
+  function solide(S, balle) {
+    if (!S.actif) return false;
+    if (S.type === 'bois' && balle && balle.type === 'percante') return false;
+    return true;
+  }
+
+  // ---------------------------------------------------------------------
+  // État d'un niveau
+  // ---------------------------------------------------------------------
+  function creerEtat(n, brut) {
+    const N = NIVEAUX[n];
+    const E = { n, t: 0, segs: [], miroirs: [], portes: [], lustres: [], cr: [], balles: [], tir: false,
+      fini: null, attente: 0, rebFin: 0, rebChaine: 0, prochainId: 1, evts: [], tue: 0, typeBalle: 'argent' };
+    E.segs.push(seg(0, 0, L, 0, 'mur'), seg(L, 0, L, H, 'mur'), seg(L, H, 0, H, 'mur'), seg(0, H, 0, 0, 'mur'));
+    for (const [x, y, w, h] of N.murs || []) {
+      E.segs.push(seg(x, y, x + w, y, 'mur'), seg(x + w, y, x + w, y + h, 'mur'), seg(x + w, y + h, x, y + h, 'mur'), seg(x, y + h, x, y, 'mur'));
+    }
+    for (const l of N.lignes || []) E.segs.push(seg(l[0], l[1], l[2], l[3], 'mur'));
+    for (const b of N.bois || []) E.segs.push(seg(b[0], b[1], b[2], b[3], 'bois'));
+    for (const p of N.portes || []) {
+      const s = seg(p[0], p[1], p[2], p[3], 'porte');
+      s.ouv = -1; s.cx = (p[0] + p[2]) / 2; s.cy = (p[1] + p[3]) / 2;
+      E.segs.push(s); E.portes.push(s);
+    }
+    (N.miroirs || []).forEach((m, i) => {
+      const s = seg(0, 0, 0, 0, 'miroir');
+      s.cx = m[0]; s.cy = m[1]; s.len = m[2]; s.ang = m[3]; s.i = i;
+      majMiroir(s); E.segs.push(s); E.miroirs.push(s);
+    });
+    for (const l of N.lustres || []) {
+      const lu = { x: l[0], y0: l[1], y1: l[2], w: l[3], y: l[2], vy: 0, etat: 'pendu', yFin: H };
+      // Point d'arrivée : premier mur horizontal sous le lustre
+      let yFin = H;
+      for (const S of E.segs) {
+        if (S.type === 'miroir' || Math.abs(S.y1 - S.y2) > 1) continue;
+        const xa = Math.min(S.x1, S.x2), xb = Math.max(S.x1, S.x2);
+        if (S.y1 > lu.y1 + 10 && S.y1 < yFin && lu.x >= xa && lu.x <= xb) yFin = S.y1;
+      }
+      lu.yFin = yFin - 14;
+      E.lustres.push(lu);
+    }
+    if (brut) { E.brut = true; return E; }
+    for (const c0 of N.cr) {
+      const c = placer(n, c0);
+      const k = c[2];
+      E.cr.push({ x0: c[0], y0: c[1], x: c[0], y: c[1], type: k, pv: PV[k], r: RAYONS[k],
+        mx: c[3] || 0, my: c[4] || 0, per: c[5] || 0, ph: c[6] || 0, mort: false, touche: {}, tMort: 0 });
+    }
+    majCreatures(E);
+    return E;
+  }
+
+  // ---------------------------------------------------------------------
+  // Tir prévu (plan) : le niveau est construit autour d'un tir qui réussit.
+  // ---------------------------------------------------------------------
+  const TRACES = [];
+  function trace(n) {
+    if (TRACES[n]) return TRACES[n];
+    const N = NIVEAUX[n], P = N.plan;
+    const E = creerEtat(n, true);
+    (P[2] || []).forEach((a, i) => { E.miroirs[i].ang = a; majMiroir(E.miroirs[i]); });
+    tirer(E, -P[0] * Math.PI / 180, P[3] || 'argent');
+    const b = E.balles[0], rebonds = [];
+    let ex = b.dx, ey = b.dy;
+    for (let k = 0; k < 240 * 20 && b.vivant && b.rebonds <= P[1]; k++) {
+      const avant = b.rebonds;
+      pas(E);
+      if (b.rebonds > avant) rebonds.push({ x: b.trace[avant + 1][0], y: b.trace[avant + 1][1], dx: ex, dy: ey });
+      ex = b.dx; ey = b.dy;
+    }
+    const pts = b.trace.slice(0, P[1] + 2).map((p) => [p[0], p[1]]);
+    if (pts.length < P[1] + 2) pts.push([b.x, b.y]);
+    let long = 0;
+    for (let i = 1; i < pts.length; i++) long += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    TRACES[n] = { pts, rebonds, long };
+    return TRACES[n];
+  }
+
+  // f = numéro du tronçon droit (0 = premier) + fraction de ce tronçon : 1.5 = milieu du 2e.
+  function pointA(T, f) {
+    const i = Math.min(T.pts.length - 2, Math.floor(f)), u = f - i;
+    const [ax, ay] = T.pts[i], [bx, by] = T.pts[i + 1];
+    return [ax + (bx - ax) * u, ay + (by - ay) * u];
+  }
+
+  function placer(n, c) {
+    if (c[0] === 'p') {
+      const [x, y] = pointA(trace(n), c[1]);
+      return [Math.round(x), Math.round(y), c[2], c[3], c[4], c[5], c[6]];
+    }
+    if (c[0] === 'r') {
+      // Tapie contre le mur du k-ième rebond : la balle la frôle à l'aller et au retour.
+      const R = trace(n).rebonds[c[1] - 1], T = trace(n);
+      const o = T.pts[c[1] + 1], l = Math.hypot(o[0] - R.x, o[1] - R.y);
+      let nx = (o[0] - R.x) / l - R.dx, ny = (o[1] - R.y) / l - R.dy;
+      const m = Math.hypot(nx, ny); nx /= m; ny /= m;
+      return [Math.round(R.x + nx * c[2]), Math.round(R.y + ny * c[2]), c[3]];
+    }
+    return c;
+  }
+
+  function majCreatures(E) {
+    for (const c of E.cr) {
+      if (c.mort || !c.per) continue;
+      const s = Math.sin(2 * Math.PI * E.t / c.per + c.ph);
+      c.x = c.x0 + c.mx * s; c.y = c.y0 + c.my * s;
+    }
+  }
+
+  function tournerMiroir(E, i) {
+    const m = E.miroirs[i];
+    if (!m || E.tir) return false;
+    m.ang = (m.ang + 45) % 180;
+    majMiroir(m);
+    return true;
+  }
+
+  // Point de départ de la balle : au-dessus du chasseur
+  function depart(E) {
+    const T = NIVEAUX[E.n].tireur;
+    return [T[0], T[1] - 34];
+  }
+
+  function tirer(E, angle, type) {
+    if (E.tir) return;
+    E.tir = true; E.typeBalle = type || 'argent';
+    const [x, y] = depart(E);
+    E.balles.push({ id: E.prochainId++, x, y, dx: Math.cos(angle), dy: Math.sin(angle), type: E.typeBalle, rebonds: 0,
+      vivant: true, dist: 0, eclatee: E.typeBalle !== 'eclat', trace: [[x, y]] });
+    E.evts.push({ k: 'tir', x, y });
+  }
+
+  function bruit(E, x, y) {
+    for (const p of E.portes) {
+      if (p.ouv < 0 && p.actif && Math.hypot(p.cx - x, p.cy - y) < OUIE) { p.ouv = 0; E.evts.push({ k: 'porte', x: p.cx, y: p.cy }); }
+    }
+  }
+
+  function blesser(E, c, degats, source) {
+    if (c.mort) return;
+    c.pv -= degats;
+    if (c.pv <= 0) {
+      c.mort = true; c.tMort = E.t; E.tue++;
+      E.evts.push({ k: 'tue', x: c.x, y: c.y, type: c.type, source });
+    } else {
+      E.evts.push({ k: 'armure', x: c.x, y: c.y });
+    }
+  }
+
+  function refleter(dx, dy, S) {
+    let nx = -(S.y2 - S.y1), ny = S.x2 - S.x1;
+    const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+    const p = dx * nx + dy * ny;
+    return [dx - 2 * p * nx, dy - 2 * p * ny];
+  }
+
+  // Ligne de visée : points du trajet (sans les créatures), nb rebonds puis un bout de trajet.
+  function apercu(E, angle, type, nb) {
+    const [x0, y0] = depart(E);
+    let x = x0, y = y0, dx = Math.cos(angle), dy = Math.sin(angle);
+    const pts = [[x, y]];
+    const balle = { type };
+    for (let k = 0; k <= nb; k++) {
+      let best = 1e9, S = null;
+      for (const s of E.segs) {
+        if (!solide(s, balle)) continue;
+        const d = rayonSegment(x, y, dx, dy, s);
+        if (d > 0 && d < best) { best = d; S = s; }
+      }
+      if (!S) break;
+      if (k === nb) { const l = Math.min(best, 130); pts.push([x + dx * l, y + dy * l]); break; }
+      x += dx * best; y += dy * best;
+      pts.push([x, y]);
+      [dx, dy] = refleter(dx, dy, S);
+      x += dx * 0.01; y += dy * 0.01;
+    }
+    return pts;
+  }
+
+  // Un pas de simulation
+  function pas(E, dt) {
+    dt = dt || PAS;
+    E.t += dt;
+    majCreatures(E);
+    for (const p of E.portes) {
+      if (p.ouv >= 0 && p.actif) {
+        p.ouv += dt;
+        if (p.ouv >= DELAI_PORTE) { p.actif = false; E.evts.push({ k: 'porteOuverte', x: p.cx, y: p.cy }); }
+      }
+    }
+    for (const lu of E.lustres) {
+      if (lu.etat !== 'chute') continue;
+      const avant = lu.y;
+      lu.vy += GRAVITE * dt; lu.y += lu.vy * dt;
+      if (lu.y >= lu.yFin) lu.y = lu.yFin;
+      for (const c of E.cr) {
+        if (c.mort) continue;
+        if (Math.abs(c.x - lu.x) < lu.w / 2 + c.r * 0.5 && c.y + c.r > avant && c.y - c.r < lu.y + 26) {
+          blesser(E, c, 2, 'lustre');
+        }
+      }
+      if (lu.y >= lu.yFin) { lu.etat = 'pose'; E.evts.push({ k: 'crash', x: lu.x, y: lu.yFin }); bruit(E, lu.x, lu.yFin); }
+    }
+    const neuves = [];
+    for (const b of E.balles) {
+      if (!b.vivant) continue;
+      let reste = VITESSE * dt, garde = 0;
+      while (reste > 1e-9 && b.vivant && garde++ < 8) {
+        let best = reste, S = null;
+        for (const s of E.segs) {
+          if (!solide(s, b)) continue;
+          const d = rayonSegment(b.x, b.y, b.dx, b.dy, s);
+          if (d > 0 && d <= best) { best = d; S = s; }
+        }
+        const qx = b.x + b.dx * best, qy = b.y + b.dy * best;
+        // Planches traversées par la balle perçante
+        if (b.type === 'percante') {
+          for (const s of E.segs) {
+            if (s.type === 'bois' && s.actif && croise(b.x, b.y, qx, qy, s)) { s.actif = false; E.evts.push({ k: 'bois', x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 }); }
+          }
+        }
+        // Chaînes coupées
+        for (const lu of E.lustres) {
+          if (lu.etat !== 'pendu') continue;
+          if (croise(b.x, b.y, qx, qy, { x1: lu.x, y1: lu.y0, x2: lu.x, y2: lu.y1 - 16 })) {
+            lu.etat = 'chute'; E.evts.push({ k: 'chaine', x: lu.x, y: (lu.y0 + lu.y1) / 2 });
+            E.rebChaine = Math.max(E.rebChaine, b.rebonds);
+          }
+        }
+        // Créatures traversées
+        for (const c of E.cr) {
+          if (c.mort) continue;
+          if (distSeg(c.x, c.y, b.x, b.y, qx, qy) < c.r + 4) {
+            // Une créature n'est touchée qu'une fois par trajet droit : une armure
+            // demande donc deux passages (avant et après un rebond, par exemple).
+            if (c.touche[b.id] !== b.rebonds) {
+              c.touche[b.id] = b.rebonds;
+              blesser(E, c, 1, 'balle');
+            }
+          }
+        }
+        b.dist += best; reste -= best;
+        b.x = qx; b.y = qy;
+        if (S) {
+          bruit(E, b.x, b.y);
+          if (b.rebonds >= NIVEAUX[E.n].rebonds) {
+            b.vivant = false; E.evts.push({ k: 'arret', x: b.x, y: b.y });
+          } else {
+            b.rebonds++;
+            [b.dx, b.dy] = refleter(b.dx, b.dy, S);
+            E.evts.push({ k: 'rebond', x: b.x, y: b.y, sur: S.type, n: b.rebonds });
+            if (!b.eclatee) {
+              b.eclatee = true;
+              for (const sg of [-1, 1]) {
+                const a = Math.atan2(b.dy, b.dx) + sg * 0.26;
+                const nb = { id: E.prochainId++, x: b.x, y: b.y, dx: Math.cos(a), dy: Math.sin(a), type: 'eclat', rebonds: b.rebonds,
+                  vivant: true, dist: b.dist, eclatee: true, trace: [[b.x, b.y]] };
+                nb.x += nb.dx * 0.02; nb.y += nb.dy * 0.02;
+                neuves.push(nb);
+              }
+              E.evts.push({ k: 'eclat', x: b.x, y: b.y });
+            }
+            b.x += b.dx * 0.01; b.y += b.dy * 0.01;
+          }
+          b.trace.push([b.x, b.y]);
+        }
+      }
+      if (b.dist > 16000 && b.vivant) { b.vivant = false; E.evts.push({ k: 'arret', x: b.x, y: b.y }); }
+    }
+    for (const nb of neuves) E.balles.push(nb);
+    if (E.brut) return;
+    if (!E.fini && E.cr.every((c) => c.mort)) {
+      // Rebonds comptés : ceux de la balle la plus avancée au moment où la dernière créature tombe
+      E.fini = 'gagne';
+      E.rebFin = Math.max(0, ...E.balles.map((b) => b.rebonds));
+    }
+    if (!E.fini && E.tir) {
+      const calme = E.balles.every((b) => !b.vivant) && E.lustres.every((l) => l.etat !== 'chute') && E.portes.every((p) => !(p.ouv >= 0 && p.actif));
+      if (calme) { E.attente += dt; if (E.attente > 0.35) E.fini = 'perdu'; } else E.attente = 0;
+    }
+  }
+
+  // Étoiles selon les rebonds ; une balle éclatée en donne 2 au plus.
+  function etoiles(n, reb, type) {
+    const par = NIVEAUX[n].par;
+    let e = reb <= par ? 3 : reb <= par + 2 ? 2 : 1;
+    if (type === 'eclat') e = Math.min(e, 2);
+    return e;
+  }
+
+  // Pour les essais : un tir complet, sans rendu
+  function essai(n, angle, type, angles, t0, dt) {
+    const E = creerEtat(n);
+    if (angles) E.miroirs.forEach((m, i) => { m.ang = angles[i]; majMiroir(m); });
+    if (t0) { E.t = t0; majCreatures(E); }
+    tirer(E, angle, type);
+    dt = dt || PAS;
+    for (let k = 0; k < 25 / dt && !E.fini; k++) pas(E, dt);
+    return E;
+  }
+
+  racine.RM_SIM = { L, H, VITESSE, PAS, OUIE, NIVEAUX, creerEtat, trace, tournerMiroir, tirer, pas, apercu, depart, etoiles, essai, majMiroir, majCreatures, distSeg };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script id="rm-jeu">
+/* ==========================================================================
+   Ricochet Mortel — rendu, commandes, écrans, sons et sauvegarde
+   ========================================================================== */
+(function () {
+  'use strict';
+  const S = window.RM_SIM;
+  const NIVEAUX = S.NIVEAUX;
+  const JEU = 'ricochet-mortel';
+  window.JEL_NIVEAUX = NIVEAUX.length;
+  const tr = (cle, v) => (window.JEL_I18N ? window.JEL_I18N.t(cle, v) : cle);
+  const $ = (id) => document.getElementById(id);
+  const RAD = Math.PI / 180;
+  const BALLE_PERCANTE = 8, BALLE_ECLAT = 12;     // niveaux (index) où ces balles arrivent
+
+  // ---------------------------------------------------------------------
+  // Progression (gardée dans JEL_SAVE, champ options)
+  // ---------------------------------------------------------------------
+  function progressionVide() { return { etoiles: [], records: [], ouvert: 0, vus: {}, son: true }; }
+  let P = progressionVide();
+  function chargerProgression() {
+    P = progressionVide();
+    try {
+      const d = window.JEL_SAVE ? window.JEL_SAVE.load(JEU) : null;
+      const o = d && d.options;
+      if (o && typeof o === 'object') {
+        if (Array.isArray(o.etoiles)) P.etoiles = o.etoiles.map((x) => Math.max(0, Math.min(3, x | 0)));
+        if (Array.isArray(o.records)) P.records = o.records.map((x) => Math.max(0, x | 0));
+        if (Number.isInteger(o.ouvert)) P.ouvert = Math.max(0, Math.min(NIVEAUX.length - 1, o.ouvert));
+        if (o.vus && typeof o.vus === 'object') P.vus = Object.assign({}, o.vus);
+        if (typeof o.son === 'boolean') P.son = o.son;
+      }
+      if (d && Number.isInteger(d.niveau)) P.ouvert = Math.max(P.ouvert, Math.min(NIVEAUX.length - 1, d.niveau - 1));
+    } catch (e) { P = progressionVide(); }
+  }
+  const scoreTotal = () => P.records.reduce((a, b) => a + (b || 0), 0);
+  const etoilesTotal = () => P.etoiles.reduce((a, b) => a + (b || 0), 0);
+  function enregistrer(niveau) {
+    if (modeApercu) return;
+    try { window.JEL_SAVE.save(JEU, { niveau, score: scoreTotal(), options: P }); } catch (e) { /* stockage refusé */ }
+  }
+
+  // ---------------------------------------------------------------------
+  // Toile et mise en page
+  // ---------------------------------------------------------------------
+  const cv = $('scene'), g = cv.getContext('2d');
+  let W = 0, Hc = 0, dpr = 1, ech = 1, ox = 0, oy = 0;
+  let hudVisible = false;
+  function miseEnPage() {
+    W = window.innerWidth || 390; Hc = window.innerHeight || 844;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr);
+    const haut = hudVisible ? 58 : 24, bas = hudVisible ? 86 : 24;
+    const dispoW = W - 20, dispoH = Hc - haut - bas;
+    ech = Math.min(dispoW / S.L, dispoH / S.H);
+    ox = (W - S.L * ech) / 2; oy = haut + (dispoH - S.H * ech) / 2;
+    fondCache = null;
+    if (typeof placerBulle === 'function') placerBulle();
+  }
+  window.addEventListener('resize', miseEnPage);
+
+  // Petit hasard déterministe pour le décor
+  function hasard(graine) { let s = graine >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+  // ---------------------------------------------------------------------
+  // Décor autour de la pièce (tout l'écran)
+  // ---------------------------------------------------------------------
+  const TEINTES = {
+    manoir: { fond: ['#2a1420', '#4a2030', '#1c0e16'], motif: '#6e3446', bois: '#3b2218', lueur: '#ffb35a', pierre: '#5b4a52' },
+    chapelle: { fond: ['#1c2230', '#334058', '#141822'], motif: '#4b5872', bois: '#3a2c22', lueur: '#ffd27a', pierre: '#6a7286' },
+    caves: { fond: ['#1d140e', '#3a2a1c', '#120c08'], motif: '#4e3a28', bois: '#4a3220', lueur: '#ff9a3c', pierre: '#5e4c3c' },
+    theatre: { fond: ['#240c12', '#5a1622', '#16070b'], motif: '#8a2434', bois: '#4a2a18', lueur: '#ffe08a', pierre: '#6a4a3a' },
+  };
+  let fondCache = null, fondCle = '';
+  function fondEcran(lieu) {
+    const cle = lieu + '|' + cv.width + '|' + cv.height;
+    if (fondCache && fondCle === cle) return fondCache;
+    const c = document.createElement('canvas');
+    c.width = cv.width; c.height = cv.height;
+    const f = c.getContext('2d');
+    f.scale(dpr, dpr);
+    const T = TEINTES[lieu];
+    const r = hasard(lieu.length * 977);
+    // Fond en dégradé horizontal et vertical : aucune colonne n'est identique.
+    let gr = f.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, T.fond[2]); gr.addColorStop(0.5, T.fond[1]); gr.addColorStop(1, T.fond[2]);
+    f.fillStyle = gr; f.fillRect(0, 0, W, Hc);
+    gr = f.createLinearGradient(0, 0, 0, Hc);
+    gr.addColorStop(0, '#0008'); gr.addColorStop(0.6, '#0000'); gr.addColorStop(1, '#000a');
+    f.fillStyle = gr; f.fillRect(0, 0, W, Hc);
+    if (lieu === 'manoir') {
+      // Papier peint damassé, lambris, fenêtres à la lune, tableaux
+      f.fillStyle = T.motif; f.globalAlpha = 0.35;
+      for (let y = 10; y < Hc * 0.78; y += 46) for (let x = (y / 46 % 2) * 23; x < W; x += 46) {
+        f.beginPath(); f.moveTo(x, y - 10); f.quadraticCurveTo(x + 8, y, x, y + 10); f.quadraticCurveTo(x - 8, y, x, y - 10); f.fill();
+      }
+      f.globalAlpha = 1;
+      f.fillStyle = T.bois; f.fillRect(0, Hc * 0.78, W, Hc * 0.22);
+      f.strokeStyle = '#00000066'; f.lineWidth = 3;
+      for (let x = 10; x < W; x += 90) f.strokeRect(x, Hc * 0.8, 70, Hc * 0.16);
+      for (let k = 0; k < Math.ceil(W / 260); k++) {
+        const x = 70 + k * 260 + r() * 40, y = Hc * 0.18;
+        if (Math.abs(x - W / 2) < S.L * ech / 2 + 60) continue;
+        fenetre(f, x, y, 70, 150, '#c9d8ff', true);
+        tableau(f, x + 120, y + 40 + r() * 60, 56, 70);
+      }
+    } else if (lieu === 'chapelle') {
+      pierres(f, 0, 0, W, Hc, T.motif, 54, 30, r);
+      for (let k = 0; k < Math.ceil(W / 220); k++) {
+        const x = 60 + k * 220, y = Hc * 0.14;
+        if (Math.abs(x - W / 2) < S.L * ech / 2 + 50) continue;
+        vitrail(f, x, y, 66, 190, r);
+        colonne(f, x + 110, 0, 34, Hc, '#59627a');
+      }
+    } else if (lieu === 'caves') {
+      pierres(f, 0, 0, W, Hc, T.motif, 70, 44, r);
+      for (let k = 0; k < Math.ceil(W / 240); k++) {
+        const x = 40 + k * 240;
+        if (Math.abs(x - W / 2) < S.L * ech / 2 + 70) continue;
+        tonneau(f, x, Hc * 0.86, 44, 60);
+        torche(f, x + 100, Hc * 0.35);
+        arche(f, x + 100, Hc * 0.62, 90, 140);
+      }
+    } else {
+      // Théâtre : rideaux de velours, loges dorées, faisceaux de projecteurs
+      for (let x = 0; x < W; x += 28) {
+        const gg = f.createLinearGradient(x, 0, x + 28, 0);
+        gg.addColorStop(0, '#3a0c16'); gg.addColorStop(0.5, '#8a1e30'); gg.addColorStop(1, '#3a0c16');
+        f.fillStyle = gg; f.globalAlpha = 0.55; f.fillRect(x, 0, 28, Hc);
+      }
+      f.globalAlpha = 1;
+      for (let k = 0; k < Math.ceil(W / 200); k++) {
+        const x = 30 + k * 200;
+        if (Math.abs(x + 60 - W / 2) < S.L * ech / 2 + 70) continue;
+        loge(f, x, Hc * 0.3, 120, 60); loge(f, x, Hc * 0.55, 120, 60);
+      }
+      f.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 4; k++) {
+        const x = W * (0.12 + 0.25 * k);
+        const gg = f.createLinearGradient(x, 0, x, Hc);
+        gg.addColorStop(0, '#ffe7a033'); gg.addColorStop(1, '#ffe7a000');
+        f.fillStyle = gg; f.beginPath(); f.moveTo(x - 10, 0); f.lineTo(x + 10, 0); f.lineTo(x + 120, Hc); f.lineTo(x - 120, Hc); f.fill();
+      }
+      f.globalCompositeOperation = 'source-over';
+    }
+    // Halo chaud derrière la pièce
+    const cx = W / 2, cy = oy + S.H * ech / 2;
+    gr = f.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, Hc) * 0.7);
+    gr.addColorStop(0, T.lueur + '22'); gr.addColorStop(1, '#0000');
+    f.fillStyle = gr; f.fillRect(0, 0, W, Hc);
+    fondCache = c; fondCle = cle;
+    return c;
+  }
+
+  function fenetre(f, x, y, w, h, ciel, lune) {
+    f.fillStyle = '#120a10'; f.fillRect(x - 6, y - 6, w + 12, h + 12);
+    const gr = f.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#1a2a52'); gr.addColorStop(1, '#3a4a78');
+    f.fillStyle = gr; f.fillRect(x, y, w, h);
+    if (lune) { f.fillStyle = ciel; f.beginPath(); f.arc(x + w * 0.62, y + h * 0.28, w * 0.2, 0, 7); f.fill(); }
+    f.strokeStyle = '#2a1a14'; f.lineWidth = 5;
+    f.beginPath(); f.moveTo(x + w / 2, y); f.lineTo(x + w / 2, y + h); f.moveTo(x, y + h / 2); f.lineTo(x + w, y + h / 2); f.stroke();
+  }
+  function tableau(f, x, y, w, h) {
+    f.fillStyle = '#7a5a26'; f.fillRect(x - 6, y - 6, w + 12, h + 12);
+    f.fillStyle = '#20161a'; f.fillRect(x, y, w, h);
+    f.fillStyle = '#4b3a3a'; f.beginPath(); f.ellipse(x + w / 2, y + h * 0.42, w * 0.2, h * 0.22, 0, 0, 7); f.fill();
+    f.fillRect(x + w * 0.22, y + h * 0.66, w * 0.56, h * 0.34);
+    f.fillStyle = '#e0c05a'; f.fillRect(x + w * 0.4, y + h * 0.38, 3, 3); f.fillRect(x + w * 0.56, y + h * 0.38, 3, 3);
+  }
+  function pierres(f, x0, y0, w, h, coul, bw, bh, r) {
+    f.strokeStyle = coul; f.lineWidth = 2; f.globalAlpha = 0.6;
+    for (let y = y0; y < y0 + h; y += bh) {
+      const dec = ((y / bh) % 2) * bw / 2;
+      f.beginPath(); f.moveTo(x0, y); f.lineTo(x0 + w, y); f.stroke();
+      for (let x = x0 - dec; x < x0 + w; x += bw) { f.beginPath(); f.moveTo(x, y); f.lineTo(x, y + bh); f.stroke(); }
+    }
+    f.globalAlpha = 0.12; f.fillStyle = '#000';
+    for (let k = 0; k < (w * h) / 9000; k++) f.fillRect(x0 + r() * w, y0 + r() * h, bw * 0.9, bh * 0.8);
+    f.globalAlpha = 1;
+  }
+  function vitrail(f, x, y, w, h, r) {
+    f.fillStyle = '#1a1a22'; f.beginPath(); f.moveTo(x - 6, y + h + 6); f.lineTo(x - 6, y + w / 2); f.arc(x + w / 2, y + w / 2, w / 2 + 6, Math.PI, 0); f.lineTo(x + w + 6, y + h + 6); f.fill();
+    const coul = ['#3a6ad0', '#c43a4a', '#e8b84a', '#3aa070', '#7a4ac0'];
+    f.save(); f.beginPath(); f.moveTo(x, y + h); f.lineTo(x, y + w / 2); f.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); f.lineTo(x + w, y + h); f.closePath(); f.clip();
+    for (let yy = y; yy < y + h; yy += 22) for (let xx = x; xx < x + w; xx += 22) { f.fillStyle = coul[Math.floor(r() * coul.length)]; f.globalAlpha = 0.75; f.fillRect(xx, yy, 21, 21); }
+    f.restore(); f.globalAlpha = 1;
+    f.globalCompositeOperation = 'lighter';
+    const gr = f.createLinearGradient(x, y, x + 60, y + h * 2.2);
+    gr.addColorStop(0, '#ffe7b02a'); gr.addColorStop(1, '#ffe7b000');
+    f.fillStyle = gr; f.beginPath(); f.moveTo(x, y + 20); f.lineTo(x + w, y + 20); f.lineTo(x + w + 120, y + h * 2.4); f.lineTo(x + 60, y + h * 2.4); f.fill();
+    f.globalCompositeOperation = 'source-over';
+  }
+  function colonne(f, x, y, w, h, coul) {
+    const gr = f.createLinearGradient(x, 0, x + w, 0);
+    gr.addColorStop(0, '#2a2e3a'); gr.addColorStop(0.45, coul); gr.addColorStop(1, '#1e222c');
+    f.fillStyle = gr; f.fillRect(x, y, w, h);
+  }
+  function tonneau(f, x, y, w, h) {
+    f.fillStyle = '#5a3a1e'; f.beginPath(); f.ellipse(x, y, w / 2, h / 2, 0, 0, 7); f.fill();
+    f.strokeStyle = '#2a1a0e'; f.lineWidth = 4;
+    f.beginPath(); f.moveTo(x - w / 2, y - h / 4); f.lineTo(x + w / 2, y - h / 4); f.moveTo(x - w / 2, y + h / 4); f.lineTo(x + w / 2, y + h / 4); f.stroke();
+  }
+  function torche(f, x, y) {
+    f.fillStyle = '#3a2614'; f.fillRect(x - 4, y, 8, 34);
+    const gr = f.createRadialGradient(x, y - 6, 2, x, y - 6, 80);
+    gr.addColorStop(0, '#ffb35a88'); gr.addColorStop(1, '#ffb35a00');
+    f.fillStyle = gr; f.fillRect(x - 80, y - 86, 160, 160);
+    f.fillStyle = '#ffcf6a'; f.beginPath(); f.ellipse(x, y - 8, 7, 13, 0, 0, 7); f.fill();
+  }
+  function arche(f, x, y, w, h) {
+    f.strokeStyle = '#2a1c12'; f.lineWidth = 10;
+    f.beginPath(); f.moveTo(x - w / 2, y + h / 2); f.lineTo(x - w / 2, y); f.arc(x, y, w / 2, Math.PI, 0); f.lineTo(x + w / 2, y + h / 2); f.stroke();
+    f.fillStyle = '#0006'; f.beginPath(); f.moveTo(x - w / 2, y + h / 2); f.lineTo(x - w / 2, y); f.arc(x, y, w / 2, Math.PI, 0); f.lineTo(x + w / 2, y + h / 2); f.fill();
+  }
+  function loge(f, x, y, w, h) {
+    f.fillStyle = '#1a0a0e'; f.fillRect(x, y, w, h);
+    f.fillStyle = '#c9a24a'; f.fillRect(x - 4, y + h - 10, w + 8, 14);
+    f.fillStyle = '#7a1424'; f.beginPath(); f.moveTo(x, y); f.quadraticCurveTo(x + 18, y + h * 0.6, x + 4, y + h - 10); f.lineTo(x, y + h - 10); f.fill();
+    f.beginPath(); f.moveTo(x + w, y); f.quadraticCurveTo(x + w - 18, y + h * 0.6, x + w - 4, y + h - 10); f.lineTo(x + w, y + h - 10); f.fill();
+  }
+
+  // ---------------------------------------------------------------------
+  // Intérieur de la pièce (coordonnées du monde, mis en cache par lieu)
+  // ---------------------------------------------------------------------
+  const interieurs = {};
+  function interieur(lieu) {
+    if (interieurs[lieu]) return interieurs[lieu];
+    const k = 1.5, c = document.createElement('canvas');
+    c.width = S.L * k; c.height = S.H * k;
+    const f = c.getContext('2d');
+    f.scale(k, k);
+    const T = TEINTES[lieu], r = hasard(lieu.length * 131 + 7);
+    let gr = f.createLinearGradient(0, 0, 0, S.H);
+    gr.addColorStop(0, T.fond[1]); gr.addColorStop(1, T.fond[2]);
+    f.fillStyle = gr; f.fillRect(0, 0, S.L, S.H);
+    if (lieu === 'manoir') {
+      f.fillStyle = T.motif; f.globalAlpha = 0.45;
+      for (let y = 20; y < 700; y += 40) for (let x = (y / 40 % 2) * 20; x < S.L; x += 40) {
+        f.beginPath(); f.moveTo(x, y - 9); f.quadraticCurveTo(x + 7, y, x, y + 9); f.quadraticCurveTo(x - 7, y, x, y - 9); f.fill();
+      }
+      f.globalAlpha = 1;
+      fenetre(f, 250, 70, 100, 170, '#e8eeff', true);
+      tableau(f, 70, 140, 70, 90); tableau(f, 460, 160, 60, 80);
+      f.fillStyle = T.bois; f.fillRect(0, 720, S.L, 180);
+      f.strokeStyle = '#0006'; f.lineWidth = 3;
+      for (let x = 12; x < S.L; x += 96) f.strokeRect(x, 740, 76, 120);
+      f.fillStyle = '#2a160e'; f.fillRect(0, 880, S.L, 20);
+    } else if (lieu === 'chapelle') {
+      pierres(f, 0, 0, S.L, S.H, T.motif, 60, 34, r);
+      vitrail(f, 255, 60, 90, 230, r);
+      colonne(f, 30, 0, 30, S.H, '#59627a'); colonne(f, 540, 0, 30, S.H, '#59627a');
+      f.fillStyle = '#2a2e3a'; f.fillRect(0, 870, S.L, 30);
+    } else if (lieu === 'caves') {
+      pierres(f, 0, 0, S.L, S.H, T.motif, 74, 46, r);
+      arche(f, 300, 640, 180, 300);
+      tonneau(f, 70, 850, 60, 80); tonneau(f, 530, 850, 60, 80);
+      // Toiles d'araignée dans les coins du haut
+      f.strokeStyle = '#d8d0c044'; f.lineWidth = 1.2;
+      for (const [cx, sx] of [[0, 1], [S.L, -1]]) {
+        for (let a = 0; a < 5; a++) { f.beginPath(); f.moveTo(cx, 0); f.lineTo(cx + sx * 80 * Math.cos(a * 0.35), 80 * Math.sin(a * 0.35) + 4); f.stroke(); }
+        for (let rr = 20; rr < 80; rr += 18) { f.beginPath(); f.arc(cx, 0, rr, sx > 0 ? 0 : Math.PI - 1.5, sx > 0 ? 1.5 : Math.PI); f.stroke(); }
+      }
+      f.fillStyle = '#1a120c'; f.fillRect(0, 870, S.L, 30);
+    } else {
+      gr = f.createLinearGradient(0, 0, 0, 700);
+      gr.addColorStop(0, '#0e1430'); gr.addColorStop(1, '#2a2a5a');
+      f.fillStyle = gr; f.fillRect(60, 40, 480, 700);
+      f.fillStyle = '#fff8'; for (let k2 = 0; k2 < 60; k2++) f.fillRect(60 + r() * 480, 40 + r() * 500, 2, 2);
+      f.fillStyle = '#f2ecd0'; f.beginPath(); f.arc(420, 160, 40, 0, 7); f.fill();
+      f.fillStyle = '#2a2a5a'; f.beginPath(); f.arc(436, 150, 36, 0, 7); f.fill();
+      for (const [x, sens] of [[0, 1], [S.L, -1]]) {
+        for (let k2 = 0; k2 < 4; k2++) {
+          const gg = f.createLinearGradient(x + sens * k2 * 18, 0, x + sens * (k2 * 18 + 18), 0);
+          gg.addColorStop(0, '#5a0e1c'); gg.addColorStop(0.5, '#a42438'); gg.addColorStop(1, '#5a0e1c');
+          f.fillStyle = gg; f.fillRect(Math.min(x + sens * k2 * 18, x + sens * (k2 * 18 + 18)), 0, 18, 820);
+        }
+      }
+      f.fillStyle = '#c9a24a'; f.fillRect(0, 0, S.L, 22);
+      f.fillStyle = '#4a2a18'; f.fillRect(0, 820, S.L, 80);
+      f.strokeStyle = '#2a160c'; f.lineWidth = 2;
+      for (let x = 0; x < S.L; x += 40) { f.beginPath(); f.moveTo(x, 820); f.lineTo(x, 900); f.stroke(); }
+    }
+    interieurs[lieu] = c;
+    return c;
+  }
+
+  // ---------------------------------------------------------------------
+  // Dessins des éléments (coordonnées du monde)
+  // ---------------------------------------------------------------------
+  function dessinerMur(f, x, y, w, h, lieu) {
+    const T = TEINTES[lieu];
+    const gr = f.createLinearGradient(x, y, x, y + h);
+    gr.addColorStop(0, '#ffffff22'); gr.addColorStop(0.2, T.pierre); gr.addColorStop(1, '#00000055');
+    f.fillStyle = T.pierre; f.fillRect(x, y, w, h);
+    f.fillStyle = gr; f.fillRect(x, y, w, h);
+    f.strokeStyle = '#0000004d'; f.lineWidth = 2;
+    const bw = 40, bh = Math.min(18, h / 2);
+    f.save(); f.beginPath(); f.rect(x, y, w, h); f.clip();
+    for (let yy = y; yy < y + h; yy += bh) {
+      f.beginPath(); f.moveTo(x, yy); f.lineTo(x + w, yy); f.stroke();
+      for (let xx = x + ((yy - y) / bh % 2) * bw / 2; xx < x + w; xx += bw) { f.beginPath(); f.moveTo(xx, yy); f.lineTo(xx, yy + bh); f.stroke(); }
+    }
+    f.restore();
+    f.fillStyle = '#ffffff30'; f.fillRect(x, y, w, 3);
+  }
+  function dessinerLigne(f, s, lieu) {
+    f.strokeStyle = TEINTES[lieu].pierre; f.lineWidth = 12; f.lineCap = 'round';
+    f.beginPath(); f.moveTo(s.x1, s.y1); f.lineTo(s.x2, s.y2); f.stroke();
+    f.strokeStyle = '#ffffff22'; f.lineWidth = 3; f.stroke();
+  }
+  function dessinerPlanche(f, s, t) {
+    const dx = s.x2 - s.x1, dy = s.y2 - s.y1, l = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    f.save(); f.translate(s.x1, s.y1); f.rotate(a);
+    if (s.actif) {
+      f.fillStyle = '#8a5a2e'; f.fillRect(0, -8, l, 16);
+      f.strokeStyle = '#5a3418'; f.lineWidth = 1.5;
+      for (let k = 0; k < l; k += 60) { f.beginPath(); f.moveTo(k, -8); f.lineTo(k, 8); f.stroke(); }
+      f.beginPath(); f.moveTo(0, -2); f.bezierCurveTo(l * 0.3, -5, l * 0.6, 3, l, -1); f.stroke();
+      f.fillStyle = '#3a2a1e'; for (let k = 30; k < l; k += 60) f.fillRect(k - 2, -2, 4, 4);
+    } else {
+      f.fillStyle = '#6a4424';
+      f.beginPath(); f.moveTo(0, -8); f.lineTo(26, -8); f.lineTo(16, 0); f.lineTo(30, 8); f.lineTo(0, 8); f.fill();
+      f.beginPath(); f.moveTo(l, -8); f.lineTo(l - 24, -8); f.lineTo(l - 12, 1); f.lineTo(l - 28, 8); f.lineTo(l, 8); f.fill();
+    }
+    f.restore();
+  }
+  function dessinerPorte(f, p, t) {
+    const dx = p.x2 - p.x1, dy = p.y2 - p.y1, l = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    // Cercle d'écoute
+    if (p.actif) {
+      const ecoute = p.ouv >= 0;
+      f.strokeStyle = ecoute ? '#ffd27acc' : '#ffd27a40'; f.lineWidth = ecoute ? 3 : 2;
+      f.setLineDash([8, 10]); f.lineDashOffset = -t * 20;
+      f.beginPath(); f.arc(p.cx, p.cy, S.OUIE, 0, 7); f.stroke(); f.setLineDash([]);
+    }
+    f.save(); f.translate(p.x1, p.y1); f.rotate(a);
+    if (!p.actif) { f.rotate(-1.2); f.globalAlpha = 0.85; }
+    else if (p.ouv >= 0) f.rotate(-Math.min(1.2, p.ouv / 0.22 * 0.3) * (Math.sin(t * 60) * 0.2 + 0.8));
+    f.fillStyle = '#5a3a20'; f.fillRect(0, -9, l, 18);
+    f.fillStyle = '#3a2412'; for (let k = 6; k < l; k += 22) f.fillRect(k, -9, 3, 18);
+    f.fillStyle = '#2a2a30'; f.fillRect(l * 0.18, -10, 8, 20); f.fillRect(l * 0.78, -10, 8, 20);
+    f.fillStyle = '#d8b04a'; f.beginPath(); f.arc(l * 0.9, 0, 3.5, 0, 7); f.fill();
+    f.restore(); f.globalAlpha = 1;
+  }
+  function dessinerMiroir(f, m, t, choisi, verrou) {
+    // Pivot et support
+    f.fillStyle = '#2a2026'; f.beginPath(); f.arc(m.cx, m.cy, 9, 0, 7); f.fill();
+    f.lineCap = 'round';
+    f.strokeStyle = '#6a5440'; f.lineWidth = 14; f.beginPath(); f.moveTo(m.x1, m.y1); f.lineTo(m.x2, m.y2); f.stroke();
+    const gr = f.createLinearGradient(m.x1, m.y1, m.x2, m.y2);
+    const k = (Math.sin(t * 1.3 + m.cx) + 1) / 2;
+    gr.addColorStop(0, '#9fb6c8'); gr.addColorStop(Math.max(0.01, k - 0.1), '#dfefff'); gr.addColorStop(k, '#ffffff'); gr.addColorStop(Math.min(0.99, k + 0.1), '#cfe2f2'); gr.addColorStop(1, '#8aa2b6');
+    f.strokeStyle = gr; f.lineWidth = 8; f.stroke();
+    f.fillStyle = '#d8b04a'; f.beginPath(); f.arc(m.cx, m.cy, 4.5, 0, 7); f.fill();
+    if (!verrou) {
+      // Flèche circulaire : on peut le tourner
+      f.strokeStyle = choisi ? '#ffd27a' : '#ffd27a88'; f.lineWidth = choisi ? 3.5 : 2.5;
+      const R = m.len / 2 + 14, a0 = t * 0.8;
+      f.beginPath(); f.arc(m.cx, m.cy, R, a0, a0 + 1.1); f.stroke();
+      const ax = m.cx + Math.cos(a0 + 1.1) * R, ay = m.cy + Math.sin(a0 + 1.1) * R, ta = a0 + 1.1 + Math.PI / 2;
+      f.fillStyle = f.strokeStyle; f.beginPath(); f.moveTo(ax + Math.cos(ta) * 8, ay + Math.sin(ta) * 8);
+      f.lineTo(ax + Math.cos(ta + 2.4) * 7, ay + Math.sin(ta + 2.4) * 7); f.lineTo(ax + Math.cos(ta - 2.4) * 7, ay + Math.sin(ta - 2.4) * 7); f.fill();
+      if (choisi) { f.strokeStyle = '#ffd27a'; f.lineWidth = 2; f.setLineDash([5, 5]); f.beginPath(); f.arc(m.cx, m.cy, m.len / 2 + 4, 0, 7); f.stroke(); f.setLineDash([]); }
+    }
+  }
+  function dessinerLustre(f, lu, t, lumiere) {
+    const y = lu.y;
+    if (lu.etat === 'pendu') {
+      // Chaîne en maillons
+      f.strokeStyle = '#b89a5a'; f.lineWidth = 2.2;
+      for (let yy = lu.y0; yy < y - 16; yy += 10) { f.beginPath(); f.ellipse(lu.x, yy + 5, 3, 5, 0, 0, 7); f.stroke(); }
+    } else if (lu.etat === 'chute') {
+      f.strokeStyle = '#b89a5a'; f.lineWidth = 2.2;
+      for (let yy = y - 70; yy < y - 16; yy += 10) { f.beginPath(); f.ellipse(lu.x, yy + 5, 3, 5, 0, 0, 7); f.stroke(); }
+    }
+    const w = lu.w, pose = lu.etat === 'pose';
+    f.save(); f.translate(lu.x, y);
+    if (pose) f.rotate(0.12);
+    // Lueur
+    if (lumiere && !pose) {
+      f.globalCompositeOperation = 'lighter';
+      const gr = f.createRadialGradient(0, -6, 4, 0, -6, w * 1.3);
+      gr.addColorStop(0, '#ffcf7a55'); gr.addColorStop(1, '#ffcf7a00');
+      f.fillStyle = gr; f.fillRect(-w * 1.3, -w * 1.3, w * 2.6, w * 2.6);
+      f.globalCompositeOperation = 'source-over';
+    }
+    f.strokeStyle = '#c9a24a'; f.lineWidth = 4;
+    f.beginPath(); f.moveTo(-w / 2, -6); f.quadraticCurveTo(0, 18, w / 2, -6); f.stroke();
+    f.beginPath(); f.moveTo(0, -18); f.lineTo(0, 10); f.stroke();
+    f.fillStyle = '#c9a24a'; f.beginPath(); f.arc(0, -16, 6, 0, 7); f.fill();
+    const nb = Math.max(3, Math.round(w / 26));
+    for (let k = 0; k < nb; k++) {
+      const x = -w / 2 + (w * k) / (nb - 1), yy = -6 + 24 * (1 - Math.pow((2 * k) / (nb - 1) - 1, 2)) * 0.6;
+      f.fillStyle = '#efe6cf'; f.fillRect(x - 3, yy - 14, 6, 12);
+      if (!pose) {
+        f.fillStyle = '#ffcf5a'; f.beginPath(); f.ellipse(x, yy - 18 + Math.sin(t * 9 + k) * 0.8, 3, 6, 0, 0, 7); f.fill();
+      }
+      f.fillStyle = '#bfe4ffcc'; f.beginPath(); f.moveTo(x, yy + 2); f.lineTo(x - 3, yy + 8); f.lineTo(x, yy + 14); f.lineTo(x + 3, yy + 8); f.fill();
+    }
+    f.restore();
+  }
+
+  // Créatures. a = visibilité (spectres).
+  function dessinerCreature(f, c, t, a) {
+    if (a <= 0.01) return;
+    const r = c.r, x = c.x, y = c.y + Math.sin(t * 3 + c.x0 * 0.05) * 2;
+    f.save(); f.globalAlpha = a; f.translate(x, y);
+    if (c.type === 's') {
+      // Spectre : voile violet, queue ondulante, yeux creux
+      f.globalCompositeOperation = 'lighter';
+      const gr = f.createRadialGradient(0, -r * 0.2, 2, 0, 0, r * 1.8);
+      gr.addColorStop(0, '#c6a0ff66'); gr.addColorStop(1, '#c6a0ff00');
+      f.fillStyle = gr; f.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+      f.globalCompositeOperation = 'source-over';
+      f.fillStyle = '#cdb6ffcc';
+      f.beginPath(); f.moveTo(-r * 0.8, 0); f.arc(0, -r * 0.2, r * 0.8, Math.PI, 0);
+      for (let k = 0; k <= 4; k++) { const xx = r * 0.8 - (k * r * 1.6) / 4; f.lineTo(xx, r * 0.9 + Math.sin(t * 6 + k) * 4 + (k % 2) * 6); }
+      f.closePath(); f.fill();
+      f.fillStyle = '#2a1640'; f.beginPath(); f.ellipse(-r * 0.3, -r * 0.3, r * 0.15, r * 0.22, 0, 0, 7); f.ellipse(r * 0.3, -r * 0.3, r * 0.15, r * 0.22, 0, 0, 7); f.fill();
+      f.beginPath(); f.ellipse(0, r * 0.15, r * 0.14, r * 0.2, 0, 0, 7); f.fill();
+      f.restore(); return;
+    }
+    const armure = c.type === 'a';
+    const peau = armure ? '#7f8a98' : '#5d6c4c', sombre = armure ? '#4a525e' : '#3a4630';
+    // Bras griffus
+    f.strokeStyle = sombre; f.lineWidth = r * 0.22; f.lineCap = 'round';
+    const bal = Math.sin(t * 4 + c.x0) * 0.25;
+    f.beginPath(); f.moveTo(-r * 0.6, 0); f.lineTo(-r * 1.1, r * 0.4 + bal * r); f.moveTo(r * 0.6, 0); f.lineTo(r * 1.1, r * 0.4 - bal * r); f.stroke();
+    f.strokeStyle = '#e8e0c8'; f.lineWidth = 1.6;
+    for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) { const bx = s * r * 1.1, by = r * 0.4 + (s < 0 ? bal : -bal) * r; f.beginPath(); f.moveTo(bx, by); f.lineTo(bx + s * 4, by + 5 + k * 2); f.stroke(); }
+    // Corps voûté
+    f.fillStyle = peau; f.beginPath(); f.ellipse(0, r * 0.3, r * 0.78, r * 0.7, 0, 0, 7); f.fill();
+    f.fillStyle = sombre; f.beginPath(); f.ellipse(0, r * 0.55, r * 0.5, r * 0.4, 0, 0, 7); f.fill();
+    // Tête et oreilles pointues
+    f.fillStyle = peau;
+    f.beginPath(); f.moveTo(-r * 0.45, -r * 0.5); f.lineTo(-r * 0.85, -r * 1.05); f.lineTo(-r * 0.2, -r * 0.75); f.fill();
+    f.beginPath(); f.moveTo(r * 0.45, -r * 0.5); f.lineTo(r * 0.85, -r * 1.05); f.lineTo(r * 0.2, -r * 0.75); f.fill();
+    f.beginPath(); f.arc(0, -r * 0.45, r * 0.5, 0, 7); f.fill();
+    if (armure) {
+      // Casque, épaulières, rivets ; fissures après un premier coup
+      f.fillStyle = '#b4bfcc'; f.beginPath(); f.arc(0, -r * 0.5, r * 0.55, Math.PI, 0); f.lineTo(r * 0.55, -r * 0.3); f.lineTo(-r * 0.55, -r * 0.3); f.fill();
+      f.fillStyle = '#20242c'; f.fillRect(-r * 0.4, -r * 0.5, r * 0.8, r * 0.12);
+      f.fillStyle = '#ff7a3a'; f.fillRect(-r * 0.3, -r * 0.48, r * 0.16, r * 0.08); f.fillRect(r * 0.14, -r * 0.48, r * 0.16, r * 0.08);
+      f.fillStyle = '#a6b1be';
+      f.beginPath(); f.ellipse(-r * 0.7, -r * 0.05, r * 0.32, r * 0.22, -0.4, 0, 7); f.ellipse(r * 0.7, -r * 0.05, r * 0.32, r * 0.22, 0.4, 0, 7); f.fill();
+      f.fillStyle = '#c8d2dc'; f.fillRect(-r * 0.04, -r * 1.06, r * 0.08, r * 0.32);
+      if (c.pv < 2) {
+        f.strokeStyle = '#1a1a20'; f.lineWidth = 2;
+        f.beginPath(); f.moveTo(-r * 0.2, -r * 0.95); f.lineTo(-r * 0.05, -r * 0.7); f.lineTo(-r * 0.22, -r * 0.55); f.moveTo(r * 0.5, -r * 0.1); f.lineTo(r * 0.75, r * 0.05); f.stroke();
+      }
+    } else {
+      f.fillStyle = '#ffd84a'; f.shadowColor = '#ffd84a'; f.shadowBlur = 8;
+      f.beginPath(); f.ellipse(-r * 0.2, -r * 0.5, r * 0.11, r * 0.08, 0.3, 0, 7); f.ellipse(r * 0.2, -r * 0.5, r * 0.11, r * 0.08, -0.3, 0, 7); f.fill();
+      f.shadowBlur = 0;
+      f.fillStyle = '#1a1a14'; f.fillRect(-r * 0.22, -r * 0.24, r * 0.44, r * 0.08);
+      f.fillStyle = '#eee8d0'; for (let k = -2; k <= 2; k++) f.fillRect(k * r * 0.09 - 1, -r * 0.24, 2, 4);
+    }
+    f.restore();
+  }
+
+  function dessinerChasseur(f, T, ang, t, recul) {
+    const x = T[0], y = T[1];
+    const sol = Math.min(898, y + 46);
+    f.save();
+    // Ombre
+    f.fillStyle = '#0007'; f.beginPath(); f.ellipse(x, sol, 26, 6, 0, 0, 7); f.fill();
+    // Jambes et bottes
+    f.fillStyle = '#1c1418'; f.fillRect(x - 11, y + 18, 8, sol - y - 22); f.fillRect(x + 3, y + 18, 8, sol - y - 22);
+    f.fillStyle = '#0e0a0c'; f.fillRect(x - 14, sol - 8, 13, 8); f.fillRect(x + 2, sol - 8, 13, 8);
+    // Manteau
+    const gr = f.createLinearGradient(x - 20, 0, x + 20, 0);
+    gr.addColorStop(0, '#2a1a26'); gr.addColorStop(0.5, '#4a2e3e'); gr.addColorStop(1, '#22141e');
+    f.fillStyle = gr; f.beginPath(); f.moveTo(x - 13, y - 16); f.lineTo(x + 13, y - 16); f.lineTo(x + 21, y + 26 + Math.sin(t * 2) * 1.5); f.lineTo(x - 21, y + 26 - Math.sin(t * 2) * 1.5); f.fill();
+    f.fillStyle = '#d8b04a'; f.fillRect(x - 1.5, y - 10, 3, 3); f.fillRect(x - 1.5, y, 3, 3); f.fillRect(x - 1.5, y + 10, 3, 3);
+    f.fillStyle = '#7a2030'; f.fillRect(x - 13, y - 17, 26, 5);
+    // Bras tendu et pistolet
+    const ex = x, ey = y - 12, lb = 26 - recul * 6;
+    const bx = ex + Math.cos(ang) * lb, by = ey + Math.sin(ang) * lb;
+    f.strokeStyle = '#3a2434'; f.lineWidth = 8; f.lineCap = 'round';
+    f.beginPath(); f.moveTo(ex, ey); f.lineTo(bx, by); f.stroke();
+    f.save(); f.translate(bx, by); f.rotate(ang);
+    f.fillStyle = '#1a1a1e'; f.fillRect(-2, -3.5, 18, 7);
+    f.fillStyle = '#c9d2dc'; f.fillRect(4, -2.5, 14, 3);
+    f.fillStyle = '#5a3a20'; f.fillRect(-2, 0, 6, 9);
+    f.restore();
+    // Tête et chapeau
+    f.fillStyle = '#d9c2a8'; f.beginPath(); f.arc(x, y - 27, 9, 0, 7); f.fill();
+    f.fillStyle = '#7a5a4a'; f.fillRect(x - 6, y - 22, 12, 3);
+    f.fillStyle = '#16100e'; f.beginPath(); f.ellipse(x, y - 33, 19, 4.5, 0, 0, 7); f.fill();
+    f.fillRect(x - 10, y - 50, 20, 17);
+    f.fillStyle = '#7a2030'; f.fillRect(x - 10, y - 38, 20, 4);
+    f.restore();
+  }
+
+  // ---------------------------------------------------------------------
+  // Particules et effets
+  // ---------------------------------------------------------------------
+  let parts = [];
+  function jaillir(x, y, n, coul, vit, vie, taille, grav) {
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, v = vit * (0.3 + Math.random() * 0.7);
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie, max: vie, coul, taille: taille * (0.6 + Math.random() * 0.8), grav: grav || 0 });
+    }
+  }
+  function majParts(dt) {
+    for (const p of parts) { p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.vx *= 1 - dt * 1.5; }
+    parts = parts.filter((p) => p.vie > 0);
+  }
+  function dessinerParts(f) {
+    for (const p of parts) { f.globalAlpha = Math.max(0, p.vie / p.max); f.fillStyle = p.coul; f.fillRect(p.x - p.taille / 2, p.y - p.taille / 2, p.taille, p.taille); }
+    f.globalAlpha = 1;
+  }
+  let secousse = 0, eclair = 0, recul = 0;
+
+  // ---------------------------------------------------------------------
+  // Sons (Web Audio, rien avant la première action)
+  // ---------------------------------------------------------------------
+  let AC = null, sortie = null, ambiance = null;
+  function audio() {
+    if (modeApercu || window.JEL_AFFICHE) return null;
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+        sortie = AC.createGain(); sortie.gain.value = P.son ? 0.8 : 0; sortie.connect(AC.destination);
+      } catch (e) { AC = null; }
+    }
+    if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+    return AC;
+  }
+  function majSon() {
+    if (sortie) sortie.gain.value = P.son ? 0.8 : 0;
+    const svg = P.son
+      ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#f1ead9"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#f1ead9" stroke-width="2" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#f1ead9"/><path d="M16 9l5 6M21 9l-5 6" stroke="#c2465a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    for (const id of ['b-son', 'b-son-titre', 'b-son-pause']) { const b = $(id); b.innerHTML = svg; b.setAttribute('aria-pressed', P.son ? 'true' : 'false'); }
+  }
+  function basculerSon() { P.son = !P.son; audio(); majSon(); demarrerAmbiance(); }
+  function ton(freq, duree, type, vol, freqFin, debut) {
+    const A = audio(); if (!A || !P.son) return;
+    const t0 = A.currentTime + (debut || 0);
+    const o = A.createOscillator(), gn = A.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (freqFin) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqFin), t0 + duree);
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+    o.connect(gn); gn.connect(sortie); o.start(t0); o.stop(t0 + duree + 0.05);
+  }
+  let bruitBuf = null;
+  function souffle(duree, vol, freq, typeFiltre, freqFin, debut) {
+    const A = audio(); if (!A || !P.son) return;
+    if (!bruitBuf) { bruitBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = bruitBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t0 = A.currentTime + (debut || 0);
+    const src = A.createBufferSource(); src.buffer = bruitBuf; src.loop = true;
+    const fl = A.createBiquadFilter(); fl.type = typeFiltre || 'bandpass'; fl.frequency.setValueAtTime(freq, t0);
+    if (freqFin) fl.frequency.exponentialRampToValueAtTime(freqFin, t0 + duree);
+    const gn = A.createGain(); gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+    src.connect(fl); fl.connect(gn); gn.connect(sortie); src.start(t0); src.stop(t0 + duree + 0.05);
+  }
+  const SONS = {
+    clic: () => ton(900, 0.05, 'triangle', 0.08),
+    tir: () => { souffle(0.25, 0.6, 1400, 'bandpass', 300); ton(140, 0.25, 'square', 0.15, 50); },
+    rebond: (n) => { ton(700 + n * 90, 0.12, 'triangle', 0.13, 1400 + n * 120); souffle(0.06, 0.15, 3000, 'highpass'); },
+    miroir: () => { ton(1500, 0.3, 'sine', 0.1); ton(2250, 0.25, 'sine', 0.06); },
+    tue: () => { souffle(0.45, 0.35, 500, 'lowpass', 90); ton(220, 0.4, 'sawtooth', 0.12, 60); },
+    spectre: () => { ton(880, 0.6, 'sine', 0.14, 220); ton(660, 0.5, 'triangle', 0.08, 180, 0.05); },
+    armure: () => { ton(320, 0.18, 'square', 0.12, 240); ton(980, 0.22, 'triangle', 0.1, 900); },
+    chaine: () => { souffle(0.12, 0.3, 4000, 'highpass'); ton(1800, 0.1, 'square', 0.05); ton(1500, 0.1, 'square', 0.05, null, 0.06); },
+    crash: () => { souffle(0.9, 0.7, 900, 'lowpass', 80); souffle(0.6, 0.25, 5000, 'highpass'); ton(80, 0.5, 'sine', 0.3, 40); },
+    porte: () => ton(110, 0.3, 'sine', 0.07, 160),
+    porteOuverte: () => { ton(90, 0.6, 'sawtooth', 0.08, 150); souffle(0.4, 0.1, 300, 'bandpass'); },
+    bois: () => { souffle(0.3, 0.5, 600, 'bandpass', 200); ton(180, 0.15, 'square', 0.1, 90); },
+    eclat: () => { ton(1300, 0.1, 'triangle', 0.1); ton(1650, 0.1, 'triangle', 0.1, null, 0.05); ton(1950, 0.12, 'triangle', 0.1, null, 0.1); },
+    ralenti: () => ton(220, 0.9, 'sine', 0.18, 70),
+    victoire: () => [392, 466, 587, 784].forEach((f, k) => ton(f, 0.35, 'triangle', 0.14, null, k * 0.11)),
+    parfait: () => { [523, 659, 784, 1046, 1318].forEach((f, k) => ton(f, 0.4, 'triangle', 0.14, null, k * 0.09)); ton(2093, 0.8, 'sine', 0.06, null, 0.45); },
+    defaite: () => [330, 294, 262, 196].forEach((f, k) => ton(f, 0.35, 'sawtooth', 0.07, null, k * 0.14)),
+    arret: () => ton(300, 0.12, 'sine', 0.06, 200),
+  };
+  function son(nom, x) { if (SONS[nom]) SONS[nom](x); }
+  function demarrerAmbiance() {
+    const A = audio(); if (!A) return;
+    if (ambiance) { ambiance.gain.gain.setTargetAtTime(P.son ? 0.03 : 0, A.currentTime, 0.4); return; }
+    const gn = A.createGain(); gn.gain.value = 0;
+    const fl = A.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 260;
+    for (const fr of [55, 55.6, 82.4]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(fl); o.start(); }
+    const lfo = A.createOscillator(), lg = A.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 90; lfo.connect(lg); lg.connect(fl.frequency); lfo.start();
+    fl.connect(gn); gn.connect(sortie);
+    ambiance = { gain: gn };
+    gn.gain.setTargetAtTime(P.son ? 0.03 : 0, A.currentTime, 1.5);
+  }
+
+  // ---------------------------------------------------------------------
+  // État de la partie
+  // ---------------------------------------------------------------------
+  let etat = 'titre';          // titre, niveaux, jeu, pause, fin, fiche, bilan
+  let phase = 'vise';          // vise, tir, fin (pendant l'état jeu)
+  let n = 0, E = null;
+  let visee = 90;              // degrés, 90 = vers le haut
+  let typeBalle = 'argent';
+  let miroirChoisi = -1;
+  let echecs = 0, indice = false;
+  let tirInfo = null, rejeu = false, resultat = null;
+  let ralenti = null, tFinVu = 0, tempsFin = 0;
+  let combo = { t: -9, n: 0 };
+  let acc = 0;
+  let tutoEtape = 0;           // 0 rien, 1 viser, 2 lâcher
+  let demo = null;             // démonstration de l'écran titre
+  let modeApercu = false, gele = false;
+  let vise = false;            // doigt posé
+  let toucheDebut = null;
+
+  function montrer(id) {
+    for (const e of ['ecran-titre', 'ecran-niveaux', 'ecran-pause', 'ecran-fin', 'ecran-fiche', 'ecran-bilan']) $(e).classList.toggle('cache', e !== id);
+  }
+  function hud(v) {
+    hudVisible = v;
+    $('hud-haut').classList.toggle('cache', !v); $('hud-bas').classList.toggle('cache', !v);
+    miseEnPage();
+  }
+  function bulle(html) {
+    const b = $('bulle');
+    if (!html) { b.classList.add('cache'); return; }
+    b.innerHTML = html; b.classList.remove('cache');
+    placerBulle();
+  }
+  // La bulle se met là où elle ne cache rien : sur le côté (grand écran) ou dans la bande au-dessus de la pièce.
+  function placerBulle() {
+    const b = $('bulle');
+    if (b.classList.contains('cache')) return;
+    const st = b.style;
+    if (ox > 250) {
+      st.maxWidth = Math.min(320, ox - 40) + 'px'; st.left = ox / 2 + 'px'; st.top = (oy + S.H * ech * 0.3) + 'px';
+      st.transform = 'translate(-50%, -50%)';
+    } else {
+      st.maxWidth = ''; st.left = '50%';
+      const bande = oy - 58;
+      st.top = (bande > 50 ? 58 + bande / 2 : oy + 70) + 'px';
+      st.transform = 'translate(-50%, -50%)';
+    }
+  }
+  const tactile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const aideClavier = () => (tactile ? '' : '<small>' + echap(tr('tuto.clavier')) + '</small>');
+  function annonce(texte) {
+    const a = document.createElement('div'); a.id = 'annonce'; a.textContent = texte;
+    const ancien = $('annonce'); if (ancien) ancien.remove();
+    document.body.appendChild(a); setTimeout(() => a.remove(), 1200);
+  }
+  const echap = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function vivantes() { return E ? E.cr.filter((c) => !c.mort).length : 0; }
+  function majHud() {
+    if (!E) return;
+    const N = NIVEAUX[n];
+    $('hud-niveau').textContent = tr('hud.niveau', { n: n + 1 }) + ' · ' + tr('lieu.' + N.lieu);
+    $('p-par').title = tr('hud.parfait', { n: N.par });
+    $('n-par').textContent = '≤ ' + N.par;
+    $('n-cr').textContent = String(vivantes());
+    const reb = E.tir ? Math.max(0, ...E.balles.map((b) => b.rebonds)) : 0;
+    $('n-reb').textContent = reb + ' / ' + N.rebonds;
+    const vise2 = phase === 'vise' && etat === 'jeu';
+    $('b-tirer').disabled = !vise2;
+    const bb = $('b-balle');
+    bb.classList.toggle('cache', n < BALLE_PERCANTE);
+    if (bb.dataset.type !== typeBalle) { bb.dataset.type = typeBalle; bb.innerHTML = ICONES_BALLE[typeBalle]; }
+    const nom = tr('balle.' + typeBalle);
+    bb.setAttribute('aria-label', tr('aria.balle', { balle: nom })); bb.title = nom;
+  }
+  const ICONES_BALLE = {
+    argent: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#e9eef5" stroke="#8a96a8" stroke-width="2"/><circle cx="9.5" cy="9.5" r="2" fill="#fff"/></svg>',
+    percante: '<svg viewBox="0 0 24 24"><path d="M3 12 L15 7 L21 12 L15 17 Z" fill="#f0b35a" stroke="#8a5420" stroke-width="1.5"/><path d="M3 12 H9" stroke="#fff3" stroke-width="2"/></svg>',
+    eclat: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4" fill="#9fc7ff"/><circle cx="16" cy="8" r="3" fill="#9fc7ff"/><circle cx="17" cy="17" r="3" fill="#9fc7ff"/></svg>',
+  };
+  function balleSuivante() {
+    if (phase !== 'vise' || n < BALLE_PERCANTE) return;
+    const dispo = ['argent', 'percante'].concat(n >= BALLE_ECLAT ? ['eclat'] : []);
+    typeBalle = dispo[(dispo.indexOf(typeBalle) + 1) % dispo.length];
+    son('clic'); majHud();
+    bulle(echap(tr('balle.' + typeBalle)));
+    clearTimeout(balleSuivante.m); balleSuivante.m = setTimeout(() => { if (phase === 'vise' && !tutoEtape) bulle(indice ? echap(tr('indice.actif')) : null); }, 1800);
+  }
+
+  // ---------------------------------------------------------------------
+  // Lancer un niveau
+  // ---------------------------------------------------------------------
+  function lancer(k, sansFiche) {
+    n = Math.max(0, Math.min(NIVEAUX.length - 1, k));
+    E = S.creerEtat(n);
+    phase = 'vise'; visee = 90; typeBalle = 'argent'; miroirChoisi = -1;
+    tirInfo = null; rejeu = false; resultat = null; ralenti = null; parts = []; acc = 0; tempsFin = 0;
+    if (k !== dernierNiveau) { echecs = 0; indice = false; }
+    dernierNiveau = k;
+    if (indice) { const s = solution(n); visee = s[0]; typeBalle = s[2]; }
+    etat = 'jeu'; montrer(null); hud(true); majHud();
+    bulle(null);
+    const N = NIVEAUX[n];
+    if (!modeApercu) {
+      if (N.nouveau && N.nouveau !== 'base' && !P.vus[N.nouveau] && !sansFiche) { ouvrirFiche(N.nouveau); return; }
+      debutNiveau();
+    }
+  }
+  let dernierNiveau = -1;
+  function debutNiveau() {
+    etat = 'jeu'; montrer(null);
+    const N = NIVEAUX[n];
+    if (N.nouveau === 'base' && !P.vus.base) {
+      tutoEtape = 1;
+      bulle(echap(tr('tuto.viser')) + aideClavier());
+    } else {
+      tutoEtape = 0;
+      bulle(echap(tr('debut.objectif', { n: E.cr.length })) + (indice ? '<small>' + echap(tr('indice.actif')) + '</small>' : ''));
+      clearTimeout(debutNiveau.minuteur);
+      debutNiveau.minuteur = setTimeout(() => { if (phase === 'vise' && tutoEtape === 0) bulle(indice ? echap(tr('indice.actif')) : null); }, 2600);
+    }
+    demarrerAmbiance();
+  }
+
+  function tirerMaintenant() {
+    if (etat !== 'jeu' || phase !== 'vise' || !E) return;
+    audio();
+    const angle = -visee * RAD;
+    const snap = structuredClone(E);
+    tirInfo = { snap, angle, type: typeBalle };
+    S.tirer(E, angle, typeBalle);
+    preparerRalenti();
+    phase = 'tir'; acc = 0; recul = 1;
+    if (tutoEtape) { tutoEtape = 0; P.vus.base = true; }
+    bulle(null);
+    majHud();
+  }
+
+  // Le tir est rejoué à l'avance (simulation déterministe) : on sait quand tombe la dernière créature.
+  function preparerRalenti() {
+    const C = structuredClone(E);
+    let tDernier = -1, xy = null;
+    for (let k = 0; k < 240 * 30 && !C.fini; k++) {
+      S.pas(C);
+      for (const ev of C.evts) if (ev.k === 'tue') { tDernier = C.t; xy = [ev.x, ev.y]; }
+      C.evts.length = 0;
+    }
+    ralenti = C.fini === 'gagne' && tDernier > 0 ? { debut: tDernier - 0.16, fin: tDernier + 0.28, x: xy[0], y: xy[1], joue: false } : null;
+  }
+
+  function traiterEvts(sonore) {
+    for (const ev of E.evts) {
+      const ss = sonore && !modeApercu;
+      switch (ev.k) {
+        case 'tir': jaillir(ev.x, ev.y, 14, '#ffd27a', 260, 0.3, 5); eclair = 0.25; secousse = Math.max(secousse, 3); if (ss) son('tir'); break;
+        case 'rebond': {
+          const coul = { miroir: '#cfefff', bois: '#c08a4a', porte: '#ffb050', mur: '#fff2c0' }[ev.sur] || '#fff';
+          jaillir(ev.x, ev.y, 10, coul, 220, 0.35, 4);
+          if (ss) { son('rebond', Math.min(ev.n, 10)); if (ev.sur === 'miroir') son('miroir'); }
+          break;
+        }
+        case 'porte': jaillir(ev.x, ev.y, 6, '#ffd27a', 80, 0.5, 4); if (ss) son('porte'); break;
+        case 'porteOuverte': jaillir(ev.x, ev.y, 18, '#9a8a7a', 120, 0.7, 5, 120); if (ss) son('porteOuverte'); break;
+        case 'chaine': jaillir(ev.x, ev.y, 12, '#d8c07a', 160, 0.5, 4, 400); if (ss) son('chaine'); break;
+        case 'crash': jaillir(ev.x, ev.y, 40, '#bfe4ff', 380, 0.9, 5, 700); jaillir(ev.x, ev.y, 20, '#c9a24a', 260, 0.7, 6, 600); secousse = Math.max(secousse, 10); if (ss) son('crash'); break;
+        case 'bois': jaillir(ev.x, ev.y, 30, '#a0703a', 300, 0.8, 6, 600); secousse = Math.max(secousse, 4); if (ss) son('bois'); break;
+        case 'eclat': jaillir(ev.x, ev.y, 18, '#9fc7ff', 260, 0.4, 4); if (ss) son('eclat'); break;
+        case 'arret': jaillir(ev.x, ev.y, 8, '#aaa', 60, 0.5, 4); if (ss) son('arret'); break;
+        case 'armure': jaillir(ev.x, ev.y, 16, '#ffe0a0', 260, 0.35, 3); secousse = Math.max(secousse, 3); if (ss) son('armure'); break;
+        case 'tue': {
+          const coul = ev.type === 's' ? '#d6c0ff' : '#5a5a52';
+          jaillir(ev.x, ev.y, 34, coul, 200, 1.1, 6, -60);
+          jaillir(ev.x, ev.y, 14, '#ff9a3c', 160, 0.8, 3, -120);
+          secousse = Math.max(secousse, 5);
+          if (ss) son(ev.type === 's' ? 'spectre' : 'tue');
+          if (E.t - combo.t < 0.15) combo.n++; else combo.n = 1;
+          combo.t = E.t;
+          if (combo.n >= 2 && ss) annonce(combo.n === 2 ? tr('combo.deux') : combo.n === 3 ? tr('combo.trois') : tr('combo.plus', { n: combo.n }));
+          break;
+        }
+      }
+    }
+    E.evts.length = 0;
+  }
+
+  function finDuTir() {
+    phase = 'fin';
+    const gagne = E.fini === 'gagne';
+    if (rejeu) { rejeu = false; afficherFin(); return; }
+    const N = NIVEAUX[n];
+    if (gagne) {
+      const e = S.etoiles(n, E.rebFin, tirInfo.type);
+      const score = 1000 * e + 150 * Math.max(0, N.rebonds - E.rebFin) + 100 * E.cr.length;
+      const ancienRecord = P.records[n] || 0;
+      const premiereFois = !P.etoiles[n];
+      P.etoiles[n] = Math.max(P.etoiles[n] || 0, e);
+      P.records[n] = Math.max(ancienRecord, score);
+      P.ouvert = Math.max(P.ouvert, Math.min(NIVEAUX.length - 1, n + 1));
+      resultat = { gagne: true, e, score, record: P.records[n], nouveauRecord: score > ancienRecord && ancienRecord > 0, reb: E.rebFin, type: tirInfo.type,
+        debloque: premiereFois && n + 1 === BALLE_PERCANTE ? 'percante' : premiereFois && n + 1 === BALLE_ECLAT ? 'eclat' : null };
+      echecs = 0;
+      enregistrer(Math.min(NIVEAUX.length, n + 2));
+      if (window.FMG) window.FMG.reportEnd({ completed: true, level: n + 1 });
+      if (NIVEAUX.every((x, i) => (P.etoiles[i] || 0) > 0)) {
+        if (window.FMG) window.FMG.reportComplete({ stars: etoilesTotal(), maxStars: NIVEAUX.length * 3 });
+      }
+      son(e === 3 && tirInfo.type !== 'eclat' ? 'parfait' : 'victoire');
+    } else {
+      echecs++;
+      resultat = { gagne: false, reste: vivantes() };
+      if (window.FMG) window.FMG.reportEnd({ completed: false, level: n + 1 });
+      son('defaite');
+    }
+    afficherFin();
+  }
+
+  const ETOILE_SVG = (pleine) => `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="${pleine ? '#f2c85a' : '#3a2e40'}" stroke="${pleine ? '#fff1b8' : '#5b4660'}" stroke-width="1.2"/></svg>`;
+  function afficherFin() {
+    etat = 'fin'; montrer('ecran-fin'); bulle(null);
+    const R = resultat;
+    const etoiles = $('fin-etoiles'), infos = $('fin-infos');
+    etoiles.innerHTML = '';
+    infos.innerHTML = '';
+    const ligne = (txt, cls) => { const d = document.createElement('div'); d.textContent = txt; if (cls) d.className = cls; infos.appendChild(d); };
+    if (R.gagne) {
+      $('fin-titre').textContent = R.e === 3 ? tr('fin.parfait') : tr('fin.gagne');
+      for (let k = 0; k < 3; k++) {
+        etoiles.insertAdjacentHTML('beforeend', ETOILE_SVG(k < R.e));
+        const s = etoiles.lastElementChild; setTimeout(() => s.classList.add('vue'), 250 + k * 280);
+      }
+      ligne(tr('fin.rebonds', { n: R.reb }));
+      ligne(tr('fin.score', { n: R.score }), 'note');
+      ligne(R.nouveauRecord ? tr('fin.nouveauRecord') : tr('fin.record', { n: R.record }), R.nouveauRecord ? 'note' : 'discret');
+      if (R.type === 'eclat') ligne(tr('fin.eclat'), 'discret');
+      else if (R.e < 3) ligne(tr('fin.mieux', { n: NIVEAUX[n].par }), 'discret');
+      if (R.debloque) ligne(tr('fin.debloque.' + R.debloque), 'note');
+    } else {
+      $('fin-titre').textContent = tr('fin.perdu');
+      ligne(tr('fin.reste', { n: R.reste }));
+      if (echecs >= 2 && !indice) ligne(tr('fin.conseilIndice'), 'discret');
+    }
+    $('b-suivant').classList.toggle('cache', !R.gagne);
+    $('b-suivant').textContent = n === NIVEAUX.length - 1 ? tr('bouton.bilan') : tr('bouton.suivant');
+    $('b-reessayer').classList.toggle('cache', R.gagne);
+    $('b-indice').classList.toggle('cache', R.gagne || echecs < 2 || indice);
+    $('b-rejouer').classList.toggle('cache', !R.gagne);
+    $('b-revoir').classList.toggle('cache', !tirInfo);
+    setTimeout(() => { const b = R.gagne ? $('b-suivant') : $('b-reessayer'); if (etat === 'fin') b.focus({ preventScroll: true }); }, 50);
+  }
+
+  function revoir() {
+    if (!tirInfo) return;
+    E = structuredClone(tirInfo.snap);
+    S.tirer(E, tirInfo.angle, tirInfo.type);
+    parts = []; preparerRalenti();
+    phase = 'tir'; rejeu = true; acc = 0; tempsFin = 0; recul = 1;
+    etat = 'jeu'; montrer(null); hud(true); majHud();
+    bulle(echap(tr('revoir.bulle')));
+  }
+
+  // ---------------------------------------------------------------------
+  // Fiches des mécaniques
+  // ---------------------------------------------------------------------
+  let fiche = null;
+  function ouvrirFiche(cle) {
+    fiche = { cle, t0: performance.now() };
+    etat = 'fiche'; montrer('ecran-fiche'); bulle(null);
+    $('fiche-titre').textContent = tr('fiche.' + cle + '.titre');
+    $('fiche-texte').textContent = tr('fiche.' + cle + '.texte');
+    setTimeout(() => $('b-compris').focus({ preventScroll: true }), 50);
+  }
+  function fermerFiche() {
+    if (!fiche) return;
+    P.vus[fiche.cle] = true;
+    fiche = null;
+    debutNiveau();
+  }
+  // Petite scène animée (monde de 260 × 190)
+  function dessinerFiche(t) {
+    const c = $('fiche-dessin'), f = c.getContext('2d');
+    f.setTransform(c.width / 260, 0, 0, c.height / 190, 0, 0);
+    const gr = f.createLinearGradient(0, 0, 0, 190); gr.addColorStop(0, '#2a1a2a'); gr.addColorStop(1, '#120c16');
+    f.fillStyle = gr; f.fillRect(0, 0, 260, 190);
+    const cle = fiche.cle, cyc = t % 3.2, u = cyc / 3.2;
+    const balle = (x, y, coul) => { f.fillStyle = coul || '#f4f8ff'; f.shadowColor = '#fff'; f.shadowBlur = 10; f.beginPath(); f.arc(x, y, 5, 0, 7); f.fill(); f.shadowBlur = 0; };
+    const traj = (pts, k, coul) => {
+      // Balle le long d'une ligne brisée, fraction k
+      let tot = 0; const L2 = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L2.push(l); tot += l; }
+      let d = tot * Math.min(1, k); f.strokeStyle = '#ffffff55'; f.lineWidth = 2; f.setLineDash([5, 5]); f.beginPath(); f.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) f.lineTo(pts[i][0], pts[i][1]); f.stroke(); f.setLineDash([]);
+      for (let i = 0; i < L2.length; i++) { if (d <= L2[i]) { const a = d / L2[i]; const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * a, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * a; balle(x, y, coul); return [x, y]; } d -= L2[i]; }
+      return pts[pts.length - 1];
+    };
+    f.fillStyle = '#5b4a52'; f.fillRect(0, 0, 260, 8); f.fillRect(0, 182, 260, 8); f.fillRect(0, 0, 8, 190); f.fillRect(252, 0, 8, 190);
+    const cr = (x, y, type, pv, a) => dessinerCreature(f, { x, y, x0: x, r: 18, type, pv }, t, a === undefined ? 1 : a);
+    if (cle === 'miroir') {
+      const ang = u < 0.5 ? 0 : 45;
+      const m = { cx: 180, cy: 120, len: 70, ang }; S.majMiroir(m);
+      dessinerMiroir(f, m, t, true, false);
+      if (u >= 0.5) traj([[30, 120], [180, 120], [180, 20]], (u - 0.5) * 2.4);
+      else traj([[30, 120], [176, 120], [30, 120]], u * 2.4);
+      cr(180, 40, 'g', 1, u > 0.85 ? 0 : 1);
+    } else if (cle === 'armure') {
+      cr(200, 60, 'a', u < 0.45 ? 2 : 1, u > 0.8 ? 0 : 1);
+      traj([[40, 170], [238, 40], [80, 12]], u * 1.25);
+    } else if (cle === 'lustre') {
+      const y = u < 0.45 ? 70 : Math.min(150, 70 + Math.pow((u - 0.45) * 6, 2) * 40);
+      dessinerLustre(f, { x: 170, y0: 8, y, w: 70, etat: u < 0.45 ? 'pendu' : y >= 150 ? 'pose' : 'chute' }, t, true);
+      cr(170, 160, 'a', 2, y >= 150 ? 0 : 1);
+      traj([[30, 170], [170, 40], [252, 20]], u * 1.8);
+    } else if (cle === 'percante') {
+      dessinerPlanche(f, { x1: 140, y1: 20, x2: 140, y2: 180, actif: u < 0.4 }, t);
+      cr(210, 100, 'g', 1, u > 0.65 ? 0 : 1);
+      traj([[30, 100], [252, 100]], u * 1.3, '#f0b35a');
+    } else if (cle === 'porte') {
+      const p = { x1: 100, y1: 70, x2: 180, y2: 70, cx: 140, cy: 70, actif: u < 0.45, ouv: u > 0.3 ? (u - 0.3) * 2 : -1 };
+      dessinerPorte(f, p, t);
+      f.fillStyle = '#5b4a52'; f.fillRect(8, 62, 92, 16); f.fillRect(180, 62, 72, 16);
+      cr(140, 30, 'g', 1, u > 0.85 ? 0 : 1);
+      if (u < 0.45) traj([[60, 170], [140, 78], [220, 170]], u * 2.2);
+      else traj([[220, 170], [140, 20]], (u - 0.45) * 2.4);
+    } else if (cle === 'eclat') {
+      if (u < 0.4) traj([[40, 170], [130, 12]], u * 2.5, '#9fc7ff');
+      else for (const d of [-40, 0, 40]) traj([[130, 12], [130 + d * 2.5, 182]], (u - 0.4) * 1.7, '#9fc7ff');
+      cr(60, 150, 'g', 1, u > 0.75 ? 0 : 1); cr(200, 150, 'g', 1, u > 0.75 ? 0 : 1);
+    } else if (cle === 'mobile') {
+      const x = 130 + Math.sin(t * 2) * 70;
+      f.strokeStyle = '#9fd18b55'; f.setLineDash([4, 6]); f.beginPath(); f.moveTo(60, 70); f.lineTo(200, 70); f.stroke(); f.setLineDash([]);
+      cr(x, 70, 'g', 1);
+      traj([[130, 175], [130, 12]], u * 1.3);
+    } else if (cle === 'spectre') {
+      const m = { cx: 200, cy: 100, len: 70, ang: 90 }; S.majMiroir(m);
+      dessinerMiroir(f, m, t, false, true);
+      const x = 120 + Math.sin(t * 1.4) * 80;
+      const a = Math.max(0.05, Math.min(1, (130 - Math.abs(x - 200)) / 80));
+      cr(x, 100, 's', 1, a);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Écrans
+  // ---------------------------------------------------------------------
+  function allerTitre() {
+    etat = 'titre'; hud(false); bulle(null); montrer('ecran-titre');
+    E = null; nouvelleDemo();
+    setTimeout(() => $('b-jouer').focus({ preventScroll: true }), 50);
+  }
+  function allerNiveaux() {
+    etat = 'niveaux'; hud(false); bulle(null); montrer('ecran-niveaux');
+    if (!demo) nouvelleDemo();
+    E = null;
+    const grille = $('grille'); grille.innerHTML = '';
+    $('total-etoiles').textContent = tr('niveaux.etoiles', { n: etoilesTotal(), max: NIVEAUX.length * 3 });
+    for (const lieu of ['manoir', 'chapelle', 'caves', 'theatre']) {
+      const gpe = document.createElement('div'); gpe.className = 'groupe';
+      const h = document.createElement('h3'); h.textContent = tr('lieu.' + lieu); gpe.appendChild(h);
+      const cases = document.createElement('div'); cases.className = 'cases';
+      NIVEAUX.forEach((N, i) => {
+        if (N.lieu !== lieu) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'case';
+        const ferme = i > P.ouvert;
+        if (ferme) { b.classList.add('ferme'); b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-label', tr('aria.verrou', { n: i + 1 })); }
+        else b.setAttribute('aria-label', tr('aria.niveau', { n: i + 1, e: P.etoiles[i] || 0 }));
+        if (i === P.ouvert) b.classList.add('courant');
+        const num = document.createElement('b'); num.textContent = String(i + 1);
+        const et = document.createElement('span'); et.textContent = ferme ? '🔒' : '★'.repeat(P.etoiles[i] || 0) + '☆'.repeat(3 - (P.etoiles[i] || 0));
+        b.append(num, et);
+        b.addEventListener('click', () => { if (ferme) return; son('clic'); lancer(i); });
+        cases.appendChild(b);
+      });
+      gpe.appendChild(cases); grille.appendChild(gpe);
+    }
+    setTimeout(() => { const b = grille.querySelector('.courant') || grille.querySelector('.case'); if (b) b.focus({ preventScroll: true }); }, 50);
+  }
+  function pause() {
+    if (etat !== 'jeu') return;
+    etat = 'pause'; montrer('ecran-pause'); bulle(null);
+    setTimeout(() => $('b-reprendre').focus({ preventScroll: true }), 50);
+  }
+  function reprendre() {
+    if (etat !== 'pause') return;
+    etat = 'jeu'; montrer(null);
+    if (tutoEtape === 1) bulle(echap(tr('tuto.viser')) + aideClavier());
+    if (phase === 'fin') afficherFin();
+  }
+  function afficherBilan() {
+    etat = 'bilan'; hud(false); bulle(null); montrer('ecran-bilan');
+    E = null; nouvelleDemo();
+    const i = $('bilan-infos'); i.innerHTML = '';
+    for (const [txt, cls] of [[tr('bilan.etoiles', { n: etoilesTotal(), max: NIVEAUX.length * 3 }), 'note'], [tr('bilan.score', { n: scoreTotal() }), '']]) {
+      const d = document.createElement('div'); d.textContent = txt; if (cls) d.className = cls; i.appendChild(d);
+    }
+    setTimeout(() => $('b-bilan-rejouer').focus({ preventScroll: true }), 50);
+  }
+
+  function jouer() {
+    audio(); son('clic');
+    window.JEL_SAVE.reprise({
+      jeu: JEU,
+      onContinuer: (d) => { chargerProgression(); majSon(); lancer(Math.max(0, Math.min(P.ouvert, (d && d.niveau ? d.niveau : 1) - 1))); },
+      onNouvelle: () => { const son2 = P.son; P = progressionVide(); P.son = son2; dernierNiveau = -1; lancer(0); },
+      onEffacer: () => { const son2 = P.son; P = progressionVide(); P.son = son2; dernierNiveau = -1; lancer(0); },
+    });
+  }
+
+  // Sauvegarde à la fermeture pendant une partie
+  window.JEL_SAVE.surFermeture(() => {
+    if (!E || !(etat === 'jeu' || etat === 'pause' || etat === 'fin' || etat === 'fiche')) return;
+    enregistrer(etat === 'fin' && resultat && resultat.gagne ? Math.min(NIVEAUX.length, n + 2) : n + 1);
+  });
+
+  // ---------------------------------------------------------------------
+  // Démonstration de l'écran titre : le tir prévu du niveau 8, en boucle
+  // ---------------------------------------------------------------------
+  function nouvelleDemo() {
+    const k = 7, D = S.creerEtat(k), P8 = NIVEAUX[k].plan;
+    demo = { k, E: D, t: 0, tir: false, fin: 0, angle: 70 };
+    D.tirAngle = P8[0];
+  }
+  function majDemo(dt) {
+    if (!demo) return;
+    const D = demo.E;
+    demo.t += dt;
+    if (!demo.tir) {
+      demo.angle += (D.tirAngle - demo.angle) * Math.min(1, dt * 2.5);
+      S.pas(D, dt);
+      D.evts.length = 0;
+      if (demo.t > 1.6) { S.tirer(D, -D.tirAngle * RAD, 'argent'); D.angleTir = -D.tirAngle * RAD; demo.tir = true; }
+      return;
+    }
+    let a = dt;
+    while (a > 0) { S.pas(D); a -= S.PAS; E = D; traiterEvts(false); E = null; }
+    if (D.fini) { demo.fin += dt; if (demo.fin > 1.8) nouvelleDemo(); }
+  }
+
+  // ---------------------------------------------------------------------
+  // Rendu
+  // ---------------------------------------------------------------------
+  function visibiliteSpectre(X, c, pts, t) {
+    let a = 0.05 + Math.sin(t * 2 + c.x0) * 0.03;
+    for (const m of X.miroirs) { const d = Math.hypot(c.x - m.cx, c.y - m.cy); a = Math.max(a, Math.min(1, (260 - d) / 120)); }
+    if (pts) for (let i = 1; i < pts.length; i++) if (S.distSeg(c.x, c.y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) < c.r + 14) a = Math.max(a, 0.9);
+    for (const b of X.balles) if (b.vivant) a = Math.max(a, Math.min(1, (140 - Math.hypot(b.x - c.x, b.y - c.y)) / 90));
+    return Math.max(0, Math.min(1, a));
+  }
+
+  function dessinerTrainee(f, b) {
+    const pts = b.trace.concat([[b.x, b.y]]);
+    let reste = b.vivant ? 380 : 0;
+    if (!reste) return;
+    f.lineCap = 'round';
+    for (let i = pts.length - 1; i > 0 && reste > 0; i--) {
+      const [x2, y2] = pts[i], [x1, y1] = pts[i - 1];
+      const l = Math.hypot(x2 - x1, y2 - y1), u = Math.min(1, reste / Math.max(l, 1e-6));
+      const xa = x2 + (x1 - x2) * u, ya = y2 + (y1 - y2) * u;
+      const gr = f.createLinearGradient(x2, y2, xa, ya);
+      const a0 = reste / 380, a1 = Math.max(0, (reste - l) / 380);
+      const coul = b.type === 'percante' ? '240,179,90' : b.type === 'eclat' ? '159,199,255' : '235,245,255';
+      gr.addColorStop(0, `rgba(${coul},${0.85 * a0})`); gr.addColorStop(1, `rgba(${coul},${0.85 * a1})`);
+      f.strokeStyle = gr; f.lineWidth = 7 * a0 + 1;
+      f.beginPath(); f.moveTo(x2, y2); f.lineTo(xa, ya); f.stroke();
+      reste -= l;
+    }
+  }
+  function dessinerBalle(f, b) {
+    if (!b.vivant) return;
+    f.globalCompositeOperation = 'lighter';
+    const gr = f.createRadialGradient(b.x, b.y, 1, b.x, b.y, 46);
+    const c = b.type === 'percante' ? '255,190,100' : b.type === 'eclat' ? '160,200,255' : '220,235,255';
+    gr.addColorStop(0, `rgba(${c},.75)`); gr.addColorStop(1, `rgba(${c},0)`);
+    f.fillStyle = gr; f.fillRect(b.x - 46, b.y - 46, 92, 92);
+    f.globalCompositeOperation = 'source-over';
+    f.fillStyle = '#fff'; f.beginPath(); f.arc(b.x, b.y, 6.5, 0, 7); f.fill();
+  }
+
+  function dessinerVisee(f, X, t) {
+    const N = NIVEAUX[X.n];
+    const pts = S.apercu(X, -visee * RAD, typeBalle, N.apercu);
+    f.save();
+    f.lineCap = 'round';
+    // Pointillés qui avancent
+    let d0 = (t * 60) % 22;
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], l = Math.hypot(x2 - x1, y2 - y1);
+      const dernier = i === pts.length - 1;
+      for (let d = d0; d < l; d += 22) {
+        const u = d / l, a = dernier ? 0.85 * (1 - u) : 0.85;
+        f.fillStyle = `rgba(255,236,190,${a})`;
+        f.beginPath(); f.arc(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, 3.2, 0, 7); f.fill();
+      }
+      d0 = (d0 - l % 22 + 22) % 22;
+      if (!dernier) { f.strokeStyle = '#ffe7b0aa'; f.lineWidth = 2; f.beginPath(); f.arc(x2, y2, 8, 0, 7); f.stroke(); }
+    }
+    f.restore();
+    return pts;
+  }
+
+  // Tir gagnant montré par l'indice : [angle, angles des miroirs, balle]
+  function solution(k) {
+    const N = NIVEAUX[k];
+    return N.sol ? [N.sol[0], N.sol[1], 'argent'] : [N.plan[0], N.plan[2] || [], N.plan[3] || 'argent'];
+  }
+  function dessinerIndice(f, X, t) {
+    const P2 = solution(X.n), [x0, y0] = S.depart(X), a = -P2[0] * RAD;
+    f.strokeStyle = `rgba(242,200,90,${0.6 + Math.sin(t * 4) * 0.25})`; f.lineWidth = 4; f.setLineDash([10, 8]);
+    f.beginPath(); f.moveTo(x0, y0); f.lineTo(x0 + Math.cos(a) * 240, y0 + Math.sin(a) * 240); f.stroke(); f.setLineDash([]);
+    P2[1].forEach((ang, i) => {
+      const m = X.miroirs[i]; if (!m || m.ang === ang) return;
+      const g2 = { cx: m.cx, cy: m.cy, len: m.len, ang }; S.majMiroir(g2);
+      f.strokeStyle = '#f2c85a99'; f.lineWidth = 6; f.beginPath(); f.moveTo(g2.x1, g2.y1); f.lineTo(g2.x2, g2.y2); f.stroke();
+    });
+  }
+
+  function dessinerPiece(f, X, t, options) {
+    const N = NIVEAUX[X.n], lieu = N.lieu;
+    f.drawImage(interieur(lieu), 0, 0, S.L, S.H);
+    for (const [x, y, w, h] of N.murs || []) dessinerMur(f, x, y, w, h, lieu);
+    for (const s of X.segs) {
+      if (s.type === 'bois') dessinerPlanche(f, s, t);
+      else if (s.type === 'mur' && !(s.x1 === 0 && s.y1 === 0) && (N.lignes || []).some((l) => l[0] === s.x1 && l[1] === s.y1 && l[2] === s.x2 && l[3] === s.y2)) dessinerLigne(f, s, lieu);
+    }
+    for (const p of X.portes) dessinerPorte(f, p, t);
+    const verrou = X.tir || options.verrou;
+    X.miroirs.forEach((m, i) => dessinerMiroir(f, m, t, i === miroirChoisi && options.joueur, verrou));
+    let pts = null;
+    if (options.visee) pts = dessinerVisee(f, X, t);
+    if (options.indice) dessinerIndice(f, X, t);
+    for (const c of X.cr) {
+      if (c.mort) continue;
+      const a = c.type === 's' ? visibiliteSpectre(X, c, pts, t) : 1;
+      dessinerCreature(f, c, t, a);
+      // Reflet du spectre dans le miroir le plus proche
+      if (c.type === 's' && a > 0.2) {
+        for (const m of X.miroirs) {
+          if (Math.hypot(c.x - m.cx, c.y - m.cy) > 260) continue;
+          f.globalCompositeOperation = 'lighter'; f.strokeStyle = `rgba(200,160,255,${a * 0.5})`; f.lineWidth = 10;
+          f.beginPath(); f.moveTo(m.x1, m.y1); f.lineTo(m.x2, m.y2); f.stroke(); f.globalCompositeOperation = 'source-over';
+        }
+      }
+      if (c.per && !X.tir) {
+        f.strokeStyle = '#9fd18b33'; f.lineWidth = 2; f.setLineDash([4, 6]);
+        f.beginPath(); f.moveTo(c.x0 - c.mx, c.y0 - c.my); f.lineTo(c.x0 + c.mx, c.y0 + c.my); f.stroke(); f.setLineDash([]);
+      }
+    }
+    for (const lu of X.lustres) dessinerLustre(f, lu, t, true);
+    const ang = X.tir ? (X.angleTir !== undefined ? X.angleTir : -visee * RAD) : -(options.angle !== undefined ? options.angle : visee) * RAD;
+    dessinerChasseur(f, N.tireur, ang, t, recul);
+    for (const b of X.balles) dessinerTrainee(f, b);
+    for (const b of X.balles) dessinerBalle(f, b);
+    dessinerParts(f);
+    // Pénombre : coins sombres
+    const gr = f.createRadialGradient(300, 470, 160, 300, 450, 640);
+    gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000a');
+    f.fillStyle = gr; f.fillRect(0, 0, S.L, S.H);
+  }
+
+  function cadrePiece(f, lieu) {
+    const T = TEINTES[lieu];
+    f.fillStyle = '#000a'; f.fillRect(-26, -18, S.L + 52, S.H + 44);
+    f.strokeStyle = T.bois; f.lineWidth = 22; f.strokeRect(-11, -11, S.L + 22, S.H + 22);
+    f.strokeStyle = '#c9a24a'; f.lineWidth = 3; f.strokeRect(-20, -20, S.L + 40, S.H + 40); f.strokeRect(-2, -2, S.L + 4, S.H + 4);
+  }
+
+  let tJeu = 0;
+  function rendu() {
+    const lieu = E ? NIVEAUX[E.n].lieu : demo ? NIVEAUX[demo.k].lieu : 'manoir';
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(fondEcran(lieu), 0, 0);
+    const X = E || (demo && demo.E);
+    if (!X) return;
+    let z = 1, zx = 300, zy = 450;
+    if (E && ralenti && phase !== 'vise') {
+      const d = E.t < ralenti.debut ? 0 : E.t > ralenti.fin + 0.3 ? 0 : E.t > ralenti.fin ? 1 - (E.t - ralenti.fin) / 0.3 : Math.min(1, (E.t - ralenti.debut) / 0.08);
+      z = 1 + 0.22 * d; zx = ralenti.x; zy = ralenti.y;
+    }
+    const sx = (Math.random() - 0.5) * secousse, sy = (Math.random() - 0.5) * secousse;
+    const k = ech * dpr;
+    g.setTransform(k, 0, 0, k, (ox + sx) * dpr, (oy + sy) * dpr);
+    cadrePiece(g, lieu);
+    g.save();
+    g.beginPath(); g.rect(0, 0, S.L, S.H); g.clip();
+    g.setTransform(k * z, 0, 0, k * z, (ox + sx + ech * zx * (1 - z)) * dpr, (oy + sy + ech * zy * (1 - z)) * dpr);
+    const joueur = !!E && etat !== 'titre';
+    if (E) E.angleTir = tirInfo ? tirInfo.angle : undefined;
+    dessinerPiece(g, X, tJeu, {
+      visee: !!E && phase === 'vise' && (etat === 'jeu' || modeApercu),
+      indice: !!E && indice && phase === 'vise',
+      joueur, verrou: !E, angle: E ? visee : demo.angle,
+    });
+    if (!E && demo) { /* démonstration : rien d'autre */ }
+    // Main du tutoriel
+    if (E && tutoEtape && phase === 'vise') {
+      const [x0, y0] = S.depart(E), cible = NIVEAUX[0].plan[0] * RAD;
+      const u = (tJeu % 2.4) / 2.4, l = 60 + 170 * Math.min(1, u * 1.4);
+      const hx = x0 + Math.cos(-cible) * l, hy = y0 + Math.sin(-cible) * l;
+      g.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1;
+      dessinerMain(g, hx, hy);
+      g.globalAlpha = 1;
+    }
+    g.restore();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (eclair > 0) { g.fillStyle = `rgba(255,240,210,${eclair * 0.5})`; g.fillRect(0, 0, W, Hc); }
+  }
+  function dessinerMain(f, x, y) {
+    f.save(); f.translate(x, y); f.rotate(-0.3);
+    f.fillStyle = '#f3e2cc'; f.strokeStyle = '#3a2a2a'; f.lineWidth = 2.5;
+    f.beginPath(); f.roundRect ? f.roundRect(-9, -2, 18, 34, 8) : f.rect(-9, -2, 18, 34); f.fill(); f.stroke();
+    f.beginPath(); f.roundRect ? f.roundRect(-5, -30, 10, 34, 5) : f.rect(-5, -30, 10, 34); f.fill(); f.stroke();
+    f.fillStyle = '#ffffff55'; f.beginPath(); f.arc(0, -30, 13, 0, 7); f.fill();
+    f.restore();
+  }
+
+  // ---------------------------------------------------------------------
+  // Boucle
+  // ---------------------------------------------------------------------
+  let avant = performance.now();
+  function boucle(maintenant) {
+    let dt = Math.min(0.05, (maintenant - avant) / 1000); avant = maintenant;
+    if (gele) dt = 0;
+    tJeu += dt;
+    if (etat === 'fiche' && fiche) dessinerFiche((maintenant - fiche.t0) / 1000);
+    if (!E && demo) majDemo(dt);
+    if (E && (etat === 'jeu' || modeApercu) && !gele) {
+      if (phase === 'vise') { S.pas(E, dt); E.evts.length = 0; }
+      else {
+        let vitesse = 1;
+        if (ralenti && E.t >= ralenti.debut && E.t <= ralenti.fin) { vitesse = 0.2; if (!ralenti.joue) { ralenti.joue = true; son('ralenti'); } }
+        acc += dt * vitesse;
+        while (acc >= S.PAS) { S.pas(E); acc -= S.PAS; traiterEvts(true); }
+        if (phase === 'tir') {
+          if (E.fini) {
+            tempsFin += dt;
+            const attente = E.fini === 'gagne' ? 1.0 : 0.6;
+            if (tempsFin > attente && (!ralenti || E.t > ralenti.fin + 0.3)) finDuTir();
+          }
+          majHud();
+        }
+      }
+    }
+    if (!gele) {
+      majParts(dt * (ralenti && E && E.t >= ralenti.debut && E.t <= ralenti.fin ? 0.3 : 1));
+      secousse = Math.max(0, secousse - dt * 30); eclair = Math.max(0, eclair - dt * 2); recul = Math.max(0, recul - dt * 4);
+    }
+    rendu();
+    requestAnimationFrame(boucle);
+  }
+
+  // ---------------------------------------------------------------------
+  // Commandes
+  // ---------------------------------------------------------------------
+  function versMonde(e) {
+    const r = cv.getBoundingClientRect();
+    return [((e.clientX - r.left) - ox) / ech, ((e.clientY - r.top) - oy) / ech];
+  }
+  function viserVers(x, y) {
+    const [x0, y0] = S.depart(E);
+    let a = Math.atan2(-(y - y0), x - x0) / RAD;
+    if (a < -90) a += 360;
+    visee = Math.max(3, Math.min(177, a));
+    if (a < 0 && a >= -90) visee = 3;
+  }
+  function miroirSous(x, y) {
+    let best = -1, d0 = 34;
+    E.miroirs.forEach((m, i) => { const d = S.distSeg(x, y, m.x1, m.y1, m.x2, m.y2); if (d < d0) { d0 = d; best = i; } });
+    return best;
+  }
+  function tourner(i) {
+    if (!E || phase !== 'vise' || i < 0) return;
+    if (S.tournerMiroir(E, i)) { audio(); son('miroir'); const m = E.miroirs[i]; jaillir(m.cx, m.cy, 8, '#cfefff', 120, 0.3, 3); }
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (etat !== 'jeu' || !E || phase !== 'vise') return;
+    e.preventDefault(); audio(); demarrerAmbiance();
+    try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+    const [x, y] = versMonde(e);
+    toucheDebut = { x, y, sx: e.clientX, sy: e.clientY, miroir: miroirSous(x, y), bouge: false };
+    const [x0, y0] = S.depart(E);
+    if (toucheDebut.miroir < 0) { vise = true; if (Math.hypot(x - x0, y - y0) >= 45) viserVers(x, y); if (tutoEtape === 1) { tutoEtape = 2; bulle(echap(tr('tuto.lacher'))); } }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (etat !== 'jeu' || !E || phase !== 'vise') return;
+    const [x, y] = versMonde(e);
+    if (toucheDebut) {
+      if (Math.hypot(e.clientX - toucheDebut.sx, e.clientY - toucheDebut.sy) > 10) toucheDebut.bouge = true;
+      if (toucheDebut.miroir >= 0 && toucheDebut.bouge) { toucheDebut.miroir = -1; vise = true; }
+      // Revenu sur le chasseur : la visée ne bouge plus (on peut lâcher sans tirer)
+      const [x0, y0] = S.depart(E);
+      if (vise && Math.hypot(x - x0, y - y0) >= 45) viserVers(x, y);
+    }
+  });
+  function relacher(e, annule) {
+    if (!toucheDebut) return;
+    const td = toucheDebut; toucheDebut = null;
+    if (annule || etat !== 'jeu' || !E || phase !== 'vise') { vise = false; return; }
+    if (td.miroir >= 0 && !td.bouge) { tourner(td.miroir); vise = false; return; }
+    vise = false;
+    const [x, y] = versMonde(e), [x0, y0] = S.depart(E);
+    if (Math.hypot(x - x0, y - y0) < 45) { if (tutoEtape === 2) { tutoEtape = 1; bulle(echap(tr('tuto.viser'))); } return; }
+    tirerMaintenant();
+  }
+  cv.addEventListener('pointerup', (e) => relacher(e, false));
+  cv.addEventListener('pointercancel', (e) => relacher(e, true));
+
+  function ajuster(d) { if (etat === 'jeu' && phase === 'vise') { visee = Math.max(3, Math.min(177, visee + d)); } }
+  // Boutons qui se répètent quand on les garde appuyés
+  function repetition(id, d) {
+    const b = $(id); let minuteur = null, delai = null;
+    const arret = () => { clearTimeout(delai); clearInterval(minuteur); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); ajuster(d); delai = setTimeout(() => { minuteur = setInterval(() => ajuster(d * 3), 60); }, 350); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, arret);
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); ajuster(d); } });
+  }
+  repetition('b-gauche', 0.2);
+  repetition('b-droite', -0.2);
+  $('b-tirer').addEventListener('click', () => tirerMaintenant());
+  $('b-recommencer').addEventListener('click', () => { son('clic'); if (E) lancer(n, true); });
+  $('b-pause').addEventListener('click', () => { son('clic'); pause(); });
+  $('b-balle').addEventListener('click', () => { audio(); balleSuivante(); });
+  for (const id of ['b-son', 'b-son-titre', 'b-son-pause']) $(id).addEventListener('click', basculerSon);
+  $('b-jouer').addEventListener('click', jouer);
+  $('b-niveaux-titre').addEventListener('click', () => { audio(); son('clic'); allerNiveaux(); });
+  $('b-niveaux-retour').addEventListener('click', () => { son('clic'); allerTitre(); });
+  $('b-reprendre').addEventListener('click', () => { son('clic'); reprendre(); });
+  $('b-pause-recommencer').addEventListener('click', () => { son('clic'); lancer(n, true); });
+  $('b-pause-niveaux').addEventListener('click', () => { son('clic'); enregistrer(n + 1); allerNiveaux(); });
+  $('b-pause-accueil').addEventListener('click', () => { son('clic'); enregistrer(n + 1); allerTitre(); });
+  $('b-suivant').addEventListener('click', () => { son('clic'); if (n === NIVEAUX.length - 1) afficherBilan(); else lancer(n + 1); });
+  $('b-reessayer').addEventListener('click', () => { son('clic'); lancer(n, true); });
+  $('b-rejouer').addEventListener('click', () => { son('clic'); lancer(n, true); });
+  $('b-indice').addEventListener('click', () => { son('clic'); indice = true; lancer(n, true); });
+  $('b-revoir').addEventListener('click', () => { son('clic'); revoir(); });
+  $('b-fin-niveaux').addEventListener('click', () => { son('clic'); allerNiveaux(); });
+  $('b-compris').addEventListener('click', () => { son('clic'); fermerFiche(); });
+  $('b-bilan-rejouer').addEventListener('click', () => { son('clic'); lancer(0); });
+  $('b-bilan-niveaux').addEventListener('click', () => { son('clic'); allerNiveaux(); });
+  $('b-bilan-accueil').addEventListener('click', () => { son('clic'); allerTitre(); });
+
+  document.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'm' || k === 'M') { basculerSon(); return; }
+    if (etat === 'jeu') {
+      if (k === 'Escape' || k === 'p' || k === 'P') { e.preventDefault(); pause(); return; }
+      if (phase !== 'vise') return;
+      audio();
+      const surBouton = e.target && e.target.tagName === 'BUTTON' && e.target.id !== 'b-tirer';
+      if (k === 'ArrowLeft') { e.preventDefault(); ajuster(e.shiftKey ? 2 : 0.2); }
+      else if (k === 'ArrowRight') { e.preventDefault(); ajuster(e.shiftKey ? -2 : -0.2); }
+      else if (k === 'ArrowUp') { e.preventDefault(); ajuster(2); }
+      else if (k === 'ArrowDown') { e.preventDefault(); ajuster(-2); }
+      else if ((k === ' ' || k === 'Enter') && !surBouton) { e.preventDefault(); tirerMaintenant(); }
+      else if (k === 'Tab' && E.miroirs.length) { e.preventDefault(); miroirChoisi = (miroirChoisi + 1) % E.miroirs.length; }
+      else if (k === 'r' || k === 'R') { if (E.miroirs.length) tourner(miroirChoisi < 0 ? (miroirChoisi = 0) : miroirChoisi); }
+      else if (k === 'b' || k === 'B') balleSuivante();
+    } else if (etat === 'pause' && (k === 'Escape' || k === 'p' || k === 'P')) { e.preventDefault(); reprendre(); }
+    else if (etat === 'fiche' && k === 'Escape') { fermerFiche(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pause(); });
+
+  if (window.JEL_I18N) window.JEL_I18N.surChangement(() => {
+    majHud();
+    if (etat === 'niveaux') allerNiveaux();
+    if (etat === 'fin' && resultat) afficherFin();
+    if (etat === 'fiche' && fiche) { $('fiche-titre').textContent = tr('fiche.' + fiche.cle + '.titre'); $('fiche-texte').textContent = tr('fiche.' + fiche.cle + '.texte'); }
+    if (etat === 'bilan') afficherBilan();
+  });
+
+  // ---------------------------------------------------------------------
+  // Affiche (jaquette) : scène composée, sans interface ni texte
+  // ---------------------------------------------------------------------
+  function dessinerAffiche() {
+    document.body.classList.add('affiche');
+    W = window.innerWidth || 600; Hc = window.innerHeight || 800; dpr = 1;
+    cv.width = W; cv.height = Hc;
+    const f = g;
+    f.setTransform(W / 600, 0, 0, Hc / 800, 0, 0);
+    const r = hasard(2026);
+    // Grand salon du manoir éclairé à la bougie
+    let gr = f.createLinearGradient(0, 0, 0, 800);
+    gr.addColorStop(0, '#5a2a3e'); gr.addColorStop(0.55, '#7a3a44'); gr.addColorStop(1, '#3a1a20');
+    f.fillStyle = gr; f.fillRect(0, 0, 600, 800);
+    f.fillStyle = '#93505e'; f.globalAlpha = 0.45;
+    for (let y = 20; y < 560; y += 38) for (let x = (y / 38 % 2) * 19; x < 600; x += 38) { f.beginPath(); f.moveTo(x, y - 8); f.quadraticCurveTo(x + 6, y, x, y + 8); f.quadraticCurveTo(x - 6, y, x, y - 8); f.fill(); }
+    f.globalAlpha = 1;
+    // Fenêtre à la pleine lune
+    f.fillStyle = '#1c1016'; f.fillRect(206, 56, 188, 250);
+    gr = f.createLinearGradient(0, 64, 0, 300); gr.addColorStop(0, '#3a5aa8'); gr.addColorStop(1, '#8aa0d8');
+    f.fillStyle = gr; f.fillRect(214, 64, 172, 234);
+    f.fillStyle = '#fbf6e0'; f.shadowColor = '#fff6d0'; f.shadowBlur = 40; f.beginPath(); f.arc(330, 128, 42, 0, 7); f.fill(); f.shadowBlur = 0;
+    f.fillStyle = '#2a1a24'; f.fillRect(296, 64, 8, 234); f.fillRect(214, 178, 172, 8);
+    // Rayon de lune
+    f.globalCompositeOperation = 'lighter';
+    gr = f.createLinearGradient(300, 300, 300, 800); gr.addColorStop(0, '#bcd0ff40'); gr.addColorStop(1, '#bcd0ff00');
+    f.fillStyle = gr; f.beginPath(); f.moveTo(214, 298); f.lineTo(386, 298); f.lineTo(520, 800); f.lineTo(120, 800); f.fill();
+    f.globalCompositeOperation = 'source-over';
+    // Lambris et parquet
+    f.fillStyle = '#4a2a1e'; f.fillRect(0, 560, 600, 240);
+    f.strokeStyle = '#2a160e'; f.lineWidth = 3; for (let x = 10; x < 600; x += 100) f.strokeRect(x, 580, 80, 120);
+    gr = f.createLinearGradient(0, 700, 0, 800); gr.addColorStop(0, '#6a4024'); gr.addColorStop(1, '#3a2010');
+    f.fillStyle = gr; f.fillRect(0, 700, 600, 100);
+    // Lustre allumé à gauche, chaîne qui vient d'être coupée
+    dessinerLustre(f, { x: 140, y0: 0, y: 150, w: 150, etat: 'pendu' }, 0.6, true);
+    f.globalCompositeOperation = 'lighter';
+    gr = f.createRadialGradient(140, 140, 10, 140, 140, 280); gr.addColorStop(0, '#ffcf7a88'); gr.addColorStop(1, '#ffcf7a00');
+    f.fillStyle = gr; f.fillRect(0, 0, 440, 440);
+    f.globalCompositeOperation = 'source-over';
+    // Miroir doré à droite et son spectre
+    f.save(); f.translate(500, 300); f.rotate(0.2);
+    f.fillStyle = '#c9a24a'; f.beginPath(); f.ellipse(0, 0, 54, 92, 0, 0, 7); f.fill();
+    gr = f.createLinearGradient(-40, -80, 40, 80); gr.addColorStop(0, '#c8dcf0'); gr.addColorStop(0.5, '#ffffff'); gr.addColorStop(1, '#8aa6c0');
+    f.fillStyle = gr; f.beginPath(); f.ellipse(0, 0, 44, 82, 0, 0, 7); f.fill();
+    f.restore();
+    dessinerCreature(f, { x: 500, y: 300, x0: 0, r: 30, type: 's', pv: 1 }, 1.2, 0.9);
+    // Trajet de la balle : zigzag lumineux avec étincelles
+    const pts = [[178, 560], [600, 380], [330, 0], [40, 330], [250, 470]];
+    f.lineCap = 'round';
+    for (let i = 1; i < pts.length; i++) {
+      gr = f.createLinearGradient(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+      const a0 = 0.25 + i * 0.15, a1 = a0 + 0.15;
+      gr.addColorStop(0, `rgba(255,244,214,${a0})`); gr.addColorStop(1, `rgba(255,244,214,${a1})`);
+      f.strokeStyle = gr; f.lineWidth = 4 + i * 2; f.beginPath(); f.moveTo(pts[i - 1][0], pts[i - 1][1]); f.lineTo(pts[i][0], pts[i][1]); f.stroke();
+    }
+    for (const [x, y] of pts.slice(1, -1)) {
+      f.globalCompositeOperation = 'lighter';
+      gr = f.createRadialGradient(x, y, 2, x, y, 50); gr.addColorStop(0, '#fff2c0ee'); gr.addColorStop(1, '#fff2c000');
+      f.fillStyle = gr; f.fillRect(x - 50, y - 50, 100, 100);
+      f.globalCompositeOperation = 'source-over';
+      f.strokeStyle = '#fff6d8'; f.lineWidth = 2;
+      for (let k = 0; k < 9; k++) { const a = r() * 7, l = 10 + r() * 22; f.beginPath(); f.moveTo(x, y); f.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); f.stroke(); }
+    }
+    // Goules prises dans le tir
+    dessinerCreature(f, { x: 400, y: 470, x0: 3, r: 42, type: 'g', pv: 1 }, 0.4, 1);
+    dessinerCreature(f, { x: 520, y: 560, x0: 9, r: 36, type: 'a', pv: 1 }, 0.9, 1);
+    dessinerCreature(f, { x: 80, y: 500, x0: 5, r: 30, type: 'g', pv: 1 }, 1.7, 1);
+    // Balle, juste avant l'impact
+    const [bx, by] = pts[pts.length - 1];
+    f.globalCompositeOperation = 'lighter';
+    gr = f.createRadialGradient(bx, by, 2, bx, by, 70); gr.addColorStop(0, '#ffffffff'); gr.addColorStop(1, '#dfe8ff00');
+    f.fillStyle = gr; f.fillRect(bx - 70, by - 70, 140, 140);
+    f.globalCompositeOperation = 'source-over';
+    f.fillStyle = '#fff'; f.beginPath(); f.arc(bx, by, 9, 0, 7); f.fill();
+    // Le chasseur, de trois quarts dos, au premier plan
+    f.save(); f.translate(150, 560); f.scale(4.1, 4.1); f.translate(-150, -560);
+    dessinerChasseur(f, [150, 560], Math.atan2(380 - 560, 600 - 178), 0.3, 0);
+    f.restore();
+    // Éclair du coup de feu
+    f.globalCompositeOperation = 'lighter';
+    gr = f.createRadialGradient(248, 470, 4, 248, 470, 90); gr.addColorStop(0, '#ffe7a0ff'); gr.addColorStop(1, '#ffb05a00');
+    f.fillStyle = gr; f.fillRect(158, 380, 180, 180);
+    f.globalCompositeOperation = 'source-over';
+    // Vignette légère
+    gr = f.createRadialGradient(300, 400, 220, 300, 400, 560); gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#0007');
+    f.fillStyle = gr; f.fillRect(0, 0, 600, 800);
+  }
+
+  // ---------------------------------------------------------------------
+  // Images du jeu : vrais moments de partie, figés
+  // ---------------------------------------------------------------------
+  function ouvrirApercu(k) {
+    modeApercu = true;
+    P = progressionVide(); P.son = false; P.vus = { base: true, miroir: true, armure: true, lustre: true, percante: true, porte: true, eclat: true, mobile: true, spectre: true };
+    majSon();
+    const conf = { 1: { niv: 0, avance: 0, decal: -7 }, 2: { niv: 9, avance: 0.55 }, 3: { niv: 19, avance: 0.33 } }[k] || { niv: 0, avance: 0, decal: -7 };
+    lancer(conf.niv, true);
+    const N = NIVEAUX[n], plan = N.plan;
+    (plan[2] || []).forEach((a, i) => { E.miroirs[i].ang = a; S.majMiroir(E.miroirs[i]); });
+    typeBalle = plan[3] || 'argent';
+    if (!conf.avance) {
+      visee = plan[0] + conf.decal;
+    } else {
+      visee = plan[0];
+      tirerMaintenant();
+      // On avance jusqu'à la fraction voulue du tir
+      const C = structuredClone(E); let tFin = 0;
+      for (let i = 0; i < 240 * 30 && !C.fini; i++) { S.pas(C); C.evts.length = 0; tFin = C.t; }
+      const cible = tFin * conf.avance;
+      while (E.t < cible) { S.pas(E); traiterEvts(false); }
+      majParts(0.05);
+    }
+    majHud();
+    bulle(null);
+    secousse = 0; eclair = 0;
+    gele = true;
+  }
+
+  // ---------------------------------------------------------------------
+  // Démarrage
+  // ---------------------------------------------------------------------
+  function demarrer() {
+    if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
+    chargerProgression();
+    majSon();
+    miseEnPage();
+    if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU); requestAnimationFrame(boucle); return; }
+    allerTitre();
+    requestAnimationFrame(boucle);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+  else demarrer();
+})();
+</script>
+</body>
+</html>

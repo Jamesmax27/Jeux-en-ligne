@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Le zoo des syllabes</title>
+<title>Zoo des syllabes</title>
 <script type="application/json" id="jel-i18n-textes" data-place="lang-titre lang-pause">
 {
  "fr": {
-  "titre": "Le zoo des syllabes",
+  "titre": "Zoo des syllabes",
   "titre.consigne": "Les pancartes du zoo ont perdu leurs syllabes ! Touche les bulles des oiseaux dans l'ordre pour réécrire le nom de chaque animal.",
   "titre.jouer": "Jouer",
   "titre.niveaux": "Plan du zoo",
@@ -141,7 +141,7 @@
   "tuto.cinq.texte": "HIP-PO-PO-TA-ME : cinq syllabes ! Prends ton temps et suis les cases."
  },
  "en": {
-  "titre": "The Syllable Zoo",
+  "titre": "Syllable Zoo",
   "titre.consigne": "The zoo signs have lost their syllables! Tap the birds' bubbles in order to spell each animal's name again (in French).",
   "titre.jouer": "Play",
   "titre.niveaux": "Zoo map",
@@ -275,7 +275,7 @@
   "tuto.cinq.texte": "HIP-PO-PO-TA-ME: five syllables! Take your time and follow the boxes."
  },
  "es": {
-  "titre": "El zoo de las sílabas",
+  "titre": "Zoo de las sílabas",
   "titre.consigne": "¡Los carteles del zoo perdieron sus sílabas! Toca las burbujas de los pájaros en orden para escribir el nombre de cada animal (en francés).",
   "titre.jouer": "Jugar",
   "titre.niveaux": "Mapa del zoo",
@@ -409,7 +409,7 @@
   "tuto.cinq.texte": "HIP-PO-PO-TA-ME: ¡cinco sílabas! Tómate tu tiempo y sigue las casillas."
  },
  "pt": {
-  "titre": "O zoológico das sílabas",
+  "titre": "Zoológico das sílabas",
   "titre.consigne": "As placas do zoológico perderam as sílabas! Toque nas bolhas dos passarinhos na ordem para escrever o nome de cada animal (em francês).",
   "titre.jouer": "Jogar",
   "titre.niveaux": "Mapa do zoo",
@@ -543,7 +543,7 @@
   "tuto.cinq.texte": "HIP-PO-PO-TA-ME: cinco sílabas! Vá com calma e siga as casas."
  },
  "de": {
-  "titre": "Der Silbenzoo",
+  "titre": "Silbenzoo",
   "titre.consigne": "Die Schilder im Zoo haben ihre Silben verloren! Tippe die Blasen der Vögel der Reihe nach an und schreib jeden Tiernamen neu (auf Französisch).",
   "titre.jouer": "Spielen",
   "titre.niveaux": "Zooplan",
@@ -3248,7 +3248,7 @@ button.case { font: inherit; font-size: 22px; font-weight: 900; }
     if (cle === 'Escape' && ['ecran-plan', 'ecran-album', 'ecran-decors'].includes(ecranActif)) afficherTitre();
   });
   document.addEventListener('pointerdown', () => { premierGeste = true; }, { capture: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && etat.enCours && !etat.enPause) pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !APERCU && etat.enCours && !etat.enPause) pause(true); });
   window.addEventListener('resize', () => {
     if (ecranActif !== 'ecran-jeu') return;
     mesurerCiel();
@@ -3296,10 +3296,365 @@ button.case { font: inherit; font-size: 22px; font-weight: 900; }
 
   // Fermeture de la page pendant une partie : on garde le niveau en cours.
   JEL_SAVE.surFermeture(() => {
+    if (APERCU || window.JEL_AFFICHE) return; // images du jeu et affiche : rien n'est enregistré
     if (ecranActif === 'ecran-jeu' && (etat.enCours || etat.phase === 'tuto')) sauver(etat.niveau + 1);
   });
 
+  // ------------------------------------------------------------------------
+  // 9. Affiche du jeu (window.JEL_AFFICHE, posé seulement par le robot du site)
+  // Scène composée sans texte ni bouton : une girafe joyeuse tend le cou vers
+  // la bulle qu'un oiseau lui apporte, devant l'arche du zoo ; une bulle file
+  // vers la case vide de la pancarte ; un cochon passe la tête au premier plan.
+  // Tout est dessiné au canvas (aucun emoji : rendu différent selon les machines).
+  // ------------------------------------------------------------------------
+  let toileAffiche = null;
+  function dessinerAffiche() {
+    const W = window.innerWidth || 600, H = window.innerHeight || 800;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const c = toileAffiche;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    const g = c.getContext('2d');
+    // Repère de 600 × 800, centré ; le décor continue jusqu'aux bords.
+    const s = Math.min(W / 600, H / 800);
+    const ox = (W - 600 * s) / 2, oy = (H - 800 * s) / 2;
+    g.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    const xg = -ox / s - 2, xd = (W - ox) / s + 2, yh = -oy / s - 2, yb = (H - oy) / s + 2;
+    const rond = (x, y, r, couleur) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
+    const ovale = (x, y, rx, ry, a, couleur) => { g.beginPath(); g.ellipse(x, y, rx, ry, a || 0, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
+
+    // Ciel
+    let d = g.createLinearGradient(0, yh, 0, 560);
+    d.addColorStop(0, '#5cb8f2'); d.addColorStop(.6, '#a9ddfb'); d.addColorStop(1, '#e4f6ff');
+    g.fillStyle = d; g.fillRect(xg, yh, xd - xg, 560 - yh + 2);
+    // Soleil et rayons
+    g.save(); g.translate(92, 108);
+    for (let i = 0; i < 14; i++) {
+      g.rotate(Math.PI * 2 / 14);
+      g.beginPath(); g.moveTo(0, -60); g.lineTo(-16, -260); g.lineTo(16, -260); g.closePath();
+      g.fillStyle = 'rgba(255,248,200,.22)'; g.fill();
+    }
+    g.restore();
+    d = g.createRadialGradient(92, 108, 10, 92, 108, 150);
+    d.addColorStop(0, 'rgba(255,250,215,.95)'); d.addColorStop(.35, 'rgba(255,236,150,.55)'); d.addColorStop(1, 'rgba(255,236,150,0)');
+    g.fillStyle = d; g.fillRect(-60, -50, 310, 310);
+    rond(92, 108, 46, '#ffe066'); rond(92, 108, 36, '#fff3a8');
+    // Nuages
+    const nuage = (x, y, k, a) => {
+      g.globalAlpha = a;
+      [[0, 0, 26], [28, -14, 32], [62, -4, 26], [34, 8, 24], [-24, 8, 18], [86, 8, 18]].forEach(([dx, dy, r]) => rond(x + dx * k, y + dy * k, r * k, '#ffffff'));
+      g.globalAlpha = 1;
+    };
+    nuage(230, 70, .9, .9); nuage(xd - 60, 120, .7, .8); nuage(xg + 20, 300, .6, .7); nuage(540, 360, .55, .75);
+    // Collines lointaines et arbres
+    for (let x = Math.floor((xg - 100) / 160) * 160; x < xd + 160; x += 160) {
+      ovale(x + 40, 545, 130, 70, 0, '#a6d98a');
+      rond(x + 10, 478, 26, '#8cc874'); rond(x + 34, 470, 30, '#93cf7b'); rond(x + 120, 490, 22, '#8cc874');
+      g.fillStyle = '#9b7a5a'; g.fillRect(x + 28, 490, 7, 30);
+    }
+    // Arche du zoo (au fond, adoucie par la brume de lumière)
+    g.save(); g.globalAlpha = .9;
+    g.fillStyle = '#b67a49'; g.fillRect(56, 300, 40, 250); g.fillRect(504, 300, 40, 250);
+    g.fillStyle = '#7b4a26'; g.fillRect(48, 290, 56, 18); g.fillRect(496, 290, 56, 18);
+    g.lineCap = 'round';
+    g.beginPath(); g.moveTo(70, 300); g.quadraticCurveTo(300, 110, 530, 300);
+    g.strokeStyle = '#4f9e3a'; g.lineWidth = 40; g.stroke();
+    g.setLineDash([4, 24]); g.strokeStyle = '#7ccc58'; g.lineWidth = 22; g.stroke(); g.setLineDash([]);
+    for (let i = 0; i <= 12; i++) {
+      const tt = i / 12, x = (1 - tt) * (1 - tt) * 70 + 2 * (1 - tt) * tt * 300 + tt * tt * 530, y = (1 - tt) * (1 - tt) * 300 + 2 * (1 - tt) * tt * 110 + tt * tt * 300;
+      rond(x + (i % 2 ? 6 : -6), y + (i % 3 - 1) * 8, 8, ['#ff7aa8', '#ffd34d', '#ffffff'][i % 3]);
+    }
+    g.restore();
+    // Grille de l'entrée, ouverte
+    g.strokeStyle = 'rgba(110,63,28,.7)'; g.lineWidth = 6;
+    [104, 124, 144].forEach((x) => { g.beginPath(); g.moveTo(x, 330); g.lineTo(x, 550); g.stroke(); });
+    [456, 476, 496].forEach((x) => { g.beginPath(); g.moveTo(x, 330); g.lineTo(x, 550); g.stroke(); });
+
+    // Sol
+    d = g.createLinearGradient(0, 535, 0, yb);
+    d.addColorStop(0, '#a5dd6f'); d.addColorStop(.4, '#7cc24f'); d.addColorStop(1, '#4f9a33');
+    g.fillStyle = d; g.fillRect(xg, 535, xd - xg, yb - 535);
+    // Chemin
+    g.beginPath(); g.moveTo(262, 540); g.lineTo(338, 540); g.lineTo(470, yb); g.lineTo(130, yb); g.closePath();
+    d = g.createLinearGradient(0, 540, 0, yb); d.addColorStop(0, '#f3dfb0'); d.addColorStop(1, '#d9b77b');
+    g.fillStyle = d; g.fill();
+    // Touffes d'herbe
+    const touffe = (x, y, k, coul) => {
+      g.fillStyle = coul;
+      for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * 6 * k - 4 * k, y); g.quadraticCurveTo(x + i * 9 * k, y - 26 * k, x + i * 12 * k, y - 34 * k); g.quadraticCurveTo(x + i * 6 * k + 2 * k, y - 14 * k, x + i * 6 * k + 5 * k, y); g.fill(); }
+    };
+    for (let x = Math.floor(xg / 70) * 70; x < xd; x += 70) if (x < 200 || x > 420) touffe(x + 20, 575 + (Math.abs(x) % 3) * 8, .8, '#5fae3c');
+
+    // Ombre de la girafe
+    ovale(268, 650, 150, 20, 0, 'rgba(40,80,20,.28)');
+
+    // Girafe (repère d'origine, réduite et posée les sabots au sol)
+    g.save();
+    g.translate(260, 645); g.scale(.88, .88); g.translate(-260, -700);
+    const peau = '#f7c550', tache = '#cf7d31', trait = '#8a4d1c', clair = '#fde4a3';
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    // Pattes du fond
+    const patte = (x, y0, couleur, inclin) => {
+      g.beginPath(); g.moveTo(x - 12, y0); g.lineTo(x - 10 + inclin, 690); g.lineTo(x + 12 + inclin, 690); g.lineTo(x + 12, y0); g.closePath();
+      g.fillStyle = couleur; g.fill(); g.strokeStyle = trait; g.lineWidth = 4; g.stroke();
+      g.beginPath(); g.moveTo(x - 12 + inclin, 684); g.lineTo(x + 14 + inclin, 684); g.lineTo(x + 14 + inclin, 700); g.lineTo(x - 13 + inclin, 700); g.closePath();
+      g.fillStyle = '#5b3417'; g.fill();
+    };
+    patte(190, 560, '#e2ad3e', -6); patte(322, 560, '#e2ad3e', 6);
+    // Queue
+    g.beginPath(); g.moveTo(156, 522); g.quadraticCurveTo(128, 560, 132, 606); g.strokeStyle = trait; g.lineWidth = 6; g.stroke();
+    ovale(132, 614, 9, 16, .1, '#5b3417');
+    // Corps et cou (une seule forme pour les taches)
+    const formeGirafe = () => {
+      g.beginPath();
+      g.ellipse(255, 540, 108, 62, -.06, 0, Math.PI * 2);
+      g.moveTo(282, 512); g.quadraticCurveTo(318, 390, 348, 268); g.lineTo(402, 284); g.quadraticCurveTo(378, 400, 362, 528); g.closePath();
+    };
+    // Contour tracé avant le remplissage : seul le bord extérieur reste visible.
+    formeGirafe(); g.strokeStyle = trait; g.lineWidth = 10; g.stroke();
+    formeGirafe(); g.fillStyle = peau; g.fill();
+    g.save(); formeGirafe(); g.clip();
+    // Taches
+    [[180, 520, 22], [225, 505, 20], [272, 520, 24], [205, 560, 20], [250, 565, 18], [300, 555, 20], [160, 555, 14], [330, 520, 16],
+      [325, 470, 14], [345, 430, 13], [338, 385, 12], [365, 360, 12], [356, 320, 11], [380, 300, 10], [372, 455, 12], [366, 410, 11]].forEach(([x, y, r], i) => {
+      g.beginPath();
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = r * (.8 + ((i * 7 + k * 3) % 5) * .08); g.lineTo(x + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr); }
+      g.closePath(); g.fillStyle = tache; g.fill();
+    });
+    // Ventre clair et lumière du soleil (côté gauche)
+    ovale(262, 588, 80, 18, 0, 'rgba(255,240,200,.55)');
+    d = g.createLinearGradient(150, 0, 420, 0); d.addColorStop(0, 'rgba(255,255,230,.35)'); d.addColorStop(.5, 'rgba(255,255,230,0)'); d.addColorStop(1, 'rgba(120,60,10,.18)');
+    g.fillStyle = d; g.fillRect(100, 200, 360, 460);
+    g.restore();
+    // Crinière
+    g.fillStyle = '#b0612a';
+    for (let i = 0; i < 9; i++) { const tt = i / 9; const x = 290 + tt * 58 - 10, y = 500 - tt * 228; ovale(x - 6, y, 9, 13, -.3, '#b0612a'); }
+    // Pattes de devant
+    patte(220, 575, peau, -4); patte(298, 575, peau, 4);
+    // Tête : regarde la bulle en haut à droite
+    g.save(); g.translate(398, 246); g.rotate(-.32);
+    // Cornes
+    [[-16, -26, -22, -66], [10, -30, 12, -70]].forEach(([x0, y0, x1, y1]) => {
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.strokeStyle = trait; g.lineWidth = 10; g.stroke();
+      g.strokeStyle = peau; g.lineWidth = 5; g.stroke();
+      rond(x1, y1, 10, '#8a4d1c'); rond(x1 - 2, y1 - 3, 4, '#b06a35');
+    });
+    // Oreilles
+    ovale(-46, -22, 22, 10, .5, peau); g.strokeStyle = trait; g.lineWidth = 4; g.stroke();
+    ovale(-44, -22, 12, 5, .5, '#ffb1a6');
+    ovale(40, -32, 22, 10, -.6, peau); g.stroke();
+    ovale(39, -31, 12, 5, -.6, '#ffb1a6');
+    // Crâne et museau
+    ovale(-2, 0, 50, 38, 0, peau); g.stroke();
+    ovale(36, 16, 34, 26, 0, clair); g.stroke();
+    // Taches de la tête
+    ovale(-28, -16, 9, 7, .3, tache); ovale(-30, 10, 7, 6, 0, tache);
+    // Narines et bouche ouverte, joyeuse
+    ovale(52, 6, 4, 3, .4, '#8a4d1c'); ovale(30, 4, 4, 3, -.4, '#8a4d1c');
+    g.beginPath(); g.moveTo(20, 24); g.quadraticCurveTo(40, 46, 62, 22); g.quadraticCurveTo(42, 32, 20, 24); g.closePath();
+    g.fillStyle = '#7a2c22'; g.fill(); g.strokeStyle = trait; g.lineWidth = 3; g.stroke();
+    ovale(42, 34, 9, 5, 0, '#ff7f8e');
+    // Yeux (regard vers le haut à droite)
+    [[-14, -10, 15], [16, -16, 12]].forEach(([x, y, r]) => {
+      rond(x, y, r, '#ffffff'); g.strokeStyle = trait; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+      rond(x + r * .32, y - r * .32, r * .58, '#2b2140'); rond(x + r * .46, y - r * .5, r * .2, '#ffffff');
+      g.beginPath(); g.arc(x, y - 2, r + 4, Math.PI * 1.15, Math.PI * 1.75); g.strokeStyle = trait; g.lineWidth = 3; g.stroke();
+    });
+    // Joues roses
+    ovale(-30, 18, 10, 6, 0, 'rgba(255,120,140,.55)');
+    g.restore();
+    g.restore();
+
+    // Oiseau avec sa bulle (dessin du jeu, en plus grand)
+    const oiseau = (x, y, k, c1, c2, coulBulle, sens) => {
+      g.save(); g.translate(x, y); g.scale(k * (sens || 1), k);
+      // Fil puis bulle
+      g.beginPath(); g.moveTo(4, 12); g.lineTo(4, 44); g.strokeStyle = '#6b5a4a'; g.lineWidth = 2.5; g.stroke();
+      const rb = 34;
+      d = g.createRadialGradient(-8, 62, 3, 4, 74, rb);
+      d.addColorStop(0, '#ffffff'); d.addColorStop(.25, '#ffffff'); d.addColorStop(.9, coulBulle);
+      rond(4, 78, rb, coulBulle); g.fillStyle = d; g.beginPath(); g.arc(4, 78, rb, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 4; g.stroke();
+      ovale(-8, 64, 9, 6, -.6, 'rgba(255,255,255,.9)');
+      // Oiseau
+      g.beginPath(); g.moveTo(-20, -2); g.lineTo(-34, -12); g.lineTo(-30, 8); g.closePath(); g.fillStyle = c2; g.fill();
+      ovale(-4, 2, 24, 18, 0, c1); rond(16, -10, 14, c1);
+      ovale(-5, 9, 14, 8, 0, 'rgba(255,255,255,.45)');
+      g.beginPath(); g.moveTo(28, -12); g.lineTo(40, -7); g.lineTo(28, -2); g.closePath(); g.fillStyle = '#f7a531'; g.fill();
+      rond(20, -13, 4, '#222'); rond(21.4, -14.4, 1.5, '#fff');
+      g.beginPath(); g.moveTo(-14, -2); g.quadraticCurveTo(-2, -36, 14, -6); g.closePath(); g.fillStyle = c2; g.fill();
+      g.restore();
+    };
+    // Petits éclats de lumière
+    const eclat = (x, y, r, couleur) => {
+      g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r);
+      g.fillStyle = couleur; g.fill();
+    };
+    oiseau(330, 118, .62, '#4fc3f7', '#2a93c4', '#cfe0ff', -1);
+    oiseau(150, 218, .85, '#81c784', '#4b9a4f', '#c9f2d0', 1);
+    // L'oiseau qui apporte la bonne bulle à la girafe, avec un halo
+    d = g.createRadialGradient(470, 218, 10, 470, 218, 90);
+    d.addColorStop(0, 'rgba(255,240,120,.75)'); d.addColorStop(1, 'rgba(255,240,120,0)');
+    g.fillStyle = d; g.fillRect(370, 120, 200, 200);
+    oiseau(466, 140, 1.15, '#ff8a65', '#e65c3a', '#ffc2dd', -1);
+    eclat(520, 190, 14, '#ffffff'); eclat(424, 250, 10, '#fff59d'); eclat(512, 262, 8, '#ffffff'); eclat(436, 168, 7, '#fff59d');
+
+    // Pancarte en bois au premier plan à droite : deux cases déjà remplies, une case vide qui attend
+    g.fillStyle = '#6e3f1c'; g.fillRect(410, 600, 14, 120); g.fillRect(536, 600, 14, 120);
+    g.save(); g.translate(480, 588); g.rotate(-.05);
+    d = g.createLinearGradient(0, -40, 0, 40); d.addColorStop(0, '#e8b77d'); d.addColorStop(1, '#c48446');
+    g.beginPath(); g.roundRect(-100, -38, 200, 76, 14); g.fillStyle = d; g.fill(); g.strokeStyle = '#6e3f1c'; g.lineWidth = 6; g.stroke();
+    [['#ffd1e8', -60], ['#c9f2d0', 0]].forEach(([coul, x]) => {
+      g.beginPath(); g.roundRect(x - 26, -24, 52, 48, 10); g.fillStyle = '#fff8ea'; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+      rond(x, 0, 15, coul); rond(x - 5, -5, 5, '#ffffff');
+    });
+    g.beginPath(); g.roundRect(34, -24, 52, 48, 10); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill();
+    g.setLineDash([7, 6]); g.strokeStyle = '#7a4a24'; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
+    g.restore();
+    // Bulle jaune qui file vers la case vide, avec sa traînée
+    for (let i = 0; i < 6; i++) { g.globalAlpha = .12 + i * .1; rond(470 + i * 16, 468 + i * 14, 6 + i * 2.2, '#fff59d'); }
+    g.globalAlpha = 1;
+    d = g.createRadialGradient(560, 536, 3, 568, 548, 26);
+    d.addColorStop(0, '#ffffff'); d.addColorStop(.3, '#ffffff'); d.addColorStop(1, '#ffe066');
+    g.beginPath(); g.arc(568, 548, 24, 0, Math.PI * 2); g.fillStyle = d; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke();
+    eclat(592, 520, 10, '#ffffff'); eclat(540, 520, 7, '#fff59d');
+
+    // Cochon qui passe la tête au premier plan à gauche
+    g.save(); g.translate(64, 630);
+    ovale(-34, -64, 26, 30, -.5, '#f59ab0'); ovale(-30, -60, 15, 18, -.5, '#e2738f');
+    ovale(46, -70, 26, 30, .5, '#f59ab0'); ovale(42, -66, 15, 18, .5, '#e2738f');
+    rond(6, 0, 78, '#ffb6c8');
+    d = g.createRadialGradient(-20, -30, 10, 6, 0, 80); d.addColorStop(0, 'rgba(255,255,255,.35)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = d; g.beginPath(); g.arc(6, 0, 78, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d0607c'; g.lineWidth = 4; g.beginPath(); g.arc(6, 0, 78, 0, Math.PI * 2); g.stroke();
+    ovale(16, 20, 30, 22, 0, '#ff8fab'); g.stroke();
+    ovale(6, 20, 6, 9, 0, '#c74d6c'); ovale(26, 20, 6, 9, 0, '#c74d6c');
+    [[-18, -14], [36, -16]].forEach(([x, y]) => { rond(x, y, 11, '#ffffff'); rond(x + 4, y - 3, 7, '#2b2140'); rond(x + 6, y - 5, 2.5, '#ffffff'); });
+    ovale(-34, 14, 10, 6, 0, 'rgba(255,90,120,.4)'); ovale(56, 12, 10, 6, 0, 'rgba(255,90,120,.4)');
+    g.restore();
+
+    // Fleurs du premier plan, coupées par les bords
+    const fleur = (x, y, r, coul) => {
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; rond(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .8, coul); }
+      rond(x, y, r * .6, '#ffd34d');
+    };
+    g.fillStyle = '#3f8f2f';
+    ovale(xg + 20, 760, 70, 26, -.4, '#3f8f2f'); ovale(xd - 20, 770, 70, 26, .4, '#3f8f2f');
+    fleur(xg + 30, 720, 16, '#ff7aa8'); fleur(xg + 90, 760, 12, '#ffffff'); fleur(xd - 40, 724, 15, '#ff9f43'); fleur(xd - 100, 766, 11, '#c38bff');
+    fleur(170, 700, 9, '#ffffff'); fleur(380, 720, 8, '#ff7aa8');
+    // Confettis de fête
+    [[250, 90, '#ff6b6b'], [400, 80, '#a57ae8'], [560, 300, '#5ab7e8'], [40, 400, '#ffd34d'], [210, 330, '#ff9ff3'], [560, 420, '#6bd968']].forEach(([x, y, coul], i) => {
+      g.save(); g.translate(x, y); g.rotate(i * .9); g.fillStyle = coul; g.fillRect(-5, -8, 10, 16); g.restore();
+    });
+  }
+  function cacherPourAffiche() {
+    document.querySelectorAll('#app, .jel-langue, jel-langue, button').forEach((el) => el.style.setProperty('display', 'none', 'important'));
+  }
+  function demarrerAffiche() {
+    cacherPourAffiche();
+    toileAffiche = document.createElement('canvas');
+    toileAffiche.setAttribute('aria-hidden', 'true');
+    toileAffiche.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;display:block';
+    document.body.appendChild(toileAffiche);
+    dessinerAffiche();
+    window.addEventListener('resize', dessinerAffiche);
+    // Le bouton de langue peut arriver après ce script : on le cache encore un peu plus tard.
+    [50, 300, 1000].forEach((ms) => setTimeout(cacherPourAffiche, ms));
+  }
+
+  // ------------------------------------------------------------------------
+  // 10. Images du jeu (window.JEL_APERCU = 1, 2 ou 3, posé seulement par le robot)
+  // Le jeu s'ouvre en pleine partie avec sa vraie interface, puis se fige
+  // (sans fenêtre de pause) : ni son, ni sauvegarde, ni FMG.
+  //   1 = enclos 1, la ferme : CO-CHON, nom écrit en pâle, oiseaux dans les deux sens ;
+  //   2 = enclos 8, la savane : GI-RA-FE, bulle qui change, syllabes pièges, loupe allumée ;
+  //   3 = enclos 20, la grande volière (ordinateur) : RA-TON LA-VEUR sur le manège, brume, décors.
+  // ------------------------------------------------------------------------
+  const APERCU = [1, 2, 3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+  const MOMENTS_APERCU = {
+    1: { niveau: 0, animal: 'cochon', iNom: 1, remplies: 1, biscuits: 5, score: 60, scorePartie: 0, decors: [],
+      oiseaux: [[0, .3, ['CHON']], [1, .72, ['PIN']], [0, .78, ['CO']]], message: 'msg.bravo.0' },
+    2: { niveau: 7, animal: 'girafe', iNom: 2, remplies: 1, biscuits: 4, score: 140, scorePartie: 1080, decors: ['fleurs', 'arbre'],
+      oiseaux: [[0, .2, ['FE']], [1, .5, ['RA'], true], [0, .78, ['NA', 'RA']], [1, .9, ['GO']]] },
+    3: { niveau: 19, animal: 'raton-laveur', iNom: 5, remplies: 2, biscuits: 3, score: 410, scorePartie: 5230, manege: true,
+      decors: ['fleurs', 'arbre', 'mare', 'rochers', 'ballons', 'lampions'],
+      places: [['LA'], ['VEUR'], ['NA'], ['TOU'], ['LA', 'NA'], ['BO'], ['VEUR']], angle: .35, brume: [.28, .3] }
+  };
+  function fixerBulle(b, vals) {
+    b.vals = vals.slice(); b.k = 0; b.piege = false;
+    const sp = document.createElement('span'); sp.textContent = vals[0];
+    b.el.innerHTML = ''; b.el.appendChild(sp);
+    b.el.classList.toggle('changeante', vals.length > 1);
+    b.el.setAttribute('aria-label', t('jeu.bulle', { s: vals[0] }));
+  }
+  function ouvrirApercu(n) {
+    const m = MOMENTS_APERCU[n];
+    // Hasard à graine fixe : la même image à chaque capture.
+    let graine = 20261213 + n * 7919;
+    Math.random = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ (graine >>> 15), 1 | graine); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    sonActif = false; premierGeste = false;
+    // Progression neuve, en mémoire seulement (rien n'est enregistré).
+    prog.etoiles = NIVEAUX.map((_, i) => (i < m.niveau ? 3 : 0)); prog.records = NIVEAUX.map(() => 0); prog.album = []; prog.niveau = m.niveau + 1;
+    reglages.decors = m.decors.slice();
+    scorePartie = m.scorePartie;
+    // Image d'ordinateur : le zoo occupe toute la largeur de l'écran.
+    if (n === 3) document.getElementById('app').style.maxWidth = 'none';
+    // Niveau lancé sans tutoriel ni annonce.
+    NIVEAUX[m.niveau] = Object.assign({}, NIVEAUX[m.niveau], { nouv: [] });
+    lancerNiveau(m.niveau);
+    viderAttentes();
+    $('#intro').classList.remove('visible');
+    const animal = PAR_ID[m.animal];
+    const items = etat.noms.filter((it) => it.animal.id !== animal.id);
+    const choisi = { animal, manege: !!m.manege, ombre: false, corriger: false };
+    items.splice(m.iNom, 0, choisi);
+    items.forEach((it, i) => { if (i !== m.iNom) it.manege = false; });
+    etat.noms = items.slice(0, Math.max(etat.def.noms, m.iNom + 1));
+    etat.iNom = m.iNom; etat.biscuits = m.biscuits; etat.score = m.score;
+    preparerNom();
+    for (let i = 0; i < m.remplies; i++) etat.cases[i].val = etat.cases[i].s;
+    dessinerPancarte();
+    $('#animal').classList.remove('arrive');
+    majBiscuits(); majScore(); majProgres();
+    // Oiseaux posés à leur place : [couloir, position sur la largeur, syllabes, loupe ?]
+    (m.oiseaux || []).forEach(([couloir, px, vals, loupe]) => {
+      creerOiseau(couloir, false);
+      const o = etat.oiseaux[etat.oiseaux.length - 1];
+      fixerBulle(o.bulle, vals);
+      if (vals.length > 1) o.bulle.horloge = 9;
+      o.w = o.el.offsetWidth || o.w;
+      o.x = etat.W * px; o.phase = couloir * 2 + px * 5;
+      placerOiseau(o);
+      if (loupe) o.bulle.el.classList.add('brille');
+    });
+    // Manège : les places reçoivent leurs syllabes.
+    if (etat.manege && m.places) {
+      etat.manege.angle = m.angle || 0;
+      etat.manege.places.forEach((p, i) => { const v = m.places[i % m.places.length]; fixerBulle(p.bulle, v); if (v.length > 1) p.bulle.horloge = 9; p.w = p.el.offsetWidth || p.w; });
+      majManege(0, false);
+    }
+    // Nappe de brume qui passe sur un côté du ciel.
+    if (m.brume) {
+      const el = document.createElement('div'); el.className = 'brume';
+      el.style.transform = 'translate(' + (etat.W * m.brume[0]).toFixed(0) + 'px,' + (etat.H * m.brume[1]).toFixed(0) + 'px)';
+      ciel.appendChild(el);
+    }
+    if (m.message) {
+      const msg = $('#message'); msg.textContent = t(m.message); msg.className = 'visible bon';
+      clearTimeout(minuterieMessage);
+    }
+    // Partie figée, sans fenêtre de pause : rien ne se gagne ni ne se perd avant la capture.
+    etat.enPause = true;
+  }
+
   // Démarrage
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (APERCU) {
+    $$('.oiseau-deco').forEach((d, i) => { d.innerHTML = oiseauSVG(COULEURS_OISEAUX[i]) + '<div class="fil"></div><div class="bulle-deco"></div>'; });
+    ouvrirApercu(APERCU);
+    requestAnimationFrame(boucle);
+    return;
+  }
   chargerProgression();
   majBoutonsSon();
   $$('.oiseau-deco').forEach((d, i) => { d.innerHTML = oiseauSVG(COULEURS_OISEAUX[i]) + '<div class="fil"></div><div class="bulle-deco"></div>'; });

@@ -2804,6 +2804,7 @@ function majHUD() {
 
 function dimensionner() {
   if (!etat) return;
+  if (apercu === 3) { dimensionnerApercuLarge(); return; }
   const z = el('zone-plateau').getBoundingClientRect();
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cs = Math.floor(Math.min((z.width - 12) / etat.w, (z.height - 8) / etat.h));
@@ -2819,6 +2820,7 @@ const dureeAnim = () => (vis && vis.tele ? DUREE_PAS * 2.5 : DUREE_PAS);
 
 // Un pas demandé par le joueur (glissé, flèche, croix).
 function essayer(dx, dy) {
+  if (apercu) return;
   if (ecran !== 'partie' || enPause || voileOuvert() || !etat || etat.fini || etat.perdu) return;
   Son.init();
   if (tJeu - vis.t0 < dureeAnim()) { fileDir = [dx, dy]; return; }
@@ -2877,6 +2879,7 @@ function blocage(ev) {
 }
 
 function annuler() {
+  if (apercu) return;
   if (ecran !== 'partie' || !pile.length || (etat && etat.fini)) return;
   if (enPause) return;
   if (document.querySelector('.voile.actif:not(#v-fin)')) return;
@@ -2890,6 +2893,7 @@ function annuler() {
 }
 
 function recommencer() {
+  if (apercu) return;
   if (ecran !== 'partie') return;
   Son.init(); Son.jouer('bouton');
   lancerSalle(courant, true);
@@ -3000,6 +3004,7 @@ function ouvrirFinal() {
 // Pause
 // ===========================================================================
 function ouvrirPause() {
+  if (apercu) return;
   if (ecran !== 'partie' || enPause || voileOuvert()) return;
   enPause = true;
   fileDir = null;
@@ -3223,6 +3228,7 @@ function boucle(now) {
     ctx.fillStyle = Q.vide;
     ctx.fillRect(0, 0, etat.w * cs, etat.h * cs);
     let sx = 0, sy = 0;
+    if (apercu === 3) { dessinerDecorLarge(); sx = decorX; sy = decorY; }
     if (tJeu < secousse.fin) { sx = (Math.random() - 0.5) * secousse.force; sy = (Math.random() - 0.5) * secousse.force; }
     dessinerSalle(ctx, { e: etat, q: quartierDe(courant), vis, vus, part, noir: NIVEAUX[courant].noir, t: tJeu }, cs, sx, sy);
   } else if (ecran === 'titre') {
@@ -3273,6 +3279,7 @@ for (const b of document.querySelectorAll('[data-dir]')) {
 
 const TOUCHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 document.addEventListener('keydown', (e) => {
+  if (apercu || window.JEL_AFFICHE) return;
   Son.init();
   if (ecran === 'partie') {
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -3343,15 +3350,245 @@ window.addEventListener('resize', () => { dimensionner(); cadrerTitre(); });
 
 // Sauvegarde à la fermeture de la page, seulement pendant une partie.
 JEL_SAVE.surFermeture(() => {
-  if (ecran === 'partie' && etat && !etat.fini) JEL_SAVE.save(JEU, { niveau: courant + 1, score: totalScore(), prog });
+  if (!apercu && ecran === 'partie' && etat && !etat.fini) JEL_SAVE.save(JEU, { niveau: courant + 1, score: totalScore(), prog });
 });
 
 
+// ===========================================================================
+// Affiche (jaquette du jeu)
+// Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une
+// scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5). Pixel
+// en grand, lampe allumée, tend la pince vers une puce dorée pendant qu'un
+// robot-balai arrive ; derrière, la fusée en morceaux et la planète à anneau.
+// ===========================================================================
+const PIXEL_GRAND = [
+  '...........YY...........',
+  '..........YyyY..........',
+  '...........YY...........',
+  '...........DD...........',
+  '........DDDDDDDD........',
+  '......DDHHHHHHBBDD......',
+  '.....DHHBBBBBBBBBBD.....',
+  '....DHBBBBBBBBBBBBbD....',
+  '...DHBWWWWBBBBWWWWBbD...',
+  '...DHWWWWWWBBWWWWWWbD...',
+  '...DHWWWWPPBBWWWWPPbD...',
+  '...DHWWWWPKBBWWWWPKbD...',
+  '...DHWWWWPPBBWWWWPPbD...',
+  '...DHBWWWWBBBBWWWWBbD...',
+  '...DHBRRBBBMMBBBRRBbD...',
+  '...DBBBBBBBBBBBBBBbbD...',
+  '...DbLLbbLLbbLLbbLLbD...',
+  '....DbbbbbbbbbbbbbbD....',
+  '.....DDDDDDDDDDDDDD.....',
+  '.....DGGD......DGGD.....',
+  '.....DGGD......DGGD.....',
+  '....DDDDDD....DDDDDD....',
+];
+const PAL_PIXEL_GRAND = { D: SOMBRE, H: '#b4dcff', B: '#5fa8e8', b: '#3b6fb0', W: '#ffffff', P: SOMBRE, K: '#ffffff',
+  R: '#ff8fb4', M: '#7a2e4a', L: '#ffe27a', G: '#8a8fb0', Y: '#ffd45c', y: '#fff6c8' };
+
+function dessinerAffiche(canvas) {
+  const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  // Scène de 120 × 160 unités, centrée ; le décor continue jusqu'aux bords.
+  const u = H / 160, ox = (W - 120 * u) / 2;
+  const x0 = Math.floor(-ox / u) - 1, x1 = Math.ceil((W - ox) / u) + 1;
+  g.setTransform(u, 0, 0, u, ox, 0);
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const lueur = (x, y, rayon, couleur, force) => {
+    const d = g.createRadialGradient(x, y, 0, x, y, rayon);
+    d.addColorStop(0, couleur.replace('A', force)); d.addColorStop(1, couleur.replace('A', 0));
+    g.fillStyle = d; g.fillRect(x - rayon, y - rayon, rayon * 2, rayon * 2);
+  };
+  const sprite = (img, x, y, echelle) => g.drawImage(img, x, y, img.width * echelle, img.height * echelle);
+  const etincelle = (x, y, t, c) => { r(x - t, y, 2 * t + 1, 1, c); r(x, y - t, 1, 2 * t + 1, c); };
+
+  // 1. Ciel
+  const ciel = ['#221d4a', '#29235a', '#30296a', '#3a327c', '#453c8e', '#5146a0'];
+  ciel.forEach((c, i) => r(x0, i * 11, x1 - x0, 11.5, c));
+  lueur(56, 40, 60, 'rgba(160, 120, 255, A)', 0.25);
+  for (let i = 0; i < 140; i++) {
+    const x = x0 + Math.floor(hache(i, 1, 4) * (x1 - x0)), y = Math.floor(hache(i, 2, 4) * 62);
+    r(x, y, 1, 1, i % 7 === 0 ? '#ffd45c' : (i % 3 ? '#ffffff' : '#c9c3ff'));
+  }
+  etincelle(6, 52, 2, '#ffffff'); etincelle(70, 8, 2, '#fff3b8'); etincelle(116, 46, 1, '#ffffff');
+  // Planète à anneau et petite lune
+  const P = { x: 96, y: 22, r: 16 };
+  lueur(P.x, P.y, 34, 'rgba(255, 150, 90, A)', 0.35);
+  for (let y = -P.r; y <= P.r; y++) for (let x = -P.r; x <= P.r; x++) {
+    if (x * x + y * y > P.r * P.r) continue;
+    const s = x + y;
+    r(P.x + x, P.y + y, 1, 1, s < -10 ? '#ffd0a8' : s < -3 ? '#ffb07a' : s > 10 ? '#b8562e' : '#f07a4a');
+  }
+  r(P.x - 9, P.y - 4, 7, 2, '#ffc79a'); r(P.x + 2, P.y + 6, 9, 2, '#d8643a');
+  for (let x = -27; x <= 27; x++) {
+    const y = Math.round(x * 0.28);
+    if (Math.abs(x) > 13 || y > 0) { r(P.x + x, P.y + y + 1, 1, 2, '#ffd45c'); r(P.x + x, P.y + y + 3, 1, 1, '#c9942c'); }
+  }
+  r(14, 10, 6, 6, '#c9c3ff'); r(14, 10, 2, 2, '#ffffff'); r(18, 14, 2, 2, '#8f87c8');
+
+  // 2. Crête du cratère et fusée en morceaux (le but de Pixel)
+  r(x0, 60, x1 - x0, 8, '#4b3f80'); r(x0, 60, x1 - x0, 1, '#8f7fd0');
+  for (let x = x0; x < x1; x += 9) r(x, 58 + Math.floor(hache(x, 3, 5) * 3), 6, 3, '#4b3f80');
+  lueur(13, 44, 16, 'rgba(255, 212, 92, A)', 0.4);
+  g.save(); g.translate(6, 24); g.scale(1.3, 1.3); dessinerFusee(g, 0, 0, false, 0); g.restore();
+
+  // 3. Sol du labyrinthe : dalles et murs en relief (rangées de 16 unités)
+  const T = 16, Y0 = 66;
+  const MURS = { '0,0': 1, '6,0': 1, '7,0': 1, '-1,1': 1, '0,1': 1, '7,1': 1, '8,1': 1, '0,3': 1, '6,3': 1, '7,3': 1,
+    '3,4': 1, '4,4': 1, '-1,5': 1, '0,5': 1, '1,5': 1, '5,5': 1, '6,5': 1, '7,5': 1 };
+  const c0 = Math.floor((x0 + 4) / T) - 1, c1 = Math.ceil((x1 + 4) / T);
+  const estMur = (c, l) => MURS[c + ',' + l] || ((c < -1 || c > 8) && hache(c, l, 6) < 0.45);
+  for (let l = 0; l < 6; l++) for (let c = c0; c <= c1; c++) {
+    if (!estMur(c, l)) g.drawImage(tuile('sol', 0, Math.floor(hache(c, l, 2) * 4)), c * T - 4, Y0 + l * T, T, T);
+  }
+  // Trajet du robot-balai (pointillés orange), comme dans le jeu
+  for (let c = 4; c <= 7; c++) r(c * T - 4 + 6, Y0 + 2 * T + 6, 3, 3, 'rgba(255, 159, 67, .75)');
+  // Téléporteur violet coupé par le bord gauche
+  lueur(4, Y0 + 2 * T + 8, 14, 'rgba(195, 139, 255, A)', 0.6);
+  sprite(motif('tele', { K: '#c38bff', k: '#f0dcff' }, 'tele-affiche'), -4, Y0 + 2 * T, 1.6);
+  for (let l = 0; l < 6; l++) for (let c = c0; c <= c1; c++) {
+    if (!estMur(c, l)) continue;
+    const x = c * T - 4, y = Y0 + l * T - 6;
+    g.drawImage(tuile('mur', 0, 0), x, y, T, T);
+    r(x, y + T, T, 6, '#4b5578'); r(x, y + T, T, 1, '#2b3150');
+  }
+
+  // 4. Robot-balai qui arrive, avec sa poussière
+  const xb = 86, yb = 86;
+  g.fillStyle = 'rgba(10, 8, 22, .35)'; g.fillRect(xb + 4, yb + 29, 26, 3);
+  lueur(xb + 16, yb + 16, 22, 'rgba(255, 159, 67, A)', 0.35);
+  sprite(motif('balaiA', { D: SOMBRE, O: '#ff9f43', o: '#c96f22', W: '#ffffff', K: '#f5d06a' }), xb, yb, 3.2);
+  [[116, 100], [118, 106], [115, 112]].forEach(([x, y]) => r(x, y, 6, 1, '#ffc58a'));
+  [[110, 116], [114, 114], [107, 119]].forEach(([x, y], i) => r(x, y, 2 + i, 2, '#cfc8e8'));
+
+  // 5. Pixel en grand, lampe allumée, qui saute vers la puce
+  lueur(56, 78, 56, 'rgba(255, 236, 170, A)', 0.42);
+  g.fillStyle = 'rgba(10, 8, 22, .45)'; g.fillRect(30, 113, 52, 4); g.fillRect(36, 117, 40, 2);
+  [[26, 110], [84, 111], [22, 106]].forEach(([x, y], i) => { r(x, y, 4 - i, 3 - (i > 1 ? 1 : 0), '#b9b3e0'); });
+  g.save(); g.translate(20, 44); g.scale(3, 3);
+  const img = motif(PIXEL_GRAND, PAL_PIXEL_GRAND, 'pixel-affiche');
+  g.drawImage(img, 0, 0);
+  // Bras : la pince droite se tend vers la puce, la gauche se lève de joie.
+  const bras = (pts) => pts.forEach(([x, y, w, h]) => { r(x - 0.5, y - 0.5, w + 1, h + 1, SOMBRE); });
+  const brasC = (pts) => pts.forEach(([x, y, w, h]) => r(x, y, w, h, '#b9bfd8'));
+  const droit = [[20, 13, 2, 1], [21, 11, 1, 2], [22, 10, 1, 1], [23, 9, 1, 1], [24, 7, 2, 2]];
+  const gauche = [[2, 13, 2, 1], [2, 11, 1, 2], [1, 10, 1, 1], [0, 8, 2, 2]];
+  bras(droit); bras(gauche); brasC(droit); brasC(gauche);
+  r(20, 15, 1, 1, '#ffe27a');
+  g.restore();
+
+  // 6. Puce dorée qui brille, juste au bout de la pince
+  lueur(103, 52, 20, 'rgba(255, 212, 92, A)', 0.7);
+  sprite(motif('puce', { Y: '#e8b830', y: '#ffe27a', l: '#8a6510', W: '#ffffff' }), 92, 41, 2.2);
+  etincelle(116, 40, 2, '#ffffff'); etincelle(92, 36, 1, '#fff3b8'); etincelle(114, 62, 1, '#ffe27a');
+  // Deux autres puces plus loin, au-dessus de la fusée
+  sprite(motif('puce', { Y: '#e8b830', y: '#ffe27a', l: '#8a6510', W: '#ffffff' }), 26, 30, 1);
+  sprite(motif('puce', { Y: '#e8b830', y: '#ffe27a', l: '#8a6510', W: '#ffffff' }), 80, 34, 0.9);
+
+  // 7. Premier plan, coupé par les bords : clé rouge et bloc à pousser
+  lueur(18, 138, 16, 'rgba(255, 90, 90, A)', 0.45);
+  sprite(motif('cle', { K: '#ff5a5a', k: '#a82e3a' }, 'cle-a'), 2, 124, 3);
+  sprite(motif('bloc', { D: '#22203a', H: '#d8deea', M: '#9aa3b8', m: '#5d6680' }), 98, 128, 3);
+}
+
+function demarrerAffiche() {
+  const cacher = () => {
+    for (const e of document.querySelectorAll('.ecran, .voile, .bandeau, .bulle, button, .jel-langue, jel-langue')) {
+      e.style.setProperty('display', 'none', 'important');
+    }
+  };
+  cacher();
+  [100, 400, 1000, 1800].forEach((ms) => setTimeout(cacher, ms));
+  const c = document.createElement('canvas');
+  c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated';
+  document.body.appendChild(c);
+  dessinerAffiche(c);
+  window.addEventListener('resize', () => dessinerAffiche(c));
+}
+
+// ===========================================================================
+// Images du jeu (page du jeu)
+// Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le
+// jeu) : une vraie salle s'ouvre avec sa vraie interface, sans écran titre, ni
+// fenêtre, ni démonstration ; quelques pas sont joués par le code, puis plus
+// rien ne bouge (le monde n'avance qu'aux pas de Pixel) : ni victoire, ni
+// défaite, ni son, ni sauvegarde.
+// ===========================================================================
+const MOMENTS_APERCU = {
+  1: { salle: 0, coups: 'BBD' },          // Hangar : première puce dorée ramassée
+  2: { salle: 8, coups: 'DDDDDBBBG' },     // Serre lunaire : dalles effacées, clé jaune
+  3: { salle: 19, coups: 'BDDDDHD' },      // Cratère obscur : pont de bloc, clé rouge, balai
+};
+function ouvrirApercu(n) {
+  const m = MOMENTS_APERCU[n];
+  for (const k in DEMOS) prog.demos[k] = true;   // en mémoire seulement
+  prog.debloque = NB;
+  lancerSalle(m.salle, true);
+  let dx = 0, dy = 1;
+  for (const lettre of m.coups) {
+    [dx, dy] = DIR_DE[lettre];
+    const r = pas(etat, dx, dy);
+    if (!r.etat) continue;
+    pile.push(etat);
+    etat = r.etat;
+  }
+  vis = { de: null, t0: tJeu - 1000, dx, dy, balais: null, bloc: null, tele: null, pont: null, pieceVole: 0 };
+  marquerVus();
+  majHUD();
+  majBoutonsSon();
+  dimensionner();
+}
+// Image 3 (écran d'ordinateur) : le décor du quartier continue autour de la
+// salle sur toute la largeur, au lieu de deux bandes vides.
+let decorX = 0, decorY = 0;
+function dimensionnerApercuLarge() {
+  const z = el('zone-plateau').getBoundingClientRect();
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  cs = Math.floor(Math.min((z.height - 8) / etat.h, (z.width - 12) / etat.w));
+  cs = Math.max(14, Math.min(cs, 72));
+  const W = Math.floor(z.width), H = Math.floor(z.height);
+  decorX = Math.round((W - etat.w * cs) / 2); decorY = Math.round((H - etat.h * cs) / 2);
+  plateau.style.width = W + 'px'; plateau.style.height = H + 'px';
+  plateau.width = Math.round(W * dpr); plateau.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function dessinerDecorLarge() {
+  const q = quartierDe(courant);
+  ctx.imageSmoothingEnabled = false;
+  const cMin = -Math.ceil(decorX / cs) - 1, cMax = etat.w + Math.ceil(decorX / cs) + 1;
+  const lMin = -Math.ceil(decorY / cs) - 1, lMax = etat.h + Math.ceil(decorY / cs) + 1;
+  for (let y = lMin; y < lMax; y++) for (let x = cMin; x < cMax; x++) {
+    if (x >= 0 && x < etat.w && y >= 0 && y < etat.h) continue;
+    const X = decorX + x * cs, Y = decorY + y * cs;
+    const bord = x >= -1 && x <= etat.w && y >= -1 && y <= etat.h;
+    const mur = bord || hache(x, y, 11) < 0.42 || (x % 4 === 0 && y % 3 !== 1);
+    if (mur) ctx.drawImage(tuile('mur', q, 0), X, Y, cs, cs);
+    else ctx.drawImage(tuile('sol', q, Math.floor(hache(x, y, 2) * 4)), X, Y, cs, cs);
+    if (!bord) { ctx.fillStyle = 'rgba(10, 8, 22, .58)'; ctx.fillRect(X, Y, cs, cs); }
+  }
+  ctx.fillStyle = 'rgba(10, 8, 22, .55)';
+  ctx.fillRect(decorX - 3, decorY - 3, etat.w * cs + 6, 3); ctx.fillRect(decorX - 3, decorY + etat.h * cs, etat.w * cs + 6, 3);
+  ctx.fillRect(decorX - 3, decorY, 3, etat.h * cs); ctx.fillRect(decorX + etat.w * cs, decorY, 3, etat.h * cs);
+}
+
 // Démarrage
+const numeroApercu = Number(window.JEL_APERCU);
+const apercu = window.JEL_AFFICHE ? 0 : ([1, 2, 3].includes(numeroApercu) ? numeroApercu : 0);
 document.title = tr('titre');
 chargerProg();
-majTitre();
-requestAnimationFrame(boucle);
+if (window.JEL_AFFICHE) demarrerAffiche();
+else if (apercu) {
+  ouvrirApercu(apercu);
+  requestAnimationFrame(boucle);
+} else {
+  majTitre();
+  requestAnimationFrame(boucle);
+}
 /* JEU-FIN */
 </script>
 </body>

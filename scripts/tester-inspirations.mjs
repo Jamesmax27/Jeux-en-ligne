@@ -162,7 +162,7 @@ test('classement : une recherche qui revient plusieurs jours et dans plusieurs p
 console.log('File d\'idées (copie du dépôt)');
 
 const BAC = mkdtempSync(path.join(os.tmpdir(), 'fmg-inspirations-'));
-for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
+for (const f of ['scripts/idees.mjs', 'scripts/inspirations.mjs', 'scripts/controle-taxonomie.mjs', 'scripts/titres-sans-article.mjs', 'public/taxonomie.js', 'public/chemins.js', 'calendrier-saisons.json']) {
   mkdirSync(path.dirname(path.join(BAC, f)), { recursive: true });
   copyFileSync(path.join(RACINE, f), path.join(BAC, f));
 }

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="titre">Le tournoi des tricératops</title>
+<title data-i18n="titre">Tournoi des tricératops</title>
 <script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="place-langue-titre place-langue-pause">
 {
  "fr": {
-  "titre": "Le tournoi des tricératops",
+  "titre": "Tournoi des tricératops",
   "titre.consigne": "Glisse le doigt pour charger, tape pour bondir, reste appuyé pour t'ancrer. Pousse ton ami hors du cercle de fougères !",
   "titre.etoiles": "Étoiles : {n} sur {max}",
   "bouton.jouer": "Jouer",
@@ -153,7 +153,7 @@
   "fin.conseil.3": "Astuce : attire ton adversaire près du bord, puis charge-le."
  },
  "en": {
-  "titre": "The Triceratops Tournament",
+  "titre": "Triceratops Tournament",
   "titre.consigne": "Swipe to charge, tap to hop, hold to dig in. Push your friend out of the fern circle!",
   "titre.etoiles": "Stars: {n} of {max}",
   "bouton.jouer": "Play",
@@ -299,7 +299,7 @@
   "fin.conseil.3": "Tip: lure your opponent near the edge, then charge."
  },
  "es": {
-  "titre": "El torneo de los tricerátops",
+  "titre": "Torneo de los tricerátops",
   "titre.consigne": "Desliza para embestir, toca para saltar, mantén apoyado para afirmarte. ¡Empuja a tu amigo fuera del círculo de helechos!",
   "titre.etoiles": "Estrellas: {n} de {max}",
   "bouton.jouer": "Jugar",
@@ -445,7 +445,7 @@
   "fin.conseil.3": "Truco: atrae a tu rival cerca del borde y luego embístelo."
  },
  "pt": {
-  "titre": "O torneio dos tricerátopos",
+  "titre": "Torneio dos tricerátopos",
   "titre.consigne": "Deslize para avançar, toque para pular, segure para firmar as patas. Empurre seu amigo para fora do círculo de samambaias!",
   "titre.etoiles": "Estrelas: {n} de {max}",
   "bouton.jouer": "Jogar",
@@ -591,7 +591,7 @@
   "fin.conseil.3": "Dica: atraia o adversário para perto da borda e depois avance nele."
  },
  "de": {
-  "titre": "Das Triceratops-Turnier",
+  "titre": "Triceratops-Turnier",
   "titre.consigne": "Wisch zum Losstürmen, tipp zum Springen, halt gedrückt zum Festhalten. Schieb deinen Freund aus dem Farnkreis!",
   "titre.etoiles": "Sterne: {n} von {max}",
   "bouton.jouer": "Spielen",
@@ -1710,7 +1710,7 @@
 <!-- Écran titre -->
 <section id="ecran-titre" class="ecran">
   <div class="titre-haut">
-    <h1 data-i18n="titre">Le tournoi des tricératops</h1>
+    <h1 data-i18n="titre">Tournoi des tricératops</h1>
     <p data-i18n="titre.consigne">Glisse le doigt pour charger, tape pour bondir, reste appuyé pour t'ancrer. Pousse ton ami hors du cercle de fougères !</p>
   </div>
   <div class="titre-bas">
@@ -2092,6 +2092,7 @@
   const tutosVus = {};
   let prochainPtero = 6, prochainVent = 6;
   let resultatManche = null;
+  let apercu = 0;            // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
 
   function frottementEn(x, y, d) {
     let k = TERRAINS[L.terrain].frottement;
@@ -3276,7 +3277,7 @@
   function boucle(ms) {
     const dtBrut = Math.min(0.05, (ms - dernier) / 1000 || 0);
     dernier = ms;
-    if (!enPause) {
+    if (!enPause && !apercu) {   // image du jeu : scène figée
       tGlobal += dtBrut;
       mettreAJour(dtBrut);
     }
@@ -3568,7 +3569,7 @@
 
   // --- Pause ------------------------------------------------------------------
   function mettrePause() {
-    if (enPause || !['tuto', 'pret', 'combat', 'finManche'].includes(etat)) return;
+    if (apercu || enPause || !['tuto', 'pret', 'combat', 'finManche'].includes(etat)) return;
     enPause = true;
     for (const k in touches) touches[k] = false;
     ptr = null;
@@ -3699,9 +3700,271 @@
   // Changement de langue : textes refaits par le module, on remet nos textes calculés.
   if (window.JEL_I18N.surChangement) window.JEL_I18N.surChangement(() => { majBoutonsSon(); if (etat === 'titre') allerTitre(); });
 
+  // --- Hasard à graine fixe (affiche et images du jeu : toujours la même image) ---
+  function graine(s) {
+    return function () {
+      s = (s + 0x6D2B79F5) | 0;
+      let x = Math.imul(s ^ (s >>> 15), 1 | s);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ===========================================================================
+  // Affiche (jaquette du jeu)
+  // Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : une
+  // scène composée, sans interface ni texte (CONSIGNES-JEU.md, section 5). Ton
+  // tricératops, en grand, charge front contre front le champion couronné, qui
+  // part en arrière dans un éclat d'étoiles ; derrière, le soleil, le volcan
+  // endormi, les copains qui regardent et un ptérodactyle qui apporte un fruit.
+  // ===========================================================================
+  function grandeFougere(c, x, y, taille, rot, sombre) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    for (let f = -3; f <= 3; f++) {
+      c.save(); c.rotate(f * 0.32);
+      const l = taille * (1 - Math.abs(f) * 0.1);
+      c.fillStyle = f % 2 ? (sombre ? '#2f7a2c' : '#4fae45') : (sombre ? '#245f23' : '#3a9135');
+      c.beginPath(); c.moveTo(0, 0);
+      c.quadraticCurveTo(l * 0.28, -l * 0.55, 0, -l);
+      c.quadraticCurveTo(-l * 0.28, -l * 0.55, 0, 0); c.fill();
+      c.strokeStyle = 'rgba(20,60,20,.55)'; c.lineWidth = Math.max(1.5, taille * 0.012);
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -l * 0.97); c.stroke();
+      // nervures en folioles
+      c.strokeStyle = 'rgba(190,240,150,.35)';
+      for (let k = 1; k < 7; k++) {
+        const yy = -l * k / 7.5, ww = l * 0.13 * Math.sin(Math.PI * k / 7.5);
+        c.beginPath(); c.moveTo(-ww, yy + ww * 0.6); c.lineTo(0, yy); c.lineTo(ww, yy + ww * 0.6); c.stroke();
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function dessinerAffiche() {
+    redim();
+    const c = ctx;
+    const hasA = graine(4242);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // La composition est pensée en 600 × 800, centrée ; le décor continue jusqu'aux bords.
+    const k = Math.min(W / 600, H / 800);
+    const ox = (W - 600 * k) / 2, oy = (H - 800 * k) / 2;
+    c.translate(ox, oy); c.scale(k, k);
+    const X0 = -ox / k - 2, X1 = (W - ox) / k + 2, Y0 = -oy / k - 2, Y1 = (H - oy) / k + 2;
+    const HZ = 300;
+
+    // Ciel
+    let g = c.createLinearGradient(0, Y0, 0, HZ);
+    g.addColorStop(0, '#3fa9f5'); g.addColorStop(0.55, '#9fdcff'); g.addColorStop(1, '#fff0c2');
+    c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, HZ + 40 - Y0);
+    // Soleil : halo, rayons, disque
+    const SX = 470, SYs = 118;
+    g = c.createRadialGradient(SX, SYs, 10, SX, SYs, 330);
+    g.addColorStop(0, 'rgba(255,248,200,1)'); g.addColorStop(0.25, 'rgba(255,232,150,.55)'); g.addColorStop(1, 'rgba(255,232,150,0)');
+    c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, 560 - Y0);
+    c.save(); c.translate(SX, SYs);
+    for (let r = 0; r < 16; r++) {
+      c.rotate(Math.PI * 2 / 16);
+      c.fillStyle = r % 2 ? 'rgba(255,250,215,.22)' : 'rgba(255,240,170,.14)';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(520, -36); c.lineTo(520, 36); c.closePath(); c.fill();
+    }
+    c.restore();
+    c.fillStyle = '#fff6c8'; ellipse(c, SX, SYs, 50, 50); c.fill();
+    c.fillStyle = '#ffe680'; ellipse(c, SX, SYs, 40, 40); c.fill();
+    // Nuages
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    for (const [x, y, s] of [[90, 70, 1.3], [330, 40, 0.9], [600, 210, 1.1], [-40, 200, 1], [720, 90, 1.2]]) {
+      ellipse(c, x, y, 46 * s, 17 * s); c.fill(); ellipse(c, x + 28 * s, y - 10 * s, 30 * s, 17 * s); c.fill(); ellipse(c, x - 26 * s, y - 6 * s, 24 * s, 14 * s); c.fill();
+    }
+    // Volcan endormi au loin
+    c.fillStyle = '#93a6a0';
+    c.beginPath(); c.moveTo(-40, HZ + 6); c.lineTo(120, 168); c.lineTo(178, 168); c.lineTo(330, HZ + 6); c.fill();
+    c.fillStyle = '#b9c7bd';
+    c.beginPath(); c.moveTo(120, 168); c.lineTo(178, 168); c.lineTo(170, 182); c.lineTo(128, 182); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)';
+    for (let n = 0; n < 4; n++) { ellipse(c, 150 + Math.sin(n * 1.7) * 14, 150 - n * 24, 14 + n * 7, 10 + n * 5); c.fill(); }
+    // Collines lointaines
+    c.fillStyle = '#6fbf63';
+    c.beginPath(); c.moveTo(X0, HZ + 20);
+    for (let x = X0; x <= X1; x += 12) c.lineTo(x, HZ - 10 - Math.sin(x * 0.012) * 16 - Math.sin(x * 0.033) * 6);
+    c.lineTo(X1, Y1); c.lineTo(X0, Y1); c.fill();
+    // Les copains qui regardent le combat, sur la colline
+    for (const [esp, x, y, s, f, ac] of [['stego', 38, 296, 30, 1, '#e85d75'], ['proto', 250, 292, 22, 1, '#c97b4a'], ['pachy', 372, 290, 24, -1, '#ffcf56'], ['ankylo', 560, 300, 30, -1, '#7a5c3a']]) {
+      c.save(); c.translate(x, y); c.scale(f * s, s);
+      dessinerDino(c, esp, null, ac, { yeux: 'content', penche: -0.4 });
+      c.restore();
+    }
+    // Sol
+    c.fillStyle = '#5fb04f'; c.fillRect(X0, HZ + 14, X1 - X0, Y1 - HZ);
+    g = c.createLinearGradient(0, HZ, 0, Y1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,40,0,.25)');
+    c.fillStyle = g; c.fillRect(X0, HZ, X1 - X0, Y1 - HZ);
+
+    // Arène vue de près : on réutilise le décor du jeu avec une vue posée pour l'affiche.
+    const sv = { CX, CY, RP, SY, rayon, W };
+    CX = 300; CY = 575; RP = 360; SY = 0.42; rayon = 1;
+    dessinerArene('colline', 0.6);
+    dessinerBord('colline', false, 0.6);
+    // Nid d'œufs au bord du cercle
+    dessinerOeuf({ x: -0.3, y: 0.3, r: 0.07, vacille: 0 });
+    dessinerOeuf({ x: -0.18, y: 0.36, r: 0.065, vacille: 0 });
+
+    // Lumière chaude derrière le choc
+    const PX = 452, PY = 352;
+    g = c.createRadialGradient(PX, PY, 5, PX, PY, 260);
+    g.addColorStop(0, 'rgba(255,250,200,.85)'); g.addColorStop(0.4, 'rgba(255,220,120,.35)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+    c.fillStyle = g; c.fillRect(PX - 270, PY - 270, 540, 540);
+
+    // Confettis de fête (derrière les deux combattants)
+    const cs = ['#ff9a3c', '#ffd54a', '#9be07a', '#5bc0eb', '#ff8fab', '#9b5de5'];
+    for (let n = 0; n < 40; n++) {
+      const x = hasA() * 600, y = 90 + hasA() * 330;
+      c.save(); c.translate(x, y); c.rotate(hasA() * 6);
+      c.fillStyle = cs[Math.floor(hasA() * cs.length)]; c.fillRect(-6, -3, 12, 6);
+      c.restore();
+    }
+
+    // Le champion couronné, repoussé en arrière (il glisse, les pattes freinent)
+    c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; ellipse(c, 575, 508, 150, 30); c.fill(); c.restore();
+    c.save(); c.translate(572, 505); c.rotate(0.13); c.scale(-128, 128);
+    dessinerDino(c, 'styraco', null, '#9b5de5', { marche: 2.2, amp: 0.8, accroupi: 0.2, yeux: 'ouvert', champion: true });
+    c.restore();
+    // Poussière soulevée sous ses pattes
+    for (let n = 0; n < 9; n++) {
+      c.fillStyle = 'rgba(245,232,190,' + (0.55 + hasA() * 0.35) + ')';
+      ellipse(c, 470 + n * 18 + hasA() * 10, 505 - hasA() * 26, 10 + hasA() * 14, 8 + hasA() * 9); c.fill();
+    }
+
+    // Ton tricératops, en grand, qui charge
+    c.save(); c.fillStyle = 'rgba(0,0,0,.25)'; ellipse(c, 175, 535, 230, 42); c.fill(); c.restore();
+    c.save(); c.translate(150, 530); c.scale(198, 198);
+    dessinerDino(c, 'tri', null, '#e8664d', { marche: 1.3, amp: 0.9, penche: 1, accroupi: 0.35, yeux: 'concentre' });
+    c.restore();
+    for (let n = 0; n < 8; n++) {
+      c.fillStyle = 'rgba(245,232,190,' + (0.5 + hasA() * 0.4) + ')';
+      ellipse(c, 20 + n * 26 + hasA() * 12, 530 - hasA() * 22, 12 + hasA() * 16, 9 + hasA() * 9); c.fill();
+    }
+
+    // Éclat du choc entre les cornes et la collerette
+    c.save(); c.translate(PX, PY);
+    c.fillStyle = 'rgba(255,255,255,.95)'; c.strokeStyle = '#ffb21e'; c.lineWidth = 5;
+    c.beginPath();
+    for (let n = 0; n < 20; n++) { const a = n * Math.PI / 10 + 0.15, r = n % 2 ? 18 : 42 + (n % 4) * 6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.stroke(); c.fill();
+    c.fillStyle = '#ffe36a'; ellipse(c, 0, 0, 16, 16); c.fill();
+    c.restore();
+    for (const [x, y, r] of [[400, 282, 15], [508, 268, 13], [470, 432, 11], [548, 330, 9], [425, 238, 8]]) {
+      etoileForme(c, x, y, r + 3, '#a0701a'); etoileForme(c, x, y, r, '#ffd54a');
+    }
+
+    // Ptérodactyle qui apporte un fruit (plus grand que dans la partie)
+    const svT = tGlobal; tGlobal = 0.09; W = 0;
+    c.save(); c.translate(150, 125); c.scale(2.5, 2.5); c.rotate(-0.08);
+    dessinerPtero(0.5, 1, -Math.sin(6) * 6, true);
+    c.restore();
+    tGlobal = svT;
+    c.fillStyle = 'rgba(255,213,74,.45)'; ellipse(c, 150, 157, 22, 22); c.fill();
+    c.fillStyle = '#ff6b4a'; c.strokeStyle = '#8a2a1a'; c.lineWidth = 2.5;
+    ellipse(c, 150, 157, 12, 12); c.fill(); c.stroke();
+    c.fillStyle = '#3f9a4a'; ellipse(c, 157, 143, 7, 3, -0.5); c.fill();
+
+    // Bord avant du cercle et grandes fougères du premier plan, coupées par les bords
+    dessinerBord('colline', true, 0.6);
+    CX = sv.CX; CY = sv.CY; RP = sv.RP; SY = sv.SY; rayon = sv.rayon; W = sv.W;
+    grandeFougere(c, X0 + 10, 810, 300, 0.5, true);
+    grandeFougere(c, X1 - 10, 820, 320, -0.5, true);
+    grandeFougere(c, X0 + 70, 830, 220, 0.15, false);
+    grandeFougere(c, X1 - 80, 840, 240, -0.1, false);
+    // Léger assombrissement du bas, pour le bandeau du titre du site
+    g = c.createLinearGradient(0, 640, 0, Y1);
+    g.addColorStop(0, 'rgba(10,40,10,0)'); g.addColorStop(1, 'rgba(10,40,10,.35)');
+    c.fillStyle = g; c.fillRect(X0, 640, X1 - X0, Y1 - 640);
+  }
+
+  function cacherPourAffiche() {
+    for (const el of document.querySelectorAll('.ecran, #hud, #tuto, button, .jel-langue, jel-langue')) el.style.setProperty('display', 'none', 'important');
+  }
+  function demarrerAffiche() {
+    cacherTout();
+    cacherPourAffiche();
+    dessinerAffiche();
+    setTimeout(cacherPourAffiche, 300);
+    setTimeout(cacherPourAffiche, 1200);
+    window.addEventListener('resize', dessinerAffiche);
+  }
+
+  // ===========================================================================
+  // Images du jeu (page du jeu)
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le
+  // jeu) : le jeu s'ouvre directement en plein combat, avec sa vraie barre du
+  // haut, sans écran titre, ni fenêtre « Continuer », ni tutoriel (CONSIGNES-JEU.md,
+  // section 5). La scène est posée puis figée : rien ne se gagne ni ne se perd,
+  // aucun son, rien n'est écrit dans la sauvegarde.
+  //   1 : colline, premier combat, ta charge repousse le protocératops ;
+  //   2 : volcan, tu t'ancres devant l'ankylosaure qui prépare sa charge, la vapeur jaillit ;
+  //   3 : glacier, deux contre deux dans le vent, un ptérodactyle lâche un fruit.
+  // ===========================================================================
+  function ouvrirApercu(n) {
+    Math.random = graine(20261213 + n * 17);
+    apercu = n;
+    progres = progresNeuf();
+    const i = n === 1 ? 0 : (n === 2 ? 7 : 18);
+    demarrerNiveau(i, false);
+    partieEnCours = false;           // jamais de sauvegarde à la fermeture
+    etat = 'combat'; banniere = null; tEtat = 0; tCombat = 5; tGlobal = 3.3;
+    particules = []; popups = [];
+    const adv = dinos.filter((d) => d.camp === 'adv');
+    const allie = dinos.find((d) => d.camp === 'allie');
+    const poser = (d, x, y, face) => { d.x = x; d.y = y; d.face = face; d.fx = face; d.fy = 0; d.recharge = 0.3; };
+    if (n === 1) {
+      poussees = 1; sortisAdv = 1;
+      poser(joueur, 0.3, 0.08, 1);
+      joueur.poussee = 0.12; joueur.enCharge = 0.3; joueur.vx = 1.1; joueur.chargeDir = { x: 1, y: 0 };
+      poser(adv[0], 0.6, 0.04, -1);
+      adv[0].vx = 0.8;
+      for (let k = 0; k < 12; k++) poussiere(0.12 - Math.random() * 0.3, 0.06 + Math.random() * 0.06, '#e9dcb4');
+      for (let k = 0; k < 6; k++) etincelle(adv[0]);
+    } else if (n === 2) {
+      coeurs = 2; chutes = 1; poussees = 1; sortisAdv = 1;
+      poser(joueur, -0.32, 0.1, 1);
+      joueur.ancre = true; joueur.veutAncre = true; joueur.endurance = 0.55;
+      poser(adv[0], 0.22, -0.06, -1);
+      adv[0].ia.etat = 'prepare'; adv[0].ia.dir = { x: -0.92, y: 0.4 };
+      geysers[0].etat = 'souffle'; geysers[0].t = 0.38;
+      geysers[1].etat = 'alerte'; geysers[1].t = 0.6;
+      for (let k = 0; k < 5; k++) poussiere(-0.32 + (Math.random() - 0.5) * 0.2, 0.12, '#8a6a5a');
+    } else {
+      poussees = 1; sortisAdv = 1; fruitsPris = 1;
+      poser(joueur, -0.3, 0.3, 1);
+      joueur.elan = true;
+      poser(allie, -0.12, -0.26, 1);
+      allie.poussee = 0.12; allie.enCharge = 0.3; allie.vx = 1; allie.chargeDir = { x: 1, y: 0 };
+      poser(adv[0], 0.16, -0.3, -1); adv[0].vx = 0.5;
+      poser(adv[1], 0.42, 0.24, -1);
+      adv[1].ia.etat = 'feinte'; adv[1].ia.dir = { x: -1, y: 0.1 };
+      for (let k = 0; k < 4; k++) etincelle(adv[0]);
+      ptero = { u: 0.6, dir: 1, cx: 0.05, cy: 0.02, lache: true };
+      fruit = { x: 0.05, y: 0.02, z: 0.5, pose: false, t: 0.4 };
+      vent = { etat: 'souffle', t: 1, dx: 0.85, dy: -0.53 };
+      for (let k = 0; k < 30; k++) {
+        traineeVent();
+        const p = particules[particules.length - 1], tau = Math.random() * 1.3;
+        p.x += p.vx * tau; p.y += p.vy * tau; p.vie -= tau * 0.6;
+      }
+    }
+    majHud();
+    majBoutonsSon();
+  }
+
   // --- Démarrage ----------------------------------------------------------------
-  chargerProgres();
   redim();
+  const numeroApercu = Number(window.JEL_APERCU);
+  if (window.JEL_AFFICHE) { demarrerAffiche(); return; }
+  if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+    ouvrirApercu(numeroApercu);
+    requestAnimationFrame(boucle);
+    return;
+  }
+  chargerProgres();
   allerTitre();
   requestAnimationFrame(boucle);
 })();

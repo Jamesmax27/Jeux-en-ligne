@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le bus des passagers à compter</title>
+<title>Bus des passagers à compter</title>
 <script type="application/json" id="jel-i18n-textes" data-place="langue-titre langue-pause">
 {
  "fr": {
-  "titre": "Le bus des passagers à compter",
+  "titre": "Bus des passagers à compter",
   "consigne": "Regarde les passagers monter et descendre, puis dis combien il y en a à bord avant de repartir !",
   "jouer": "Jouer",
   "lignes": "Lignes",
@@ -1584,6 +1584,10 @@
   .scene { position: relative; width: 100%; aspect-ratio: 420 / 300; max-height: calc(100% - 290px); min-height: 170px; flex: none; background: #9fd8f5; }
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .scene.secoue { animation: secoue .4s; }
+  /* Image 3 du jeu (JEL_APERCU = 3, capturée sur ordinateur) : la partie occupe toute
+     la largeur, le décor (ville, route, montagnes) se prolonge sur les côtés. */
+  html.apercu-large #app { max-width: none; }
+  html.apercu-large .scene { aspect-ratio: auto; height: 62%; max-height: none; }
   @keyframes secoue { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
   .puces { position: absolute; left: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; pointer-events: none; }
   .puce { background: rgba(255,255,255,.92); border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: .95rem; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
@@ -3597,6 +3601,7 @@ const numeroApercu = Number(window.JEL_APERCU);
 if (window.JEL_AFFICHE) {
   demarrerAffiche();
 } else if (numeroApercu === 1 || numeroApercu === 2 || numeroApercu === 3) {
+  if (numeroApercu === 3) document.documentElement.classList.add('apercu-large');
   ouvrirApercu(numeroApercu);
   window.addEventListener('resize', () => { ajuster(toile); });
   requestAnimationFrame(boucle);
