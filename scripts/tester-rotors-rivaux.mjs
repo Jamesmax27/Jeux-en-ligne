@@ -159,7 +159,8 @@ verifier('difficulté : les robots prennent le niveau choisi (facile, moyen, dif
   const c = TR.configMode(SIM, { mode: 'melee4', niveau: n }, 1, 7);
   return c.niveau === n && c.ctl[0] === 0 && c.ctl.slice(1).every((x) => x === n);
 }));
-verifier('difficulté : la partie rapide ne réunit que des joueurs de même difficulté', SIM.rechercheParNiveau === true);
+// Partie rapide : difficultés mélangées, celle du premier arrivé (choix du propriétaire, 18 décembre 2026).
+verifier('difficulté : la partie rapide mélange les difficultés (pas de séparation par niveau)', !('rechercheParNiveau' in SIM));
 
 // Survie : 4 pilotes, une équipe ; le joueur est remplacé par un robot moyen.
 verifier('survie : 4 pilotes d\'une même équipe, sans robot adverse imposé', SIM.modes.survie && SIM.modes.survie.equipes.length === 4 && SIM.modes.survie.equipes.every((q) => q === 0) && !(SIM.modes.survie.robots || []).length);

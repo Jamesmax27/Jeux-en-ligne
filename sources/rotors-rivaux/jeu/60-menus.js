@@ -49,8 +49,9 @@
     ctx = { genre: 'libre', mission: 0, mode: P.lib.mode, niveau: P.lib.niveau, salon: null, ouvert: false };
     partie.local({ graine: graine, config: TR.configMode(SIM, choix, 1, graine), camp: 0 });
   }
-  // Recherche en ligne. sorte : 'rapide' (mêmes mode et difficulté), 'creer' (je crée la partie, ouverte à tous
-  // si o.ouvert, avec un code tiré ici ; moi seul la lance), 'code' (j'entre dans la partie de ce code),
+  // Recherche en ligne. sorte : 'rapide' (même mode ; la difficulté est celle du premier pilote arrivé), 'creer'
+  // (je crée la partie, ouverte à tous si o.ouvert, avec un code tiré ici ; moi seul la lance), 'code' (j'entre dans
+  // la partie de ce code ; si son créateur s'en va, le pilote arrivé juste après lui prend la main),
   // 'rejoindre' (j'entre dans la plus ancienne partie ouverte : le serveur remplace le code envoyé par le sien).
   // o : { code, ouvert, retour, mode, niveau } (mode et difficulté : sinon ceux choisis sur l'écran « En ligne »).
   function chercherEnLigne(sorte, o) {
@@ -58,7 +59,7 @@
     clearTimeout(minuterieBilan);
     var mode = aMode(o.mode) ? o.mode : P.ligne, niveau = o.niveau >= 1 && o.niveau <= 3 ? o.niveau : P.niveau;
     recherche = { sorte: sorte, salon: null, ouvert: !!o.ouvert, retour: !!o.retour, n: 1, max: SIM.modes[mode].equipes.length, reste: 0,
-      mode: mode, niveau: niveau, connu: sorte === 'rapide' || sorte === 'creer', vu: false, essai: o.essai | 0 };
+      mode: mode, niveau: niveau, connu: sorte === 'rapide' || sorte === 'creer', vu: false, chef: false, essai: o.essai | 0 };
     var choix = { mode: mode, niveau: niveau };
     if (sorte === 'creer') { recherche.salon = o.code || TR.codeSalon(); choix.salon = recherche.salon; choix.creer = 1; choix.chef = 1; if (o.ouvert) choix.ouvert = 1; }
     else if (sorte === 'code') { recherche.salon = o.code; choix.salon = o.code; }
@@ -69,13 +70,14 @@
     var graine = RR.graineNeuve();
     partie.chercher({ config: choix, repli: { graine: graine, config: TR.configMode(SIM, { mode: mode, niveau: niveau }, 1, graine), camp: 0 } });
   }
-  // Salle d'attente : titre, mode et difficulté, code (créateur, ou partie dont on connaît le code), places, bouton
-  // « Lancer » (partie rapide, ou créateur seulement ; dès 2 pilotes).
+  // Salle d'attente : titre, mode et difficulté (partie rapide : le mode seul, la difficulté est celle du premier
+  // pilote arrivé), code (créateur, ou partie dont on connaît le code), places, bouton « Lancer » (partie rapide, ou
+  // créateur seulement, y compris celui qui a pris la main au départ du créateur ; dès 2 pilotes).
   function peindreSalle() {
-    var r = recherche, chef = r.sorte === 'creer', rapide = r.sorte === 'rapide';
+    var r = recherche, chef = r.sorte === 'creer' || r.chef, rapide = r.sorte === 'rapide';
     $('salonTitre').textContent = T(rapide ? 'tr.recherche' : chef ? (r.ouvert ? 'tr.salleOuverte' : 'tr.sallePrivee') : 'tr.salle');
     var infos = $('trInfos');
-    infos.textContent = r.connu ? T('mode.' + r.mode) + ' · ' + T('niveau.' + r.niveau) : '';
+    infos.textContent = !r.connu ? '' : rapide ? T('mode.' + r.mode) : T('mode.' + r.mode) + ' · ' + T('niveau.' + r.niveau);
     montrer(infos, r.connu);
     var code = !rapide && !!r.salon && (chef || r.vu);
     montrer('trCode', code); montrer('trCodeAide', code);
@@ -91,6 +93,7 @@
     var compte = '';
     if (partie && partie.mode === 'connexion') compte = T('tr.connexion');
     else if (rapide) compte = T('tr.compte', { n: Math.ceil(r.reste / 1000) });
+    else if (chef && r.sorte !== 'creer') compte = T('tr.chefNouveau');
     else if (chef) compte = T(n > 1 ? 'tr.attenteChef' : 'tr.attenteSeul');
     else if (r.vu) compte = T('tr.attenteLancement');
     else compte = T('tr.connexion');
@@ -99,14 +102,15 @@
     montrer('trLancer', lancer);
     if (lancer) $('trLancer').textContent = T('tr.lancer', { n: n });
   }
-  // Partie créée : le mode, la difficulté et le code de la salle arrivent avec l'annonce d'attente du lanceur,
-  // que le moteur ne transmet pas au jeu : on les lit au passage (seulement depuis le lanceur, pendant l'attente).
+  // Partie créée : le mode, la difficulté, le code de la salle et « tu es le créateur » (aussi quand on prend la main
+  // au départ du créateur) arrivent avec l'annonce d'attente du lanceur, que le moteur ne transmet pas au jeu : on
+  // les lit au passage (seulement depuis le lanceur, pendant l'attente).
   window.addEventListener('message', function (ev) {
     if (ev.source !== window.parent || RR.ecran !== 'salon' || !partie || partie.mode !== 'recherche') return;
     var d = ev.data;
     if (!d || d.type !== 'jel-tr' || d.etat !== 'attente') return;
     if (aMode(d.mode) && d.niveau >= 1 && d.niveau <= 3) { recherche.mode = d.mode; recherche.niveau = d.niveau | 0; recherche.connu = true; }
-    if (TR.salonValide(d.salon)) { recherche.salon = d.salon; recherche.ouvert = d.ouvert === true; }
+    if (TR.salonValide(d.salon)) { recherche.salon = d.salon; recherche.ouvert = d.ouvert === true; if (d.chef === true) recherche.chef = true; }
     if (Number.isInteger(d.max) && d.max >= 2) recherche.max = d.max;
     if (Number.isInteger(d.n) && d.n >= 1) { recherche.n = d.n; if (d.n >= 2) recherche.vu = true; }
     ctx.mode = recherche.mode; ctx.niveau = recherche.niveau; ctx.salon = recherche.salon; ctx.ouvert = recherche.ouvert;
@@ -147,10 +151,12 @@
     } else if (e.type === 'debut') {
       clearTimeout(minuterieBilan);
       var enLigne = e.mode !== 'local';
-      // Mode et difficulté de la partie qui commence (celle d'un créateur, ou la mienne contre des robots).
-      var cf = partie.s && partie.s.config;
+      // Mode et difficulté de la partie qui commence (celle d'un créateur, du premier pilote arrivé en partie rapide,
+      // ou la mienne contre des robots).
+      var cf = partie.s && partie.s.config, voulu = ctx.niveau;
       if (ctx.genre === 'ligne' && cf && aMode(cf.mode)) { ctx.mode = cf.mode; ctx.niveau = cf.niveau >= 1 && cf.niveau <= 3 ? cf.niveau : 2; }
       RR.jeu.entrer({ genre: ctx.genre, mission: ctx.mission, enLigne: enLigne });
+      if (ctx.genre === 'ligne' && enLigne && ctx.niveau !== voulu) RR.toast(T('tr.niveauPartie', { d: T('niveau.' + ctx.niveau) }), 'or', 5000);
       if (ctx.genre === 'ligne' && !enLigne && e.raison !== 'choix') RR.toast(T('tr.personne'), 'or', 5000);
       if (ctx.genre === 'ligne' && enLigne && !window.JEL_APERCU) P.stats.enLigne++;
     } else if (e.type === 'fin') {

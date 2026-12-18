@@ -17,7 +17,6 @@
     },
     cartes: CARTES,
     // La partie rapide réunit seulement les joueurs de la même difficulté (niveau des robots, 1 à 3).
-    rechercheParNiveau: true,
     depart: depart,
     valide: valide,
     ordre: ordre,

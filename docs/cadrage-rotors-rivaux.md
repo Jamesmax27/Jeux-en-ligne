@@ -36,6 +36,9 @@ Consigne de méthode : toutes les questions au début, puis le jeu développé d
 | Joueurs contre le PC | **Survie contre des vagues** : les joueurs, ensemble, contre des vagues de robots de plus en plus nombreuses |
 | Difficulté | **Seulement les robots** : les règles ne changent pas (vie, dégâts, durée), seuls les robots sont plus ou moins forts ; Facile, Moyen, Difficile (= les robots du jeu publié) |
 | Missions seules | **Inchangées** (vérifié : mêmes états, tick par tick, avant et après) |
+| Partie rapide (18 décembre) | **Difficultés mélangées** : le premier pilote arrivé fixe celle des robots (pas de séparation par difficulté sur le serveur commun) |
+| Départ du créateur (18 décembre) | **Le joueur arrivé juste après lui devient le créateur** ; seul le créateur lance la partie |
+| Moyen par défaut, manches libres un cran plus faciles (18 décembre) | **Gardés** (choix de Claude validés) |
 | « Rejoindre une partie » sans code | **Place automatique** : le joueur entre dans la plus ancienne partie ouverte qui a une place, quels que soient son mode et sa difficulté (la salle les lui montre) ; aucune partie ouverte : un message, et « Créer une partie » mis en avant |
 
 ## 2. Choix de Claude (à relire)
@@ -57,11 +60,11 @@ Consigne de méthode : toutes les questions au début, puis le jeu développé d
 | Solo | parties locales du même moteur (`partie.local`) avec `config.mission` | une seule simulation pour tout |
 | Difficulté par défaut | **Moyen** pour un nouveau joueur (le choix est gardé dans la sauvegarde, `rr.niveau`) ; le niveau gardé des manches libres (1 à 3) reste le même chiffre, mais chacun y est un cran plus facile qu'avant (Difficile = les robots en ligne du jeu publié ; l'ancien niveau 3 des manches libres ne sert plus qu'aux missions) | le niveau publié est jugé trop dur |
 | Profils des robots | difficulté 1, 2, 3 = profils 0, 1, 2 (facile, moyen, difficile du jeu publié) ; les missions gardent leurs profils (1 à 3) ; un robot allié est au moins moyen | ne rien changer aux missions ; un allié trop faible gâcherait la Survie |
-| Partie rapide | seulement entre joueurs de **même difficulté** (`rechercheParNiveau`) | un joueur qui a choisi Facile ne tombe pas contre des robots difficiles |
+| Partie rapide | difficultés mélangées, celle du premier pilote arrivé (décision du propriétaire, 18 décembre) ; la salle n'affiche que le mode ; au début de la partie, « Difficulté de la partie : … (celle du premier pilote arrivé) » quand elle diffère du choix du joueur | on sait contre quels robots on joue |
 | Survie | 1 à 4 pilotes d'une même équipe, places libres tenues par des robots alliés ; vagues de plus en plus grosses, un **chef** toutes les 5 vagues, une autre arène toutes les 3 vagues ; chaque pilote a **3 hélicos**, +1 par vague gagnée (5 au plus) ; un pilote tombé revient à la vague suivante ; la partie finit quand toute l'équipe est tombée | partie courte (2 à 4 minutes) qui monte en tension ; personne n'attend longtemps |
 | Ennemis de la Survie | hélicos **violets** (le chef reste gris), nommés « Robot ennemi » | on reconnaît tout de suite les alliés (couleurs du jeu) et les ennemis |
 | Record | meilleure vague par difficulté, gardée dans la sauvegarde (`rr.records`), montrée sous les choix et au bilan | une raison de rejouer |
-| Partie créée | « Ouverte à tous » (on peut aussi donner le code) ou « Privée, avec un code » ; le créateur choisit le mode et la difficulté ; **lui seul la lance**, même complète ; s'il s'en va, la salle se ferme pour tous (« Le créateur a fermé la partie. ») | « la partie est lancée par le créateur » |
+| Partie créée | « Ouverte à tous » (on peut aussi donner le code) ou « Privée, avec un code » ; le créateur choisit le mode et la difficulté ; **lui seul la lance**, même complète ; s'il s'en va, le joueur arrivé juste après lui devient le créateur (décision du propriétaire, 18 décembre) et lit « Le créateur est parti : c'est toi qui lances la partie maintenant. » ; « Le créateur a fermé la partie. » ne sert plus qu'avec un ancien serveur | « la partie est lancée par le créateur » |
 | Rejouer ensemble | après une partie créée, le premier qui touche « Rejouer » rouvre la salle avec le même code et en devient le créateur ; les autres entrent dans sa salle | pas de nouveau code à se redonner |
 
 ## 3. Le jeu
@@ -111,9 +114,9 @@ games/rotors-rivaux/index.html      (assemblé par sources/rotors-rivaux/assembl
 
 - Ordres : `PILOTER [1, dir, force]` (dir 0 à 64, 0 = lâché ; force 0 à 4), `TIRER [2, 0|1]` (tenu ou relâché), `BONUS [3]` (roquette ou mine).
 - `bot()` : tous les 2 ticks (100 ms) par robot. Pour chaque cible, le robot calcule un chemin sur une grille grossière (cache par arène, champ de distance calculé à la demande), anticipe la position de la cible et évite la roche (regard en avant). Il ramasse les bonus et recule quand il a peu de vie. Trois niveaux : réaction, précision, prudence.
-- Modes en ligne : `duel` (2 camps, premier mode : celui d'une recherche qui n'en précise aucun), `melee` (8 camps, chacun pour soi), `melee4` (4 camps) et `survie` (4 camps d'une même équipe, `survie: 1`). Sans `config.camps` (duels de contrôle), le nombre d'hélicos est celui de `config.ctl`. `rechercheParNiveau: true` : la partie rapide sépare les difficultés.
+- Modes en ligne : `duel` (2 camps, premier mode : celui d'une recherche qui n'en précise aucun), `melee` (8 camps, chacun pour soi), `melee4` (4 camps) et `survie` (4 camps d'une même équipe, `survie: 1`). Sans `config.camps` (duels de contrôle), le nombre d'hélicos est celui de `config.ctl`. La partie rapide mélange les difficultés : le premier arrivé fixe celle des robots.
 - Survie (`sim/20-regles.js`, section « Survie ») : `preparerSurvie` ajoute 8 places d'ennemis (`h.en = 1`) après les `e.nc` camps des joueurs ; état `e.sv` = `{ v: vague, df: difficulté, ech: échelle (joueurs), r: ennemis à faire venir, ch: chef à faire venir, t: pause, sp: prochaine arrivée, k: abattus }` ; réglages `SV_*` de `sim/00-base.js` (ennemis en même temps, hélicos au départ et au plus, pause, intervalle des arrivées, chef, bonus du chef, arène). Événements `EV.VAGUE` (vague, ennemis, chef) et `EV.VAGUE_FIN`. Profil des ennemis : difficulté et vague (`profilEnnemi`).
-- Parties créées : paramètres `creer=1&chef=1[&ouvert=1]` (créateur), `salon=<code>` (avec le code) ou `rejoindre=1` (sans code) de la Rencontre (`docs/cadrage-temps-reel.md`, section 25) ; le jeu lit le mode, la difficulté, le code et l'ouverture dans l'annonce d'attente que le lanceur lui fait suivre.
+- Parties créées : paramètres `creer=1&chef=1[&ouvert=1]` (créateur), `salon=<code>` (avec le code) ou `rejoindre=1` (sans code) de la Rencontre (`docs/cadrage-temps-reel.md`, section 25) ; le jeu lit le mode, la difficulté, le code, l'ouverture et `chef` dans l'annonce d'attente que le lanceur lui fait suivre (`chef` : le joueur qui prend la main au départ du créateur voit « Lancer »).
 
 ### Interface : ce que les contrôles du site attendent
 
@@ -125,7 +128,7 @@ games/rotors-rivaux/index.html      (assemblé par sources/rotors-rivaux/assembl
 | `[data-tr="creer"]` → écran `#creer` (`#creerOuverte`, `#creerPrivee`) | créer une partie |
 | `[data-tr="entrer"]` | rejoindre une partie ouverte, sans code ; `#trMessage` : « aucune partie ouverte », « partie fermée par son créateur » |
 | `[data-tr="rejoindre"]`, `[data-touche]`, `#trCode`, `#trCodeMessage` | rejoindre avec un code |
-| `#trInfos` | mode et difficulté de la salle |
+| `#trInfos` | mode et difficulté de la salle (partie rapide : le mode seul) |
 | `#trJoueurs`, `#trLancer` (classe `cache` tant qu'on est seul) | salon d'attente |
 | `#reseau` (classe `cache` quand tout va bien), `#reseauTexte` | bandeau de réseau |
 | `[data-tr="robot"]` | jouer tout de suite avec des robots |
@@ -177,4 +180,4 @@ Branche `rotors-difficulte-survie`, `version` 2, 225 clés de texte dans les 5 l
 - **Missions inchangées** : empreinte de l'état des 20 missions (plusieurs graines, robots à la place du joueur) identique avant et après.
 - **Survie, robots à la place des 4 pilotes** (`tester-rotors-rivaux.mjs`, 4 graines par difficulté) : facile 8 à 11 vagues, moyen 6 à 7, difficile 5 ; une partie dure 2 à 4 minutes. Avec 1 vrai joueur (joué par un robot moyen) et 3 alliés : environ 9, 6 et 5 vagues.
 - **Robots** (`tester-temps-reel.mjs`) : le difficile bat le facile à 100 %, le moyen bat le facile à 90 %.
-- **Rencontre** (Worker avec de faux Durable Objects) : partie ouverte rejointe sans code et avec le code, dans le mode et la difficulté du créateur ; un autre que le créateur ne peut pas la lancer ; complète, elle attend son créateur et refuse un joueur de plus ; le créateur parti, elle se ferme pour tous ; partie rapide seulement entre joueurs de même difficulté ; une partie privée n'est jamais proposée sans code.
+- **Rencontre** (Worker avec de faux Durable Objects) : partie ouverte rejointe sans code et avec le code, dans le mode et la difficulté du créateur ; un autre que le créateur ne peut pas la lancer ; complète, elle attend son créateur et refuse un joueur de plus ; le créateur parti, le joueur arrivé juste après lui prend la main (mêmes mode et difficulté) et lui seul la lance ; partie rapide : difficultés mélangées, celle du premier arrivé ; une partie privée n'est jamais proposée sans code.
