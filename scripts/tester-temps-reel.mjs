@@ -1447,7 +1447,13 @@ async function testerNavigateur(jeux) {
       a.contexte = c1; b.contexte = c2;
       return [a, b];
     };
-    const bandeau = (c) => c.evaluate(() => { const el = document.getElementById('reseau'); return el && !el.classList.contains('cache') ? document.getElementById('reseauTexte').textContent : ''; });
+    // Bandeau de réseau du jeu : #reseau, caché par la classe « cache » ou « hidden » ; texte dans #reseauTexte s'il
+    // existe, sinon dans #reseau lui-même (Casse en Douce).
+    const bandeau = (c) => c.evaluate(() => {
+      const el = document.getElementById('reseau');
+      if (!el || el.classList.contains('cache') || el.classList.contains('hidden')) return '';
+      return (document.getElementById('reseauTexte') || el).textContent;
+    });
     const camp = (j) => j.page.evaluate(() => window.__fmgTempsReel.etat().camp);
     // Même état sur les deux appareils, au tick de contrôle commun le plus récent (on attend qu'il soit joué des deux côtés).
     const memeEtat = async (a, b) => {
