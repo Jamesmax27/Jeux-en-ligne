@@ -22,8 +22,8 @@
   // DP profondeur du bouclier (distance au centre), PS vitesse du bouclier (unités par tick),
   // VC vitesse de départ des comètes, MS demi-longueur d'un côté.
   var GEOM = {
-    4: { S: 4, R: 9000, G: 3800, PW: 950, DP: 8250, PS: 310, VC: 310, MS: 9000 },
-    8: { S: 8, R: 11500, G: 2900, PW: 850, DP: 10700, PS: 320, VC: 330, MS: 4763 },
+    4: { S: 4, R: 9000, G: 3800, PW: 1200, DP: 8250, PS: 310, VC: 310, MS: 9000 },
+    8: { S: 8, R: 11500, G: 2900, PW: 1200, DP: 10700, PS: 320, VC: 330, MS: 4763 },
   };
   var MAX_PCT = 180;                 // une comète accélère de 6 % à chaque renvoi, jusqu'à 180 %
   var RENVOI_PCT = 106;
@@ -73,11 +73,11 @@
   // prévoit les rebonds sur les murs (0 ou 1). Niveaux du moteur (ctl 1 à 3) → forces 2, 3 et 5.
   var FORCES = [
     null,
-    { v: 50, d: 14, err: 2600, vue: 26, fort: 0, vise: 0, mur: 0 },    // 1 tout petit robot
-    { v: 62, d: 11, err: 1900, vue: 34, fort: 0, vise: 0, mur: 0 },    // 2 facile
-    { v: 75, d: 8, err: 1300, vue: 44, fort: 1, vise: 0, mur: 1 },     // 3 moyen
-    { v: 88, d: 6, err: 900, vue: 58, fort: 1, vise: 1, mur: 1 },      // 4 fort
-    { v: 100, d: 4, err: 550, vue: 75, fort: 2, vise: 1, mur: 1 },     // 5 très fort
+    { v: 50, d: 14, err: 3400, vue: 26, fort: 0, vise: 0, mur: 0 },    // 1 tout petit robot
+    { v: 62, d: 11, err: 2500, vue: 34, fort: 0, vise: 0, mur: 0 },    // 2 facile
+    { v: 75, d: 8, err: 1700, vue: 44, fort: 1, vise: 0, mur: 1 },     // 3 moyen
+    { v: 88, d: 6, err: 1150, vue: 58, fort: 1, vise: 1, mur: 1 },      // 4 fort
+    { v: 100, d: 4, err: 700, vue: 75, fort: 2, vise: 1, mur: 1 },     // 5 très fort
   ];
   var FORCE_CTL = [0, 2, 3, 5];
 
