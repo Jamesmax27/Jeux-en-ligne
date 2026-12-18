@@ -15,8 +15,8 @@
 //                   à jouer la partie trouvée), 'ordre' { seq, o }, 'hash' { k, h },
 //                   'snap' { snap } (réponse à une demande), 'reprise' { depuis }
 //                   (paquet manquant), 'fin', 'quitter', 'attente' (joueurs en recherche)
-//   lanceur → jeu : { etat: 'attente', n, max[, mode, niveau, salon, ouvert] } (partie créée : choix du créateur,
-//                   code, ouverte à tous),
+//   lanceur → jeu : { etat: 'attente', n, max[, mode, niveau, salon, ouvert, chef] } (partie créée : choix du créateur,
+//                   code, ouverte à tous, true chez son créateur : il a pu le devenir au départ du précédent),
 //                   { etat: 'trouve', camp, graine, config, humains },
 //                   { etat: 'mode', mode }, { etat: 'solo', raison } (pas de partie en
 //                   ligne : robot ; raison 'salon-inconnu' ou 'salon-pris' : partie privée refusée), { etat: 'coupe', raison, retour } (plus de réseau en
@@ -91,11 +91,12 @@ const RECU_MAX = 1000000;           // un message reçu (instantané d'un jeu de
 const MORCEAU = 16000;              // lien direct : un message plus long part en morceaux (Safari : 64 Ko au plus)
 const NIVEAU_RELAIS = 2;            // robot moyen à la place d'un pair absent
 const RE_CHOIX = /^[a-z0-9*]{1,16}$/;
-// Partie créée : mode et niveau choisis par son créateur, code et ouverture, annoncés dans l'attente
-// (rien d'autre n'est transmis ; celui qui est entré sans code apprend le code, pour « Rejouer ensemble »).
+// Partie créée : mode et niveau choisis par son créateur, code, ouverture et « tu es le créateur », annoncés dans
+// l'attente (rien d'autre n'est transmis ; celui qui est entré sans code apprend le code, pour « Rejouer ensemble » ;
+// celui qui prend la main au départ du créateur l'apprend, pour montrer « Lancer »).
 const choixSalle = (m) => {
   const s = RE_CHOIX.test(String(m.mode || '')) && Number.isInteger(m.niveau) && m.niveau >= 1 && m.niveau <= 3 ? { mode: m.mode, niveau: m.niveau } : {};
-  if (TR.salonValide(m.code)) { s.salon = m.code; s.ouvert = m.ouvert === 1; }
+  if (TR.salonValide(m.code)) { s.salon = m.code; s.ouvert = m.ouvert === 1; s.chef = m.chef === 1; }
   return s;
 };
 const PING_RECHERCHE_MS = 20000;    // battement de la connexion de recherche (salon privé : attente de plusieurs minutes)

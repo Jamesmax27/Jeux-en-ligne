@@ -9760,9 +9760,11 @@ function ouvrirApercu(numero) {
   SORTIES.fx = fx0; SORTIES.msg = msg0;
   bakeTerrain();
   FOG.dirty = true;
-  CAM.z = sc.zoom;
+  // Image 3 sur un écran d'ordinateur (paysage) : vue resserrée sur la bataille, qui occupe la largeur.
+  const large = numero === 3 && innerWidth > innerHeight;
+  CAM.z = large ? 1.3 : sc.zoom;
   const vue = focus();
-  CAM.x = vue.x - viewW() / 2; CAM.y = vue.y - viewH() * .4;
+  CAM.x = vue.x - viewW() / 2; CAM.y = vue.y - viewH() * (large ? .45 : .4);
   $('msgs').innerHTML = '';
   document.body.classList.add('ingame');
   $('hud').classList.remove('hidden');

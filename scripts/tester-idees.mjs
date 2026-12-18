@@ -143,6 +143,19 @@ try {
     assert.deepEqual(lire('.jury/candidats.json').candidats.map((c) => c.ref), ['nouvelle-1', 'a']);
   });
 
+  test('reconcilier : PR réparée (ouverte) gardée en cours, panne sans essai, refus avec un essai', () => {
+    ecrire('idees.json', [
+      idee('reparee', { statut: 'en_cours', essais: 1 }), idee('panne', { statut: 'en_cours' }),
+      idee('refusee', { statut: 'en_cours', essais: 1 }), idee('attente'),
+    ]);
+    lancer(['reconcilier', '--ouvertes', 'reparee', '--echecs', 'refusee']);
+    const f = Object.fromEntries(lire('idees.json').map((x) => [x.id, x]));
+    assert.deepEqual([f.reparee.statut, f.reparee.essais], ['en_cours', 1]);
+    assert.deepEqual([f.panne.statut, f.panne.essais], ['en_attente', undefined]);
+    assert.deepEqual([f.refusee.statut, f.refusee.essais], ['en_attente', 2]);
+    assert.equal(f.attente.statut, 'en_attente');
+  });
+
   test('sans le jury : fonctionnement inchangé', () => {
     ecrire('idees.json', [idee('a'), idee('b')]);
     assert.deepEqual(ids(lancer(['choisir', '1'], false)), ['a']);
