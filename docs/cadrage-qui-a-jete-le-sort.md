@@ -154,6 +154,10 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 | Pseudos, « Rejoindre » | si le moteur le permet | non | le moteur ne les transporte pas (décision : plus tard) |
 | Durée | 8 à 12 minutes | 6 à 10 minutes | décision du propriétaire |
 | Position | « quelques fois par seconde » | changements de direction | moins de requêtes en relais, triche de position impossible |
+| Durée | 8 à 12 minutes, puis 6 à 10 (décision) | entre robots : 2 min 15 à 5 min 40 en classique, 1 min 10 à 3 min 40 en cache-cache | les robots font leurs tâches vite et débattent peu ; avec de vrais joueurs (tâches à la main, débat de 45 s, vote de 25 s), à mesurer aux essais réels |
+| Équilibre | farfadets vainqueurs dans 35 à 55 % des parties entre robots de même niveau | tenu sur toute la grille du réglage automatique (section 9) ; pas avec un nombre de farfadets choisi à la main | un farfadet seul à 7 ou 8 (18 à 40 %), deux à 6 (79 à 90 %), trois à 8 (91 à 97 %) : choix du créateur de la partie, non réglé ; le jeu refuse seulement les tablées où un seul sort suffirait (deux farfadets à 5, trois à 7) |
+| Délai du sort | un réglage | « Auto » dépend aussi du niveau des robots | un même délai ne tenait pas les trois niveaux dans la fourchette (les robots faciles votent presque au hasard, les forts presque sans erreur) |
+| Descriptions | passées au humanizer (boucle de nuit) | non | jeu ajouté à la main ; à lancer à part si le propriétaire le veut |
 
 ## 7. Contrôles
 
@@ -172,4 +176,49 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 
 ## 9. État et mesures
 
-À remplir en fin de chantier.
+État au 18 décembre 2026 : jeu complet, contrôles verts en local, pull request à ouvrir au signal de la coordination ; fusion sur accord écrit du propriétaire. Jamais essayé par des personnes : tout ce qui suit est mesuré par des robots et des navigateurs pilotés.
+
+**Contenu** : 3 lieux (tour, aile, château), 16 mini-jeux de tâches, 4 sabotages, 3 rôles spéciaux, 2 modes, 24 missions (72 étoiles), 25 leçons animées, 34 sons et 6 ambiances, 419 textes par langue ; `games/qui-a-jete-le-sort/index.html` : 700 Ko.
+
+**Tirage des rôles** (2 400 tirages à 8, joueurs et robots mêlés) : chaque place est farfadet dans 23,9 à 25,7 % des parties (25 % attendus) ; à 5 : 18,8 à 20,6 % (20 % attendus).
+
+**Équilibre du mode classique** : part des parties gagnées par les farfadets, entre robots de même niveau, réglage automatique (1 farfadet jusqu'à 6 sorciers, 2 au-delà), 300 parties par case, graines différentes de celles du réglage. Facile / normal / fort :
+
+| Sorciers | Tour | Aile | Château |
+| --- | --- | --- | --- |
+| 4 | 47 / 45 / 40 | 42 / 40 / 47 | 45 / 48 / 47 |
+| 5 | 46 / 48 / 46 | 43 / 40 / 48 | 44 / 45 / 46 |
+| 6 | 36 / 46 / 45 | 42 / 46 / 42 | 46 / 41 / 45 |
+| 7 | 47 / 44 / 50 | 44 / 44 / 48 | 48 / 46 / 49 |
+| 8 | 43 / 43 / 41 | 46 / 51 / 46 | 45 / 47 / 46 |
+
+Les 45 cases sont entre 36 et 51 % (cahier des charges : 35 à 55 %). La tour à 6 est la plus juste : le délai du sort y est déjà au plus court (10 ou 11 s), et les séries y vont de 36 à 46 % ; ce n'est pas une tablée que le jeu choisit de lui-même (à 6, il prend l'aile). Avant le réglage du 18 décembre, 17 des 41 cases mesurées sortaient de la fourchette (15 à 69 %), surtout au niveau fort (26 à 34 % à un seul farfadet).
+
+**Équilibre du cache-cache** (part des parties gagnées par le chasseur, mêmes conditions) :
+
+| Sorciers | Tour | Aile | Château |
+| --- | --- | --- | --- |
+| 4 | 43 / 48 / 39 | 46 / 44 / 48 | 39 / 42 / 51 |
+| 5 | 45 / 52 / 41 | 49 / 43 / 51 | 51 / 44 / 46 |
+| 6 | 45 / 43 / 46 | 41 / 45 / 47 | 51 / 48 / 46 |
+| 7 | 47 / 47 / 43 | 45 / 45 / 47 | 50 / 48 / 51 |
+| 8 | 44 / 45 / 43 | 49 / 43 / 47 | 46 / 48 / 42 |
+
+Les 45 cases sont entre 39 et 52 %. Avant le réglage : de 12 à 71 % (le sablier grandissait trop vite avec le nombre de cachés).
+
+**Durée d'une partie entre robots** : 2 min 15 (tour à 4) à 5 min 40 (château à 8) en classique, 1 min 10 à 3 min 40 en cache-cache.
+
+**Nombre de farfadets choisi à la main** (robots normaux, 200 parties) : un seul farfadet à 7 ou 8 sorciers gagne 18 à 40 % des parties ; deux farfadets à 6 : 79 à 90 % ; trois à 8 : 91 à 97 %. Ces tablées ne sont pas réglées (section 6).
+
+**Parcours** (150 parties par mission, un robot à la place du joueur, du niveau de la mission) : missions 1 à 8 (robots faciles) gagnées dans 81 à 100 % des cas comme apprenti, 41 à 60 % comme farfadet ; missions 9 à 20 (robots normaux) : 46 à 72 % comme apprenti, 59 à 71 % comme farfadet ; missions 21 à 24 (robots forts) : 45 à 73 % ; cache-cache : 46 à 77 %. Aucune mission sous 41 %.
+
+**Contrôles passés le 18 décembre 2026** (sur la branche à jour de main, jeu réassemblé) : `node scripts/tests-jeux.mjs qui-a-jete-le-sort` (test dédié, 24 contrôles, puis réassemblage identique) ; `tester-qui-a-jete-le-sort.mjs --long` (300 parties par cas, 42 à 48 %) ; `tester-temps-reel.mjs` sur les 14 jeux en temps réel (218 contrôles) ; `tester-temps-reel.mjs qui-a-jete-le-sort --navigateur` (26 contrôles : seul et hors ligne, pair-à-pair, relais, coupures, partie privée à 3 par le pavé de touches, départ d'un joueur, **test 9** : code refusé pendant une partie, « Attendre ici », second arrivant, départ automatique au bout de 30 s, première partie intacte), et une fois avec `--salon` (la première partie jouée jusqu'au bilan, « Rejouer », les deux joueurs se retrouvent dans le même salon, nouvelle partie) ; `validate-games --jouer` (99 % de la largeur occupée sur ordinateur), `tester-sauvegarde`, `check-i18n` (navigateur), `regles-seo`, `verifier-seo`, `controle-taxonomie`. Les essais au navigateur ont tourné avec Edge, sur des copies locales des scripts à d'autres ports (d'autres sessions occupaient les ports habituels).
+
+**Limites connues** :
+- Les rôles sont lisibles par qui ouvre les outils de développement d'un ordinateur (décision du propriétaire, section 1).
+- Un arrivant pendant une partie voit « personne n'attend avec ce code », puis « Attendre mes amis ici » (section 5) ; le serveur ferme un salon après 10 minutes d'attente.
+- Ni pseudo ni bouton « Rejoindre » (décision : plus tard, pour tous les jeux en temps réel).
+- Les descriptions de la fiche ne sont pas passées au humanizer.
+- La difficulté réelle des missions et la durée des parties avec de vrais joueurs restent à juger en jouant.
+
+**Reste (propriétaire)** : essai sur de vrais téléphones, seul puis à plusieurs (wifi et 4G, partie privée par code, retour au salon après une partie), sons à l'oreille, accord écrit pour la fusion. Le moteur, le lanceur et le code du serveur ne changent pas ; le Worker se redéploie seul à la fusion (`multijoueur.yml`) pour connaître la simulation du jeu.
