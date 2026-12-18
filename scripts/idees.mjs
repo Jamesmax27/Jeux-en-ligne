@@ -24,13 +24,21 @@
 // donnent à la fin de leur description (« Âge conseillé : 6+. ») : il est lu
 // là en repli (ageDeIdee). Sans l'un ni l'autre, l'agent créateur le choisit.
 //
-// Champs facultatifs "multijoueur" (true : jeu multijoueur, docs/multijoueur.md)
-// et "places" (2 à 10, nombre de places suggéré ; l'agent créateur le fixe sinon).
-// Le jeu publié doit être multijoueur si et seulement si son idée l'est (vérifié
-// par « controler »). La variable GitHub MULTI_BOUCLE donne le nombre de jeux
-// multijoueurs par nuit (ex. 1 ; absente ou 0 : aucun) : la boucle
-// en choisit autant (« choisir 2 --multi 1 ») et l'idéation en garde
-// PASSAGES_D_AVANCE fois plus en attente (« manque-multi 2 », « ajouter … --multi 2 »).
+// Champs facultatifs "multijoueur" (true : jeu multijoueur), "temps_reel" (true :
+// en temps réel, docs/cadrage-temps-reel.md ; seulement avec "multijoueur") et
+// "places" (nombre de places suggéré : 2 à 10 au tour par tour, 2 à 8 en temps
+// réel ; l'agent créateur le fixe sinon). Le jeu publié doit être multijoueur si
+// et seulement si son idée l'est, et du même type (vérifié par « controler ») :
+// au tour par tour, game.json porte "multijoueur": true (docs/multijoueur.md) ;
+// en temps réel, "temps_reel": true sans "multijoueur". La variable GitHub
+// MULTI_BOUCLE donne le nombre de jeux multijoueurs par nuit (ex. 1 ; absente ou
+// 0 : aucun) : la boucle en choisit autant (« choisir 2 --multi 1 ») et
+// l'idéation en garde PASSAGES_D_AVANCE fois plus en attente (« manque-multi 2 »,
+// « ajouter … --multi 2 »). Depuis le 17 décembre 2026 (décision du
+// propriétaire), les jeux multijoueurs de l'agent sont en temps réel : « ajouter »
+// refuse une idée multijoueur de l'agent sans "temps_reel", et ses anciennes
+// idées au tour par tour ne sont plus choisies ni comptées (celles du
+// propriétaire, de l'un ou l'autre type, restent choisies).
 //
 // Jeux pour adolescents (« ages » 13+, pourAdos de public/taxonomie.js) : la
 // variable GitHub ADOS_BOUCLE donne leur nombre par nuit (0 à 5 ; 1 : un chaque nuit).
@@ -89,7 +97,8 @@
 //                          genre × univers déjà couvertes (jeux et idées)
 //   archive                titres des idées déjà réalisées
 //   manque                 nombre d'idées à ajouter pour en avoir 15 en attente
-//   manque-multi <k>       nombre d'idées multijoueurs à ajouter pour en avoir
+//   manque-multi <k>       nombre d'idées multijoueurs (en temps réel, ou du
+//                          propriétaire) à ajouter pour en avoir
 //                          PASSAGES_D_AVANCE × k en attente (k : jeux multijoueurs
 //                          par passage ; accueillies même au-delà de 15)
 //   manque-ados <k>        idem pour les idées 13+ (k : jeux 13+ par passage)
@@ -99,8 +108,9 @@
 //                          ajoute les idées proposées par l'agent d'idéation
 //                          (liste JSON [{ titre, description, genre,
 //                          genres_secondaires, univers, ages, multijoueur,
-//                          places, inspiration }] ; "multijoueur", "places" et
-//                          "inspiration" facultatifs ; "ages"
+//                          temps_reel, places, inspiration }] ; "multijoueur",
+//                          "temps_reel", "places" et "inspiration" facultatifs ;
+//                          une idée multijoueur doit être en temps réel ; "ages"
 //                          facultatif : à défaut, lu dans la description ;
 //                          un âge illisible refuse l'idée ; --ados 0 refuse
 //                          les idées 13+ ; sans --tendances, les idées
@@ -129,7 +139,7 @@
 //                          passe n idées "en_cours" et écrit leur liste (JSON :
 //                          id, titre, description, genre, genres_secondaires,
 //                          univers, ages — « 6+ », ou "" quand l'idée n'en
-//                          donne pas —, multijoueur, places, inspiration et
+//                          donne pas —, multijoueur, temps_reel, places, inspiration et
 //                          saison — « Noël (25 décembre) », ou "" —, et issue
 //                          pour une idée perso). --tendances k : k idées
 //                          inspirées actives, complétées comme les autres
@@ -151,7 +161,7 @@
 //                          l'année suivante
 //   controler <jeu-id>     entrée de public/catalog.json conforme à l'idée
 //                          (genre, univers, genres secondaires, âge,
-//                          multijoueur, inspiration)
+//                          multijoueur ou temps réel, places, inspiration)
 // ==========================================================================
 
 import { readFile, writeFile, readdir } from 'node:fs/promises';
@@ -195,15 +205,20 @@ const optionTendances = (args, n = CHOIX_MAX) => {
 };
 const ESSAIS_MAX = 3;      // jeux refusés au-delà desquels une idée n'est plus choisie
 const CHOIX_MAX = 5;       // idées choisies par passage (une tâche de fabrication chacune)
-const PLACES_MIN = 2, PLACES_MAX = 10;   // places d'un jeu multijoueur (docs/multijoueur.md)
+const PLACES_MIN = 2, PLACES_MAX = 10;   // places d'un jeu multijoueur au tour par tour (docs/multijoueur.md)
+const PLACES_MAX_TR = 8;                 // en temps réel : 8 camps au plus (moteur jel-tr, docs/cadrage-temps-reel.md)
 const ID_VALIDE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_VALIDE = /^\d{4}-\d{2}-\d{2}$/;
 const AGE_VALIDE = /^\d{1,2}\+$/;   // « 6+ » : même format que "ages" de game.json (validate-games.mjs)
 // Repli des idées sans "ages" : la phrase « Âge conseillé : 6+. » de la description.
 const AGE_DANS_DESCRIPTION = /Âge\s+conseillé\s*:\s*(\d{1,2})\s*\+/i;
-const ORDRE_CHAMPS = ['id', 'titre', 'description', 'genre', 'genres_secondaires', 'univers', 'ages', 'multijoueur', 'places', 'inspiration', 'pour_le', 'accroche', 'premieres_secondes', 'relance', 'note', 'avis', 'source', 'date_ajout', 'statut', 'jeu_id', 'issue', 'essais'];
-const placesValides = (n) => Number.isInteger(n) && n >= PLACES_MIN && n <= PLACES_MAX;
+const ORDRE_CHAMPS = ['id', 'titre', 'description', 'genre', 'genres_secondaires', 'univers', 'ages', 'multijoueur', 'temps_reel', 'places', 'inspiration', 'pour_le', 'accroche', 'premieres_secondes', 'relance', 'note', 'avis', 'source', 'date_ajout', 'statut', 'jeu_id', 'issue', 'essais'];
+const placesValides = (n, tempsReel = false) => Number.isInteger(n) && n >= PLACES_MIN && n <= (tempsReel ? PLACES_MAX_TR : PLACES_MAX);
 const estMulti = (i) => i?.multijoueur === true;
+const estTempsReel = (i) => estMulti(i) && i?.temps_reel === true;
+// Idée multijoueur que la boucle fabrique : en temps réel, ou venue du propriétaire (de l'un ou l'autre type).
+// Une idée multijoueur de l'agent au tour par tour (d'avant le 17 décembre 2026) attend sans être choisie.
+const multiDeLaBoucle = (i) => estTempsReel(i) || (estMulti(i) && duProprietaire(i));
 // Idée pour adolescents : âge conseillé 13+ (champ "ages" ou phrase de la description).
 const estAdos = (i) => pourAdos(ageDeIdee(i));
 
@@ -335,8 +350,11 @@ function problemesIdee(idee, fichier, statutsPermis) {
     p.push('"ages" (facultatif) : âge minimum conseillé au format "6+"');
   }
   if (idee.multijoueur !== undefined && typeof idee.multijoueur !== 'boolean') p.push('"multijoueur" (facultatif) : true ou false');
-  if (idee.places !== undefined && !(estMulti(idee) && placesValides(idee.places))) {
-    p.push(`"places" (facultatif, idée multijoueur seulement) : nombre entier de ${PLACES_MIN} à ${PLACES_MAX}`);
+  if (idee.temps_reel !== undefined && !(idee.temps_reel === true && estMulti(idee)) && idee.temps_reel !== false) {
+    p.push('"temps_reel" (facultatif) : true, seulement avec "multijoueur": true');
+  }
+  if (idee.places !== undefined && !(estMulti(idee) && placesValides(idee.places, estTempsReel(idee)))) {
+    p.push(`"places" (facultatif, idée multijoueur seulement) : nombre entier de ${PLACES_MIN} à ${estTempsReel(idee) ? PLACES_MAX_TR : PLACES_MAX}`);
   }
   // Saisons et tendances : posés par « ajouter » (scripts/inspirations.mjs).
   if (idee.inspiration !== undefined && !(typeof idee.inspiration === 'string' && INSPIRATION_VALIDE.test(idee.inspiration))) {
@@ -393,6 +411,7 @@ function ranger(idee) {
     else if (k === 'genres_secondaires') { if (idee.genres_secondaires?.length) o.genres_secondaires = idee.genres_secondaires; }
     else if (k === 'ages') { if (idee.ages) o.ages = idee.ages; }
     else if (k === 'multijoueur') { if (estMulti(idee)) o.multijoueur = true; }
+    else if (k === 'temps_reel') { if (estTempsReel(idee)) o.temps_reel = true; }
     else if (k === 'places') { if (estMulti(idee) && idee.places !== undefined) o.places = idee.places; }
     else if (k === 'essais') { if (idee.essais > 0) o.essais = idee.essais; }
     else if (idee[k] !== undefined) o[k] = idee[k];
@@ -430,7 +449,8 @@ async function lireCatalogue() {
       ages: typeof f.ages === 'string' && AGE_VALIDE.test(f.ages.trim()) ? f.ages.trim() : '',
       idee: typeof f.idee === 'string' ? f.idee.trim() : '',
       multijoueur: f.multijoueur === true,
-      places: f.multijoueur === true && placesValides(f.places) ? f.places : null,
+      temps_reel: f.temps_reel === true,
+      places: (f.multijoueur === true || f.temps_reel === true) && placesValides(f.places, f.temps_reel === true) ? f.places : null,
       inspiration: typeof f.inspiration === 'string' ? f.inspiration : '',
       added: typeof f.added === 'string' ? f.added : '',
     });
@@ -475,12 +495,15 @@ async function catalogue() {
   ];
   for (const j of jeux) {
     const sec = j.genres_secondaires.length ? ` (+ ${j.genres_secondaires.join(', ')})` : '';
-    const multi = j.multijoueur ? ` | multijoueur, ${j.places ?? '?'} places` : '';
+    const multi = j.multijoueur ? ` | multijoueur au tour par tour, ${j.places ?? '?'} places`
+      : j.temps_reel ? ` | multijoueur en temps réel${j.places ? `, ${j.places} places` : ''}` : '';
     lignes.push(`- ${j.titre} | ${j.genre || 'sans genre'}${sec} | ${j.univers.join(', ') || 'sans univers'}${multi}`);
   }
-  // Jeux multijoueurs (docs/multijoueur.md) : publiés et prévus.
-  const multiJeux = jeux.filter((j) => j.multijoueur), multiIdees = idees.filter(estMulti);
-  lignes.push('', `Jeux multijoueurs : ${multiJeux.length} publié(s)${multiJeux.length ? ` (${multiJeux.map((j) => j.titre).join(' ; ')})` : ''}, ${multiIdees.length} idée(s) prévue(s)${multiIdees.length ? ` (${multiIdees.map((i) => i.titre).join(' ; ')})` : ''}.`);
+  // Jeux multijoueurs : publiés (au tour par tour, docs/multijoueur.md ; en temps réel, docs/cadrage-temps-reel.md) et prévus.
+  const titres = (l) => (l.length ? ` (${l.map((x) => x.titre).join(' ; ')})` : '');
+  const trJeux = jeux.filter((j) => j.temps_reel), tourJeux = jeux.filter((j) => j.multijoueur), trIdees = idees.filter(estTempsReel);
+  lignes.push('', `Jeux multijoueurs en temps réel : ${trJeux.length} publié(s)${titres(trJeux)}, ${trIdees.length} idée(s) prévue(s)${titres(trIdees)}.`);
+  lignes.push(`Jeux multijoueurs au tour par tour (plus proposés par la boucle) : ${tourJeux.length} publié(s).`);
 
   const gJeux = compter(jeux, (j) => [j.genre]), gSec = compter(jeux, (j) => j.genres_secondaires), gIdees = compter(idees, (i) => [i.genre]);
   lignes.push('', 'Genres [identifiant] — jeux publiés en genre principal / en genre secondaire / idées déjà prévues (idees.json) :');
@@ -521,7 +544,7 @@ async function manque() {
 
 async function manqueMulti(k) {
   const { idees } = await charger();
-  console.log(Math.max(0, multiVisees(k) - choisissables(idees).filter(estMulti).length));
+  console.log(Math.max(0, multiVisees(k) - choisissables(idees).filter(multiDeLaBoucle).length));
 }
 
 async function manqueAdos(k) {
@@ -551,7 +574,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
   const ids = new Set([...idees, ...archive].map((i) => i.id));
   let place = Math.max(0, IDEES_VISEES - choisissables(idees).length);
   // Idées multijoueurs : accueillies même file pleine, jusqu'à multiVisees(k) en attente.
-  let placeMulti = Math.max(0, multiVisees(k) - choisissables(idees).filter(estMulti).length);
+  let placeMulti = Math.max(0, multiVisees(k) - choisissables(idees).filter(multiDeLaBoucle).length);
   // Idées 13+ : de même, jusqu'à multiVisees(ados) en attente.
   let placeAdos = Math.max(0, multiVisees(ados) - choisissables(idees).filter(estAdos).length);
   // Idées inspirées : de même, jusqu'à multiVisees(tendances) en vue.
@@ -573,6 +596,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     const ageDonne = (typeof p?.ages === 'string' && p.ages.trim() !== '') || typeof p?.ages === 'number';
     const ages = ageDonne ? normaliserAge(p.ages) : ageDeIdee({ description });
     const multijoueur = p?.multijoueur === true;
+    const tempsReel = p?.temps_reel === true;
     const places = p?.places === undefined || p?.places === null || p?.places === '' ? undefined : Number(p.places);
     const ados13 = pourAdos(ages);
     // Saison ou tendance : fête du calendrier (une idée par fête, pas deux jeux de la même fête dans
@@ -604,7 +628,10 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     else if (refusInspiration) refus = refusInspiration;
     else if (place === 0 && !(multijoueur && placeMulti > 0) && !(ados13 && placeAdos > 0) && !(inspiration && placeTendances > 0)) refus = `déjà ${IDEES_VISEES} idées en attente`;
     else if (p?.multijoueur !== undefined && typeof p.multijoueur !== 'boolean') refus = '"multijoueur" : true ou false';
-    else if (places !== undefined && !(multijoueur && placesValides(places))) refus = `"places" : nombre entier de ${PLACES_MIN} à ${PLACES_MAX}, pour une idée multijoueur`;
+    else if (p?.temps_reel !== undefined && typeof p.temps_reel !== 'boolean') refus = '"temps_reel" : true ou false';
+    else if (tempsReel && !multijoueur) refus = '"temps_reel": true seulement avec "multijoueur": true';
+    else if (multijoueur && !tempsReel) refus = 'idée multijoueur au tour par tour : les jeux multijoueurs de la boucle sont en temps réel ("temps_reel": true, docs/cadrage-temps-reel.md)';
+    else if (places !== undefined && !(multijoueur && placesValides(places, tempsReel))) refus = `"places" : nombre entier de ${PLACES_MIN} à ${tempsReel ? PLACES_MAX_TR : PLACES_MAX}, pour une idée multijoueur`;
     else if (titre.length < 2) refus = 'titre manquant';
     else if (titresPris.has(cle(titre))) refus = 'titre déjà pris (jeu publié ou idée)';
     else if (description.length < 80) refus = 'description trop courte (80 caractères au moins)';
@@ -618,7 +645,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     const id = idUnique(slug(titre), ids);
     idees.push({
       id, titre, description, genre, genres_secondaires, univers, ...(ages ? { ages } : {}),
-      ...(multijoueur ? { multijoueur: true, ...(places !== undefined ? { places } : {}) } : {}),
+      ...(multijoueur ? { multijoueur: true, ...(tempsReel ? { temps_reel: true } : {}), ...(places !== undefined ? { places } : {}) } : {}),
       ...(inspiration ? { inspiration, pour_le } : {}),
       ...promesse, ...(note !== undefined ? { note } : {}),
       source: 'agent', date_ajout: jour, statut: 'en_attente', jeu_id: null,
@@ -629,7 +656,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     if (ados13) placeAdos = Math.max(0, placeAdos - 1);
     if (inspiration) placeTendances = Math.max(0, placeTendances - 1);
     const sec = genres_secondaires.length ? ` + ${genres_secondaires.join(', ')}` : '';
-    const multi = multijoueur ? ` ; multijoueur${places !== undefined ? `, ${places} places` : ''}` : '';
+    const multi = multijoueur ? ` ; multijoueur${tempsReel ? ' en temps réel' : ''}${places !== undefined ? `, ${places} places` : ''}` : '';
     const insp = inspiration ? ` ; ${inspiration}, pour le ${pour_le}` : '';
     console.log(`Ajoutée : ${titre} (${genre}${sec} ; ${univers.join(', ')} ; âge ${ages || 'non précisé'}${multi}${insp})`);
   }
@@ -754,12 +781,13 @@ async function choisir(n, args = []) {
   const ados = optionAdos(args, nombre);   // null : aucun quota de jeux 13+
   const tendances = optionTendances(args, nombre);   // 0 : aucune idée inspirée
   const { idees } = await charger();
-  // Sans --multi (MULTI_BOUCLE absente ou 0) : les idées multijoueurs attendent.
+  // Sans --multi (MULTI_BOUCLE absente ou 0) : les idées multijoueurs attendent. Avec : celles de l'agent au tour
+  // par tour attendent toujours (multiDeLaBoucle).
   // --ados 0 : les idées 13+ de l'agent attendent (celles du propriétaire passent).
   // Idée de saison hors de sa fenêtre : attend toujours. Sans --tendances : les idées inspirées actives
   // de l'agent attendent (une tendance qui n'est plus fraîche redevient une idée ordinaire).
   const ordre = ordreDeFabrication(idees)
-    .filter((x) => (i >= 0 || !estMulti(x)) && !(ados === 0 && estAdos(x) && !duProprietaire(x))
+    .filter((x) => (i >= 0 ? !estMulti(x) || multiDeLaBoucle(x) : !estMulti(x)) && !(ados === 0 && estAdos(x) && !duProprietaire(x))
       && !horsSaison(x) && !(tendances === 0 && estInspiree(x) && !duProprietaire(x)));
   const pris = new Set();
   const nbMulti = () => [...pris].filter(estMulti).length;
@@ -789,18 +817,20 @@ async function choisir(n, args = []) {
   const choix = ordre.filter((x) => pris.has(x));
   for (const x of choix) x.statut = 'en_cours';
   await ecrire(FICHIER_IDEES, idees);
-  for (const x of choix) console.error(`Choisie : ${x.titre} (${x.source}${estMulti(x) ? ', multijoueur' : ''}${estAdos(x) ? ', 13+' : ''}${estInspiree(x) ? `, ${x.inspiration}` : ''})`);
+  for (const x of choix) console.error(`Choisie : ${x.titre} (${x.source}${estMulti(x) ? `, multijoueur${estTempsReel(x) ? ' en temps réel' : ''}` : ''}${estAdos(x) ? ', 13+' : ''}${estInspiree(x) ? `, ${x.inspiration}` : ''})`);
   if (!choix.length) console.error('Aucune idée choisie.');
   // "ages" : toujours présent, « 6+ » ou "" (idée sans âge : l'agent créateur le choisit) ; il va
   // jusqu'à l'agent et à l'étape « Fiche du jeu ».
   // "issue" (idées perso) : la tâche de fabrication ferme l'issue une fois la pull request ouverte.
-  // "multijoueur" et "places" toujours présents (false / null pour un jeu solo) : l'étape de
-  // fabrication s'en sert pour donner les consignes multijoueurs (docs/multijoueur.md).
+  // "multijoueur", "temps_reel" et "places" toujours présents (false / null pour un jeu solo) : l'étape de
+  // fabrication s'en sert pour donner les consignes multijoueurs (docs/multijoueur.md, ou
+  // docs/cadrage-temps-reel.md en temps réel).
   // "inspiration" (recopiée dans game.json) et "saison" (rappel pour l'agent créateur) : "" sans inspiration.
   console.log(JSON.stringify(choix.map((x) => ({
     id: x.id, titre: x.titre, description: x.description, genre: x.genre,
     genres_secondaires: x.genres_secondaires || [], univers: x.univers || [], ages: ageDeIdee(x),
-    multijoueur: estMulti(x), places: estMulti(x) && placesValides(x.places) ? x.places : null,
+    multijoueur: estMulti(x), temps_reel: estTempsReel(x),
+    places: estMulti(x) && placesValides(x.places, estTempsReel(x)) ? x.places : null,
     inspiration: inspirationDe(x), saison: estSaison(x) ? libelleSaison(x) : '',
     accroche: x.accroche || '', premieres_secondes: x.premieres_secondes || '', relance: x.relance || '',
     ...(estPerso(x) ? { issue: x.issue } : {}),
@@ -894,9 +924,19 @@ async function controler(jeuId) {
     }
     const age = ageDeIdee(idee);
     if (age && fiche.ages !== age) erreurs.push(`game.json : "ages" doit être celui de l'idée (« ${age} »)`);
-    // Multijoueur : le jeu l'est si et seulement si son idée l'est (docs/multijoueur.md).
-    if (estMulti(idee) && fiche.multijoueur !== true) erreurs.push('game.json : l\'idée est un jeu multijoueur : "multijoueur": true et "places" attendus (docs/multijoueur.md)');
-    if (!estMulti(idee) && fiche.multijoueur === true) erreurs.push('game.json : "multijoueur": true alors que l\'idée est un jeu solo');
+    // Multijoueur : le jeu l'est si et seulement si son idée l'est, et du même type. Au tour par tour :
+    // "multijoueur": true (docs/multijoueur.md) ; en temps réel : "temps_reel": true, sans "multijoueur"
+    // (docs/cadrage-temps-reel.md, section 3 ; le catalogue ajoute "multijoueur" de lui-même).
+    if (estTempsReel(idee)) {
+      if (fiche.temps_reel !== true) erreurs.push('game.json : l\'idée est un jeu multijoueur en temps réel : "temps_reel": true et "places" attendus, sans "multijoueur" (docs/cadrage-temps-reel.md)');
+      if (fiche.multijoueur !== undefined) erreurs.push('game.json : un jeu en temps réel n\'a pas de champ "multijoueur" (le catalogue l\'ajoute de lui-même)');
+    } else if (estMulti(idee)) {
+      if (fiche.multijoueur !== true) erreurs.push('game.json : l\'idée est un jeu multijoueur au tour par tour : "multijoueur": true et "places" attendus (docs/multijoueur.md)');
+      if (fiche.temps_reel === true) erreurs.push('game.json : "temps_reel": true alors que l\'idée est un jeu au tour par tour');
+    } else {
+      if (fiche.multijoueur === true) erreurs.push('game.json : "multijoueur": true alors que l\'idée est un jeu solo');
+      if (fiche.temps_reel === true) erreurs.push('game.json : "temps_reel": true alors que l\'idée est un jeu solo');
+    }
     if (estMulti(idee) && idee.places !== undefined && fiche.places !== idee.places) erreurs.push(`game.json : "places" doit être celui de l'idée (${idee.places})`);
     // Saison ou tendance (scripts/inspirations.mjs) : recopiée de l'idée, pour l'onglet « Stats » de /idees.
     if ((fiche.inspiration ?? '') !== inspirationDe(idee)) {
@@ -931,6 +971,7 @@ async function preparerJury(fichierNouvelles, sortie) {
     ref, titre: uneLigne(x?.titre, 80), accroche: uneLigne(x?.accroche, LONGUEUR_PROMESSE), premieres_secondes: uneLigne(x?.premieres_secondes, LONGUEUR_PROMESSE),
     relance: uneLigne(x?.relance, LONGUEUR_PROMESSE), description: uneLigne(x?.description, 2000), genre: uneLigne(x?.genre, 40),
     univers: nettoyerListe(x?.univers), ages: uneLigne(x?.ages, 6), multijoueur: x?.multijoueur === true,
+    temps_reel: x?.multijoueur === true && x?.temps_reel === true, places: Number(x?.places) || null,
   });
   const candidats = [
     ...propositionsDe(lireJsonFacultatif(fichierNouvelles, 'nouvelles idées')).map((p, n) => resume(p, `nouvelle-${n + 1}`)),
