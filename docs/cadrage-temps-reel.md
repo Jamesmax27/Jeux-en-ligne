@@ -640,6 +640,35 @@ Le moteur (`public/temps-reel/moteur.js`, `PROTOCOLE` 2) ne change pas. Il n'y a
 
 `node scripts/tester-temps-reel.mjs`, lancé sur tous les jeux en temps réel : résultat dans la pull request.
 
-### Rencontre avec d'autres pull requests
+### Avec les pseudos (section 26)
 
-Les pseudos de Volcan Boum (#603) changent aussi `annoncer` dans `rencontre.js` (`noms`, `moi`), ainsi que la ligne du lanceur qui fait suivre l'attente au jeu. Ils reprennent les champs d'une partie créée dans le même message.
+Les pseudos changent aussi `annoncer` dans `rencontre.js` et la ligne du lanceur qui fait suivre l'attente au jeu. Les deux sont réunis dans le même message : voir la fin de la section 26.
+
+## 26. Pseudos du profil dans les jeux en temps réel (Rencontre et lanceur, 18 décembre 2026)
+
+Demandé avec Volcan Boum (`docs/cadrage-volcan-boum.md`, choix de Jérémy du 17 décembre 2026 : « pseudos du profil »), mis à part dans sa propre pull request, comme les autres changements du serveur commun. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2).
+
+### Ce qui change pour les autres jeux en temps réel
+
+**Rien, tant qu'un jeu ne demande pas les pseudos** (aucun jeu publié ne le fait) : le lanceur n'envoie le ticket que si la recherche contient `noms: 1`, et un groupe sans aucun pseudo reçoit exactement les messages d'avant. Pendant la mise en ligne, un ancien Worker ignore le message du ticket et un ancien lanceur ne l'envoie pas : pas de pseudos, rien de cassé.
+
+### Fonctionnement
+
+- Le jeu ajoute `noms: 1` à la configuration de sa recherche (`partie.chercher`).
+- Le lanceur (`public/temps-reel/lanceur.js`) obtient le ticket signé du profil (`ticketMulti` de `public/profil.js`, passé par `play.js` ; Turnstile « multi » ; ticket gardé 20 minutes, il en vaut 30) et l'envoie sur la connexion de recherche (`{ t: 'profil', ticket }`), seulement vers `ADRESSE_MULTI`. Sans profil ou sans ticket, rien n'est envoyé.
+- La Rencontre (`multijoueur/src/temps-reel/rencontre.js`) le vérifie (`verifierTicket` de `src/ticket.js`, secret `MULTI_SECRET` déjà posé : ticket de ce jeu, pas expiré). Elle garde `{ p: pseudo }` ou `{ u: numéro du pseudo par défaut }` dans la connexion le temps de l'attente (un second ticket est ignoré) et ne l'enregistre nulle part.
+- Elle ajoute `noms` (un par joueur réuni, dans l'ordre d'arrivée) et `moi` (la place de ce joueur) au message `attente`, puis `noms` (un par camp, `null` pour un robot ou un joueur sans ticket) au message `trouve`. Taille permise : 800 caractères pour le message du ticket, 200 pour les autres.
+- Le lanceur passe au jeu des textes (`{ u }` devient « Joueur <n> » dans la langue du site) : `{ etat: 'attente', n, max, noms, moi }` et `{ etat: 'trouve', …, noms }`. Le moteur les ignore ; le jeu les lit en écoutant lui-même les messages `jel-tr`, avec un repli « Joueur <n> ».
+- Aucun texte libre ne circule entre joueurs. Politique de confidentialité (fr, en) : pseudo montré aux autres joueurs réunis.
+
+### Contrôles (`tester-temps-reel.mjs`, sur tous les jeux en temps réel)
+
+- `testerPseudos` (Worker avec de faux Durable Objects) : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp. Il passe sur le premier jeu d'affrontement, et sur le premier jeu d'affrontement dont le mode par défaut a plus de 2 places s'il en existe un.
+- Un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer », comme un jeu coopératif (la Rencontre le faisait déjà : section 16), dans les tests du Worker, de wrangler et du navigateur ; sans un tel jeu, ces tests sont sautés. Le test des modes du Worker essaie aussi un groupe complet de 8 et un relais à huit quand le jeu testé a un mode de 8 vrais joueurs (par exemple `node scripts/tester-temps-reel.mjs volcan-boum`).
+
+### Avec les parties créées (section 25)
+
+Les deux sont réunis dans la même annonce d'attente :
+- une partie créée annonce `{ t: 'attente', n, max, mode, niveau, carte, code, ouvert }`, plus `chef: 1` chez son créateur seulement ;
+- si le jeu demande les pseudos, `noms` et `moi` s'y ajoutent, et le lanceur fait suivre `{ etat: 'attente', n, max, mode, niveau, salon, ouvert, chef, noms, moi }` ;
+- un groupe sans pseudo, hors d'une partie créée, reçoit toujours `{ t: 'attente', n, max }`.

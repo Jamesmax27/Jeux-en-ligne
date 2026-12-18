@@ -298,7 +298,11 @@ async function chargerJeu(jeu) {
     if (ami) invitation = { province: ami[1] };
   } else if (jeu.temps_reel) {
     // Jeu en temps réel : son propre lanceur (le jeu ne parle pas le protocole du tour par tour).
-    tempsReel = brancherTempsReel({ jeu, html: htmlJeu, cadre: el.cadre });
+    // ticket et nommer : pseudos des joueurs, seulement pour un jeu qui les demande (config.noms).
+    tempsReel = brancherTempsReel({
+      jeu, html: htmlJeu, cadre: el.cadre, ticket: () => ticketMulti(jeu.id),
+      nommer: (n) => t('profil.pseudoDefaut', { n }),
+    });
     addEventListener('pagehide', () => tempsReel?.fermer());
   } else if (jeu.multijoueur) {
     multi = brancherMultijoueur({

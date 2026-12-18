@@ -48,8 +48,17 @@
 // casse-en-douce : une place libre reste vide) : au lieu de comparer des niveaux
 // de robots, la partie sans joueur doit finir seule et les missions jouées par
 // les joueurs d'essai (essais.ordres) doivent finir, avec un score par camp.
+// Jeu d'affrontement dont le mode par défaut (le premier) a plus de 2 places (ex.
+// volcan-boum, arène à 4 ou à 8) : deux joueurs ne partent pas d'eux-mêmes, le
+// dernier arrivé « lance » (comme un jeu coopératif) ; il passe aussi le parcours
+// du Worker d'un jeu coopératif (salle d'attente, partie privée, départ d'un
+// joueur), un groupe complet de 8 s'il a un mode à 8, et le test 8 du navigateur.
+// Pseudos du profil (Rencontre, ticket signé : multijoueur/src/ticket.js) : bon
+// ticket montré aux autres, ticket d'un autre jeu, expiré ou mal signé ignoré,
+// groupe sans pseudo inchangé.
 // Les tests du Worker, de wrangler et du navigateur portent sur le premier jeu
-// d'affrontement de la liste, puis sur le premier jeu coopératif.
+// d'affrontement de la liste, puis sur le premier jeu coopératif, puis sur le
+// premier jeu d'affrontement réuni par « lancer ».
 // Sans réseau Internet pour 1 et 2 ; 3 et 4 ne touchent que la machine locale
 // (le premier lancement de wrangler le télécharge).
 // Code de sortie : 0 tout est bon ; 1 problèmes du jeu ; 2 panne de l'outil (navigateur,
@@ -203,6 +212,9 @@ function testerSimulation(jeu) {
 }
 
 const estCooperatif = (sim) => !!(sim && sim.essais && sim.essais.cooperatif === true);
+// Partie réunie par « lancer » (le dernier arrivé lance) : jeu coopératif, ou jeu d'affrontement dont le
+// mode par défaut (le premier) a plus de 2 places (ex. volcan-boum) : deux joueurs ne partent pas d'eux-mêmes.
+const reunionLancee = (sim) => estCooperatif(sim) || (!!sim && !!sim.modes && TR.placesHumaines(sim, Object.keys(sim.modes)[0]).length > 2);
 
 // Jeu coopératif : parties à 4, 2, 1 et 3 vrais joueurs (les autres camps tenus par des robots), avec
 // de vrais ordres dans le journal ; un joueur part puis revient ; rejeu et reprise identiques.
@@ -687,7 +699,7 @@ async function appareil(W, jeu, empreinteSim, sim, { mode = 'relais', choix = {}
   client.trouvee = new Promise((ok) => {
     r.ws.surMessage = (t) => {
       const m = JSON.parse(t);
-      if (m.t === 'attente') { client.attentes.push(m.n); client.max = m.max; client.salle = m; }
+      if (m.t === 'attente') { client.attentes.push(m.n); client.max = m.max; client.salle = m; client.derniereAttente = m; }
       if (m.t === 'trouve') { client.infos = m; ok(m); }
       if (m.t === 'refus') { client.refusRecherche = m.raison; ok(null); }
     };
@@ -721,6 +733,9 @@ async function testerWorker(jeux, id) {
   const fiches = fichesDe(jeux);
   const { empreinte, sim } = fiches[id];
   const W = await monterWorker(fiches, { BUDGET_RELAIS_GOS: '600' });
+  // Mode par défaut à plus de 2 places : le second joueur lance la partie (sinon elle part d'elle-même).
+  const lance = reunionLancee(sim);
+  const lancerSiBesoin = async (y) => { if (lance) { await attendre(20); y.recherche.send(JSON.stringify({ t: 'lancer' })); } };
 
   // Contrôles d'entrée.
   if ((await W.ouvrir(`/tr/ws?jeu=${id}&sim=${empreinte}&proto=${TR.PROTOCOLE}`, { Origin: 'https://autre.exemple' })).statut !== 403) probleme(sujet, 'un autre site peut ouvrir une recherche');
@@ -741,6 +756,7 @@ async function testerWorker(jeux, id) {
 
   // Deux joueurs : appariement, relais, partie identique sur le serveur et les deux appareils.
   const a = await appareil(W, id, empreinte, sim), b = await appareil(W, id, empreinte, sim);
+  await lancerSiBesoin(b);
   const [ma, mb] = await Promise.all([a.trouvee, b.trouvee]);
   if (!ma || !mb || ma.duel !== mb.duel || ma.camp === mb.camp || ma.graine !== mb.graine) probleme(sujet, 'appariement : les deux joueurs ne sont pas dans la même partie');
   await Promise.all([a.lier(), b.lier()]);
@@ -776,6 +792,7 @@ async function testerWorker(jeux, id) {
 
   // Pair-à-pair : les deux lanceurs annoncent p2p → mode p2p, aucune minuterie.
   const c = await appareil(W, id, empreinte, sim, { mode: 'p2p' }), d = await appareil(W, id, empreinte, sim, { mode: 'p2p' });
+  await lancerSiBesoin(d);
   await Promise.all([c.lier(), d.lier()]);
   await attendre(300);
   const duelP2P = W.objets.DUEL.get(c.infos.duel);
@@ -803,6 +820,7 @@ async function testerWorker(jeux, id) {
   const refus = [];
   for (let i = 0; i < 3; i++) {
     const x = await appareil(W, id, empreinte, sim), y = await appareil(W, id, empreinte, sim);
+    await lancerSiBesoin(y);
     await Promise.all([x.lier(), y.lier()]);
     await attendre(50);
     refus.push(x.refus);
@@ -890,6 +908,29 @@ async function testerWorkerModes(fiches, id) {
   else if (JSON.stringify(recus.sort()) !== JSON.stringify([[0, 2], [2, 0]])) probleme(sujet, `signalisation en étoile : ${JSON.stringify(recus)}`);
   else ok('pair-à-pair à quatre : mode annoncé à tous quand chacun a son lien ; signalisation en étoile (le camp 0 parle à chacun, les autres seulement à lui)');
   for (const j of etoile) j.duel.close();
+
+  // Arène à 8 (mode de 8 vrais joueurs) : le groupe complet part de lui-même ; relais à huit sans écart.
+  const huit = modes.find((k) => sim.modes[k].equipes.length === 8 && !(sim.modes[k].robots || []).length);
+  if (huit) {
+    const js8 = [];
+    for (let i = 0; i < 8; i++) { js8.push(await appareil(W, id, empreinte, sim, { choix: { mode: huit } })); await attendre(5); }
+    const infos8 = await Promise.all(js8.map((j) => j.trouvee));
+    const camps8 = infos8.map((m) => m && m.camp).sort((u, v) => u - v);
+    if (infos8.some((m) => !m || m.duel !== infos8[0].duel) || camps8.join() !== '0,1,2,3,4,5,6,7' || infos8[0].config.ctl.length !== 8 || infos8[0].config.ctl.some((v) => v !== 0)) {
+      probleme(sujet, `groupe de 8 : ${JSON.stringify(infos8.map((m) => m && [m.camp, m.config.ctl]))}`);
+    } else {
+      const p8 = [];
+      for (const j of js8) p8[j.infos.camp] = j;
+      await Promise.all(js8.map((j) => j.lier()));
+      await attendre(6000);
+      const d8 = W.objets.DUEL.get(infos8[0].duel);
+      const e8 = p8.slice(1).map((j) => ecarts(p8[0], j));
+      if (Math.min(...js8.map((j) => j.k())) < 25) probleme(sujet, `relais à huit : trop peu de ticks (${js8.map((j) => j.k())})`);
+      else if (e8.some((x) => x.diff || !x.communs) || d8.mesure.desync) probleme(sujet, `relais à huit : écarts ${JSON.stringify(e8)}, serveur ${d8.mesure.desync}`);
+      else ok(`groupe complet de 8 joueurs (${huit}) : la partie commence d'elle-même, camps 0 à 7, aucun robot ; relais à huit : ${p8[0].k()} ticks, ${js8.reduce((n, j) => n + j.ordres, 0)} ordres, mêmes hachages sur les 8 appareils et le serveur`);
+      for (const j of js8) j.duel.close();
+    }
+  }
 
   // Mode avec robots adverses : le niveau des robots fait partie de la recherche.
   if (avecRobots) {
@@ -1007,8 +1048,10 @@ async function testerPartiesCreees(fiches, id) {
 
 // Jeu coopératif : partie rapide lancée à 2 puis à 3 (robots aux places libres), groupe complet de 4
 // (relais sans écart, ordres groupés, départ d'un joueur), partie privée par code de salon.
-async function testerWorkerCooperatif(jeux, id) {
-  const sujet = `Worker, jeu coopératif (${id})`;
+// affrontement : jeu d'affrontement réuni par « lancer » (mode par défaut à plus de 2 places : volcan-boum),
+// même parcours (salle d'attente, partie privée, départ d'un joueur).
+async function testerWorkerCooperatif(jeux, id, affrontement = false) {
+  const sujet = affrontement ? `Worker, salle d'attente (${id})` : `Worker, jeu coopératif (${id})`;
   const fiches = fichesDe(jeux);
   const { empreinte, sim } = fiches[id];
   const W = await monterWorker(fiches, { BUDGET_RELAIS_GOS: '100000' });
@@ -1034,7 +1077,9 @@ async function testerWorkerCooperatif(jeux, id) {
   // Ordres groupés (« ol ») : tous reçus par le cadenceur, dans l'ordre.
   // (numéros de séquence pris loin devant ceux des ordres que l'appareil continue d'envoyer)
   const lot = ordresHumains(sim, a.s.etat, a.camp, Math.random, true).slice(0, 3);
-  while (lot.length < 3) lot.push(lot[0] || [1, 0, 0, 0, 0]);
+  // Ordre de secours (aucun ordre du robot à cet instant) : le premier que la simulation accepte.
+  const secours = [[1, 0, 0, 0, 0], [1, 0]].find((o) => { try { return sim.valide(a.s.etat, a.camp, o); } catch { return false; } }) || [1, 0, 0, 0, 0];
+  while (lot.length < 3) lot.push(lot[0] || secours);
   const seqLot = a.seq + 1000;
   a.seq = seqLot + 2;
   a.envoyer({ t: 'ol', l: lot.map((o, i) => [seqLot + i, o]) });
@@ -1076,7 +1121,7 @@ async function testerWorkerCooperatif(jeux, id) {
   parCamp[dernier].duel.close();
   await attendre(800);
   if (parCamp[0].ctl[dernier] !== 2 || !duel.minuteur) probleme(sujet, `départ d'un joueur : camp ${dernier} = ${parCamp[0].ctl[dernier]}, partie ${duel.minuteur ? 'en cours' : 'arrêtée'}`);
-  else ok('départ d\'un joueur en pleine partie : un robot coéquipier prend sa place tout de suite, la partie continue pour les autres');
+  else ok(`départ d'un joueur en pleine partie : un robot ${affrontement ? '' : 'coéquipier '}prend sa place tout de suite, la partie continue pour les autres`);
   await attendre(1500);
   const e3 = parCamp.slice(1, dernier).map((j) => ecarts(parCamp[0], j));
   if (e3.some((x) => x.diff) || duel.mesure.desync) probleme(sujet, `après le départ : écarts ${JSON.stringify(e3)}`);
@@ -1112,6 +1157,90 @@ async function testerWorkerCooperatif(jeux, id) {
   if (ms.some((m) => !m || m.duel !== ms[0].duel) || ms.map((m) => m && m.camp).join() !== '0,1,2' || passant.infos || JSON.stringify(ms[0].config).includes(code)) probleme(sujet, `partie privée lancée à 3 : ${JSON.stringify(ms.map((m) => m && [m.camp, m.config.ctl]))}`);
   else ok(`partie privée (code de salon) : 3 joueurs du même code réunis et lancés par l'un d'eux (${ms[0].config.ctl}) ; code inconnu et code déjà pris refusés, code mal formé refusé ; un joueur de la partie rapide n'y entre jamais ; le salon attend plus de 25 s`);
   await attendre(200);
+  for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
+}
+
+// Pseudos du profil (Rencontre) : ticket signé (multijoueur/src/ticket.js, secret MULTI_SECRET), pseudo montré
+// aux autres membres de la salle d'attente (avec la place de chacun) puis dans « trouve » (un par camp) ; ticket
+// d'un autre jeu, expiré, mal signé ou trafiqué : ignoré ; un second ticket ne change pas le pseudo ; un groupe
+// sans aucun pseudo reçoit les messages d'avant.
+async function testerPseudos(jeux, id) {
+  const sujet = `Worker, pseudos du profil (${id})`;
+  const fiches = fichesDe(jeux);
+  const { empreinte, sim } = fiches[id];
+  const { signerTicket } = await import(pathToFileURL(path.join(RACINE, 'multijoueur', 'src', 'ticket.js')).href);
+  const SECRET = 'secret-des-essais';
+  const W = await monterWorker(fiches, { BUDGET_RELAIS_GOS: '100000', MULTI_SECRET: SECRET });
+  const lance = reunionLancee(sim);
+  const modes = sim.modes ? Object.keys(sim.modes) : [];
+  const mode = modes.find((k) => TR.placesHumaines(sim, k).length > 2);   // salle d'attente à plusieurs, s'il y en a une
+  const ticket = (x, secret = SECRET) => signerTicket(secret, { profil: x.profil || 7, jeu: x.jeu || id, expiration: x.expiration || Date.now() + 600000, pseudo: x.pseudo, numero: x.numero });
+  const profil = async (client, t) => { client.recherche.send(JSON.stringify({ t: 'profil', ticket: await t })); await attendre(30); };
+  const texte = (x) => JSON.stringify(x);
+  const CAPITAINE = { p: 'Capitaine Comète' };
+
+  // 1. Sans ticket : messages d'avant (aucun champ « noms »).
+  const x = await appareil(W, id, empreinte, sim), y = await appareil(W, id, empreinte, sim);
+  if (lance) { await attendre(20); y.recherche.send(JSON.stringify({ t: 'lancer' })); }
+  const [mx, my] = await Promise.all([x.trouvee, y.trouvee]);
+  if (!mx || !my || 'noms' in mx || 'noms' in my || (x.derniereAttente && 'noms' in x.derniereAttente)) probleme(sujet, `sans ticket : ${texte({ attente: x.derniereAttente, trouve: mx && mx.noms })}`);
+  else ok('sans ticket : messages de la salle d\'attente et de la partie inchangés (aucun pseudo)');
+
+  // 2. Bon ticket : pseudo montré dès la salle d'attente ; un second ticket ne le change pas.
+  const choix = mode ? { mode } : {};
+  const a = await appareil(W, id, empreinte, sim, { choix });
+  await attendre(20);
+  await profil(a, ticket({ pseudo: CAPITAINE.p, numero: 4242 }));
+  const attA = a.derniereAttente;
+  await profil(a, ticket({ pseudo: 'Autre Nom', profil: 9 }));
+  if (!attA || texte(attA.noms) !== texte([CAPITAINE]) || attA.moi !== 0) probleme(sujet, `bon ticket : ${texte(attA)}`);
+  else if (texte(a.derniereAttente.noms) !== texte([CAPITAINE])) probleme(sujet, `un second ticket a changé le pseudo (${texte(a.derniereAttente.noms)})`);
+  else ok('bon ticket : pseudo du profil montré dès la salle d\'attente, avec la place de chacun ; un second ticket ne le change pas');
+
+  // 3. Tickets refusés (autre jeu, expiré, autre secret, données trafiquées, n'importe quoi) ; pseudo par défaut (numéro).
+  const b = await appareil(W, id, empreinte, sim, { choix });
+  await attendre(20);
+  const bon = await ticket({ pseudo: 'Pirate', profil: 11 });
+  const trafique = bon.replace(/^[^.]+/, () => Buffer.from(JSON.stringify({ p: 11, j: id, e: Date.now() + 600000, n: 'Pirate trafiqué' })).toString('base64url'));
+  if (mode) {
+    for (const t of [ticket({ pseudo: 'Pirate', jeu: 'autre-jeu' }), ticket({ pseudo: 'Pirate', expiration: Date.now() - 1000 }), ticket({ pseudo: 'Pirate' }, 'mauvais-secret'), trafique, 'pas-un-ticket']) await profil(b, t);
+    const places = TR.placesHumaines(sim, mode).length;
+    let c = null;
+    if (places >= 4) { c = await appareil(W, id, empreinte, sim, { choix }); await attendre(20); await profil(c, ticket({ numero: 1234, profil: 8 })); }
+    const attendu = c ? [CAPITAINE, null, { u: 1234 }] : [CAPITAINE, null];
+    const dernier = c || b;
+    if (texte(b.derniereAttente && b.derniereAttente.noms) !== texte(attendu) || b.derniereAttente.moi !== 1 || texte(dernier.derniereAttente.noms) !== texte(attendu) || dernier.derniereAttente.moi !== attendu.length - 1) {
+      probleme(sujet, `tickets refusés ou pseudo par défaut : ${texte({ b: b.derniereAttente, dernier: dernier.derniereAttente })} (${texte(attendu)} attendu)`);
+    } else ok(`ticket d'un autre jeu, expiré, mal signé ou trafiqué : ignoré (« Joueur n » dans le jeu)${c ? ' ; pseudo par défaut transmis par son numéro' : ''}`);
+    dernier.recherche.send(JSON.stringify({ t: 'lancer' }));
+    const ms = await Promise.all([a.trouvee, b.trouvee, ...(c ? [c.trouvee] : [])]);
+    const camps = ms.map((m) => m && m.camp);
+    const voulu = ms[0] && ms[0].config.ctl.map(() => null);
+    if (voulu) { voulu[camps[0]] = CAPITAINE; if (c) voulu[camps[2]] = { u: 1234 }; }
+    if (ms.some((m) => !m || texte(m.noms) !== texte(voulu))) probleme(sujet, `partie trouvée : ${texte(ms.map((m) => m && [m.camp, m.noms]))}`);
+    else ok(`partie trouvée : un pseudo par camp (${texte(voulu)}), null pour les robots et les joueurs sans ticket`);
+  } else {
+    // Mode à 2 places : la partie part dès le second joueur (son ticket arriverait trop tard).
+    const [ma, mb] = await Promise.all([a.trouvee, b.trouvee]);
+    const voulu = ma && ma.config.ctl.map(() => null);
+    if (voulu) voulu[ma.camp] = CAPITAINE;
+    if (!ma || !mb || texte(ma.noms) !== texte(voulu) || texte(mb.noms) !== texte(voulu)) probleme(sujet, `partie trouvée : ${texte([ma && ma.noms, mb && mb.noms])}`);
+    else ok(`partie trouvée : un pseudo par camp (${texte(voulu)}), null pour le joueur sans ticket`);
+  }
+  // 4. Partie créée (section 25) : les pseudos s'ajoutent aux champs de la partie ; chef: 1 chez son créateur seulement.
+  const codeCree = TR.codeSalon(), modeCree = mode || modes[0];
+  const cr = await appareil(W, id, empreinte, sim, { choix: { ...(modeCree ? { mode: modeCree } : {}), niveau: 2, salon: codeCree, creer: 1, chef: 1 } });
+  await attendre(20);
+  await profil(cr, ticket({ pseudo: CAPITAINE.p, profil: 21 }));
+  const en = await appareil(W, id, empreinte, sim, { choix: { salon: codeCree } });
+  await attendre(20);
+  await profil(en, ticket({ numero: 77, profil: 22 }));
+  const sc = cr.derniereAttente || {}, se = en.derniereAttente || {}, nomsCree = texte([CAPITAINE, { u: 77 }]);
+  if (sc.chef !== 1 || 'chef' in se || sc.code !== codeCree || se.code !== codeCree || texte(sc.noms) !== nomsCree || texte(se.noms) !== nomsCree || sc.moi !== 0 || se.moi !== 1) probleme(sujet, `partie créée avec pseudos : ${texte({ createur: sc, entre: se })}`);
+  else ok('partie créée avec pseudos : champs de la partie, chef: 1 chez son créateur seulement, pseudos et place de chacun dans la même annonce');
+  cr.recherche.send(JSON.stringify({ t: 'lancer' }));
+  await Promise.all([cr.trouvee, en.trouvee]);
+  await attendre(50);
   for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
 }
 
@@ -1227,13 +1356,14 @@ async function testerWrangler(jeux) {
   const jeu = jeux[0];
   const empreinte = createHash('sha256').update(jeu.texte).digest('hex');
   const sim = chargerSim(jeu.texte);
-  // Jeu coopératif : deux joueurs ne partent pas d'eux-mêmes (4 places), le second lance la partie.
-  const coop = estCooperatif(sim);
+  // Jeu coopératif, ou mode par défaut à plus de 2 places : deux joueurs ne partent pas d'eux-mêmes,
+  // le dernier arrivé lance la partie.
+  const lance = reunionLancee(sim);
   const tickMs = (sim.reglages && sim.reglages.tickMs) || TR.REGLAGES.tickMs;
   const reunir = async (js) => {
     const attentes = [];
     for (const j of js) { attentes.push(j.chercher()); await attendre(300); }
-    if (coop) await js.at(-1).lancer();
+    if (lance) await js.at(-1).lancer();
     await Promise.all(attentes);
   };
   console.log(`\n— wrangler dev (${WRANGLER}, port ${port}, ${jeu.id}) : démarrage…`);
@@ -1265,9 +1395,9 @@ async function testerWrangler(jeux) {
       await Promise.all(attentes);
       groupe = { cond, js };
     }
-    // Jeu coopératif : partie privée à trois par code de salon (latence 150 ms), lancée par le dernier arrivé.
+    // Partie réunie par « lancer » : partie privée à trois par code de salon (latence 150 ms), lancée par le dernier arrivé.
     let salon = null;
-    if (coop) {
+    if (lance) {
       const code = TR.codeSalon();
       const cond = { nom: `partie privée à 3 (code de salon), latence 150 ms`, latence: 150, gigue: 60, pertes: 0, paisible: true };
       const js = [0, 1, 2].map((i) => appareilReseau(port, jeu.id, empreinte, sim, { ...cond, choix: i === 0 ? { salon: code, creer: 1 } : { salon: code } }));
@@ -1370,6 +1500,8 @@ async function testerNavigateur(jeux) {
   // Jeu coopératif : « Jouer en ligne » ouvre un choix (partie rapide, partie privée) ; deux joueurs
   // réunis ne partent pas d'eux-mêmes (4 places) : l'un d'eux touche « Lancer ».
   const coop = estCooperatif(chargerSim(jeu.texte));
+  // Partie réunie par « lancer » (coopératif, ou mode par défaut à plus de 2 places) : l'un des joueurs lance.
+  const lance = reunionLancee(chargerSim(jeu.texte));
   const rolesSecrets = !!((chargerSim(jeu.texte).essais || {}).rolesCaches);      // test 10 : salon qui reste ouvert
   const portSite = 8080, portWorker = 8798;
   const executable = process.env.CHROMIUM_PATH || undefined;
@@ -1467,7 +1599,7 @@ async function testerNavigateur(jeux) {
       await cliquerJouer(j1.cadre);
       await attendre(500);
       await cliquerJouer(j2.cadre);
-      if (coop) await lancer(j2.cadre);
+      if (lance) await lancer(j2.cadre);
       const enLigne = (c) => c.waitForFunction(() => window.JEL_TR.derniere && window.JEL_TR.derniere.mode === 'en-ligne', null, { timeout: 20000 });
       try { await Promise.all([enLigne(j1.cadre), enLigne(j2.cadre)]); } catch { /* vérifié ci-dessous */ }
       await attendre(12000);
@@ -1549,9 +1681,9 @@ async function testerNavigateur(jeux) {
       }
     }
 
-    // Test 8 (jeu coopératif) : partie privée à trois par code de salon (touches à l'écran), code
-    // inconnu refusé, puis départ d'un joueur par le menu : un robot prend sa place chez les autres.
-    if (coop && !SEULEMENT_COUPURES) {
+    // Test 8 (partie réunie par « lancer ») : partie privée à trois par code de salon (touches à l'écran),
+    // code inconnu refusé, puis départ d'un joueur par le menu : un robot prend sa place chez les autres.
+    if (lance && !SEULEMENT_COUPURES) {
       const ctx = [], js = [];
       const sujet = 'test 8 (partie privée à 3 par code de salon)';
       try {
@@ -1749,7 +1881,7 @@ async function testerNavigateur(jeux) {
       const a = await ouvrirJeu(c1, `&multi=ws://localhost:${portWorker}${suffixe}`);
       const b = await ouvrirJeu(c2, `&multi=ws://localhost:${portWorker}${suffixe}`);
       await cliquerJouer(a.cadre); await attendre(500); await cliquerJouer(b.cadre);
-      if (coop) await lancer(b.cadre);
+      if (lance) await lancer(b.cadre);
       // 40 s : la toute première connexion réveille wrangler dev (démarrage à froid).
       const enLigne = (c) => c.waitForFunction(() => window.JEL_TR.derniere && window.JEL_TR.derniere.mode === 'en-ligne', null, { timeout: 40000 });
       await Promise.all([enLigne(a.cadre), enLigne(b.cadre)]);
@@ -1863,13 +1995,17 @@ if (valides.length) {
   // Worker, wrangler et navigateur : le premier jeu d'affrontement (comme avant), puis le premier jeu coopératif.
   const coops = new Set(valides.filter((j) => estCooperatif(chargerSim(j.texte))).map((j) => j.id));
   const duel = valides.find((j) => !coops.has(j.id)), coop = valides.find((j) => coops.has(j.id));
+  // Jeu d'affrontement réuni par « lancer » (mode par défaut à plus de 2 places : volcan-boum).
+  const large = valides.find((j) => !coops.has(j.id) && reunionLancee(chargerSim(j.texte)));
   if (duel) { try { await testerWorker(valides, duel.id); } catch (e) { probleme('Worker', e.stack || e.message); } }
   if (coop) { try { await testerWorkerCooperatif(valides, coop.id); } catch (e) { probleme('Worker (jeu coopératif)', e.stack || e.message); } }
+  if (large) { try { await testerWorkerCooperatif(valides, large.id, true); } catch (e) { probleme(`Worker (salle d'attente, ${large.id})`, e.stack || e.message); } }
+  for (const jeu of [...new Set([duel, large].filter(Boolean))]) { try { await testerPseudos(valides, jeu.id); } catch (e) { probleme(`Worker (pseudos, ${jeu.id})`, e.stack || e.message); } }
   // Parties créées : le premier jeu qui a un mode à 3 vrais joueurs au moins.
   const aTrois = (j) => { const s = chargerSim(j.texte); return Object.keys(s.modes || {}).some((m) => TR.placesHumaines(s, m).length >= 3); };
   const pourCreees = valides.find(aTrois);
   if (pourCreees) { try { await testerPartiesCreees(fichesDe(valides), pourCreees.id); } catch (e) { probleme('Worker (parties créées)', e.stack || e.message); } }
-  for (const jeu of [duel, coop]) {
+  for (const jeu of [...new Set([duel, coop, large])]) {
     if (!jeu) continue;
     if (AVEC_WRANGLER) await testerWrangler([jeu]).catch(surErreur(`wrangler dev (${jeu.id})`));
     if (AVEC_NAVIGATEUR) await testerNavigateur([jeu]).catch(surErreur(`navigateur (${jeu.id})`));

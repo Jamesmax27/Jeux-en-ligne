@@ -48,15 +48,26 @@
 //   ({ t: 'attente', n, max, mode, niveau, carte, code, ouvert, chef } : celui
 //   qui est entré sans code le connaît, pour « Rejouer ensemble » ; celui qui
 //   prend la main l'apprend, pour montrer « Lancer »).
+// - PSEUDOS (facultatif, jeu qui les demande : Volcan Boum) : le lanceur envoie
+//   le ticket signé du profil ({ t: 'profil', ticket } : src/ticket.js, secret
+//   MULTI_SECRET, ticket de ce jeu et pas expiré). Le pseudo (ou le nombre du
+//   pseudo par défaut) est gardé dans la connexion, le temps de l'attente, et
+//   ajouté aux messages : 'attente' { …, noms: [{ p } | { u } | null par membre
+//   du groupe, dans l'ordre d'arrivée], moi } et 'trouve' { …, noms: [par camp] }.
+//   Sans ticket valable, rien ne change ; un groupe sans aucun pseudo reçoit
+//   les messages d'avant (aucun champ en plus).
 // Rien n'est écrit dans le stockage.
 // ==========================================================================
 
 import { JEUX_TR } from '../jeux.js';
 import { configMode, modeDe, placesHumaines, salonValide } from './moteur-tr.js';
+import { verifierTicket } from '../ticket.js';
 
 const RECHERCHE_MAX_MS = 25000;
 const SALON_MAX_MS = 15 * 60000;          // partie privée : attente des amis, au plus (10 min côté appareil)
 const RE_CHOIX = /^[a-z0-9*]{1,16}$/;
+const MESSAGE_MAX = 200;                  // « lancer », « annuler »
+const MESSAGE_PROFIL_MAX = 800;           // { t: 'profil', ticket } (ticket : 600 caractères au plus)
 
 function json(x, status = 200) {
   return new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json' } });
@@ -141,9 +152,16 @@ export class Rencontre {
         ? { t: 'attente', n: groupe.membres.length, max: groupe.max, mode: groupe.mode, niveau: groupe.niveau, carte: groupe.carte, code: groupe.code, ouvert: groupe.ouvert ? 1 : 0 }
         : { t: 'attente', n: groupe.membres.length, max: groupe.max };
       const texte = JSON.stringify(base);
-      // Partie créée : le créateur seul reçoit chef: 1 (il peut l'être devenu au départ du précédent).
-      const auChef = groupe.code ? JSON.stringify({ ...base, chef: 1 }) : texte;
-      groupe.membres.forEach((ws, i) => { try { ws.send(groupe.ids[i] === groupe.createur ? auChef : texte); } catch { /* fermée */ } });
+      // Pseudos (jeu qui les demande) : chacun reçoit aussi sa place (« Toi ») ; un groupe sans
+      // aucun pseudo reçoit le message d'avant.
+      const noms = groupe.membres.map((ws) => lire(ws).nom || null);
+      const avecNoms = noms.some(Boolean);
+      groupe.membres.forEach((ws, i) => {
+        // Partie créée : le créateur seul reçoit chef: 1 (il peut l'être devenu au départ du précédent).
+        const chef = !!groupe.code && groupe.ids[i] === groupe.createur;
+        const message = chef || avecNoms ? JSON.stringify({ ...base, ...(chef ? { chef: 1 } : {}), ...(avecNoms ? { noms, moi: i } : {}) }) : texte;
+        try { ws.send(message); } catch { /* fermée */ }
+      });
     }
   }
 
@@ -210,6 +228,10 @@ export class Rencontre {
     const config = configMode(sim, { mode: groupe.mode, carte: groupe.carte, niveau: groupe.niveau }, membres.length, graine);
     const humains = placesHumaines(sim, groupe.mode).slice(0, membres.length);
     const jetons = config.ctl.map((x, camp) => (humains.includes(camp) ? crypto.randomUUID() : null));
+    // Pseudos par camp (null : robot ou joueur sans ticket) ; seulement si quelqu'un en a un.
+    const noms = config.ctl.map(() => null);
+    membres.forEach((ws, i) => { noms[humains[i]] = lire(ws).nom || null; });
+    const avecNoms = noms.some(Boolean);
     let ok = false;
     try {
       const duel = this.env.DUEL.get(this.env.DUEL.idFromName(nom));
@@ -219,7 +241,7 @@ export class Rencontre {
     membres.forEach((ws, i) => {
       const camp = humains[i];
       const message = ok
-        ? { t: 'trouve', duel: nom, jeton: jetons[camp], camp, graine, config, humains, systeme: sim.camps }
+        ? { t: 'trouve', duel: nom, jeton: jetons[camp], camp, graine, config, humains, systeme: sim.camps, ...(avecNoms ? { noms } : {}) }
         : { t: 'refus', raison: 'indisponible' };
       try { ws.send(JSON.stringify(message)); ws.close(1000, ok ? 'trouve' : 'refus'); } catch { /* fermée entre-temps */ }
     });
@@ -227,7 +249,9 @@ export class Rencontre {
   }
 
   async webSocketMessage(ws, message) {
-    if (typeof message !== 'string' || message.length > 200) return;
+    if (typeof message !== 'string' || message.length > MESSAGE_PROFIL_MAX) return;
+    if (message.startsWith('{"t":"profil"')) { await this.profil(ws, message); return; }
+    if (message.length > MESSAGE_MAX) return;
     if (message === 'annuler' || message.includes('"annuler"')) {
       this.passerLaMain(ws);
       try { ws.close(1000, 'annule'); } catch { /* fermée */ }
@@ -243,6 +267,21 @@ export class Rencontre {
       try { ws.send(JSON.stringify({ t: 'refus', raison: 'personne' })); ws.close(1000, 'seul'); } catch { /* fermée */ }
       this.annoncer();
     }
+  }
+
+  // Ticket du profil joueur : pseudo affiché aux autres membres du groupe (jamais écrit ailleurs).
+  async profil(ws, message) {
+    const a = lire(ws);
+    if (a.pris || a.nom) return;
+    let m;
+    try { m = JSON.parse(message); } catch { return; }
+    const ticket = await verifierTicket(this.env.MULTI_SECRET, m && m.ticket, a.jeu);
+    if (!ticket) return;
+    const nom = ticket.pseudo ? { p: ticket.pseudo } : Number.isSafeInteger(ticket.numero) ? { u: ticket.numero } : null;
+    const actuel = lire(ws);
+    if (!nom || actuel.pris) return;
+    ws.serializeAttachment({ ...actuel, nom });
+    this.annoncer();
   }
 
   webSocketClose(ws, code) {

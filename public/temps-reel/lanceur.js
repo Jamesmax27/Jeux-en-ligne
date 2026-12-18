@@ -6,18 +6,19 @@
 // Son moteur (public/temps-reel/moteur.js, window.JEL_TR) parle au lanceur par
 // postMessage (type 'jel-tr') ; c'est le lanceur qui fait tout le réseau :
 //
-//   jeu → lanceur : op 'chercher' { proto, config: { mode, carte, niveau, salon, creer, chef, ouvert, rejoindre }, tickMs, delai } (recherche ;
+//   jeu → lanceur : op 'chercher' { proto, config: { mode, carte, niveau, salon, creer, chef, ouvert, rejoindre, noms }, tickMs, delai } (recherche ;
 //                   salon : code d'une partie privée, creer : 1 pour celui qui l'ouvre ; chef : 1, lui seul la
 //                   lance ; ouvert : 1, on y entre aussi sans code ; rejoindre : 1, entrer dans la plus ancienne
-//                   partie ouverte, avec un code quelconque ; tickMs et delai : rythme
-//                   de la simulation, pour l'horloge du pair horloge),
+//                   partie ouverte, avec un code quelconque ; noms : 1 pour recevoir les pseudos des joueurs ;
+//                   tickMs et delai : rythme de la simulation, pour l'horloge du pair horloge),
 //                   'lancer' (partie à plus de 2 : commencer avec les joueurs réunis), 'pret' (jeu prêt
 //                   à jouer la partie trouvée), 'ordre' { seq, o }, 'hash' { k, h },
 //                   'snap' { snap } (réponse à une demande), 'reprise' { depuis }
 //                   (paquet manquant), 'fin', 'quitter', 'attente' (joueurs en recherche)
-//   lanceur → jeu : { etat: 'attente', n, max[, mode, niveau, salon, ouvert, chef] } (partie créée : choix du créateur,
-//                   code, ouverte à tous, true chez son créateur : il a pu le devenir au départ du précédent),
-//                   { etat: 'trouve', camp, graine, config, humains },
+//   lanceur → jeu : { etat: 'attente', n, max[, mode, niveau, salon, ouvert, chef][, noms, moi] } (partie créée : choix
+//                   du créateur, code, ouverte à tous, true chez son créateur : il a pu le devenir au départ du
+//                   précédent ; noms et moi : pseudos demandés par le jeu),
+//                   { etat: 'trouve', camp, graine, config, humains [, noms] },
 //                   { etat: 'mode', mode }, { etat: 'solo', raison } (pas de partie en
 //                   ligne : robot ; raison 'salon-inconnu' ou 'salon-pris' : partie privée refusée), { etat: 'coupe', raison, retour } (plus de réseau en
 //                   pleine partie : robot ; retour = on essaie encore de se reconnecter),
@@ -54,6 +55,13 @@
 //     - de l'autre côté, le camp absent est tenu par le robot au bout de 10 s et
 //       revient au joueur dès son retour.
 //
+// Pseudos (jeu qui les demande : config.noms) : le lanceur obtient le ticket signé
+// du profil joueur (play.js, Turnstile « multi », gardé 20 minutes) et l'envoie à
+// la Rencontre ({ t: 'profil', ticket }) ; elle renvoie les pseudos des joueurs
+// réunis, que le lanceur passe au jeu en texte (noms : un texte ou null par place
+// du salon, puis par camp ; moi : la place de cet appareil dans le salon). Sans
+// ticket ou sans profil : rien ne change (« Joueur <n> » dans le jeu).
+//
 // Journal des connexions (console, préfixe « [temps réel] ») et compteurs du jour
 // au Worker (Budget : pair-à-pair réussi, relayé, secours, échec, refus).
 // Rien de personnel n'est envoyé : l'identifiant du jeu, l'empreinte de sa
@@ -82,6 +90,8 @@ const SECOURS_MAX_MS = 6000;        // le Duel n'a pas repris la partie : on att
 const PING_MS = 4000;               // battement de la connexion au Duel (réponse automatique, gratuite)
 const MUET_RELAIS_MS = 3000;        // relais : plus aucun paquet → connexion morte
 const MUET_MS = 12000;              // sinon : plus aucune réponse au battement → connexion morte
+const TICKET_GARDE_MS = 20 * 60000; // ticket du profil réutilisé (valable 30 min : MULTI_TICKET_MINUTES)
+const PSEUDO_MAX = 40;
 const GEL_MS = 8000;                // partie figée faute de réseau : elle continue contre le robot
 const RECONNEXION_MAX_MS = 180000;  // on cherche à se reconnecter pendant 3 minutes au plus
 const DELAIS_RECONNEXION = [300, 1000, 2000, 3000];
@@ -135,10 +145,36 @@ function journal(...x) { try { console.info('[temps réel]', ...x); } catch { /*
 
 /**
  * À appeler une fois le jeu chargé. jeu : fiche du catalogue ; html : code du
- * jeu ; cadre : l'iframe. Renvoie { recevoir(message du jeu), fermer() }.
+ * jeu ; cadre : l'iframe ; ticket : fonction facultative qui renvoie (promesse)
+ * le ticket du profil joueur ou null ; nommer(n) : « Joueur <n> » dans la langue
+ * du site. Renvoie { recevoir(message du jeu), fermer() }.
  */
-export function brancherTempsReel({ jeu, html, cadre }) {
+export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
   let p = null;                       // partie en cours de mise en place ou de jeu (voir nouvelle())
+  let ticketGarde = null, ticketHeure = 0;
+
+  // Ticket du profil (pseudos) : le dernier obtenu s'il est assez récent, sinon un nouveau.
+  async function ticketProfil() {
+    if (ticketGarde && maintenant() - ticketHeure < TICKET_GARDE_MS) return ticketGarde;
+    let t = null;
+    try { t = await ticket(); } catch { t = null; }
+    if (typeof t !== 'string' || !t || t.length > 600) return null;
+    ticketGarde = t; ticketHeure = maintenant();
+    return t;
+  }
+
+  // Pseudos reçus de la Rencontre ({ p } : pseudo choisi ; { u } : numéro du pseudo par défaut ; null) → textes.
+  function textesNoms(noms) {
+    if (!Array.isArray(noms) || noms.length > TR.CAMPS_MAX) return null;
+    const textes = noms.map((x) => {
+      if (x && typeof x.p === 'string' && x.p) return x.p.slice(0, PSEUDO_MAX);
+      if (x && Number.isSafeInteger(x.u) && x.u > 0 && typeof nommer === 'function') {
+        try { const s = nommer(x.u); return typeof s === 'string' && s ? s.slice(0, PSEUDO_MAX) : null; } catch { return null; }
+      }
+      return null;
+    });
+    return textes.some(Boolean) ? textes : null;
+  }
 
   const versJeu = (m) => {
     try { cadre.contentWindow?.postMessage({ type: 'jel-tr', ...m }, '*'); } catch { /* cadre rechargé */ }
@@ -288,15 +324,28 @@ export function brancherTempsReel({ jeu, html, cadre }) {
     catch { abandonner('reseau'); return; }
     q.wsR = ws;
     q.adresse = adresse;
+    // Pseudos : ticket du profil envoyé à la Rencontre dès que la connexion et le ticket sont prêts.
+    if (choix.noms && typeof ticket === 'function' && adresse === ADRESSE_MULTI) {
+      let tk = null, ouvert = false;
+      const envoyerTicket = () => {
+        if (!tk || !ouvert || p !== q || q.phase !== 'recherche' || q.wsR !== ws || !wsOuvert(ws)) return;
+        try { ws.send(JSON.stringify({ t: 'profil', ticket: tk })); } catch { /* fermée */ }
+        tk = null;
+      };
+      ws.onopen = () => { ouvert = true; envoyerTicket(); };
+      ticketProfil().then((t) => { tk = t; envoyerTicket(); }, () => {});
+    }
     minuterie(() => { try { if (p === q && q.phase === 'recherche' && wsOuvert(q.wsR)) q.wsR.send('ping'); } catch { /* fermée */ } }, PING_RECHERCHE_MS, true);
     ws.onmessage = (e) => {
       if (p !== q || typeof e.data !== 'string' || e.data === 'pong' || e.data.length > RECU_MAX) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'attente') versJeu({ etat: 'attente', n: Number.isInteger(m.n) ? m.n : 0, max: Number.isInteger(m.max) ? m.max : 2, ...choixSalle(m) });
-      else if (m.t === 'trouve' && typeof m.duel === 'string' && RE_UUID.test(String(m.jeton))) {
+      if (m.t === 'attente') {
+        const noms = textesNoms(m.noms);
+        versJeu({ etat: 'attente', n: Number.isInteger(m.n) ? m.n : 0, max: Number.isInteger(m.max) ? m.max : 2, ...choixSalle(m), ...(noms ? { noms, moi: Number.isInteger(m.moi) ? m.moi : 0 } : {}) });
+      } else if (m.t === 'trouve' && typeof m.duel === 'string' && RE_UUID.test(String(m.jeton))) {
         const humains = Array.isArray(m.humains) && m.humains.length >= 2 && m.humains.every((c) => Number.isInteger(c) && c >= 0 && c < TR.CAMPS_MAX) ? m.humains : [0, 1];
         const camp = humains.includes(m.camp) ? m.camp : 0;
-        Object.assign(q, { camp, humains, systeme: Number.isInteger(m.systeme) ? m.systeme : 2, duel: m.duel, jeton: m.jeton, graine: m.graine >>> 0, config: m.config || {} });
+        Object.assign(q, { camp, humains, systeme: Number.isInteger(m.systeme) ? m.systeme : 2, duel: m.duel, jeton: m.jeton, graine: m.graine >>> 0, config: m.config || {}, noms: textesNoms(m.noms) });
         ws.onclose = ws.onerror = null;
         try { ws.close(1000, 'trouve'); } catch { /* fermée */ }
         q.wsR = null;
@@ -324,7 +373,7 @@ export function brancherTempsReel({ jeu, html, cadre }) {
       q.vuD = maintenant();
       if (!q.ping) q.ping = minuterie(() => { try { if (wsOuvert(q.wsD) && !muet()) q.wsD.send('ping'); } catch { /* fermée */ } }, PING_MS, true);
       if (reprise) return;            // la suite dépend de l'état du Duel (message « bienvenue »)
-      versJeu({ etat: 'trouve', camp: q.camp, graine: q.graine, config: q.config, humains: q.humains });
+      versJeu({ etat: 'trouve', camp: q.camp, graine: q.graine, config: q.config, humains: q.humains, ...(q.noms ? { noms: q.noms } : {}) });
       if (p2pPermis() && typeof RTCPeerConnection === 'function') demarrerP2P();
       else { journal('pair-à-pair non tenté'); envoyerD({ t: 'relais' }); }
     };
