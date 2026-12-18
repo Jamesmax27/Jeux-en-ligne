@@ -77,7 +77,7 @@
   "lecon.4": "Entre dans un portail pour ressortir à l'autre bout de la station. Les tremplins te lancent vers les étages.",
   "lecon.5": "En équipe, tes coéquipiers portent ta couleur. Tes tirs ne les blessent pas.",
   "lecon.6": "Reste dans un cercle pour prendre une zone. Chaque zone tenue rapporte des points à ton équipe.",
-  "lecon.7": "Prends le drapeau ennemi et ramène-le à ta base, pendant que le tien y est. Si ton drapeau tombe, touche-le pour le renvoyer chez toi.",
+  "lecon.7": "Prends le drapeau ennemi et ramène-le à ta base, pendant que le tien y est. Le drapeau ne passe pas les portails : il tombe à l'entrée. Si ton drapeau tombe, touche-le pour le renvoyer chez toi.",
   "lecon.8": "À quatre, chacun pour soi : reste en mouvement et ramasse les bonus.",
   "lecon.9": "Sur la glace, vise la tête : trois tirs à la tête qui éliminent font la troisième étoile.",
   "lecon.10": "Trois contre trois : reste près de tes coéquipiers, à plusieurs on gagne les échanges de tirs.",
@@ -208,7 +208,7 @@
   "hud.elimine": "{v} éliminé",
   "hud.prolongation": "Prolongation",
   "hud.echauffement": "Échauffement : change d'équipe si tu veux",
-  "hud.porteur": "Tu portes le drapeau : ramène-le à ta base !",
+  "hud.porteur": "Tu portes le drapeau : ramène-le à ta base, sans passer par un portail !",
   "hud.rang": "Place {r}/{n}",
   "hud.premier": "1er",
   "hud.second": "2e",
@@ -3203,7 +3203,7 @@ window.JEL_SIM = (function () {
     drapeauPrise: 1.5, drapeauRetour: 500,
     // zones
     zoneCapture: 60,        // ticks pour prendre une zone seul (plus vite à plusieurs)
-    zonePoint: 20,          // un point par zone tenue toutes les 20 ticks
+    zonePoint: 30,          // un point par zone tenue toutes les 30 ticks (1,5 s)
     // phases
     preparationEquipes: 200, // 10 s pour changer d'équipe (équipes avec au moins 2 vrais joueurs)
     compteARebours: 60,      // 3 s
@@ -3538,7 +3538,7 @@ window.JEL_SIM = (function () {
 
   function Plan(id, borne, vide) {
     this.id = id; this.borne = borne; this.vide = vide;
-    this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = [];
+    this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = []; this.hn = [];
   }
   var PP = Plan.prototype;
   PP.bloc = function (x0, y0, z0, x1, y1, z1, m, sym) {
@@ -3571,6 +3571,12 @@ window.JEL_SIM = (function () {
     var t = { x: x, y: y, z: z, r: 0.95, dx: dx + F.sin(dl) * 1.6, dy: dy, dz: dz - F.cos(dl) * 1.6, dl: dl, ax: dx, az: dz };
     this.teles.push(t);
     if (sym) this.teles.push({ x: -x, y: y, z: -z, r: 0.95, dx: -t.dx, dy: dy, dz: -t.dz, dl: angleNorm(dl + PI), ax: -dx, az: -dz });
+    return this;
+  };
+  // Toits et dessus de murs qu'on n'atteint pas : pas de points de navigation au-dessus de y dans le rectangle.
+  PP.horsNav = function (x0, z0, x1, z1, y, sym) {
+    this.hn.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), y]);
+    if (sym) this.hn.push([-Math.max(x0, x1), -Math.max(z0, z1), -Math.min(x0, x1), -Math.min(z0, z1), y]);
     return this;
   };
   PP.gravite = function (x0, y0, z0, x1, y1, z1, g, sym) {
@@ -3607,12 +3613,29 @@ window.JEL_SIM = (function () {
     return this;
   };
 
-  // Vitesse de départ d'un tremplin (gravité du point de départ).
+  // Vitesse de départ d'un tremplin : d'abord le calcul simple (gravité du point de départ), puis la
+  // vitesse horizontale corrigée en simulant le vol pas à pas (une zone de gravité faible traversée
+  // allonge le saut) : le corps retombe à la hauteur visée au bon endroit.
   function lancerTremplin(A, p) {
     var g = R.gravite * graviteEn(A, p.x, p.y + 0.9, p.z);
     var haut = Math.max(p.y, p.ty) + p.arc;
     var vy = F.sqrt(2 * g * (haut - p.y)), tMonte = vy / g, tDescend = F.sqrt(2 * (haut - p.ty) / g), T = tMonte + tDescend;
-    return { x: p.x, y: p.y, z: p.z, r: 1.0, vx: (p.tx - p.x) / T, vy: vy, vz: (p.tz - p.z) / T, tx: p.tx, ty: p.ty, tz: p.tz, T: T };
+    var vx = (p.tx - p.x) / T, vz = (p.tz - p.z) / T, D = F.sqrt((p.tx - p.x) * (p.tx - p.x) + (p.tz - p.z) * (p.tz - p.z));
+    for (var it = 0; it < 10 && D > 0.5; it++) {
+      var px = p.x, py = p.y + 0.05, pz = p.z, wy = vy, t = 0, d = -1;
+      for (var n = 0; n < 600; n++) {
+        wy -= R.gravite * graviteEn(A, px, py + 0.9, pz) * TICK;
+        if (wy < -R.chuteMax) wy = -R.chuteMax;
+        px += vx * TICK; py += wy * TICK; pz += vz * TICK; t += TICK;
+        if (wy < 0 && py <= p.ty) { d = F.sqrt((px - p.x) * (px - p.x) + (pz - p.z) * (pz - p.z)); break; }
+      }
+      if (d <= 0) break;
+      T = t;
+      var k = D / d;
+      vx = vx * k; vz = vz * k;
+      if (abs(k - 1) < 0.002) break;
+    }
+    return { x: p.x, y: p.y, z: p.z, r: 1.0, vx: vx, vy: vy, vz: vz, tx: p.tx, ty: p.ty, tz: p.tz, T: T };
   }
 
   // --- Les six arènes -----------------------------------------------------------------------
@@ -3649,17 +3672,17 @@ window.JEL_SIM = (function () {
       P.bloc(-20, 0, 14, -18, 2.6, 16, M_ROCHE, true);
       P.bloc(4, 0, 15, 5.4, 1.4, 16.4, M_METAL, true);
       // tremplins du puits vers la plateforme suspendue, du sol vers la tour
-      P.tremplin(-2, -6, -2, -0.5, 7, -0.5, true, 2);
-      P.tremplin(-12, 0, -6.5, -18.5, 7, -2.5, true, 2);
+      P.tremplin(0, -6, -3.8, 0, 7, -0.6, true, 2);
+      P.tremplin(-12, 0, -6.5, -18.5, 7, -1.5, true, 3);
       // portails : sommet de la tour ↔ coin opposé du sol
       P.portail(-21, 7, 3.2, 18.5, 0, 18.5, angleNorm(-3 * PI / 4 + PI), true);
-      P.portail(-19.5, 0, -19.5, -18.6, 4, -20.2, PI / 2, true);
+      P.portail(-19.5, 0, -19.5, -15, 4, -20.2, PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(-19.5, 7, 0);
       P.zone(0, -6, 0, 3.6, false).zone(0, 4, -20.2, 3, true);
-      P.apparition(-18.5, 7, -2.5, PI / 2).apparition(-12, 0, -16, PI * 0.75).apparition(-18, 0, 10, PI / 2).apparition(-8, 0, 18, 0).apparition(-14, 4, -20, PI / 2).apparition(-10, 0, 3, PI);
-      P.objet('degats', 0, 7, 0, false).objet('mega', 0, -6, 2.2, false);
-      P.objet('armure', 14, 4, -20.2, true).objet('sante', -12, 0, -8, true).objet('sante', -20, 0, -14, true).objet('vitesse', -20.5, 0, 19.5, true);
+      P.apparition(-18.5, 7, -2.5, PI / 2).apparition(-12, 0, -16, PI * 0.75).apparition(-18, 0, 10, PI / 2).apparition(-4, 0, 12, 0).apparition(-6, 4, -20.2, PI / 2).apparition(-9, 0, -4.5, PI);
+      P.objet('degats', 0, 7, 0, false).objet('mega', 0, -6, 0, false);
+      P.objet('armure', 14, 4, -20.2, true).objet('sante', -9.5, 0, -8.5, true).objet('sante', -20, 0, -14, true).objet('vitesse', -20.5, 0, 19.5, true);
       P.lampe(0, -5, 0, 1, 0.45, 0.12, 14, false).lampe(-19.5, 9, 0, 0.3, 0.6, 1, 8, true).lampe(-12, 3.4, -20.2, 1, 0.7, 0.35, 7, true).lampe(0, 3.4, -20.2, 1, 0.7, 0.35, 7, true);
       P.ambiance = { ciel: 0, soleil: [0.55, 0.62, -0.56], couleurSoleil: [1, 0.82, 0.62] };
       return P;
@@ -3685,15 +3708,16 @@ window.JEL_SIM = (function () {
       P.bloc(-15, -1.2, -38, 7, 0, -26, M_BETON, true);
       P.bloc(-15, 0, -38, -9, 3, -32, M_METAL, true);
       P.rampe(-9, -36, -3, -33, -0.5, 3, 0, 'x', M_GRILLE, true);
-      P.bloc(-15.6, 0, -38, -15, 6, -26, M_COQUE, true).bloc(-15, 0, -38.6, 7, 6, -38, M_COQUE, true);
+      P.bloc(-15.6, 0, -38, -15, 6, -33.5, M_COQUE, true).bloc(-15, 0, -38.6, 7, 6, -38, M_COQUE, true);   // coque ouest coupée : entrée du tremplin
       P.bloc(-4, 0, -30, -2.6, 1.4, -28.6, M_METAL, true).bloc(1, 0, -35, 3.2, 1.1, -34, M_ACIER, true).bloc(4, 0, -29, 5.4, 2.4, -27.6, M_METAL, true);
       // passerelle ouest (vitrée, sans garde-corps) vers la salle de contrôle
       P.dalle(-18, -2, -11, 2, 4.5, 0.3, M_VERRE, true);
       P.bloc(-31, 0, -9, -18, 4.5, 9, M_METAL, true);
-      P.bloc(-31.6, 4.5, -9, -31, 8, 9, M_COQUE, true).bloc(-31, 4.5, -9.6, -18, 8, -9, M_COQUE, true);
+      P.bloc(-31.6, 4.5, -9, -31, 8, 9, M_COQUE, true);
+      P.bloc(-31, 4.5, -9.6, -29, 8, -9, M_COQUE, true).bloc(-20, 4.5, -9.6, -18, 8, -9, M_COQUE, true);   // brèche : la salle s'ouvre sur le hangar
       P.bloc(-27, 4.5, -3, -25.6, 5.8, 3, M_ACIER, true).bloc(-22, 4.5, 5, -20.6, 6.6, 6.4, M_METAL, true);
       // tremplins : salle de contrôle → plateforme du hangar ; hall → balcon
-      P.tremplin(-28, 4.5, -6.5, -12, 3, -35, true, 3);
+      P.tremplin(-28, 4.5, -6.5, -11.5, 3, -34.8, true, 4);
       P.tremplin(-6, 0, 6, -8.5, 4.5, 4, true, 1.5);
       // portails : fond du hangar → balcon du hall d'en face
       P.portail(4.5, 0, -36.5, 8.5, 4.5, -3, PI * 1.5, true);
@@ -3704,6 +3728,7 @@ window.JEL_SIM = (function () {
       P.objet('mega', 0, 0, 0, false).objet('armure', -29, 4.5, 0, true).objet('sante', 0, 0, -23, true).objet('sante', -12, 0, -28, true);
       P.objet('bouclier', -14.5, 4.5, 0, true).objet('degats', 0, 4.5, -8.5, true);
       P.lampe(0, 8, 0, 1, 0.25, 0.2, 16, false).lampe(0, 3.8, -18, 1, 0.2, 0.15, 7, true).lampe(-24, 7.5, 0, 0.3, 0.8, 1, 10, true).lampe(-4, 5.5, -32, 1, 0.75, 0.4, 12, true);
+      P.horsNav(-11.5, -11.5, 11.5, 11.5, 8.5, false).horsNav(-4.5, -26.5, 4.5, -10.5, 4.6, true);
       P.ambiance = { ciel: 1, soleil: [-0.42, 0.55, -0.72], couleurSoleil: [0.85, 0.9, 1] };
       return P;
     },
@@ -3729,18 +3754,19 @@ window.JEL_SIM = (function () {
       // petites îles des coins (tremplins)
       P.bloc(-22, -4, -22, -16, -1, -16, M_PIERRE, true);
       P.bloc(16, -5, -22, 22, -2, -16, M_PIERRE, true);
-      P.tremplin(-27, -2, -6.5, -19, -1, -19, true, 2.5);
-      P.tremplin(-19, -1, -19, -5.5, 3, -21, true, 2.5);
-      P.tremplin(19, -2, -19, 6, 3, -21, true, 2.5);
-      P.tremplin(-24, -2, 6.5, 19, -2, -19, true, 3);
+      P.tremplin(-27, -2, -6.5, -17.6, -1, -17.6, true, 2.5);   // île ouest → petite île nord-ouest
+      P.tremplin(-20.2, -1, -20.2, -5.5, 3, -21, true, 2.5);     // petite île nord-ouest → sanctuaire
+      P.tremplin(20.2, -2, -20.2, 6, 3, -21, true, 2.5);         // petite île nord-est → sanctuaire
+      P.tremplin(-24, -2, 6.5, -17.6, -2, 17.6, true, 2.5);     // île ouest → petite île sud-ouest
       // portails : arrière du sanctuaire ↔ île ouest d'en face
       P.portail(0, 3, -30, 25, -2, 0, -PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 3, -27.5);
       P.zone(0, 0, 0, 4.2, false).zone(-25, -2, 0, 3.4, true);
-      P.apparition(-5, 3, -21, PI).apparition(5, 3, -27, PI).apparition(-25, -2, 4, PI / 2).apparition(-28, -2, -5, PI / 2).apparition(-19, -1, -19, PI * 0.75).apparition(4, 3, -20, PI);
-      P.objet('mega', 0, 11, 0, false).objet('degats', -5.3, 6, 0, true).objet('armure', -25, -2, -7, true).objet('sante', 0, 3, -19.5, true).objet('sante', -19, -1, -17, true).objet('invisible', 19, -2, -19, true);
+      P.apparition(-5, 3, -21, PI).apparition(5, 3, -27, PI).apparition(-25, -2, 4, PI / 2).apparition(-28, -2, -5, PI / 2).apparition(-17.4, -1, -20.6, PI * 0.75).apparition(4, 3, -20, PI);
+      P.objet('mega', 0, 11, 0, false).objet('degats', -5.3, 6, 0, true).objet('armure', -25, -2, -7, true).objet('sante', 0, 3, -19.5, true).objet('sante', -20.6, -1, -17.4, true).objet('invisible', 17.6, -2, -17.6, true);
       P.lampe(0, 12, 0, 0.4, 1, 0.8, 16, false).lampe(0, 8, -27, 1, 0.8, 0.45, 9, true).lampe(-25, 1, 0, 0.5, 0.9, 1, 9, true);
+      P.horsNav(-9.5, -31.5, 9.5, -19.5, 8.5, true);
       P.ambiance = { ciel: 2, soleil: [0.3, 0.7, 0.65], couleurSoleil: [1, 0.9, 0.75] };
       return P;
     },
@@ -3770,14 +3796,15 @@ window.JEL_SIM = (function () {
       P.tremplin(-17.5, -2.6, -17.5, -30, 6, -30, true, 2.5);
       P.tremplin(14, -4, -14, 28, 3, -28, true, 2.5);
       P.tremplin(-29, 0, -18, -29, 6, -29, true, 2);
+      P.tremplin(0, -4, -6.5, 0, 1.4, -0.7, true, 2);            // lac → sommet du grand cristal
       // portails qui traversent le lac
-      P.portail(-14, 0, -30, 20, 0, 29, PI, true);
+      P.portail(-8, 0, -27, 18, 0, 27.5, PI / 2, true);
       P.portail(-30, 0, 14, 29, 0, -16, -PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(-30, 6, -30);
       P.zone(0, -4, 0, 4.2, false).zone(30, 3, -30, 3.2, true);
-      P.apparition(-30, 6, -27.5, PI * 0.75).apparition(-20, 0, -29, PI / 2).apparition(-29, 0, -6, PI / 2).apparition(-29, 0, 20, PI / 2).apparition(-8, 0, -29, PI).apparition(-12, -4, -10, PI * 0.75);
-      P.objet('mega', 0, 1.4, 0, false).objet('armure', 29, 3, -32, true).objet('sante', -29, 0, 0, true).objet('sante', 0, 0, -29, true).objet('degats', -17.5, -2.6, -17.5, true).objet('vitesse', -29, 0, 29, true);
+      P.apparition(-30, 6, -27.5, PI * 0.75).apparition(-20, 0, -29, PI / 2).apparition(-29, 0, -6, PI / 2).apparition(-32, 0, 22, PI / 2).apparition(-8, 0, -29, PI).apparition(-12, -4, -10, PI * 0.75);
+      P.objet('mega', 0, 1.4, 0, false).objet('armure', 29, 3, -32, true).objet('sante', -29, 0, 0, true).objet('sante', 0, 0, -29, true).objet('degats', -8, -4, -14, true).objet('vitesse', -31.5, 0, 18, true);
       P.lampe(0, 3, 0, 0.45, 0.85, 1, 18, false).lampe(-30, 9, -30, 0.4, 0.7, 1, 9, true).lampe(30, 5, -30, 1, 0.55, 0.3, 8, true);
       P.ambiance = { ciel: 3, soleil: [0.62, 0.45, 0.64], couleurSoleil: [0.85, 0.92, 1] };
       return P;
@@ -3803,13 +3830,14 @@ window.JEL_SIM = (function () {
       P.bloc(-11, -1, -6, -6, 0, -2, M_COQUE, true).bloc(6, 3, -7, 10, 3.6, -4, M_ACIER, true).bloc(-9, 5.5, 3, -5, 6.1, 6, M_METAL, true).bloc(-1, -2, -9, 2, -1.2, -6.5, M_COQUE, true);
       P.tremplin(-9, 0, -13, -8.5, 0, -4, true, 2);
       // portail : bout de la galerie est → débris du centre
-      P.portail(10, 5, -38, 0, 2.4, 2.2, PI / 2, true);
+      P.portail(-10, 5, -38, 0, 2.4, 2.2, PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 5, -42);
       P.zone(0, 2.4, 0, 3.2, false).zone(0, 0, -22, 3.8, true);
-      P.apparition(-7, 0, -38, PI).apparition(7, 0, -30, PI).apparition(-8, 5, -20, PI).apparition(8, 5, -28, PI).apparition(0, 0, -14, PI).apparition(-6, 0, -26, PI * 0.8);
-      P.objet('degats', 0, 2.4, 0, false).objet('armure', -8, 5, -37, true).objet('mega', 8, 3.6, -5.5, true).objet('sante', 9, 0, -22, true).objet('sante', -10, 0, -13, true).objet('bouclier', 0, 5, -43, true);
+      P.apparition(-7, 0, -38, PI).apparition(7, 0, -30, PI).apparition(-8, 5, -20, PI).apparition(-6, 5, -30, PI).apparition(0, 0, -14, PI).apparition(-6, 0, -26, PI * 0.8);
+      P.objet('degats', 0, 2.4, 0, false).objet('armure', -8, 5, -37, true).objet('mega', 8, 3.6, -5.5, true).objet('sante', 9, 0, -22, true).objet('sante', -10.5, 0, -15.5, true).objet('bouclier', 0, 5, -43, true);
       P.lampe(0, 9, -30, 1, 0.3, 0.2, 14, true).lampe(0, 4, 0, 0.5, 0.8, 1, 12, false).lampe(-8, 4.5, -42, 1, 0.65, 0.3, 8, true);
+      P.horsNav(-14, -46.5, 14, -11.5, 10.5, true);
       P.ambiance = { ciel: 4, soleil: [-0.6, 0.4, 0.69], couleurSoleil: [1, 0.75, 0.6] };
       return P;
     },
@@ -3841,6 +3869,8 @@ window.JEL_SIM = (function () {
       // portails : sommet de la tour ↔ plateforme ouest d'en face
       P.portail(-5.2, 12, -29.2, 28, -4, -3, -PI / 2, true);
       P.portail(-24, 4, -26, 7, 0, 7, PI * 1.25, true);
+      P.portail(26, 4, -21.5, -30, -4, -2, PI / 2, true);        // nacelle nord-est → plateforme ouest
+      P.tremplin(0, 0, -6.5, 0, 4, -0.8, true, 2);               // centre → sommet du réacteur
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 0, -33);
       P.zone(0, 0, 0, 5.5, false).zone(24, 4, -24, 3, true);
@@ -3860,7 +3890,7 @@ window.JEL_SIM = (function () {
     var P = (DEFS[id] || DEFS.forge)();
     var A = {
       id: P.id, petite: !!P.petite, borne: P.borne, vide: P.vide, S: P.S, teles: P.teles, grav: P.grav,
-      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: []
+      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn
     };
     batirGrille(A);
     // vitesse la plus forte qu'un corps peut prendre (contrôle des positions envoyées) : course, tremplins, recul
@@ -3927,11 +3957,18 @@ window.JEL_SIM = (function () {
     return -1;
   }
 
-  // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche.
-  function arrivee(A, nav, c) {
+  // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche
+  // (ou le tremplin, le portail où il retombe : tremplins en chaîne).
+  function arrivee(A, nav, c, pads, teles) {
     for (var i = 0; i < 120; i++) {
+      var ax = c.x, ay = c.y, az = c.z;                    // avant le pas (un portail replace le corps)
       var ev = mouvoir(A, c, 0, 0, 0, TICK, 1);
-      if (ev & 3 && i > 2) return -1;
+      if (ev & 3 && i > 2) {
+        var L = ev & 1 ? A.pads : A.teles, ids = ev & 1 ? pads : teles, best = -1, bd = INF;
+        var qx = ev & 1 ? c.x : ax, qy = ev & 1 ? c.y : ay, qz = ev & 1 ? c.z : az;
+        for (var j = 0; j < L.length; j++) { var dd = dist2h(qx, qz, L[j].x, L[j].z) + (qy - L[j].y) * (qy - L[j].y); if (dd < bd) { bd = dd; best = j; } }
+        return best >= 0 && ids ? ids[best] : -1;
+      }
       if (c.y < A.vide) return -1;
       if (c.s && i > 0) break;
     }
@@ -3978,6 +4015,11 @@ window.JEL_SIM = (function () {
     P.v.push(b); P.m.push(m); P.c.push(t);
   }
 
+  function horsNav(A, x, y, z) {
+    for (var i = 0; i < A.hn.length; i++) { var h = A.hn[i]; if (x >= h[0] && x <= h[2] && z >= h[1] && z <= h[3] && y >= h[4]) return true; }
+    return false;
+  }
+
   var NAVS = {};
   function navDe(A) {
     if (NAVS[A.id]) return NAVS[A.id];
@@ -3996,6 +4038,7 @@ window.JEL_SIM = (function () {
         var sol = solSous(A, x, y + 0.05, z, 0.1, 0.6);
         if (sol > y + 0.01) continue;                          // recouvert par autre chose
         if (!libre(A, x, y + 0.02, z)) continue;
+        if (horsNav(A, x, y, z)) continue;
         ajouterPoint(nav, x, y, z, 0);
       }
     }
@@ -4055,14 +4098,14 @@ window.JEL_SIM = (function () {
       if (pads[i] < 0) continue;
       var pd = A.pads[i], cc = corpsEssai(pd.x, pd.y, pd.z);
       cc.vx = pd.vx; cc.vy = pd.vy; cc.vz = pd.vz; cc.s = 0; cc.pd = 0.6; cc.y += 0.05;
-      var arr = arrivee(A, nav, cc);
+      var arr = arrivee(A, nav, cc, pads, teles);
       if (arr >= 0) lier(nav, pads[i], arr, L_TREMPLIN, pd.T + 0.2);
     }
     for (i = 0; i < teles.length; i++) {
       if (teles[i] < 0) continue;
       var tl = A.teles[i], ct = corpsEssai(tl.dx, tl.dy, tl.dz);
       ct.vx = F.sin(tl.dl) * 4; ct.vz = -F.cos(tl.dl) * 4; ct.s = 0; ct.tc = 0.6;
-      var arr2 = arrivee(A, nav, ct);
+      var arr2 = arrivee(A, nav, ct, pads, teles);
       if (arr2 < 0) arr2 = plusProche(A, nav, tl.dx, tl.dy, tl.dz, 3);
       if (arr2 >= 0) lier(nav, teles[i], arr2, L_PORTAIL, 0.4);
     }
@@ -4080,7 +4123,7 @@ window.JEL_SIM = (function () {
   function dejaLie(P, b) { for (var i = 0; i < P.v.length; i++) if (P.v[i] === b) return true; return false; }
 
   // Recherche de chemin (A*) : liste des points de a à b (a exclu), au plus 64 ; [] si a = b ; null si impossible.
-  function chemin(nav, a, b) {
+  function chemin(nav, a, b, sansPortail) {
     if (a < 0 || b < 0) return null;
     if (a === b) return [];
     var P = nav.P, g = nav.g, f = nav.f, de = nav.de, vu = nav.vu, tas = nav.tas;
@@ -4098,6 +4141,7 @@ window.JEL_SIM = (function () {
       if (++fermes > 4000) return null;
       var Pu = P[u];
       for (var i = 0; i < Pu.v.length; i++) {
+        if (sansPortail && Pu.m[i] === L_PORTAIL) continue;
         var w = Pu.v[i], ng = g[u] + Pu.c[i];
         if (vu[w] === -tour) continue;
         if (vu[w] !== tour || ng < g[w]) {
@@ -4355,6 +4399,7 @@ window.JEL_SIM = (function () {
   function ordre(etat, camp, o) {
     var p = etat.p[camp], A = areneDe(etat);
     if (o[0] === O_BOUGER) {
+      if (p.dra >= 0 && o[7] === (p.tp + 1) % 1000) lacherDrapeau(etat, A, camp, false);
       p.x = o[1] / 100; p.y = o[2] / 100; p.z = o[3] / 100;
       p.l = angleNorm(o[4] / 1000); p.t = borne(o[5] / 1000, -1.55, 1.55);
       p.s = o[6] & 1; p.d2 = (o[6] >> 1) & 1; p.tp = o[7];
@@ -4597,8 +4642,9 @@ window.JEL_SIM = (function () {
   // --- Zones à tenir -----------------------------------------------------------------------
   var PRES = [0, 0];
   function pasZones(etat, A) {
-    var point = (etat.tj % R.zonePoint) === 0;
     for (var i = 0; i < etat.zn.length; i++) {
+      // chaque zone rapporte à son tour (décalées de 7 ticks) : deux équipes n'atteignent jamais la limite au même tick
+      var point = ((etat.tj + i * 7) % R.zonePoint) === 0;
       var z = etat.zn[i], Z = A.zones[i], r2 = Z.r * Z.r;
       PRES[0] = 0; PRES[1] = 0;
       for (var c = 0; c < etat.p.length; c++) {
@@ -4903,15 +4949,20 @@ window.JEL_SIM = (function () {
     }
     if (best >= 0 && bd < 30 * 30) return plusProche(A, nav, A.obj[best].x, A.obj[best].y, A.obj[best].z, 3);
     if (etat.rg === RG_DRAP) {
-      // rôle : un robot sur deux de l'équipe attaque, l'autre défend
+      // rôle : un seul défenseur par équipe (le 2e de l'équipe), les autres attaquent
       var rang = 0;
       for (i = 0; i < c; i++) if (etat.eq[i] === e) rang++;
-      ia.ro = rang & 1;
-      var mien = etat.dr[e & 1], sien = etat.dr[1 - (e & 1)];
-      if (mien.e !== 0 && (ia.ro === 1 || alea(3) === 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4);
+      ia.ro = rang === 1 ? 1 : 0;
+      var mien = etat.dr[e & 1], sien = etat.dr[1 - (e & 1)], bse = A.drap[e & 1];
+      // notre drapeau enlevé : le défenseur (et deux attaquants sur trois) poursuit le porteur ou va le rendre
+      if (mien.e !== 0 && (ia.ro === 1 || alea(3) !== 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4);
+      // leur drapeau porté par un des nôtres : on l'escorte vers notre base
+      if (sien.e === 1 && ia.ro === 0) {
+        var por = etat.p[sien.c];
+        if (por && por.v > 0) return plusProche(A, nav, por.x + (alea(7) - 3), por.y, por.z + (alea(7) - 3), 4);
+      }
       if (ia.ro === 0 || sien.e === 2) return plusProche(A, nav, sien.x, sien.y, sien.z, 4);
       // défenseur : autour de sa base
-      var bse = A.drap[e & 1];
       return plusProche(A, nav, bse.x + (alea(13) - 6), bse.y, bse.z + (alea(13) - 6), 4);
     }
     if (etat.rg === RG_ZONE) {
@@ -4924,8 +4975,9 @@ window.JEL_SIM = (function () {
         if (d < bd) { bd = d; zb = i; }
       }
       if (zb < 0) zb = (c + ((etat.k | 0) >> 9)) % etat.zn.length;
-      var Zb = A.zones[zb], rz = Zb.r * 0.6;
-      return plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, 4);
+      var Zb = A.zones[zb], rz = Zb.r * 0.6, rr = Zb.r > 4 ? Zb.r : 4;
+      var pz = plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, rr);
+      return pz >= 0 ? pz : plusProche(A, nav, Zb.x, Zb.y, Zb.z, rr + 1);
     }
     // éliminations : le dernier ennemi aperçu, un bonus, ou un point au hasard
     if (ia.vu < 100) return plusProche(A, nav, ia.lx, ia.ly, ia.lz, 4);
@@ -4945,6 +4997,33 @@ window.JEL_SIM = (function () {
     return solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15) > -INF;
   }
 
+  // A-t-il une mission qui passe avant le duel ? porteur du drapeau, attaquant ou poursuivant, robot qui va
+  // prendre une zone (sur une zone qu'il tient déjà, il se bat).
+  function mission(etat, c) {
+    var p = etat.p[c], ia = p.ia, e = etat.eq[c] & 1;
+    if (etat.rg === RG_DRAP) {
+      if (p.dra >= 0) return true;
+      var mien = etat.dr[e], sien = etat.dr[1 - e];
+      if (mien.e !== 0) return (c & 1) === 0;          // la moitié des robots poursuit sans s'arrêter
+      return ia.ro === 0 && sien.e !== 1;
+    }
+    if (etat.rg === RG_ZONE) {
+      var A = areneDe(etat);
+      for (var i = 0; i < etat.zn.length; i++) {
+        var Z = A.zones[i];
+        if (dist2h(p.x, p.z, Z.x, Z.z) < Z.r * Z.r && p.y > Z.y - 1.5 && p.y < Z.y + 3) return false;
+      }
+      return (c & 1) === 0;
+    }
+    return false;
+  }
+
+  function poursuite(etat, c) {
+    if (etat.rg !== RG_DRAP) return false;
+    var e = etat.eq[c] & 1;
+    return etat.dr[e].e === 1 || etat.dr[1 - e].e === 1;
+  }
+
   function deplacer(etat, A, nav, c, N, alea) {
     var p = etat.p[c], ia = p.ia, k = etat.k | 0, mx = 0, mz = 0, saut = 0;
     var vit = p.bo[B_VITESSE] > 0 ? R.vitesseBonus : 1;
@@ -4953,7 +5032,7 @@ window.JEL_SIM = (function () {
     if (ia.vol) {
       // lancé par un tremplin : on se laisse porter
       if (p.s) ia.vol = 0;
-    } else if (combat && dC < 24 && !(etat.rg === RG_DRAP && p.dra >= 0)) {
+    } else if (combat && dC < 24 && !mission(etat, c)) {
       // combat : pas de côté, distance gardée, sauts
       if (--ia.et <= 0) { ia.et = 10 + alea(30); if (alea(1000) < N.esquive * 1000) ia.es = -ia.es; }
       var ux = (cible.x - p.x) / (dC || 1), uz = (cible.z - p.z) / (dC || 1);
@@ -4974,11 +5053,12 @@ window.JEL_SIM = (function () {
       if ((ia.pi >= ia.ch.length && ia.rc < 45) || ia.rc <= 0) {
         var dep = plusProche(A, nav, p.x, p.y, p.z, 3);
         if (ia.pi >= ia.ch.length || ia.but < 0 || alea(4) === 0) ia.but = choisirBut(etat, A, nav, c, alea);
-        var ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but) : null;
-        if (!ch || !ch.length) { ia.but = choisirBut(etat, A, nav, c, alea); ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but) : null; }
+        var sp = p.dra >= 0;                                     // porteur : chemin sans portail
+        var ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but, sp) : null;
+        if (!ch || !ch.length) { ia.but = choisirBut(etat, A, nav, c, alea); ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but, sp) : null; }
         ia.ch = ch || []; ia.pi = 0; ia.pr = dep; ia.sj = 0;
         // sans chemin (point isolé, en l'air) : nouvel essai dans 0,5 s ; sinon dans 2,5 à 4 s
-        ia.rc = ia.ch.length ? 50 + alea(30) : 55;
+        ia.rc = ia.ch.length ? (poursuite(etat, c) ? 14 + alea(8) : 50 + alea(30)) : 55;
         ia.mo = ia.ch.length ? manoeuvre(nav, dep, ia.ch[0]) : 0;
         if (ia.mo < 0) ia.mo = 0;
         // sans chemin : quelques pas vers le centre de l'arène, pour sortir d'un recoin
@@ -4998,7 +5078,13 @@ window.JEL_SIM = (function () {
         }
       }
     }
+    var ax = p.x, ay = p.y, az = p.z;
     var ev = mouvoir(A, p, mx, mz, saut, TICK, vit);
+    // le drapeau ne passe pas les portails : il tombe à l'entrée
+    if ((ev & 2) && p.dra >= 0) {
+      var nx = p.x, ny = p.y, nz = p.z;
+      p.x = ax; p.y = ay; p.z = az; lacherDrapeau(etat, A, c, false); p.x = nx; p.y = ny; p.z = nz;
+    }
     if (ev & 1) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }
     if (ev & 2) { ia.rc = 0; ia.pi = ia.ch.length; sortie('portail', c, p.x, p.y, p.z); }
     if (ev & 12) sortie('saut', c, ev & 8 ? 2 : 1);

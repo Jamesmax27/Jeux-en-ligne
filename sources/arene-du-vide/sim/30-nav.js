@@ -49,11 +49,18 @@
     return -1;
   }
 
-  // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche.
-  function arrivee(A, nav, c) {
+  // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche
+  // (ou le tremplin, le portail où il retombe : tremplins en chaîne).
+  function arrivee(A, nav, c, pads, teles) {
     for (var i = 0; i < 120; i++) {
+      var ax = c.x, ay = c.y, az = c.z;                    // avant le pas (un portail replace le corps)
       var ev = mouvoir(A, c, 0, 0, 0, TICK, 1);
-      if (ev & 3 && i > 2) return -1;
+      if (ev & 3 && i > 2) {
+        var L = ev & 1 ? A.pads : A.teles, ids = ev & 1 ? pads : teles, best = -1, bd = INF;
+        var qx = ev & 1 ? c.x : ax, qy = ev & 1 ? c.y : ay, qz = ev & 1 ? c.z : az;
+        for (var j = 0; j < L.length; j++) { var dd = dist2h(qx, qz, L[j].x, L[j].z) + (qy - L[j].y) * (qy - L[j].y); if (dd < bd) { bd = dd; best = j; } }
+        return best >= 0 && ids ? ids[best] : -1;
+      }
       if (c.y < A.vide) return -1;
       if (c.s && i > 0) break;
     }
@@ -100,6 +107,11 @@
     P.v.push(b); P.m.push(m); P.c.push(t);
   }
 
+  function horsNav(A, x, y, z) {
+    for (var i = 0; i < A.hn.length; i++) { var h = A.hn[i]; if (x >= h[0] && x <= h[2] && z >= h[1] && z <= h[3] && y >= h[4]) return true; }
+    return false;
+  }
+
   var NAVS = {};
   function navDe(A) {
     if (NAVS[A.id]) return NAVS[A.id];
@@ -118,6 +130,7 @@
         var sol = solSous(A, x, y + 0.05, z, 0.1, 0.6);
         if (sol > y + 0.01) continue;                          // recouvert par autre chose
         if (!libre(A, x, y + 0.02, z)) continue;
+        if (horsNav(A, x, y, z)) continue;
         ajouterPoint(nav, x, y, z, 0);
       }
     }
@@ -177,14 +190,14 @@
       if (pads[i] < 0) continue;
       var pd = A.pads[i], cc = corpsEssai(pd.x, pd.y, pd.z);
       cc.vx = pd.vx; cc.vy = pd.vy; cc.vz = pd.vz; cc.s = 0; cc.pd = 0.6; cc.y += 0.05;
-      var arr = arrivee(A, nav, cc);
+      var arr = arrivee(A, nav, cc, pads, teles);
       if (arr >= 0) lier(nav, pads[i], arr, L_TREMPLIN, pd.T + 0.2);
     }
     for (i = 0; i < teles.length; i++) {
       if (teles[i] < 0) continue;
       var tl = A.teles[i], ct = corpsEssai(tl.dx, tl.dy, tl.dz);
       ct.vx = F.sin(tl.dl) * 4; ct.vz = -F.cos(tl.dl) * 4; ct.s = 0; ct.tc = 0.6;
-      var arr2 = arrivee(A, nav, ct);
+      var arr2 = arrivee(A, nav, ct, pads, teles);
       if (arr2 < 0) arr2 = plusProche(A, nav, tl.dx, tl.dy, tl.dz, 3);
       if (arr2 >= 0) lier(nav, teles[i], arr2, L_PORTAIL, 0.4);
     }
@@ -202,7 +215,7 @@
   function dejaLie(P, b) { for (var i = 0; i < P.v.length; i++) if (P.v[i] === b) return true; return false; }
 
   // Recherche de chemin (A*) : liste des points de a à b (a exclu), au plus 64 ; [] si a = b ; null si impossible.
-  function chemin(nav, a, b) {
+  function chemin(nav, a, b, sansPortail) {
     if (a < 0 || b < 0) return null;
     if (a === b) return [];
     var P = nav.P, g = nav.g, f = nav.f, de = nav.de, vu = nav.vu, tas = nav.tas;
@@ -220,6 +233,7 @@
       if (++fermes > 4000) return null;
       var Pu = P[u];
       for (var i = 0; i < Pu.v.length; i++) {
+        if (sansPortail && Pu.m[i] === L_PORTAIL) continue;
         var w = Pu.v[i], ng = g[u] + Pu.c[i];
         if (vu[w] === -tour) continue;
         if (vu[w] !== tour || ng < g[w]) {

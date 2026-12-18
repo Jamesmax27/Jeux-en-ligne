@@ -144,15 +144,20 @@
     }
     if (best >= 0 && bd < 30 * 30) return plusProche(A, nav, A.obj[best].x, A.obj[best].y, A.obj[best].z, 3);
     if (etat.rg === RG_DRAP) {
-      // rôle : un robot sur deux de l'équipe attaque, l'autre défend
+      // rôle : un seul défenseur par équipe (le 2e de l'équipe), les autres attaquent
       var rang = 0;
       for (i = 0; i < c; i++) if (etat.eq[i] === e) rang++;
-      ia.ro = rang & 1;
-      var mien = etat.dr[e & 1], sien = etat.dr[1 - (e & 1)];
-      if (mien.e !== 0 && (ia.ro === 1 || alea(3) === 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4);
+      ia.ro = rang === 1 ? 1 : 0;
+      var mien = etat.dr[e & 1], sien = etat.dr[1 - (e & 1)], bse = A.drap[e & 1];
+      // notre drapeau enlevé : le défenseur (et deux attaquants sur trois) poursuit le porteur ou va le rendre
+      if (mien.e !== 0 && (ia.ro === 1 || alea(3) !== 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4);
+      // leur drapeau porté par un des nôtres : on l'escorte vers notre base
+      if (sien.e === 1 && ia.ro === 0) {
+        var por = etat.p[sien.c];
+        if (por && por.v > 0) return plusProche(A, nav, por.x + (alea(7) - 3), por.y, por.z + (alea(7) - 3), 4);
+      }
       if (ia.ro === 0 || sien.e === 2) return plusProche(A, nav, sien.x, sien.y, sien.z, 4);
       // défenseur : autour de sa base
-      var bse = A.drap[e & 1];
       return plusProche(A, nav, bse.x + (alea(13) - 6), bse.y, bse.z + (alea(13) - 6), 4);
     }
     if (etat.rg === RG_ZONE) {
@@ -165,8 +170,9 @@
         if (d < bd) { bd = d; zb = i; }
       }
       if (zb < 0) zb = (c + ((etat.k | 0) >> 9)) % etat.zn.length;
-      var Zb = A.zones[zb], rz = Zb.r * 0.6;
-      return plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, 4);
+      var Zb = A.zones[zb], rz = Zb.r * 0.6, rr = Zb.r > 4 ? Zb.r : 4;
+      var pz = plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, rr);
+      return pz >= 0 ? pz : plusProche(A, nav, Zb.x, Zb.y, Zb.z, rr + 1);
     }
     // éliminations : le dernier ennemi aperçu, un bonus, ou un point au hasard
     if (ia.vu < 100) return plusProche(A, nav, ia.lx, ia.ly, ia.lz, 4);
@@ -186,6 +192,33 @@
     return solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15) > -INF;
   }
 
+  // A-t-il une mission qui passe avant le duel ? porteur du drapeau, attaquant ou poursuivant, robot qui va
+  // prendre une zone (sur une zone qu'il tient déjà, il se bat).
+  function mission(etat, c) {
+    var p = etat.p[c], ia = p.ia, e = etat.eq[c] & 1;
+    if (etat.rg === RG_DRAP) {
+      if (p.dra >= 0) return true;
+      var mien = etat.dr[e], sien = etat.dr[1 - e];
+      if (mien.e !== 0) return (c & 1) === 0;          // la moitié des robots poursuit sans s'arrêter
+      return ia.ro === 0 && sien.e !== 1;
+    }
+    if (etat.rg === RG_ZONE) {
+      var A = areneDe(etat);
+      for (var i = 0; i < etat.zn.length; i++) {
+        var Z = A.zones[i];
+        if (dist2h(p.x, p.z, Z.x, Z.z) < Z.r * Z.r && p.y > Z.y - 1.5 && p.y < Z.y + 3) return false;
+      }
+      return (c & 1) === 0;
+    }
+    return false;
+  }
+
+  function poursuite(etat, c) {
+    if (etat.rg !== RG_DRAP) return false;
+    var e = etat.eq[c] & 1;
+    return etat.dr[e].e === 1 || etat.dr[1 - e].e === 1;
+  }
+
   function deplacer(etat, A, nav, c, N, alea) {
     var p = etat.p[c], ia = p.ia, k = etat.k | 0, mx = 0, mz = 0, saut = 0;
     var vit = p.bo[B_VITESSE] > 0 ? R.vitesseBonus : 1;
@@ -194,7 +227,7 @@
     if (ia.vol) {
       // lancé par un tremplin : on se laisse porter
       if (p.s) ia.vol = 0;
-    } else if (combat && dC < 24 && !(etat.rg === RG_DRAP && p.dra >= 0)) {
+    } else if (combat && dC < 24 && !mission(etat, c)) {
       // combat : pas de côté, distance gardée, sauts
       if (--ia.et <= 0) { ia.et = 10 + alea(30); if (alea(1000) < N.esquive * 1000) ia.es = -ia.es; }
       var ux = (cible.x - p.x) / (dC || 1), uz = (cible.z - p.z) / (dC || 1);
@@ -215,11 +248,12 @@
       if ((ia.pi >= ia.ch.length && ia.rc < 45) || ia.rc <= 0) {
         var dep = plusProche(A, nav, p.x, p.y, p.z, 3);
         if (ia.pi >= ia.ch.length || ia.but < 0 || alea(4) === 0) ia.but = choisirBut(etat, A, nav, c, alea);
-        var ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but) : null;
-        if (!ch || !ch.length) { ia.but = choisirBut(etat, A, nav, c, alea); ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but) : null; }
+        var sp = p.dra >= 0;                                     // porteur : chemin sans portail
+        var ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but, sp) : null;
+        if (!ch || !ch.length) { ia.but = choisirBut(etat, A, nav, c, alea); ch = dep >= 0 && ia.but >= 0 ? chemin(nav, dep, ia.but, sp) : null; }
         ia.ch = ch || []; ia.pi = 0; ia.pr = dep; ia.sj = 0;
         // sans chemin (point isolé, en l'air) : nouvel essai dans 0,5 s ; sinon dans 2,5 à 4 s
-        ia.rc = ia.ch.length ? 50 + alea(30) : 55;
+        ia.rc = ia.ch.length ? (poursuite(etat, c) ? 14 + alea(8) : 50 + alea(30)) : 55;
         ia.mo = ia.ch.length ? manoeuvre(nav, dep, ia.ch[0]) : 0;
         if (ia.mo < 0) ia.mo = 0;
         // sans chemin : quelques pas vers le centre de l'arène, pour sortir d'un recoin
@@ -239,7 +273,13 @@
         }
       }
     }
+    var ax = p.x, ay = p.y, az = p.z;
     var ev = mouvoir(A, p, mx, mz, saut, TICK, vit);
+    // le drapeau ne passe pas les portails : il tombe à l'entrée
+    if ((ev & 2) && p.dra >= 0) {
+      var nx = p.x, ny = p.y, nz = p.z;
+      p.x = ax; p.y = ay; p.z = az; lacherDrapeau(etat, A, c, false); p.x = nx; p.y = ny; p.z = nz;
+    }
     if (ev & 1) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }
     if (ev & 2) { ia.rc = 0; ia.pi = ia.ch.length; sortie('portail', c, p.x, p.y, p.z); }
     if (ev & 12) sortie('saut', c, ev & 8 ? 2 : 1);

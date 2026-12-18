@@ -115,7 +115,7 @@ window.JEL_SIM = (function () {
     drapeauPrise: 1.5, drapeauRetour: 500,
     // zones
     zoneCapture: 60,        // ticks pour prendre une zone seul (plus vite à plusieurs)
-    zonePoint: 20,          // un point par zone tenue toutes les 20 ticks
+    zonePoint: 30,          // un point par zone tenue toutes les 30 ticks (1,5 s)
     // phases
     preparationEquipes: 200, // 10 s pour changer d'équipe (équipes avec au moins 2 vrais joueurs)
     compteARebours: 60,      // 3 s

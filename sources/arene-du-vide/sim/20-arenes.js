@@ -10,7 +10,7 @@
 
   function Plan(id, borne, vide) {
     this.id = id; this.borne = borne; this.vide = vide;
-    this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = [];
+    this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = []; this.hn = [];
   }
   var PP = Plan.prototype;
   PP.bloc = function (x0, y0, z0, x1, y1, z1, m, sym) {
@@ -43,6 +43,12 @@
     var t = { x: x, y: y, z: z, r: 0.95, dx: dx + F.sin(dl) * 1.6, dy: dy, dz: dz - F.cos(dl) * 1.6, dl: dl, ax: dx, az: dz };
     this.teles.push(t);
     if (sym) this.teles.push({ x: -x, y: y, z: -z, r: 0.95, dx: -t.dx, dy: dy, dz: -t.dz, dl: angleNorm(dl + PI), ax: -dx, az: -dz });
+    return this;
+  };
+  // Toits et dessus de murs qu'on n'atteint pas : pas de points de navigation au-dessus de y dans le rectangle.
+  PP.horsNav = function (x0, z0, x1, z1, y, sym) {
+    this.hn.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), y]);
+    if (sym) this.hn.push([-Math.max(x0, x1), -Math.max(z0, z1), -Math.min(x0, x1), -Math.min(z0, z1), y]);
     return this;
   };
   PP.gravite = function (x0, y0, z0, x1, y1, z1, g, sym) {
@@ -79,12 +85,29 @@
     return this;
   };
 
-  // Vitesse de départ d'un tremplin (gravité du point de départ).
+  // Vitesse de départ d'un tremplin : d'abord le calcul simple (gravité du point de départ), puis la
+  // vitesse horizontale corrigée en simulant le vol pas à pas (une zone de gravité faible traversée
+  // allonge le saut) : le corps retombe à la hauteur visée au bon endroit.
   function lancerTremplin(A, p) {
     var g = R.gravite * graviteEn(A, p.x, p.y + 0.9, p.z);
     var haut = Math.max(p.y, p.ty) + p.arc;
     var vy = F.sqrt(2 * g * (haut - p.y)), tMonte = vy / g, tDescend = F.sqrt(2 * (haut - p.ty) / g), T = tMonte + tDescend;
-    return { x: p.x, y: p.y, z: p.z, r: 1.0, vx: (p.tx - p.x) / T, vy: vy, vz: (p.tz - p.z) / T, tx: p.tx, ty: p.ty, tz: p.tz, T: T };
+    var vx = (p.tx - p.x) / T, vz = (p.tz - p.z) / T, D = F.sqrt((p.tx - p.x) * (p.tx - p.x) + (p.tz - p.z) * (p.tz - p.z));
+    for (var it = 0; it < 10 && D > 0.5; it++) {
+      var px = p.x, py = p.y + 0.05, pz = p.z, wy = vy, t = 0, d = -1;
+      for (var n = 0; n < 600; n++) {
+        wy -= R.gravite * graviteEn(A, px, py + 0.9, pz) * TICK;
+        if (wy < -R.chuteMax) wy = -R.chuteMax;
+        px += vx * TICK; py += wy * TICK; pz += vz * TICK; t += TICK;
+        if (wy < 0 && py <= p.ty) { d = F.sqrt((px - p.x) * (px - p.x) + (pz - p.z) * (pz - p.z)); break; }
+      }
+      if (d <= 0) break;
+      T = t;
+      var k = D / d;
+      vx = vx * k; vz = vz * k;
+      if (abs(k - 1) < 0.002) break;
+    }
+    return { x: p.x, y: p.y, z: p.z, r: 1.0, vx: vx, vy: vy, vz: vz, tx: p.tx, ty: p.ty, tz: p.tz, T: T };
   }
 
   // --- Les six arènes -----------------------------------------------------------------------
@@ -121,17 +144,17 @@
       P.bloc(-20, 0, 14, -18, 2.6, 16, M_ROCHE, true);
       P.bloc(4, 0, 15, 5.4, 1.4, 16.4, M_METAL, true);
       // tremplins du puits vers la plateforme suspendue, du sol vers la tour
-      P.tremplin(-2, -6, -2, -0.5, 7, -0.5, true, 2);
-      P.tremplin(-12, 0, -6.5, -18.5, 7, -2.5, true, 2);
+      P.tremplin(0, -6, -3.8, 0, 7, -0.6, true, 2);
+      P.tremplin(-12, 0, -6.5, -18.5, 7, -1.5, true, 3);
       // portails : sommet de la tour ↔ coin opposé du sol
       P.portail(-21, 7, 3.2, 18.5, 0, 18.5, angleNorm(-3 * PI / 4 + PI), true);
-      P.portail(-19.5, 0, -19.5, -18.6, 4, -20.2, PI / 2, true);
+      P.portail(-19.5, 0, -19.5, -15, 4, -20.2, PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(-19.5, 7, 0);
       P.zone(0, -6, 0, 3.6, false).zone(0, 4, -20.2, 3, true);
-      P.apparition(-18.5, 7, -2.5, PI / 2).apparition(-12, 0, -16, PI * 0.75).apparition(-18, 0, 10, PI / 2).apparition(-8, 0, 18, 0).apparition(-14, 4, -20, PI / 2).apparition(-10, 0, 3, PI);
-      P.objet('degats', 0, 7, 0, false).objet('mega', 0, -6, 2.2, false);
-      P.objet('armure', 14, 4, -20.2, true).objet('sante', -12, 0, -8, true).objet('sante', -20, 0, -14, true).objet('vitesse', -20.5, 0, 19.5, true);
+      P.apparition(-18.5, 7, -2.5, PI / 2).apparition(-12, 0, -16, PI * 0.75).apparition(-18, 0, 10, PI / 2).apparition(-4, 0, 12, 0).apparition(-6, 4, -20.2, PI / 2).apparition(-9, 0, -4.5, PI);
+      P.objet('degats', 0, 7, 0, false).objet('mega', 0, -6, 0, false);
+      P.objet('armure', 14, 4, -20.2, true).objet('sante', -9.5, 0, -8.5, true).objet('sante', -20, 0, -14, true).objet('vitesse', -20.5, 0, 19.5, true);
       P.lampe(0, -5, 0, 1, 0.45, 0.12, 14, false).lampe(-19.5, 9, 0, 0.3, 0.6, 1, 8, true).lampe(-12, 3.4, -20.2, 1, 0.7, 0.35, 7, true).lampe(0, 3.4, -20.2, 1, 0.7, 0.35, 7, true);
       P.ambiance = { ciel: 0, soleil: [0.55, 0.62, -0.56], couleurSoleil: [1, 0.82, 0.62] };
       return P;
@@ -157,15 +180,16 @@
       P.bloc(-15, -1.2, -38, 7, 0, -26, M_BETON, true);
       P.bloc(-15, 0, -38, -9, 3, -32, M_METAL, true);
       P.rampe(-9, -36, -3, -33, -0.5, 3, 0, 'x', M_GRILLE, true);
-      P.bloc(-15.6, 0, -38, -15, 6, -26, M_COQUE, true).bloc(-15, 0, -38.6, 7, 6, -38, M_COQUE, true);
+      P.bloc(-15.6, 0, -38, -15, 6, -33.5, M_COQUE, true).bloc(-15, 0, -38.6, 7, 6, -38, M_COQUE, true);   // coque ouest coupée : entrée du tremplin
       P.bloc(-4, 0, -30, -2.6, 1.4, -28.6, M_METAL, true).bloc(1, 0, -35, 3.2, 1.1, -34, M_ACIER, true).bloc(4, 0, -29, 5.4, 2.4, -27.6, M_METAL, true);
       // passerelle ouest (vitrée, sans garde-corps) vers la salle de contrôle
       P.dalle(-18, -2, -11, 2, 4.5, 0.3, M_VERRE, true);
       P.bloc(-31, 0, -9, -18, 4.5, 9, M_METAL, true);
-      P.bloc(-31.6, 4.5, -9, -31, 8, 9, M_COQUE, true).bloc(-31, 4.5, -9.6, -18, 8, -9, M_COQUE, true);
+      P.bloc(-31.6, 4.5, -9, -31, 8, 9, M_COQUE, true);
+      P.bloc(-31, 4.5, -9.6, -29, 8, -9, M_COQUE, true).bloc(-20, 4.5, -9.6, -18, 8, -9, M_COQUE, true);   // brèche : la salle s'ouvre sur le hangar
       P.bloc(-27, 4.5, -3, -25.6, 5.8, 3, M_ACIER, true).bloc(-22, 4.5, 5, -20.6, 6.6, 6.4, M_METAL, true);
       // tremplins : salle de contrôle → plateforme du hangar ; hall → balcon
-      P.tremplin(-28, 4.5, -6.5, -12, 3, -35, true, 3);
+      P.tremplin(-28, 4.5, -6.5, -11.5, 3, -34.8, true, 4);
       P.tremplin(-6, 0, 6, -8.5, 4.5, 4, true, 1.5);
       // portails : fond du hangar → balcon du hall d'en face
       P.portail(4.5, 0, -36.5, 8.5, 4.5, -3, PI * 1.5, true);
@@ -176,6 +200,7 @@
       P.objet('mega', 0, 0, 0, false).objet('armure', -29, 4.5, 0, true).objet('sante', 0, 0, -23, true).objet('sante', -12, 0, -28, true);
       P.objet('bouclier', -14.5, 4.5, 0, true).objet('degats', 0, 4.5, -8.5, true);
       P.lampe(0, 8, 0, 1, 0.25, 0.2, 16, false).lampe(0, 3.8, -18, 1, 0.2, 0.15, 7, true).lampe(-24, 7.5, 0, 0.3, 0.8, 1, 10, true).lampe(-4, 5.5, -32, 1, 0.75, 0.4, 12, true);
+      P.horsNav(-11.5, -11.5, 11.5, 11.5, 8.5, false).horsNav(-4.5, -26.5, 4.5, -10.5, 4.6, true);
       P.ambiance = { ciel: 1, soleil: [-0.42, 0.55, -0.72], couleurSoleil: [0.85, 0.9, 1] };
       return P;
     },
@@ -201,18 +226,19 @@
       // petites îles des coins (tremplins)
       P.bloc(-22, -4, -22, -16, -1, -16, M_PIERRE, true);
       P.bloc(16, -5, -22, 22, -2, -16, M_PIERRE, true);
-      P.tremplin(-27, -2, -6.5, -19, -1, -19, true, 2.5);
-      P.tremplin(-19, -1, -19, -5.5, 3, -21, true, 2.5);
-      P.tremplin(19, -2, -19, 6, 3, -21, true, 2.5);
-      P.tremplin(-24, -2, 6.5, 19, -2, -19, true, 3);
+      P.tremplin(-27, -2, -6.5, -17.6, -1, -17.6, true, 2.5);   // île ouest → petite île nord-ouest
+      P.tremplin(-20.2, -1, -20.2, -5.5, 3, -21, true, 2.5);     // petite île nord-ouest → sanctuaire
+      P.tremplin(20.2, -2, -20.2, 6, 3, -21, true, 2.5);         // petite île nord-est → sanctuaire
+      P.tremplin(-24, -2, 6.5, -17.6, -2, 17.6, true, 2.5);     // île ouest → petite île sud-ouest
       // portails : arrière du sanctuaire ↔ île ouest d'en face
       P.portail(0, 3, -30, 25, -2, 0, -PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 3, -27.5);
       P.zone(0, 0, 0, 4.2, false).zone(-25, -2, 0, 3.4, true);
-      P.apparition(-5, 3, -21, PI).apparition(5, 3, -27, PI).apparition(-25, -2, 4, PI / 2).apparition(-28, -2, -5, PI / 2).apparition(-19, -1, -19, PI * 0.75).apparition(4, 3, -20, PI);
-      P.objet('mega', 0, 11, 0, false).objet('degats', -5.3, 6, 0, true).objet('armure', -25, -2, -7, true).objet('sante', 0, 3, -19.5, true).objet('sante', -19, -1, -17, true).objet('invisible', 19, -2, -19, true);
+      P.apparition(-5, 3, -21, PI).apparition(5, 3, -27, PI).apparition(-25, -2, 4, PI / 2).apparition(-28, -2, -5, PI / 2).apparition(-17.4, -1, -20.6, PI * 0.75).apparition(4, 3, -20, PI);
+      P.objet('mega', 0, 11, 0, false).objet('degats', -5.3, 6, 0, true).objet('armure', -25, -2, -7, true).objet('sante', 0, 3, -19.5, true).objet('sante', -20.6, -1, -17.4, true).objet('invisible', 17.6, -2, -17.6, true);
       P.lampe(0, 12, 0, 0.4, 1, 0.8, 16, false).lampe(0, 8, -27, 1, 0.8, 0.45, 9, true).lampe(-25, 1, 0, 0.5, 0.9, 1, 9, true);
+      P.horsNav(-9.5, -31.5, 9.5, -19.5, 8.5, true);
       P.ambiance = { ciel: 2, soleil: [0.3, 0.7, 0.65], couleurSoleil: [1, 0.9, 0.75] };
       return P;
     },
@@ -242,14 +268,15 @@
       P.tremplin(-17.5, -2.6, -17.5, -30, 6, -30, true, 2.5);
       P.tremplin(14, -4, -14, 28, 3, -28, true, 2.5);
       P.tremplin(-29, 0, -18, -29, 6, -29, true, 2);
+      P.tremplin(0, -4, -6.5, 0, 1.4, -0.7, true, 2);            // lac → sommet du grand cristal
       // portails qui traversent le lac
-      P.portail(-14, 0, -30, 20, 0, 29, PI, true);
+      P.portail(-8, 0, -27, 18, 0, 27.5, PI / 2, true);
       P.portail(-30, 0, 14, 29, 0, -16, -PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(-30, 6, -30);
       P.zone(0, -4, 0, 4.2, false).zone(30, 3, -30, 3.2, true);
-      P.apparition(-30, 6, -27.5, PI * 0.75).apparition(-20, 0, -29, PI / 2).apparition(-29, 0, -6, PI / 2).apparition(-29, 0, 20, PI / 2).apparition(-8, 0, -29, PI).apparition(-12, -4, -10, PI * 0.75);
-      P.objet('mega', 0, 1.4, 0, false).objet('armure', 29, 3, -32, true).objet('sante', -29, 0, 0, true).objet('sante', 0, 0, -29, true).objet('degats', -17.5, -2.6, -17.5, true).objet('vitesse', -29, 0, 29, true);
+      P.apparition(-30, 6, -27.5, PI * 0.75).apparition(-20, 0, -29, PI / 2).apparition(-29, 0, -6, PI / 2).apparition(-32, 0, 22, PI / 2).apparition(-8, 0, -29, PI).apparition(-12, -4, -10, PI * 0.75);
+      P.objet('mega', 0, 1.4, 0, false).objet('armure', 29, 3, -32, true).objet('sante', -29, 0, 0, true).objet('sante', 0, 0, -29, true).objet('degats', -8, -4, -14, true).objet('vitesse', -31.5, 0, 18, true);
       P.lampe(0, 3, 0, 0.45, 0.85, 1, 18, false).lampe(-30, 9, -30, 0.4, 0.7, 1, 9, true).lampe(30, 5, -30, 1, 0.55, 0.3, 8, true);
       P.ambiance = { ciel: 3, soleil: [0.62, 0.45, 0.64], couleurSoleil: [0.85, 0.92, 1] };
       return P;
@@ -275,13 +302,14 @@
       P.bloc(-11, -1, -6, -6, 0, -2, M_COQUE, true).bloc(6, 3, -7, 10, 3.6, -4, M_ACIER, true).bloc(-9, 5.5, 3, -5, 6.1, 6, M_METAL, true).bloc(-1, -2, -9, 2, -1.2, -6.5, M_COQUE, true);
       P.tremplin(-9, 0, -13, -8.5, 0, -4, true, 2);
       // portail : bout de la galerie est → débris du centre
-      P.portail(10, 5, -38, 0, 2.4, 2.2, PI / 2, true);
+      P.portail(-10, 5, -38, 0, 2.4, 2.2, PI / 2, true);
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 5, -42);
       P.zone(0, 2.4, 0, 3.2, false).zone(0, 0, -22, 3.8, true);
-      P.apparition(-7, 0, -38, PI).apparition(7, 0, -30, PI).apparition(-8, 5, -20, PI).apparition(8, 5, -28, PI).apparition(0, 0, -14, PI).apparition(-6, 0, -26, PI * 0.8);
-      P.objet('degats', 0, 2.4, 0, false).objet('armure', -8, 5, -37, true).objet('mega', 8, 3.6, -5.5, true).objet('sante', 9, 0, -22, true).objet('sante', -10, 0, -13, true).objet('bouclier', 0, 5, -43, true);
+      P.apparition(-7, 0, -38, PI).apparition(7, 0, -30, PI).apparition(-8, 5, -20, PI).apparition(-6, 5, -30, PI).apparition(0, 0, -14, PI).apparition(-6, 0, -26, PI * 0.8);
+      P.objet('degats', 0, 2.4, 0, false).objet('armure', -8, 5, -37, true).objet('mega', 8, 3.6, -5.5, true).objet('sante', 9, 0, -22, true).objet('sante', -10.5, 0, -15.5, true).objet('bouclier', 0, 5, -43, true);
       P.lampe(0, 9, -30, 1, 0.3, 0.2, 14, true).lampe(0, 4, 0, 0.5, 0.8, 1, 12, false).lampe(-8, 4.5, -42, 1, 0.65, 0.3, 8, true);
+      P.horsNav(-14, -46.5, 14, -11.5, 10.5, true);
       P.ambiance = { ciel: 4, soleil: [-0.6, 0.4, 0.69], couleurSoleil: [1, 0.75, 0.6] };
       return P;
     },
@@ -313,6 +341,8 @@
       // portails : sommet de la tour ↔ plateforme ouest d'en face
       P.portail(-5.2, 12, -29.2, 28, -4, -3, -PI / 2, true);
       P.portail(-24, 4, -26, 7, 0, 7, PI * 1.25, true);
+      P.portail(26, 4, -21.5, -30, -4, -2, PI / 2, true);        // nacelle nord-est → plateforme ouest
+      P.tremplin(0, 0, -6.5, 0, 4, -0.8, true, 2);               // centre → sommet du réacteur
       // drapeaux, zones, apparitions, objets
       P.drapeau(0, 0, -33);
       P.zone(0, 0, 0, 5.5, false).zone(24, 4, -24, 3, true);
@@ -332,7 +362,7 @@
     var P = (DEFS[id] || DEFS.forge)();
     var A = {
       id: P.id, petite: !!P.petite, borne: P.borne, vide: P.vide, S: P.S, teles: P.teles, grav: P.grav,
-      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: []
+      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn
     };
     batirGrille(A);
     // vitesse la plus forte qu'un corps peut prendre (contrôle des positions envoyées) : course, tremplins, recul

@@ -209,6 +209,7 @@
   function ordre(etat, camp, o) {
     var p = etat.p[camp], A = areneDe(etat);
     if (o[0] === O_BOUGER) {
+      if (p.dra >= 0 && o[7] === (p.tp + 1) % 1000) lacherDrapeau(etat, A, camp, false);
       p.x = o[1] / 100; p.y = o[2] / 100; p.z = o[3] / 100;
       p.l = angleNorm(o[4] / 1000); p.t = borne(o[5] / 1000, -1.55, 1.55);
       p.s = o[6] & 1; p.d2 = (o[6] >> 1) & 1; p.tp = o[7];
@@ -451,8 +452,9 @@
   // --- Zones à tenir -----------------------------------------------------------------------
   var PRES = [0, 0];
   function pasZones(etat, A) {
-    var point = (etat.tj % R.zonePoint) === 0;
     for (var i = 0; i < etat.zn.length; i++) {
+      // chaque zone rapporte à son tour (décalées de 7 ticks) : deux équipes n'atteignent jamais la limite au même tick
+      var point = ((etat.tj + i * 7) % R.zonePoint) === 0;
       var z = etat.zn[i], Z = A.zones[i], r2 = Z.r * Z.r;
       PRES[0] = 0; PRES[1] = 0;
       for (var c = 0; c < etat.p.length; c++) {
