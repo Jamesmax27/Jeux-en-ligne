@@ -3211,7 +3211,9 @@ window.JEL_SIM = (function () {
     // vérification des positions envoyées par les appareils
     vitesseMaxPlausible: 34, // m/s (tremplins compris)
     marge: 1.2,
-    angleTir: 0.45,          // tolérance (rad) entre la direction du rayon et la cible connue, au-delà de 6 m
+    // le tireur a raison : la simulation garde les positions des 30 derniers ticks (1,5 s) et juge un rayon
+    // d'après le tick que l'appareil affichait ; le point touché doit être à moins de 3 m du pilote à ce moment-là
+    historique: 30, ecartTir: 3,
     // robots
     robotVoit: 90, robotVoitInvisible: 10
   };
@@ -4183,7 +4185,7 @@ window.JEL_SIM = (function () {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, l: 0, t: 0, s: 1, d2: 0, pd: 0, tc: 0, tp: 0, nv: 0,
       v: 0, ar: 0, m: 1, pr: 0, r1: 0, r2: 0, bo: [0, 0, 0, 0],
       k: 0, d: 0, su: 0, dg: 0, sr: 0, ms: 0, ca: 0, mk: 0, mt: -INF, ht: 0, bk: 0, cap: 0, zp: 0,
-      dt: -1, dk: -INF, ic: 0, ix: 0, iy: 0, iz: 0, kb: 0, dra: -1, ia: 0
+      dt: -1, dk: -INF, ic: 0, ix: 0, iy: 0, iz: 0, kb: 0, ka: 0, dra: -1, ia: 0
     };
   }
 
@@ -4220,7 +4222,8 @@ window.JEL_SIM = (function () {
     var etat = {
       ar: ar, rg: rg, du: duel, df: defi, eq: eq, ne: equipes, sc: [], li: limite, du2: duree, pm: prol,
       ph: 1, t: R.compteARebours, tj: 0, p: [], b: [], o: [], dr: [], zn: [], cp: [], ng: graine % 100000,
-      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0
+      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0,
+      hi: []    // positions des derniers ticks (cm) : [tick % historique][camp] → x, y, z à la suite
     };
     // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs
     if (rg !== RG_CPS && humains >= 2 && !defi) { etat.ph = 0; etat.t = R.preparationEquipes; }
@@ -4231,10 +4234,27 @@ window.JEL_SIM = (function () {
     if (rg === RG_ZONE) for (i = 0; i < A.zones.length; i++) etat.zn.push({ e: -1, p: 0, q: -1 });
     for (i = 0; i < camps; i++) etat.p.push(pilote(i));
     for (i = 0; i < camps; i++) apparaitre(etat, A, i, null, true);
+    for (i = 0; i < camps; i++) etat.p[i].ka = 0;
+    for (i = 0; i < R.historique * camps * 3; i++) etat.hi.push(0);
+    for (i = 0; i < R.historique; i++) noterPositions(etat, i);
     return etat;
   }
 
   function areneDe(etat) { return arene(NOMS_ARENES[etat.ar]); }
+
+  // Historique des positions (le tireur a raison) : ligne du tick k, en centimètres.
+  function noterPositions(etat, k) {
+    var n = etat.p.length, b = (k % R.historique) * n * 3;
+    for (var c = 0; c < n; c++) {
+      var p = etat.p[c];
+      etat.hi[b + c * 3] = Math.round(p.x * 100); etat.hi[b + c * 3 + 1] = Math.round(p.y * 100); etat.hi[b + c * 3 + 2] = Math.round(p.z * 100);
+    }
+  }
+  // Écart (m) entre le point touché et le milieu du corps du pilote c au tick k.
+  function ecartAuTick(etat, c, k, hx, hy, hz) {
+    var b = (k % R.historique) * etat.p.length * 3 + c * 3;
+    return F.sqrt(dist2(hx, hy, hz, etat.hi[b] / 100, etat.hi[b + 1] / 100 + 0.9, etat.hi[b + 2] / 100));
+  }
   function ennemis(etat, a, b) { return a !== b && etat.eq[a] !== etat.eq[b]; }
   function enJeu(etat) { return etat.ph === 2 || etat.ph === 3; }
 
@@ -4267,7 +4287,7 @@ window.JEL_SIM = (function () {
     p.s = 1; p.d2 = 0; p.pd = 0; p.tc = 0;
     p.v = R.vie; p.ar = 0; p.m = 0; p.pr = premiere ? 0 : R.protection; p.r1 = 0; p.r2 = 0;
     p.bo[0] = 0; p.bo[1] = 0; p.bo[2] = 0; p.bo[3] = 0;
-    p.dt = -1; p.dk = -INF; p.kb = etat.k | 0; p.dra = -1;
+    p.dt = -1; p.dk = -INF; p.kb = etat.k | 0; p.ka = (etat.k | 0) + 1; p.dra = -1;
     p.nv = (p.nv + 1) % 1000;
     if (p.ia) { p.ia.ch = []; p.ia.pi = 0; p.ia.rc = 0; p.ia.c = -1; }
     if (!premiere) sortie('apparition', c, p.x, p.y, p.z);
@@ -4275,7 +4295,7 @@ window.JEL_SIM = (function () {
 
   // --- Validation des ordres ---------------------------------------------------------------
   // BOUGER  [1, x, y, z (cm), lacet, tangage (mrad), drapeaux (1 au sol, 2 double saut fait), tp, nv, vx, vy, vz (cm/s)]
-  // RAYON   [2, cible (−1 : rien), zone (0 corps, 1 tête), ox, oy, oz (cm), lacet, tangage (mrad), distance (cm)]
+  // RAYON   [2, cible (−1 : rien), zone (0 corps, 1 tête), ox, oy, oz (cm), lacet, tangage (mrad), distance (cm), tick affiché]
   // BOULE   [3, ox, oy, oz (cm), lacet, tangage (mrad)]
   // EQUIPE  [4, équipe voulue]
   function origineProche(p, ox, oy, oz) {
@@ -4310,7 +4330,7 @@ window.JEL_SIM = (function () {
       return true;
     }
     if (o[0] === O_RAYON) {
-      if (o.length !== 9 || p.v <= 0 || p.r1 > 4 || etat.ph === 1) return false;
+      if (o.length !== 10 || p.v <= 0 || p.r1 > 4 || etat.ph === 1) return false;
       if (o[8] < 0 || o[8] > R.portee * 100) return false;
       return origineProche(p, o[3] / 100, o[4] / 100, o[5] / 100);
     }
@@ -4348,9 +4368,14 @@ window.JEL_SIM = (function () {
       versDe(o[6] / 1000, o[7] / 1000, VD);
       var hx = ox + VD[0] * dist, hy = oy + VD[1] * dist, hz = oz + VD[2] * dist, cible = o[1], touche = -1;
       if (Number.isInteger(cible) && cible >= 0 && cible < etat.p.length && cible !== camp) {
-        var q = etat.p[cible];
-        if (q.v > 0 && ennemis(etat, camp, cible) && dist2(hx, hy, hz, q.x, q.y + 0.9, q.z) < 7 * 7
-          && rayon(A, ox, oy, oz, VD[0], VD[1], VD[2], dist) >= dist - 0.35) touche = cible;
+        var q = etat.p[cible], K = etat.k | 0;
+        // tick que l'appareil affichait (entre l'état précédent et le dernier) : 1,5 s au plus en arrière
+        var kv = o[9] > K ? K : o[9];
+        if (kv < K - R.historique + 2) kv = K - R.historique + 2;
+        if (q.v > 0 && ennemis(etat, camp, cible) && kv >= q.ka) {
+          var e1 = ecartAuTick(etat, cible, kv, hx, hy, hz), e0 = kv - 1 >= q.ka ? ecartAuTick(etat, cible, kv - 1, hx, hy, hz) : e1;
+          if ((e0 < e1 ? e0 : e1) < R.ecartTir && rayon(A, ox, oy, oz, VD[0], VD[1], VD[2], dist) >= dist - 0.35) touche = cible;
+        }
       }
       if (touche >= 0) etat.cp.push([camp, touche, o[2] === 1 ? R.rayonTete : R.rayonDegats, 1, o[2] === 1 ? 1 : 0]);
       sortie('rayon', camp, ox, oy, oz, hx, hy, hz);
@@ -4677,6 +4702,7 @@ window.JEL_SIM = (function () {
         tuer(etat, A, c, a, 9, 0);
       }
     }
+    noterPositions(etat, (etat.k | 0) + 1);
     if (etat.ph === 1) return;
     pasObjets(etat, A);
     if (etat.rg === RG_DRAP) pasDrapeaux(etat, A);
@@ -5106,7 +5132,7 @@ window.JEL_SIM = (function () {
       versDe(l, ta, VE);
       var mur = rayon(A, ox, oy, oz, VE[0], VE[1], VE[2], R.portee), h = rayonPilote(t.x, t.y, t.z, ox, oy, oz, VE[0], VE[1], VE[2], mur);
       var dist = h ? h[0] : mur, zone = h ? h[1] : 0;
-      o.push([O_RAYON, h ? best : -1, zone, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta, -1.5, 1.5) * 1000), Math.round(dist * 100)]);
+      o.push([O_RAYON, h ? best : -1, zone, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta, -1.5, 1.5) * 1000), Math.round(dist * 100), etat.k | 0]);
     } else if (p.r2 <= 0 && alea(3) === 0) {
       o.push([O_BOULE, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta - 0.08, -1.5, 1.5) * 1000)]);
     }
@@ -5146,7 +5172,7 @@ window.JEL_SIM = (function () {
       arene: arene, areneDe: areneDe, navDe: navDe, chemin: chemin, plusProche: plusProche,
       mouvoir: mouvoir, graviteEn: graviteEn, rayon: rayon, rayonPilote: rayonPilote, vueLibre: vueLibre, solSous: solSous, libre: libre,
       versDe: versDe, lacetDe: lacetDe, tangageDe: tangageDe, angleNorm: angleNorm, ennemis: ennemis, points: points,
-      etoilesDefi: etoilesDefi, configDefi: configDefi, robotDEquipe: robotDEquipe,
+      etoilesDefi: etoilesDefi, configDefi: configDefi, ecartAuTick: ecartAuTick, robotDEquipe: robotDEquipe,
       // sons, effets et annonces des ticks joués depuis la dernière lecture
       sorties: function () { var l = sorties.slice(); sorties.length = 0; return l; }
     }
@@ -9155,7 +9181,7 @@ void main() {
       }
     }
     envoyerPosition();
-    partie.ordre([O.O_RAYON, cible, zone, cmR(ox), cmR(oy), cmR(oz), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000), Math.round(Math.min(dist, R.portee) * 100)]);
+    partie.ordre([O.O_RAYON, cible, zone, cmR(ox), cmR(oy), cmR(oz), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000), Math.round(Math.min(dist, R.portee) * 100), e.k | 0]);
     // effets tout de suite
     const hx = ox + dx * dist, hy = oy + dy * dist, hz = oz + dz * dist;
     const b = bouche();

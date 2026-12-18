@@ -35,7 +35,7 @@
       versDe(l, ta, VE);
       var mur = rayon(A, ox, oy, oz, VE[0], VE[1], VE[2], R.portee), h = rayonPilote(t.x, t.y, t.z, ox, oy, oz, VE[0], VE[1], VE[2], mur);
       var dist = h ? h[0] : mur, zone = h ? h[1] : 0;
-      o.push([O_RAYON, h ? best : -1, zone, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta, -1.5, 1.5) * 1000), Math.round(dist * 100)]);
+      o.push([O_RAYON, h ? best : -1, zone, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta, -1.5, 1.5) * 1000), Math.round(dist * 100), etat.k | 0]);
     } else if (p.r2 <= 0 && alea(3) === 0) {
       o.push([O_BOULE, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(angleNorm(l) * 1000), Math.round(borne(ta - 0.08, -1.5, 1.5) * 1000)]);
     }

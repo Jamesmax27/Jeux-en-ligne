@@ -25,7 +25,7 @@
       arene: arene, areneDe: areneDe, navDe: navDe, chemin: chemin, plusProche: plusProche,
       mouvoir: mouvoir, graviteEn: graviteEn, rayon: rayon, rayonPilote: rayonPilote, vueLibre: vueLibre, solSous: solSous, libre: libre,
       versDe: versDe, lacetDe: lacetDe, tangageDe: tangageDe, angleNorm: angleNorm, ennemis: ennemis, points: points,
-      etoilesDefi: etoilesDefi, configDefi: configDefi, robotDEquipe: robotDEquipe,
+      etoilesDefi: etoilesDefi, configDefi: configDefi, ecartAuTick: ecartAuTick, robotDEquipe: robotDEquipe,
       // sons, effets et annonces des ticks joués depuis la dernière lecture
       sorties: function () { var l = sorties.slice(); sorties.length = 0; return l; }
     }

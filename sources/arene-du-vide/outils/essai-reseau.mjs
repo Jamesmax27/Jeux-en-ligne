@@ -43,7 +43,8 @@ const O = SIM.outils, R = O.R, TICK = O.TICK;
 // Comptage des ordres acceptés et refusés : seulement pendant les ticks joués par l'appareil 0 de chaque partie.
 let compteur = null;
 const valideOrig = SIM.valide;
-SIM.valide = function (etat, camp, o) { const r = valideOrig.call(this, etat, camp, o); if (compteur) compteur(etat, camp, o, r); return r; };
+SIM.valide = function (etat, camp, o) { const r = valideOrig.call(this, etat, camp, o); if (compteur) { compteur(etat, camp, o, r); examen(etat, camp, o, r); } return r; };
+let examen = () => {};
 
 // --- Worker local ---------------------------------------------------------------------------
 spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'multijoueur.mjs')], { cwd: RACINE, stdio: 'ignore' });
@@ -129,7 +130,7 @@ function appareil(partie, n) {
     while (a.file.length && a.file[0].k <= a.s.k()) a.file.shift();
     while (a.file.length && a.file[0].k === a.s.k() + 1) {
       const p = a.file.shift();
-      if (a.n === 0) { O.sorties(); compteur = partie.compter; }
+      if (a.n === 0) { O.sorties(); compteur = partie.compter; examen = partie.examiner; }
       const h = a.s.avancer(p.o);
       if (a.n === 0) { compteur = null; partie.lireSorties(O.sorties(), a.s.etat); }
       if (!a.k0) { a.k0 = p.k; a.tk0 = Date.now(); }
@@ -198,7 +199,7 @@ function appareil(partie, n) {
     const mur = O.rayon(A, ox, oy, oz, VE[0], VE[1], VE[2], R.portee), h = O.rayonPilote(q.x, q.y, q.z, ox, oy, oz, VE[0], VE[1], VE[2], mur);
     a.t = t;
     envoyerPosition();
-    ordre([O.O_RAYON, h ? cible : -1, h ? h[1] : 0, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(O.angleNorm(l) * 1000), Math.round(t * 1000), Math.round((h ? h[0] : mur) * 100)]);
+    ordre([O.O_RAYON, h ? cible : -1, h ? h[1] : 0, Math.round(ox * 100), Math.round(oy * 100), Math.round(oz * 100), Math.round(O.angleNorm(l) * 1000), Math.round(t * 1000), Math.round((h ? h[0] : mur) * 100), e.k | 0]);
     if (h) partie.envois.vises++;
     partie.envois.rayons++;
     a.cd1 = R.rayonRecharge * TICK + 0.02;
@@ -224,6 +225,35 @@ function nouvellePartie(latence, carte) {
         P.refusBouger.raisons[r] = (P.refusBouger.raisons[r] || 0) + 1;
       }
     }
+  };
+  // Rayons visés sur une cible : pourquoi ils ne touchent pas (relevé au moment où la simulation les applique)
+  P.rayons = {};
+  P.noter = (cle) => { P.rayons[cle] = (P.rayons[cle] || 0) + 1; };
+  P.examiner = (etat, camp, o, ok) => {
+    if (o[0] !== O.O_RAYON || o[1] < 0) return;
+    const p = etat.p[camp];
+    if (!ok) {
+      if (p.v <= 0) return P.noter('refus : tireur éliminé');
+      if (p.r1 > 4) return P.noter('refus : cadence');
+      if (etat.ph === 1) return P.noter('refus : compte à rebours');
+      return P.noter('refus : origine loin du tireur');
+    }
+    const q = etat.p[o[1]], VD = [0, 0, 0];
+    if (q.v <= 0) return P.noter('cible déjà éliminée');
+    O.versDe(o[6] / 1000, o[7] / 1000, VD);
+    const dist = o[8] / 100, hx = o[3] / 100 + VD[0] * dist, hy = o[4] / 100 + VD[1] * dist, hz = o[5] / 100 + VD[2] * dist;
+    // même jugement que la simulation : au tick affiché par l'appareil (et au précédent)
+    const K = etat.k | 0; let kv = Math.min(o[9], K); kv = Math.max(kv, K - R.historique + 2);
+    if (kv < q.ka) return P.noter('cible réapparue depuis');
+    const ecart = Math.min(O.ecartAuTick(etat, o[1], kv, hx, hy, hz), kv - 1 >= q.ka ? O.ecartAuTick(etat, o[1], kv - 1, hx, hy, hz) : Infinity);
+    P.ecarts = P.ecarts || [];
+    P.ecarts.push(ecart);
+    P.retards = P.retards || [];
+    P.retards.push(K - o[9]);
+    if (ecart >= R.ecartTir) return P.noter('cible à plus de ' + R.ecartTir + ' m');
+    if (O.rayon(O.areneDe(etat), o[3] / 100, o[4] / 100, o[5] / 100, VD[0], VD[1], VD[2], dist) < dist - 0.35) return P.noter('mur sur la ligne');
+    if (q.pr > 0) return P.noter('cible protégée');
+    return P.noter('touche');
   };
   P.lireSorties = (l) => { for (const s of l) { if (s.type === 'touche' && s.e === 1) P.touches++; if (s.type === 'protege') P.proteges++; } };
   return P;
@@ -271,6 +301,8 @@ for (const P of parties) {
   console.log(`  débit : pire fenêtre de 10 s ${pire} messages (limite 150) ; cadence des ticks ${Math.min(...cad).toFixed(3)} à ${Math.max(...cad).toFixed(3)}`);
   console.log(`  BOUGER : ${b.ok} acceptés, ${b.non} refusés (${P.refusBouger.vie} autour d'une réapparition, ${P.refusBouger.autres} autres ${JSON.stringify(P.refusBouger.raisons)})`);
   console.log(`  RAYON : ${r.ok} acceptés, ${r.non} refusés ; ${P.envois.vises} visés sur une cible → ${P.touches} touches (${P.envois.vises ? Math.round(100 * P.touches / P.envois.vises) : 0} %), ${P.proteges} sur un pilote protégé`);
+  const ec = (P.ecarts || []).sort((x, y) => x - y), qe = (q) => ec.length ? ec[Math.min(ec.length - 1, Math.floor(q * ec.length))].toFixed(1) : '-';
+  console.log(`  rayons visés : ${JSON.stringify(P.rayons)} ; écart à la cible (m) : médiane ${qe(0.5)}, 90 % ${qe(0.9)}, 99 % ${qe(0.99)} ; retard du tick affiché : ${(() => { const r = (P.retards || []).sort((x, y) => x - y); return r.length ? r[Math.floor(r.length / 2)] + ' ticks (médiane), ' + r[Math.floor(0.95 * r.length)] + ' (95 %)' : '-'; })()}`);
   console.log(`  parcours : ${ev.saut} sauts, ${ev.double} doubles sauts, ${ev.tremplin} tremplins, ${ev.portail} portails, ${ev.vitesse.toFixed(1)} s avec le bonus de vitesse`);
   if (diff || ferm.length || pire > 150 || !communs) echec = true;
   if (b.ok && P.refusBouger.autres / (b.ok + b.non) > 0.02) echec = true;

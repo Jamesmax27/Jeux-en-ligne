@@ -123,7 +123,9 @@ window.JEL_SIM = (function () {
     // vérification des positions envoyées par les appareils
     vitesseMaxPlausible: 34, // m/s (tremplins compris)
     marge: 1.2,
-    angleTir: 0.45,          // tolérance (rad) entre la direction du rayon et la cible connue, au-delà de 6 m
+    // le tireur a raison : la simulation garde les positions des 30 derniers ticks (1,5 s) et juge un rayon
+    // d'après le tick que l'appareil affichait ; le point touché doit être à moins de 3 m du pilote à ce moment-là
+    historique: 30, ecartTir: 3,
     // robots
     robotVoit: 90, robotVoitInvisible: 10
   };

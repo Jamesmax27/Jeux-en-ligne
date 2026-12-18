@@ -88,7 +88,7 @@
       }
     }
     envoyerPosition();
-    partie.ordre([O.O_RAYON, cible, zone, cmR(ox), cmR(oy), cmR(oz), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000), Math.round(Math.min(dist, R.portee) * 100)]);
+    partie.ordre([O.O_RAYON, cible, zone, cmR(ox), cmR(oy), cmR(oz), Math.round(O.angleNorm(MOI.l) * 1000), Math.round(borne(MOI.t, -1.5, 1.5) * 1000), Math.round(Math.min(dist, R.portee) * 100), e.k | 0]);
     // effets tout de suite
     const hx = ox + dx * dist, hy = oy + dy * dist, hz = oz + dz * dist;
     const b = bouche();
