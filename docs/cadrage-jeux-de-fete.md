@@ -74,13 +74,24 @@ Assemblage : `node sources/<id>/assembler.mjs` écrit `games/<id>/index.html`, p
 - Carrière : 20 niveaux (2 à 8 jardiniers, équipes aux niveaux 6, 11, 15 et 17), étoiles : victoire, puis part du jardin ≥ 1,25 et ≥ 1,5 fois la part juste. Valeurs en tête de `sim/00-donnees.js` (`NIVEAUX`, `FORCES`).
 - Mesures (17 décembre 2026, `node sources/jardin-des-couleurs/outils/sim.mjs niveaux | duels | modes`) : partie en ligne de 205 s ; robot difficile contre facile 91 %, moyen contre facile 78 %, difficile contre moyen 81 % ; un robot moyen (force 3) tenant la place du joueur gagne de 20 à 85 % des parties selon le niveau (13 et 19, à 8 jardiniers, adoucis : 35 % et 25 % ; le robot très fort : 55 % et 50 %) ; fichier de 834 Ko.
 
-## 6. Contrôles
+## 6. Comètes Rebondissantes (`games/cometes-rebondissantes/`)
 
-- `node scripts/tester-jeux-de-fete.mjs [id…]` (chaque jeu est inscrit au registre `scripts/tests-jeux.json`, avec `"fichiers": ["sources/fete-commun/"]` ; `node scripts/tests-jeux.mjs <id>` lance ce test puis réassemble et compare à `games/<id>/`, comme « Contrôle des jeux ») : contrat, modes joués entre robots jusqu'au bout, rejeu et reprise identiques, entiers, carrière, puis `sources/<id>/outils/essais.mjs` (Jardin : frontière, coéquipiers, boucle, boucle occupée, boucle d'équipe, arrosoir, pelle, turbo, points de manche, chaque niveau gagnable).
+- Station en polygone régulier : 4 côtés jusqu'à 4 robots (le 1 contre 1 se joue face à face, les deux autres côtés sont des murs), 8 côtés au-delà. Chaque robot garde la porte au milieu de son côté avec un bouclier qui glisse le long de la porte (ordre `[1, jx]`, −100 à 100). Géométrie (`GEOM`), vitesses et durées en tête de `sim/00-donnees.js`.
+- Une comète qui entre dans une porte rapporte un point au **dernier robot qui l'a touchée**, s'il n'est pas de l'équipe de la porte ; sa propre comète, celle d'un coéquipier ou une comète que personne n'a touchée ne rapporte rien. Chaque renvoi accélère la comète de 6 % (180 % au plus) ; une comète que personne n'a touchée depuis 5,5 s est relancée vers une porte.
+- **Renvoi puissant** (ordre `[2]`, bouton éclair, Espace, Entrée ou Maj) : le bouclier reste chargé 0,4 s, la comète touchée repart 1,65 fois plus vite ; recharge de 2,5 s. **Comète dorée** : 3 points, la première au bout de 10 s puis une toutes les 16 s, une seule à la fois. Ni bonus ni évènement (choix du propriétaire).
+- **8 arènes** (cartes du moteur), obstacles posés de la même façon devant chaque porte : ouverte, planète au centre, astéroïdes, piliers, portails (la comète ressort par le portail d'en face), satellites (petites lunes en orbite), couronne, tempête.
+- Manche en ligne : 60 s ; points de la manche = nombre d'équipes devancées aux buts ; 3 manches, trois arènes différentes (la première est la carte).
+- Carrière : 20 niveaux (2 à 8 robots, équipes aux niveaux 6, 11, 13, 15, 17 et 19 ; renvoi puissant dès le niveau 4, comète dorée dès le niveau 7), étoiles : victoire, points marqués ≥ `a` (la comète dorée en vaut 3), comètes encaissées ≤ `b` (`NIVEAUX`, `FORCES`).
+- Caméra : derrière la porte du joueur, à l'extérieur de la station ; la droite de l'écran est toujours la droite du bouclier. Bouclier épais à liseré blanc avec une lueur au sol, robot reculé derrière lui et étiquette « Toi » sur la porte, pour qu'on le lise d'en haut ; en paysage, le panneau des conseils passe dans la marge de gauche (`style.css` du jeu).
+- Mesures (17 décembre 2026, `node sources/cometes-rebondissantes/outils/sim.mjs duels | modes`) : partie en ligne de 205 s ; robot difficile contre facile 98 %, moyen contre facile 93 %, difficile contre moyen 84 % ; équité 52 sur 100 ; 16 µs par tick ; le robot le plus fort à la place du joueur gagne chaque niveau au moins une fois ; fichier de 850 Ko.
+
+## 7. Contrôles
+
+- `node scripts/tester-jeux-de-fete.mjs [id…]` (chaque jeu est inscrit au registre `scripts/tests-jeux.json`, avec `"fichiers": ["sources/fete-commun/"]` ; `node scripts/tests-jeux.mjs <id>` lance ce test puis réassemble et compare à `games/<id>/`, comme « Contrôle des jeux ») : contrat, modes joués entre robots jusqu'au bout, rejeu et reprise identiques, entiers, carrière, puis `sources/<id>/outils/essais.mjs` (Jardin : frontière, coéquipiers, boucle, boucle occupée, boucle d'équipe, arrosoir, pelle, turbo, points de manche, chaque niveau gagnable ; Comètes : renvoi, renvoi de biais, but et comète dorée, sa propre comète, murs du 1 contre 1, renvoi puissant et recharge, bouclier dans sa porte, portails, stations identiques devant chaque porte, jamais de comète hors de la station, points de manche, équité, chaque niveau gagnable).
 - `node scripts/tester-temps-reel.mjs <id>` (puis `--wrangler`, puis `--navigateur`, l'un après l'autre : ports partagés), `validate-games.mjs <id> --jouer`, `tester-sauvegarde.mjs`, `check-i18n.js`, `regles-seo.mjs`, `verifier-seo.mjs`, `controle-taxonomie.mjs` ; images du jeu `apercus-jeu.mjs` et jaquette `jaquette-sans-texte.mjs <id> --affiche --sortie cover.webp`.
 
-## 7. Limites connues
+## 8. Limites connues
 
-- Fluidité non mesurée sur de vrais téléphones à 8 jardiniers (rendu allégé automatique sur appareil lent).
+- Fluidité non mesurée sur de vrais téléphones à 8 jardiniers ou 8 robots (rendu allégé automatique sur appareil lent).
 - Pas de pseudo pendant la partie (robots cachés, aucune modification du lanceur).
 - Une partie en ligne s'arrête sur le serveur au bout de 20 minutes (moteur commun) : une partie de 3 manches dure environ 3 min 30.
