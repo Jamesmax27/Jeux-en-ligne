@@ -3182,7 +3182,7 @@ window.JEL_SIM = (function () {
     vitesse: 8.4,           // course (m/s)
     accelSol: 80, accelAir: 22, frein: 12,
     gravite: 24,            // m/s² (gravité faible : × la valeur de la zone)
-    saut: 8.0,              // vitesse verticale du saut (≈ 1,33 m)
+    saut: 8.0,              // vitesse verticale du saut (≈ 1,15 m en pas de 50 ms : robots ; 1,27 m en pas de 1/60 s : appareil)
     saut2: 7.2,             // double saut (propulseurs du dos)
     chuteMax: 44,
     vie: 100, vieMax: 100, megaMax: 200, armureMax: 100, absorbe: 0.66,
@@ -4282,8 +4282,9 @@ window.JEL_SIM = (function () {
       pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0,
       hi: []    // positions des derniers ticks (cm) : [tick % historique][camp] → x, y, z à la suite
     };
-    // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs
-    if (rg !== RG_CPS && humains >= 2 && !defi) { etat.ph = 0; etat.t = R.preparationEquipes; }
+    // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs ; jamais « contre des
+    // robots » (les joueurs y restent tous du même côté)
+    if (rg !== RG_CPS && humains >= 2 && !defi && !(id && MODES[id].robots)) { etat.ph = 0; etat.t = R.preparationEquipes; }
     for (i = 0; i < equipes; i++) etat.sc.push(0);
     var A = arene(NOMS_ARENES[ar]);
     for (i = 0; i < A.obj.length; i++) etat.o.push(0);
@@ -9359,10 +9360,11 @@ void main() {
     const d = Math.hypot(CORPS.x - x0, CORPS.z - z0);
     if (CORPS.s) PRED.marche += d * 1.9;
     // la simulation n'accepte plus nos positions (mur, téléporteur refusé) : on revient à la sienne.
-    // 30 ticks (1,5 s) sans position acceptée, plus de 2 m d'écart, pendant 0,35 s de suite
-    // (mesuré en temps, pas en images : un téléphone à 20 images par seconde recale aussi vite qu'un ordinateur)
+    // 30 ticks (1,5 s) sans position acceptée, plus de 0,5 m d'écart, pendant 0,35 s de suite
+    // (mesuré en temps, pas en images : un téléphone à 20 images par seconde recale aussi vite qu'un ordinateur).
+    // Une position refusée une fois (mur entre la dernière acceptée et la nouvelle) le serait ensuite toujours.
     const ecart = Math.hypot(p.x - CORPS.x, p.y - CORPS.y, p.z - CORPS.z);
-    if ((e.k | 0) - p.kb > 30 && ecart > 2) { PRED.sansAccord += dt; if (PRED.sansAccord > 0.35) recaler(p); } else PRED.sansAccord = 0;
+    if ((e.k | 0) - p.kb > 30 && ecart > 0.5) { PRED.sansAccord += dt; if (PRED.sansAccord > 0.35) recaler(p); } else PRED.sansAccord = 0;
     // envoi de la position : 10 fois par seconde, et tout de suite après un portail ou un tremplin
     PRED.envoi += dt;
     if (PRED.envoi >= 0.1 || PRED.force) { PRED.force = false; envoyerPosition(); }

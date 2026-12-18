@@ -79,8 +79,9 @@
       pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0,
       hi: []    // positions des derniers ticks (cm) : [tick % historique][camp] → x, y, z à la suite
     };
-    // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs
-    if (rg !== RG_CPS && humains >= 2 && !defi) { etat.ph = 0; etat.t = R.preparationEquipes; }
+    // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs ; jamais « contre des
+    // robots » (les joueurs y restent tous du même côté)
+    if (rg !== RG_CPS && humains >= 2 && !defi && !(id && MODES[id].robots)) { etat.ph = 0; etat.t = R.preparationEquipes; }
     for (i = 0; i < equipes; i++) etat.sc.push(0);
     var A = arene(NOMS_ARENES[ar]);
     for (i = 0; i < A.obj.length; i++) etat.o.push(0);

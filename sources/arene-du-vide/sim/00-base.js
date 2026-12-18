@@ -94,7 +94,7 @@ window.JEL_SIM = (function () {
     vitesse: 8.4,           // course (m/s)
     accelSol: 80, accelAir: 22, frein: 12,
     gravite: 24,            // m/s² (gravité faible : × la valeur de la zone)
-    saut: 8.0,              // vitesse verticale du saut (≈ 1,33 m)
+    saut: 8.0,              // vitesse verticale du saut (≈ 1,15 m en pas de 50 ms : robots ; 1,27 m en pas de 1/60 s : appareil)
     saut2: 7.2,             // double saut (propulseurs du dos)
     chuteMax: 44,
     vie: 100, vieMax: 100, megaMax: 200, armureMax: 100, absorbe: 0.66,
