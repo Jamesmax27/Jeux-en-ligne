@@ -76,7 +76,7 @@ Assemblage : `node sources/<id>/assembler.mjs` écrit `games/<id>/index.html`, p
 
 ## 6. Contrôles
 
-- `node scripts/tester-jeux-de-fete.mjs [id…]` (dans `validate.yml`, étape « Contrôler les jeux de fête », avec le réassemblage comparé à `games/<id>/`) : contrat, modes joués entre robots jusqu'au bout, rejeu et reprise identiques, entiers, carrière, puis `sources/<id>/outils/essais.mjs` (Jardin : frontière, coéquipiers, boucle, boucle occupée, boucle d'équipe, arrosoir, pelle, turbo, points de manche, chaque niveau gagnable).
+- `node scripts/tester-jeux-de-fete.mjs [id…]` (chaque jeu est inscrit au registre `scripts/tests-jeux.json`, avec `"fichiers": ["sources/fete-commun/"]` ; `node scripts/tests-jeux.mjs <id>` lance ce test puis réassemble et compare à `games/<id>/`, comme « Contrôle des jeux ») : contrat, modes joués entre robots jusqu'au bout, rejeu et reprise identiques, entiers, carrière, puis `sources/<id>/outils/essais.mjs` (Jardin : frontière, coéquipiers, boucle, boucle occupée, boucle d'équipe, arrosoir, pelle, turbo, points de manche, chaque niveau gagnable).
 - `node scripts/tester-temps-reel.mjs <id>` (puis `--wrangler`, puis `--navigateur`, l'un après l'autre : ports partagés), `validate-games.mjs <id> --jouer`, `tester-sauvegarde.mjs`, `check-i18n.js`, `regles-seo.mjs`, `verifier-seo.mjs`, `controle-taxonomie.mjs` ; images du jeu `apercus-jeu.mjs` et jaquette `jaquette-sans-texte.mjs <id> --affiche --sortie cover.webp`.
 
 ## 7. Limites connues
