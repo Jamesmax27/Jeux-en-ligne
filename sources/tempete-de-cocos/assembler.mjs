@@ -10,7 +10,7 @@
 // 2. Lance scripts/i18n-jeu.mjs --assembler tempete-de-cocos --sources sources/tempete-de-cocos/textes :
 //    textes des 5 langues, modules communs du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
 // 3. Affiche le poids de index.html (limite du site : 2 Mo).
-// On ne modifie jamais games/tempete-de-cocos/index.html à la main (validate.yml réassemble et compare).
+// On ne modifie jamais games/tempete-de-cocos/index.html à la main (« Contrôle des jeux » réassemble et compare : registre scripts/tests-jeux.json).
 // ==========================================================================
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';

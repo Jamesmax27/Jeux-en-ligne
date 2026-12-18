@@ -73,7 +73,7 @@ games/tempete-de-cocos/index.html      (assemblé par sources/tempete-de-cocos/a
 
 ## 5. Contrôles
 
-- `node scripts/tester-tempete-de-cocos.mjs` (dans `validate.yml`) : données des 20 niveaux, jugement d'un geste (fenêtres, futur et passé, double geste), renvois et canon, chaque niveau joué jusqu'au bout par des robots (victoire possible, étoiles atteignables), robots plus forts aux niveaux élevés.
+- `node scripts/tester-tempete-de-cocos.mjs` (inscrit dans le registre `scripts/tests-jeux.json` avec l'assembleur ; `node scripts/tests-jeux.mjs tempete-de-cocos` fait en local ce que fait « Contrôle des jeux ») : données des 20 niveaux, jugement d'un geste (fenêtres, futur et passé, double geste), renvois et canon, chaque niveau joué jusqu'au bout par des robots (victoire possible, étoiles atteignables), robots plus forts aux niveaux élevés.
 - `node scripts/tester-temps-reel.mjs tempete-de-cocos` : déterminisme, rejeu, reprise, modes, robots (difficile contre facile…), équité, Worker.
 - Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`, `apercus-jeu`.
 

@@ -12,7 +12,7 @@
 // 4. Chaque niveau joué jusqu'au bout par des robots : partie finie, victoire et 3 étoiles possibles,
 //    un « joueur » fort gagne plus qu'un faible.
 // 5. Chaque mode en ligne joué entre robots : partie finie, résultat cohérent, robots forts devant les faibles.
-// Le jeu réassemblé doit être identique à games/tempete-de-cocos/ (étape de validate.yml).
+// Le jeu réassemblé doit être identique à games/tempete-de-cocos/ (registre scripts/tests-jeux.json : node scripts/tests-jeux.mjs tempete-de-cocos).
 // ==========================================================================
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
