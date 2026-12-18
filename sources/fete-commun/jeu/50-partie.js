@@ -9,14 +9,19 @@
   var TICK = O.TICK;
   var M = null;                       // partie à l'écran
   var avant = 0;
-  var ENVOI_MS = 110;                 // au plus ~9 ordres de direction par seconde (limite du relais)
+  // Ordres de direction : trois d'affilée au plus, puis un toutes les 110 ms (9 par seconde en moyenne,
+  // la limite du relais) — une touche tapée puis relâchée part donc tout de suite, sans attendre.
+  var ENVOI_MS = 110, ENVOI_RAFALE = 3;
+  // Une direction tenue est renvoyée de temps en temps : un ordre perdu (réseau coupé un instant) ou
+  // effacé par la simulation (nouvelle manche) ne laisse jamais le joueur immobile, touche enfoncée.
+  var RAPPEL_MS = 400, RAPPEL_ARRET_MS = 1500;
 
   function partie() { return F.partie; }
 
   function entrer(info) {
     var pa = partie(), e = pa.etat;
     M = {
-      info: info, moi: pa.camp, ne: e ? e.ne : 0, man: -1, ph: -1, dirEnvoyee: '', tEnvoi: 0, attente: null,
+      info: info, moi: pa.camp, ne: e ? e.ne : 0, man: -1, ph: -1, dirEnvoyee: '', tEnvoi: 0, jetons: ENVOI_RAFALE, tJeton: 0, attente: null,
       annonceJusqua: 0, coachJusqua: 0, compte: -1, scores: [], debut: performance.now(), aideFaite: false,
     };
     F.jeu.M = M;
@@ -75,10 +80,16 @@
     var d = F.manette.direction();
     var o = F.regles.ordreDirection ? F.regles.ordreDirection(d, e, M) : [1, d[0], d[1]];
     if (!o) return;
-    var cle = o.join(',');
-    if (cle === M.dirEnvoyee) return;
-    if (maintenant - M.tEnvoi < ENVOI_MS) return;          // on renverra à la prochaine image libre
-    if (envoyer(o)) { M.dirEnvoyee = cle; M.tEnvoi = maintenant; }
+    // Jetons d'envoi : un de plus toutes les ENVOI_MS, ENVOI_RAFALE au plus.
+    if (maintenant - M.tJeton >= ENVOI_MS) {
+      M.jetons = Math.min(ENVOI_RAFALE, M.jetons + Math.floor((maintenant - M.tJeton) / ENVOI_MS));
+      M.tJeton = maintenant;
+    }
+    var cle = o.join(','), arret = true;
+    for (var i = 1; i < o.length; i++) if (o[i]) arret = false;
+    if (cle === M.dirEnvoyee && maintenant - M.tEnvoi < (arret ? RAPPEL_ARRET_MS : RAPPEL_MS)) return;
+    if (M.jetons <= 0) return;                             // on renverra à la prochaine image libre
+    if (envoyer(o)) { M.dirEnvoyee = cle; M.tEnvoi = maintenant; M.jetons--; }
   }
   function action(id) {
     var pa = partie();
@@ -131,6 +142,8 @@
     if (e.ph !== M.ph || e.man !== M.man) {
       var ancienne = M.ph;
       M.ph = e.ph; M.man = e.man;
+      M.dirEnvoyee = '';                                   // la simulation repart de zéro : direction à renvoyer
+      if (e.ph === 1) F.manette.reprendre();               // le clavier revient au jeu au « Partez ! »
       if (e.ph === 0) { montrer('entracte', false); M.compte = -1; if (F.regles.nouvelleManche) F.regles.nouvelleManche(e, M); }
       if (e.ph === 1) {
         annonce(T('hud.go'), { gros: true, ms: 900 });
