@@ -55,7 +55,11 @@ permissions:
 jobs:
   deployer:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Le contrôle du temps réel joue chaque jeu temps réel avant le déploiement : environ 1 min par jeu
+    # (14 min pour 13 jeux le 18 décembre 2026). À 15 min, le déploiement était coupé et le Worker restait
+    # sans les derniers jeux. Avec un jeu temps réel par nuit (boucle de nuit), ne contrôler que les jeux
+    # modifiés quand ce contrôle approchera la limite.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
 
