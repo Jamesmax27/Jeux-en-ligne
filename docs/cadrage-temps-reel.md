@@ -672,3 +672,21 @@ Les deux sont réunis dans la même annonce d'attente :
 - une partie créée annonce `{ t: 'attente', n, max, mode, niveau, carte, code, ouvert }`, plus `chef: 1` chez son créateur seulement ;
 - si le jeu demande les pseudos, `noms` et `moi` s'y ajoutent, et le lanceur fait suivre `{ etat: 'attente', n, max, mode, niveau, salon, ouvert, chef, noms, moi }` ;
 - un groupe sans pseudo, hors d'une partie créée, reçoit toujours `{ t: 'attente', n, max }`.
+
+## 27. Arène à 8 : Volcan Boum (17 décembre 2026)
+
+**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est un jeu d'affrontement à 8 places, comme Rotors Rivaux, Tempête de cocos et Jardin des Couleurs (sections 22 à 24), et le premier dont le mode par défaut en a plus de 2 (les leurs commencent par un mode à 2 places). Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). C'est le premier jeu qui montre les pseudos du profil (section 26).
+
+- **Places** : `camps: 8` ; deux modes « chacun pour soi », `ffa4` (mode par défaut, 4 places) et `ffa8` (8 places) ; robots aux places libres (`ctl` = niveau choisi). Le nombre de combattants vient de `config.camps` et il est gardé dans l'état (`n`) ; en solo, la configuration d'un niveau en donne de 2 à 8.
+- **Mode par défaut à plus de 2 places** : deux joueurs réunis ne partent pas d'eux-mêmes ; l'un d'eux touche « Lancer avec n joueurs » (`#trLancer`), comme dans un jeu coopératif ; le groupe complet part seul. Personne n'entre une fois la partie lancée.
+- **Tick de 50 ms**, délai d'entrée d'un tick ; ordres `[1, direction]` (16 directions, −1 pour s'arrêter) et `[2, x, y]` (point visé) ; ordres groupés en relais.
+- **Match de 5 manches dans la même partie** : l'état garde les points ; 6 s de classement entre deux manches ; `fin()` après la cinquième (gagnant, ordre et rangs de tous les camps).
+- **Pseudos** : le jeu ajoute `noms: 1` à sa recherche (section 26) et montre les pseudos reçus dans la salle d'attente, les vignettes, le classement entre deux manches et le podium ; repli « Joueur <n> », puis « Robot ». Une place tenue par un vrai joueur au départ garde son nom si un robot la reprend (`JEUX.humains`).
+- **Contrôles** (`tester-temps-reel.mjs`) : ce jeu est le sujet des tests des salles à plus de 2 places (`reunionLancee`) : parcours d'un jeu coopératif (salle d'attente lancée à 2 et à 3, groupe complet, ordres groupés, départ d'un joueur, partie privée par code, test 8 du navigateur), groupe complet de 8 en relais, et test des pseudos (section 26).
+- **Bandeau de réseau** : `#reseau` (caché par la classe `cache`), son texte dans `#reseauTexte` : le test 6 du navigateur (coupures) les lit, comme dans les autres jeux en temps réel.
+- **Mesures** (17 décembre 2026) : 0,085 ms de calcul par tick à 8 (0,036 ms à 4) ; robots difficile contre facile 100 %, moyen contre facile 92 %, difficile contre moyen 75 % ; équité 18 sur 40 ; relais à 8 sans écart sur les 8 appareils et le serveur.
+
+### Ce qui reste
+
+- Essai sur de vrais téléphones à 4 puis à 8 (wifi et 4G) : en pair-à-pair, l'appareil du premier arrivé relaie les 7 autres.
+- Comme les autres jeux en temps réel : les manches en ligne ne sont pas créditées au profil (seul le temps de jeu compte), personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.
