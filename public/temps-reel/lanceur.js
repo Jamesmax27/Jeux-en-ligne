@@ -6,14 +6,18 @@
 // Son moteur (public/temps-reel/moteur.js, window.JEL_TR) parle au lanceur par
 // postMessage (type 'jel-tr') ; c'est le lanceur qui fait tout le réseau :
 //
-//   jeu → lanceur : op 'chercher' { proto, config: { mode, carte, niveau, salon, creer }, tickMs, delai } (recherche ;
-//                   salon : code d'une partie privée, creer : 1 pour celui qui l'ouvre ; tickMs et delai : rythme
+//   jeu → lanceur : op 'chercher' { proto, config: { mode, carte, niveau, salon, creer, chef, ouvert, rejoindre }, tickMs, delai } (recherche ;
+//                   salon : code d'une partie privée, creer : 1 pour celui qui l'ouvre ; chef : 1, lui seul la
+//                   lance ; ouvert : 1, on y entre aussi sans code ; rejoindre : 1, entrer dans la plus ancienne
+//                   partie ouverte, avec un code quelconque ; tickMs et delai : rythme
 //                   de la simulation, pour l'horloge du pair horloge),
 //                   'lancer' (partie à plus de 2 : commencer avec les joueurs réunis), 'pret' (jeu prêt
 //                   à jouer la partie trouvée), 'ordre' { seq, o }, 'hash' { k, h },
 //                   'snap' { snap } (réponse à une demande), 'reprise' { depuis }
 //                   (paquet manquant), 'fin', 'quitter', 'attente' (joueurs en recherche)
-//   lanceur → jeu : { etat: 'attente', n, max }, { etat: 'trouve', camp, graine, config, humains },
+//   lanceur → jeu : { etat: 'attente', n, max[, mode, niveau, salon, ouvert, chef] } (partie créée : choix du créateur,
+//                   code, ouverte à tous, true chez son créateur : il a pu le devenir au départ du précédent),
+//                   { etat: 'trouve', camp, graine, config, humains },
 //                   { etat: 'mode', mode }, { etat: 'solo', raison } (pas de partie en
 //                   ligne : robot ; raison 'salon-inconnu' ou 'salon-pris' : partie privée refusée), { etat: 'coupe', raison, retour } (plus de réseau en
 //                   pleine partie : robot ; retour = on essaie encore de se reconnecter),
@@ -87,6 +91,14 @@ const RECU_MAX = 1000000;           // un message reçu (instantané d'un jeu de
 const MORCEAU = 16000;              // lien direct : un message plus long part en morceaux (Safari : 64 Ko au plus)
 const NIVEAU_RELAIS = 2;            // robot moyen à la place d'un pair absent
 const RE_CHOIX = /^[a-z0-9*]{1,16}$/;
+// Partie créée : mode et niveau choisis par son créateur, code, ouverture et « tu es le créateur », annoncés dans
+// l'attente (rien d'autre n'est transmis ; celui qui est entré sans code apprend le code, pour « Rejouer ensemble » ;
+// celui qui prend la main au départ du créateur l'apprend, pour montrer « Lancer »).
+const choixSalle = (m) => {
+  const s = RE_CHOIX.test(String(m.mode || '')) && Number.isInteger(m.niveau) && m.niveau >= 1 && m.niveau <= 3 ? { mode: m.mode, niveau: m.niveau } : {};
+  if (TR.salonValide(m.code)) { s.salon = m.code; s.ouvert = m.ouvert === 1; s.chef = m.chef === 1; }
+  return s;
+};
 const PING_RECHERCHE_MS = 20000;    // battement de la connexion de recherche (salon privé : attente de plusieurs minutes)
 const LOT_MS = 100;                 // relais : les ordres d'un joueur partent groupés, un message toutes les 100 ms au plus
 const LOT_MAX = 2000;               // caractères d'un lot d'ordres (le Duel refuse un message de plus de 2 500)
@@ -265,6 +277,7 @@ export function brancherTempsReel({ jeu, html, cadre }) {
     if (choix.salon !== undefined) {
       if (!TR.salonValide(choix.salon)) return versJeu({ etat: 'solo', raison: 'salon-inconnu' });
       params += `&salon=${choix.salon}${choix.creer ? '&creer=1' : ''}`;
+      for (const cle of ['chef', 'ouvert', 'rejoindre']) if (choix[cle]) params += `&${cle}=1`;
     }
     p = nouvelle();
     const q = p;
@@ -279,7 +292,7 @@ export function brancherTempsReel({ jeu, html, cadre }) {
     ws.onmessage = (e) => {
       if (p !== q || typeof e.data !== 'string' || e.data === 'pong' || e.data.length > RECU_MAX) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'attente') versJeu({ etat: 'attente', n: Number.isInteger(m.n) ? m.n : 0, max: Number.isInteger(m.max) ? m.max : 2 });
+      if (m.t === 'attente') versJeu({ etat: 'attente', n: Number.isInteger(m.n) ? m.n : 0, max: Number.isInteger(m.max) ? m.max : 2, ...choixSalle(m) });
       else if (m.t === 'trouve' && typeof m.duel === 'string' && RE_UUID.test(String(m.jeton))) {
         const humains = Array.isArray(m.humains) && m.humains.length >= 2 && m.humains.every((c) => Number.isInteger(c) && c >= 0 && c < TR.CAMPS_MAX) ? m.humains : [0, 1];
         const camp = humains.includes(m.camp) ? m.camp : 0;

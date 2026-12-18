@@ -561,3 +561,75 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - Ordres : `[1, jx, jy]` (direction dans le repère de la banquise, centièmes, tournée d'après le côté de la caméra par `ordreDirection` de `jeu/30-regles.js`, envoyée seulement quand elle change, même limite de 9 par seconde), `[2]` (saut) et `[3]` (glissade).
 - **Cartes** : les 8 formes de banquise ; la forme de la première manche est la carte, les deux suivantes sont tirées dans l'état. La grille (9, 11 ou 13 glaçons de côté) suit le nombre de places.
 - Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs banquise-en-miettes`) : partie en ligne de 83 à 164 s ; robot difficile contre facile 95 %, moyen contre facile 88 % ; `wrangler dev` à 4 joueurs : parties finies à 0, 150 et 400 ms de latence avec pertes, aucun écart, robot pendant une coupure de 12,5 s puis reprise ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais forcé, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+## 25. Parties créées (Rencontre, 17 et 18 décembre 2026)
+
+Cette section a été demandée pour la version 2 de Rotors Rivaux : « créer une partie et la rejoindre avec un code, ou sans code : le prochain qui arrive entre dans une salle d'attente, et le créateur lance la partie ».
+
+Comme cela touche au serveur commun, le propriétaire a demandé, le 17 décembre 2026, une pull request à part, fusionnée avant celle du jeu. Ses choix du 18 décembre 2026 :
+- en partie rapide, les difficultés se mélangent, comme avant, et le premier arrivé fixe celle des robots ;
+- si le créateur s'en va, le joueur arrivé juste après lui devient le créateur.
+
+Le moteur (`public/temps-reel/moteur.js`, `PROTOCOLE` 2) ne change pas. Il n'y a ni nouveau Durable Object, ni migration, et rien n'est écrit dans le stockage.
+
+### Ce qui change pour les autres jeux en temps réel
+
+**Rien, tant qu'un jeu ne crée pas de partie.** Aucun jeu publié ne le fait.
+
+- **Partie rapide** : inchangée. La file est `<mode>`, ou `<mode>:<niveau>` pour un mode avec robots adverses. Ailleurs, les niveaux se mélangent, et le premier arrivé fixe celui des robots.
+- **Salons par code** (Le Dernier Sas, Toboggan Turbo, Casse en Douce, Poussière d'Empire…) : mêmes règles qu'avant. N'importe quel membre lance la partie, un salon complet part aussitôt, et les refus restent `salon-inconnu` et `salon-pris`.
+- **Annonce d'attente** : toujours `{ t: 'attente', n, max }`. Des champs s'y ajoutent seulement pour une partie créée.
+- **Lanceur** : il n'ajoute `chef`, `ouvert` ou `rejoindre` à l'adresse que si le jeu les demande. Il ne fait suivre au jeu les champs en plus que s'ils sont valides, et un jeu qui ne les attend pas les ignore.
+- **Mise en ligne** : le Worker se redéploie seul à la fusion (`multijoueur.yml`). Pendant les quelques minutes où le site et le Worker n'ont pas la même version, un ancien Worker ignore les nouveaux paramètres. Une partie créée devient alors un salon ordinaire, et « Rejoindre une partie » répond « aucune partie ouverte ». Rien ne tombe en panne.
+- **Coût** : aucune requête ni durée facturée en plus. Une partie créée qui attend coûte autant qu'un salon.
+
+### Partie créée
+
+| Paramètre de `/tr/ws` | Sens |
+| --- | --- |
+| `salon=<code>&creer=1&chef=1` | créer une partie : son créateur seul la lance |
+| `… &ouvert=1` | en plus : « Rejoindre une partie » la trouve sans code |
+| `salon=<code>` | entrer avec le code, comme dans un salon |
+| `salon=<n'importe quel code>&rejoindre=1` | entrer sans code dans la plus ancienne partie créée **ouverte** du jeu qui a une place ; le serveur remplace le code envoyé par le sien |
+
+- **Choix du créateur** : ceux qui entrent, avec ou sans code, prennent le mode, le niveau et la carte du créateur, quels que soient les leurs (groupe `chef:<code>`).
+- **Lancement** : seul le créateur lance, et un `lancer` d'un autre membre est ignoré.
+  - La partie ne commence pas d'elle-même quand elle est complète ; un joueur de plus est alors refusé (`salon-inconnu`).
+  - Au bout de 10 minutes (`salonMs` du moteur), l'appareil du créateur lance la partie avec ceux qui sont là, comme pour un salon.
+- **Départ du créateur** (« annuler », connexion fermée ou en erreur) : le joueur arrivé juste après lui (le plus ancien qui attend encore) devient le créateur.
+  - Il garde le mode, le niveau, la carte et l'ouverture de la partie.
+  - Il reçoit `chef: 1` dans l'annonce d'attente, et lui seul peut lancer.
+  - Rien ne change pour les autres, sinon le nombre de joueurs.
+  - S'il ne reste personne, la partie disparaît.
+- **Partie créée sans `ouvert`** : jamais proposée à « Rejoindre une partie ». S'il n'y a aucune partie ouverte, la réponse est `salon-inconnu`.
+- **Annonce d'attente** d'une partie créée : `{ t: 'attente', n, max, mode, niveau, carte, code, ouvert }`, plus `chef: 1` chez son créateur seulement.
+  - Le lanceur fait suivre au jeu `{ etat: 'attente', n, max, mode, niveau, salon, ouvert, chef }`.
+  - Le moteur ne transmet au jeu que `n` et `max`. Un jeu qui veut le reste le lit dans le message du lanceur (`message`, `source === parent`), pendant l'attente seulement.
+  - Celui qui est entré sans code apprend ainsi le code, par exemple pour rejouer ensemble. Celui qui prend la main l'apprend aussi, pour montrer « Lancer ».
+- **Le code** n'est gardé que dans la connexion, le temps de l'attente, comme pour un salon.
+
+### Messages ajoutés (protocole temps réel 2, inchangé)
+
+| Sens | Message |
+| --- | --- |
+| client → Rencontre | paramètres `chef`, `ouvert`, `rejoindre` (avec `salon`) |
+| Rencontre → client | `attente { n, max, mode, niveau, carte, code, ouvert[, chef] }` (partie créée seulement) |
+| jeu → lanceur | `chercher { …, config: { …, salon, creer, chef, ouvert, rejoindre } }` |
+| lanceur → jeu | `attente { n, max, mode, niveau, salon, ouvert, chef }` (partie créée seulement) |
+
+### Contrôles
+
+`testerPartiesCreees` de `scripts/tester-temps-reel.mjs` (Worker avec de faux Durable Objects) tourne sur le premier jeu qui a un mode à 3 vrais joueurs au moins. Il vérifie :
+- une partie ouverte rejointe sans code et avec le code, dans le mode et le niveau du créateur, avec `chef: 1` chez le créateur seulement ;
+- qu'un `lancer` d'un autre membre est ignoré, et que le créateur lance ;
+- qu'une partie privée n'est jamais proposée sans code ;
+- qu'une partie complète attend son créateur et refuse un joueur de plus ;
+- qu'au départ du créateur, le joueur arrivé juste après lui prend la main, avec le même mode et le même niveau, et que lui seul la lance ;
+- qu'une partie vidée n'est plus proposée ;
+- qu'en partie rapide, les niveaux se mélangent et que le premier arrivé fixe celui des robots.
+
+`node scripts/tester-temps-reel.mjs`, lancé sur tous les jeux en temps réel : résultat dans la pull request.
+
+### Rencontre avec d'autres pull requests
+
+Les pseudos de Volcan Boum (#603) changent aussi `annoncer` dans `rencontre.js` (`noms`, `moi`), ainsi que la ligne du lanceur qui fait suivre l'attente au jeu. Ils reprennent les champs d'une partie créée dans le même message.

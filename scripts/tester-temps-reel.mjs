@@ -687,7 +687,7 @@ async function appareil(W, jeu, empreinteSim, sim, { mode = 'relais', choix = {}
   client.trouvee = new Promise((ok) => {
     r.ws.surMessage = (t) => {
       const m = JSON.parse(t);
-      if (m.t === 'attente') { client.attentes.push(m.n); client.max = m.max; }
+      if (m.t === 'attente') { client.attentes.push(m.n); client.max = m.max; client.salle = m; }
       if (m.t === 'trouve') { client.infos = m; ok(m); }
       if (m.t === 'refus') { client.refusRecherche = m.raison; ok(null); }
     };
@@ -905,6 +905,104 @@ async function testerWorkerModes(fiches, id) {
   }
   await attendre(200);
   for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
+}
+
+// Parties créées (creer + chef) : seul le créateur lance, même au complet ; ceux qui entrent prennent son
+// mode et son niveau ; « Rejoindre une partie » (rejoindre) entre dans la plus ancienne partie ouverte ;
+// le créateur parti, le joueur arrivé juste après lui prend la main (mêmes mode et niveau). Partie rapide :
+// les niveaux se mélangent, le premier arrivé fixe celui des robots (choix du propriétaire, 18 décembre 2026).
+// Fait sur n'importe quel jeu qui a un mode à 3 vrais joueurs au moins (docs/cadrage-temps-reel.md, section 25).
+async function testerPartiesCreees(fiches, id) {
+  const sujet = `Worker, parties créées (${id})`;
+  const { empreinte, sim } = fiches[id];
+  const W = await monterWorker(fiches, { BUDGET_RELAIS_GOS: '100000' });
+  const modes = Object.keys(sim.modes || { '1v1': 0 });
+  const places = (m) => TR.placesHumaines(sim, m).length;
+  const grand = modes.reduce((a, b) => (places(b) > places(a) ? b : a), modes[0]);
+  const autre = modes.find((m) => m !== grand) || grand;
+  if (places(grand) < 3) { probleme(sujet, 'aucun mode à 3 vrais joueurs au moins pour ce test'); return; }
+  const code = TR.codeSalon(), code2 = TR.codeSalon(), bidon = 'QQQQ';
+  // Une partie créée privée (sans « ouverte ») : « Rejoindre une partie » ne la trouve pas.
+  const prive = await appareil(W, id, empreinte, sim, { choix: { mode: grand, niveau: 1, salon: code2, creer: 1, chef: 1 } });
+  await attendre(20);
+  const rien = await appareil(W, id, empreinte, sim, { choix: { salon: bidon, rejoindre: 1 } });
+  if ((await rien.trouvee) !== null || rien.refusRecherche !== 'salon-inconnu') probleme(sujet, `« Rejoindre une partie » sans partie ouverte : ${rien.refusRecherche} (« salon-inconnu » attendu)`);
+  // Partie ouverte : le créateur (mode le plus grand, robots difficiles), un joueur sans code (autre mode, facile), un avec le code.
+  const chef = await appareil(W, id, empreinte, sim, { choix: { mode: grand, niveau: 3, salon: code, creer: 1, chef: 1, ouvert: 1 } });
+  await attendre(20);
+  const j1 = await appareil(W, id, empreinte, sim, { choix: { mode: autre, niveau: 1, salon: bidon, rejoindre: 1 } });
+  await attendre(20);
+  const j2 = await appareil(W, id, empreinte, sim, { choix: { mode: autre, niveau: 2, salon: code } });
+  await attendre(30);
+  const s = j1.salle || {};
+  if ((chef.salle || {}).chef !== 1 || s.chef !== undefined || (j2.salle || {}).chef !== undefined) probleme(sujet, `annonce d'attente : chef ${(chef.salle || {}).chef} chez le créateur (1 attendu), ${s.chef} / ${(j2.salle || {}).chef} chez les autres (rien attendu)`);
+  if (chef.attentes.at(-1) !== 3 || j1.attentes.at(-1) !== 3 || j2.attentes.at(-1) !== 3 || s.mode !== grand || s.niveau !== 3 || s.code !== code || s.ouvert !== 1 || prive.attentes.at(-1) !== 1) probleme(sujet, `partie ouverte : ${chef.attentes.at(-1)} / ${j1.attentes.at(-1)} / ${j2.attentes.at(-1)} joueurs (3 attendus), salle ${JSON.stringify(s)} (mode ${grand}, niveau 3, code ${code}, ouverte attendus), partie privée ${prive.attentes.at(-1)} (1)`);
+  // Un joueur qui n'a pas créé la partie ne la lance pas.
+  j1.recherche.send(JSON.stringify({ t: 'lancer' }));
+  await attendre(40);
+  if (j1.infos || chef.infos || j1.refusRecherche) probleme(sujet, '« lancer » d\'un joueur qui n\'a pas créé la partie : la partie ne devrait pas commencer');
+  chef.recherche.send(JSON.stringify({ t: 'lancer' }));
+  const ms = await Promise.all([chef.trouvee, j1.trouvee, j2.trouvee]);
+  const robotsAttendus = ms[0] && ms[0].config.ctl.filter((v, c) => c >= 3).every((v) => v === 3);
+  if (ms.some((m) => !m || m.duel !== ms[0].duel) || ms.map((m) => m && m.camp).join() !== '0,1,2' || ms[0].config.mode !== grand || ms[0].config.niveau !== 3 || !robotsAttendus) probleme(sujet, `partie lancée par son créateur : ${JSON.stringify(ms.map((m) => m && [m.camp, m.config.mode, m.config.ctl]))}`);
+  else ok(`partie créée ouverte : un joueur entre sans code (« Rejoindre une partie »), un autre avec le code, tous dans le mode et le niveau du créateur (${grand}, ${ms[0].config.ctl}) ; un autre joueur ne peut pas la lancer, le créateur la lance ; une partie privée n'est pas proposée sans code`);
+  // Au complet : elle attend son créateur, puis le créateur s'en va et le joueur arrivé juste après lui
+  // prend la main (mode le plus grand, robots difficiles, même si les autres ont choisi autre chose).
+  const code3 = TR.codeSalon();
+  const c3 = await appareil(W, id, empreinte, sim, { choix: { mode: grand, niveau: 3, salon: code3, creer: 1, chef: 1, ouvert: 1 } });
+  await attendre(20);
+  const plein = [];
+  for (let i = 1; i < places(grand); i++) { plein.push(await appareil(W, id, empreinte, sim, { choix: { mode: autre, niveau: 1, salon: code3 } })); await attendre(5); }
+  await attendre(40);
+  const deTrop = await appareil(W, id, empreinte, sim, { choix: { salon: code3 } });
+  await attendre(20);
+  if (c3.infos || plein.some((j) => j.infos) || c3.attentes.at(-1) !== places(grand) || deTrop.refusRecherche !== 'salon-inconnu') probleme(sujet, `partie créée au complet (${grand}) : ${c3.infos ? 'commencée sans son créateur' : `${c3.attentes.at(-1)} joueurs`}, joueur de trop : ${deTrop.refusRecherche}`);
+  c3.recherche.close();
+  await attendre(30);
+  const [p0, p1] = plein;
+  const s0 = p0.salle || {}, s1 = p1.salle || {};
+  if (plein.some((j) => j.refusRecherche) || s0.chef !== 1 || s1.chef !== undefined || p0.attentes.at(-1) !== places(grand) - 1 || s0.mode !== grand || s0.niveau !== 3 || s0.code !== code3 || s0.ouvert !== 1) probleme(sujet, `créateur parti : refus ${plein.map((j) => j.refusRecherche)}, salle du suivant ${JSON.stringify(s0)}, de l'autre ${JSON.stringify(s1)} (le suivant créateur, ${places(grand) - 1} joueurs, mode ${grand}, niveau 3, ouverte attendus)`);
+  // L'autre ne lance pas ; le nouveau créateur lance, avec les choix du premier.
+  p1.recherche.send(JSON.stringify({ t: 'lancer' }));
+  await attendre(40);
+  if (plein.some((j) => j.infos)) probleme(sujet, '« lancer » d\'un joueur qui n\'a pas pris la main : la partie ne devrait pas commencer');
+  p0.recherche.send(JSON.stringify({ t: 'lancer' }));
+  const ms2 = await Promise.all(plein.map((j) => j.trouvee));
+  if (ms2.some((m) => !m || m.duel !== ms2[0].duel) || ms2[0].config.mode !== grand || ms2[0].config.niveau !== 3) probleme(sujet, `partie lancée par le nouveau créateur : ${JSON.stringify(ms2.map((m) => m && [m.camp, m.config.mode, m.config.niveau]))}`);
+  else ok(`partie créée au complet (${grand}) : elle attend son créateur, un joueur de plus est refusé ; le créateur parti, le joueur arrivé juste après lui prend la main (${grand}, niveau 3) et lui seul la lance`);
+  // Le dernier joueur d'une partie créée s'en va : elle disparaît (« Rejoindre une partie » ne la trouve plus).
+  const code4 = TR.codeSalon();
+  const seul = await appareil(W, id, empreinte, sim, { choix: { mode: grand, salon: code4, creer: 1, chef: 1, ouvert: 1 } });
+  await attendre(20);
+  seul.recherche.close();
+  await attendre(30);
+  const tard = await appareil(W, id, empreinte, sim, { choix: { salon: bidon, rejoindre: 1 } });
+  await attendre(20);
+  if (tard.refusRecherche !== 'salon-inconnu') probleme(sujet, `partie créée vidée : « Rejoindre une partie » → ${tard.refusRecherche} (« salon-inconnu » attendu)`);
+  prive.recherche.close();
+  await attendre(200);
+  for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
+  // Partie rapide, dans un mode sans robot adverse imposé et à 4 places au moins (3 joueurs n'y suffisent pas à la lancer ; niveaux 1, 3, puis 1) :
+  // les niveaux se mélangent, et le premier arrivé fixe celui des robots.
+  const mq = modes.find((m) => !((sim.modes || {})[m] || {}).robots?.length && places(m) >= 4);
+  if (mq) {
+    const a = await appareil(W, id, empreinte, sim, { choix: { mode: mq, niveau: 1 } });
+    await attendre(10);
+    const b = await appareil(W, id, empreinte, sim, { choix: { mode: mq, niveau: 3 } });
+    await attendre(10);
+    const c = await appareil(W, id, empreinte, sim, { choix: { mode: mq, niveau: 1 } });
+    await attendre(20);
+    const vu = [a, b, c].map((j) => j.attentes.at(-1)).join(' / ');
+    b.recherche.send(JSON.stringify({ t: 'lancer' }));
+    const m3 = await Promise.all([a.trouvee, b.trouvee, c.trouvee]);
+    const libres = m3[0] ? m3[0].config.ctl.filter((v, k) => !m3[0].humains.includes(k) && k < (m3[0].systeme ?? sim.camps)) : [];
+    if (vu !== '3 / 3 / 3' || m3.some((m) => !m) || m3[0].config.niveau !== 1 || libres.some((v) => v !== 1)) probleme(sujet, `partie rapide (${mq}) : ${vu} joueurs (3 / 3 / 3 attendus), niveau ${m3[0] && m3[0].config.niveau}, robots ${libres} (1, celui du premier arrivé, attendu)`);
+    else ok(`partie rapide (${mq}) : niveaux mélangés, le premier arrivé fixe celui des robots (${m3[0].config.ctl})`);
+    await attendre(100);
+    for (const o of W.objets.DUEL.values()) clearInterval(o.minuteur);
+  }
+  // Le Worker partagé retrouve la vraie fiche du jeu pour les tests suivants.
+  await monterWorker(fiches);
 }
 
 // Jeu coopératif : partie rapide lancée à 2 puis à 3 (robots aux places libres), groupe complet de 4
@@ -1767,6 +1865,10 @@ if (valides.length) {
   const duel = valides.find((j) => !coops.has(j.id)), coop = valides.find((j) => coops.has(j.id));
   if (duel) { try { await testerWorker(valides, duel.id); } catch (e) { probleme('Worker', e.stack || e.message); } }
   if (coop) { try { await testerWorkerCooperatif(valides, coop.id); } catch (e) { probleme('Worker (jeu coopératif)', e.stack || e.message); } }
+  // Parties créées : le premier jeu qui a un mode à 3 vrais joueurs au moins.
+  const aTrois = (j) => { const s = chargerSim(j.texte); return Object.keys(s.modes || {}).some((m) => TR.placesHumaines(s, m).length >= 3); };
+  const pourCreees = valides.find(aTrois);
+  if (pourCreees) { try { await testerPartiesCreees(fichesDe(valides), pourCreees.id); } catch (e) { probleme('Worker (parties créées)', e.stack || e.message); } }
   for (const jeu of [duel, coop]) {
     if (!jeu) continue;
     if (AVEC_WRANGLER) await testerWrangler([jeu]).catch(surErreur(`wrangler dev (${jeu.id})`));
