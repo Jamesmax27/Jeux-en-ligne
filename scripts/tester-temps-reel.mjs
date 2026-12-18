@@ -78,7 +78,7 @@ const ids = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--tick
 const WRANGLER = 'wrangler@4.155.0';
 // Partie privée par code exigée des jeux d'affrontement ajoutés depuis cette date (jeux de fête de la
 // boucle de nuit, docs/gabarit-temps-reel.md) ; remarque seulement pour les plus anciens.
-const PRIVEE_DEPUIS = '2026-12-18';
+const PRIVEE_DEPUIS = '2026-12-19';
 
 globalThis.window = globalThis;
 await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'moteur.js')).href);
