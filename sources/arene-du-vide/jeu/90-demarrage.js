@@ -1,0 +1,57 @@
+  // =============================================================================================
+  // Démarrage : boucle d'images, fond de l'écran titre (une arène vue en tournant), réglages lus
+  // dans la sauvegarde (sans rien écrire), premier écran.
+  // =============================================================================================
+  const VUE = { dernier: 0, t: 0, fond: null, posee: null };
+
+  function arenefond() {
+    if (VUE.fond || !M) return VUE.fond;
+    const n = window.JEL_APERCU ? 5 : (Math.random() * O.NOMS_ARENES.length) | 0;
+    VUE.fond = construireArene(O.NOMS_ARENES[n]);
+    return VUE.fond;
+  }
+  // Caméra qui tourne lentement autour du centre de l'arène, un peu au-dessus des plateformes.
+  function dessinerFond(t) {
+    const ar = arenefond();
+    if (!ar) return;
+    if (VUE.posee !== ar) { poserAmbiance(ar); VUE.posee = ar; }
+    const A = ar.A, a = t * 0.06, r = A.borne * 0.82;
+    CAM.x = Math.sin(a) * r; CAM.z = Math.cos(a) * r;
+    CAM.y = (ar.boite[1] + ar.boite[4]) * 0.5 + 3;
+    CAM.l = Math.atan2(-CAM.x, CAM.z); CAM.t = -0.22; CAM.secousse = 0;
+    CAM.fov = fovVertical();
+    M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
+    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    const proches = ar.lampes.slice().sort((p, q) => (Math.hypot(p.x - CAM.x, p.y - CAM.y, p.z - CAM.z) - p.p) - (Math.hypot(q.x - CAM.x, q.y - CAM.y, q.z - CAM.z) - q.p));
+    for (let i = 0; i < proches.length && i < 6; i++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
+    M.fin();
+  }
+
+  function boucle(ms) {
+    requestAnimationFrame(boucle);
+    const dt = VUE.dernier ? borne((ms - VUE.dernier) / 1000, 0, 0.1) : 0.016;
+    VUE.dernier = ms; VUE.t += dt;
+    const enPartie = JEUX.actif && partie && partie.etat && (partie.mode === 'local' || partie.mode === 'en-ligne' || partie.mode === 'fin');
+    if (enPartie) majPartie(dt);
+    if (!M) return;
+    let fait = false;
+    // l'ambiance posée est celle de la partie : le fond la repose au retour aux menus
+    if (enPartie) { fait = dessinerPartie(VUE.t); if (fait) VUE.posee = 'partie'; }
+    if (!fait) dessinerFond(VUE.t);
+    mesurerImage(dt);
+  }
+
+  function demarrer() {
+    // Réglages du joueur (sensibilité, qualité, son) : lus sans rien écrire tant qu'il n'a pas joué.
+    try { if (window.JEL_SAVE && window.JEL_SAVE.load) { const d = window.JEL_SAVE.load(JEU); if (d) chargerProgression(d); } } catch (e) { /* rien */ }
+    if (!P.et.length) chargerProgression(null);
+    reglerSon();
+    creerMoteur();
+    if (!M) $('titreRecord').textContent = T('titre.sansImage');
+    creerPartie();
+    peindreTitre();
+    aller('titre');
+    requestAnimationFrame(boucle);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+  else demarrer();

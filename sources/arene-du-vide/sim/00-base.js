@@ -76,12 +76,12 @@ window.JEL_SIM = (function () {
   }
 
   // --- Sorties (sons, effets, annonces) : jamais dans l'état ------------------
-  // { type, a, b, c, d, e, f } : lues puis vidées par le jeu ; sur le serveur, personne ne les lit,
+  // { type, a, b, c, d, e, f, g } : lues puis vidées par le jeu ; sur le serveur, personne ne les lit,
   // la liste est vidée au-delà de 600 entrées.
   var sorties = [];
-  function sortie(type, a, b, c, d, e, f) {
+  function sortie(type, a, b, c, d, e, f, g) {
     if (sorties.length > 600) sorties.length = 0;
-    sorties.push({ type: type, a: a, b: b, c: c, d: d, e: e, f: f });
+    sorties.push({ type: type, a: a, b: b, c: c, d: d, e: e, f: f, g: g });
   }
 
   // --- Réglages (équilibrage) --------------------------------------------------
