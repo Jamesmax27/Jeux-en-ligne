@@ -10,7 +10,7 @@
  */
 (function () {
   'use strict';
-  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, C = O.C;
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, C = O.C, A = F.atelier;
   var S = F.scene = {};
   var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
   var PI = Math.PI, K = 1 / 1000;
@@ -153,7 +153,6 @@
     G.cometes = new T3.Group(); sc.add(G.cometes);
     G.texSol = textureSol();
     G.texTourbillon = textureTourbillon();
-    construireTrainees();
     construireParticules();
     G.geo = {
       asteroide: new T3.IcosahedronGeometry(1, 1), caillou: new T3.IcosahedronGeometry(1, 0), sphere: new T3.SphereGeometry(1, 24, 16),
@@ -215,7 +214,7 @@
     corps.scale.setScalar(1.3);
     g.visible = false;
     return { g: g, corps: corps, mat: mat, equipe: equipe, oeil: oeil, coiffes: coiffes, helice: helice, flamme: flamme, mainG: mainG, mainD: mainD,
-      bouclier: bouclier, lame: lame, lisere: lisere, halo: halo, solB: solB, anneau: anneauSol, ombre: ombre, tenue: -1, pp: 0, choc: -9, px: 0, pz: 0 };
+      bouclier: bouclier, lame: lame, lisere: lisere, halo: halo, solB: solB, anneau: anneauSol, ombre: ombre, tenue: -1, pp: 0, choc: -9, px: 0, pz: 0, hp: [] };
   }
   function habiller(ro, couleur, st) {
     ro.equipe.color.setHex(couleur);
@@ -231,14 +230,7 @@
     }
   }
 
-  // --- Traînées des comètes (petites boules lumineuses) et particules ---------------------------------------
-  var NT = 360;
-  function construireTrainees() {
-    G.trainee = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), basique(0xffffff, { transparent: true, opacity: 0.55, depthWrite: false, blending: T3.AdditiveBlending }), NT);
-    G.trainee.frustumCulled = false; G.trainee.count = 0;
-    G.trainee.setColorAt(0, coul.setHex(0xffffff));
-    R.scene.add(G.trainee);
-  }
+  // --- Particules (étincelles) ---------------------------------------------------------------------------------
   var NP = 220, P = [];
   function construireParticules() {
     G.part = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.07, 0), basique(0xffffff, { transparent: true, opacity: 0.95, depthWrite: false, blending: T3.AdditiveBlending }), NP);
@@ -380,6 +372,45 @@
     G.lune.rotation.y += dt * 0.05;
   }
 
+  // --- Horloge du dessin ----------------------------------------------------------------------------------
+  // La simulation avance par ticks de 50 ms, qui n'arrivent jamais tout à fait à l'heure (minuterie du
+  // navigateur, réseau). Dessiner « entre le tick d'avant et le dernier tick » fige alors l'image un
+  // instant puis la fait sauter : les comètes semblent en retard. Le dessin suit donc sa propre horloge,
+  // qui avance au rythme des images et se recale en douceur sur la simulation ; chaque comète et chaque
+  // bouclier garde ses dernières positions, lues à l'heure de cette horloge (un tick en retard se
+  // prolonge sur sa lancée, un tick au plus).
+  var H = { rt: 0, k: -1, man: -1, tk: 0, sim: null };
+  function horlogeDessin(e, alpha, dt, sim) {
+    var tickS = O.TICK / 1000, cible = e.k - 1 + alpha, maintenant = performance.now() / 1000;
+    if (e.k !== H.k) { H.k = e.k; H.tk = maintenant; }
+    if (H.sim !== sim || H.man !== e.man || Math.abs(cible - H.rt) > 3) { H.rt = cible; H.man = e.man; H.sim = sim; return H.rt; }
+    if (maintenant - H.tk > 0.2) H.rt += (cible - H.rt) * Math.min(1, dt * 10);        // simulation arrêtée (pause) : on se pose
+    else { H.rt += dt / tickS; H.rt += (cible - H.rt) * Math.min(1, dt * 5); if (H.rt > e.k + 1) H.rt = e.k + 1; }
+    return H.rt;
+  }
+  // Positions récentes d'un objet : [tick, a, b]. pa, pb : sa position au tick d'avant, si on la connaît.
+  function noter(h, k, a, b, pa, pb) {
+    var n = h.length;
+    if (n && (h[n - 1][0] > k || k - h[n - 1][0] > 4)) { h.length = 0; n = 0; }
+    if (n && h[n - 1][0] === k) return;
+    if (pa !== null && pa !== undefined && (!n || h[n - 1][0] < k - 1)) h.push([k - 1, pa, pb]);
+    h.push([k, a, b]);
+    while (h.length > 6) h.shift();
+  }
+  // Position à l'heure rt (dans lu[0], lu[1]). saut : au-delà de cet écart entre deux ticks, l'objet a été
+  // déplacé d'un coup (portail) : on ne glisse pas de l'un à l'autre.
+  var lu = [0, 0];
+  function lire(h, rt, saut) {
+    var n = h.length, i;
+    if (n === 1 || rt <= h[0][0]) { lu[0] = h[0][1]; lu[1] = h[0][2]; return lu; }
+    for (i = n - 1; i > 1; i--) if (rt >= h[i - 1][0]) break;
+    var a = h[i - 1], b = h[i], f = (rt - a[0]) / (b[0] - a[0]), dx = b[1] - a[1], dy = b[2] - a[2];
+    if (saut && dx * dx + dy * dy > saut * saut) { var q = f < 1 ? a : b; lu[0] = q[1]; lu[1] = q[2]; return lu; }
+    if (f > 2) f = 2;
+    lu[0] = a[1] + dx * f; lu[1] = a[2] + dy * f;
+    return lu;
+  }
+
   // --- Caméra : derrière la porte du joueur, cadre toute la station --------------------------------------
   var cadre = { cle: '', d: 30, tz: 0, elev: 1 };
   function projeteDans(d, tz, elev, a, Rv, bornes) {
@@ -449,7 +480,7 @@
   S.pointPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K + 0.2, 0); return p; };
 
   // --- Robots à l'écran ------------------------------------------------------------------------------------
-  function majRobots(e, prec, alpha, moi, maintenant, dt) {
+  function majRobots(e, prec, rt, moi, maintenant, dt) {
     var g = O.geom(e), k = e.k;
     for (var c = 0; c < O.CAMPS; c++) {
       var ro = G.robots[c], vis = c < e.nc && !!e.ac[c] && e.sd[c] >= 0;
@@ -457,7 +488,7 @@
       if (!vis) continue;
       habiller(ro, F.couleur(e, c), e.st[c]);
       var a = axe(e.S, e.sd[c]), pp = e.pp[c];
-      if (prec && prec.pp && prec.man === e.man && prec.S === e.S) pp = prec.pp[c] + (pp - prec.pp[c]) * alpha;
+      if (rt !== null) { noter(ro.hp, e.k, pp, 0, prec && prec.pp && prec.man === e.man && prec.S === e.S ? prec.pp[c] : null, 0); pp = lire(ro.hp, rt, 0)[0]; }
       var t = pp * K, zb = g.DP * K;
       var pr = pointCote(a, zb + 0.8, t), pb = pointCote(a, zb - 0.02, t);
       ro.px = pr[0]; ro.pz = pr[1];
@@ -489,65 +520,125 @@
   S.choc = function (c) { G.robots[c].choc = performance.now() / 1000; };
 
   // --- Comètes à l'écran -------------------------------------------------------------------------------------
+  // Une comète : un noyau de glace à facettes qui tourne, une lueur à la couleur du dernier robot qui l'a
+  // touchée, une étoile de lumière, un reflet sur le pont et une queue en ruban qui s'effile.
   var cometes = {};
-  var BLANC_GLACE = 0xbfe9ff, OR = 0xffcf3a;
+  var BLANC_GLACE = 0xbfe9ff, OR = 0xffcf3a, LG_RUBAN = 26;
+  var OC = null;
+  function outilsComete() {
+    if (OC) return OC;
+    var g = new T3.IcosahedronGeometry(1, 1), p = g.attributes.position, i;
+    for (i = 0; i < p.count; i++) {
+      var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      var f = 0.8 + 0.4 * hash((Math.round(x * 40) * 7 + Math.round(y * 40) * 131 + Math.round(z * 40) * 1999) | 0);
+      p.setXYZ(i, x * f, y * f, z * f);
+    }
+    g.computeVertexNormals();
+    var idx = [];
+    for (i = 0; i < LG_RUBAN - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    OC = {
+      noyau: g, plan: new T3.PlaneGeometry(1, 1), idx: idx,
+      ruban: basique(0xffffff, { vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide }),
+      // Étoile à quatre branches, fine, pour l'éclat.
+      eclat: A.toile(128, function (c, n) {
+        var m = n / 2, gr = c.createRadialGradient(m, m, 0, m, m, m);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)');
+        c.fillStyle = gr; c.fillRect(0, 0, n, n);
+        c.fillStyle = 'rgba(255,255,255,0.95)';
+        for (var b = 0; b < 4; b++) {
+          c.save(); c.translate(m, m); c.rotate(b * PI / 2);
+          c.beginPath(); c.moveTo(0, -n * 0.035); c.quadraticCurveTo(n * 0.12, 0, m * 0.98, 0); c.quadraticCurveTo(n * 0.12, 0, 0, n * 0.035); c.closePath(); c.fill();
+          c.restore();
+        }
+      }),
+    };
+    return OC;
+  }
   function couleurComete(e, cm) {
     if (cm[C.G]) return OR;
     if (cm[C.L] < 0) return BLANC_GLACE;
     return F.couleur(e, cm[C.L]);
   }
   function modeleComete() {
-    var g = new T3.Group();
-    var coeur = maille(G.geo.coeur, basique(0xffffff)); coeur.scale.setScalar(0.3);
-    var halo = maille(G.geo.coeur, lueur(0xbfe9ff, 0.55)); halo.scale.setScalar(0.5);
-    var halo2 = maille(G.geo.coeur, lueur(0xbfe9ff, 0.22)); halo2.scale.setScalar(0.78);
-    g.add(coeur); g.add(halo); g.add(halo2);
-    G.cometes.add(g);
-    return { g: g, coeur: coeur, halo: halo, halo2: halo2, trace: [], ne: performance.now() / 1000, x: 0, z: 0 };
+    var o = outilsComete(), g = new T3.Group();
+    var noyau = maille(o.noyau, lambert(0xffffff, { flatShading: true, emissive: 0xbfe9ff, emissiveIntensity: 0.75 })); noyau.scale.setScalar(0.3);
+    var halo = maille(o.plan, basique(0xbfe9ff, { map: A.halo(), transparent: true, opacity: 0.9, depthWrite: false, blending: T3.AdditiveBlending })); halo.scale.setScalar(1.7);
+    var eclat = maille(o.plan, basique(0xffffff, { map: o.eclat, transparent: true, opacity: 0.85, depthWrite: false, blending: T3.AdditiveBlending })); eclat.scale.setScalar(1.5);
+    g.add(noyau); g.add(halo); g.add(eclat);
+    // Reflet sur le pont, sous la comète.
+    var sol = maille(o.plan, basique(0xbfe9ff, { map: A.halo(), transparent: true, opacity: 0.4, depthWrite: false, blending: T3.AdditiveBlending }));
+    sol.rotation.x = -PI / 2; sol.scale.setScalar(1.9);
+    var geo = new T3.BufferGeometry(), pos = new Float32Array(LG_RUBAN * 6), col = new Float32Array(LG_RUBAN * 6);
+    var aPos = new T3.BufferAttribute(pos, 3), aCol = new T3.BufferAttribute(col, 3);
+    aPos.setUsage(T3.DynamicDrawUsage); aCol.setUsage(T3.DynamicDrawUsage);
+    geo.setAttribute('position', aPos); geo.setAttribute('color', aCol); geo.setIndex(o.idx); geo.setDrawRange(0, 0);
+    var ruban = new T3.Mesh(geo, o.ruban); ruban.frustumCulled = false;
+    G.cometes.add(g); G.cometes.add(sol); G.cometes.add(ruban);
+    return { g: g, noyau: noyau, halo: halo, eclat: eclat, sol: sol, ruban: ruban, pos: pos, col: col, trace: [], h: [], ne: performance.now() / 1000, x: 0, z: 0, tour: hash(Math.floor(performance.now())) * 6 };
   }
-  function viderCometes() { Object.keys(cometes).forEach(function (id) { G.cometes.remove(cometes[id].g); delete cometes[id]; }); G.trainee.count = 0; }
-  function majCometes(e, prec, alpha, maintenant, dt) {
-    var vus = {}, avant = {}, n = 0, k = e.k;
+  function oterComete(m) {
+    G.cometes.remove(m.g); G.cometes.remove(m.sol); G.cometes.remove(m.ruban);
+    m.ruban.geometry.dispose(); m.noyau.material.dispose(); m.halo.material.dispose(); m.eclat.material.dispose(); m.sol.material.dispose();
+  }
+  function viderCometes() { Object.keys(cometes).forEach(function (id) { oterComete(cometes[id]); delete cometes[id]; }); }
+  // Queue en ruban : de la comète (tete) le long de ses positions récentes, large devant, effilée derrière.
+  function tracerRuban(m, tx, ty, tz, couleur, lg, largeur) {
+    var t = m.trace, n = Math.min(lg, t.length + 1), pos = m.pos, col = m.col, i;
+    if (n < 2) { m.ruban.geometry.setDrawRange(0, 0); return; }
+    coul.setHex(couleur);
+    for (i = 0; i < n; i++) {
+      var px = i ? t[i - 1][0] : tx, pz = i ? t[i - 1][1] : tz, py = i ? t[i - 1][2] : ty;
+      var ax = i > 1 ? t[i - 2][0] : tx, az = i > 1 ? t[i - 2][1] : tz, bx = i < n - 1 ? t[i][0] : px, bz = i < n - 1 ? t[i][1] : pz;
+      if (i === 0) { ax = tx; az = tz; }
+      var dx = ax - bx, dz = az - bz, d = Math.sqrt(dx * dx + dz * dz) || 1, f = 1 - i / (lg - 1), w = largeur * (0.25 + 0.75 * f) * f;
+      var nx = -dz / d * w, nz = dx / d * w, o = i * 6;
+      pos[o] = px + nx; pos[o + 1] = py; pos[o + 2] = pz + nz; pos[o + 3] = px - nx; pos[o + 4] = py; pos[o + 5] = pz - nz;
+      // Blanche près du noyau, à la couleur du robot ensuite, éteinte au bout.
+      var blanc = Math.max(0, 1 - i / 4) * 0.55, e2 = f * f * 0.95;
+      var r = (coul.r + (1 - coul.r) * blanc) * e2, v = (coul.g + (1 - coul.g) * blanc) * e2, b = (coul.b + (1 - coul.b) * blanc) * e2;
+      col[o] = col[o + 3] = r; col[o + 1] = col[o + 4] = v; col[o + 2] = col[o + 5] = b;
+    }
+    m.ruban.geometry.attributes.position.needsUpdate = true; m.ruban.geometry.attributes.color.needsUpdate = true;
+    m.ruban.geometry.setDrawRange(0, (n - 1) * 6);
+  }
+  function majCometes(e, prec, rt, maintenant, dt) {
+    var vus = {}, avant = {}, k = e.k, cam = R.camera;
     if (prec && prec.cm && prec.man === e.man) prec.cm.forEach(function (cm) { avant[cm[C.ID]] = cm; });
     for (var i = 0; i < e.cm.length; i++) {
       var cm = e.cm[i], id = cm[C.ID], m = cometes[id];
       vus[id] = 1;
       if (!m) { m = cometes[id] = modeleComete(); }
-      var x = cm[C.X], y = cm[C.Y], p0 = avant[id];
-      if (p0) {
-        var dx = x - p0[C.X], dy = y - p0[C.Y];
-        if (dx * dx + dy * dy < 1600 * 1600) { x = p0[C.X] + dx * alpha; y = p0[C.Y] + dy * alpha; }
-      }
-      var wx = x * K, wz = y * K, couleur = couleurComete(e, cm), fort = !!cm[C.F], dor = !!cm[C.G];
+      var p0 = avant[id];
+      noter(m.h, k, cm[C.X] * K, cm[C.Y] * K, p0 ? p0[C.X] * K : null, p0 ? p0[C.Y] * K : null);
+      var pl = lire(m.h, rt, 1.6), wx = pl[0], wz = pl[1];
+      var couleur = couleurComete(e, cm), fort = !!cm[C.F], dor = !!cm[C.G];
       var attente = k < cm[C.A], age = maintenant - m.ne;
       var s = attente ? rebond(Math.min(1, age / 0.6)) : 1;
       var hauteur = 0.45 + (attente ? 0.25 * Math.sin(maintenant * 6) : 0);
       m.g.position.set(wx, hauteur, wz);
-      m.coeur.scale.setScalar(0.3 * s * (dor ? 1.15 : 1));
-      m.coeur.material.color.setHex(dor ? 0xfff6c8 : 0xffffff);
-      m.halo.material.color.setHex(couleur); m.halo2.material.color.setHex(couleur);
-      var pulse = 1 + 0.12 * Math.sin(maintenant * (dor ? 14 : 8) + id);
-      m.halo.scale.setScalar(0.5 * s * pulse * (fort ? 1.3 : 1)); m.halo2.scale.setScalar(0.8 * s * pulse * (fort ? 1.5 : 1) * (dor ? 1.2 : 1));
-      // Traînée : positions récentes (pas pendant l'apparition).
+      var pulse = 1 + 0.1 * Math.sin(maintenant * (dor ? 14 : 8) + id);
+      m.noyau.scale.setScalar(0.3 * s * (dor ? 1.15 : 1));
+      m.noyau.rotation.set(maintenant * 2.1 + m.tour, maintenant * 3.3 + m.tour, 0);
+      m.noyau.material.color.setHex(dor ? 0xffe9a0 : 0xffffff);
+      m.noyau.material.emissive.setHex(couleur).lerp(coul2.setHex(0xffffff), dor ? 0.25 : 0.45);
+      m.halo.material.color.setHex(couleur); m.sol.material.color.setHex(couleur);
+      m.halo.quaternion.copy(cam.quaternion); m.eclat.quaternion.copy(cam.quaternion);
+      m.eclat.rotateZ(maintenant * (dor ? 1.6 : 0.7) + m.tour);
+      m.halo.scale.setScalar(1.7 * s * pulse * (fort ? 1.35 : 1) * (dor ? 1.2 : 1));
+      m.eclat.scale.setScalar((dor ? 2.3 : fort ? 2.0 : 1.35) * s * (0.85 + 0.15 * Math.sin(maintenant * 11 + id)));
+      m.eclat.material.color.setHex(dor ? 0xfff0b0 : 0xffffff);
+      m.sol.position.set(wx, 0.03, wz); m.sol.scale.setScalar(1.9 * s * (fort ? 1.3 : 1));
+      // Queue : positions récentes (pas pendant l'apparition).
       if (!attente) {
-        var dernier = m.trace[0];
-        if (!dernier || (wx - dernier[0]) * (wx - dernier[0]) + (wz - dernier[1]) * (wz - dernier[1]) > 0.02) m.trace.unshift([wx, wz, hauteur]);
-        if (dernier && (wx - dernier[0]) * (wx - dernier[0]) + (wz - dernier[1]) * (wz - dernier[1]) > 9) m.trace = [[wx, wz, hauteur]];
-        var lg = fort ? 16 : dor ? 14 : 11;
+        var dernier = m.trace[0], lg = fort ? LG_RUBAN : dor ? 22 : 18;
+        if (dernier && (wx - dernier[0]) * (wx - dernier[0]) + (wz - dernier[1]) * (wz - dernier[1]) > 9) m.trace = [];
+        else if (!dernier || (wx - dernier[0]) * (wx - dernier[0]) + (wz - dernier[1]) * (wz - dernier[1]) > 0.012) m.trace.unshift([wx, wz, hauteur]);
         if (m.trace.length > lg) m.trace.length = lg;
-        coul.setHex(couleur);
-        for (var q = 1; q < m.trace.length && n < NT; q++) {
-          var f = 1 - q / lg, tr = m.trace[q];
-          tmp.position.set(tr[0], tr[2], tr[1]); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0.34 * f * (fort ? 1.25 : 1)); tmp.updateMatrix();
-          G.trainee.setMatrixAt(n, tmp.matrix); G.trainee.setColorAt(n, coul2.copy(coul).multiplyScalar(0.35 + 0.65 * f)); n++;
-        }
-        if (dor && Math.random() < dt * 25) emettre(wx, hauteur, wz, 0xffe680, 1, 0.5, 0.45, 0.5);
-        if (fort && Math.random() < dt * 40) emettre(wx, hauteur, wz, 0xfff3c0, 1, 0.9, 0.3, 0);
-      } else m.trace = [];
+        tracerRuban(m, wx, hauteur, wz, couleur, lg, fort ? 0.36 : dor ? 0.32 : 0.27);
+        if (Math.random() < dt * (dor ? 28 : fort ? 40 : 9)) emettre(wx, hauteur, wz, dor ? 0xffe680 : fort ? 0xfff3c0 : couleur, 1, fort ? 0.9 : 0.45, dor ? 0.5 : 0.35, dor ? 0.5 : 0);
+      } else { m.trace = []; m.ruban.geometry.setDrawRange(0, 0); }
     }
-    G.trainee.count = n;
-    if (n) { G.trainee.instanceMatrix.needsUpdate = true; if (G.trainee.instanceColor) G.trainee.instanceColor.needsUpdate = true; }
-    Object.keys(cometes).forEach(function (id) { if (!vus[id]) { var m = cometes[id]; G.cometes.remove(m.g); delete cometes[id]; } });
+    Object.keys(cometes).forEach(function (id) { if (!vus[id]) { oterComete(cometes[id]); delete cometes[id]; } });
   }
   S.cometeEcran = function (e, id) { var m = cometes[id]; return m ? ecran(m.g.position.x, m.g.position.y + 0.5, m.g.position.z) : null; };
   S.cometeMonde = function (id) { var m = cometes[id]; return m ? [m.g.position.x, m.g.position.y, m.g.position.z] : null; };
@@ -587,8 +678,9 @@
     secousse.f = Math.max(0, secousse.f - dt * 1.2);
     placerCamera(e, a);
     animerStation(e, maintenant, dt);
-    majRobots(e, prec, alpha, moi, maintenant, dt);
-    majCometes(e, prec, alpha, maintenant, dt);
+    var rt = horlogeDessin(e, alpha, dt, 'partie');
+    majRobots(e, prec, rt, moi, maintenant, dt);
+    majCometes(e, prec, rt, maintenant, dt);
     majParticules(dt);
     majEtiquette(e, moi);
     majBouton(e, moi);
@@ -616,8 +708,9 @@
     demo.angle += dt * 0.07;
     placerCamera(e, axe(e.S, 0), demo.angle);
     animerStation(e, maintenant, dt);
-    majRobots(e, demo.s.prec, demo.acc / tickS, -1, maintenant, dt);
-    majCometes(e, demo.s.prec, demo.acc / tickS, maintenant, dt);
+    var rt = horlogeDessin(e, demo.acc / tickS, dt, demo.s);
+    majRobots(e, demo.s.prec, rt, -1, maintenant, dt);
+    majCometes(e, demo.s.prec, rt, maintenant, dt);
     majParticules(dt);
   };
 
@@ -629,7 +722,7 @@
     var e = s.etat, maintenant = performance.now() / 1000;
     ST.cle = ''; suivreStation(e);
     e.pp[0] = 0;                                  // le héros au milieu de sa porte
-    majRobots(e, null, 1, -1, maintenant, 0.016);
+    majRobots(e, null, null, -1, maintenant, 0.016);
     viderCometes();
     var g = O.geom(e), a = axe(e.S, e.sd[0]), ro = G.robots[0];
     // Le héros : le robot 0, bouclier chargé, qui frappe une comète dorée.
@@ -642,19 +735,13 @@
     var pc = pointCote(a, D - 0.5, g.PW * K * 0.55);
     var cm = modeleComete(); cometes.affiche = cm;
     cm.g.position.set(pc[0], 0.85, pc[1]);
-    cm.halo.material.color.setHex(OR); cm.halo2.material.color.setHex(OR);
-    cm.coeur.material.color.setHex(0xffd94d);
-    cm.halo.material.opacity = 0.5; cm.halo2.material.opacity = 0.2;
-    cm.coeur.scale.setScalar(0.26); cm.halo.scale.setScalar(0.38); cm.halo2.scale.setScalar(0.56);
-    // Traînée dorée : la comète arrivait du centre, de biais ; elle vient de toucher le bouclier.
-    var n = 0;
-    coul.setHex(OR);
-    for (var q = 1; q < 16; q++) {
-      var f = 1 - q / 16, pt = pointCote(a, D - 0.5 - q * 0.3, g.PW * K * 0.55 + q * 0.16);
-      tmp.position.set(pt[0], 0.85 - q * 0.015, pt[1]); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0.24 * f + 0.03); tmp.updateMatrix();
-      G.trainee.setMatrixAt(n, tmp.matrix); G.trainee.setColorAt(n, coul2.copy(coul).multiplyScalar(0.45 + 0.55 * f)); n++;
-    }
-    G.trainee.count = n; G.trainee.instanceMatrix.needsUpdate = true; if (G.trainee.instanceColor) G.trainee.instanceColor.needsUpdate = true;
+    cm.noyau.material.color.setHex(0xffe9a0); cm.noyau.material.emissive.setHex(0xffd94d); cm.noyau.scale.setScalar(0.27); cm.noyau.rotation.set(0.6, 0.9, 0);
+    cm.halo.material.color.setHex(OR); cm.sol.material.color.setHex(OR); cm.eclat.material.color.setHex(0xfff0b0);
+    cm.halo.scale.setScalar(1.5); cm.eclat.scale.setScalar(2.2); cm.sol.position.set(pc[0], 0.03, pc[1]); cm.sol.scale.setScalar(1.6);
+
+    // Queue dorée : la comète arrivait du centre, de biais ; elle vient de toucher le bouclier.
+    for (var q = 1; q < 22; q++) { var pt = pointCote(a, D - 0.5 - q * 0.24, g.PW * K * 0.55 + q * 0.13); cm.trace.push([pt[0], pt[1], 0.85 - q * 0.012]); }
+    tracerRuban(cm, pc[0], 0.85, pc[1], OR, 22, 0.3);
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     var choc = pointCote(a, D - 0.3, g.PW * K * 0.5);
@@ -675,5 +762,6 @@
     cam.lookAt(vise[0], 1.0, vise[1]);
     var loin = pointCote(a, D + 70, 22);
     G.planete.position.set(loin[0], -22, loin[1]);
+    cm.halo.quaternion.copy(cam.quaternion); cm.eclat.quaternion.copy(cam.quaternion); cm.eclat.rotateZ(0.4);
   };
 })();
