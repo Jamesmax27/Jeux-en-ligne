@@ -155,13 +155,13 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 | Durée | 8 à 12 minutes | 6 à 10 minutes | décision du propriétaire |
 | Position | « quelques fois par seconde » | changements de direction | moins de requêtes en relais, triche de position impossible |
 | Durée | 8 à 12 minutes, puis 6 à 10 (décision) | entre robots : 2 min 15 à 5 min 40 en classique, 1 min 10 à 3 min 40 en cache-cache | les robots font leurs tâches vite et débattent peu ; avec de vrais joueurs (tâches à la main, débat de 45 s, vote de 25 s), à mesurer aux essais réels |
-| Équilibre | farfadets vainqueurs dans 35 à 55 % des parties entre robots de même niveau | tenu sur toute la grille du réglage automatique (section 9) ; pas avec un nombre de farfadets choisi à la main | un farfadet seul à 7 ou 8 (18 à 40 %), deux à 6 (79 à 90 %), trois à 8 (91 à 97 %) : choix du créateur de la partie, non réglé ; le jeu refuse seulement les tablées où un seul sort suffirait (deux farfadets à 5, trois à 7) |
+| Équilibre | farfadets vainqueurs dans 35 à 55 % des parties entre robots de même niveau | tenu sur toute la grille du réglage automatique (section 9) ; pas avec un nombre de farfadets choisi à la main | un farfadet seul à 7 ou 8 (18 à 40 %), deux à 6 (79 à 90 %), trois à 8 (91 à 97 %) : choix du créateur de la partie, non réglé ; le jeu refuse seulement les tablées où un seul sort suffirait (deux farfadets à 5, trois à 7) : l'écran des réglages ne propose que 1 farfadet à 4 ou 5 personnages, 2 au plus à 6 ou 7, 3 au plus à 8 (`peindreLibre` de `jeu/60-menus.js`, même règle que `tirage` de `sim/20-regles.js`) |
 | Délai du sort | un réglage | « Auto » dépend aussi du niveau des robots | un même délai ne tenait pas les trois niveaux dans la fourchette (les robots faciles votent presque au hasard, les forts presque sans erreur) |
 | Descriptions | passées au humanizer (boucle de nuit) | non | jeu ajouté à la main ; à lancer à part si le propriétaire le veut |
 
 ## 7. Contrôles
 
-- `node scripts/tester-qui-a-jete-le-sort.mjs` (dans `validate.yml`, `--long` : 300 parties par cas et fourchette 35–55 %) : contenu (3 lieux sans défaut, 16 mini-jeux, missions, textes), tirage équitable des rôles, vue du joueur (elle ne change pas quand on échange en secret les rôles et les pilotes des autres ; personne derrière un mur), parties entières entre robots dans chaque lieu et chaque mode, robots faciles battables, joueur parti remplacé par un robot qui garde son rôle.
+- `node scripts/tester-qui-a-jete-le-sort.mjs` (inscrit au registre `scripts/tests-jeux.json` : « Contrôle des jeux » le lance par `node scripts/tests-jeux.mjs qui-a-jete-le-sort`, puis réassemble et compare ; `--long` : 300 parties par cas et fourchette 35–55 %) : contenu (3 lieux sans défaut, 16 mini-jeux, missions, textes), tirage équitable des rôles, vue du joueur (elle ne change pas quand on échange en secret les rôles et les pilotes des autres ; personne derrière un mur), parties entières entre robots dans chaque lieu et chaque mode, robots faciles battables, joueur parti remplacé par un robot qui garde son rôle.
 - `node sources/qui-a-jete-le-sort/outils/equilibre.mjs` : mesures d'équilibre (parties entre robots, `--cas lieu:sorciers,…`, `--niveau`, `--mode 1` pour le cache-cache, `--farfadets`, `--missions` : un robot à la place du joueur) ; `outils/regler.mjs` : réglage des tables `RECHARGE_AUTO` et `CHERCHE` ; `outils/carte.mjs` : plan de chaque lieu en texte.
 - `node scripts/tester-temps-reel.mjs qui-a-jete-le-sort` : déterminisme, rejeu, reprise, Worker. Le jeu s'annonce par `essais: { cooperatif: true, rolesCaches: true }` (`docs/cadrage-temps-reel.md`, section 21).
 - Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
@@ -178,7 +178,7 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 
 État au 18 décembre 2026 : jeu complet, contrôles verts en local, pull request à ouvrir au signal de la coordination ; fusion sur accord écrit du propriétaire. Jamais essayé par des personnes : tout ce qui suit est mesuré par des robots et des navigateurs pilotés.
 
-**Contenu** : 3 lieux (tour, aile, château), 16 mini-jeux de tâches, 4 sabotages, 3 rôles spéciaux, 2 modes, 24 missions (72 étoiles), 25 leçons animées, 34 sons et 6 ambiances, 419 textes par langue ; `games/qui-a-jete-le-sort/index.html` : 700 Ko.
+**Contenu** : 3 lieux (tour, aile, château), 16 mini-jeux de tâches, 4 sabotages, 3 rôles spéciaux, 2 modes, 24 missions (72 étoiles), 25 leçons animées, 34 sons et 6 ambiances, 419 textes par langue ; `games/qui-a-jete-le-sort/index.html` : 701 Ko.
 
 **Tirage des rôles** (2 400 tirages à 8, joueurs et robots mêlés) : chaque place est farfadet dans 23,9 à 25,7 % des parties (25 % attendus) ; à 5 : 18,8 à 20,6 % (20 % attendus).
 
@@ -192,7 +192,7 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 | 7 | 47 / 44 / 50 | 44 / 44 / 48 | 48 / 46 / 49 |
 | 8 | 43 / 43 / 41 | 46 / 51 / 46 | 45 / 47 / 46 |
 
-Les 45 cases sont entre 36 et 51 % (cahier des charges : 35 à 55 %). La tour à 6 est la plus juste : le délai du sort y est déjà au plus court (10 ou 11 s), et les séries y vont de 36 à 46 % ; ce n'est pas une tablée que le jeu choisit de lui-même (à 6, il prend l'aile). Avant le réglage du 18 décembre, 17 des 41 cases mesurées sortaient de la fourchette (15 à 69 %), surtout au niveau fort (26 à 34 % à un seul farfadet).
+Les 45 cases sont entre 36 et 51 % (cahier des charges : 35 à 55 %). Une case mesurée sur 300 parties bouge de 3 points environ d'une série à l'autre : les quatre cases les plus basses ont donc été remesurées sur 300 autres parties, soit 600 en tout : tour à 6 au niveau facile 37,5 % (36 puis 39), tour à 4 au niveau fort 42 % (40 puis 44), aile à 4 et aile à 5 au niveau moyen 40 % (40 puis 40). La tour à 6 est la plus juste : le délai du sort y est déjà au plus court (10 ou 11 s) ; ce n'est pas une tablée que le jeu choisit de lui-même (à 6, il prend l'aile). Avant le réglage du 18 décembre, 17 des 41 cases mesurées sortaient de la fourchette (15 à 69 %), surtout au niveau fort (26 à 34 % à un seul farfadet).
 
 **Équilibre du cache-cache** (part des parties gagnées par le chasseur, mêmes conditions) :
 
@@ -204,7 +204,7 @@ Les 45 cases sont entre 36 et 51 % (cahier des charges : 35 à 55 %). La tour à
 | 7 | 47 / 47 / 43 | 45 / 45 / 47 | 50 / 48 / 51 |
 | 8 | 44 / 45 / 43 | 49 / 43 / 47 | 46 / 48 / 42 |
 
-Les 45 cases sont entre 39 et 52 %. Avant le réglage : de 12 à 71 % (le sablier grandissait trop vite avec le nombre de cachés).
+Les 45 cases sont entre 39 et 52 %. Les deux plus basses, remesurées sur 300 autres parties : tour à 4 au niveau fort 36 % (37,5 % sur 600), château à 4 au niveau facile 40 % (39,5 % sur 600) ; elles restent dans la fourchette, près du bas. Avant le réglage : de 12 à 71 % (le sablier grandissait trop vite avec le nombre de cachés).
 
 **Durée d'une partie entre robots** : 2 min 15 (tour à 4) à 5 min 40 (château à 8) en classique, 1 min 10 à 3 min 40 en cache-cache.
 

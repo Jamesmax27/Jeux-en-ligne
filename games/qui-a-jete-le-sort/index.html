@@ -11536,6 +11536,10 @@ var j, pts = [];
   }
   function peindreLibre() {
     var Rg = reglagesLibres(), gr = $('libGrille');
+    // Le choix des farfadets suit la règle de la simulation : jamais assez pour gagner au premier sort
+    // (4 ou 5 personnages : 1 ; 6 ou 7 : 2 au plus ; 8 : 3 au plus). Le réglage affiché est donc celui qui sera joué.
+    var plafondF = Math.max(1, (Rg[R.PERSOS] - 2) >> 1);
+    if (Rg[R.FARFADETS] > plafondF) Rg[R.FARFADETS] = plafondF;
     P.lib = Rg;
     vider(gr);
     var salon = libMode === 'salon';
@@ -11559,12 +11563,12 @@ var j, pts = [];
     };
     if (!salon) ligne(T('regl.role'), T('regl.role.' + (libRole + 1)), function () { libRole = libRole <= -1 ? 1 : libRole - 1; }, function () { libRole = libRole >= 1 ? -1 : libRole + 1; });
     D.REG.forEach(function (reg, i) {
-      var id = reg[0], min = reg[1], max = reg[2], v = Rg[i], pas = PAS[id] || 1;
+      var id = reg[0], min = reg[1], max = id === 'farfadets' ? plafondF : reg[2], v = Rg[i], pas = PAS[id] || 1;
       if (id === 'sabotages') {
         [1, 2, 3, 4].forEach(function (k) { bascule(T('sab.' + k + '.nom'), !!(v & (1 << (k - 1))), function () { Rg[i] = v ^ (1 << (k - 1)); }); });
         return;
       }
-      if (max - min === 1 && id !== 'mode') { bascule(T('regl.' + id), v === 1, function () { Rg[i] = v ? 0 : 1; }); return; }
+      if (max - min === 1 && id !== 'mode' && id !== 'farfadets') { bascule(T('regl.' + id), v === 1, function () { Rg[i] = v ? 0 : 1; }); return; }
       var change = function (sens) {
         var nv = v + sens * pas;
         if (id === 'recharge') nv = sens > 0 ? (v === 0 ? 10 : v + 5) : (v <= 10 ? 0 : v - 5);
