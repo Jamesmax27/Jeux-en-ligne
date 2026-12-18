@@ -10,6 +10,8 @@
 >
 > **Jeu de course (15 novembre 2026, demande du propriétaire)** : « Toboggan Turbo », course de bouées en 3D à 2 ou 4 joueurs, les autres bouées tenues par des robots : **section 18**.
 >
+> **Boucle de nuit (17 décembre 2026, décision du propriétaire)** : les jeux multijoueurs de la boucle sont des jeux de fête en temps réel de 2 à 8 joueurs : **section 14** ; modèle annoté pour l'agent créateur : `docs/gabarit-temps-reel.md`.
+>
 > **Décisions du propriétaire (12 novembre 2026)** : pair-à-pair accepté, avec l'adresse IP visible par l'autre joueur et un paragraphe dans la politique de confidentialité (section 11, point 1) ; prototype « Petites planètes » (vaisseaux-graines qui colonisent des planètes et leurs lunes, univers `espace`, genre `strategie`, 7+) ; jeu publié dans le catalogue dès la fusion (section 11, point 7).
 
 ## 1. Le multijoueur existant, en résumé
@@ -305,15 +307,17 @@ Ordres de grandeur (estimés) :
 - `play.js` : le branchement temps réel est choisi par `jeu.temps_reel` ; les jeux tour par tour gardent exactement le chemin actuel.
 - `tester-multijoueur.mjs --navigateur` relancé à chaque étape.
 
-## 14. Plus tard : ce que la boucle de nuit devra changer pour valider des jeux temps réel
+## 14. La boucle de nuit fabrique des jeux temps réel (17 décembre 2026)
 
-Rien n'est changé maintenant (ni l'idéation, ni la fabrication, ni la vérification). Pour que l'agent vérificateur puisse valider un jeu temps réel fabriqué par la boucle :
+Décision du propriétaire du 17 décembre 2026 : les jeux multijoueurs de la boucle de nuit sont désormais des **jeux de fête en temps réel** de 2 à 8 joueurs (manches de 2 à 5 minutes, un geste simple, robots aux places libres), un par nuit avec `MULTI_BOUCLE` = 1. Pas de nouvelle variable : `MULTI_BOUCLE` garde son rôle (nombre de jeux multijoueurs par nuit), et l'agent ne propose plus de jeux au tour par tour (`docs/multijoueur.md`, section 11).
 
-- **Idéation et choix** : un type d'idée `"temps_reel": true` et un quota propre (variable `TEMPS_REEL_BOUCLE`, comme `MULTI_BOUCLE`), seulement après la validation du prototype par le propriétaire ; genres compatibles (stratégie, arcade sans tir).
-- **Fabrication** : l'agent créateur lit ce document et suit le contrat `jel-sim` de la section 5 ; le prototype sert de modèle ; `tester-temps-reel.mjs <id> --navigateur` jusqu'à « Temps réel : tout est bon ».
-- **Vérification (étape d)** : `tester-temps-reel.mjs <id>` bloquant : mots interdits, état entier à chaque tick, rejeu identique, robots des trois niveaux (battables et variés), partie contre le robot sans réseau en moins de 16 s, deux clients simulés sur 2 000 ticks avec latence, déconnexion et reprise ; captures sur téléphone en portrait et en paysage. Le relecteur ajoute un point « Temps réel » à sa grille (`CONSIGNES-JEU.md`, section 7) : lisibilité au doigt, retour visuel immédiat des ordres, fluidité de l'interpolation, robots crédibles.
-- **Déploiement** : `multijoueur.yml` relancé après fusion (le Worker recopie le bloc `jel-sim`), comme pour le tour par tour.
-- **Coût** : chaque nouveau jeu temps réel partage le même Budget ; le bilan quotidien du Budget (parties relayées, taux de pair-à-pair) rejoint l'onglet « Stats » de `/idees`.
+- **Idées** (`scripts/idees.mjs`) : une idée multijoueur de l'agent porte `"multijoueur": true`, `"temps_reel": true` et `"places"` (2 à 8) ; une idée au tour par tour de l'agent est refusée à l'ajout et n'est plus jamais choisie (celles déjà en file y restent) ; une idée au tour par tour **du propriétaire** est encore fabriquée comme avant. `manque-multi` et le quota `--multi` ne comptent que les idées que la boucle peut fabriquer. `controler` vérifie qu'un jeu tiré d'une idée en temps réel a `"temps_reel": true`, pas de `"multijoueur"`, et les `"places"` de l'idée.
+- **Idéation et jury** : au moins `MULTI_BOUCLE` idées de fête en temps réel par lot (genres arcade, course, stratégie légère) ; le jury les juge comme une partie entre amis et comme un jeu solo contre des robots (même seuil de 7,5).
+- **Fabrication** : l'agent créateur lit `docs/gabarit-temps-reel.md` (modèle annoté tiré de `games/serpentin/` et `games/bataille-des-cellules/`), puis les sections 2, 5, 8 et 16 de ce document ; `tester-temps-reel.mjs <id> --rapide` pendant le travail, `--navigateur` jusqu'à « Temps réel : tout est bon ». La fiche reçoit `"temps_reel": true` et les `"places"` de l'idée.
+- **Vérification (étape d)** : `tester-temps-reel.mjs <id> --navigateur` bloquant (code 1 : jeu refusé ; code 2 : panne de l'outil, rien n'est décidé) : simulation (entiers, rejeu, robots des trois niveaux, équité, `"places"` égal aux joueurs du plus grand mode), Worker simulé, puis le jeu dans le lanceur contre `wrangler dev` (partie contre le robot sans réseau, pair-à-pair, relais, partie à 3 et à 4, **partie privée par code** : test 9, obligatoire pour les jeux ajoutés depuis le 19 décembre 2026, coupures). Environ 12 minutes sur un PC pour Serpentin ; l'étape du robot a 50 minutes au plus. Le relecteur ajoute le point bloquant « Temps réel » (`CONSIGNES-JEU.md`, section 7).
+- **Contrôle des outils** : `validate.yml` fait jouer Serpentin dans le navigateur (`--navigateur`) quand le moteur, le lanceur, le Worker ou le testeur changent, pour que l'essai de la boucle marche toujours sur une machine de GitHub.
+- **Déploiement** : `multijoueur.yml` est relancé après les fusions de la boucle ; la version du Worker suit l'empreinte de chaque simulation (`scripts/multijoueur.mjs --version`) : un nouveau jeu temps réel le redéploie.
+- **Coût** : chaque nouveau jeu temps réel partage le même Budget (`/tr/etat`, `docs/couts-temps-reel.md`) ; à surveiller par le propriétaire, plan payant seulement si besoin.
 
 ## 15. Hors périmètre
 
@@ -498,6 +502,18 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Tick de 50 ms** (`reglages: { tickMs: 50, delaiEntree: 1 }`), comme Le Dernier Sas ; lieux décrits par des plans bâtis à la première utilisation et gardés en mémoire (ils ne sont pas dans l'état : l'instantané reste petit, 4 à 6 Ko).
 - **`config.niveau`** (1 à 3) est le contrat choisi, pas le niveau de robots ; `config.carte` est le lieu.
 
+## 21. Jeu à rôles cachés : Qui a jeté le sort ? (12 décembre 2026)
+
+**Qui a jeté le sort ?** (`games/qui-a-jete-le-sort/`, cadrage : `docs/cadrage-qui-a-jete-le-sort.md`) est le premier jeu à rôles secrets du moteur ; il a 8 places, comme Rotors Rivaux (section 22). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Rôles cachés, lockstep accepté** (décision du propriétaire) : chaque appareil fait tourner toute la simulation, donc l'état contient les rôles de tous. Rien à l'écran ne les montre (le jeu ne lit l'état qu'à travers un filtre, `QJS.vue(etat, moi)`), mais un joueur qui ouvre les outils de développement d'un ordinateur peut les lire. Un vrai secret demanderait un serveur arbitre : hors périmètre.
+- **Un seul mode, une seule « équipe » pour le moteur** (`modes: { partie: { equipes: [0, 0, 0, 0, 0, 0, 0, 0] } }`) : le moteur ne sait pas qui est dans quel camp. `fin()` renvoie `gagnant: -1`, plus `camp` (0 ou 1 : le camp secret qui gagne), `raison` et un score par camp.
+- **Robots dans le pas** : `bot()` ne renvoie rien ; le cerveau de chaque personnage est dans l'état et joue pour tout camp dont `ctl` n'est pas 0. Un joueur parti ou coupé est donc remplacé sur-le-champ par un robot qui garde son rôle, sa mémoire et ses soupçons ; les robots ne lisent que ce que leur personnage a vu.
+- **Réglages par ordre** : la configuration de la Rencontre ne porte que le mode et les places. Pendant une courte préparation (6 s en ligne), l'hôte envoie ses réglages (ordre `REGLER` avec un rang) et chacun sa couleur préférée (ordre `STYLE`) ; les rôles sont tirés ensuite, de la graine.
+- **Contrôle** (`tester-temps-reel.mjs`, fonction `rolesCaches`, choisie par `essais: { cooperatif: true, rolesCaches: true, … }`) : la comparaison des niveaux de robots d'un jeu coopératif n'a pas de sens ici (les robots sont dans les deux camps). À la place : des parties entre robots aux niveaux 1 à 3 doivent toutes finir, sans équipe gagnante pour le moteur, avec `camp` à 0 ou 1 et un score par camp ; chaque camp doit gagner au moins une fois ; six graines doivent donner au moins cinq débuts différents. Le reste (rejeu, reprise, Worker à 2, 3, 4 et 8 joueurs, salon privé, départs, navigateur) est commun aux jeux coopératifs.
+- **Salon qui reste ouvert sans toucher au serveur** : à la fin d'une partie privée, chaque appareil retourne seul au salon du même code (il le rejoint, ou le rouvre s'il est le premier : refus `salon-inconnu` et `salon-pris` de la Rencontre). Un arrivant pendant la partie ouvre le salon du même code et y attend ; le départ est automatique 30 s après l'arrivée du deuxième joueur. Détail : cadrage du jeu, section 5 ; contrôle : test 10 du navigateur (`--navigateur`, réservé aux jeux `rolesCaches` ; avec `--salon`, la première partie est jouée jusqu'au bilan, puis « Rejouer » dans le même salon).
+- **Coût** : tick de 100 ms, ordres rares (un changement de direction, une action) ; à 8 joueurs en étoile, l'hôte tient 7 liaisons. En relais, le Duel reçoit moins de messages qu'un jeu d'action à 4 (ordres groupés, 10 messages par seconde et par joueur au plus). Les garde-fous du Budget ne changent pas.
+
 ## 22. Combat entre joueurs : Rotors Rivaux (17 décembre 2026)
 
 **Rotors Rivaux** (`games/rotors-rivaux/`, cadrage : `docs/cadrage-rotors-rivaux.md`) est le premier jeu du moteur où les joueurs se tirent dessus, et le premier jeu d'affrontement à 8 places. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
@@ -520,7 +536,7 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
 - **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
 
-## 24. Jeux de fête à 8 : Jardin des Couleurs (17 décembre 2026)
+## 24. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes, Banquise en Miettes (17 décembre 2026)
 
 **Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
 
@@ -531,6 +547,92 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Ordres de direction** (`[1, jx, jy]`, centièmes) envoyés seulement quand la direction change, 9 par seconde au plus (`ENVOI_MS` de `50-partie.js`), sous la limite de débit du Duel.
 - Écran « Jouer en ligne » : choix du mode (`data-act="trMode"`), puis « Partie rapide » (`data-tr="chercher"`), « Créer une partie privée » (`data-tr="creer"`) ou « Rejoindre avec un code » (`data-tr="rejoindre"`) ; bandeau de réseau `#reseau` avec les classes `hidden` et `cache`.
 - Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs jardin-des-couleurs`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 91 %, moyen contre facile 78 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+**Comètes Rebondissantes** (`games/cometes-rebondissantes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un bouclier doit suivre la comète d'assez près.
+- Ordres : `[1, jx]` (bouclier, centièmes, envoyé seulement quand la direction change, même limite de 9 par seconde) et `[2]` (renvoi puissant).
+- **Cartes** : les 8 arènes ; l'arène de la première manche est la carte, les deux suivantes sont tirées dans l'état.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs cometes-rebondissantes`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 98 %, moyen contre facile 93 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart, reconnexion ; navigateur : partie contre le robot sans requête, hors ligne, pair-à-pair, relais forcé, coupures, partie à 4 places lancée à 2.
+
+**Banquise en Miettes** (`games/banquise-en-miettes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un pingouin doit freiner avant l'eau et sauter à temps.
+- Ordres : `[1, jx, jy]` (direction dans le repère de la banquise, centièmes, tournée d'après le côté de la caméra par `ordreDirection` de `jeu/30-regles.js`, envoyée seulement quand elle change, même limite de 9 par seconde), `[2]` (saut) et `[3]` (glissade).
+- **Cartes** : les 8 formes de banquise ; la forme de la première manche est la carte, les deux suivantes sont tirées dans l'état. La grille (9, 11 ou 13 glaçons de côté) suit le nombre de places.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs banquise-en-miettes`) : partie en ligne de 83 à 164 s ; robot difficile contre facile 95 %, moyen contre facile 88 % ; `wrangler dev` à 4 joueurs : parties finies à 0, 150 et 400 ms de latence avec pertes, aucun écart, robot pendant une coupure de 12,5 s puis reprise ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais forcé, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+## 25. Parties créées (Rencontre, 17 et 18 décembre 2026)
+
+Cette section a été demandée pour la version 2 de Rotors Rivaux : « créer une partie et la rejoindre avec un code, ou sans code : le prochain qui arrive entre dans une salle d'attente, et le créateur lance la partie ».
+
+Comme cela touche au serveur commun, le propriétaire a demandé, le 17 décembre 2026, une pull request à part, fusionnée avant celle du jeu. Ses choix du 18 décembre 2026 :
+- en partie rapide, les difficultés se mélangent, comme avant, et le premier arrivé fixe celle des robots ;
+- si le créateur s'en va, le joueur arrivé juste après lui devient le créateur.
+
+Le moteur (`public/temps-reel/moteur.js`, `PROTOCOLE` 2) ne change pas. Il n'y a ni nouveau Durable Object, ni migration, et rien n'est écrit dans le stockage.
+
+### Ce qui change pour les autres jeux en temps réel
+
+**Rien, tant qu'un jeu ne crée pas de partie.** Aucun jeu publié ne le fait.
+
+- **Partie rapide** : inchangée. La file est `<mode>`, ou `<mode>:<niveau>` pour un mode avec robots adverses. Ailleurs, les niveaux se mélangent, et le premier arrivé fixe celui des robots.
+- **Salons par code** (Le Dernier Sas, Toboggan Turbo, Casse en Douce, Poussière d'Empire…) : mêmes règles qu'avant. N'importe quel membre lance la partie, un salon complet part aussitôt, et les refus restent `salon-inconnu` et `salon-pris`.
+- **Annonce d'attente** : toujours `{ t: 'attente', n, max }`. Des champs s'y ajoutent seulement pour une partie créée.
+- **Lanceur** : il n'ajoute `chef`, `ouvert` ou `rejoindre` à l'adresse que si le jeu les demande. Il ne fait suivre au jeu les champs en plus que s'ils sont valides, et un jeu qui ne les attend pas les ignore.
+- **Mise en ligne** : le Worker se redéploie seul à la fusion (`multijoueur.yml`). Pendant les quelques minutes où le site et le Worker n'ont pas la même version, un ancien Worker ignore les nouveaux paramètres. Une partie créée devient alors un salon ordinaire, et « Rejoindre une partie » répond « aucune partie ouverte ». Rien ne tombe en panne.
+- **Coût** : aucune requête ni durée facturée en plus. Une partie créée qui attend coûte autant qu'un salon.
+
+### Partie créée
+
+| Paramètre de `/tr/ws` | Sens |
+| --- | --- |
+| `salon=<code>&creer=1&chef=1` | créer une partie : son créateur seul la lance |
+| `… &ouvert=1` | en plus : « Rejoindre une partie » la trouve sans code |
+| `salon=<code>` | entrer avec le code, comme dans un salon |
+| `salon=<n'importe quel code>&rejoindre=1` | entrer sans code dans la plus ancienne partie créée **ouverte** du jeu qui a une place ; le serveur remplace le code envoyé par le sien |
+
+- **Choix du créateur** : ceux qui entrent, avec ou sans code, prennent le mode, le niveau et la carte du créateur, quels que soient les leurs (groupe `chef:<code>`).
+- **Lancement** : seul le créateur lance, et un `lancer` d'un autre membre est ignoré.
+  - La partie ne commence pas d'elle-même quand elle est complète ; un joueur de plus est alors refusé (`salon-inconnu`).
+  - Au bout de 10 minutes (`salonMs` du moteur), l'appareil du créateur lance la partie avec ceux qui sont là, comme pour un salon.
+- **Départ du créateur** (« annuler », connexion fermée ou en erreur) : le joueur arrivé juste après lui (le plus ancien qui attend encore) devient le créateur.
+  - Il garde le mode, le niveau, la carte et l'ouverture de la partie.
+  - Il reçoit `chef: 1` dans l'annonce d'attente, et lui seul peut lancer.
+  - Rien ne change pour les autres, sinon le nombre de joueurs.
+  - S'il ne reste personne, la partie disparaît.
+- **Partie créée sans `ouvert`** : jamais proposée à « Rejoindre une partie ». S'il n'y a aucune partie ouverte, la réponse est `salon-inconnu`.
+- **Annonce d'attente** d'une partie créée : `{ t: 'attente', n, max, mode, niveau, carte, code, ouvert }`, plus `chef: 1` chez son créateur seulement.
+  - Le lanceur fait suivre au jeu `{ etat: 'attente', n, max, mode, niveau, salon, ouvert, chef }`.
+  - Le moteur ne transmet au jeu que `n` et `max`. Un jeu qui veut le reste le lit dans le message du lanceur (`message`, `source === parent`), pendant l'attente seulement.
+  - Celui qui est entré sans code apprend ainsi le code, par exemple pour rejouer ensemble. Celui qui prend la main l'apprend aussi, pour montrer « Lancer ».
+- **Le code** n'est gardé que dans la connexion, le temps de l'attente, comme pour un salon.
+
+### Messages ajoutés (protocole temps réel 2, inchangé)
+
+| Sens | Message |
+| --- | --- |
+| client → Rencontre | paramètres `chef`, `ouvert`, `rejoindre` (avec `salon`) |
+| Rencontre → client | `attente { n, max, mode, niveau, carte, code, ouvert[, chef] }` (partie créée seulement) |
+| jeu → lanceur | `chercher { …, config: { …, salon, creer, chef, ouvert, rejoindre } }` |
+| lanceur → jeu | `attente { n, max, mode, niveau, salon, ouvert, chef }` (partie créée seulement) |
+
+### Contrôles
+
+`testerPartiesCreees` de `scripts/tester-temps-reel.mjs` (Worker avec de faux Durable Objects) tourne sur le premier jeu qui a un mode à 3 vrais joueurs au moins. Il vérifie :
+- une partie ouverte rejointe sans code et avec le code, dans le mode et le niveau du créateur, avec `chef: 1` chez le créateur seulement ;
+- qu'un `lancer` d'un autre membre est ignoré, et que le créateur lance ;
+- qu'une partie privée n'est jamais proposée sans code ;
+- qu'une partie complète attend son créateur et refuse un joueur de plus ;
+- qu'au départ du créateur, le joueur arrivé juste après lui prend la main, avec le même mode et le même niveau, et que lui seul la lance ;
+- qu'une partie vidée n'est plus proposée ;
+- qu'en partie rapide, les niveaux se mélangent et que le premier arrivé fixe celui des robots.
+
+`node scripts/tester-temps-reel.mjs`, lancé sur tous les jeux en temps réel : résultat dans la pull request.
+
+### Avec les pseudos (section 26)
+
+Les pseudos changent aussi `annoncer` dans `rencontre.js` et la ligne du lanceur qui fait suivre l'attente au jeu. Les deux sont réunis dans le même message : voir la fin de la section 26.
 
 ## 26. Pseudos du profil dans les jeux en temps réel (Rencontre et lanceur, 18 décembre 2026)
 
@@ -554,6 +656,9 @@ Demandé avec Volcan Boum (`docs/cadrage-volcan-boum.md`, choix de Jérémy du 1
 - `testerPseudos` (Worker avec de faux Durable Objects) : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp. Il passe sur le premier jeu d'affrontement, et sur le premier jeu d'affrontement dont le mode par défaut a plus de 2 places s'il en existe un.
 - Un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer », comme un jeu coopératif (la Rencontre le faisait déjà : section 16), dans les tests du Worker, de wrangler et du navigateur ; sans un tel jeu, ces tests sont sautés. Le test des modes du Worker essaie aussi un groupe complet de 8 et un relais à huit quand le jeu testé a un mode de 8 vrais joueurs (par exemple `node scripts/tester-temps-reel.mjs volcan-boum`).
 
-### Rencontre avec d'autres pull requests ouvertes
+### Avec les parties créées (section 25)
 
-La #600 (parties créées, section 25) change aussi `annoncer` dans `rencontre.js` et la ligne du lanceur qui fait suivre l'attente au jeu. La seconde des deux pull requests fusionnée doit réunir les deux : les champs d'une partie créée et les pseudos dans le même message.
+Les deux sont réunis dans la même annonce d'attente :
+- une partie créée annonce `{ t: 'attente', n, max, mode, niveau, carte, code, ouvert }`, plus `chef: 1` chez son créateur seulement ;
+- si le jeu demande les pseudos, `noms` et `moi` s'y ajoutent, et le lanceur fait suivre `{ etat: 'attente', n, max, mode, niveau, salon, ouvert, chef, noms, moi }` ;
+- un groupe sans pseudo, hors d'une partie créée, reçoit toujours `{ t: 'attente', n, max }`.

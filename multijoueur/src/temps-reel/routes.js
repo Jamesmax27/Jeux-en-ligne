@@ -1,11 +1,14 @@
 // ==========================================================================
 // Adresses temps réel du Worker multijoueur (docs/cadrage-temps-reel.md) :
 //
-//   GET /tr/ws?jeu=<id>&sim=<empreinte>&proto=<n>[&mode=&carte=&niveau=][&salon=<code>[&creer=1]]
+//   GET /tr/ws?jeu=<id>&sim=<empreinte>&proto=<n>[&mode=&carte=&niveau=][&salon=<code>[&creer=1[&chef=1[&ouvert=1]]][&rejoindre=1]]
 //              WebSocket : recherche d'une partie (Rencontre du jeu) dans un mode
 //              du jeu, sur une carte (ou au hasard), avec un niveau de robots.
 //              salon : partie privée (code de 4 caractères, seuls les joueurs du
-//              même code sont réunis) ; creer=1 : c'est ce joueur qui l'ouvre.
+//              même code sont réunis) ; creer=1 : c'est ce joueur qui l'ouvre ;
+//              chef=1 : lui seul la lancera ; ouvert=1 : « Rejoindre une partie »
+//              la trouve sans code ; rejoindre=1 : entrer dans la plus ancienne
+//              partie ouverte (le code envoyé ne compte pas).
 //              Ouvert par le lanceur du site au clic sur « Jouer en ligne »,
 //              jamais à l'ouverture du site.
 //   GET /tr/duel?nom=<partie>&jeton=<jeton>          WebSocket : la partie
@@ -87,6 +90,7 @@ export async function routeTempsReel(request, env, chemin, origines) {
       if (!salonValide(salon)) return texte('Code de salon invalide', 400);
       cible.searchParams.set('salon', salon);
       if (url.searchParams.get('creer') === '1') cible.searchParams.set('creer', '1');
+      for (const cle of ['chef', 'ouvert', 'rejoindre']) if (url.searchParams.get(cle) === '1') cible.searchParams.set(cle, '1');
     }
     return env.RENCONTRE.get(env.RENCONTRE.idFromName(`rencontre:${jeu}`)).fetch(new Request(cible, request));
   }
