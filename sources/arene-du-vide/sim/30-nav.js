@@ -69,7 +69,8 @@
   }
 
   // Point de navigation le plus proche de (x, y, z) dans un rayon (sol au même niveau à 1,6 m près).
-  function plusProche(A, nav, x, y, z, rmax) {
+  // sansPortail : jamais l'entrée d'un portail (un but posé dessus téléporterait le robot à l'arrivée)
+  function plusProche(A, nav, x, y, z, rmax, sansPortail) {
     var best = -1, bd = rmax * rmax, H = nav.H, T = nav.T;
     var cx = Math.floor((x - nav.o) / T), cz = Math.floor((z - nav.o) / T);
     var rc = Math.ceil(rmax / T);
@@ -78,6 +79,7 @@
       var L = H[j * nav.n + i];
       for (var q = 0; q < L.length; q++) {
         var p = nav.P[L[q]];
+        if (sansPortail && p.special === 2) continue;
         var dy = p.y - y;
         if (dy > 1.0 || dy < -1.8) continue;
         var d = dist2h(x, z, p.x, p.z) + dy * dy * 0.5;
@@ -87,11 +89,12 @@
     return best;
   }
 
-  function ajouterPoint(nav, x, y, z, special) {
+  // force : sans fusion avec un point voisin (point miroir d'un point qui vient d'être posé)
+  function ajouterPoint(nav, x, y, z, special, force) {
     var T = nav.T, cx = Math.floor((x - nav.o) / T), cz = Math.floor((z - nav.o) / T);
     if (cx < 0 || cz < 0 || cx >= nav.n || cz >= nav.n) return -1;
     var L = nav.H[cz * nav.n + cx];
-    if (!special) for (var q = 0; q < L.length; q++) {
+    if (!special && !force) for (var q = 0; q < L.length; q++) {
       var p = nav.P[L[q]];
       if (dist2h(x, z, p.x, p.z) < 0.9 * 0.9 && abs(p.y - y) < 0.6) return L[q];
     }
@@ -112,6 +115,12 @@
     return false;
   }
 
+  // Un pilote peut-il se tenir là (dessus d'un solide, rien au-dessus, hors des zones exclues) ?
+  function pointPose(A, x, y, z) {
+    if (solSous(A, x, y + 0.05, z, 0.1, 0.6) > y + 0.01) return false;     // recouvert par autre chose
+    return libre(A, x, y + 0.02, z) && !horsNav(A, x, y, z);
+  }
+
   var NAVS = {};
   function navDe(A) {
     if (NAVS[A.id]) return NAVS[A.id];
@@ -127,11 +136,11 @@
         var x = nx === 1 ? (s.x0 + s.x1) / 2 : s.x0 + 0.5 + (w - 1) * a / (nx - 1);
         var z = nz === 1 ? (s.z0 + s.z1) / 2 : s.z0 + 0.5 + (p - 1) * c / (nz - 1);
         var y = hautSous(s, x - R.rayon, x + R.rayon, z - R.rayon, z + R.rayon);
-        var sol = solSous(A, x, y + 0.05, z, 0.1, 0.6);
-        if (sol > y + 0.01) continue;                          // recouvert par autre chose
-        if (!libre(A, x, y + 0.02, z)) continue;
-        if (horsNav(A, x, y, z)) continue;
-        ajouterPoint(nav, x, y, z, 0);
+        if (!pointPose(A, x, y, z)) continue;
+        var avant = nav.P.length;
+        // les arènes sont symétriques par leur centre : le miroir d'un nouveau point est posé aussitôt, pour
+        // que la carte soit la même des deux côtés (sinon la fusion des points voisins dépend de l'ordre)
+        if (ajouterPoint(nav, x, y, z, 0) === avant && dist2h(x, z, -x, -z) >= 0.9 * 0.9 && pointPose(A, -x, y, -z)) ajouterPoint(nav, -x, y, -z, 0, true);
       }
     }
     // 2. Tremplins et portails : un point spécial à leur centre.

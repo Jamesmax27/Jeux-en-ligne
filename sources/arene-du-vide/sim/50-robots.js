@@ -22,8 +22,10 @@
   var MV = [0, 0];
 
   function pasRobots(etat, A, alea) {
-    var n = etat.p.length, nav = null;
-    for (var c = 0; c < n; c++) {
+    var n = etat.p.length, nav = null, sens = (etat.k | 0) & 1;
+    // ordre alterné d'un tick à l'autre : le robot qui joue après les autres voit leurs nouvelles positions
+    for (var r = 0; r < n; r++) {
+      var c = sens ? n - 1 - r : r;
       var niv = etat.ctl[c];
       if (niv === 0) continue;
       var p = etat.p[c];
@@ -33,7 +35,7 @@
       var N = NIV[niv] || NIV[2], ia = p.ia, k = etat.k | 0;
       if (ia.r > 0) ia.r--;
       if (ia.vu < 999) ia.vu++;
-      if ((k + c) % 3 === 0) percevoir(etat, A, c, N, alea);
+      if (k % 3 === 0) percevoir(etat, A, c, N, alea);
       // bruit de visée renouvelé
       if (--ia.ec <= 0) {
         ia.ec = 8 + alea(10);
@@ -134,7 +136,7 @@
   function choisirBut(etat, A, nav, c, alea) {
     var p = etat.p[c], ia = p.ia, e = etat.eq[c], i, best = -1, bd = INF, ob, d;
     // porteur du drapeau : à la base
-    if (etat.rg === RG_DRAP && p.dra >= 0) return plusProche(A, nav, A.drap[e & 1].x, A.drap[e & 1].y, A.drap[e & 1].z, 4);
+    if (etat.rg === RG_DRAP && p.dra >= 0) return plusProche(A, nav, A.drap[e & 1].x, A.drap[e & 1].y, A.drap[e & 1].z, 4, true);
     // blessé : soins
     if (p.v < 55) for (i = 0; i < A.obj.length; i++) {
       ob = A.obj[i];
@@ -142,7 +144,7 @@
       d = dist2(p.x, p.y, p.z, ob.x, ob.y, ob.z);
       if (d < bd) { bd = d; best = i; }
     }
-    if (best >= 0 && bd < 30 * 30) return plusProche(A, nav, A.obj[best].x, A.obj[best].y, A.obj[best].z, 3);
+    if (best >= 0 && bd < 30 * 30) return plusProche(A, nav, A.obj[best].x, A.obj[best].y, A.obj[best].z, 3, true);
     if (etat.rg === RG_DRAP) {
       // rôle : un seul défenseur par équipe (le 2e de l'équipe), les autres attaquent
       var rang = 0;
@@ -150,15 +152,15 @@
       ia.ro = rang === 1 ? 1 : 0;
       var mien = etat.dr[e & 1], sien = etat.dr[1 - (e & 1)], bse = A.drap[e & 1];
       // notre drapeau enlevé : le défenseur (et deux attaquants sur trois) poursuit le porteur ou va le rendre
-      if (mien.e !== 0 && (ia.ro === 1 || alea(3) !== 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4);
+      if (mien.e !== 0 && (ia.ro === 1 || alea(3) !== 0)) return plusProche(A, nav, mien.x, mien.y, mien.z, 4, true);
       // leur drapeau porté par un des nôtres : on l'escorte vers notre base
       if (sien.e === 1 && ia.ro === 0) {
         var por = etat.p[sien.c];
-        if (por && por.v > 0) return plusProche(A, nav, por.x + (alea(7) - 3), por.y, por.z + (alea(7) - 3), 4);
+        if (por && por.v > 0) return plusProche(A, nav, por.x + (alea(7) - 3), por.y, por.z + (alea(7) - 3), 4, true);
       }
-      if (ia.ro === 0 || sien.e === 2) return plusProche(A, nav, sien.x, sien.y, sien.z, 4);
+      if (ia.ro === 0 || sien.e === 2) return plusProche(A, nav, sien.x, sien.y, sien.z, 4, true);
       // défenseur : autour de sa base
-      return plusProche(A, nav, bse.x + (alea(13) - 6), bse.y, bse.z + (alea(13) - 6), 4);
+      return plusProche(A, nav, bse.x + (alea(13) - 6), bse.y, bse.z + (alea(13) - 6), 4, true);
     }
     if (etat.rg === RG_ZONE) {
       var zb = -1;
@@ -171,18 +173,18 @@
       }
       if (zb < 0) zb = (c + ((etat.k | 0) >> 9)) % etat.zn.length;
       var Zb = A.zones[zb], rz = Zb.r * 0.6, rr = Zb.r > 4 ? Zb.r : 4;
-      var pz = plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, rr);
-      return pz >= 0 ? pz : plusProche(A, nav, Zb.x, Zb.y, Zb.z, rr + 1);
+      var pz = plusProche(A, nav, Zb.x + (alea(21) - 10) / 10 * rz, Zb.y, Zb.z + (alea(21) - 10) / 10 * rz, rr, true);
+      return pz >= 0 ? pz : plusProche(A, nav, Zb.x, Zb.y, Zb.z, rr + 1, true);
     }
     // éliminations : le dernier ennemi aperçu, un bonus, ou un point au hasard
-    if (ia.vu < 100) return plusProche(A, nav, ia.lx, ia.ly, ia.lz, 4);
+    if (ia.vu < 100) return plusProche(A, nav, ia.lx, ia.ly, ia.lz, 4, true);
     if (alea(2) === 0) {
       var dispo = [];
       for (i = 0; i < A.obj.length; i++) if (etat.o[i] === 0 && (etat.bn || A.obj[i].t === 'sante' || A.obj[i].t === 'mega' || A.obj[i].t === 'armure')) dispo.push(i);
-      if (dispo.length) { ob = A.obj[dispo[alea(dispo.length)]]; return plusProche(A, nav, ob.x, ob.y, ob.z, 3); }
+      if (dispo.length) { ob = A.obj[dispo[alea(dispo.length)]]; return plusProche(A, nav, ob.x, ob.y, ob.z, 3, true); }
     }
     var ap = A.app[alea(A.app.length)];
-    return plusProche(A, nav, ap.x, ap.y, ap.z, 3);
+    return plusProche(A, nav, ap.x, ap.y, ap.z, 3, true);
   }
 
   // --- Déplacement ---------------------------------------------------------------------------
@@ -265,6 +267,13 @@
         mx = MV[0]; mz = MV[1];
         if ((ia.mo === L_SAUT || ia.mo === L_DOUBLE) && !ia.sj && p.s) { saut = 1; ia.sj = 1; }
         else if (ia.mo === L_DOUBLE && !p.s && !p.d2 && p.vy < 1.5) saut = 1;
+        // en mission sous le feu (porteur, attaquant) : il zigzague et saute sans quitter son chemin
+        if (combat && dC < 24 && !ia.vol && ia.mo !== L_SAUT && ia.mo !== L_DOUBLE && ia.mo !== L_TREMPLIN && !P.special) {
+          if (--ia.et <= 0) { ia.et = 8 + alea(16); ia.es = -ia.es; }
+          var zx = mx - mz * ia.es * 0.6, zz = mz + mx * ia.es * 0.6, zn = F.sqrt(zx * zx + zz * zz);
+          if (zn > 0.01) { zx /= zn; zz /= zn; if (solDevant(A, p, zx, zz)) { mx = zx; mz = zz; } }
+          if (!saut && p.s && abs(P.y - p.y) < 0.5 && alea(1000) < N.saute * 600) saut = 1;
+        }
         var atteint = d < (P.special ? 1.0 : 0.75) && p.y > P.y - 1.2 && p.y < P.y + 1.6;
         if (atteint) {
           ia.pr = ia.ch[ia.pi]; ia.pi++; ia.sj = 0;

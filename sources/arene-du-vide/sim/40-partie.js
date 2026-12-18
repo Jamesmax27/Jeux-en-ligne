@@ -91,6 +91,9 @@
     for (i = 0; i < camps; i++) etat.p[i].ka = 0;
     for (i = 0; i < R.historique * camps * 3; i++) etat.hi.push(0);
     for (i = 0; i < R.historique; i++) noterPositions(etat, i);
+    // carte de navigation des robots construite tout de suite (40 à 150 ms sur un ordinateur, une fois par
+    // arène et par appareil) : au départ plutôt qu'au premier tick des robots, en pleine partie
+    navDe(A);
     return etat;
   }
 
@@ -442,6 +445,7 @@
           if (d.e === 2) { rentrerDrapeau(etat, A, d, i); p.ca += 1; sortie('annonce', 'drapRendu', c, i); break; }
         } else if (p.dra < 0) {
           d.e = 1; d.c = c; p.dra = i; p.bo[B_INVISIBLE] = 0;
+          if (p.ia) { p.ia.rc = 0; p.ia.pi = p.ia.ch.length; }   // robot : nouveau chemin, sans portail
           sortie('annonce', 'drapPris', c, i);
           break;
         }

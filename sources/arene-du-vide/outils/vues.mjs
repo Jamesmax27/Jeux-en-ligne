@@ -40,6 +40,7 @@ for (const id of ids) {
     ['haut-nord', 0, 14, b * 0.95, 0, -0.42],
     ['haut-est', b * 0.95, 10, 0, -Math.PI / 2, -0.3],
     ['angle', -b * 0.7, 6, -b * 0.7, Math.PI * 0.75, -0.18],
+    ['dessus', 0.01, b * 1.55, 0.01, 0, -1.55],
   ];
   for (const [nom, x, y, z, l, t] of vues) {
     const ok = await page.evaluate(([id, x, y, z, l, t]) => window.ADV_TEST && window.ADV_TEST.vue(id, x, y, z, l, t), [id, x, y, z, l, t]);

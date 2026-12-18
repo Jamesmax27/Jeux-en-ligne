@@ -301,6 +301,10 @@
       P.bloc(-3, 1.6, -2.4, 3, 2.4, 2.4, M_COQUE, false);
       P.bloc(-11, -1, -6, -6, 0, -2, M_COQUE, true).bloc(6, 3, -7, 10, 3.6, -4, M_ACIER, true).bloc(-9, 5.5, 3, -5, 6.1, 6, M_METAL, true).bloc(-1, -2, -9, 2, -1.2, -6.5, M_COQUE, true);
       P.tremplin(-9, 0, -13, -8.5, 0, -4, true, 2);
+      // longeron de la quille, resté entier le long de la brèche : on passe d'une moitié à l'autre à pied,
+      // à l'abri de quelques tôles (sinon toute la partie se joue en flottant au milieu des débris)
+      P.dalle(-12, -10, -10, 10, 0, 0.5, M_ACIER, true);
+      P.bloc(-12, 0, -3, -11.6, 1.3, 1, M_COQUE, true).bloc(-10.4, 0, 4, -10, 1.1, 7, M_COQUE, true);
       // portail : bout de la galerie est → débris du centre
       P.portail(-10, 5, -38, 0, 2.4, 2.2, PI / 2, true);
       // drapeaux, zones, apparitions, objets

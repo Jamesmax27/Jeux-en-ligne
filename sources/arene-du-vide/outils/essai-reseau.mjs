@@ -10,7 +10,9 @@
 // hachages sur les 8 appareils ; ticks à l'heure ; ordres BOUGER refusés seulement autour d'une
 // réapparition (numéro de vie changé) ; part des rayons visés qui touchent (le tireur a raison).
 //
-//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400]
+//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400] [--appareils 8] [--cartes station,temple…]
+//   (moins de 8 appareils : le dernier lance la partie, des robots prennent les places libres ; le serveur
+//   les fait alors penser lui aussi)
 //
 // Outil de mise au point (jamais lancé par « Contrôle des jeux » : il démarre wrangler dev).
 // =============================================================================================
@@ -25,7 +27,10 @@ const args = process.argv.slice(2);
 const DUREE = Number(args.find((a) => /^\d+$/.test(a)) || 60) * 1000;
 const iL = args.indexOf('--latences');
 const LATENCES = (iL >= 0 ? args[iL + 1] : '0,150,400').split(',').map(Number);
-const CARTES = ['station', 'temple', 'geante', 'epave', 'forge', 'glace'];
+const iA = args.indexOf('--appareils');
+const NB = iA >= 0 ? Math.max(2, Math.min(8, Number(args[iA + 1]) || 8)) : 8;
+const iC = args.indexOf('--cartes');
+const CARTES = iC >= 0 ? args[iC + 1].split(',') : ['station', 'temple', 'geante', 'epave', 'forge', 'glace'];
 const PORT = 8798;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -122,7 +127,11 @@ function appareil(partie, n) {
   };
   function recevoir(m) {
     if (m.t === 'snap') { a.snaps++; a.s.restaurer(m.snap); a.attendSnap = false; a.file = a.file.filter((p) => p.k > m.snap.k); jouer(); }
-    else if (m.t === 'k') { a.file.push(m); jouer(); }
+    else if (m.t === 'k') {
+      const now = Date.now();
+      if (a.tk) a.ecartMax = Math.max(a.ecartMax || 0, now - a.tk);
+      a.tk = now; a.file.push(m); jouer();
+    }
     else if (m.t === 'fin') a.fin = true;
   }
   function jouer() {
@@ -264,9 +273,10 @@ const parties = LATENCES.map((l, i) => nouvellePartie(l, CARTES[i % CARTES.lengt
 let images = 0;
 try {
   for (const P of parties) {
-    for (let i = 0; i < 8; i++) P.js.push(appareil(P, i));
+    for (let i = 0; i < NB; i++) P.js.push(appareil(P, i));
     const attentes = [];
     for (const j of P.js) { attentes.push(j.chercher()); await attendre(200); }
+    if (NB < 8) { await attendre(1500); (await P.js[NB - 1].recherche).send(JSON.stringify({ t: 'lancer' })); }
     await Promise.all(attentes);
     console.log(`partie ${P.carte}, latence ${P.latence} ms : camps ${P.js.map((j) => j.camp).join(',')}, contrôle ${P.js[0].s.etat.ctl.join(',')}`);
   }
@@ -298,7 +308,7 @@ for (const P of parties) {
   const pire = Math.max(...P.js.map((j) => j.maxFenetre));
   console.log(`— ${P.carte}, latence ${P.latence} ms (gigue 40 %)`);
   console.log(`  hachages : ${communs} comparés, ${diff} écart(s) ; fermetures : ${ferm.join(' | ') || 'aucune'} ; instantanés : ${P.js.reduce((n, j) => n + j.snaps, 0)}`);
-  console.log(`  débit : pire fenêtre de 10 s ${pire} messages (limite 150) ; cadence des ticks ${Math.min(...cad).toFixed(3)} à ${Math.max(...cad).toFixed(3)}`);
+  console.log(`  débit : pire fenêtre de 10 s ${pire} messages (limite 150) ; cadence des ticks ${Math.min(...cad).toFixed(3)} à ${Math.max(...cad).toFixed(3)} ; plus long silence entre deux ticks reçus ${Math.max(...P.js.map((j) => j.ecartMax || 0))} ms (latence comprise)`);
   console.log(`  BOUGER : ${b.ok} acceptés, ${b.non} refusés (${P.refusBouger.vie} autour d'une réapparition, ${P.refusBouger.autres} autres ${JSON.stringify(P.refusBouger.raisons)})`);
   console.log(`  RAYON : ${r.ok} acceptés, ${r.non} refusés ; ${P.envois.vises} visés sur une cible → ${P.touches} touches (${P.envois.vises ? Math.round(100 * P.touches / P.envois.vises) : 0} %), ${P.proteges} sur un pilote protégé`);
   const ec = (P.ecarts || []).sort((x, y) => x - y), qe = (q) => ec.length ? ec[Math.min(ec.length - 1, Math.floor(q * ec.length))].toFixed(1) : '-';
