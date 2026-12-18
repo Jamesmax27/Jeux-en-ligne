@@ -85,7 +85,8 @@ catch {
 }
 
 // Serveur imité : fichiers de public/, vraie fonction du profil, base en mémoire.
-const env = { DB: baseD1(), IP_SALT: 'sel', ASSETS: { fetch: async () => new Response(CATALOGUE) } };
+// Annonces préparées (functions/_nouveautes-preparees.js) : pas ici, le test pose les siennes.
+const env = { DB: baseD1(), IP_SALT: 'sel', NOUVEAUTES_PREPAREES: 'non', ASSETS: { fetch: async () => new Response(CATALOGUE) } };
 const { onRequestPost: apiProfil } = await import('../functions/api/profil.js');
 async function appelApi(corps, ip = '192.0.2.1') {
   const r = await apiProfil({
@@ -650,16 +651,81 @@ try {
   await esNv.contexte.close();
   await activer(n3, false);
 
+  // Boutons ajoutés le 17 décembre 2026 (annonces des fêtes, functions/_nouveautes-preparees.js).
+  console.log('Nouveautés : boutons « Jeux multijoueur », « Mon code de sauvegarde », « Proposer un jeu »');
+  const bt = await appareil();
+  await bt.ouvrir('/');
+  await bt.poser({ jours: 1, dernier: '2000-01-01' });
+  const n4 = await ecrireNouveaute({ cible: 'tous', action: 'multijoueur', textes: { fr: { titre: 'Joue en famille', texte: 'Des jeux à plusieurs, chacun sur son téléphone.' } } });
+  await bt.synchroniser();
+  await bt.ouvrir('/');
+  const vue4 = await vueNouveaute(bt.page);
+  verifier(await bt.nouveauteVisible() && vue4.id === String(n4) && vue4.lien === '/#multijoueur' && vue4.action === textes['nouveautes.action.multijoueur'],
+    '« Jeux multijoueur » : lien vers la rubrique Multijoueur de l\'accueil', vue4);
+  await bt.page.click('#nouveaute-banniere [data-nouveaute="action"]');
+  const choisie = await bt.page.waitForFunction(() => document.querySelector('[data-cle="collection:multi"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).then(() => true, () => false);
+  await bt.page.waitForTimeout(1000); // défilement doux jusqu'aux jeux
+  const vueMulti = () => bt.page.evaluate(() => ({
+    cartes: document.querySelectorAll('#grille > *').length,
+    multi: document.querySelectorAll('#grille .badge-multi').length,
+    ancre: location.hash, chemin: location.pathname,
+    haut: Math.round(document.getElementById('resultats').getBoundingClientRect().top),
+    banniere: !document.getElementById('nouveaute-banniere').hidden,
+  }));
+  const apresMulti = await vueMulti();
+  verifier(choisie && apresMulti.cartes > 0 && apresMulti.multi === apresMulti.cartes && apresMulti.ancre === '' && apresMulti.chemin === '/'
+    && apresMulti.haut < 844 * 0.7 && !apresMulti.banniere,
+  'toucher : rubrique Multijoueur choisie, jeux à l\'écran, ancre retirée, bannière fermée', apresMulti);
+  verifier((await bt.memoireNouveautes())?.masquees?.[n4] === -1, '« Jeux multijoueur » touché : annonce lue pour toujours', await bt.memoireNouveautes());
+  await bt.capture('20-nouveaute-multijoueur');
+  await bt.ouvrir('/#multijoueur');
+  await bt.page.waitForTimeout(800);
+  const arrivee = await vueMulti();
+  verifier(arrivee.cartes > 0 && arrivee.multi === arrivee.cartes && arrivee.ancre === '', 'arrivée par /#multijoueur : rubrique Multijoueur choisie', arrivee);
+  await activer(n4, false);
+
+  const n5 = await ecrireNouveaute({ cible: 'tous', action: 'code', textes: { fr: { titre: 'Nouveau téléphone ?', texte: 'Garde ta progression avec ton code de sauvegarde.' } } });
+  await bt.synchroniser();
+  await bt.ouvrir('/');
+  const vue5 = await vueNouveaute(bt.page);
+  verifier(await bt.nouveauteVisible() && vue5.id === String(n5) && vue5.lien === '/profil/#bloc-code' && vue5.action === textes['nouveautes.action.code'],
+    '« Mon code de sauvegarde » : lien vers le bloc du code du profil', vue5);
+  await Promise.all([bt.page.waitForURL(`${BASE}/profil/#bloc-code`), bt.page.click('#nouveaute-banniere [data-nouveaute="action"]')]);
+  const blocOuvert = await bt.page.waitForFunction(() => document.getElementById('bloc-code')?.open === true, null, { timeout: 5000 }).then(() => true, () => false);
+  verifier(blocOuvert, 'toucher : le profil s\'ouvre sur le bloc « Code de sauvegarde », déplié');
+  await activer(n5, false);
+
+  const n6 = await ecrireNouveaute({ cible: 'tous', action: 'proposer',
+    textes: { fr: { titre: 'Ton idée peut devenir un jeu', texte: 'Raconte-nous ton idée.' }, de: { titre: 'Deine Idee', texte: 'Erzähl uns deine Idee.' } } });
+  await bt.synchroniser();
+  await bt.ouvrir('/');
+  const vue6 = await vueNouveaute(bt.page);
+  verifier(await bt.nouveauteVisible() && vue6.id === String(n6) && vue6.lien === '/proposer/' && vue6.action === textes['nouveautes.action.proposer'],
+    '« Proposer un jeu » : lien vers le formulaire de demandes', vue6);
+  await bt.ouvrir('/de/');
+  const vue6de = await vueNouveaute(bt.page);
+  verifier(vue6de.lien === '/de/vorschlagen/' && vue6de.action === textesDe['nouveautes.action.proposer'], 'en allemand : formulaire allemand, bouton traduit', vue6de);
+  await Promise.all([bt.page.waitForURL(`${BASE}/de/vorschlagen/`), bt.page.click('#nouveaute-banniere [data-nouveaute="action"]')]);
+  verifier((await bt.memoireNouveautes())?.masquees?.[n6] === -1, '« Proposer un jeu » touché : annonce lue pour toujours');
+  verifier(!bt.erreurs.length, 'aucune erreur JavaScript', bt.erreurs);
+  await bt.contexte.close();
+  await activer(n6, false);
+
   // ------------------------------------------------------------------------
   // Onglet « Nouveautés » de /idees, comme le propriétaire le remplira : la vraie
-  // annonce dans les 5 langues, fin « lundi 14 décembre 01:00 » à l'heure de Paris.
+  // annonce dans les 5 langues, fin « lundi 14 décembre 2099 01:00 » à l'heure de Paris (date fixe dans
+  // l'avenir et en hiver : le formulaire refuse une fin passée).
   console.log('Onglet « Nouveautés » de /idees (heure de Paris)');
   const admin = await appareil({ largeur: 1280, hauteur: 900, fuseau: 'Europe/Paris' });
   await admin.page.goto(`${BASE}/idees/#nouveautes`);
   await admin.page.waitForFunction(() => /annonce/.test(document.getElementById('nouveautes-resume').textContent), null, { timeout: 15000 });
   const resumeAdmin = await admin.page.textContent('#nouveautes-resume');
   verifier(/^\d+ annonces? · \d+ en cours$/.test(resumeAdmin), 'liste des annonces chargée', resumeAdmin);
+  const annoncesAvant = (await env.DB.prepare('SELECT COUNT(*) AS n FROM nouveautes').first()).n;
   await admin.page.click('#nouveautes-ajouter');
+  const boutonsAdmin = await admin.page.$$eval('#nouveaute-action option', (os) => os.map((o) => o.value));
+  verifier(['code', 'multijoueur', 'proposer'].every((v) => boutonsAdmin.includes(v)) && boutonsAdmin.every((v) => R.NOUVEAUTES_ACTIONS.includes(v)),
+    'menu « Bouton » : « Mon code de sauvegarde », « Jeux multijoueur », « Proposer un jeu » proposés, rien d\'inconnu du serveur', boutonsAdmin);
   for (const [i, lang] of ['fr', 'en', 'es', 'pt', 'de'].entries()) {
     if (lang !== 'fr') await admin.page.click(`#nouveaute-langues > details:nth-child(${i + 1}) > summary`);
     for (const champ of ['titre', 'texte', 'details']) await admin.page.fill(`#nouveaute-${lang}-${champ}`, ANNONCE[lang][champ]);
@@ -667,15 +733,15 @@ try {
   verifier(await admin.page.textContent('#nouveaute-apercu-titre') === ANNONCE.fr.titre, 'aperçu du titre pendant la saisie');
   await admin.page.selectOption('#nouveaute-cible', 'sans-pseudo');
   await admin.page.selectOption('#nouveaute-action', 'pseudo');
-  await admin.page.fill('#nouveaute-fin', '2026-12-14T01:00');
+  await admin.page.fill('#nouveaute-fin', '2099-12-14T01:00');
   await admin.capture('18-idees-formulaire');
   await admin.page.click('#nouveaute-enregistrer');
   await admin.page.waitForFunction(() => /enregistrée/.test(document.getElementById('nouveautes-message').textContent), null, { timeout: 10000 });
   const idAdmin = Number((await admin.page.textContent('#nouveautes-message')).match(/n° (\d+)/)?.[1]);
   const lireAnnonce = () => env.DB.prepare('SELECT * FROM nouveautes WHERE id = ?').bind(idAdmin).first();
   let ligneAdmin = await lireAnnonce();
-  const finLundi = Date.UTC(2026, 11, 14, 0, 0);
-  verifier(ligneAdmin?.fin === finLundi, 'fin « 14/12/2026 01:00 » à Paris = lundi 14 décembre 00:00 UTC (fin de la semaine du podium)', { fin: ligneAdmin?.fin, attendu: finLundi });
+  const finLundi = Date.UTC(2099, 11, 14, 0, 0);
+  verifier(ligneAdmin?.fin === finLundi, 'fin « 14/12/2099 01:00 » à Paris = lundi 14 décembre 00:00 UTC (heure d\'hiver)', { fin: ligneAdmin?.fin, attendu: finLundi });
   verifier(ligneAdmin && Math.abs(ligneAdmin.debut - Date.now()) < 120000, 'début : maintenant (champ pré-rempli)', ligneAdmin?.debut);
   const textesAdmin = ligneAdmin ? JSON.parse(ligneAdmin.textes) : {};
   const identiques = Object.keys(ANNONCE).every((l) => ['titre', 'texte', 'details'].every((c) => textesAdmin[l]?.[c] === ANNONCE[l][c]));
@@ -692,14 +758,14 @@ try {
     fin: document.getElementById('nouveaute-fin').value, cible: document.getElementById('nouveaute-cible').value,
     de: document.getElementById('nouveaute-de-titre').value, details: document.getElementById('nouveaute-fr-details').value,
   }));
-  verifier(formAdmin.fin === '2026-12-14T01:00' && formAdmin.cible === 'sans-pseudo' && formAdmin.de === ANNONCE.de.titre && formAdmin.details === ANNONCE.fr.details,
+  verifier(formAdmin.fin === '2099-12-14T01:00' && formAdmin.cible === 'sans-pseudo' && formAdmin.de === ANNONCE.de.titre && formAdmin.details === ANNONCE.fr.details,
     '« Modifier » : formulaire rempli (fin à l\'heure de Paris, allemand, texte complet)', formAdmin);
   await admin.page.fill('#nouveaute-rappel', '5');
   await admin.page.click('#nouveaute-enregistrer');
   await admin.page.waitForFunction(() => /enregistrée/.test(document.getElementById('nouveautes-message').textContent) && document.getElementById('nouveaute-form').hidden, null, { timeout: 10000 });
   ligneAdmin = await lireAnnonce();
   const nombreAnnonces = (await env.DB.prepare('SELECT COUNT(*) AS n FROM nouveautes').first()).n;
-  verifier(ligneAdmin?.rappel_jours === 5 && ligneAdmin.fin === finLundi && nombreAnnonces === 4, 'modification enregistrée sur la même annonce (pas de doublon)', { rappel: ligneAdmin?.rappel_jours, nombreAnnonces });
+  verifier(ligneAdmin?.rappel_jours === 5 && ligneAdmin.fin === finLundi && nombreAnnonces === annoncesAvant + 1, 'modification enregistrée sur la même annonce (pas de doublon)', { rappel: ligneAdmin?.rappel_jours, nombreAnnonces });
   await carteAdmin().getByRole('button', { name: 'Retirer' }).click();
   await carteAdmin().locator('.nouveaute-statut.retiree').waitFor({ timeout: 10000 });
   verifier((await lireAnnonce())?.active === 0 && await carteAdmin().getByRole('button', { name: 'Activer' }).count() === 1, '« Retirer » : annonce retirée, bouton « Activer »');

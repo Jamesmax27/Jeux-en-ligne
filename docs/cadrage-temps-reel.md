@@ -509,20 +509,16 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
 
-## 24. Arène à 8 et pseudos des joueurs : Volcan Boum (17 décembre 2026)
+## 24. Arène à 8 : Volcan Boum (17 décembre 2026)
 
-**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est, après Rotors Rivaux (section 22), un jeu d'affrontement à 8 places, et le premier dont le mode par défaut en a plus de 2. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). Le lanceur et la Rencontre apprennent à montrer les pseudos du profil.
+**Volcan Boum** (`games/volcan-boum/`, cadrage : `docs/cadrage-volcan-boum.md`) est, après Rotors Rivaux (section 22), un jeu d'affrontement à 8 places, et le premier dont le mode par défaut en a plus de 2. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2). C'est le premier jeu qui montre les pseudos du profil (section 26).
 
 - **Places** : `camps: 8` ; deux modes « chacun pour soi », `ffa4` (mode par défaut, 4 places) et `ffa8` (8 places) ; robots aux places libres (`ctl` = niveau choisi). Le nombre de combattants vient de `config.camps` et il est gardé dans l'état (`n`) ; en solo, la configuration d'un niveau en donne de 2 à 8.
 - **Mode par défaut à plus de 2 places** : deux joueurs réunis ne partent pas d'eux-mêmes ; l'un d'eux touche « Lancer avec n joueurs » (`#trLancer`), comme dans un jeu coopératif ; le groupe complet part seul. Personne n'entre une fois la partie lancée.
 - **Tick de 50 ms**, délai d'entrée d'un tick ; ordres `[1, direction]` (16 directions, −1 pour s'arrêter) et `[2, x, y]` (point visé) ; ordres groupés en relais.
 - **Match de 5 manches dans la même partie** : l'état garde les points ; 6 s de classement entre deux manches ; `fin()` après la cinquième (gagnant, ordre et rangs de tous les camps).
-- **Pseudos** (facultatif ; le jeu les demande par `noms: 1` dans la configuration de sa recherche) :
-  - le lanceur (`public/temps-reel/lanceur.js`) obtient le ticket signé du profil (`ticketMulti` de `public/profil.js`, passé par `play.js` ; Turnstile « multi » ; ticket gardé 20 minutes, il en vaut 30) et l'envoie sur la connexion de recherche (`{ t: 'profil', ticket }`), seulement vers `ADRESSE_MULTI` ;
-  - la Rencontre (`multijoueur/src/temps-reel/rencontre.js`) le vérifie (`verifierTicket` de `src/ticket.js`, secret `MULTI_SECRET` : ticket de ce jeu, pas expiré), garde `{ p: pseudo }` ou `{ u: numéro du pseudo par défaut }` dans la connexion le temps de l'attente (un second ticket est ignoré), et ajoute `noms` (un par joueur réuni, dans l'ordre d'arrivée) et `moi` au message `attente`, puis `noms` (un par camp, `null` pour un robot ou un joueur sans ticket) au message `trouve`. Un groupe sans aucun pseudo reçoit les messages d'avant. Taille permise : 800 caractères pour ce seul message (200 pour les autres) ;
-  - le lanceur passe au jeu des textes (`{ u }` devient « Joueur <n> » dans la langue du site) : `{ etat: 'attente', n, max, noms, moi }` et `{ etat: 'trouve', …, noms }`. Le moteur les ignore ; le jeu les lit en écoutant lui-même les messages `jel-tr`.
-  - Pendant la mise en ligne, un ancien Worker ignore le message et un ancien lanceur ne l'envoie pas : pas de pseudos, rien de cassé. Aucun texte libre ne circule entre joueurs.
-- **Contrôles** (`tester-temps-reel.mjs`) : un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer » dans les tests du Worker, de wrangler et du navigateur. Il passe aussi le parcours d'un jeu coopératif (salle d'attente lancée à 2 et à 3, groupe complet, ordres groupés, départ d'un joueur, partie privée par code, test 8 du navigateur) et un groupe complet de 8 en relais. Le test des pseudos (`testerPseudos` : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp) passe sur ce jeu et sur le premier jeu d'affrontement à 2 places.
+- **Pseudos** : le jeu ajoute `noms: 1` à sa recherche (section 26) et montre les pseudos reçus dans la salle d'attente, les vignettes, le classement entre deux manches et le podium ; repli « Joueur <n> », puis « Robot ». Une place tenue par un vrai joueur au départ garde son nom si un robot la reprend (`JEUX.humains`).
+- **Contrôles** (`tester-temps-reel.mjs`) : ce jeu est le sujet des tests des salles à plus de 2 places (`reunionLancee`) : parcours d'un jeu coopératif (salle d'attente lancée à 2 et à 3, groupe complet, ordres groupés, départ d'un joueur, partie privée par code, test 8 du navigateur), groupe complet de 8 en relais, et test des pseudos (section 26).
 - **Bandeau de réseau** : `#reseau` (caché par la classe `cache`), son texte dans `#reseauTexte` : le test 6 du navigateur (coupures) les lit, comme dans les autres jeux en temps réel.
 - **Mesures** (17 décembre 2026) : 0,085 ms de calcul par tick à 8 (0,036 ms à 4) ; robots difficile contre facile 100 %, moyen contre facile 92 %, difficile contre moyen 75 % ; équité 18 sur 40 ; relais à 8 sans écart sur les 8 appareils et le serveur.
 
@@ -530,3 +526,29 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 
 - Essai sur de vrais téléphones à 4 puis à 8 (wifi et 4G) : en pair-à-pair, l'appareil du premier arrivé relaie les 7 autres.
 - Comme les autres jeux en temps réel : les manches en ligne ne sont pas créditées au profil (seul le temps de jeu compte), personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.
+
+## 26. Pseudos du profil dans les jeux en temps réel (Rencontre et lanceur, 18 décembre 2026)
+
+Demandé avec Volcan Boum (`docs/cadrage-volcan-boum.md`, choix de Jérémy du 17 décembre 2026 : « pseudos du profil »), mis à part dans sa propre pull request, comme les autres changements du serveur commun. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2).
+
+### Ce qui change pour les autres jeux en temps réel
+
+**Rien, tant qu'un jeu ne demande pas les pseudos** (aucun jeu publié ne le fait) : le lanceur n'envoie le ticket que si la recherche contient `noms: 1`, et un groupe sans aucun pseudo reçoit exactement les messages d'avant. Pendant la mise en ligne, un ancien Worker ignore le message du ticket et un ancien lanceur ne l'envoie pas : pas de pseudos, rien de cassé.
+
+### Fonctionnement
+
+- Le jeu ajoute `noms: 1` à la configuration de sa recherche (`partie.chercher`).
+- Le lanceur (`public/temps-reel/lanceur.js`) obtient le ticket signé du profil (`ticketMulti` de `public/profil.js`, passé par `play.js` ; Turnstile « multi » ; ticket gardé 20 minutes, il en vaut 30) et l'envoie sur la connexion de recherche (`{ t: 'profil', ticket }`), seulement vers `ADRESSE_MULTI`. Sans profil ou sans ticket, rien n'est envoyé.
+- La Rencontre (`multijoueur/src/temps-reel/rencontre.js`) le vérifie (`verifierTicket` de `src/ticket.js`, secret `MULTI_SECRET` déjà posé : ticket de ce jeu, pas expiré). Elle garde `{ p: pseudo }` ou `{ u: numéro du pseudo par défaut }` dans la connexion le temps de l'attente (un second ticket est ignoré) et ne l'enregistre nulle part.
+- Elle ajoute `noms` (un par joueur réuni, dans l'ordre d'arrivée) et `moi` (la place de ce joueur) au message `attente`, puis `noms` (un par camp, `null` pour un robot ou un joueur sans ticket) au message `trouve`. Taille permise : 800 caractères pour le message du ticket, 200 pour les autres.
+- Le lanceur passe au jeu des textes (`{ u }` devient « Joueur <n> » dans la langue du site) : `{ etat: 'attente', n, max, noms, moi }` et `{ etat: 'trouve', …, noms }`. Le moteur les ignore ; le jeu les lit en écoutant lui-même les messages `jel-tr`, avec un repli « Joueur <n> ».
+- Aucun texte libre ne circule entre joueurs. Politique de confidentialité (fr, en) : pseudo montré aux autres joueurs réunis.
+
+### Contrôles (`tester-temps-reel.mjs`, sur tous les jeux en temps réel)
+
+- `testerPseudos` (Worker avec de faux Durable Objects) : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp. Il passe sur le premier jeu d'affrontement, et sur le premier jeu d'affrontement dont le mode par défaut a plus de 2 places s'il en existe un.
+- Un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer », comme un jeu coopératif (la Rencontre le faisait déjà : section 16), dans les tests du Worker, de wrangler et du navigateur ; sans un tel jeu, ces tests sont sautés. Le test des modes du Worker essaie aussi un groupe complet de 8 et un relais à huit quand le jeu testé a un mode de 8 vrais joueurs (par exemple `node scripts/tester-temps-reel.mjs volcan-boum`).
+
+### Rencontre avec d'autres pull requests ouvertes
+
+La #600 (parties créées, section 25) change aussi `annoncer` dans `rencontre.js` et la ligne du lanceur qui fait suivre l'attente au jeu. La seconde des deux pull requests fusionnée doit réunir les deux : les champs d'une partie créée et les pseudos dans le même message.

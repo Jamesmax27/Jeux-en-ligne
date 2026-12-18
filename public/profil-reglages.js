@@ -165,8 +165,10 @@ export const NOUVEAUTE_TEXTE_MAX = 160;       // phrase de la bannière
 export const NOUVEAUTE_DETAILS_MAX = 1000;    // texte complet (« En savoir plus »), facultatif
 export const NOUVEAUTES_CIBLES = ['tous', 'sans-pseudo', 'avec-pseudo']; // joueurs qui la voient
 // Bouton de la bannière (liste fermée : jamais de lien vers un autre site).
-// « pseudo » ouvre la fenêtre « Choisis ton pseudo » de l'accueil.
-export const NOUVEAUTES_ACTIONS = ['aucune', 'pseudo', 'classement', 'profil', 'amis'];
+// « pseudo » ouvre la fenêtre « Choisis ton pseudo » de l'accueil ; « code » ouvre le bloc
+// du code de sauvegarde du profil ; « multijoueur » choisit la rubrique Multijoueur de
+// l'accueil ; « proposer » mène au formulaire public de demandes.
+export const NOUVEAUTES_ACTIONS = ['aucune', 'pseudo', 'classement', 'profil', 'amis', 'code', 'multijoueur', 'proposer'];
 export const NOUVEAUTE_RAPPEL_MAX = 30;       // croix : la bannière revient au bout de N jours (0 : jamais), tant que la nouveauté est active et concerne le joueur
 export const NOUVEAUTES_ENVOYEES_MAX = 5;     // nouveautés actives envoyées avec l'état du profil, au plus
 export const NOUVEAUTES_AVANCE_MS = 86400000; // nouveautés envoyées un jour avant leur début : l'appareil les montre à l'heure exacte

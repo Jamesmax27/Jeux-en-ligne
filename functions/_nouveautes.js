@@ -18,9 +18,15 @@
 //   active        0 : retirée (gardée dans la liste de /idees)
 // Aucune donnée sur les joueurs : ce qui a été vu ou fermé reste sur l'appareil.
 // Les textes ne sont jamais interprétés comme du HTML (textContent côté page).
+//
+// Annonces préparées (functions/_nouveautes-preparees.js) : ajoutées une seule fois à la
+// table par semerNouveautes, appelée par preparerTablesProfil ; table nouveautes_graines
+// (clé de chaque annonce déjà ajoutée ou sautée ; référence :
+// migrations/0009_nouveautes-preparees.sql).
 // ==========================================================================
 
 import * as R from '../public/profil-reglages.js';
+import { NOUVEAUTES_PREPAREES } from './_nouveautes-preparees.js';
 
 // --- Contrôle d'une nouveauté envoyée par /idees ----------------------------------
 
@@ -108,6 +114,56 @@ export async function enregistrerNouveaute(env, n, id = null, maintenant = Date.
 export async function effacerNouveaute(env, id) {
   await env.DB.prepare('DELETE FROM nouveautes WHERE id = ?').bind(id).run();
   oublierCache();
+}
+
+// --- Annonces préparées ----------------------------------------------------------------
+
+/**
+ * Ajoute à la table les annonces préparées dont la clé n'est pas encore dans
+ * nouveautes_graines : une seule fois chacune, même si le propriétaire l'efface ou la
+ * modifie ensuite dans /idees. Une annonce est sautée (sa clé notée quand même) si une
+ * annonce du même titre français couvre déjà sa période (posée à la main : sans fin, ou qui
+ * finit après son début). Un seul lot D1 (une transaction) : la condition sur la graine est
+ * relue dans la transaction, deux instances du serveur en même temps ne font pas de doublon.
+ * Jamais bloquant : une panne est notée dans le journal, le profil marche quand même.
+ * env.NOUVEAUTES_PREPAREES = 'non' : rien (tests qui comptent les nouveautés).
+ * Renvoie le nombre d'annonces ajoutées.
+ */
+export async function semerNouveautes(env, liste = NOUVEAUTES_PREPAREES, maintenant = Date.now()) {
+  if (env?.NOUVEAUTES_PREPAREES === 'non') return 0;
+  try {
+    const { results } = await env.DB.prepare('SELECT cle FROM nouveautes_graines').all();
+    const deja = new Set((results || []).map((l) => l.cle));
+    const lot = [];
+    let aAjouter = 0;
+    for (const p of liste) {
+      if (!p?.cle || deja.has(p.cle)) continue;
+      const { nouveaute: n, erreur } = controlerNouveaute({
+        ...p, debut: Date.parse(p.debut), fin: p.fin == null ? null : Date.parse(p.fin), active: true,
+      });
+      if (erreur) { console.error(`Annonce préparée ${p.cle} refusée : ${erreur}`); continue; }
+      lot.push(
+        env.DB.prepare(`INSERT INTO nouveautes (textes, cible, action, rappel_jours, debut, fin, active, cree_le, maj_le)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM nouveautes_graines WHERE cle = ?)
+            AND NOT EXISTS (SELECT 1 FROM nouveautes WHERE json_extract(textes, '$.fr.titre') = ? AND (fin IS NULL OR fin > ?))`)
+          .bind(JSON.stringify(n.textes), n.cible, n.action, n.rappel_jours, n.debut, n.fin, n.active, maintenant, maintenant,
+            p.cle, n.textes.fr.titre, n.debut),
+        env.DB.prepare('INSERT OR IGNORE INTO nouveautes_graines (cle, le) VALUES (?, ?)').bind(p.cle, maintenant),
+      );
+      aAjouter++;
+    }
+    if (!lot.length) return 0;
+    const r = await env.DB.batch(lot);
+    oublierCache();
+    let ajoutees = 0;
+    for (let i = 0; i < r.length; i += 2) ajoutees += r[i]?.meta?.changes ? 1 : 0;
+    if (aAjouter) console.log(`Annonces préparées : ${ajoutees} ajoutée(s), ${aAjouter - ajoutees} déjà là.`);
+    return ajoutees;
+  } catch (erreur) {
+    console.error('Annonces préparées non ajoutées :', erreur);
+    return 0;
+  }
 }
 
 // --- Nouveautés envoyées aux appareils ------------------------------------------------
