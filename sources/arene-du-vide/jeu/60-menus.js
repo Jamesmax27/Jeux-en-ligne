@@ -280,6 +280,7 @@
       const et = partie.etat;
       IU.pseudosRobots = pseudosDe(et);
       entrerPartie();
+      if (ctx.genre === 'defi' && !enLigne) montrerLecon(ctx.defi);
       if (ctx.genre === 'ligne' && !enLigne && e.raison !== 'choix') toast(T(e.raison === 'seul' || e.raison === 'reseau' ? 'tr.horsLigne' : 'tr.personne'), 'or', 5000);
       if (ctx.genre === 'ligne' && enLigne && !window.JEL_APERCU) { P.stats.parties++; sauver(); }
     } else if (e.type === 'fin') {
@@ -337,7 +338,8 @@
     else allerTitre();
   }
   function toucheEchapMenu() {
-    if (IU.ecran === 'pause') reprendre();
+    if (IU.ecran === 'lecon') fermerLecon();
+    else if (IU.ecran === 'pause') reprendre();
     else if (IU.ecran === 'defis' || IU.ecran === 'libre' || IU.ecran === 'ligne' || IU.ecran === 'options') { if (IU.ecran === 'options' && retourOptions === 'pause') { aller('pause'); return; } sauver(); allerTitre(); }
     else if (IU.ecran === 'brief') peindreDefis();
     else if (IU.ecran === 'code') ouvrirLigne();
@@ -386,7 +388,9 @@
       const z = $('bilanEtoiles'); vider(z);
       for (let i = 0; i < 3; i++) { if (i < et) z.appendChild(document.createTextNode('★')); else z.appendChild(creer('i', '', '★')); }
       const l = $('bilanDefis'); vider(l);
-      const items = [[T('obj.victoire'), gagne], [texteObjectif(D.e2), et >= 2 || (gagne && et >= 2)], [texteObjectif(D.e3), et >= 3]];
+      const atteint = (o) => O.objectifAtteint(e, p, o) && (gagne || o[0] !== 'temps');
+      // chaque objectif est coché s'il est atteint (les étoiles ne comptent qu'avec la victoire)
+      const items = [[T('obj.victoire'), gagne], [texteObjectif(D.e2), atteint(D.e2)], [texteObjectif(D.e3), atteint(D.e3)]];
       items.forEach((x) => l.appendChild(creer('li', x[1] ? 'fait' : '', x[0])));
       if (et > P.et[n - 1]) P.et[n - 1] = et;
       if (gagne && n < NB_DEFIS) P.prochain = Math.max(P.prochain, n + 1);

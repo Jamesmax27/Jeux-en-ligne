@@ -5,9 +5,11 @@
   // =============================================================================================
   const VUE = { dernier: 0, t: 0, fond: null, posee: null, fixe: null };
   // Mode test (?debug=1 dans le lanceur) : vue fixe d'une arène (outils/vues.mjs), triangles du maillage fixe,
-  // décor seul dans le repère de la simulation et points de navigation (outils/controle-decor.mjs).
+  // décor seul dans le repère de la simulation et points de navigation (outils/controle-decor.mjs),
+  // leçon animée d'un défi (outils/lecons.mjs).
   if (window.JEL_DEBUG) {
     window.ADV_TEST = {
+      lecon(n) { P.vus = 0; return montrerLecon(n); },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
       decor(id) {

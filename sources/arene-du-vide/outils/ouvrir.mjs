@@ -36,7 +36,11 @@ await page.click('#grilleDefis button');
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(SORTIE, `3-brief-${L}.png`) });
 await page.click('#briefGo');
-await page.waitForTimeout(3500);
+// leçon animée du premier défi : photo, puis un toucher la ferme
+await page.waitForTimeout(1800);
+await page.screenshot({ path: path.join(SORTIE, `4-lecon-${L}.png`) });
+if (await page.$('#lecon:not(.cache)')) await page.click('#leconGo');
+await page.waitForTimeout(2500);
 await page.screenshot({ path: path.join(SORTIE, `4-depart-${L}.png`) });
 // quelques gestes : avancer, tourner, sauter, tirer
 await page.keyboard.down('KeyW');
