@@ -35,7 +35,7 @@
   F.regles = {
     actions: [
       { id: 'saut', cle: 'action.saut', svg: SAUT, touches: ['Space'] },
-      { id: 'glisse', cle: 'action.glisse', svg: GLISSE, touches: ['Enter', 'NumpadEnter', 'ShiftLeft', 'ShiftRight', 'KeyE'] },
+      { id: 'glisse', cle: 'action.glisse', svg: GLISSE, touches: ['Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyX'] },
     ],
     musique: {
       titre: { gamme: 'douce', tempo: 88, base: 329.63, timbre: 'sine' },
