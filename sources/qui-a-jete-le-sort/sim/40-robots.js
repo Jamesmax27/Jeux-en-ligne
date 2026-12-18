@@ -50,11 +50,22 @@
     if (alea(100) < (niv === 1 ? 50 : 25)) return l[alea(l.length)];
     return m;
   }
+  // Un apprenti vivant est-il en vue de c ? (Celui que c voit le voit sans doute aussi.)
+  function observe(E, c) {
+    for (var x = 0; x < E.n; x++) if (x !== c && E.j[x].v === V_VIVANT && E.j[x].r === APPRENTI && voit(E, c, x)) return true;
+    return false;
+  }
   // Travail aux postes de sa liste (vrai pour un apprenti, semblant pour un farfadet). true : occupé.
   function travailler(E, c, alea, niv, o) {
     var J = E.j[c], b = J.b, C = carteDe(E);
     if (J.tc >= 0) {
-      if (E.t - J.td >= b.w) { o.push([O_TACHE, J.tc, 2]); b.fu = niv === 1 ? 25 + alea(40) : niv === 2 ? 20 + alea(40) : 10 + alea(30); b.lr = C.postes[J.tc].s; b.p = -1; }
+      if (E.t - J.td >= b.w) {
+        // Un farfadet (robots normaux et forts) ne « finit » pas une fausse tâche sous les yeux d'un apprenti (la barre des tâches ne bougerait pas,
+        // et cela se remarque) : il fait durer, puis s'en va sans finir.
+        var fin = 2;
+        if (J.r === FARFADET && niv >= 2 && E.R[R_BARRE] === 0 && E.R[R_MODE] === 0 && observe(E, c)) { if (E.t - J.td < b.w + 30) return true; fin = 0; }
+        o.push([O_TACHE, J.tc, fin]); b.fu = niv === 1 ? 25 + alea(40) : niv === 2 ? 20 + alea(40) : 10 + alea(30); b.lr = C.postes[J.tc].s; b.p = -1;
+      }
       return true;
     }
     if (b.fu > 0) { b.fu--; return true; }
@@ -178,6 +189,13 @@
     }
     return n;
   }
+  // Un autre apprenti que la cible a-t-il été vu par c depuis moins de d ticks ? (S'il l'a vu, il a sans doute été vu.)
+  var SEUL_ATTEND = 60, SEUL_SIGNALE = 20;
+  function croiseDepuisPeu(E, c, cible, d) {
+    var J = E.j[c];
+    for (var x = 0; x < E.n; x++) if (x !== c && x !== cible && E.j[x].v === V_VIVANT && E.j[x].r === APPRENTI && E.t - J.m.vt[x] < d) return true;
+    return false;
+  }
   function saboter(E, c, alea, niv, o) {
     if (E.sab.rc > 0 || E.sab.g || (E.t + c * 7) % 10 !== 0) return;
     if (alea(100) >= (niv === 1 ? 3 : niv === 2 ? 6 : 9)) return;
@@ -205,6 +223,9 @@
     // Le sort : sur un apprenti isolé. Un farfadet hésite un peu une fois son sort prêt (plus longtemps
     // au niveau facile), sauf quand un seul sort suffit à gagner.
     var decisif = fa >= ap - 1;
+    // Un farfadet fort resté seul n'a personne pour le couvrir : il attend que plus aucun autre apprenti ne l'ait
+    // croisé depuis quelques secondes, et « trouve » plus souvent lui-même la grenouille.
+    var seul = niv >= 2 && fa === 1;
     if (J.rc > 0) b.en = 0;
     else if (!b.en) b.en = E.t + (niv === 1 ? 100 + alea(200) : niv === 2 ? 30 + alea(90) : alea(60)) * (b.f === 1 ? 1 : 2) / 2 | 0;
     if (J.rc <= 0 && vus.length && (decisif || E.t >= b.en)) {
@@ -212,6 +233,7 @@
       for (k = 0; k < vus.length; k++) {
         var t = vus[k], n = temoins(E, c, t, vus);
         if (n > 0 && !decisif && !(niv === 1 && n === 1 && ((E.t >> 5) + c) % 3 === 0)) continue;
+        if (seul && !decisif && croiseDepuisPeu(E, c, t, SEUL_ATTEND)) continue;
         var d = dist2(J.x, J.y, E.j[t].x, E.j[t].y);
         if (cible < 0 || d < md) { cible = t; md = d; }
       }
@@ -221,7 +243,7 @@
           o.push([O_SORT, cible]);
           // Et après : se signaler soi-même, filer par un miroir, ou s'éloigner.
           var m = miroirLePlusProche(E, c);
-          if (niv >= 2 && alea(100) < (b.f === 1 ? 28 : 8)) { b.o = B_SIGNALE; b.q = 12 + alea(20); }
+          if (niv >= 2 && alea(100) < (b.f === 1 ? 28 : 8) + (seul ? SEUL_SIGNALE : 0)) { b.o = B_SIGNALE; b.q = 12 + alea(20); }
           else if (niv >= 2 && m >= 0 && peutMiroir(E, c) && alea(100) < 60) { b.o = B_MIROIR; b.p = m; b.fu = 100; }
           else { b.o = B_FUITE; b.c = C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = 60 + alea(60); }
         } else aller(o, C, J, caseDe(C, E.j[cible].x, E.j[cible].y));

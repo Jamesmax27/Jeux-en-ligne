@@ -3969,7 +3969,9 @@
   var PORTEE_SORT = 380;
   var PORTEE_POUVOIR = 640;
   var PARTAGE = 100;                   // % du délai du sort imposé aux autres farfadets quand l'un d'eux jette un sort
-  var CHERCHE = [52, 56, 155];         // cache-cache : dixièmes de seconde pour trouver un caché, par carte (sablier)
+  // Cache-cache : dixièmes de seconde laissés au chasseur pour trouver un caché (sablier), par lieu puis par nombre de
+  // sorciers (4 à 8). Plus il y a de cachés, plus vite on en croise un : réglé par outils/regler.mjs (parties entre robots).
+  var CHERCHE = [[44, 47, 49, 43, 38], [133, 93, 70, 54, 47], [348, 285, 226, 197, 157]];
   var ENTEND = 7 * U;                  // une grenouille coasse : on l'entend de là, même à travers un mur
   var VISION_A = 5 * U + 128, VISION_F = 7 * U, VISION_NOIR = 420, VISION_CHASSE = 4 * U;
   var T_MAX = 8400;                    // 14 minutes : arrêt aux points
@@ -4252,19 +4254,19 @@
     { c: 1, m: 0, n: 6, f: 1, r: 1, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 14, tut: 'miroirs' },
     { c: 1, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 3, re: 28, tut: 'plan' },
     { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 45, tut: 'deux' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 48, tut: 'chaudron' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 58, tut: 'chaudron' },
     { c: 0, m: 1, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'cache' },
     { c: 0, m: 1, n: 6, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'chasse' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 44, tut: 'hiboux' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 32, tut: 'chateau' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 49, tut: 'hiboux' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 35, tut: 'chateau' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'complice' },
     { c: 1, m: 0, n: 7, f: 2, r: 1, nv: 2, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 22, tut: 'portes' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 15, mir: 1, clo: 1, cm: 2, lg: 2, ct: 3, re: 25, tut: 'preuve' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 15, mir: 1, clo: 1, cm: 2, lg: 2, ct: 3, re: 48, tut: 'preuve' },
     { c: 1, m: 1, n: 7, f: 1, r: 0, nv: 2, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 1, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 34, tut: 'devin' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 2, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 30, tut: 'gardien' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 1, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 43, tut: 'devin' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 2, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 34, tut: 'gardien' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, s: 3, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'metamorphe' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 44, tut: '' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
     { c: 2, m: 1, n: 8, f: 1, r: 1, nv: 3, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
     { c: 2, m: 0, n: 8, f: 2, r: -1, nv: 3, sp: 1, sab: 15, mir: 1, clo: 2, cm: 2, lg: 2, ct: 4, re: 25, tut: 'final' },
@@ -4330,7 +4332,16 @@
 
   // Délai du sort « auto » : réglé d'après les parties entre robots (outils/equilibre.mjs), pour que chaque
   // camp garde ses chances quel que soit le nombre de personnages. k : sorts qu'il faut aux farfadets.
-  function rechargeAuto(n, nf, ca) {
+  // RECHARGE_AUTO[niveau des robots − 1][lieu][sorciers − 4] : tablée habituelle (1 farfadet jusqu'à 6 sorciers, 2 au-delà),
+  // réglée par outils/regler.mjs pour que les farfadets gagnent près de 45 % des parties entre robots de ce niveau ;
+  // autre nombre de farfadets : la formule qui suit.
+  var RECHARGE_AUTO = [
+    [[60, 26, 10, 42, 22], [77, 36, 17, 54, 29], [78, 41, 17, 67, 42]],
+    [[64, 26, 11, 52, 32], [77, 39, 18, 67, 39], [90, 37, 21, 80, 52]],
+    [[56, 22, 11, 50, 28], [64, 30, 12, 61, 37], [75, 30, 17, 75, 48]]];
+  function rechargeAuto(n, nf, ca, nv) {
+    var T = RECHARGE_AUTO[nv - 1] || RECHARGE_AUTO[1];
+    if (nf === (n >= 7 ? 2 : 1) && T[ca]) return T[ca][n - 4];
     var k = n - 2 * nf;
     if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 13 : k === 5 ? 13 : 12) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
     if (nf === 2) return (k <= 2 ? 60 : k === 3 ? 54 : 32) + (ca === 2 ? (k === 3 ? 16 : 8) : 0);
@@ -4344,15 +4355,16 @@
     var n = borne(Math.max(R[R_PERSOS], dernier + 1), 4, Math.min(CAMPS, E.ctl.length));
     var mode = R[R_MODE];
     var nf = mode === 1 ? 1 : R[R_FARFADETS] > 0 ? R[R_FARFADETS] : (n >= 7 ? 2 : 1);
-    nf = borne(nf, 1, (n - 1) >> 1);
+    // Jamais assez de farfadets pour gagner au premier sort : il leur en faut toujours deux au moins (n − 2 × farfadets ≥ 2).
+    nf = borne(nf, 1, Math.max(1, (n - 2) >> 1));
     if (R[R_CARTE] > 2) R[R_CARTE] = n <= 5 ? 0 : n <= 6 ? 1 : 1 + alea(2);
     R[R_PERSOS] = n; R[R_FARFADETS] = nf;
     if (mode === 1) {
       // Cache-cache : le sablier laisse au chasseur à peu près le temps d'attraper tout le monde (délai du sort,
       // temps de recherche selon la carte, temps que les tâches retirent au sablier) ; réglé par les parties entre robots.
       if (R[R_RECHARGE] < 5) R[R_RECHARGE] = R[R_CARTE] === 2 ? 22 : 25;
-      E.sm = 80 + (n - 2) * R[R_RECHARGE] * 10 + (n - 1) * (CHERCHE[R[R_CARTE]] + 25 * (R[R_COURTES] + 1));
-    } else if (R[R_RECHARGE] < 10) R[R_RECHARGE] = R[R_RECHARGE] > 0 ? 10 : rechargeAuto(n, nf, R[R_CARTE]);
+      E.sm = 80 + (n - 2) * R[R_RECHARGE] * 10 + (n - 1) * (CHERCHE[R[R_CARTE]][n - 4] + 25 * (R[R_COURTES] + 1));
+    } else if (R[R_RECHARGE] < 10) R[R_RECHARGE] = R[R_RECHARGE] > 0 ? 10 : rechargeAuto(n, nf, R[R_CARTE], R[R_NIVEAU]);
     E.n = n; E.nf = nf; E.ca = R[R_CARTE];
     var C = carte(E.ca);
 
@@ -5089,11 +5101,22 @@
     if (alea(100) < (niv === 1 ? 50 : 25)) return l[alea(l.length)];
     return m;
   }
+  // Un apprenti vivant est-il en vue de c ? (Celui que c voit le voit sans doute aussi.)
+  function observe(E, c) {
+    for (var x = 0; x < E.n; x++) if (x !== c && E.j[x].v === V_VIVANT && E.j[x].r === APPRENTI && voit(E, c, x)) return true;
+    return false;
+  }
   // Travail aux postes de sa liste (vrai pour un apprenti, semblant pour un farfadet). true : occupé.
   function travailler(E, c, alea, niv, o) {
     var J = E.j[c], b = J.b, C = carteDe(E);
     if (J.tc >= 0) {
-      if (E.t - J.td >= b.w) { o.push([O_TACHE, J.tc, 2]); b.fu = niv === 1 ? 25 + alea(40) : niv === 2 ? 20 + alea(40) : 10 + alea(30); b.lr = C.postes[J.tc].s; b.p = -1; }
+      if (E.t - J.td >= b.w) {
+        // Un farfadet (robots normaux et forts) ne « finit » pas une fausse tâche sous les yeux d'un apprenti (la barre des tâches ne bougerait pas,
+        // et cela se remarque) : il fait durer, puis s'en va sans finir.
+        var fin = 2;
+        if (J.r === FARFADET && niv >= 2 && E.R[R_BARRE] === 0 && E.R[R_MODE] === 0 && observe(E, c)) { if (E.t - J.td < b.w + 30) return true; fin = 0; }
+        o.push([O_TACHE, J.tc, fin]); b.fu = niv === 1 ? 25 + alea(40) : niv === 2 ? 20 + alea(40) : 10 + alea(30); b.lr = C.postes[J.tc].s; b.p = -1;
+      }
       return true;
     }
     if (b.fu > 0) { b.fu--; return true; }
@@ -5217,6 +5240,13 @@
     }
     return n;
   }
+  // Un autre apprenti que la cible a-t-il été vu par c depuis moins de d ticks ? (S'il l'a vu, il a sans doute été vu.)
+  var SEUL_ATTEND = 60, SEUL_SIGNALE = 20;
+  function croiseDepuisPeu(E, c, cible, d) {
+    var J = E.j[c];
+    for (var x = 0; x < E.n; x++) if (x !== c && x !== cible && E.j[x].v === V_VIVANT && E.j[x].r === APPRENTI && E.t - J.m.vt[x] < d) return true;
+    return false;
+  }
   function saboter(E, c, alea, niv, o) {
     if (E.sab.rc > 0 || E.sab.g || (E.t + c * 7) % 10 !== 0) return;
     if (alea(100) >= (niv === 1 ? 3 : niv === 2 ? 6 : 9)) return;
@@ -5244,6 +5274,9 @@
     // Le sort : sur un apprenti isolé. Un farfadet hésite un peu une fois son sort prêt (plus longtemps
     // au niveau facile), sauf quand un seul sort suffit à gagner.
     var decisif = fa >= ap - 1;
+    // Un farfadet fort resté seul n'a personne pour le couvrir : il attend que plus aucun autre apprenti ne l'ait
+    // croisé depuis quelques secondes, et « trouve » plus souvent lui-même la grenouille.
+    var seul = niv >= 2 && fa === 1;
     if (J.rc > 0) b.en = 0;
     else if (!b.en) b.en = E.t + (niv === 1 ? 100 + alea(200) : niv === 2 ? 30 + alea(90) : alea(60)) * (b.f === 1 ? 1 : 2) / 2 | 0;
     if (J.rc <= 0 && vus.length && (decisif || E.t >= b.en)) {
@@ -5251,6 +5284,7 @@
       for (k = 0; k < vus.length; k++) {
         var t = vus[k], n = temoins(E, c, t, vus);
         if (n > 0 && !decisif && !(niv === 1 && n === 1 && ((E.t >> 5) + c) % 3 === 0)) continue;
+        if (seul && !decisif && croiseDepuisPeu(E, c, t, SEUL_ATTEND)) continue;
         var d = dist2(J.x, J.y, E.j[t].x, E.j[t].y);
         if (cible < 0 || d < md) { cible = t; md = d; }
       }
@@ -5260,7 +5294,7 @@
           o.push([O_SORT, cible]);
           // Et après : se signaler soi-même, filer par un miroir, ou s'éloigner.
           var m = miroirLePlusProche(E, c);
-          if (niv >= 2 && alea(100) < (b.f === 1 ? 28 : 8)) { b.o = B_SIGNALE; b.q = 12 + alea(20); }
+          if (niv >= 2 && alea(100) < (b.f === 1 ? 28 : 8) + (seul ? SEUL_SIGNALE : 0)) { b.o = B_SIGNALE; b.q = 12 + alea(20); }
           else if (niv >= 2 && m >= 0 && peutMiroir(E, c) && alea(100) < 60) { b.o = B_MIROIR; b.p = m; b.fu = 100; }
           else { b.o = B_FUITE; b.c = C.salles[1 + alea(C.salles.length - 1)].cell; b.fu = 60 + alea(60); }
         } else aller(o, C, J, caseDe(C, E.j[cible].x, E.j[cible].y));
@@ -5588,7 +5622,7 @@
   // Lecture seule pour le jeu (dessin, commandes, interface) et les outils : jamais lue par la simulation elle-même.
   SIM.donnees = {
     U: U, CAMPS: CAMPS, PLANS: PLANS, CARTES: CARTES, TYPES: TYPES, VISIBLES: VISIBLES, REG: REG, MISSIONS: MISSIONS, FAMILLES: FAMILLES,
-    PHRASES_MAX: PHRASES_MAX, ENTEND: ENTEND, PORTEE_SORT: PORTEE_SORT, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX,
+    PHRASES_MAX: PHRASES_MAX, ENTEND: ENTEND, PORTEE_SORT: PORTEE_SORT, NB_CHAPEAUX: NB_CHAPEAUX, NB_FAMILIERS: NB_FAMILIERS, RAYON: RAYON, PORTEE: PORTEE, VITESSE: VITESSE, T_MAX: T_MAX, CHERCHE: CHERCHE, RECHARGE_AUTO: RECHARGE_AUTO,
     PH: { PREP: PH_PREP, JEU: PH_JEU, REUNION: PH_REUNION, FIN: PH_FIN },
     RE: { ANNONCE: RE_ANNONCE, DEBAT: RE_DEBAT, VOTE: RE_VOTE, VERDICT: RE_VERDICT },
     O: { ALLER: O_ALLER, TACHE: O_TACHE, SORT: O_SORT, SIGNALER: O_SIGNALER, CLOCHE: O_CLOCHE, DIRE: O_DIRE, VOTER: O_VOTER, SABOTER: O_SABOTER,

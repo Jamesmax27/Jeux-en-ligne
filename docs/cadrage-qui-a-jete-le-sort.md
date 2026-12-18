@@ -59,6 +59,8 @@ Phrases bâties par boutons (famille de phrase, puis couleur, salle ou tâche) :
 
 Le plus gros risque du jeu. Principes : la **mémoire de chaque personnage** (qui il a vu, où, quand ; preuves ; soupçons ; ce qui s'est dit) est tenue par la simulation pour **tous** les camps, humains compris : un robot qui remplace un joueur parti hérite de ce que son personnage a vu. Les robots parlent avec les mêmes phrases que les joueurs et lisent celles des autres. Trois niveaux, trois profils (prudent, agressif, suiveur). Équilibre mesuré en parties entre robots (section 9).
 
+Deux conduites des farfadets robots de niveau normal et fort, ajoutées le 18 décembre 2026 d'après les mesures : ils ne « finissent » plus une fausse tâche sous les yeux d'un apprenti (la barre des tâches ne bougerait pas, et tous les témoins les soupçonnaient : c'était leur principal faux pas) ; un farfadet seul attend d'être tranquille (aucun autre apprenti croisé depuis 6 s) avant de jeter un sort, et signale plus souvent lui-même la grenouille. Les robots faciles gardent leurs maladresses.
+
 ### 2.6 Téléphone à 8
 
 Canvas 2D ; décor dessiné une fois dans une image hors écran ; champ de vision par lancer de rayons sur la grille (180 rayons) ; 8 personnages et quelques effets : léger. Portrait **et** paysage (aucune dérogation). Réunion : grille de 8 vignettes, phrase en 2 ou 3 touches.
@@ -90,10 +92,11 @@ Des apprentis sorciers rangent l'Académie avant l'inspection. Un ou deux **farf
 
 **Réglages** (partie privée et partie libre) : carte, mode, personnages (4 à 8), farfadets (auto, 1 à 3), niveau des robots, vitesse, vision des apprentis et des farfadets, recharge du sort, tâches communes, longues et courtes, cloches par joueur, durées du débat et du vote, votes anonymes, rôle révélé au renvoi, barre des tâches (toujours, aux réunions, jamais), rôles spéciaux. La partie rapide a des réglages fixes.
 
-**Trois règles propres au jeu** (ajoutées pendant le développement, réglées par les parties entre robots) :
+**Quatre règles propres au jeu** (ajoutées pendant le développement, réglées par les parties entre robots) :
 - **La grenouille coasse** : on l'entend à 7 cases, même à travers un mur (flèche à l'écran, sans la voir). Les grenouilles sont trouvées plus vite ; sans cela, les farfadets gagnaient trop souvent sur les grandes cartes.
 - **Magie partagée** : quand un farfadet jette un sort, son complice attend lui aussi le délai entier (`PARTAGE` = 100 %). Deux farfadets ne peuvent pas changer deux apprentis d'un coup.
-- **Délai du sort « Auto »** (réglage par défaut, `rechargeAuto`) : il dépend du nombre de sorciers, de farfadets et du lieu (13 à 56 s à un farfadet, 32 à 70 s à deux), pour que chaque camp garde ses chances à toute taille de tablée. Un délai choisi à la main (10 à 90 s) le remplace.
+- **Délai du sort « Auto »** (réglage par défaut, `rechargeAuto`) : il dépend du lieu, du nombre de sorciers et du niveau des robots (table `RECHARGE_AUTO` de `sim/20-regles.js`, 10 à 90 s : court quand un farfadet seul a beaucoup d'apprentis à changer, long à 4 sorciers ou à deux farfadets), pour que chaque camp garde ses chances à toute taille de tablée. Un délai choisi à la main (10 à 90 s) le remplace ; avec un nombre de farfadets choisi à la main, une formule plus simple s'applique (non réglée case par case).
+- **Sablier du cache-cache** : le temps laissé au chasseur pour chaque caché dépend lui aussi du lieu et du nombre de sorciers (table `CHERCHE` de `sim/00-base.js`). Les deux tables sont réglées par `outils/regler.mjs` : parties entre robots, recherche par moitiés de la valeur qui met les farfadets à 45 %, puis vérification avec d'autres graines (section 9).
 
 **Solo** : parcours de missions contre les robots (tutoriels, étoiles, sauvegarde), partie libre avec tous les réglages. **Personnalisation** : couleur préférée, chapeaux et familiers débloqués en jouant (aucun achat).
 
@@ -155,7 +158,7 @@ Ordres (entiers) : `ALLER [1, dir]`, `TACHE [2, poste, phase]`, `SORT [3, cible]
 ## 7. Contrôles
 
 - `node scripts/tester-qui-a-jete-le-sort.mjs` (dans `validate.yml`, `--long` : 300 parties par cas et fourchette 35–55 %) : contenu (3 lieux sans défaut, 16 mini-jeux, missions, textes), tirage équitable des rôles, vue du joueur (elle ne change pas quand on échange en secret les rôles et les pilotes des autres ; personne derrière un mur), parties entières entre robots dans chaque lieu et chaque mode, robots faciles battables, joueur parti remplacé par un robot qui garde son rôle.
-- `node sources/qui-a-jete-le-sort/outils/equilibre.mjs` : mesures d'équilibre (parties entre robots, `--missions` : un robot à la place du joueur) ; `outils/carte.mjs` : plan de chaque lieu en texte.
+- `node sources/qui-a-jete-le-sort/outils/equilibre.mjs` : mesures d'équilibre (parties entre robots, `--cas lieu:sorciers,…`, `--niveau`, `--mode 1` pour le cache-cache, `--farfadets`, `--missions` : un robot à la place du joueur) ; `outils/regler.mjs` : réglage des tables `RECHARGE_AUTO` et `CHERCHE` ; `outils/carte.mjs` : plan de chaque lieu en texte.
 - `node scripts/tester-temps-reel.mjs qui-a-jete-le-sort` : déterminisme, rejeu, reprise, Worker. Le jeu s'annonce par `essais: { cooperatif: true, rolesCaches: true }` (`docs/cadrage-temps-reel.md`, section 21).
 - Contrôles du site : `validate-games --jouer`, `tester-sauvegarde`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`.
 

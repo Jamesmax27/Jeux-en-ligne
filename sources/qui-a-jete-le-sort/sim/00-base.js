@@ -121,7 +121,9 @@
   var PORTEE_SORT = 380;
   var PORTEE_POUVOIR = 640;
   var PARTAGE = 100;                   // % du délai du sort imposé aux autres farfadets quand l'un d'eux jette un sort
-  var CHERCHE = [52, 56, 155];         // cache-cache : dixièmes de seconde pour trouver un caché, par carte (sablier)
+  // Cache-cache : dixièmes de seconde laissés au chasseur pour trouver un caché (sablier), par lieu puis par nombre de
+  // sorciers (4 à 8). Plus il y a de cachés, plus vite on en croise un : réglé par outils/regler.mjs (parties entre robots).
+  var CHERCHE = [[44, 47, 49, 43, 38], [133, 93, 70, 54, 47], [348, 285, 226, 197, 157]];
   var ENTEND = 7 * U;                  // une grenouille coasse : on l'entend de là, même à travers un mur
   var VISION_A = 5 * U + 128, VISION_F = 7 * U, VISION_NOIR = 420, VISION_CHASSE = 4 * U;
   var T_MAX = 8400;                    // 14 minutes : arrêt aux points

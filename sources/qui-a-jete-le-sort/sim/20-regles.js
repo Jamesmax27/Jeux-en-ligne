@@ -15,19 +15,19 @@
     { c: 1, m: 0, n: 6, f: 1, r: 1, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 14, tut: 'miroirs' },
     { c: 1, m: 0, n: 6, f: 1, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 2, ct: 3, re: 28, tut: 'plan' },
     { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 1, sab: 1, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 45, tut: 'deux' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 48, tut: 'chaudron' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 3, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 58, tut: 'chaudron' },
     { c: 0, m: 1, n: 5, f: 1, r: 0, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'cache' },
     { c: 0, m: 1, n: 6, f: 1, r: 1, nv: 1, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 4, re: 25, tut: 'chasse' },
-    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 44, tut: 'hiboux' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 32, tut: 'chateau' },
+    { c: 1, m: 0, n: 7, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 49, tut: 'hiboux' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 35, tut: 'chateau' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, sab: 7, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'complice' },
     { c: 1, m: 0, n: 7, f: 2, r: 1, nv: 2, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 3, re: 22, tut: 'portes' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 15, mir: 1, clo: 1, cm: 2, lg: 2, ct: 3, re: 25, tut: 'preuve' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, sab: 15, mir: 1, clo: 1, cm: 2, lg: 2, ct: 3, re: 48, tut: 'preuve' },
     { c: 1, m: 1, n: 7, f: 1, r: 0, nv: 2, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 1, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 34, tut: 'devin' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 2, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 30, tut: 'gardien' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 1, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 43, tut: 'devin' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 2, s: 2, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 34, tut: 'gardien' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 2, s: 3, sp: 1, sab: 15, mir: 1, clo: 1, cm: 1, lg: 1, ct: 4, re: 22, tut: 'metamorphe' },
-    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
+    { c: 2, m: 0, n: 8, f: 2, r: 0, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 44, tut: '' },
     { c: 2, m: 0, n: 8, f: 2, r: 1, nv: 3, sab: 15, mir: 1, clo: 1, cm: 1, lg: 2, ct: 4, re: 25, tut: '' },
     { c: 2, m: 1, n: 8, f: 1, r: 1, nv: 3, sab: 0, mir: 0, clo: 0, cm: 0, lg: 0, ct: 5, re: 25, tut: '' },
     { c: 2, m: 0, n: 8, f: 2, r: -1, nv: 3, sp: 1, sab: 15, mir: 1, clo: 2, cm: 2, lg: 2, ct: 4, re: 25, tut: 'final' },
@@ -93,7 +93,16 @@
 
   // Délai du sort « auto » : réglé d'après les parties entre robots (outils/equilibre.mjs), pour que chaque
   // camp garde ses chances quel que soit le nombre de personnages. k : sorts qu'il faut aux farfadets.
-  function rechargeAuto(n, nf, ca) {
+  // RECHARGE_AUTO[niveau des robots − 1][lieu][sorciers − 4] : tablée habituelle (1 farfadet jusqu'à 6 sorciers, 2 au-delà),
+  // réglée par outils/regler.mjs pour que les farfadets gagnent près de 45 % des parties entre robots de ce niveau ;
+  // autre nombre de farfadets : la formule qui suit.
+  var RECHARGE_AUTO = [
+    [[60, 26, 10, 42, 22], [77, 36, 17, 54, 29], [78, 41, 17, 67, 42]],
+    [[64, 26, 11, 52, 32], [77, 39, 18, 67, 39], [90, 37, 21, 80, 52]],
+    [[56, 22, 11, 50, 28], [64, 30, 12, 61, 37], [75, 30, 17, 75, 48]]];
+  function rechargeAuto(n, nf, ca, nv) {
+    var T = RECHARGE_AUTO[nv - 1] || RECHARGE_AUTO[1];
+    if (nf === (n >= 7 ? 2 : 1) && T[ca]) return T[ca][n - 4];
     var k = n - 2 * nf;
     if (nf === 1) return (k <= 2 ? 56 : k === 3 ? 26 : k === 4 ? 13 : k === 5 ? 13 : 12) + (ca === 2 ? 4 : ca === 0 && k >= 4 ? -2 : 0);
     if (nf === 2) return (k <= 2 ? 60 : k === 3 ? 54 : 32) + (ca === 2 ? (k === 3 ? 16 : 8) : 0);
@@ -107,15 +116,16 @@
     var n = borne(Math.max(R[R_PERSOS], dernier + 1), 4, Math.min(CAMPS, E.ctl.length));
     var mode = R[R_MODE];
     var nf = mode === 1 ? 1 : R[R_FARFADETS] > 0 ? R[R_FARFADETS] : (n >= 7 ? 2 : 1);
-    nf = borne(nf, 1, (n - 1) >> 1);
+    // Jamais assez de farfadets pour gagner au premier sort : il leur en faut toujours deux au moins (n − 2 × farfadets ≥ 2).
+    nf = borne(nf, 1, Math.max(1, (n - 2) >> 1));
     if (R[R_CARTE] > 2) R[R_CARTE] = n <= 5 ? 0 : n <= 6 ? 1 : 1 + alea(2);
     R[R_PERSOS] = n; R[R_FARFADETS] = nf;
     if (mode === 1) {
       // Cache-cache : le sablier laisse au chasseur à peu près le temps d'attraper tout le monde (délai du sort,
       // temps de recherche selon la carte, temps que les tâches retirent au sablier) ; réglé par les parties entre robots.
       if (R[R_RECHARGE] < 5) R[R_RECHARGE] = R[R_CARTE] === 2 ? 22 : 25;
-      E.sm = 80 + (n - 2) * R[R_RECHARGE] * 10 + (n - 1) * (CHERCHE[R[R_CARTE]] + 25 * (R[R_COURTES] + 1));
-    } else if (R[R_RECHARGE] < 10) R[R_RECHARGE] = R[R_RECHARGE] > 0 ? 10 : rechargeAuto(n, nf, R[R_CARTE]);
+      E.sm = 80 + (n - 2) * R[R_RECHARGE] * 10 + (n - 1) * (CHERCHE[R[R_CARTE]][n - 4] + 25 * (R[R_COURTES] + 1));
+    } else if (R[R_RECHARGE] < 10) R[R_RECHARGE] = R[R_RECHARGE] > 0 ? 10 : rechargeAuto(n, nf, R[R_CARTE], R[R_NIVEAU]);
     E.n = n; E.nf = nf; E.ca = R[R_CARTE];
     var C = carte(E.ca);
 

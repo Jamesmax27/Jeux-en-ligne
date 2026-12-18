@@ -28,7 +28,7 @@
 //                  25 et 65 % des parties (fourchette large : peu de parties ;
 //                  les mesures sur 300 parties sont dans le cadrage) ; la même
 //                  partie rejouée donne le même état.
-//   5. Robots    : au niveau facile, un robot moyen à la place du joueur gagne
+//   5. Robots    : au niveau facile, un robot assis à la place du joueur gagne
 //                  les premières missions (les robots faciles sont battables) ;
 //                  un joueur parti garde son rôle, tenu par un robot.
 // ==========================================================================
@@ -241,7 +241,8 @@ console.log('\n4. Parties entières entre robots');
 console.log('\n5. Robots');
 // ==========================================================================
 {
-  // Robots faciles battables : un robot moyen assis à la place du joueur gagne les premières missions.
+  // Robots faciles battables : un robot assis à la place du joueur (il joue au niveau de la mission, comme les autres)
+  // gagne les premières missions.
   const N = LONG ? 120 : 40;
   for (const m of [1, 2, 3, 4]) {
     const Mi = D.MISSIONS[m];
@@ -253,7 +254,7 @@ console.log('\n5. Robots');
       if (s.resultat && s.resultat.camp === s.etat.j[0].r) gagne++;
     }
     const seuil = Mi.r === 1 ? 35 : 55, p = Math.round(100 * gagne / N);
-    verifier(`mission ${m} (${Mi.r === 1 ? 'farfadet' : 'apprenti'}) gagnée par un robot moyen dans ${seuil} % des cas au moins`, p >= seuil, `${p} % sur ${N} parties`);
+    verifier(`mission ${m} (${Mi.r === 1 ? 'farfadet' : 'apprenti'}) gagnée par un robot à la place du joueur dans ${seuil} % des cas au moins`, p >= seuil, `${p} % sur ${N} parties`);
   }
   // Un joueur qui part : sa place passe à un robot, qui garde son rôle et finit la partie.
   const cfg = { ctl: [0, 2, 2, 0, 2, 2, 2, 2], r: reglages((r) => { r[R.CARTE] = 1; r[R.PERSOS] = 7; }) };
