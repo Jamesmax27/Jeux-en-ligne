@@ -64,6 +64,12 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: min(100%, 560px); }
 .choix .btn { flex: 1 1 150px; }
 .etiq { font-weight: 800; font-size: 14px; text-align: center; margin: 4px 0 -4px; opacity: .9; }
+.choix.trois .btn { flex: 1 1 90px; }
+.btn.appel { outline: 4px solid var(--or); outline-offset: 2px; animation: pouls 1.4s infinite; }
+.message { margin: 0; max-width: 30em; text-align: center; font-weight: 800; color: var(--or); background: rgba(11, 18, 32, .78); border: 2px solid var(--or); border-radius: 12px; padding: 6px 12px; }
+.btn .lignes { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.btn .lignes small { font-size: 13px; font-weight: 700; opacity: .92; line-height: 1.2; }
+#creerInfos { margin: 0; }
 
 /* Missions */
 #misTete { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -97,6 +103,7 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
 #trCode { font-size: 46px; letter-spacing: 10px; font-weight: 900; color: var(--encre); background: #fff; border: var(--bord); border-radius: 14px; padding: 4px 10px 4px 20px; display: inline-block; }
 #trSaisie { font-size: 40px; letter-spacing: 12px; font-weight: 900; padding-left: 12px; min-height: 52px; }
 #trSieges { display: flex; justify-content: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+#trInfos { margin: 0 0 6px; font-weight: 900; font-size: 16px; }
 #trSieges i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--encre); background: #cdbf9d; }
 #trSieges i.pris { background: var(--vert); }
 #trPave { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; width: min(100%, 520px); }
@@ -213,8 +220,15 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   #trSaisie { font-size: 30px; min-height: 38px; }
   #trCodeMessage { min-height: 1.2em; }
   /* Salon : la carte à gauche, les boutons à droite (téléphone couché, 260 à 330 px de haut sous la barre). */
+  #ligne .centre { gap: 6px; }
+  #ligne .etiq { display: none; }
+  #ligne .choix { width: min(100%, 780px); }
+  #ligne .choix .btn { flex: 1 1 0; min-height: 44px; font-size: 15px; padding: 4px 8px; }
   #ligne .menu { flex-direction: row; align-items: stretch; width: min(100%, 780px); }
-  #ligne .menu .btn { flex: 1 1 0; min-height: 50px; font-size: 16px; }
+  #ligne .menu .btn { flex: 1 1 0; min-height: 50px; font-size: 15px; padding: 6px 8px; }
+  #ligne .note { font-size: 12.5px; }
+  #creer .menu { flex-direction: row; align-items: stretch; width: min(100%, 720px); }
+  #creer .menu .btn { flex: 1 1 0; }
   #salon .centre { flex-direction: row; justify-content: center; align-items: center; gap: 16px; }
   #salon .carte { width: min(56%, 520px); padding: 10px 12px; }
   #salon .carte p { margin: 4px 0; }
@@ -227,6 +241,16 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   #hEtat { top: calc(60px + var(--haut)); }
   #fil { top: calc(86px + var(--haut)); max-width: 40vw; }
   #annonce { top: 34%; }
+}
+/* Téléphone couché dans le lanceur (240 à 290 px de haut) : l'écran « Partie en ligne » tient sans défiler. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .titreEcran { font-size: 22px; margin-top: 0; }
+  .retour { top: calc(4px + var(--haut)); }
+  #ligne { gap: 2px; }
+  #ligne .centre { gap: 4px; padding-top: 12px; }
+  #ligne .choix .btn { font-size: 13.5px; line-height: 1.1; padding: 2px 6px; }
+  #ligne .menu .btn { min-height: 44px; font-size: 14px; line-height: 1.1; }
+  #ligne .message { font-size: 13px; padding: 2px 10px; }
 }
 @media (orientation: portrait) and (max-width: 560px) { #hEtat { width: 84px; } }
 @media (max-width: 380px) { #trPave { grid-template-columns: repeat(7, 1fr); } #radar { width: 112px; height: 70px; } }
@@ -283,8 +307,9 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   <div class="choix" id="libModes"></div>
   <p class="etiq" data-i18n="choix.arene">Arène de la première manche</p>
   <div class="choix" id="libCartes"></div>
-  <p class="etiq" data-i18n="choix.niveau">Robots</p>
-  <div class="choix" id="libNiveaux"></div>
+  <p class="etiq" data-i18n="choix.niveau">Difficulté</p>
+  <div class="choix trois" id="libNiveaux"></div>
+  <p class="note" id="libNote"></p>
   <button id="libGo" class="btn gros or" data-icone="jouer"><span data-i18n="libre.go">Décoller</span></button>
 </section>
 
@@ -292,18 +317,40 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   <button id="trRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
   <h2 class="titreEcran" data-i18n="tr.titre">Partie en ligne</h2>
   <div class="centre">
-    <p class="etiq" data-i18n="choix.mode">Combien d'hélicos ?</p>
+    <p class="etiq" data-i18n="choix.mode">Mode de jeu</p>
     <div class="choix" id="trModes">
       <button class="btn" data-act="trMode" data-v="melee"><span data-i18n="mode.melee">Chacun pour soi à 8</span></button>
       <button class="btn" data-act="trMode" data-v="melee4"><span data-i18n="mode.melee4">Chacun pour soi à 4</span></button>
       <button class="btn" data-act="trMode" data-v="duel"><span data-i18n="mode.duel">Duel à 2</span></button>
+      <button class="btn" data-act="trMode" data-v="survie"><span data-i18n="mode.survie">Survie en équipe</span></button>
     </div>
+    <p class="etiq" data-i18n="choix.niveau">Difficulté</p>
+    <div class="choix trois" id="trNiveaux">
+      <button class="btn" data-act="trNiveau" data-v="1"><span data-i18n="niveau.1">Facile</span></button>
+      <button class="btn" data-act="trNiveau" data-v="2"><span data-i18n="niveau.2">Moyen</span></button>
+      <button class="btn" data-act="trNiveau" data-v="3"><span data-i18n="niveau.3">Difficile</span></button>
+    </div>
+    <p id="trMessage" class="message cache" role="status"></p>
     <div class="menu">
       <button class="btn gros vert" data-tr="chercher" data-icone="joueurs"><span data-i18n="tr.rapide">Partie rapide</span></button>
-      <button class="btn" data-tr="creer" data-icone="plus"><span data-i18n="tr.creer">Créer une partie privée</span></button>
+      <button class="btn" data-tr="creer" data-icone="plus"><span data-i18n="tr.creer">Créer une partie</span></button>
+      <button class="btn" data-tr="entrer" data-icone="jouer"><span data-i18n="tr.entrer">Rejoindre une partie</span></button>
       <button class="btn" data-tr="rejoindre" data-icone="cadenas"><span data-i18n="tr.rejoindre">Rejoindre avec un code</span></button>
     </div>
-    <p class="note" data-i18n="tr.note">De 2 à 8 joueurs, 3 manches de 1 min 30. Des robots prennent les places libres : on ne sait qui est un robot qu'à la fin.</p>
+    <p class="note" id="trNote"></p>
+  </div>
+</section>
+
+<section id="creer" class="ecran cache">
+  <button id="creerRetour" class="btn petit retour" data-icone="retour" data-i18n-aria="retour" aria-label="Retour"></button>
+  <h2 class="titreEcran" data-i18n="creer.titre">Créer une partie</h2>
+  <div class="centre">
+    <p id="creerInfos" class="pilule"></p>
+    <div class="menu">
+      <button id="creerOuverte" class="btn gros vert" data-icone="joueurs"><span class="lignes"><span data-i18n="creer.ouverte">Ouverte à tous</span><small data-i18n="creer.ouverteAide">Le prochain pilote qui choisit « Rejoindre une partie » arrive dans ta salle.</small></span></button>
+      <button id="creerPrivee" class="btn gros" data-icone="cadenas"><span class="lignes"><span data-i18n="creer.privee">Privée, avec un code</span><small data-i18n="creer.priveeAide">Seuls les amis à qui tu donnes le code peuvent entrer.</small></span></button>
+    </div>
+    <p class="note" data-i18n="creer.note">C'est toi qui lances la partie, quand tu veux : des robots prennent les places libres.</p>
   </div>
 </section>
 
@@ -311,8 +358,9 @@ body.affiche .ecran, body.affiche #hud { display: none !important; }
   <h2 class="titreEcran" id="salonTitre"></h2>
   <div class="centre">
     <div class="carte">
+      <p id="trInfos" class="cache"></p>
       <div id="trCode" class="cache"></div>
-      <p id="trCodeAide" class="cache" data-i18n="tr.codeAide">Donne ce code à tes amis : ils le tapent dans « Rejoindre avec un code ».</p>
+      <p id="trCodeAide" class="cache"></p>
       <div id="trSieges"></div>
       <p id="trJoueurs" style="font-weight:900;font-size:18px"></p>
       <p id="trCompte"></p>

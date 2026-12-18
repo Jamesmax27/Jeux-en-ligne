@@ -525,6 +525,16 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
 
+### Version 2 : difficulté, Survie et parties créées (17 décembre 2026)
+
+Demande du propriétaire : « le jeu est trop difficile », un mode joueurs contre le PC, créer une partie et la rejoindre avec ou sans code. Ses décisions sont dans `docs/cadrage-rotors-rivaux.md`, section 1. Le jeu s'appuie sur les parties créées de la Rencontre (section 25, pull request à part, fusionnée avant celle du jeu). Le moteur ne change pas.
+
+- **Difficulté** = `config.niveau` (1 à 3), le niveau des robots que `configMode` donnait déjà. En partie rapide, les difficultés se mélangent et le premier arrivé fixe celle des robots (choix du propriétaire, 18 décembre 2026) ; le jeu l'annonce au début de la partie quand elle diffère du choix du joueur.
+- **Mode `survie`** : 4 camps d'une même équipe (`equipes: [0, 0, 0, 0]`), sans robot adverse dans `robots`. Les ennemis sont des hélicos de la simulation (`h.en`), hors des camps, pilotés par le code de la simulation et non par `bot()`. `fin()` renvoie `gagnant: -1` et `raison: 'survie'` ; le Worker et le profil n'ont rien à savoir de plus.
+- **Parties créées** : « Créer une partie » envoie `creer=1&chef=1`, plus `ouvert=1` pour une partie ouverte à tous. « Rejoindre une partie » envoie `rejoindre=1`, « Rejoindre avec un code » `salon=<code>`. Le jeu lit le mode, la difficulté, le code, l'ouverture de la salle et `chef` dans le message d'attente du lanceur (`window`, `message`, `source === parent`), pendant l'attente seulement. Le créateur parti, le joueur arrivé juste après lui reçoit `chef` : il voit « Lancer » et « Le créateur est parti : c'est toi qui lances la partie maintenant. ».
+- **Rejouer ensemble** : chacun essaie d'abord d'entrer avec le même code ; si personne ne l'a rouverte (`salon-inconnu`), il la rouvre et en devient le créateur (`salon-pris` : un autre l'a rouverte entre-temps, il y entre). Le jeu s'arrête au bout de 4 essais.
+- **Contrôles** : `tester-rotors-rivaux.mjs` (Survie, difficulté) ; `testerPartiesCreees` de `tester-temps-reel.mjs rotors-rivaux`.
+
 ## 23. Jeu de rythme à 8 : Tempête de cocos (17 décembre 2026)
 
 **Tempête de cocos** (`games/tempete-de-cocos/`, cadrage : `docs/cadrage-tempete-de-cocos.md`) est, après Rotors Rivaux (section 22), le deuxième jeu d'affrontement du moteur à 8 places, et le premier où l'on joue en équipes (`"places": 8`, 8 camps : 4 contre 4, chacun pour soi, 4 équipes de 2, tous contre la Grande Pieuvre). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même. (La section 21 est celle de « Qui a jeté le sort ? », développé le même mois sur une autre branche.)
