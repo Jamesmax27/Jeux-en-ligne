@@ -16,7 +16,7 @@
 //    scripts/i18n-jeu.mjs --assembler <id> --sources <ce dossier> : textes des 5 langues, modules communs
 //    du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
 // 3. Affiche le poids de index.html (limite du site : 2 Mo).
-// On ne modifie jamais games/<id>/index.html à la main (validate.yml réassemble et compare).
+// On ne modifie jamais games/<id>/index.html à la main (scripts/tests-jeux.mjs réassemble et compare).
 // ==========================================================================
 import { readFile, writeFile, mkdir, readdir, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
