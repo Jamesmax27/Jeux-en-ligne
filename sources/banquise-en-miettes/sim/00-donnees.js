@@ -8,7 +8,9 @@
    fissurent, coulent, puis regèlent un peu plus tard ; à la fin de la manche, la grande fonte avale la
    banquise depuis le bord. Un pingouin dont le centre passe au-dessus de l'eau tombe (plouf) et regagne
    la rive à la nage : sa manche est finie. La dernière équipe encore sur la glace gagne la manche.
-   Saut : on passe par-dessus un glaçon d'eau. Glissade : on file sur le ventre et on pousse qui on touche. */
+   Saut : on passe par-dessus un glaçon d'eau. Glissade : on file sur le ventre et on pousse qui on touche.
+   Poisson doré : de temps en temps, un poisson saute sur un glaçon ; le premier pingouin qui le touche
+   l'attrape (un trophée de plus pour son équipe). Choix du propriétaire du 18 décembre 2026. */
 (function () {
   'use strict';
   var TR = window.JEL_TR;
@@ -43,9 +45,18 @@
   var FONTE_PAS = 30;                // grande fonte : un demi-glaçon de banquise en moins toutes les 1,5 s
   var SECURITE = 2400;               // filet : une manche ne dure jamais plus de 2 min après la fonte
 
+  // Poissons dorés.
+  var POISSON_DUREE = 140;           // un poisson reste 7 s sur la glace (moins si son glaçon coule)
+  var POISSON_PRISE = 590;           // un pingouin l'attrape à cette distance (centre à centre), même en l'air
+  var POISSON_LOIN = 2000;           // il arrive à 2 glaçons au moins de tout pingouin…
+  var POISSON_ECART = 1200;          // … et, si possible, à peu près aussi loin des deux équipes les plus proches
+  var POISSON_NIVEAU = 4;            // carrière : les poissons arrivent au niveau 4
+  var RANG_POINTS = 2;               // trophées par équipe devancée (un poisson doré en vaut 1)
+
   // Drapeaux des règles.
   var F_SAUT = 1;
   var F_GLISSE = 2;
+  var F_POISSON = 4;
 
   // États d'un glaçon.
   var G_SOLIDE = 0, G_FISSURE = 1, G_EAU = 2, G_REGEL = 3;
@@ -78,15 +89,16 @@
   // visée (unités), vue (glaçons), réflexe (il ne voit une fissure que « reflexe » ticks avant qu'elle
   // coule), chemin (vérifie la ligne droite jusqu'au but), saut (0 jamais, 1 pour se sauver, 2 aussi pour
   // passer l'eau), glisse (0 jamais, 1 parfois, 2 souvent, 3 dès qu'un adversaire est près de l'eau),
-  // esquive (saute par-dessus une glissade qui arrive sur lui).
+  // esquive (saute par-dessus une glissade qui arrive sur lui), poisson (envie d'aller chercher un poisson
+  // doré qu'il voit : autant de points qu'un glaçon bien entouré en vaut 10 par voisin).
   // Niveaux du moteur (ctl 1 à 3) → forces 2, 3 et 5.
   var FORCES = [
     null,
-    { v: 66, d: 12, err: 650, vue: 3, reflexe: 12, chemin: 0, saut: 0, glisse: 0, esquive: 0 },   // 1 tout petit
-    { v: 76, d: 10, err: 480, vue: 4, reflexe: 18, chemin: 0, saut: 1, glisse: 1, esquive: 0 },   // 2 facile
-    { v: 86, d: 8, err: 330, vue: 5, reflexe: 26, chemin: 1, saut: 2, glisse: 2, esquive: 0 },    // 3 moyen
-    { v: 94, d: 6, err: 220, vue: 6, reflexe: 34, chemin: 1, saut: 2, glisse: 2, esquive: 1 },    // 4 fort
-    { v: 100, d: 4, err: 120, vue: 7, reflexe: 60, chemin: 1, saut: 2, glisse: 3, esquive: 1 },   // 5 très fort
+    { v: 66, d: 12, err: 650, vue: 3, reflexe: 12, chemin: 0, saut: 0, glisse: 0, esquive: 0, poisson: 0 },   // 1 tout petit
+    { v: 76, d: 10, err: 480, vue: 4, reflexe: 18, chemin: 0, saut: 1, glisse: 1, esquive: 0, poisson: 25 },  // 2 facile
+    { v: 86, d: 8, err: 330, vue: 5, reflexe: 26, chemin: 1, saut: 2, glisse: 2, esquive: 0, poisson: 45 },   // 3 moyen
+    { v: 94, d: 6, err: 220, vue: 6, reflexe: 34, chemin: 1, saut: 2, glisse: 2, esquive: 1, poisson: 70 },   // 4 fort
+    { v: 100, d: 4, err: 120, vue: 7, reflexe: 60, chemin: 1, saut: 2, glisse: 3, esquive: 1, poisson: 100 },  // 5 très fort
   ];
   var FORCE_CTL = [0, 2, 3, 5];
 
@@ -117,8 +129,9 @@
     { n: 8, ca: 6, d: 45, vg: 110, fo: 3, fl: F_SAUT | F_GLISSE, a: 3, b: 3 },
   ];
 
-  // Points d'une manche : chaque équipe marque autant de points que d'équipes qu'elle devance (tenir plus
-  // longtemps sur la glace ; à égalité, les deux équipes ont le meilleur rang).
+  // Trophées d'une manche : RANG_POINTS par équipe devancée (tenir plus longtemps sur la glace ; à égalité,
+  // les deux équipes ont le meilleur rang), plus 1 par poisson doré attrapé. Dans une manche, deux poissons
+  // ne font jamais passer devant l'équipe restée la dernière sur la glace (égalité tranchée par le temps tenu).
 
   // Évènements (pour le dessin et les sons) : [numéro, tick, type, a, b, c].
   var EV_SAUT = 1;        // a : pingouin
@@ -133,3 +146,6 @@
   var EV_GEL = 10;        // a : glaçons qui regèlent à ce tick
   var EV_FONTE = 11;      // a : étape de la grande fonte (0 : elle commence)
   var EV_RIVE = 12;       // a : pingouin arrivé sur la rive
+  var EV_POISSON = 13;    // a : glaçon où saute un poisson doré
+  var EV_PRIS = 14;       // a : pingouin qui attrape le poisson, b : glaçon
+  var EV_PARTI = 15;      // a : glaçon que le poisson quitte, b : 1 si le glaçon a coulé

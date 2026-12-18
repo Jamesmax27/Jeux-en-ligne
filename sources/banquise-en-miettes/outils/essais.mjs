@@ -1,6 +1,6 @@
 // Banquise en Miettes : règles du jeu vérifiées sur la simulation (appelé par scripts/tester-jeux-de-fete.mjs).
-// Chaque essai prépare une banquise où tous les pingouins sont de vrais joueurs immobiles, sans vague ni
-// grande fonte, place les pingouins et les glaçons à la main, puis fait avancer le temps (et bouger le
+// Chaque essai prépare une banquise où tous les pingouins sont de vrais joueurs immobiles, sans vague, sans
+// poisson doré ni grande fonte, place les pingouins et les glaçons à la main, puis fait avancer le temps (et bouger le
 // pingouin 0 avec de vrais ordres).
 export default async function essais({ TR, sim, ok, probleme }) {
   const O = sim.outils, G = O.G, V = O.V;
@@ -10,7 +10,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
     const s = new TR.Simulation(sim, 4242, { mode, carte, camps: n, ctl: new Array(n).fill(0) });
     while (s.etat.ph !== 1) s.avancer([]);
     const e = s.etat;
-    e.pv = 1e9; e.tE = 1e9; e.fl = O.F_SAUT | O.F_GLISSE;
+    e.pv = 1e9; e.tE = 1e9; e.pfn = 0; e.fl = O.F_SAUT | O.F_GLISSE;
     return s;
   }
   let seq = 0;
@@ -209,7 +209,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`banquises : les ${O.CARTES.length} formes sont les mêmes vues de chaque pingouin, départs sur la glace et à égale distance du centre`);
   }
 
-  // Points d'une manche : autant de points que d'équipes devancées (tenir plus longtemps sur la glace).
+  // Trophées d'une manche : 2 par équipe devancée (tenir plus longtemps sur la glace), 1 par poisson doré.
   for (const mode of ['chacun4', 'duos']) {
     const n = sim.modes[mode].equipes.length;
     const s = new TR.Simulation(sim, 777, { mode, camps: n, ctl: Array.from({ length: n }, (_, c) => 1 + (c % 3)) });
@@ -218,10 +218,100 @@ export default async function essais({ TR, sim, ok, probleme }) {
     for (let t = 0; t < e.nt; t++) {
       let attendu = 0;
       for (let u = 0; u < e.nt; u++) if (u !== t && e.rb[u] < e.rb[t]) attendu++;
-      if (e.rp[t] !== attendu || e.pt[t] !== attendu) faux.push(`équipe ${t} : ${e.rp[t]} points pour ${e.rb[t]} ticks sur la glace (${attendu} attendus)`);
+      attendu = attendu * O.RANG_POINTS + e.rf[t];
+      if (e.rp[t] !== attendu || e.pt[t] !== attendu) faux.push(`équipe ${t} : ${e.rp[t]} trophées pour ${e.rb[t]} ticks sur la glace et ${e.rf[t]} poissons (${attendu} attendus)`);
     }
     if (faux.length) probleme(`points (${mode})`, faux.join(' ; '));
-    else ok(`points de la manche (${mode}) : tenue ${e.rb.slice(0, e.nt).join(', ')} → points ${e.rp.slice(0, e.nt).join(', ')}`);
+    else ok(`trophées de la manche (${mode}) : tenue ${e.rb.slice(0, e.nt).join(', ')}, poissons ${e.rf.slice(0, e.nt).join(', ')} → trophées ${e.rp.slice(0, e.nt).join(', ')}`);
+  }
+
+  // Poisson doré : le pingouin qui le touche l'attrape (un trophée pour son équipe, tout de suite).
+  {
+    const s = banquise('duos'), e = s.etat;
+    ranger(e, [0]); placer(e, 0, 0, 0);
+    e.pf = ici(e, 2, 0); e.pft = e.k + 400;
+    attendre(s, 6);
+    const avant = e.fi[0];
+    attendre(s, 40, [o(0, 1, 100, 0)]);
+    const pris = evenements(e, O.EV.PRIS);
+    if (avant) probleme('poisson', 'attrapé à deux glaçons de distance');
+    else if (e.fi[0] !== 1 || e.pf !== -1 || !pris.length || pris[0][3] !== 0) probleme('poisson', `non attrapé en marchant dessus (poissons ${e.fi[0]}, glaçon ${e.pf})`);
+    else if (e.pt[e.eq[0]] !== 1 || e.rf[e.eq[0]] !== 1 || e.pt.some((v, t) => t !== e.eq[0] && v)) probleme('poisson', `trophées ${e.pt.slice(0, e.nt)} après un poisson (1 pour l'équipe 0 attendu)`);
+    else ok('poisson doré : le pingouin qui le touche l\'attrape, son équipe gagne un trophée');
+  }
+
+  // Poisson doré : il repart au bout de 7 s, ou dès que son glaçon coule.
+  {
+    const s = banquise('chacun4'), e = s.etat;
+    ranger(e, []);
+    e.pf = ici(e, 0, 0); e.pft = e.k + O.POISSON_DUREE;
+    attendre(s, O.POISSON_DUREE - 4);
+    const encore = e.pf;
+    attendre(s, 8);
+    const parti = evenements(e, O.EV.PARTI);
+    const s2 = banquise('chacun4'), e2 = s2.etat;
+    ranger(e2, []);
+    e2.pf = ici(e2, 0, 0); e2.pft = e2.k + 400;
+    attendre(s2, 3); couler(e2, 0, 0); attendre(s2, 2);
+    const coule = evenements(e2, O.EV.PARTI);
+    if (encore < 0 || e.pf !== -1 || !parti.length || parti[0][4] !== 0) probleme('poisson', `il ne repart pas au bout de ${O.POISSON_DUREE} ticks`);
+    else if (e2.pf !== -1 || !coule.length || coule[0][4] !== 1) probleme('poisson', 'il reste sur un glaçon qui a coulé');
+    else if (e.fi.some((v) => v) || e2.fi.some((v) => v)) probleme('poisson', 'compté sans avoir été attrapé');
+    else ok('poisson doré : il repart au bout de 7 s, ou quand son glaçon coule');
+  }
+
+  // Poisson doré : il saute sur un glaçon solide, à deux glaçons au moins de tout pingouin.
+  {
+    const faux = [];
+    let vus = 0;
+    for (let g = 1; g <= 30; g++) {
+      const mode = ['chacun8', 'chacun4', 'equipes', 'duos'][g % 4], n = sim.modes[mode].equipes.length;
+      const s = new TR.Simulation(sim, g * 5099, { mode, camps: n, ctl: new Array(n).fill(2) });
+      let dernier = 0;
+      while (!s.resultat && s.k() < 30000) {
+        s.avancer([]);
+        const e = s.etat;
+        for (const ev of e.ev) {
+          if (ev[2] !== O.EV.POISSON || ev[0] <= dernier) continue;
+          dernier = ev[0]; vus++;
+          const p = O.centreTuile(e, ev[3]);
+          if (e.gs[ev[3]] !== G.SOLIDE) faux.push(`graine ${g} : glaçon dans l'état ${e.gs[ev[3]]}`);
+          for (let c = 0; c < e.nc; c++) if (e.vi[c] === V.GLACE && Math.hypot(e.px[c] - p[0], e.py[c] - p[1]) < 2000 - 1) faux.push(`graine ${g} : à ${Math.round(Math.hypot(e.px[c] - p[0], e.py[c] - p[1]))} du pingouin ${c}`);
+        }
+      }
+    }
+    if (faux.length) probleme('poisson', faux.slice(0, 3).join(' ; '));
+    else if (vus < 60) probleme('poisson', `${vus} poissons seulement en 30 parties de 3 manches`);
+    else ok(`poisson doré : ${vus} poissons en 30 parties, toujours sur un glaçon solide, à 2 glaçons au moins de chacun`);
+  }
+
+  // Poissons par manche : aucun aux niveaux 1 à 3, 1 en duel, 2 sinon, 3 en ligne à cinq équipes ou plus.
+  {
+    const compte = (config) => { const s = new TR.Simulation(sim, 5, config); return s.etat.pfm; };
+    const c8 = sim.modes.chacun8.equipes.length;
+    const l = [compte({ niv: 1, camps: 2, ctl: [0, 1] }), compte({ niv: 3, camps: 2, ctl: [0, 1] }), compte({ niv: 7, camps: 2, ctl: [0, 1] }),
+      compte({ niv: 4, camps: 4, ctl: [0, 1, 1, 1] }), compte({ niv: 9, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] }),
+      compte({ mode: 'chacun8', camps: c8, ctl: new Array(c8).fill(1) }), compte({ mode: 'equipes', camps: 8, ctl: new Array(8).fill(1) }), compte({ mode: 'chacun4', camps: 4, ctl: new Array(4).fill(1) })];
+    if (l.join() !== '0,0,1,2,2,3,2,2') probleme('poisson', `poissons par manche ${l.join(', ')} (0, 0, 1, 2, 2, 3, 2, 2 attendus)`);
+    else ok('poissons par manche : aucun aux niveaux 1 à 3, 1 en duel, 2 sinon, 3 en ligne à huit');
+  }
+
+  // Carrière (une manche) : les poissons ne font jamais gagner une autre équipe que la dernière sur la glace.
+  {
+    const faux = [];
+    let parties = 0, poissons = 0;
+    for (const niv of [4, 9, 14, 16, 19, 20]) for (let g = 1; g <= 25; g++) {
+      const L = O.NIVEAUX[niv - 1];
+      const s = new TR.Simulation(sim, g * 613 + niv, { niv, camps: L.n, ctl: new Array(L.n).fill(3) });
+      while (!s.resultat && s.k() < 30000) s.avancer([]);
+      const e = s.etat, max = Math.max(...e.rb.slice(0, e.nt)), derniers = [];
+      for (let t = 0; t < e.nt; t++) if (e.rb[t] === max) derniers.push(t);
+      parties++; poissons += e.fi.reduce((a, b) => a + b, 0);
+      if (derniers.length === 1 && s.resultat.gagnant !== derniers[0]) faux.push(`niveau ${niv}, graine ${g} : gagnant ${s.resultat.gagnant}, dernier sur la glace ${derniers[0]} (trophées ${e.pt.slice(0, e.nt)})`);
+    }
+    if (faux.length) probleme('poisson', faux.slice(0, 3).join(' ; '));
+    else if (!poissons) probleme('poisson', 'aucun poisson attrapé par les robots de la carrière');
+    else ok(`carrière : sur ${parties} parties (${poissons} poissons attrapés), la dernière équipe sur la glace gagne toujours`);
   }
 
   // Équité : sur 60 parties entre robots de même force, chaque place gagne à son tour.

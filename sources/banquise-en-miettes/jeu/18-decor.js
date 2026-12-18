@@ -5,7 +5,8 @@
  * - rive(Rr) : la rive de neige en gradins, les spectateurs (pingouins et poussins aux couleurs des
  *   équipes), igloos, sapins, bonshommes de neige, guirlandes de fanions, montagnes au loin ;
  * - pingouin() : le pingouin d'un joueur (corps, tête, ailes, pattes, écharpe rayée, quatre chapeaux) ;
- * - neige() : les flocons qui tombent.
+ * - neige() : les flocons qui tombent ;
+ * - poisson() : le poisson doré qui saute sur un glaçon (corps, nageoires, lueur, rayon de lumière).
  * Tout est de l'habillage : la simulation ne connaît rien de ce fichier.
  */
 (function () {
@@ -390,6 +391,32 @@
       jaune: new T3.MeshBasicMaterial({ color: 0xffe14d }),
     };
   }
+  // --- Poisson doré -------------------------------------------------------------------------------------
+  // Il regarde vers +z. corps : ce qui frétille ; lueur et rayon : pour le repérer de loin sur la neige.
+  D.poisson = function () {
+    var or = function (x, y) { return mel(0xff8c00, 0xffd92e, 0.5 - y * 3.2); };
+    var geo = A.fusion([
+      [SPHERE, M(0, 0, 0, 0, 0, 0, 0.13, 0.17, 0.3), or],
+      [CONE, M(0, 0, -0.37, PI / 2, 0, 0, 0.035, 0.22, 0.2), 0xf2600c],          // queue en éventail
+      [CONE, M(0, 0.2, -0.03, -0.55, 0, 0, 0.028, 0.16, 0.13), 0xf2600c],        // nageoire du dos
+      [CONE, M(0.12, -0.06, 0.06, 0, 0, -2.0, 0.02, 0.13, 0.07), 0xf2600c],
+      [CONE, M(-0.12, -0.06, 0.06, 0, 0, 2.0, 0.02, 0.13, 0.07), 0xf2600c],
+      [BOULE, M(0.085, 0.045, 0.19, 0, 0, 0, 0.042), 0xffffff], [BOULE, M(-0.085, 0.045, 0.19, 0, 0, 0, 0.042), 0xffffff],
+      [BOULE, M(0.112, 0.045, 0.2, 0, 0, 0, 0.022), 0x2a1c10], [BOULE, M(-0.112, 0.045, 0.2, 0, 0, 0, 0.022), 0x2a1c10],
+    ]);
+    var g = new T3.Group(), corps = new T3.Mesh(geo, A.matiere(0xffffff, { vertexColors: true, bord: 0.35, teinteBord: 0xfff0a0, emissive: 0x3a1c00 }));
+    corps.castShadow = A.qualite > 1;
+    g.add(corps);
+    var lueur = maille(new T3.PlaneGeometry(1.7, 1.7), new T3.MeshBasicMaterial({ color: 0xff9a00, map: A.halo(), transparent: true, opacity: 0.85, depthWrite: false }), 0, 0.02, 0);
+    lueur.rotation.x = -PI / 2; lueur.renderOrder = 4; g.add(lueur);
+    var anneau = maille(new T3.RingGeometry(0.4, 0.48, 32), new T3.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.95, depthWrite: false }), 0, 0.03, 0);
+    anneau.rotation.x = -PI / 2; anneau.renderOrder = 4; g.add(anneau);
+    var rayon = maille(new T3.CylinderGeometry(0.1, 0.3, 3, 14, 1, true), new T3.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: 0.3, depthWrite: false, side: T3.DoubleSide }), 0, 1.5, 0);
+    rayon.renderOrder = 5; g.add(rayon);
+    g.visible = false;
+    return { g: g, corps: corps, lueur: lueur, anneau: anneau, rayon: rayon };
+  };
+
   D.pingouin = function () {
     if (!formes) fabriquer();
     var g = new T3.Group(), corps = new T3.Group(), haut = new T3.Group();

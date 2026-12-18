@@ -116,6 +116,7 @@
 
     G.rives = {}; G.rive = null;
     G.pingouins = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.pingouin(); G.pingouins.push(p); sc.add(p.g); }
+    G.poisson = D.poisson(); sc.add(G.poisson.g);
     construireParticules();
     construireRonds();
     if (A.qualite > 0) { G.neige = D.neige(A.qualite > 1 ? 260 : 130, 13, 9); sc.add(G.neige.points); }
@@ -442,6 +443,60 @@
     }
   }
 
+  // --- Poisson doré --------------------------------------------------------------------------------------
+  // mode 0 : pas de poisson ; 1 : il frétille sur son glaçon ; 2 : il replonge ; 3 : attrapé (il file vers le pingouin).
+  var PO = { mode: 0, tuile: -1, depuis: 0, x: 0, z: 0, vers: -1 };
+  function majPoisson(e, alpha, maintenant) {
+    var po = G.poisson, i = e.ph === 1 ? e.pf : -1;
+    if (i >= 0 && (i !== PO.tuile || PO.mode !== 1)) {
+      var c = O.centreTuile(e, i);
+      PO.mode = 1; PO.tuile = i; PO.depuis = maintenant; PO.x = c[0] * K; PO.z = c[1] * K;
+      emettre(PO.x, HAUT + 0.1, PO.z, 0xffe27a, 12, 1.1, 0.6); emettre(PO.x, HAUT + 0.1, PO.z, 0xe8f8ff, 8, 1.2, 0.5);
+    } else if (i < 0 && PO.mode === 1) { PO.mode = 2; PO.depuis = maintenant; }
+    if (i < 0) PO.tuile = -1;
+    if (!PO.mode) { po.g.visible = false; return; }
+    var t = maintenant - PO.depuis, y = HAUT + 0.36, x = PO.x, z = PO.z, s = 1, pose = PO.mode === 1;
+    po.g.visible = true;
+    if (PO.mode === 1) {
+      // Il arrive d'un bond, puis frétille : petits sauts, museau qui monte et descend, queue qui bat.
+      s = rebond(t / 0.4);
+      y += Math.abs(Math.sin(t * 5.2)) * 0.3 + (t < 0.4 ? (1 - t / 0.4) * 0.9 : 0);
+      po.corps.rotation.set(-Math.cos(t * 5.2) * 0.55, t * 1.7, Math.sin(t * 19) * 0.22);
+      // Il va repartir : il clignote pendant ses deux dernières secondes.
+      var reste = (e.pft - (e.k + alpha)) * O.TICK / 1000;
+      po.corps.visible = reste > 2 || Math.sin(maintenant * 26) > -0.2;
+    } else if (PO.mode === 2) {
+      var f = t / 0.55;
+      if (f >= 1) { PO.mode = 0; po.g.visible = false; return; }
+      y += Math.sin(f * PI) * 0.9 - f * f * 0.9; s = 1 - f * 0.5;
+      po.corps.rotation.set(-1.1 + f * 2.6, po.corps.rotation.y, 0); po.corps.visible = true;
+    } else {
+      var q = t / 0.3, p = PO.vers >= 0 ? G.pingouins[PO.vers] : null;
+      if (q >= 1) { PO.mode = 0; po.g.visible = false; return; }
+      if (p) { x += (p.px - x) * q; z += (p.pz - z) * q; }
+      y += 0.5 + q * 0.5; s = 1 - q * 0.8;
+      po.corps.rotation.y += 0.5; po.corps.visible = true;
+    }
+    po.g.position.set(x, 0, z);
+    po.corps.position.y = y; po.corps.scale.setScalar(1.7 * s);
+    po.lueur.visible = po.anneau.visible = po.rayon.visible = pose;
+    po.lueur.position.y = HAUT + 0.02; po.anneau.position.y = HAUT + 0.03; po.rayon.position.y = HAUT + 1.5;
+    if (pose) {
+      po.anneau.scale.setScalar(1 + 0.12 * Math.sin(maintenant * 6));
+      po.lueur.material.opacity = 0.65 + 0.2 * Math.sin(maintenant * 4);
+      po.rayon.rotation.y = maintenant * 0.8;
+      if (Math.random() < 0.12) emettre(x + (Math.random() - 0.5) * 0.5, y + 0.1, z + (Math.random() - 0.5) * 0.5, 0xfff2a8, 1, 0.5, 0.5, 1);
+    }
+  }
+  // Attrapé par le pingouin c : gerbe d'étincelles dorées, le poisson file vers lui.
+  S.poissonPris = function (e, c) {
+    PO.mode = 3; PO.vers = c; PO.depuis = performance.now() / 1000; PO.tuile = -1;
+    emettre(PO.x, HAUT + 0.5, PO.z, 0xffd23d, 22, 1.7, 0.8); emettre(PO.x, HAUT + 0.5, PO.z, 0xfff6c8, 10, 1.2, 0.6);
+  };
+  // Parti (b : son glaçon a coulé) : il replonge.
+  S.poissonParti = function () { if (PO.mode === 1) { PO.mode = 2; PO.depuis = performance.now() / 1000; } rond(PO.x, PO.z, 0.6); };
+  S.ecranPoisson = function () { return ecran(PO.x, 1.1, PO.z); };
+
   // Étiquette « Toi » au-dessus de son pingouin.
   var etiq = null;
   function majEtiquette(e, moi) {
@@ -469,7 +524,7 @@
   }
 
   // --- Partie ------------------------------------------------------------------------------------------
-  S.entrer = function (e) { B.cle = ''; cadre.cle = ''; if (e) suivreBanquise(e, performance.now() / 1000); };
+  S.entrer = function (e) { B.cle = ''; cadre.cle = ''; PO.mode = 0; PO.tuile = -1; if (e) suivreBanquise(e, performance.now() / 1000); };
   S.quitter = function () { if (etiq) etiq.style.display = 'none'; };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
@@ -478,6 +533,7 @@
     placerCamera(e, S.cote(e, moi));
     majBanquise(e, alpha, maintenant);
     majPingouins(e, prec, alpha, moi, maintenant, dt);
+    majPoisson(e, alpha, maintenant);
     majParticules(dt); majRonds(dt);
     decor(maintenant, dt);
     majEtiquette(e, moi);
@@ -506,6 +562,7 @@
     placerCamera(e, [0, 1], demo.angle);
     majBanquise(e, alpha, maintenant);
     majPingouins(e, demo.s.prec, alpha, -1, maintenant, dt);
+    majPoisson(e, alpha, maintenant);
     majParticules(dt); majRonds(dt);
     decor(maintenant, dt);
   };

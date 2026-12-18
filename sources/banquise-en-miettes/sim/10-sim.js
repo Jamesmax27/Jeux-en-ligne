@@ -116,14 +116,16 @@
       e.dx[c] = -Math.trunc(p[0] * 100 / l); e.dy[c] = -Math.trunc(p[1] * 100 / l);
       if (!e.dx[c] && !e.dy[c]) e.dy[c] = -100;
     }
-    for (var t = 0; t < CAMPS; t++) { e.bt[t] = 0; e.sv[t] = 0; }
+    for (var t = 0; t < CAMPS; t++) { e.bt[t] = 0; e.sv[t] = 0; e.rf[t] = 0; }
     for (c = 0; c < e.nc; c++) if (e.ac[c]) e.bt[e.eq[c]]++;
     e.ph = 0; e.tf = k + PREPARATION; e.tE = 0; e.tX = 0; e.pv = 0; e.lv = -1; e.fs = -1; e.nf = 0; e.ft = 0;
+    e.pf = -1; e.pft = 0; e.pfn = 0; e.pfi = 0; e.pfm = poissonsDeLaManche(e);
     e.m0 = m;
   }
 
-  function commencerManche(e, k) {
+  function commencerManche(e, k, alea) {
     e.ph = 1; e.t0 = k; e.tE = k + e.dur; e.pv = k + PREMIERE_VAGUE; e.tX = 0;
+    e.pfn = e.pfm ? heurePoisson(e, alea) : 0;
     evenement(e, EV_MANCHE, e.man, 0, 0);
   }
 
@@ -141,8 +143,11 @@
     for (t = 0; t < CAMPS; t++) {
       if (!equipePresente(e, t)) continue;
       for (u = 0; u < CAMPS; u++) if (u !== t && equipePresente(e, u) && e.rb[u] < e.rb[t]) e.rp[t]++;
-      e.pt[t] += e.rp[t]; e.tt[t] += e.rb[t];
+      // Les poissons de la manche sont déjà dans e.pt (comptés à la prise) ; rp : gain de la manche, poissons compris.
+      e.pt[t] += e.rp[t] * RANG_POINTS; e.tt[t] += e.rb[t];
+      e.rp[t] = e.rp[t] * RANG_POINTS + e.rf[t];
     }
+    if (e.pf >= 0) { evenement(e, EV_PARTI, e.pf, 0, 0); e.pf = -1; }
     evenement(e, EV_FIN_MANCHE, e.man, 0, 0);
     e.ph = 2;
     e.tf = k + (e.man + 1 < e.nm ? ENTRACTE : FIN_PARTIE + 30);
@@ -245,6 +250,65 @@
     }
     if (coule) evenement(e, EV_COULE, coule, 0, 0);
     if (gel) evenement(e, EV_GEL, gel, 0, 0);
+  }
+
+  // --- Poissons dorés ----------------------------------------------------------------------------------
+  // Poissons d'une manche : 1 en duel, 2 sinon, 3 en ligne à cinq équipes ou plus.
+  function poissonsDeLaManche(e) {
+    if (!(e.fl & F_POISSON)) return 0;
+    return e.n <= 2 ? 1 : e.nt >= 5 && !e.niv ? 3 : 2;
+  }
+  // Heure du prochain poisson : le premier 7 s après « Partez ! » (une manche peut être courte), les autres
+  // à intervalles égaux jusqu'à 7 s avant la grande fonte, à une seconde près.
+  function heurePoisson(e, alea) { return e.t0 + POISSON_DUREE + e.pfi * Math.trunc((e.dur - 2 * POISSON_DUREE) / e.pfm) + alea(41) - 20; }
+
+  // Le glaçon où saute le poisson : solide, loin de tous les pingouins et, si possible, à peu près aussi
+  // loin des deux équipes les plus proches (on fait la course). −1 : pas de place pour l'instant.
+  function glaconPoisson(e, alea) {
+    var NG = e.NG, justes = [], loin = [];
+    for (var i = 0; i < NG * NG; i++) {
+      if (!e.gm[i] || e.gs[i] !== G_SOLIDE || e.gp[i]) continue;
+      var p = centreTuile(e, i), d1 = 1e9, d2 = 1e9, t1 = -1;
+      for (var c = 0; c < e.nc; c++) {
+        if (e.vi[c] !== V_GLACE) continue;
+        var dx = e.px[c] - p[0], dy = e.py[c] - p[1], d = TR.racineEntiere(dx * dx + dy * dy);
+        if (d < d1) { if (t1 !== e.eq[c]) d2 = d1; d1 = d; t1 = e.eq[c]; }
+        else if (d < d2 && e.eq[c] !== t1) d2 = d;
+      }
+      if (d1 < POISSON_LOIN) continue;
+      loin.push(i);
+      if (d2 - d1 <= POISSON_ECART) justes.push(i);
+    }
+    var l = justes.length ? justes : loin;
+    return l.length ? l[alea(l.length)] : -1;
+  }
+
+  function poissons(e, alea, k) {
+    if (e.pf >= 0) {
+      // Le pingouin le plus près l'attrape, même en plein saut.
+      var p = centreTuile(e, e.pf), qui = -1, mieux = POISSON_PRISE * POISSON_PRISE + 1;
+      for (var c = 0; c < e.nc; c++) {
+        if (e.vi[c] !== V_GLACE) continue;
+        var dx = e.px[c] - p[0], dy = e.py[c] - p[1], d2 = dx * dx + dy * dy;
+        if (d2 < mieux) { mieux = d2; qui = c; }
+      }
+      if (qui >= 0) {
+        e.fi[qui]++; e.rf[e.eq[qui]]++; e.pt[e.eq[qui]]++;
+        evenement(e, EV_PRIS, qui, e.pf, 0);
+        e.pf = -1;
+      } else if (e.gs[e.pf] >= G_EAU || k >= e.pft) {
+        evenement(e, EV_PARTI, e.pf, e.gs[e.pf] >= G_EAU ? 1 : 0, 0);
+        e.pf = -1;
+      }
+      return;
+    }
+    // Plus de poisson une fois la grande fonte commencée.
+    if (!e.pfn || k < e.pfn || k >= e.tE) return;
+    var i = glaconPoisson(e, alea);
+    if (i < 0) { e.pfn = k + 10; return; }
+    e.pf = i; e.pft = k + POISSON_DUREE; e.pfi++;
+    e.pfn = e.pfi < e.pfm ? heurePoisson(e, alea) : 0;
+    evenement(e, EV_POISSON, i, 0, 0);
   }
 
   // --- Pingouins -------------------------------------------------------------------------------------
@@ -360,16 +424,17 @@
       a: (graine >>> 0) || 0x2545F491,
       niv: niv, mo: mo, n: n, nc: n, nt: nt, np8: n <= 2 ? 2 : n <= 4 ? 4 : 8, NG: tailleGrille(n),
       ac: z8(0), eq: z8(0), fo: z8(0), st: z8(0), sd: z8(-1),
-      fl: niv ? L.fl : F_SAUT | F_GLISSE,
+      fl: niv ? L.fl | (niv >= POISSON_NIVEAU ? F_POISSON : 0) : F_SAUT | F_GLISSE | F_POISSON,
       dur: niv ? L.d * 20 : DUREE_EN_LIGNE, vg: niv ? L.vg : 100,
       nm: niv ? 1 : MANCHES_EN_LIGNE, man: 0, mc: [], ca: 0,
       ph: 0, tf: 0, t0: 0, tE: 0, tX: 0, pv: 0, lv: -1, fr: 0, nf: 0, ft: 0, nv: n, m0: 0, nm0: 0,
+      pf: -1, pft: 0, pfn: 0, pfi: 0, pfm: 0,
       gm: [], gs: [], gt: [], gp: [],
       px: z8(0), py: z8(0), vx: z8(0), vy: z8(0), jx: z8(0), jy: z8(0), dx: z8(0), dy: z8(0), vi: z8(0),
       sa: z8(0), so: z8(0), gl: z8(0), gr: z8(0), sr: z8(0), et: z8(0), pq: z8(-1), pk: z8(0),
       fk: z8(0), fx: z8(0), fy: z8(0),
       bt: z8(0), sv: z8(0), rb: z8(0), pt: z8(0), tt: z8(0), rp: z8(0),
-      np: z8(0), ns: z8(0), nq: z8(0), ng: z8(0), nj: z8(0),
+      np: z8(0), ns: z8(0), nq: z8(0), ng: z8(0), nj: z8(0), fi: z8(0), rf: z8(0),
       rk: z8(0), rt: z8(-1), rs: z8(0), rex: z8(0), rey: z8(0),
       ev: [], ne: 0,
     };
@@ -438,7 +503,7 @@
 
   function pas(e, alea) {
     var k = tick(e), c;
-    if (e.ph === 0) { if (k >= e.tf) commencerManche(e, k); }
+    if (e.ph === 0) { if (k >= e.tf) commencerManche(e, k, alea); }
     else if (e.ph === 1) {
       glacons(e, k);
       e.nv = 0; for (c = 0; c < e.nc; c++) if (e.vi[c] === V_GLACE) e.nv++;
@@ -447,6 +512,7 @@
       for (c = 0; c < e.nc; c++) bouger(e, c, k);
       chocs(e, k);
       appuis(e, k);
+      poissons(e, alea, k);
       if (!e.tX && (equipesSurLaGlace(e) <= 1 || k > e.tE + SECURITE)) e.tX = k + FIN_DELAI;
       // tE : début de la grande fonte (le chrono de l'écran compte jusque-là) ; tX : fin de la manche.
       // Carrière : l'équipe du joueur est à l'eau, inutile de faire attendre (les autres finissent ex aequo).
