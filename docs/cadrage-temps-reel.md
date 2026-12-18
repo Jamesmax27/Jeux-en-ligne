@@ -519,3 +519,15 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mode dans le code de salon** : la Rencontre réunit les joueurs d'un même code et d'un même mode ; celui qui rejoint ne choisit rien : le mode est lu dans la première lettre du code (`modeDuCode` et `codePourMode` de `sources/tempete-de-cocos/jeu/60-menus.js`). La partie rapide ne propose que le 4 contre 4 (décision du propriétaire).
 - **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
 - **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
+
+## 24. Jeux de fête à 8 : Jardin des Couleurs (17 décembre 2026)
+
+**Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
+
+- **8 camps**, tick de 50 ms (`reglages: { tickMs: 50, delaiEntree: 2 }`), robots tous les 2 ticks (`periodeBot: 2`).
+- **Mode caché `duel` en premier** (2 places) : c'est le mode par défaut du moteur et du Worker (appariement à deux de `tester-temps-reel.mjs`) ; les écrans proposent `outils.MODES_MENU` (chacun pour soi à 8 et à 4, 4 contre 4, 4 équipes de 2). Le testeur prend pour le Worker le premier jeu non coopératif par ordre alphabétique : un jeu de fête qui trie avant `bataille-des-cellules` devient ce jeu-là.
+- **Cartes** : les 8 jardins ; le jardin de la première manche est la carte (choisie, ou tirée par le serveur), les deux suivants sont tirés dans l'état. Un groupe de 8 vrais joueurs est rare : « Lancer avec n joueurs » ou fin des 15 s, robots aux places libres.
+- **Robots cachés jusqu'au bilan** (choix du propriétaire) : pendant la partie, chacun n'est qu'une couleur ; le départ d'un joueur remplacé par un robot n'est pas dévoilé.
+- **Ordres de direction** (`[1, jx, jy]`, centièmes) envoyés seulement quand la direction change, 9 par seconde au plus (`ENVOI_MS` de `50-partie.js`), sous la limite de débit du Duel.
+- Écran « Jouer en ligne » : choix du mode (`data-act="trMode"`), puis « Partie rapide » (`data-tr="chercher"`), « Créer une partie privée » (`data-tr="creer"`) ou « Rejoindre avec un code » (`data-tr="rejoindre"`) ; bandeau de réseau `#reseau` avec les classes `hidden` et `cache`.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs jardin-des-couleurs`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 91 %, moyen contre facile 78 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais, coupures de 6 à 16 s, partie à 4 places lancée à 2.
