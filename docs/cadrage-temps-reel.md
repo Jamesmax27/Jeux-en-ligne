@@ -317,7 +317,7 @@ Rien n'est changé maintenant (ni l'idéation, ni la fabrication, ni la vérific
 
 ## 15. Hors périmètre
 
-- Jeux de tir **entre joueurs** et d'action rapide où un joueur vise un autre joueur (latence, prédiction et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible : section 17.
+- Jeux de tir **entre joueurs** où la latence se joue à la milliseconde (prédiction du geste et correction : architecture différente, à cadrer plus tard). Un jeu de tir en coopération contre des aliens tenus par la simulation est possible (section 17), et un combat entre joueurs à vitesse modérée, sans prédiction, aussi : Rotors Rivaux (section 22).
 - Spectateurs, parties entre amis par le bouton « Rejoindre » (possible plus tard avec le même Duel). Plus de 2 joueurs : fait (section 16).
 
 ## 16. Modes à plusieurs joueurs et choix de la carte (12 novembre 2026)
@@ -500,7 +500,7 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 
 ## 21. Jeu à rôles cachés : Qui a jeté le sort ? (12 décembre 2026)
 
-**Qui a jeté le sort ?** (`games/qui-a-jete-le-sort/`, cadrage : `docs/cadrage-qui-a-jete-le-sort.md`) est le premier jeu à rôles secrets du moteur, et le premier à 8 places. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+**Qui a jeté le sort ?** (`games/qui-a-jete-le-sort/`, cadrage : `docs/cadrage-qui-a-jete-le-sort.md`) est le premier jeu à rôles secrets du moteur ; il a 8 places, comme Rotors Rivaux (section 22). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
 
 - **Rôles cachés, lockstep accepté** (décision du propriétaire) : chaque appareil fait tourner toute la simulation, donc l'état contient les rôles de tous. Rien à l'écran ne les montre (le jeu ne lit l'état qu'à travers un filtre, `QJS.vue(etat, moi)`), mais un joueur qui ouvre les outils de développement d'un ordinateur peut les lire. Un vrai secret demanderait un serveur arbitre : hors périmètre.
 - **Un seul mode, une seule « équipe » pour le moteur** (`modes: { partie: { equipes: [0, 0, 0, 0, 0, 0, 0, 0] } }`) : le moteur ne sait pas qui est dans quel camp. `fin()` renvoie `gagnant: -1`, plus `camp` (0 ou 1 : le camp secret qui gagne), `raison` et un score par camp.
@@ -509,3 +509,14 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Contrôle** (`tester-temps-reel.mjs`, fonction `rolesCaches`, choisie par `essais: { cooperatif: true, rolesCaches: true, … }`) : la comparaison des niveaux de robots d'un jeu coopératif n'a pas de sens ici (les robots sont dans les deux camps). À la place : des parties entre robots aux niveaux 1 à 3 doivent toutes finir, sans équipe gagnante pour le moteur, avec `camp` à 0 ou 1 et un score par camp ; chaque camp doit gagner au moins une fois ; six graines doivent donner au moins cinq débuts différents. Le reste (rejeu, reprise, Worker à 2, 3, 4 et 8 joueurs, salon privé, départs, navigateur) est commun aux jeux coopératifs.
 - **Salon qui reste ouvert sans toucher au serveur** : à la fin d'une partie privée, chaque appareil retourne seul au salon du même code (il le rejoint, ou le rouvre s'il est le premier : refus `salon-inconnu` et `salon-pris` de la Rencontre). Détail : cadrage du jeu, section 5.
 - **Coût** : tick de 100 ms, ordres rares (un changement de direction, une action) ; à 8 joueurs en étoile, l'hôte tient 7 liaisons. En relais, le Duel reçoit moins de messages qu'un jeu d'action à 4 (ordres groupés, 10 messages par seconde et par joueur au plus). Les garde-fous du Budget ne changent pas.
+
+## 22. Combat entre joueurs : Rotors Rivaux (17 décembre 2026)
+
+**Rotors Rivaux** (`games/rotors-rivaux/`, cadrage : `docs/cadrage-rotors-rivaux.md`) est le premier jeu du moteur où les joueurs se tirent dessus, et le premier jeu d'affrontement à 8 places. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Sans prédiction** : chaque appareil joue la même simulation, avec un tick de délai (`reglages: { tickMs: 50, delaiEntree: 1 }`), et dessine une position intermédiaire entre les deux derniers états. Le délai entre le geste et l'hélico est d'un tick plus le trajet réseau (50 à 150 ms en wifi ou en 4G) : acceptable parce que les hélicos ont de l'inertie et que les balles sont des objets de la simulation (aucun tir instantané). Personne ne voit une version différente de la partie : pas de correction après coup.
+- **Modes** : `duel` (2 places, premier mode, donc celui d'une recherche qui n'en précise aucun), `melee` (8 places) et `melee4` (4 places), chacun pour soi, sans robot imposé ; des robots prennent les places libres et ne sont révélés qu'au bilan. Une partie privée est toujours en `melee` (la Rencontre range un salon par code et par mode) : on la lance quand on veut, robots aux places libres.
+- **Trois manches** de 1 min 30, chacune dans un environnement (glace, orage, volcan) ; `fin()` renvoie un score par camp, le camp gagnant (−1 en cas d'égalité) et le classement.
+- **Débit** : le jeu n'envoie l'ordre de pilotage que lorsqu'il change (au plus toutes les 50 ms) ; tir tenu et relâché, bonus. En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus. À 8 joueurs en étoile, l'hôte tient 7 liaisons (politique de confidentialité : il voit 7 adresses IP au plus).
+- **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
+- **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).

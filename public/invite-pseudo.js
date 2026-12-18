@@ -22,8 +22,12 @@
 // Croix : cachée INVITE_PSEUDO_RAPPEL_JOURS jours, puis elle revient, tant que
 // le pseudo est « Joueur <nombre> » (aussi s'il y revient : retour au pseudo de
 // départ, pseudo signalé). Jamais obligatoire, jamais ailleurs que sur l'accueil
-// (ni dans le lanceur, ni pendant une partie). Un seul encart à la fois : elle
-// passe avant « Installer l'appli » (installer.js attend la visite suivante).
+// (ni dans le lanceur, ni pendant une partie). Un seul encart à la fois : une
+// nouveauté (nouveautes.js, docs/cadrage-fidelisation.md, 14.15) passe avant elle,
+// elle passe avant « Installer l'appli » (installer.js attend la visite suivante) ;
+// la bannière montrée pendant la visite est notée sur <html data-encart="…">.
+// Son bouton « Choisir mon pseudo » ouvre aussi cette fenêtre (ouvrirChoixPseudo).
+// Texte (12 décembre 2026) : sans pseudo, ni médaille ni podium au classement.
 // Stockage refusé : jamais montrée (la croix ne pourrait pas être retenue).
 // Mémoire sur l'appareil (stockage technique, politique de cookies) :
 // fmg-invite-pseudo = { jours, dernier: 'AAAA-MM-JJ', masqueeJusqua: ms, montree: bool }
@@ -111,6 +115,7 @@ function montrer() {
   if (!banniere.hidden) return;
   banniere.hidden = false;
   racine.classList.remove('avec-invite-pseudo'); // place gardée : la vraie bannière la prend
+  racine.dataset.encart = 'invite';              // un seul encart par visite (nouveautes.js, installer.js)
   ecrire({ montree: true });
   // « Installer l'appli » laisse la place (installer.js).
   document.dispatchEvent(new CustomEvent('fmg-invite-pseudo'));
@@ -122,10 +127,23 @@ function cacher() {
   if (lire().montree) ecrire({ montree: false });
 }
 
+// Une nouveauté (nouveautes.js) a pris la place pendant cette visite : l'invitation attend.
+const encartPrisAilleurs = () => !!racine.dataset.encart && racine.dataset.encart !== 'invite';
+
 function decider() {
   if (enCours) return;
-  if (invitePermise()) montrer();
+  if (invitePermise() && !encartPrisAilleurs()) montrer();
   else cacher();
+}
+
+/**
+ * Ouvre la fenêtre du pseudo sans la bannière (bouton « Choisir mon pseudo » d'une
+ * nouveauté, nouveautes.js). Renvoie false si elle n'est pas dans la page.
+ */
+export function ouvrirChoixPseudo() {
+  if (!fenetre || !banniere) return false;
+  ouvrirFenetre();
+  return true;
 }
 
 function ouvrirFenetre() {

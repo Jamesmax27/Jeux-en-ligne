@@ -1,0 +1,3556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Soleil dans la Crypte</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="langueTitre languePause">
+{
+ "fr": {
+  "titre.jeu": "Soleil dans la Crypte",
+  "titre.age": "Conseillé dès 13 ans",
+  "titre.consigne": "Touche les miroirs pour les faire pivoter. Guide le rayon de soleil jusqu'à chaque cercueil : le vampire touché part en cendres. Chaque rotation fait baisser le soleil.",
+  "titre.clavier": "Clavier : flèches pour choisir un miroir, Espace pour le tourner, E pour attendre, R pour recommencer, Échap pour la pause.",
+  "btn.jouer": "Jouer",
+  "btn.niveaux": "Cryptes",
+  "btn.reprendre": "Reprendre",
+  "btn.recommencer": "Recommencer la crypte",
+  "btn.accueil": "Écran titre",
+  "btn.suivant": "Crypte suivante",
+  "btn.rejouer": "Rejouer",
+  "btn.reessayer": "Réessayer",
+  "btn.compris": "Compris",
+  "btn.attendre": "Attendre",
+  "btn.retour": "Retour",
+  "aria.pause": "Pause",
+  "aria.son": "Couper ou remettre le son",
+  "aria.recommencer": "Recommencer la crypte",
+  "aria.niveau": "Crypte {n}, {e} étoiles sur 3",
+  "aria.verrou": "Crypte {n}, fermée",
+  "son.on": "Son : oui",
+  "son.off": "Son : non",
+  "hud.crypte": "Crypte {n}",
+  "hud.rotations": {
+   "one": "{n} rotation avant la nuit",
+   "other": "{n} rotations avant la nuit"
+  },
+  "hud.vampires": {
+   "one": "{n} vampire encore debout",
+   "other": "{n} vampires encore debout"
+  },
+  "niveaux.titre": "Les cryptes",
+  "niveaux.total": "Étoiles : {e} sur {max}",
+  "niveaux.secret": "Une crypte secrète s'ouvre quand tu as {n} étoiles sur {max} dans le lieu qui la garde.",
+  "pause.titre": "Pause",
+  "fin.gagne": "Crypte purifiée !",
+  "fin.nuit": "La nuit est tombée",
+  "fin.fui": "Un vampire s'est enfui",
+  "fin.nuitTexte": "Le soleil a disparu avant que tous les vampires soient en cendres. Tourne moins, vise mieux.",
+  "fin.fuiTexte": "Il a atteint l'ombre avant que le rayon le touche. Frappe-le plus tôt sur son chemin.",
+  "fin.score": "Score : {s}",
+  "fin.record": "Nouveau record pour cette crypte !",
+  "fin.recordAncien": "Record de la crypte : {s}",
+  "fin.rotations": {
+   "one": "Tu as utilisé {n} rotation.",
+   "other": "Tu as utilisé {n} rotations."
+  },
+  "fin.par": {
+   "one": "Le moins possible : {n}.",
+   "other": "Le moins possible : {n}."
+  },
+  "fin.etoiles": {
+   "one": "{n} étoile sur 3",
+   "other": "{n} étoiles sur 3"
+  },
+  "fin.secret": "Une crypte secrète vient de s'ouvrir !",
+  "fin.bilan": "Toutes les cryptes sont purifiées. Étoiles : {e} sur {max}.",
+  "fin.campagne": "L'abbaye est libérée. Gagne des étoiles pour ouvrir les cryptes secrètes.",
+  "lieu.0": "La chapelle",
+  "lieu.1": "Les catacombes",
+  "lieu.2": "Le château",
+  "lieu.3": "L'abbaye en ruine",
+  "lieu.4": "Les cryptes secrètes",
+  "intro.lieu1": "Les catacombes. Sous la ville, les vitraux d'une église engloutie teintent la lumière.",
+  "intro.lieu2": "Le château. Ici, les vampires ne dorment pas tous, et les chauves-souris veillent.",
+  "intro.lieu3": "L'abbaye en ruine. Le toit est percé de partout : le soleil change de fente à chaque tour.",
+  "intro.lieu4": "Une crypte secrète. Les plus vieux vampires s'y cachent, gardés par des miroirs d'argent.",
+  "niv.1": "Premier rayon",
+  "niv.2": "Double reflet",
+  "niv.3": "Réaction en chaîne",
+  "niv.4": "Miroir scellé",
+  "niv.5": "Le chœur",
+  "niv.6": "Lumière rouge",
+  "niv.7": "Sang et saphir",
+  "niv.8": "Le prisme",
+  "niv.9": "Ossuaire",
+  "niv.10": "Puits des morts",
+  "niv.11": "Battements d'ailes",
+  "niv.12": "Galerie des chauves-souris",
+  "niv.13": "Il s'est réveillé",
+  "niv.14": "La fuite",
+  "niv.15": "Salle du trône",
+  "niv.16": "Le toit percé",
+  "niv.17": "Soleil couchant",
+  "niv.18": "Le cloître",
+  "niv.19": "Le réfectoire",
+  "niv.20": "Le maître de l'abbaye",
+  "niv.21": "Argent pur",
+  "niv.22": "Le reliquaire",
+  "niv.23": "La salle des glaces",
+  "niv.24": "Le dernier sommeil",
+  "tuto.miroir": "Touche le miroir pour le faire pivoter. Envoie le rayon de soleil sur le cercueil.",
+  "tuto.deux": "Deux miroirs cette fois. Un miroir ne renvoie la lumière que par sa face argentée.",
+  "tuto.chaine": "Un vampire en cendres laisse passer le rayon : il peut en toucher un autre derrière lui.",
+  "tuto.fixe": "Les miroirs enchaînés ne tournent pas. Sers-toi d'eux tels qu'ils sont.",
+  "tuto.vitrail": "Le vitrail rouge colore le rayon. Le vampire au losange rouge ne brûle qu'à la lumière rouge.",
+  "tuto.bleu": "Le vampire à la goutte bleue ne craint que la lumière bleue. Le vampire sans pierre brûle à toutes les couleurs.",
+  "tuto.prisme": "Le prisme coupe le rayon en deux rayons qui partent à angle droit, de chaque côté.",
+  "tuto.chauve": "Les chauves-souris coupent le rayon. Elles bougent à chaque tour : tourne un miroir ou touche « Attendre ».",
+  "tuto.marcheur": "Ce vampire est réveillé : il avance d'une case à chaque tour vers l'ombre. Brûle-le avant qu'il l'atteigne.",
+  "tuto.soleil": "Le soleil se déplace : à chaque tour, la lumière entre par une autre fente.",
+  "tuto.argent": "Les miroirs d'argent renvoient la lumière par leurs deux faces."
+ },
+ "en": {
+  "titre.jeu": "Sun in the Crypt",
+  "titre.age": "Recommended for ages 13+",
+  "titre.consigne": "Tap the mirrors to turn them. Guide the sunbeam to every coffin: any vampire it hits crumbles to ash. Every turn makes the sun sink lower.",
+  "titre.clavier": "Keyboard: arrows to pick a mirror, Space to turn it, E to wait, R to restart, Esc to pause.",
+  "btn.jouer": "Play",
+  "btn.niveaux": "Crypts",
+  "btn.reprendre": "Resume",
+  "btn.recommencer": "Restart the crypt",
+  "btn.accueil": "Title screen",
+  "btn.suivant": "Next crypt",
+  "btn.rejouer": "Play again",
+  "btn.reessayer": "Try again",
+  "btn.compris": "Got it",
+  "btn.attendre": "Wait",
+  "btn.retour": "Back",
+  "aria.pause": "Pause",
+  "aria.son": "Mute or unmute",
+  "aria.recommencer": "Restart the crypt",
+  "aria.niveau": "Crypt {n}, {e} stars out of 3",
+  "aria.verrou": "Crypt {n}, locked",
+  "son.on": "Sound: on",
+  "son.off": "Sound: off",
+  "hud.crypte": "Crypt {n}",
+  "hud.rotations": {
+   "one": "{n} turn before nightfall",
+   "other": "{n} turns before nightfall"
+  },
+  "hud.vampires": {
+   "one": "{n} vampire still standing",
+   "other": "{n} vampires still standing"
+  },
+  "niveaux.titre": "The crypts",
+  "niveaux.total": "Stars: {e} out of {max}",
+  "niveaux.secret": "A secret crypt opens when you have {n} stars out of {max} in the place that guards it.",
+  "pause.titre": "Pause",
+  "fin.gagne": "Crypt cleansed!",
+  "fin.nuit": "Night has fallen",
+  "fin.fui": "A vampire got away",
+  "fin.nuitTexte": "The sun vanished before every vampire turned to ash. Turn less, aim better.",
+  "fin.fuiTexte": "It reached the shadows before the beam caught it. Hit it earlier on its path.",
+  "fin.score": "Score: {s}",
+  "fin.record": "New record for this crypt!",
+  "fin.recordAncien": "Crypt record: {s}",
+  "fin.rotations": {
+   "one": "You used {n} turn.",
+   "other": "You used {n} turns."
+  },
+  "fin.par": {
+   "one": "Fewest possible: {n}.",
+   "other": "Fewest possible: {n}."
+  },
+  "fin.etoiles": {
+   "one": "{n} star out of 3",
+   "other": "{n} stars out of 3"
+  },
+  "fin.secret": "A secret crypt has just opened!",
+  "fin.bilan": "Every crypt is cleansed. Stars: {e} out of {max}.",
+  "fin.campagne": "The abbey is free. Earn stars to open the secret crypts.",
+  "lieu.0": "The chapel",
+  "lieu.1": "The catacombs",
+  "lieu.2": "The castle",
+  "lieu.3": "The ruined abbey",
+  "lieu.4": "The secret crypts",
+  "intro.lieu1": "The catacombs. Beneath the city, the stained glass of a buried church tints the light.",
+  "intro.lieu2": "The castle. Here, not every vampire is asleep, and the bats keep watch.",
+  "intro.lieu3": "The ruined abbey. The roof is full of holes: the sun shifts to another crack every turn.",
+  "intro.lieu4": "A secret crypt. The oldest vampires hide here, guarded by silver mirrors.",
+  "niv.1": "First beam",
+  "niv.2": "Double reflection",
+  "niv.3": "Chain reaction",
+  "niv.4": "Sealed mirror",
+  "niv.5": "The choir",
+  "niv.6": "Red light",
+  "niv.7": "Blood and sapphire",
+  "niv.8": "The prism",
+  "niv.9": "Ossuary",
+  "niv.10": "Well of the dead",
+  "niv.11": "Beating wings",
+  "niv.12": "Bat gallery",
+  "niv.13": "He woke up",
+  "niv.14": "The escape",
+  "niv.15": "Throne room",
+  "niv.16": "The broken roof",
+  "niv.17": "Setting sun",
+  "niv.18": "The cloister",
+  "niv.19": "The refectory",
+  "niv.20": "Master of the abbey",
+  "niv.21": "Pure silver",
+  "niv.22": "The reliquary",
+  "niv.23": "Hall of mirrors",
+  "niv.24": "The last sleep",
+  "tuto.miroir": "Tap the mirror to turn it. Send the sunbeam onto the coffin.",
+  "tuto.deux": "Two mirrors this time. A mirror only reflects light from its silver side.",
+  "tuto.chaine": "A vampire turned to ash lets the beam through: it can hit another one behind him.",
+  "tuto.fixe": "Chained mirrors don't turn. Use them just as they are.",
+  "tuto.vitrail": "The red stained glass tints the beam. The vampire with the red diamond only burns in red light.",
+  "tuto.bleu": "The vampire with the blue drop only fears blue light. The vampire without a gem burns in any colour.",
+  "tuto.prisme": "The prism splits the beam into two beams that leave at right angles, one on each side.",
+  "tuto.chauve": "Bats block the beam. They move every turn: turn a mirror or tap \"Wait\".",
+  "tuto.marcheur": "This vampire is awake: he moves one tile towards the shadows every turn. Burn him before he gets there.",
+  "tuto.soleil": "The sun moves: every turn, the light comes in through a different crack.",
+  "tuto.argent": "Silver mirrors reflect light from both sides."
+ },
+ "es": {
+  "titre.jeu": "Sol en la Cripta",
+  "titre.age": "Recomendado desde 13 años",
+  "titre.consigne": "Toca los espejos para girarlos. Guía el rayo de sol hasta cada ataúd: el vampiro alcanzado se convierte en cenizas. Cada giro hace bajar el sol.",
+  "titre.clavier": "Teclado: flechas para elegir un espejo, Espacio para girarlo, E para esperar, R para reiniciar, Esc para la pausa.",
+  "btn.jouer": "Jugar",
+  "btn.niveaux": "Criptas",
+  "btn.reprendre": "Continuar",
+  "btn.recommencer": "Reiniciar la cripta",
+  "btn.accueil": "Pantalla de inicio",
+  "btn.suivant": "Siguiente cripta",
+  "btn.rejouer": "Jugar otra vez",
+  "btn.reessayer": "Reintentar",
+  "btn.compris": "Entendido",
+  "btn.attendre": "Esperar",
+  "btn.retour": "Volver",
+  "aria.pause": "Pausa",
+  "aria.son": "Quitar o poner el sonido",
+  "aria.recommencer": "Reiniciar la cripta",
+  "aria.niveau": "Cripta {n}, {e} estrellas de 3",
+  "aria.verrou": "Cripta {n}, cerrada",
+  "son.on": "Sonido: sí",
+  "son.off": "Sonido: no",
+  "hud.crypte": "Cripta {n}",
+  "hud.rotations": {
+   "one": "{n} giro antes de la noche",
+   "other": "{n} giros antes de la noche"
+  },
+  "hud.vampires": {
+   "one": "{n} vampiro aún en pie",
+   "other": "{n} vampiros aún en pie"
+  },
+  "niveaux.titre": "Las criptas",
+  "niveaux.total": "Estrellas: {e} de {max}",
+  "niveaux.secret": "Una cripta secreta se abre cuando tienes {n} estrellas de {max} en el lugar que la guarda.",
+  "pause.titre": "Pausa",
+  "fin.gagne": "¡Cripta purificada!",
+  "fin.nuit": "Ha caído la noche",
+  "fin.fui": "Un vampiro ha escapado",
+  "fin.nuitTexte": "El sol desapareció antes de que todos los vampiros fueran cenizas. Gira menos y apunta mejor.",
+  "fin.fuiTexte": "Llegó a la sombra antes de que el rayo lo alcanzara. Golpéalo antes en su camino.",
+  "fin.score": "Puntos: {s}",
+  "fin.record": "¡Nuevo récord en esta cripta!",
+  "fin.recordAncien": "Récord de la cripta: {s}",
+  "fin.rotations": {
+   "one": "Has usado {n} giro.",
+   "other": "Has usado {n} giros."
+  },
+  "fin.par": {
+   "one": "Lo mínimo posible: {n}.",
+   "other": "Lo mínimo posible: {n}."
+  },
+  "fin.etoiles": {
+   "one": "{n} estrella de 3",
+   "other": "{n} estrellas de 3"
+  },
+  "fin.secret": "¡Se acaba de abrir una cripta secreta!",
+  "fin.bilan": "Todas las criptas están purificadas. Estrellas: {e} de {max}.",
+  "fin.campagne": "La abadía está libre. Gana estrellas para abrir las criptas secretas.",
+  "lieu.0": "La capilla",
+  "lieu.1": "Las catacumbas",
+  "lieu.2": "El castillo",
+  "lieu.3": "La abadía en ruinas",
+  "lieu.4": "Las criptas secretas",
+  "intro.lieu1": "Las catacumbas. Bajo la ciudad, los vitrales de una iglesia enterrada tiñen la luz.",
+  "intro.lieu2": "El castillo. Aquí no todos los vampiros duermen, y los murciélagos vigilan.",
+  "intro.lieu3": "La abadía en ruinas. El techo está lleno de agujeros: el sol cambia de grieta en cada turno.",
+  "intro.lieu4": "Una cripta secreta. Aquí se esconden los vampiros más antiguos, protegidos por espejos de plata.",
+  "niv.1": "Primer rayo",
+  "niv.2": "Doble reflejo",
+  "niv.3": "Reacción en cadena",
+  "niv.4": "Espejo sellado",
+  "niv.5": "El coro",
+  "niv.6": "Luz roja",
+  "niv.7": "Sangre y zafiro",
+  "niv.8": "El prisma",
+  "niv.9": "Osario",
+  "niv.10": "Pozo de los muertos",
+  "niv.11": "Aleteos",
+  "niv.12": "Galería de los murciélagos",
+  "niv.13": "Se ha despertado",
+  "niv.14": "La huida",
+  "niv.15": "Salón del trono",
+  "niv.16": "El techo agujereado",
+  "niv.17": "Sol poniente",
+  "niv.18": "El claustro",
+  "niv.19": "El refectorio",
+  "niv.20": "El amo de la abadía",
+  "niv.21": "Plata pura",
+  "niv.22": "El relicario",
+  "niv.23": "La sala de los espejos",
+  "niv.24": "El último sueño",
+  "tuto.miroir": "Toca el espejo para girarlo. Envía el rayo de sol al ataúd.",
+  "tuto.deux": "Esta vez hay dos espejos. Un espejo solo refleja la luz por su cara plateada.",
+  "tuto.chaine": "Un vampiro hecho cenizas deja pasar el rayo: puede alcanzar a otro que esté detrás.",
+  "tuto.fixe": "Los espejos encadenados no giran. Úsalos tal como están.",
+  "tuto.vitrail": "El vitral rojo tiñe el rayo. El vampiro del rombo rojo solo arde con luz roja.",
+  "tuto.bleu": "El vampiro de la gota azul solo teme la luz azul. El vampiro sin gema arde con cualquier color.",
+  "tuto.prisme": "El prisma divide el rayo en dos rayos que salen en ángulo recto, uno a cada lado.",
+  "tuto.chauve": "Los murciélagos cortan el rayo. Se mueven en cada turno: gira un espejo o toca «Esperar».",
+  "tuto.marcheur": "Este vampiro está despierto: avanza una casilla hacia la sombra en cada turno. Quémalo antes de que llegue.",
+  "tuto.soleil": "El sol se mueve: en cada turno, la luz entra por otra grieta.",
+  "tuto.argent": "Los espejos de plata reflejan la luz por sus dos caras."
+ },
+ "pt": {
+  "titre.jeu": "Sol na Cripta",
+  "titre.age": "Recomendado a partir de 13 anos",
+  "titre.consigne": "Toque nos espelhos para girá-los. Guie o raio de sol até cada caixão: o vampiro atingido vira cinzas. Cada giro faz o sol baixar.",
+  "titre.clavier": "Teclado: setas para escolher um espelho, Espaço para girar, E para esperar, R para recomeçar, Esc para pausar.",
+  "btn.jouer": "Jogar",
+  "btn.niveaux": "Criptas",
+  "btn.reprendre": "Continuar",
+  "btn.recommencer": "Recomeçar a cripta",
+  "btn.accueil": "Tela inicial",
+  "btn.suivant": "Próxima cripta",
+  "btn.rejouer": "Jogar de novo",
+  "btn.reessayer": "Tentar de novo",
+  "btn.compris": "Entendi",
+  "btn.attendre": "Esperar",
+  "btn.retour": "Voltar",
+  "aria.pause": "Pausar",
+  "aria.son": "Tirar ou ligar o som",
+  "aria.recommencer": "Recomeçar a cripta",
+  "aria.niveau": "Cripta {n}, {e} estrelas de 3",
+  "aria.verrou": "Cripta {n}, trancada",
+  "son.on": "Som: sim",
+  "son.off": "Som: não",
+  "hud.crypte": "Cripta {n}",
+  "hud.rotations": {
+   "one": "{n} giro antes da noite",
+   "other": "{n} giros antes da noite"
+  },
+  "hud.vampires": {
+   "one": "{n} vampiro ainda de pé",
+   "other": "{n} vampiros ainda de pé"
+  },
+  "niveaux.titre": "As criptas",
+  "niveaux.total": "Estrelas: {e} de {max}",
+  "niveaux.secret": "Uma cripta secreta abre quando você tem {n} estrelas de {max} no lugar que a guarda.",
+  "pause.titre": "Pausa",
+  "fin.gagne": "Cripta purificada!",
+  "fin.nuit": "A noite caiu",
+  "fin.fui": "Um vampiro fugiu",
+  "fin.nuitTexte": "O sol sumiu antes de todos os vampiros virarem cinzas. Gire menos e mire melhor.",
+  "fin.fuiTexte": "Ele chegou à sombra antes que o raio o atingisse. Acerte-o mais cedo no caminho.",
+  "fin.score": "Pontos: {s}",
+  "fin.record": "Novo recorde nesta cripta!",
+  "fin.recordAncien": "Recorde da cripta: {s}",
+  "fin.rotations": {
+   "one": "Você usou {n} giro.",
+   "other": "Você usou {n} giros."
+  },
+  "fin.par": {
+   "one": "O mínimo possível: {n}.",
+   "other": "O mínimo possível: {n}."
+  },
+  "fin.etoiles": {
+   "one": "{n} estrela de 3",
+   "other": "{n} estrelas de 3"
+  },
+  "fin.secret": "Uma cripta secreta acabou de abrir!",
+  "fin.bilan": "Todas as criptas estão purificadas. Estrelas: {e} de {max}.",
+  "fin.campagne": "A abadia está livre. Ganhe estrelas para abrir as criptas secretas.",
+  "lieu.0": "A capela",
+  "lieu.1": "As catacumbas",
+  "lieu.2": "O castelo",
+  "lieu.3": "A abadia em ruínas",
+  "lieu.4": "As criptas secretas",
+  "intro.lieu1": "As catacumbas. Debaixo da cidade, os vitrais de uma igreja soterrada colorem a luz.",
+  "intro.lieu2": "O castelo. Aqui, nem todos os vampiros dormem, e os morcegos ficam de guarda.",
+  "intro.lieu3": "A abadia em ruínas. O teto está cheio de buracos: o sol muda de fresta a cada turno.",
+  "intro.lieu4": "Uma cripta secreta. Os vampiros mais antigos se escondem aqui, protegidos por espelhos de prata.",
+  "niv.1": "Primeiro raio",
+  "niv.2": "Reflexo duplo",
+  "niv.3": "Reação em cadeia",
+  "niv.4": "Espelho selado",
+  "niv.5": "O coro",
+  "niv.6": "Luz vermelha",
+  "niv.7": "Sangue e safira",
+  "niv.8": "O prisma",
+  "niv.9": "Ossuário",
+  "niv.10": "Poço dos mortos",
+  "niv.11": "Bater de asas",
+  "niv.12": "Galeria dos morcegos",
+  "niv.13": "Ele acordou",
+  "niv.14": "A fuga",
+  "niv.15": "Sala do trono",
+  "niv.16": "O teto furado",
+  "niv.17": "Sol poente",
+  "niv.18": "O claustro",
+  "niv.19": "O refeitório",
+  "niv.20": "O senhor da abadia",
+  "niv.21": "Prata pura",
+  "niv.22": "O relicário",
+  "niv.23": "A sala dos espelhos",
+  "niv.24": "O último sono",
+  "tuto.miroir": "Toque no espelho para girá-lo. Mande o raio de sol para o caixão.",
+  "tuto.deux": "Agora são dois espelhos. Um espelho só reflete a luz pela face prateada.",
+  "tuto.chaine": "Um vampiro virado cinzas deixa o raio passar: ele pode atingir outro logo atrás.",
+  "tuto.fixe": "Os espelhos acorrentados não giram. Use-os do jeito que estão.",
+  "tuto.vitrail": "O vitral vermelho colore o raio. O vampiro do losango vermelho só queima com luz vermelha.",
+  "tuto.bleu": "O vampiro da gota azul só teme a luz azul. O vampiro sem pedra queima com qualquer cor.",
+  "tuto.prisme": "O prisma divide o raio em dois raios que saem em ângulo reto, um para cada lado.",
+  "tuto.chauve": "Os morcegos cortam o raio. Eles se mexem a cada turno: gire um espelho ou toque em \"Esperar\".",
+  "tuto.marcheur": "Este vampiro está acordado: ele avança uma casa rumo à sombra a cada turno. Queime-o antes que chegue lá.",
+  "tuto.soleil": "O sol se move: a cada turno, a luz entra por outra fresta.",
+  "tuto.argent": "Os espelhos de prata refletem a luz pelos dois lados."
+ },
+ "de": {
+  "titre.jeu": "Sonne in der Gruft",
+  "titre.age": "Empfohlen ab 13 Jahren",
+  "titre.consigne": "Tippe auf die Spiegel, um sie zu drehen. Lenk den Sonnenstrahl zu jedem Sarg: Der getroffene Vampir zerfällt zu Asche. Jede Drehung lässt die Sonne sinken.",
+  "titre.clavier": "Tastatur: Pfeile zum Wählen eines Spiegels, Leertaste zum Drehen, E zum Warten, R zum Neustart, Esc für die Pause.",
+  "btn.jouer": "Spielen",
+  "btn.niveaux": "Grüfte",
+  "btn.reprendre": "Weiter",
+  "btn.recommencer": "Gruft neu starten",
+  "btn.accueil": "Titelbildschirm",
+  "btn.suivant": "Nächste Gruft",
+  "btn.rejouer": "Nochmal spielen",
+  "btn.reessayer": "Nochmal versuchen",
+  "btn.compris": "Verstanden",
+  "btn.attendre": "Warten",
+  "btn.retour": "Zurück",
+  "aria.pause": "Pause",
+  "aria.son": "Ton aus- oder einschalten",
+  "aria.recommencer": "Gruft neu starten",
+  "aria.niveau": "Gruft {n}, {e} von 3 Sternen",
+  "aria.verrou": "Gruft {n}, verschlossen",
+  "son.on": "Ton: an",
+  "son.off": "Ton: aus",
+  "hud.crypte": "Gruft {n}",
+  "hud.rotations": {
+   "one": "{n} Drehung bis zur Nacht",
+   "other": "{n} Drehungen bis zur Nacht"
+  },
+  "hud.vampires": {
+   "one": "{n} Vampir steht noch",
+   "other": "{n} Vampire stehen noch"
+  },
+  "niveaux.titre": "Die Grüfte",
+  "niveaux.total": "Sterne: {e} von {max}",
+  "niveaux.secret": "Eine geheime Gruft öffnet sich, wenn du {n} von {max} Sternen an dem Ort hast, der sie bewacht.",
+  "pause.titre": "Pause",
+  "fin.gagne": "Gruft gereinigt!",
+  "fin.nuit": "Die Nacht ist hereingebrochen",
+  "fin.fui": "Ein Vampir ist entkommen",
+  "fin.nuitTexte": "Die Sonne ist verschwunden, bevor alle Vampire zu Asche wurden. Weniger drehen, besser zielen.",
+  "fin.fuiTexte": "Er hat den Schatten erreicht, bevor der Strahl ihn traf. Triff ihn früher auf seinem Weg.",
+  "fin.score": "Punkte: {s}",
+  "fin.record": "Neuer Rekord für diese Gruft!",
+  "fin.recordAncien": "Rekord der Gruft: {s}",
+  "fin.rotations": {
+   "one": "Du hast {n} Drehung gebraucht.",
+   "other": "Du hast {n} Drehungen gebraucht."
+  },
+  "fin.par": {
+   "one": "So wenig wie möglich: {n}.",
+   "other": "So wenig wie möglich: {n}."
+  },
+  "fin.etoiles": {
+   "one": "{n} von 3 Sternen",
+   "other": "{n} von 3 Sternen"
+  },
+  "fin.secret": "Eine geheime Gruft hat sich gerade geöffnet!",
+  "fin.bilan": "Alle Grüfte sind gereinigt. Sterne: {e} von {max}.",
+  "fin.campagne": "Die Abtei ist befreit. Sammle Sterne, um die geheimen Grüfte zu öffnen.",
+  "lieu.0": "Die Kapelle",
+  "lieu.1": "Die Katakomben",
+  "lieu.2": "Die Burg",
+  "lieu.3": "Die verfallene Abtei",
+  "lieu.4": "Die geheimen Grüfte",
+  "intro.lieu1": "Die Katakomben. Unter der Stadt färben die Fenster einer versunkenen Kirche das Licht.",
+  "intro.lieu2": "Die Burg. Hier schlafen nicht alle Vampire, und die Fledermäuse halten Wache.",
+  "intro.lieu3": "Die verfallene Abtei. Das Dach ist voller Löcher: Die Sonne wechselt jeden Zug den Spalt.",
+  "intro.lieu4": "Eine geheime Gruft. Hier verstecken sich die ältesten Vampire, bewacht von Silberspiegeln.",
+  "niv.1": "Erster Strahl",
+  "niv.2": "Doppelte Spiegelung",
+  "niv.3": "Kettenreaktion",
+  "niv.4": "Versiegelter Spiegel",
+  "niv.5": "Der Chor",
+  "niv.6": "Rotes Licht",
+  "niv.7": "Blut und Saphir",
+  "niv.8": "Das Prisma",
+  "niv.9": "Beinhaus",
+  "niv.10": "Brunnen der Toten",
+  "niv.11": "Flügelschlag",
+  "niv.12": "Galerie der Fledermäuse",
+  "niv.13": "Er ist erwacht",
+  "niv.14": "Die Flucht",
+  "niv.15": "Thronsaal",
+  "niv.16": "Das löchrige Dach",
+  "niv.17": "Abendsonne",
+  "niv.18": "Der Kreuzgang",
+  "niv.19": "Das Refektorium",
+  "niv.20": "Herr der Abtei",
+  "niv.21": "Reines Silber",
+  "niv.22": "Der Reliquienschrein",
+  "niv.23": "Spiegelsaal",
+  "niv.24": "Der letzte Schlaf",
+  "tuto.miroir": "Tippe auf den Spiegel, um ihn zu drehen. Lenk den Sonnenstrahl auf den Sarg.",
+  "tuto.deux": "Diesmal sind es zwei Spiegel. Ein Spiegel wirft das Licht nur mit seiner silbernen Seite zurück.",
+  "tuto.chaine": "Ein Vampir, der zu Asche zerfallen ist, lässt den Strahl durch: Er kann einen weiteren dahinter treffen.",
+  "tuto.fixe": "Angekettete Spiegel drehen sich nicht. Nutze sie so, wie sie stehen.",
+  "tuto.vitrail": "Das rote Buntglas färbt den Strahl. Der Vampir mit der roten Raute verbrennt nur in rotem Licht.",
+  "tuto.bleu": "Der Vampir mit dem blauen Tropfen fürchtet nur blaues Licht. Der Vampir ohne Stein verbrennt in jeder Farbe.",
+  "tuto.prisme": "Das Prisma teilt den Strahl in zwei Strahlen, die im rechten Winkel zu beiden Seiten austreten.",
+  "tuto.chauve": "Fledermäuse unterbrechen den Strahl. Sie bewegen sich jeden Zug: Dreh einen Spiegel oder tippe auf „Warten“.",
+  "tuto.marcheur": "Dieser Vampir ist wach: Er geht jeden Zug ein Feld Richtung Schatten. Verbrenne ihn, bevor er ankommt.",
+  "tuto.soleil": "Die Sonne wandert: Jeden Zug fällt das Licht durch einen anderen Spalt.",
+  "tuto.argent": "Silberspiegel werfen das Licht mit beiden Seiten zurück."
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<style>
+  :root {
+    --or: #ffd36b;
+    --or-fonce: #c98a2b;
+    --sang: #c4283c;
+    --nuit: #17121f;
+    --panneau: rgba(28, 20, 34, .94);
+    --bord: #8a6a45;
+    --craie: #f4ead8;
+    --craie-douce: #cbbca4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #241c28; color: var(--craie);
+    font: 600 16px/1.3 ui-rounded, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+  .cache { display: none !important; }
+
+  /* ---------- Écrans (fenêtres centrées sur le décor) ---------- */
+  .ecran { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 20; }
+  .ecran.voile { background: rgba(14, 9, 18, .55); }
+  .carte { width: min(440px, 100%); max-height: 100%; overflow: auto; padding: 18px 18px 16px; border-radius: 22px;
+    background: var(--panneau); border: 2px solid var(--bord); box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 30px rgba(255, 200, 120, .06);
+    text-align: center; }
+  .carte h2 { margin: 0 0 8px; font-size: 24px; color: var(--or); letter-spacing: .02em; }
+  .carte p { margin: 0 0 12px; color: var(--craie-douce); font-weight: 500; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin: 0 0 10px;
+    padding: 8px 16px; border-radius: 999px; border: 2px solid var(--or-fonce); background: rgba(255, 211, 107, .06); font-size: 18px; }
+  .btn.principal { background: linear-gradient(180deg, #ffe29a, #f0b545); color: #2b1608; border-color: #ffe29a; font-size: 21px; min-height: 58px;
+    box-shadow: 0 0 22px rgba(255, 205, 100, .45); }
+  .btn:hover { filter: brightness(1.1); }
+  .rangee { display: flex; gap: 10px; }
+  .rangee .btn { flex: 1; }
+
+  /* ---------- Titre ---------- */
+  #titre { align-items: flex-end; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  #titre .carte { background: rgba(24, 16, 28, .78); backdrop-filter: blur(2px); }
+  #titre h1 { margin: 0 0 4px; font-size: clamp(30px, 7.6vw, 46px); line-height: 1.05; color: var(--or);
+    text-shadow: 0 0 18px rgba(255, 190, 80, .55), 0 3px 0 #5a2a10; letter-spacing: .01em; }
+  .age { display: inline-block; margin: 2px 0 10px; padding: 3px 12px; border-radius: 999px; background: var(--sang); color: #fff; font-size: 14px; }
+  .aide { font-size: 13px; color: var(--craie-douce); font-weight: 500; margin: 6px 0 0 !important; }
+  .outils { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  #effacerBox:empty { display: none; }
+  .petit { min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--bord); background: rgba(0,0,0,.25); font-size: 14px; }
+
+  /* ---------- Choix des cryptes ---------- */
+  #niveaux .carte { width: min(560px, 100%); }
+  .lieu { margin: 12px 0 6px; text-align: left; font-size: 17px; color: var(--or); }
+  .grille-niv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .niv { position: relative; min-height: 64px; border-radius: 14px; border: 2px solid var(--bord); background: rgba(255, 220, 160, .07);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; }
+  .niv b { font-size: 20px; }
+  .niv .et { font-size: 13px; letter-spacing: 1px; color: #6b5a48; }
+  .niv .et i { font-style: normal; color: var(--or); }
+  .niv.ferme { opacity: .5; cursor: default; }
+  .niv.secret { border-color: #9fb3d8; background: rgba(160, 190, 240, .1); }
+  .niv.secret b { color: #d8e4ff; }
+  .niv.actuel { box-shadow: 0 0 0 2px var(--or), 0 0 14px rgba(255, 200, 100, .5); }
+  .note-secret { font-size: 13px; color: #b9c8e8; margin: 6px 0 0 !important; text-align: left; }
+  .total { color: var(--or) !important; font-weight: 700 !important; }
+
+  /* ---------- Barre du haut ---------- */
+  #hud { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  .rond { width: 48px; height: 48px; min-width: 48px; border-radius: 50%; border: 2px solid var(--bord); background: rgba(24, 16, 28, .82);
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  .rond svg { width: 24px; height: 24px; }
+  .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-shadow: 0 2px 4px #000; }
+  .infos .nom { font-size: 16px; line-height: 1.1; color: var(--or); text-align: center; }
+  .infos .lieu-nom { font-size: 12px; color: var(--craie-douce); text-align: center; }
+  .compteurs { display: flex; gap: 6px; align-items: center; }
+  .pastille { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 2px 10px 2px 6px; border-radius: 999px;
+    background: rgba(24, 16, 28, .82); border: 2px solid var(--bord); font-size: 17px; }
+  .pastille svg { width: 26px; height: 26px; }
+  #jaugeSoleil { position: relative; }
+  @media (max-width: 620px) {
+    #hud { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
+    #hud .infos { order: 10; flex-basis: 100%; }
+  }
+  #barreSoleil { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #barreSoleil i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e0542a, #ffd36b); transition: width .3s; }
+
+  /* ---------- Bas : Attendre ---------- */
+  #bas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; padding: 0 10px max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+  #btnAttendre { pointer-events: auto; width: auto; min-width: 170px; margin: 0; background: rgba(24, 16, 28, .88); }
+  #btnAttendre svg { width: 24px; height: 24px; }
+
+  /* ---------- Bulle du tutoriel ---------- */
+  #bulle { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(96px, calc(env(safe-area-inset-bottom) + 96px)); z-index: 15;
+    width: min(420px, calc(100% - 20px)); padding: 12px 14px; border-radius: 18px; background: rgba(250, 238, 210, .97); color: #2a1a12;
+    border: 3px solid var(--or-fonce); box-shadow: 0 10px 30px rgba(0,0,0,.5); text-align: center; font-weight: 600; }
+  #bulle p { margin: 0 0 8px; }
+  #bulle .btn { min-height: 46px; margin: 0; background: #2a1a12; color: var(--or); border-color: #2a1a12; font-size: 17px; }
+
+  /* ---------- Fin de crypte ---------- */
+  .etoiles { display: flex; justify-content: center; gap: 12px; margin: 4px 0 10px; }
+  .etoiles svg { width: 56px; height: 56px; transform: scale(0); transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+  .etoiles svg.vue { transform: scale(1); }
+  .etoiles svg.vide path { fill: #3b2e2a; stroke: #6b5a48; }
+  .score-fin { font-size: 30px; color: var(--or); margin: 0 0 4px !important; font-weight: 800 !important; }
+  .record { color: #ffe9a8 !important; font-weight: 700 !important; }
+  .deco-fin { display: block; width: 120px; height: 80px; margin: 0 auto 4px; }
+  @media (max-height: 560px) {
+    .carte { padding: 12px 14px 10px; }
+    .btn { min-height: 46px; margin-bottom: 8px; }
+    .etoiles svg { width: 42px; height: 42px; }
+    .deco-fin { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<!-- Barre du haut pendant la partie -->
+<div id="hud" class="cache">
+  <button class="rond" id="btnPause" data-i18n-aria="aria.pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#f4ead8"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#f4ead8"/></svg></button>
+  <div class="infos"><span class="nom" id="hudNom"></span><span class="lieu-nom" id="hudLieu"></span></div>
+  <div class="compteurs">
+    <span class="pastille" id="hudVamps"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12 Q16 2 28 12 L24 26 Q16 31 8 26 Z" fill="#3a1830"/><circle cx="16" cy="15" r="8" fill="#eae2f2"/><path d="M8 13 Q16 5 24 13 L20 11 L16 14 L12 11 Z" fill="#1a1020"/><circle cx="13" cy="15" r="1.4" fill="#c4283c"/><circle cx="19" cy="15" r="1.4" fill="#c4283c"/><path d="M13 19 L14 22 L15 19 M17 19 L18 22 L19 19" fill="#fff" stroke="#fff" stroke-width=".6"/></svg><span id="hudVampsN"></span></span>
+    <span class="pastille" id="jaugeSoleil"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="#ffd36b"/><g stroke="#ffb13b" stroke-width="2.4" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3"/></g></svg><span id="hudRot"></span><span id="barreSoleil"><i></i></span></span>
+  </div>
+  <button class="rond" id="btnRecommencer" data-i18n-aria="aria.recommencer"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7" fill="none" stroke="#f4ead8" stroke-width="2.6" stroke-linecap="round"/><path d="M3 4l2.6 6 5.6-3.2z" fill="#f4ead8"/></svg></button>
+  <button class="rond" id="btnSonJeu" data-i18n-aria="aria.son"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#f4ead8"/><path class="onde" d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" fill="none" stroke="#f4ead8" stroke-width="2" stroke-linecap="round"/><path class="barre" d="M16 8l6 8M22 8l-6 8" stroke="#ff8a7a" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+</div>
+
+<div id="bas" class="cache">
+  <button class="btn" id="btnAttendre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3q0 6 5 9q-5 3-5 9M17 3q0 6-5 9q5 3 5 9" fill="none" stroke="#ffd36b" stroke-width="2" stroke-linecap="round"/><path d="M9 19q3-3 6 0z" fill="#ffd36b"/></svg><span data-i18n="btn.attendre"></span></button>
+</div>
+
+<div id="bulle" class="cache" role="status"><p id="bulleTexte"></p><button class="btn" id="bulleOk" data-i18n="btn.compris"></button></div>
+
+<!-- Écran titre -->
+<div id="titre" class="ecran">
+  <div class="carte">
+    <h1 data-i18n="titre.jeu"></h1>
+    <div class="age" data-i18n="titre.age"></div>
+    <p data-i18n="titre.consigne"></p>
+    <button class="btn principal" id="btnJouer" data-i18n="btn.jouer"></button>
+    <div class="rangee">
+      <button class="btn" id="btnNiveaux" data-i18n="btn.niveaux"></button>
+    </div>
+    <div class="outils">
+      <button class="petit" id="btnSonTitre"></button>
+      <span id="langueTitre"></span>
+      <span id="effacerBox"></span>
+    </div>
+    <p class="aide" data-i18n="titre.clavier"></p>
+  </div>
+</div>
+
+<!-- Choix des cryptes -->
+<div id="niveaux" class="ecran voile cache">
+  <div class="carte">
+    <h2 data-i18n="niveaux.titre"></h2>
+    <p class="total" id="nivTotal"></p>
+    <div id="nivListe"></div>
+    <button class="btn" id="nivRetour" style="margin-top:12px" data-i18n="btn.retour"></button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="ecran voile cache">
+  <div class="carte">
+    <h2 data-i18n="pause.titre"></h2>
+    <p id="pauseInfo"></p>
+    <button class="btn principal" id="pReprendre" data-i18n="btn.reprendre"></button>
+    <button class="btn" id="pRecommencer" data-i18n="btn.recommencer"></button>
+    <button class="btn" id="pNiveaux" data-i18n="btn.niveaux"></button>
+    <button class="btn" id="pAccueil" data-i18n="btn.accueil"></button>
+    <div class="outils"><button class="petit" id="btnSonPause"></button><span id="languePause"></span></div>
+  </div>
+</div>
+
+<!-- Fin de crypte -->
+<div id="fin" class="ecran voile cache">
+  <div class="carte">
+    <svg class="deco-fin" id="finDeco" viewBox="0 0 120 80" aria-hidden="true"></svg>
+    <h2 id="finTitre"></h2>
+    <div class="etoiles" id="finEtoiles"></div>
+    <p class="score-fin" id="finScore"></p>
+    <p id="finTexte"></p>
+    <p id="finRecord" class="record"></p>
+    <p id="finSecret" class="record"></p>
+    <button class="btn principal" id="fSuivant"></button>
+    <div class="rangee">
+      <button class="btn" id="fRejouer" data-i18n="btn.rejouer"></button>
+      <button class="btn" id="fNiveaux" data-i18n="btn.niveaux"></button>
+    </div>
+    <button class="btn" id="fAccueil" data-i18n="btn.accueil"></button>
+  </div>
+</div>
+
+<script id="scd-sim">
+/* ==========================================================================
+   Soleil dans la Crypte — simulation (règles pures, sans dessin ni son)
+   Grille de cases ; un rayon de soleil part d'une fente du mur, rebondit sur
+   les miroirs, traverse les vitraux (qui le colorent), se divise dans les
+   prismes et réduit en cendres les vampires qu'il touche.
+   Directions : 0 = haut, 1 = droite, 2 = bas, 3 = gauche.
+   Un tour = une rotation de miroir (ou « Attendre ») : le monde avance d'un pas
+   (chauves-souris, vampires réveillés, soleil qui se déplace), puis la lumière
+   est recalculée et brûle en chaîne. Le solveur (plus court nombre de tours)
+   sert à vérifier les niveaux et à fixer leur « par » (3 étoiles).
+   ========================================================================== */
+window.SCD_SIM = (function () {
+  'use strict';
+  var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  // Miroir à une face : orientation o = côté argenté tourné vers
+  // 0 : haut-droite, 1 : bas-droite, 2 : bas-gauche, 3 : haut-gauche.
+  var FACES = [[0, 1], [1, 2], [2, 3], [3, 0]];
+  var COULEURS = { w: 0, r: 1, b: 2 };
+
+  /* Direction de sortie d'un rayon qui avance vers d et frappe le miroir
+     (-1 : il frappe le dos du miroir et s'arrête). Miroir d'argent : deux faces. */
+  function sortie(o, d, argent) {
+    var de = (d + 2) % 4, f = FACES[o];
+    if (f[0] === de) return f[1];
+    if (f[1] === de) return f[0];
+    if (argent) {
+      var g = FACES[(o + 2) % 4];
+      if (g[0] === de) return g[1];
+      if (g[1] === de) return g[0];
+    }
+    return -1;
+  }
+
+  /* ------------------------------------------------------------------ niveaux
+     Grille : une ligne par rangée, cases séparées par des espaces.
+       ..  sol            ##  pilier          Tb  tombeau (bloque)
+       M0…M3  miroir à tourner (orientation)   F0…F3  miroir scellé
+       A0…A3  miroir d'argent (deux faces, à tourner)
+       Vp  vampire pâle (toute lumière)  Vr  vampire rouge  Vb  vampire bleu
+       Gr  vitrail rouge   Gb  vitrail bleu   Pr  prisme   Om  passage d'ombre
+     soleil : [[x, y, direction], …] (plusieurs = le soleil se déplace, aller-retour)
+     chauves : [{ chemin: [[x, y], …], debut }] (aller-retour, un pas par tour)
+     marcheurs : [{ c: 'p'|'r'|'b', chemin: [[x, y], …] }] (dernière case = ombre)
+     par : nombre de tours de la meilleure solution (calculé par le solveur)
+     tuto : nouveauté présentée au début du niveau
+     lieu : 0 chapelle, 1 catacombes, 2 château, 3 abbaye, 4 cryptes secrètes
+     secretDe : lieu dont les étoiles ouvrent la crypte secrète */
+  var NIVEAUX = [
+    // ---------------------------------------------------------- Chapelle
+    { lieu: 0, tuto: 'miroir', soleil: [[1, 0, 2]], grille: [
+      '.. .. .. ## ..',
+      '.. .. .. .. ..',
+      '## .. .. .. ..',
+      '.. M3 .. .. Vp',
+      '.. .. .. .. ..',
+      '.. .. Tb .. ..',
+      '.. .. .. .. ..'] },
+    { lieu: 0, tuto: 'deux', soleil: [[0, 1, 1]], grille: [
+      '.. .. .. .. ..',
+      '.. .. .. M1 ..',
+      '.. ## .. .. ..',
+      '.. .. .. .. Tb',
+      '.. .. .. .. ..',
+      'Vp .. .. M2 ..',
+      '.. .. Tb .. ..'] },
+    { lieu: 0, tuto: 'chaine', soleil: [[0, 1, 1]], grille: [
+      '.. .. .. .. ..',
+      '.. .. .. M1 ..',
+      '.. .. .. .. ..',
+      '.. .. .. Vp ..',
+      '## .. .. .. ..',
+      '.. .. .. Vp ..',
+      '.. Tb .. .. ##',
+      'Vp .. .. M2 ..'] },
+    { lieu: 0, tuto: 'fixe', soleil: [[4, 0, 2]], grille: [
+      '.. .. .. .. ..',
+      '.. .. .. .. ..',
+      '.. M3 .. .. F3',
+      '.. .. .. ## ..',
+      '.. Vp .. .. M0',
+      '## .. .. .. ..',
+      '.. F0 .. Vp Vp',
+      '.. .. .. .. ..'] },
+    { lieu: 0, soleil: [[0, 6, 1]], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. M0 .. Vp F2',
+      '.. ## .. .. .. ..',
+      '.. .. .. .. .. Vp',
+      '.. .. Vp .. ## ..',
+      '.. .. .. Vp .. M2',
+      '.. .. M1 .. .. ..',
+      '.. Tb .. .. .. ..'] },
+    // ---------------------------------------------------------- Catacombes
+    { lieu: 1, tuto: 'vitrail', soleil: [[0, 1, 1]], grille: [
+      '.. .. .. .. ..',
+      '.. .. M1 .. ..',
+      '.. .. .. .. ##',
+      '.. .. Gr .. ..',
+      '## .. .. .. ..',
+      'Vp .. M2 .. Vr',
+      '.. .. .. .. ..',
+      '.. Tb .. .. ..'] },
+    { lieu: 1, tuto: 'bleu', soleil: [[0, 3, 1]], grille: [
+      '.. .. .. M3 .. Vb',
+      '.. .. .. Gb .. ..',
+      '.. ## .. .. .. ..',
+      '.. .. .. M1 .. ..',
+      '.. .. .. .. .. ##',
+      '.. .. .. Gr .. ..',
+      '.. .. .. .. Tb ..',
+      'Vr Vp .. M1 .. ..'] },
+    { lieu: 1, tuto: 'prisme', soleil: [[0, 1, 1]], grille: [
+      '.. .. .. .. ..',
+      '.. .. M0 .. ..',
+      '.. .. .. .. Vp',
+      '.. ## .. .. ..',
+      'Vp .. Pr .. M1',
+      '.. .. .. .. ..',
+      '.. Tb .. .. Vp',
+      '.. .. .. .. ..'] },
+    { lieu: 1, soleil: [[0, 2, 1]], grille: [
+      '.. .. .. M0 .. Vr',
+      '.. ## .. .. .. ..',
+      '.. Gr .. Pr .. ..',
+      '.. .. .. .. .. ##',
+      '.. .. .. Gb .. ..',
+      '.. Tb .. .. .. ..',
+      '.. Vb .. M2 .. Vp',
+      '.. .. .. .. .. ..'] },
+    { lieu: 1, soleil: [[0, 4, 1]], grille: [
+      '.. .. F1 .. Vb F2',
+      '.. .. .. .. .. ..',
+      '.. .. Gb .. ## ..',
+      '## .. .. .. .. Vb',
+      '.. .. M1 .. .. ..',
+      '.. .. Gr .. .. ..',
+      '.. Vb .. Vp .. M2',
+      '.. Tb M3 .. Vr ..',
+      '.. .. .. .. .. ..'] },
+    // ---------------------------------------------------------- Château
+    { lieu: 2, tuto: 'chauve', soleil: [[0, 1, 1]], chauves: [{ chemin: [[2, 4], [3, 4], [4, 4]], debut: 1 }], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. .. M0 .. ..',
+      '.. ## .. .. .. ..',
+      '.. .. .. .. .. Tb',
+      '.. .. .. .. .. ..',
+      '.. .. .. .. .. ..',
+      'Tb .. .. Vp .. ..',
+      '.. .. .. M0 .. Vp'] },
+    { lieu: 2, soleil: [[5, 3, 3]], chauves: [{ chemin: [[1, 0], [1, 1], [1, 2]], debut: 1 }, { chemin: [[2, 5], [2, 6], [2, 7]], debut: 1 }], grille: [
+      '.. .. .. .. .. ..',
+      'Vb .. Gb .. M1 ..',
+      '.. .. .. .. .. ..',
+      '.. ## .. .. Pr ..',
+      '.. .. .. .. .. ..',
+      '.. .. .. .. Gr ..',
+      'Vr .. .. .. M2 ..',
+      '.. Tb .. .. .. ..',
+      '.. .. .. .. .. ..'] },
+    { lieu: 2, tuto: 'marcheur', soleil: [[0, 1, 1]], marcheurs: [{ c: 'p', chemin: [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5]] }], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. M1 .. .. ..',
+      '.. .. .. .. ## ..',
+      '.. ## .. .. .. ..',
+      '.. .. .. .. .. ..',
+      '.. .. .. .. .. Om',
+      '.. .. .. .. Tb ..',
+      '.. .. Vp .. .. ..'] },
+    { lieu: 2, soleil: [[0, 1, 1]], marcheurs: [
+        { c: 'p', chemin: [[1, 6], [1, 5], [1, 4], [1, 3], [1, 2], [1, 1], [1, 0]] },
+        { c: 'p', chemin: [[4, 0], [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [5, 6], [5, 7], [5, 8]] }], grille: [
+      '.. Om .. Vp .. ..',
+      '.. .. .. M0 .. ..',
+      '.. .. .. .. .. ..',
+      '.. .. ## .. .. ..',
+      '.. .. .. Pr .. ..',
+      '.. .. .. .. .. ..',
+      '.. .. Tb .. .. ..',
+      '## .. .. .. .. ..',
+      '.. .. .. .. .. Om'] },
+    { lieu: 2, soleil: [[0, 1, 1]], chauves: [{ chemin: [[4, 4], [4, 5], [4, 6]] }],
+      marcheurs: [{ c: 'p', chemin: [[3, 8], [3, 7], [3, 6], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1], [3, 0]] }], grille: [
+      '.. .. .. Om .. ..',
+      '.. .. M0 .. .. ..',
+      '## .. .. .. Tb ..',
+      '.. .. Gr .. .. ..',
+      '.. .. .. .. .. ..',
+      'Vp .. Pr .. .. M1',
+      '.. .. .. .. .. ..',
+      '.. Tb .. .. ## ..',
+      '.. .. .. .. .. Vr'] },
+    // ---------------------------------------------------------- Abbaye
+    { lieu: 3, tuto: 'soleil', soleil: [[1, 0, 2], [2, 0, 2], [3, 0, 2], [4, 0, 2]], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. .. .. .. ..',
+      '.. Tb .. .. .. ..',
+      'Vp .. .. M2 .. ..',
+      '.. .. M3 .. .. Vp',
+      '.. .. .. .. ## ..',
+      '.. .. .. .. .. ..',
+      '.. .. .. .. Tb ..'] },
+    { lieu: 3, soleil: [[0, 1, 1], [0, 3, 1], [0, 5, 1]], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. Gr .. M1 ..',
+      '.. ## .. .. .. ..',
+      '.. .. Gb .. Vr Vb',
+      '.. .. .. .. .. ..',
+      '.. .. .. M1 .. ..',
+      '.. Tb .. Vp .. ..',
+      '.. .. .. .. .. ..'] },
+    { lieu: 3, soleil: [[1, 0, 2], [3, 0, 2]], chauves: [{ chemin: [[2, 5], [3, 5], [4, 5], [5, 5]] }, { chemin: [[4, 0], [4, 1], [4, 2]] }], grille: [
+      '.. .. .. .. .. ..',
+      '.. .. .. .. .. ..',
+      '.. M3 .. .. .. Vp',
+      '.. .. .. .. ## ..',
+      '.. .. .. .. .. ..',
+      '## .. .. .. .. ..',
+      'Vp .. .. M1 Tb ..',
+      '.. .. .. .. .. ..'] },
+    { lieu: 3, soleil: [[5, 2, 3], [5, 5, 3]], marcheurs: [{ c: 'r', chemin: [[5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8], [0, 7]] }], grille: [
+      '.. .. Vp .. .. ..',
+      '.. .. .. .. .. ..',
+      '.. M3 .. Gr .. ..',
+      '.. .. .. .. .. ..',
+      '## .. .. .. Tb ..',
+      '.. .. M2 .. .. ..',
+      '.. .. .. .. .. ..',
+      'Om .. Vp .. .. ..',
+      '.. .. .. .. .. ..'] },
+    { lieu: 3, soleil: [[2, 0, 2], [4, 0, 2]], chauves: [{ chemin: [[1, 3], [1, 4], [1, 5], [1, 6]] }],
+      marcheurs: [{ c: 'b', chemin: [[0, 8], [1, 8], [2, 8], [3, 8], [3, 7], [3, 6], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1], [3, 0]] }], grille: [
+      '.. .. .. Om .. .. ..',
+      '.. .. .. .. M3 M0 ..',
+      '.. ## .. .. .. Gb ..',
+      '.. .. .. .. .. .. ##',
+      'Vr .. Gr .. .. Pr Vb',
+      '.. .. .. .. .. .. ..',
+      'Vr .. M2 .. .. .. Vp',
+      '.. Tb .. .. .. .. ..',
+      '.. .. .. .. .. .. ..'] },
+    // ---------------------------------------------------------- Cryptes secrètes
+    { lieu: 4, secretDe: 0, tuto: 'argent', soleil: [[0, 3, 1]], grille: [
+      'Vp .. A0 .. .. Vp',
+      '.. .. .. .. .. ..',
+      '.. ## .. .. ## ..',
+      '.. .. M1 .. .. ..',
+      '.. .. .. .. Tb ..',
+      '.. Tb .. .. .. ..',
+      'Vp .. A1 .. .. Vp'] },
+    { lieu: 4, secretDe: 1, soleil: [[2, 7, 0]], grille: [
+      'Vr .. .. .. .. ..',
+      '.. .. ## .. .. ..',
+      '.. .. .. .. .. Vb',
+      '.. .. .. .. .. Gb',
+      'A0 Gr M0 .. .. A0',
+      '.. .. .. .. .. ..',
+      '.. .. .. Tb .. ..',
+      'Vp .. .. .. .. Vp'] },
+    { lieu: 4, secretDe: 2, soleil: [[0, 2, 1]], chauves: [{ chemin: [[3, 4], [3, 5], [3, 6]] }],
+      marcheurs: [{ c: 'p', chemin: [[5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [0, 4], [0, 5]] }], grille: [
+      '.. .. Vp .. .. ..',
+      '.. .. .. .. .. ..',
+      '.. .. A0 .. .. ..',
+      '.. ## .. .. ## ..',
+      '.. .. .. .. .. ..',
+      'Om .. A1 .. .. M0',
+      '.. .. .. .. .. ..',
+      '.. Tb .. .. .. Vp'] },
+    { lieu: 4, secretDe: 3, soleil: [[0, 1, 1], [0, 4, 1], [0, 7, 1]], chauves: [{ chemin: [[5, 3], [5, 4], [5, 5]] }], grille: [
+      '.. .. .. .. Vr .. ..',
+      '.. .. Gr .. M1 .. ..',
+      '.. ## .. .. .. .. ..',
+      '.. .. .. .. .. .. ##',
+      '.. .. Vr .. Pr .. Vb',
+      '## .. .. .. .. .. ..',
+      '.. .. .. .. .. .. ..',
+      '.. .. Gb .. A1 Gb Vb',
+      '.. Tb .. .. Vb .. ..'] }
+  ];
+
+  // Par de chaque crypte (plus petit nombre de tours), donné par le solveur.
+  var PARS = [1, 2, 2, 2, 4, 3, 6, 4, 3, 4, 3, 3, 2, 6, 4, 2, 5, 4, 5, 7, 4, 4, 5, 8];
+  NIVEAUX.forEach(function (d, i) { d.par = PARS[i]; });
+
+  /* ------------------------------------------------------------------ état */
+  function charger(def) {
+    var lignes = def.grille.map(function (l) { return l.trim().split(/\s+/); });
+    var h = lignes.length, w = lignes[0].length;
+    var cases = [], vamps = [], tournants = [];
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var j = lignes[y][x] || '..', c = { t: 'vide' }, k = j[0], s = j[1];
+      if (j === '##') c = { t: 'mur' };
+      else if (j === 'Tb') c = { t: 'tombe' };
+      else if (j === 'Om') c = { t: 'ombre' };
+      else if (j === 'Pr') c = { t: 'prisme' };
+      else if (k === 'G') c = { t: 'vitrail', c: s };
+      else if (k === 'V') { c = { t: 'vamp', id: vamps.length }; vamps.push({ id: vamps.length, x: x, y: y, c: s, marche: false }); }
+      else if (k === 'M' || k === 'F' || k === 'A') {
+        c = { t: 'miroir', o0: +s, fixe: k === 'F', argent: k === 'A' };
+        if (k !== 'F') tournants.push(y * w + x);
+      }
+      cases.push(c);
+    }
+    (def.marcheurs || []).forEach(function (m) {
+      vamps.push({ id: vamps.length, x: m.chemin[0][0], y: m.chemin[0][1], c: m.c || 'p', marche: true, chemin: m.chemin });
+    });
+    var niv = {
+      w: w, h: h, cases: cases, vamps: vamps, tournants: tournants,
+      soleil: def.soleil, chauves: (def.chauves || []).map(function (b) { return { chemin: b.chemin, debut: b.debut || 0 }; }),
+      dynamique: !!((def.chauves && def.chauves.length) || (def.marcheurs && def.marcheurs.length) || def.soleil.length > 1)
+    };
+    var ori = cases.map(function (c) { return c.t === 'miroir' ? c.o0 : 0; });
+    return { niv: niv, ori: ori, viv: vamps.map(function () { return true; }), t: 0, coups: 0 };
+  }
+
+  function cloner(st) { return { niv: st.niv, ori: st.ori.slice(), viv: st.viv.slice(), t: st.t, coups: st.coups }; }
+
+  // Position dans un chemin parcouru en aller-retour.
+  function allerRetour(L, t) {
+    if (L <= 1) return 0;
+    var P = 2 * (L - 1), i = ((t % P) + P) % P;
+    return i < L ? i : P - i;
+  }
+  function posChauve(b, t) { return b.chemin[allerRetour(b.chemin.length, t + b.debut)]; }
+  function indexSoleil(niv, t) { return allerRetour(niv.soleil.length, t); }
+  function posSoleil(niv, t) { return niv.soleil[indexSoleil(niv, t)]; }
+  // Vampire réveillé : un pas par tour ; il est à l'abri sur la dernière case.
+  function posVamp(v, t) {
+    if (!v.marche) return [v.x, v.y];
+    return v.chemin[Math.max(0, Math.min(t, v.chemin.length - 1))];
+  }
+  function abrite(v, t) { return v.marche && t >= v.chemin.length - 1; }
+
+  function brule(cv, cl) { return cv === 'p' || cv === cl; }
+
+  /* Trace le rayon. Renvoie les segments (en cases, couleur), les vampires
+     touchés qui brûlent, ceux qui résistent (mauvaise couleur), les chauves-souris
+     touchées et les miroirs éclairés. */
+  function tracer(st) {
+    var niv = st.niv, w = niv.w, h = niv.h, t = st.t;
+    var occ = {};
+    niv.chauves.forEach(function (b, i) { var p = posChauve(b, t); occ[p[1] * w + p[0]] = { chauve: i }; });
+    niv.vamps.forEach(function (v) {
+      if (!v.marche || !st.viv[v.id] || abrite(v, t)) return;
+      var p = posVamp(v, t); occ[p[1] * w + p[0]] = { vamp: v.id };
+    });
+    var r = { segs: [], touches: [], resiste: [], chauves: [], miroirs: [] };
+    var vu = {};
+    var s = posSoleil(niv, t);
+    var pile = [{ x: s[0], y: s[1], d: s[2], c: 'w', px: s[0] + 0.5 - DX[s[2]] * 0.5, py: s[1] + 0.5 - DY[s[2]] * 0.5 }];
+    while (pile.length) {
+      var b = pile.pop(), x = b.x, y = b.y, d = b.d, c = b.c, px = b.px, py = b.py;
+      for (var garde = 0; garde < 400; garde++) {
+        var bx = x + 0.5 - DX[d] * 0.5, by = y + 0.5 - DY[d] * 0.5; // bord d'entrée
+        if (x < 0 || y < 0 || x >= w || y >= h) { r.segs.push([px, py, bx, by, c, 'sort']); break; }
+        var cle = ((y * w + x) * 4 + d) * 3 + COULEURS[c];
+        if (vu[cle]) { r.segs.push([px, py, bx, by, c]); break; }
+        vu[cle] = 1;
+        var cx = x + 0.5, cy = y + 0.5, i = y * w + x, o = occ[i], ca = niv.cases[i];
+        if (o) {
+          r.segs.push([px, py, cx, cy, c, 'impact']);
+          if (o.chauve !== undefined) r.chauves.push(o.chauve);
+          else if (brule(niv.vamps[o.vamp].c, c)) r.touches.push(o.vamp); else r.resiste.push(o.vamp);
+          break;
+        }
+        if (ca.t === 'mur' || ca.t === 'tombe' || ca.t === 'ombre') { r.segs.push([px, py, bx, by, c, 'impact']); break; }
+        if (ca.t === 'vamp' && st.viv[ca.id]) {
+          r.segs.push([px, py, cx, cy, c, 'impact']);
+          if (brule(niv.vamps[ca.id].c, c)) r.touches.push(ca.id); else r.resiste.push(ca.id);
+          break;
+        }
+        if (ca.t === 'miroir') {
+          var so = sortie(st.ori[i], d, ca.argent);
+          r.segs.push([px, py, cx, cy, c, so < 0 ? 'impact' : '']); r.miroirs.push(i);
+          if (so < 0) break;
+          px = cx; py = cy; d = so; x += DX[d]; y += DY[d]; continue;
+        }
+        if (ca.t === 'prisme') {
+          r.segs.push([px, py, cx, cy, c]); r.miroirs.push(i);
+          var d2 = (d + 3) % 4;
+          pile.push({ x: x + DX[d2], y: y + DY[d2], d: d2, c: c, px: cx, py: cy });
+          d = (d + 1) % 4; px = cx; py = cy; x += DX[d]; y += DY[d]; continue;
+        }
+        if (ca.t === 'vitrail') { r.miroirs.push(i); if (ca.c !== c) { r.segs.push([px, py, cx, cy, c]); px = cx; py = cy; c = ca.c; } }
+        x += DX[d]; y += DY[d];
+      }
+    }
+    return r;
+  }
+
+  /* Brûle en chaîne : un vampire en cendres laisse passer le rayon, qui peut
+     alors toucher le suivant. Renvoie les vagues de vampires brûlés. */
+  function resoudre(st) {
+    var vagues = [];
+    for (var n = 0; n < 50; n++) {
+      var r = tracer(st), neuf = [];
+      r.touches.forEach(function (id) { if (st.viv[id] && neuf.indexOf(id) < 0) neuf.push(id); });
+      if (!neuf.length) break;
+      neuf.forEach(function (id) { st.viv[id] = false; });
+      vagues.push(neuf);
+    }
+    return vagues;
+  }
+
+  function restants(st) { var n = 0; st.viv.forEach(function (v) { if (v) n++; }); return n; }
+  function enFuite(st) {
+    return st.niv.vamps.some(function (v) { return v.marche && st.viv[v.id] && abrite(v, st.t); });
+  }
+
+  /* Un tour : action = indice de la case du miroir à tourner, ou -1 (attendre). */
+  function jouer(st, action, budget) {
+    if (action >= 0) st.ori[action] = (st.ori[action] + 1) % 4;
+    st.coups++; st.t++;
+    var vagues = resoudre(st);
+    var issue = null;
+    if (restants(st) === 0) issue = 'gagne';
+    else if (enFuite(st)) issue = 'fui';
+    else if (budget && st.coups >= budget) issue = 'nuit';
+    return { vagues: vagues, issue: issue };
+  }
+
+  /* Solveur : plus petit nombre de tours pour tout brûler (parcours en largeur). */
+  function solveur(def, max) {
+    var st = charger(def);
+    var depart = resoudre(st);
+    var niv = st.niv, act = niv.tournants.slice();
+    if (niv.dynamique) act.push(-1);
+    var cleDe = function (s) {
+      var k = '';
+      for (var i = 0; i < niv.tournants.length; i++) {
+        var j = niv.tournants[i]; k += niv.cases[j].argent ? s.ori[j] % 2 : s.ori[j];
+      }
+      return k + '|' + s.viv.map(function (v) { return v ? 1 : 0; }).join('');
+    };
+    var couche = [{ s: st, chemin: [] }], vus = {};
+    vus[cleDe(st)] = 1;
+    for (var p = 1; p <= (max || 14); p++) {
+      var suite = [], vusCouche = niv.dynamique ? {} : vus;
+      for (var a = 0; a < couche.length; a++) {
+        for (var b = 0; b < act.length; b++) {
+          var s2 = cloner(couche[a].s);
+          var res = jouer(s2, act[b], 0);
+          if (res.issue === 'gagne') return { par: p, chemin: couche[a].chemin.concat([act[b]]), depart: depart };
+          if (res.issue === 'fui') continue;
+          var k = cleDe(s2);
+          if (vusCouche[k]) continue;
+          vusCouche[k] = 1;
+          suite.push({ s: s2, chemin: couche[a].chemin.concat([act[b]]) });
+        }
+      }
+      couche = suite;
+      if (!couche.length) break;
+    }
+    return { par: -1, depart: depart };
+  }
+
+  return {
+    DX: DX, DY: DY, NIVEAUX: NIVEAUX, sortie: sortie, charger: charger, cloner: cloner,
+    tracer: tracer, resoudre: resoudre, jouer: jouer, restants: restants, solveur: solveur,
+    posChauve: posChauve, posSoleil: posSoleil, indexSoleil: indexSoleil, posVamp: posVamp, abrite: abrite
+  };
+})();
+</script>
+<script id="scd-jeu">
+/* ==========================================================================
+   Soleil dans la Crypte — jeu (écrans, dessin, sons, sauvegarde)
+   La règle est dans SCD_SIM (bloc scd-sim) ; ici, on l'affiche et on la joue.
+   ========================================================================== */
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const T = (k, v) => (window.JEL_I18N ? window.JEL_I18N.t(k, v) : k);
+const NB = (x) => (window.JEL_I18N ? window.JEL_I18N.nombre(x) : String(x));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const JEU = 'soleil-dans-la-crypte';
+const SIM = window.SCD_SIM;
+const NIVEAUX = SIM.NIVEAUX;
+window.JEL_NIVEAUX = NIVEAUX.length;
+const NB_NIV = NIVEAUX.length;
+const NB_PRINCIPAUX = 20;        // les 4 dernières sont les cryptes secrètes
+const SEUIL_SECRET = 12;         // étoiles d'un lieu (sur 15) pour ouvrir sa crypte secrète
+const COUL = { w: [255, 222, 140], r: [255, 70, 56], b: [86, 162, 255] };
+const DUREE_BRULURE = 950;       // ms : le vampire se dresse, hurle et s'effrite
+const AFFICHE = !!window.JEL_AFFICHE;
+const APERCU = Number(window.JEL_APERCU) || 0;
+
+/* ------------------------------------------------------------ Progression */
+// atteint : crypte la plus loin enregistrée (1…24) ; scoreSauve : score déjà enregistré
+const prog = { etoiles: new Array(NB_NIV).fill(0), records: new Array(NB_NIV).fill(0), tutos: {}, muet: false, atteint: 1, scoreSauve: 0 };
+
+function lireDonnees(d) {
+  if (!d || typeof d !== 'object') return;
+  if (Array.isArray(d.etoiles)) d.etoiles.forEach((e, i) => { if (i < NB_NIV) prog.etoiles[i] = clamp(e | 0, 0, 3); });
+  if (Array.isArray(d.records)) d.records.forEach((e, i) => { if (i < NB_NIV) prog.records[i] = Math.max(0, e | 0); });
+  if (d.tutos && typeof d.tutos === 'object') prog.tutos = Object.assign({}, d.tutos);
+  if (d.options && typeof d.options.muet === 'boolean') prog.muet = d.options.muet;
+  if (typeof d.niveau === 'number') prog.atteint = Math.max(prog.atteint, clamp(d.niveau | 0, 1, NB_NIV));
+  if (typeof d.score === 'number') prog.scoreSauve = Math.max(prog.scoreSauve, d.score | 0);
+}
+function chargerProgression() {
+  let d = null;
+  try { d = window.JEL_SAVE ? JEL_SAVE.load(JEU) : null; } catch (e) { d = null; }
+  lireDonnees(d);
+}
+function scoreTotal() { return Math.max(prog.scoreSauve, prog.records.reduce((a, b) => a + b, 0)); }
+function etoilesTotal() { return prog.etoiles.reduce((a, b) => a + b, 0); }
+function ecrire(niveau) {
+  if (AFFICHE || APERCU) return;
+  prog.atteint = Math.max(prog.atteint, clamp(niveau, 1, NB_NIV));
+  prog.scoreSauve = scoreTotal();
+  try {
+    JEL_SAVE.save(JEU, { niveau: clamp(niveau, 1, NB_NIV), score: scoreTotal(), etoiles: prog.etoiles.slice(),
+      records: prog.records.slice(), tutos: prog.tutos, options: { muet: prog.muet } });
+  } catch (e) { /* stockage indisponible : la partie continue */ }
+}
+function etoilesLieu(l) {
+  let s = 0;
+  for (let i = 0; i < NB_PRINCIPAUX; i++) if (NIVEAUX[i].lieu === l) s += prog.etoiles[i];
+  return s;
+}
+function debloque(i) {
+  if (prog.etoiles[i] > 0) return true;
+  if (i < NB_PRINCIPAUX) return i === 0 || prog.etoiles[i - 1] > 0 || i < prog.atteint;
+  return etoilesLieu(NIVEAUX[i].secretDe) >= SEUIL_SECRET;
+}
+function premierAJouer() {
+  for (let i = 0; i < NB_PRINCIPAUX; i++) if (prog.etoiles[i] === 0) return i;
+  for (let i = NB_PRINCIPAUX; i < NB_NIV; i++) if (prog.etoiles[i] === 0 && debloque(i)) return i;
+  return 0;
+}
+function toutGagne() { return prog.etoiles.every((e) => e > 0); }
+
+/* ------------------------------------------------------------------ Sons
+   Web Audio seulement, rien avant le premier geste du joueur. */
+const Son = (function () {
+  let ac = null, maitre = null, actif = false;
+  function contexte() {
+    if (!actif || prog.muet || AFFICHE || APERCU) return null;
+    if (!ac) {
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        ac = new C(); maitre = ac.createGain(); maitre.gain.value = 0.55; maitre.connect(ac.destination);
+      } catch (e) { return null; }
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function env(g, t, a, v, d) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function ton(type, f0, f1, dur, vol, delai, att) {
+    const a = ac, t = a.currentTime + (delai || 0);
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    env(g, t, att || 0.01, vol, dur);
+    o.connect(g); g.connect(maitre); o.start(t); o.stop(t + dur + 0.05);
+  }
+  let tampon = null;
+  function bruit(dur, vol, freq, q, type, delai) {
+    const a = ac, t = a.currentTime + (delai || 0);
+    if (!tampon) {
+      tampon = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = tampon.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = a.createBufferSource(); s.buffer = tampon; s.loop = true;
+    const f = a.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+    const g = a.createGain(); env(g, t, 0.01, vol, dur);
+    s.connect(f); f.connect(g); g.connect(maitre); s.start(t); s.stop(t + dur + 0.05);
+  }
+  const SONS = {
+    clic() { ton('triangle', 660, 520, 0.06, 0.12); },
+    tourne() { bruit(0.12, 0.22, 380, 2.5); ton('triangle', 1250, 1500, 0.05, 0.09, 0.08); ton('sine', 220, 180, 0.12, 0.1); },
+    attendre() { ton('sine', 520, 520, 0.25, 0.07); ton('sine', 780, 780, 0.25, 0.04, 0.05); },
+    rayon() { ton('sawtooth', 110, 110, 0.35, 0.03, 0, 0.08); ton('sine', 880, 990, 0.3, 0.04); },
+    brule() {
+      ton('sawtooth', 980, 180, 0.75, 0.11, 0, 0.03);
+      ton('square', 720, 140, 0.6, 0.04, 0.05);
+      bruit(0.9, 0.22, 1800, 0.6, 'highpass', 0.1);
+      bruit(0.5, 0.18, 300, 0.8, 'lowpass', 0.45);
+    },
+    cendres() { for (let i = 0; i < 6; i++) bruit(0.04, 0.12, 2500 + i * 300, 4, 'bandpass', i * 0.05); },
+    resiste() { bruit(0.4, 0.14, 3200, 3); ton('sawtooth', 160, 120, 0.3, 0.05); },
+    chauve() { ton('sine', 3200, 4200, 0.05, 0.06); ton('sine', 3600, 2800, 0.05, 0.05, 0.07); },
+    pas() { ton('sine', 90, 60, 0.1, 0.12); bruit(0.06, 0.05, 600, 1, 'lowpass'); },
+    soleil() { ton('sine', 1320, 1320, 0.5, 0.05); ton('sine', 1760, 1760, 0.6, 0.035, 0.08); },
+    etoile() { ton('triangle', 1046, 1568, 0.18, 0.12); ton('sine', 2093, 2093, 0.25, 0.04, 0.05); },
+    victoire() {
+      [[262, 0], [330, 0.12], [392, 0.24], [523, 0.36]].forEach(([f, d]) => { ton('triangle', f, f, 0.9, 0.09, d); ton('sine', f * 2, f * 2, 0.7, 0.03, d); });
+      ton('sine', 1046, 1046, 1.2, 0.05, 0.5);
+    },
+    defaite() { [0, 0.7].forEach((d) => { ton('sine', 98, 96, 1.6, 0.18, d); ton('sine', 196, 194, 1.2, 0.06, d); ton('sine', 293, 290, 0.9, 0.03, d); }); },
+    secret() { [523, 659, 784, 1046, 1318].forEach((f, i) => ton('sine', f, f, 0.5, 0.06, i * 0.09)); }
+  };
+  return {
+    activer() { actif = true; contexte(); },
+    joue(nom) { const a = contexte(); if (!a) return; try { SONS[nom](); } catch (e) { /* son indisponible */ } }
+  };
+})();
+
+/* --------------------------------------------------------------- Canvas */
+const cv = $('scene'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let fondCv = null, fondPret = false;
+
+// Graine fixe pour les décors (même dessin à chaque image).
+function hasard(seed) {
+  let s = seed >>> 0 || 1;
+  return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ---------------------------------------------------------- État du jeu */
+let ecran = 'titre';            // titre, niveaux, jeu, pause, fin
+let enPartie = false;
+let niv = 0, def = null, etat = null, vue = null, budget = 0;
+let trace = null, traceAvant = new Set(), revele = { t0: 0, d0: 0 }, eclaire = new Set();
+let vis = null;                 // états visuels (angles, brûlures, impacts)
+let seq = [];                   // suite d'événements datés (horloge du jeu)
+let occupe = false, finie = false, sel = 0, survol = -1;
+let jt = 0, enPause = false, fige = false;
+let secousse = 0, tutoActif = null, plateau = { c: 40, ox: 0, oy: 0, w: 5, h: 7 };
+const particules = [];
+
+function lieuVisuel() { return def ? def.lieu : 0; }
+
+/* -------------------------------------------------------- Géométrie */
+function calculerPlateau() {
+  if (!etat) return;
+  const n = etat.niv;
+  const haut = W <= 620 ? 116 : 76, bas = n.dynamique ? 96 : 30;
+  const aw = W - 16, ah = H - haut - bas;
+  let c = Math.floor(Math.min(aw / (n.w + 0.8), ah / (n.h + 0.8)));
+  c = clamp(c, 26, 108);
+  plateau = { c, w: n.w, h: n.h, ox: Math.round((W - c * n.w) / 2), oy: Math.round(haut + (ah - c * n.h) / 2) };
+}
+function versPx(x, y) { return [plateau.ox + x * plateau.c, plateau.oy + y * plateau.c]; }
+function caseSous(px, py) {
+  const x = Math.floor((px - plateau.ox) / plateau.c), y = Math.floor((py - plateau.oy) / plateau.c);
+  if (x < 0 || y < 0 || x >= plateau.w || y >= plateau.h) return -1;
+  return y * plateau.w + x;
+}
+
+function redim() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  calculerPlateau();
+  fondPret = false;
+}
+window.addEventListener('resize', redim);
+
+/* ============================================================ DÉCOR
+   Fond peint une fois (mur, voûtes, décor du lieu, sol de la crypte) dans un
+   canvas à part, puis recopié à chaque image. */
+const LIEUX = [
+  { mur: [96, 84, 72], joint: '#2e2620', sol: [118, 104, 86], lueur: [255, 190, 110] },   // chapelle
+  { mur: [104, 86, 62], joint: '#2c2216', sol: [112, 96, 74], lueur: [255, 176, 92] },    // catacombes
+  { mur: [88, 72, 84], joint: '#251c23', sol: [104, 86, 94], lueur: [255, 150, 110] },    // château
+  { mur: [78, 92, 82], joint: '#1f2721', sol: [96, 110, 98], lueur: [220, 230, 255] },    // abbaye
+  { mur: [70, 78, 112], joint: '#1b1f33', sol: [88, 98, 136], lueur: [200, 220, 255] }    // cryptes secrètes
+];
+const rgb = (a, k = 1, al = 1) => `rgba(${Math.round(clamp(a[0] * k, 0, 255))},${Math.round(clamp(a[1] * k, 0, 255))},${Math.round(clamp(a[2] * k, 0, 255))},${al})`;
+
+function peindreMur(c, w, h, pal, rnd) {
+  c.fillStyle = rgb(pal.mur, 0.85); c.fillRect(0, 0, w, h);
+  const bh = 26, bw = 54;
+  for (let y = 0; y < h + bh; y += bh) {
+    const dec = ((y / bh) % 2) * bw / 2;
+    for (let x = -bw; x < w + bw; x += bw) {
+      const k = 0.78 + rnd() * 0.3;
+      c.fillStyle = rgb(pal.mur, k);
+      c.fillRect(x + dec + 1.5, y + 1.5, bw - 3, bh - 3);
+      c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + dec + 1.5, y + 1.5, bw - 3, 3);
+      if (rnd() < 0.12) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + dec + 6 + rnd() * 20, y + 8, 2 + rnd() * 10, 2); }
+    }
+  }
+}
+
+// Voûte en ogive (arche) : contour de pierre, fond sombre.
+function ogive(c, x, y, w, h) {
+  c.beginPath();
+  c.moveTo(x, y + h); c.lineTo(x, y + w * 0.5);
+  c.quadraticCurveTo(x, y, x + w / 2, y - w * 0.15);
+  c.quadraticCurveTo(x + w, y, x + w, y + w * 0.5);
+  c.lineTo(x + w, y + h); c.closePath();
+}
+
+function peindreDecorLieu(c, w, h, lieu, pal, rnd, zone) {
+  // Grandes arcades tout le long du mur, de part et d'autre de la crypte.
+  const pas = clamp(w / 7, 120, 200), ah = h * 0.62;
+  for (let x = -pas * 0.3; x < w + pas; x += pas) {
+    const aw = pas * 0.62, ax = x + (pas - aw) / 2, ay = h * 0.16;
+    // pilier entre deux arcades
+    const pg = c.createLinearGradient(x - 14, 0, x + 14, 0);
+    pg.addColorStop(0, rgb(pal.mur, 0.6)); pg.addColorStop(0.5, rgb(pal.mur, 1.25)); pg.addColorStop(1, rgb(pal.mur, 0.55));
+    c.fillStyle = pg; c.fillRect(x - 13, 0, 26, h);
+    // niche
+    ogive(c, ax, ay, aw, ah);
+    const ng = c.createLinearGradient(0, ay, 0, ay + ah);
+    ng.addColorStop(0, 'rgba(14,8,16,.88)'); ng.addColorStop(1, 'rgba(30,18,24,.7)');
+    c.fillStyle = ng; c.fill();
+    c.lineWidth = 6; c.strokeStyle = rgb(pal.mur, 1.3); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.4)'; c.stroke();
+    const cxn = ax + aw / 2, base = ay + ah;
+    if (lieu === 0) {
+      // chapelle : vitrail lointain qui laisse filtrer le jour
+      ogive(c, cxn - aw * 0.22, ay + aw * 0.12, aw * 0.44, ah * 0.42);
+      const vg = c.createLinearGradient(0, ay, 0, ay + ah * 0.5);
+      vg.addColorStop(0, 'rgba(255,210,140,.55)'); vg.addColorStop(1, 'rgba(180,90,60,.35)');
+      c.fillStyle = vg; c.fill();
+      c.strokeStyle = 'rgba(40,20,10,.8)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(cxn, ay + aw * 0.05); c.lineTo(cxn, ay + aw * 0.12 + ah * 0.42); c.stroke();
+      c.beginPath(); c.moveTo(cxn - aw * 0.22, ay + ah * 0.32); c.lineTo(cxn + aw * 0.22, ay + ah * 0.32); c.stroke();
+      // bancs
+      c.fillStyle = rgb([90, 56, 34], 1); c.fillRect(ax + 4, base - 22, aw - 8, 8); c.fillRect(ax + 8, base - 14, 5, 14); c.fillRect(ax + aw - 13, base - 14, 5, 14);
+    } else if (lieu === 1) {
+      // catacombes : alvéoles de crânes stylisés
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
+        const sx = ax + aw * (0.22 + k * 0.28), sy = ay + aw * 0.35 + r * ah * 0.16;
+        c.fillStyle = 'rgba(230,214,180,.75)';
+        c.beginPath(); c.arc(sx, sy, aw * 0.075, 0, Math.PI * 2); c.fill();
+        c.fillRect(sx - aw * 0.045, sy + aw * 0.03, aw * 0.09, aw * 0.06);
+        c.fillStyle = 'rgba(30,20,14,.9)';
+        c.beginPath(); c.arc(sx - aw * 0.028, sy, aw * 0.022, 0, Math.PI * 2); c.arc(sx + aw * 0.028, sy, aw * 0.022, 0, Math.PI * 2); c.fill();
+      }
+    } else if (lieu === 2) {
+      // château : bannière pourpre à motif géométrique
+      const bx = cxn - aw * 0.22, by = ay + aw * 0.2, bw2 = aw * 0.44, bh2 = ah * 0.62;
+      c.fillStyle = '#7a1428'; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + bw2, by); c.lineTo(bx + bw2, by + bh2); c.lineTo(bx + bw2 / 2, by + bh2 - bw2 * 0.35); c.lineTo(bx, by + bh2); c.closePath(); c.fill();
+      c.fillStyle = '#d4a645'; c.beginPath(); c.moveTo(bx + bw2 / 2, by + bh2 * 0.2); c.lineTo(bx + bw2 * 0.78, by + bh2 * 0.42); c.lineTo(bx + bw2 / 2, by + bh2 * 0.64); c.lineTo(bx + bw2 * 0.22, by + bh2 * 0.42); c.closePath(); c.fill();
+      c.fillStyle = '#4a3020'; c.fillRect(bx - 6, by - 6, bw2 + 12, 6);
+    } else if (lieu === 3) {
+      // abbaye : fenêtre de lune, lierre
+      ogive(c, cxn - aw * 0.26, ay + aw * 0.1, aw * 0.52, ah * 0.5);
+      const lg = c.createLinearGradient(0, ay, 0, ay + ah * 0.6);
+      lg.addColorStop(0, 'rgba(170,200,255,.55)'); lg.addColorStop(1, 'rgba(90,110,170,.3)');
+      c.fillStyle = lg; c.fill();
+      c.fillStyle = 'rgba(240,244,255,.8)'; c.beginPath(); c.arc(cxn + aw * 0.08, ay + aw * 0.3, aw * 0.08, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(60,110,60,.85)'; c.lineWidth = 3;
+      for (let k = 0; k < 3; k++) {
+        c.beginPath(); let vx = ax + rnd() * aw, vy = ay - 10;
+        c.moveTo(vx, vy);
+        for (let s = 0; s < 6; s++) { vx += (rnd() - 0.5) * 24; vy += ah * 0.12; c.lineTo(vx, vy); c.fillStyle = 'rgba(70,130,70,.9)'; c.fillRect(vx - 4, vy - 3, 8, 6); }
+        c.stroke();
+      }
+    } else {
+      // cryptes secrètes : cercles d'argent gravés
+      c.strokeStyle = 'rgba(200,215,255,.45)'; c.lineWidth = 2;
+      for (let k = 1; k <= 3; k++) { c.beginPath(); c.arc(cxn, ay + ah * 0.42, aw * 0.1 * k, 0, Math.PI * 2); c.stroke(); }
+      c.beginPath();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.moveTo(cxn, ay + ah * 0.42); c.lineTo(cxn + Math.cos(a) * aw * 0.3, ay + ah * 0.42 + Math.sin(a) * aw * 0.3); }
+      c.stroke();
+    }
+  }
+  // sol de la salle (bas de l'écran)
+  const sy = h * 0.8;
+  const sg = c.createLinearGradient(0, sy, 0, h);
+  sg.addColorStop(0, rgb(pal.sol, 0.7)); sg.addColorStop(1, rgb(pal.sol, 0.45));
+  c.fillStyle = sg; c.fillRect(0, sy, w, h - sy);
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.5;
+  for (let x = -40; x < w + 40; x += 64) { c.beginPath(); c.moveTo(x, sy); c.lineTo(x - 30, h); c.stroke(); }
+  for (let y = sy + 18; y < h; y += 22) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+}
+
+function peindreSolCrypte(c, pal, rnd) {
+  const { c: s, ox, oy, w, h } = plateau;
+  const bord = Math.round(s * 0.32);
+  // ombre portée et cadre de pierre de la crypte
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(ox - bord - 6, oy - bord + 8, w * s + bord * 2 + 12, h * s + bord * 2 + 6);
+  const cg = c.createLinearGradient(0, oy - bord, 0, oy + h * s + bord);
+  cg.addColorStop(0, rgb(pal.mur, 1.35)); cg.addColorStop(1, rgb(pal.mur, 0.8));
+  c.fillStyle = cg; c.fillRect(ox - bord, oy - bord, w * s + bord * 2, h * s + bord * 2);
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
+  for (let k = 0; k < (w + h) * 2; k++) {
+    // joints des pierres du cadre
+    const t = k / ((w + h) * 2);
+    const per = (w + h) * 2 * s, d = t * per;
+    let px, py;
+    if (d < w * s) { px = ox + d; py = oy - bord; c.beginPath(); c.moveTo(px, py); c.lineTo(px, oy); c.stroke(); c.beginPath(); c.moveTo(px, oy + h * s); c.lineTo(px, oy + h * s + bord); c.stroke(); }
+  }
+  for (let y = 0; y < h; y++) {
+    c.beginPath(); c.moveTo(ox - bord, oy + y * s); c.lineTo(ox, oy + y * s); c.stroke();
+    c.beginPath(); c.moveTo(ox + w * s, oy + y * s); c.lineTo(ox + w * s + bord, oy + y * s); c.stroke();
+  }
+  // dalles du sol
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = 0.82 + rnd() * 0.22 + ((x + y) % 2 ? 0.04 : -0.02);
+    c.fillStyle = rgb(pal.sol, k);
+    c.fillRect(ox + x * s, oy + y * s, s, s);
+    c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(ox + x * s + 2, oy + y * s + 2, s - 4, 2);
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5; c.strokeRect(ox + x * s + 0.75, oy + y * s + 0.75, s - 1.5, s - 1.5);
+    if (rnd() < 0.18) { // fissure
+      c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1;
+      c.beginPath(); let fx = ox + x * s + rnd() * s, fy = oy + y * s + rnd() * s; c.moveTo(fx, fy);
+      for (let i = 0; i < 3; i++) { fx += (rnd() - 0.5) * s * 0.4; fy += (rnd() - 0.5) * s * 0.4; c.lineTo(fx, fy); }
+      c.stroke();
+    }
+  }
+  // ombre intérieure : la crypte est enfoncée
+  const ig = c.createLinearGradient(0, oy, 0, oy + s * 0.5);
+  ig.addColorStop(0, 'rgba(0,0,0,.35)'); ig.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = ig; c.fillRect(ox, oy, w * s, s * 0.5);
+}
+
+function preparerFond() {
+  if (!fondCv) fondCv = document.createElement('canvas');
+  fondCv.width = Math.round(W * DPR); fondCv.height = Math.round(H * DPR);
+  const c = fondCv.getContext('2d');
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const lieu = lieuVisuel(), pal = LIEUX[lieu], rnd = hasard(1000 + lieu * 77 + niv);
+  peindreMur(c, W, H, pal, rnd);
+  peindreDecorLieu(c, W, H, lieu, pal, rnd);
+  if (etat && ecran !== 'titre' && ecran !== 'niveaux') peindreSolCrypte(c, pal, hasard(31 + niv * 13));
+  // vignette
+  const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,4,12,.5)');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  fondPret = true;
+  // bougies du décor, animées à chaque image
+  bougies.length = 0;
+  const r2 = hasard(77 + lieu);
+  const n = Math.max(4, Math.round(W / 170));
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * W / n + (r2() - 0.5) * 40;
+    const y = H * (0.8 + r2() * 0.12);
+    if (etat && ecran !== 'titre' && x > plateau.ox - plateau.c * 0.6 && x < plateau.ox + plateau.w * plateau.c + plateau.c * 0.6 && y > plateau.oy - 20 && y < plateau.oy + plateau.h * plateau.c + 40) continue;
+    bougies.push({ x, y, t: r2() * 10, h: 16 + r2() * 14 });
+  }
+}
+const bougies = [];
+
+function dessinerBougies(c, k) {
+  for (const b of bougies) {
+    const f = Math.sin(jt / 130 + b.t) * 0.5 + Math.sin(jt / 47 + b.t * 3) * 0.3;
+    const lg = c.createRadialGradient(b.x, b.y - b.h, 2, b.x, b.y - b.h, 60 * k);
+    lg.addColorStop(0, 'rgba(255,190,100,.35)'); lg.addColorStop(1, 'rgba(255,160,80,0)');
+    c.fillStyle = lg; c.fillRect(b.x - 70, b.y - b.h - 70, 140, 140);
+    c.fillStyle = '#e9dcc2'; c.fillRect(b.x - 5 * k, b.y - b.h, 10 * k, b.h);
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(b.x + 2 * k, b.y - b.h, 3 * k, b.h);
+    c.fillStyle = '#ffcf6b';
+    c.beginPath(); c.ellipse(b.x + f, b.y - b.h - 8 * k, 4 * k, 9 * k + f, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff6d8'; c.beginPath(); c.ellipse(b.x + f * 0.6, b.y - b.h - 6 * k, 1.8 * k, 4 * k, 0, 0, Math.PI * 2); c.fill();
+  }
+}
+
+/* ============================================================ SPRITES */
+function angleDe(o) { return -Math.PI / 4 + o * Math.PI / 2; }
+
+function dessinerPilier(c, x, y, s) {
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x + s * 0.1, y + s * 0.18, s * 0.86, s * 0.84);
+  const pal = LIEUX[lieuVisuel()];
+  const gr = c.createLinearGradient(x, y, x + s, y + s);
+  gr.addColorStop(0, rgb(pal.mur, 1.45)); gr.addColorStop(1, rgb(pal.mur, 0.85));
+  c.fillStyle = gr; c.fillRect(x + s * 0.06, y + s * 0.04, s * 0.88, s * 0.88);
+  c.fillStyle = rgb(pal.mur, 1.65); c.fillRect(x + s * 0.06, y + s * 0.04, s * 0.88, s * 0.12);
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5;
+  c.strokeRect(x + s * 0.06, y + s * 0.04, s * 0.88, s * 0.88);
+  c.beginPath(); c.moveTo(x + s * 0.06, y + s * 0.48); c.lineTo(x + s * 0.94, y + s * 0.48); c.moveTo(x + s * 0.5, y + s * 0.04); c.lineTo(x + s * 0.5, y + s * 0.48); c.moveTo(x + s * 0.3, y + s * 0.48); c.lineTo(x + s * 0.3, y + s * 0.92); c.stroke();
+}
+
+function dessinerTombe(c, x, y, s) {
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x + s * 0.18, y + s * 0.12, s * 0.72, s * 0.86);
+  c.fillStyle = '#8d877c'; c.fillRect(x + s * 0.14, y + s * 0.06, s * 0.72, s * 0.86);
+  c.fillStyle = '#b4ad9f'; c.fillRect(x + s * 0.2, y + s * 0.1, s * 0.6, s * 0.76);
+  c.strokeStyle = '#6d675d'; c.lineWidth = 2; c.strokeRect(x + s * 0.26, y + s * 0.16, s * 0.48, s * 0.64);
+  c.fillStyle = '#7d776d';
+  c.beginPath(); c.arc(x + s * 0.5, y + s * 0.36, s * 0.09, 0, Math.PI * 2); c.fill();
+  c.fillRect(x + s * 0.47, y + s * 0.45, s * 0.06, s * 0.26);
+}
+
+function dessinerOmbre(c, x, y, s) {
+  const cx0 = x + s / 2;
+  ogive(c, x + s * 0.12, y + s * 0.22, s * 0.76, s * 0.72);
+  c.fillStyle = '#5b5148'; c.fill();
+  ogive(c, x + s * 0.2, y + s * 0.3, s * 0.6, s * 0.64);
+  const og = c.createRadialGradient(cx0, y + s * 0.7, 2, cx0, y + s * 0.6, s * 0.5);
+  og.addColorStop(0, '#000'); og.addColorStop(1, '#2a1238');
+  c.fillStyle = og; c.fill();
+  // volutes d'ombre
+  c.strokeStyle = 'rgba(150,90,200,.45)'; c.lineWidth = 2;
+  for (let k = 0; k < 3; k++) {
+    const a = jt / 600 + k * 2.1;
+    c.beginPath(); c.arc(cx0 + Math.cos(a) * s * 0.08, y + s * 0.65, s * (0.08 + k * 0.05), a, a + 2.2); c.stroke();
+  }
+}
+
+function dessinerVitrail(c, x, y, s, coul, allume) {
+  const cx0 = x + s / 2, base = COUL[coul];
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x + s * 0.28, y + s * 0.86, s * 0.5, s * 0.08);
+  ogive(c, x + s * 0.2, y + s * 0.16, s * 0.6, s * 0.72);
+  c.fillStyle = '#2a2420'; c.fill();
+  ogive(c, x + s * 0.26, y + s * 0.22, s * 0.48, s * 0.62);
+  const vg = c.createLinearGradient(0, y + s * 0.15, 0, y + s * 0.85);
+  vg.addColorStop(0, rgb(base, allume ? 1.15 : 0.75, 0.95)); vg.addColorStop(1, rgb(base, allume ? 0.9 : 0.5, 0.95));
+  c.fillStyle = vg; c.fill();
+  c.save(); c.clip();
+  c.strokeStyle = 'rgba(20,14,12,.85)'; c.lineWidth = Math.max(1.5, s * 0.03);
+  c.beginPath();
+  c.moveTo(cx0, y); c.lineTo(cx0, y + s);
+  c.moveTo(x, y + s * 0.5); c.lineTo(x + s, y + s * 0.42);
+  c.moveTo(x, y + s * 0.72); c.lineTo(x + s, y + s * 0.66);
+  c.moveTo(x + s * 0.3, y + s * 0.3); c.lineTo(x + s * 0.7, y + s * 0.58);
+  c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x + s * 0.3, y + s * 0.25, s * 0.08, s * 0.4);
+  c.restore();
+  if (allume) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const lg = c.createRadialGradient(cx0, y + s * 0.5, 2, cx0, y + s * 0.5, s * 0.8);
+    lg.addColorStop(0, rgb(base, 1, 0.45)); lg.addColorStop(1, rgb(base, 1, 0));
+    c.fillStyle = lg; c.fillRect(x - s * 0.3, y - s * 0.3, s * 1.6, s * 1.6);
+    c.restore();
+  }
+}
+
+function dessinerPrisme(c, x, y, s, allume) {
+  const cx0 = x + s / 2, cy0 = y + s / 2, r = s * 0.34;
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(cx0, cy0 + r * 0.9, r, r * 0.25, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath();
+  c.moveTo(cx0, cy0 - r); c.lineTo(cx0 + r * 0.95, cy0 + r * 0.7); c.lineTo(cx0 - r * 0.95, cy0 + r * 0.7); c.closePath();
+  const pg = c.createLinearGradient(cx0 - r, cy0 - r, cx0 + r, cy0 + r);
+  pg.addColorStop(0, '#e8f6ff'); pg.addColorStop(0.5, '#9fd0ff'); pg.addColorStop(1, '#c6a8ff');
+  c.fillStyle = pg; c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 1.6; c.stroke();
+  c.strokeStyle = 'rgba(80,60,140,.6)'; c.beginPath(); c.moveTo(cx0, cy0 - r); c.lineTo(cx0 + r * 0.1, cy0 + r * 0.7); c.stroke();
+  const arc = ['#ff5a5a', '#ffc04a', '#6cff8a', '#5aa8ff'];
+  arc.forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx0 + r * (0.4 + i * 0.12), cy0 - r * (0.1 - i * 0.18)); c.lineTo(cx0 + r * (0.5 + i * 0.12), cy0 + r * (0.12 + i * 0.16)); c.stroke(); });
+  if (allume) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const lg = c.createRadialGradient(cx0, cy0, 2, cx0, cy0, s * 0.7);
+    lg.addColorStop(0, 'rgba(220,240,255,.6)'); lg.addColorStop(1, 'rgba(220,240,255,0)');
+    c.fillStyle = lg; c.fillRect(x - s * 0.2, y - s * 0.2, s * 1.4, s * 1.4);
+    c.restore();
+  }
+}
+
+function dessinerMiroir(c, x, y, s, ang, ca, allume, choisi) {
+  const cx0 = x + s / 2, cy0 = y + s / 2;
+  // socle de pierre tournant
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(cx0 + 2, cy0 + 4, s * 0.42, s * 0.4, 0, 0, Math.PI * 2); c.fill();
+  const sg = c.createRadialGradient(cx0 - s * 0.1, cy0 - s * 0.1, 2, cx0, cy0, s * 0.44);
+  if (ca.argent) { sg.addColorStop(0, '#c8d2ea'); sg.addColorStop(1, '#5d6684'); }
+  else { sg.addColorStop(0, '#a99b86'); sg.addColorStop(1, '#5a4f42'); }
+  c.fillStyle = sg; c.beginPath(); c.arc(cx0, cy0, s * 0.42, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = ca.argent ? '#e8eeff' : (ca.fixe ? '#5a5048' : '#c99a4a'); c.lineWidth = Math.max(2, s * 0.045); c.stroke();
+  if (!ca.fixe) {
+    // flèches de rotation : on peut le toucher
+    c.save(); c.strokeStyle = choisi ? 'rgba(255,230,150,.95)' : 'rgba(255,225,150,.45)'; c.lineWidth = Math.max(1.5, s * 0.035);
+    const r0 = s * 0.47, a0 = jt / 1400;
+    for (let k = 0; k < 2; k++) {
+      const a = a0 + k * Math.PI;
+      c.beginPath(); c.arc(cx0, cy0, r0, a, a + 0.9); c.stroke();
+      const ex = cx0 + Math.cos(a + 0.9) * r0, ey = cy0 + Math.sin(a + 0.9) * r0, tg = a + 0.9 + Math.PI / 2;
+      c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - Math.cos(tg - 0.5) * s * 0.08, ey - Math.sin(tg - 0.5) * s * 0.08);
+      c.moveTo(ex, ey); c.lineTo(ex - Math.cos(tg + 0.5) * s * 0.08, ey - Math.sin(tg + 0.5) * s * 0.08); c.stroke();
+    }
+    c.restore();
+  }
+  // la plaque du miroir, perpendiculaire à sa normale
+  c.save(); c.translate(cx0, cy0); c.rotate(ang);
+  const L = s * 0.4, e = s * 0.1;
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(-e + 3, -L + 3, e * 1.6, L * 2);
+  if (ca.argent) {
+    const fg = c.createLinearGradient(-e, 0, e, 0);
+    fg.addColorStop(0, '#f4f8ff'); fg.addColorStop(0.45, '#9fb0d4'); fg.addColorStop(0.55, '#9fb0d4'); fg.addColorStop(1, '#f4f8ff');
+    c.fillStyle = fg; c.fillRect(-e * 0.8, -L, e * 1.6, L * 2);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.strokeRect(-e * 0.8, -L, e * 1.6, L * 2);
+  } else {
+    c.fillStyle = '#4a2e1c'; c.fillRect(-e, -L, e, L * 2);            // dos en bois sombre
+    const fg = c.createLinearGradient(0, 0, e * 0.8, 0);
+    fg.addColorStop(0, '#9aa6b6'); fg.addColorStop(1, '#f2f6ff');
+    c.fillStyle = fg; c.fillRect(0, -L, e * 0.8, L * 2);               // face argentée
+    c.strokeStyle = '#c99a4a'; c.lineWidth = Math.max(1.5, s * 0.03); c.strokeRect(-e, -L, e * 1.8, L * 2);
+  }
+  // reflet qui glisse
+  c.fillStyle = allume ? 'rgba(255,255,230,.9)' : 'rgba(255,255,255,.5)';
+  const gl = ((jt / 900) % 2) - 1;
+  c.fillRect(0.5, gl * L * 0.8 - L * 0.08, e * 0.55, L * 0.16);
+  c.restore();
+  // pivot
+  c.fillStyle = '#c99a4a'; c.beginPath(); c.arc(cx0, cy0, s * 0.05, 0, Math.PI * 2); c.fill();
+  if (ca.fixe) {
+    // chaînes et cadenas : miroir scellé
+    c.strokeStyle = '#3a3a3e'; c.lineWidth = Math.max(2, s * 0.05);
+    for (let k = 0; k < 5; k++) {
+      const t = k / 4;
+      c.beginPath(); c.ellipse(lerp(x + s * 0.1, x + s * 0.9, t), lerp(y + s * 0.85, y + s * 0.2, t), s * 0.05, s * 0.03, -0.8, 0, Math.PI * 2); c.stroke();
+    }
+    c.fillStyle = '#6b5a3a'; c.fillRect(cx0 + s * 0.12, cy0 + s * 0.12, s * 0.18, s * 0.15);
+    c.strokeStyle = '#3a3a3e'; c.lineWidth = Math.max(1.5, s * 0.03);
+    c.beginPath(); c.arc(cx0 + s * 0.21, cy0 + s * 0.12, s * 0.06, Math.PI, 0); c.stroke();
+  }
+  if (allume) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const lg = c.createRadialGradient(cx0, cy0, 2, cx0, cy0, s * 0.6);
+    lg.addColorStop(0, 'rgba(255,240,200,.45)'); lg.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = lg; c.fillRect(x - s * 0.1, y - s * 0.1, s * 1.2, s * 1.2);
+    c.restore();
+  }
+}
+
+// Habits des vampires selon la lumière qu'ils craignent.
+const HABITS = {
+  p: { cape: '#2a1d33', doublure: '#7a1830', gemme: null },
+  r: { cape: '#7e1022', doublure: '#ff5a4a', gemme: '#ff3a2a' },
+  b: { cape: '#1a3478', doublure: '#5aa8ff', gemme: '#4aa0ff' }
+};
+
+/* Tête de vampire (face), centrée en (cx0, cy0), rayon r. eveil : 0 endormi,
+   1 réveillé (yeux rouges), cri : bouche ouverte. */
+function teteVampire(c, cx0, cy0, r, eveil, cri) {
+  // col haut de la cape
+  c.fillStyle = '#16101c';
+  c.beginPath(); c.moveTo(cx0 - r * 1.5, cy0 + r * 0.4); c.lineTo(cx0 - r * 1.25, cy0 - r * 1.1); c.lineTo(cx0 - r * 0.5, cy0 + r * 0.2);
+  c.lineTo(cx0 + r * 0.5, cy0 + r * 0.2); c.lineTo(cx0 + r * 1.25, cy0 - r * 1.1); c.lineTo(cx0 + r * 1.5, cy0 + r * 0.4); c.closePath(); c.fill();
+  // visage
+  const vg = c.createRadialGradient(cx0 - r * 0.3, cy0 - r * 0.3, 1, cx0, cy0, r * 1.1);
+  vg.addColorStop(0, '#f6f1fb'); vg.addColorStop(1, '#b7aec8');
+  c.fillStyle = vg;
+  c.beginPath(); c.ellipse(cx0, cy0, r * 0.82, r, 0, 0, Math.PI * 2); c.fill();
+  // oreilles pointues
+  c.beginPath(); c.moveTo(cx0 - r * 0.78, cy0 - r * 0.1); c.lineTo(cx0 - r * 1.15, cy0 - r * 0.45); c.lineTo(cx0 - r * 0.72, cy0 + r * 0.25); c.fill();
+  c.beginPath(); c.moveTo(cx0 + r * 0.78, cy0 - r * 0.1); c.lineTo(cx0 + r * 1.15, cy0 - r * 0.45); c.lineTo(cx0 + r * 0.72, cy0 + r * 0.25); c.fill();
+  // cheveux plaqués en pointe
+  c.fillStyle = '#120c16';
+  c.beginPath(); c.moveTo(cx0 - r * 0.86, cy0 - r * 0.1); c.quadraticCurveTo(cx0 - r * 0.9, cy0 - r * 1.15, cx0, cy0 - r * 1.08);
+  c.quadraticCurveTo(cx0 + r * 0.9, cy0 - r * 1.15, cx0 + r * 0.86, cy0 - r * 0.1);
+  c.lineTo(cx0 + r * 0.55, cy0 - r * 0.55); c.lineTo(cx0, cy0 - r * 0.3); c.lineTo(cx0 - r * 0.55, cy0 - r * 0.55); c.closePath(); c.fill();
+  // sourcils
+  c.strokeStyle = '#120c16'; c.lineWidth = Math.max(1, r * 0.12);
+  c.beginPath(); c.moveTo(cx0 - r * 0.55, cy0 - r * 0.22); c.lineTo(cx0 - r * 0.15, cy0 - r * 0.1); c.moveTo(cx0 + r * 0.55, cy0 - r * 0.22); c.lineTo(cx0 + r * 0.15, cy0 - r * 0.1); c.stroke();
+  // yeux
+  if (eveil > 0.5) {
+    c.fillStyle = '#ff2a2a';
+    c.beginPath(); c.ellipse(cx0 - r * 0.32, cy0 + r * 0.05, r * 0.15, r * 0.11, 0, 0, Math.PI * 2); c.ellipse(cx0 + r * 0.32, cy0 + r * 0.05, r * 0.15, r * 0.11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd0d0'; c.fillRect(cx0 - r * 0.36, cy0 + r * 0.01, r * 0.06, r * 0.06); c.fillRect(cx0 + r * 0.28, cy0 + r * 0.01, r * 0.06, r * 0.06);
+  } else {
+    c.strokeStyle = '#3a2a40'; c.lineWidth = Math.max(1, r * 0.08);
+    c.beginPath(); c.arc(cx0 - r * 0.32, cy0 + r * 0.02, r * 0.14, 0.2, Math.PI - 0.2); c.arc(cx0 + r * 0.32 + r * 0.14, cy0 + r * 0.02, 0, 0, 0); c.stroke();
+    c.beginPath(); c.arc(cx0 + r * 0.32, cy0 + r * 0.02, r * 0.14, 0.2, Math.PI - 0.2); c.stroke();
+  }
+  // bouche et crocs
+  if (cri) {
+    c.fillStyle = '#3a0612'; c.beginPath(); c.ellipse(cx0, cy0 + r * 0.55, r * 0.26, r * 0.3, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.moveTo(cx0 - r * 0.2, cy0 + r * 0.32); c.lineTo(cx0 - r * 0.12, cy0 + r * 0.55); c.lineTo(cx0 - r * 0.05, cy0 + r * 0.32); c.fill();
+    c.beginPath(); c.moveTo(cx0 + r * 0.2, cy0 + r * 0.32); c.lineTo(cx0 + r * 0.12, cy0 + r * 0.55); c.lineTo(cx0 + r * 0.05, cy0 + r * 0.32); c.fill();
+  } else {
+    c.strokeStyle = '#5a2030'; c.lineWidth = Math.max(1, r * 0.08);
+    c.beginPath(); c.moveTo(cx0 - r * 0.25, cy0 + r * 0.45); c.quadraticCurveTo(cx0, cy0 + r * 0.55, cx0 + r * 0.25, cy0 + r * 0.45); c.stroke();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.moveTo(cx0 - r * 0.16, cy0 + r * 0.48); c.lineTo(cx0 - r * 0.11, cy0 + r * 0.66); c.lineTo(cx0 - r * 0.06, cy0 + r * 0.5); c.fill();
+    c.beginPath(); c.moveTo(cx0 + r * 0.16, cy0 + r * 0.48); c.lineTo(cx0 + r * 0.11, cy0 + r * 0.66); c.lineTo(cx0 + r * 0.06, cy0 + r * 0.5); c.fill();
+  }
+}
+
+// Gemme de couleur sur la poitrine : rouge = losange, bleu = goutte (lisible sans couleur).
+function gemme(c, x, y, r, coul) {
+  const h = HABITS[coul];
+  if (!h.gemme) return;
+  c.fillStyle = h.gemme; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, r * 0.2);
+  c.beginPath();
+  if (coul === 'r') { c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); }
+  else { c.moveTo(x, y - r); c.quadraticCurveTo(x + r, y + r * 0.2, x, y + r); c.quadraticCurveTo(x - r, y + r * 0.2, x, y - r); }
+  c.closePath(); c.fill(); c.stroke();
+}
+
+// État de brûlure : -1 vivant, 0..1 en train de brûler, 1 cendres.
+function progresBrulure(id) {
+  const b = vis.vamps[id].b;
+  if (b < 0) return -1;
+  return clamp((jt - b) / DUREE_BRULURE, 0, 1);
+}
+
+function dessinerCercueil(c, x, y, s, v, q) {
+  const h = HABITS[v.c];
+  const P = (px, py) => [x + px * s, y + py * s];
+  // halo de couleur pour les vampires rouges et bleus
+  if (h.gemme && q < 0.4) {
+    const ag = c.createRadialGradient(x + s / 2, y + s / 2, s * 0.2, x + s / 2, y + s / 2, s * 0.62);
+    ag.addColorStop(0, rgb(COUL[v.c], 1, 0.0)); ag.addColorStop(1, rgb(COUL[v.c], 1, 0.0));
+    ag.addColorStop(0.75, rgb(COUL[v.c], 1, 0.35));
+    c.fillStyle = ag; c.fillRect(x - s * 0.1, y - s * 0.1, s * 1.2, s * 1.2);
+  }
+  // cercueil ouvert
+  const pts = [[0.32, 0.03], [0.68, 0.03], [0.85, 0.25], [0.73, 0.97], [0.27, 0.97], [0.15, 0.25]];
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p[0] + 0.03, p[1] + 0.03); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.fill();
+  const wg = c.createLinearGradient(x, y, x + s, y);
+  wg.addColorStop(0, '#3a2216'); wg.addColorStop(0.5, '#5e3a24'); wg.addColorStop(1, '#2e1a10');
+  c.fillStyle = wg; c.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p[0], p[1]); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.fill();
+  c.strokeStyle = '#c99a4a'; c.lineWidth = Math.max(1, s * 0.025); c.stroke();
+  const inn = [[0.36, 0.09], [0.64, 0.09], [0.77, 0.27], [0.67, 0.91], [0.33, 0.91], [0.23, 0.27]];
+  c.fillStyle = '#4a0e1c'; c.beginPath(); inn.forEach((p, i) => { const [a, b] = P(p[0], p[1]); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.fill();
+  if (q >= 1) { tasDeCendres(c, x + s / 2, y + s * 0.6, s); return; }
+  // le vampire : allongé, puis il se dresse en brûlant
+  const monte = q < 0 ? 0 : Math.min(1, q / 0.3);
+  const fond = q < 0.3 ? 1 : 1 - (q - 0.3) / 0.7;
+  c.save();
+  c.globalAlpha = clamp(fond, 0, 1);
+  const tremble = q > 0 ? (Math.random() - 0.5) * s * 0.04 : 0;
+  c.translate(tremble, -monte * s * 0.12);
+  const sc = 1 + monte * 0.12;
+  c.translate(x + s / 2, y + s * 0.5); c.scale(sc, sc); c.translate(-(x + s / 2), -(y + s * 0.5));
+  // corps sous la cape
+  c.fillStyle = h.cape;
+  c.beginPath(); c.moveTo(x + s * 0.3, y + s * 0.38); c.lineTo(x + s * 0.7, y + s * 0.38); c.lineTo(x + s * 0.64, y + s * 0.88); c.lineTo(x + s * 0.36, y + s * 0.88); c.closePath(); c.fill();
+  c.fillStyle = h.doublure; c.fillRect(x + s * 0.47, y + s * 0.4, s * 0.06, s * 0.46);
+  // mains croisées (ou levées quand il crie)
+  c.fillStyle = '#e4dcef';
+  if (monte < 0.5) {
+    c.beginPath(); c.ellipse(x + s * 0.44, y + s * 0.6, s * 0.06, s * 0.04, 0.5, 0, Math.PI * 2); c.ellipse(x + s * 0.56, y + s * 0.6, s * 0.06, s * 0.04, -0.5, 0, Math.PI * 2); c.fill();
+  } else {
+    c.beginPath(); c.ellipse(x + s * 0.22, y + s * 0.3, s * 0.06, s * 0.08, -0.4, 0, Math.PI * 2); c.ellipse(x + s * 0.78, y + s * 0.3, s * 0.06, s * 0.08, 0.4, 0, Math.PI * 2); c.fill();
+  }
+  gemme(c, x + s * 0.5, y + s * 0.5, s * 0.06, v.c);
+  teteVampire(c, x + s * 0.5, y + s * 0.27, s * 0.15, q >= 0 ? 1 : 0, q >= 0 && q < 0.75);
+  // la lumière le consume
+  if (q >= 0) {
+    c.globalCompositeOperation = 'lighter';
+    const bg = c.createRadialGradient(x + s / 2, y + s * 0.4, 2, x + s / 2, y + s * 0.4, s * 0.6);
+    bg.addColorStop(0, `rgba(255,190,90,${0.7 * Math.min(1, q * 3)})`); bg.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = bg; c.fillRect(x - s * 0.2, y - s * 0.2, s * 1.4, s * 1.4);
+  }
+  c.restore();
+}
+
+function tasDeCendres(c, x, y, s) {
+  c.fillStyle = '#6a625e'; c.beginPath(); c.ellipse(x, y, s * 0.16, s * 0.07, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#8d8682'; c.beginPath(); c.ellipse(x - s * 0.03, y - s * 0.02, s * 0.09, s * 0.04, 0, 0, Math.PI * 2); c.fill();
+  const lueur = 0.5 + 0.5 * Math.sin(jt / 300 + x);
+  c.fillStyle = `rgba(255,140,60,${0.5 * lueur})`; c.fillRect(x + s * 0.04, y - s * 0.02, s * 0.03, s * 0.02); c.fillRect(x - s * 0.08, y + s * 0.01, s * 0.02, s * 0.02);
+}
+
+// Vampire réveillé, debout (vu de face), qui marche.
+function dessinerMarcheur(c, px, py, s, v, q, pasAnim) {
+  const h = HABITS[v.c];
+  if (q >= 1) { tasDeCendres(c, px + s / 2, py + s * 0.8, s); return; }
+  const bob = Math.sin(pasAnim * Math.PI) * s * 0.05;
+  c.save();
+  c.globalAlpha = q < 0.3 ? 1 : clamp(1 - (q - 0.3) / 0.7, 0, 1);
+  if (q > 0) c.translate((Math.random() - 0.5) * s * 0.05, 0);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(px + s / 2, py + s * 0.9, s * 0.28, s * 0.07, 0, 0, Math.PI * 2); c.fill();
+  // cape évasée
+  c.fillStyle = h.cape;
+  c.beginPath(); c.moveTo(px + s * 0.5, py + s * 0.3 - bob); c.lineTo(px + s * 0.88, py + s * 0.9); c.quadraticCurveTo(px + s * 0.5, py + s * 0.8, px + s * 0.12, py + s * 0.9); c.closePath(); c.fill();
+  c.fillStyle = h.doublure;
+  c.beginPath(); c.moveTo(px + s * 0.5, py + s * 0.4 - bob); c.lineTo(px + s * 0.64, py + s * 0.86); c.lineTo(px + s * 0.36, py + s * 0.86); c.closePath(); c.fill();
+  c.fillStyle = '#1a121e'; c.fillRect(px + s * 0.42, py + s * 0.42 - bob, s * 0.16, s * 0.42);
+  // mains en griffes
+  c.fillStyle = '#e4dcef';
+  c.beginPath(); c.ellipse(px + s * 0.24, py + s * 0.56 - bob, s * 0.05, s * 0.07, 0.3, 0, Math.PI * 2); c.ellipse(px + s * 0.76, py + s * 0.56 - bob, s * 0.05, s * 0.07, -0.3, 0, Math.PI * 2); c.fill();
+  gemme(c, px + s * 0.5, py + s * 0.5 - bob, s * 0.06, v.c);
+  teteVampire(c, px + s * 0.5, py + s * 0.24 - bob, s * 0.15, 1, q >= 0);
+  if (q >= 0) {
+    c.globalCompositeOperation = 'lighter';
+    const bg = c.createRadialGradient(px + s / 2, py + s * 0.45, 2, px + s / 2, py + s * 0.45, s * 0.6);
+    bg.addColorStop(0, `rgba(255,190,90,${0.7 * Math.min(1, q * 3)})`); bg.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = bg; c.fillRect(px - s * 0.2, py - s * 0.2, s * 1.4, s * 1.4);
+  }
+  c.restore();
+}
+
+function dessinerChauve(c, px, py, s, touche) {
+  const cx0 = px + s / 2, cy0 = py + s * 0.45;
+  const bat = Math.sin(jt / 70) ;
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(cx0, py + s * 0.92, s * 0.25, s * 0.05, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = touche ? '#7a5a7a' : '#2a1c2e';
+  for (const sgn of [-1, 1]) {
+    c.beginPath(); c.moveTo(cx0, cy0);
+    c.lineTo(cx0 + sgn * s * 0.2, cy0 - s * (0.12 + bat * 0.12));
+    c.lineTo(cx0 + sgn * s * 0.46, cy0 - s * (0.04 + bat * 0.2));
+    c.lineTo(cx0 + sgn * s * 0.38, cy0 + s * 0.1);
+    c.lineTo(cx0 + sgn * s * 0.3, cy0 + s * 0.04);
+    c.lineTo(cx0 + sgn * s * 0.22, cy0 + s * 0.12);
+    c.lineTo(cx0 + sgn * s * 0.12, cy0 + s * 0.06);
+    c.closePath(); c.fill();
+  }
+  c.beginPath(); c.ellipse(cx0, cy0 + s * 0.02, s * 0.1, s * 0.13, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(cx0 - s * 0.08, cy0 - s * 0.08); c.lineTo(cx0 - s * 0.06, cy0 - s * 0.2); c.lineTo(cx0 - s * 0.01, cy0 - s * 0.1);
+  c.lineTo(cx0 + s * 0.01, cy0 - s * 0.1); c.lineTo(cx0 + s * 0.06, cy0 - s * 0.2); c.lineTo(cx0 + s * 0.08, cy0 - s * 0.08); c.fill();
+  c.fillStyle = '#ff3a3a'; c.fillRect(cx0 - s * 0.05, cy0 - s * 0.05, s * 0.03, s * 0.03); c.fillRect(cx0 + s * 0.02, cy0 - s * 0.05, s * 0.03, s * 0.03);
+}
+
+// Fentes du mur : la lumière du jour entre par l'une d'elles.
+function dessinerFentes(c) {
+  const n = etat.niv, s = plateau.c, actif = SIM.indexSoleil(n, vue.t);
+  n.soleil.forEach((p, i) => {
+    const [x, y, d] = p;
+    const cx0 = plateau.ox + (x + 0.5 - SIM.DX[d] * 0.62) * s, cy0 = plateau.oy + (y + 0.5 - SIM.DY[d] * 0.62) * s;
+    const horiz = d === 0 || d === 2;
+    const fw = horiz ? s * 0.5 : s * 0.2, fh = horiz ? s * 0.2 : s * 0.5;
+    if (i === actif) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const lg = c.createRadialGradient(cx0, cy0, 2, cx0, cy0, s * 1.3);
+      lg.addColorStop(0, `rgba(255,236,180,${0.75 * intensite()})`); lg.addColorStop(1, 'rgba(255,200,120,0)');
+      c.fillStyle = lg; c.fillRect(cx0 - s * 1.4, cy0 - s * 1.4, s * 2.8, s * 2.8);
+      // rais de lumière vers l'extérieur
+      c.strokeStyle = `rgba(255,230,160,${0.35 * intensite()})`; c.lineWidth = 2;
+      for (let k = -2; k <= 2; k++) {
+        const a = Math.atan2(-SIM.DY[d], -SIM.DX[d]) + k * 0.28 + Math.sin(jt / 900 + k) * 0.04;
+        c.beginPath(); c.moveTo(cx0, cy0); c.lineTo(cx0 + Math.cos(a) * s * 1.2, cy0 + Math.sin(a) * s * 1.2); c.stroke();
+      }
+      c.restore();
+      c.fillStyle = '#fff6da'; c.fillRect(cx0 - fw / 2, cy0 - fh / 2, fw, fh);
+    } else {
+      c.fillStyle = '#140c10'; c.fillRect(cx0 - fw / 2, cy0 - fh / 2, fw, fh);
+      c.strokeStyle = 'rgba(255,170,90,.5)'; c.lineWidth = 1.5; c.strokeRect(cx0 - fw / 2, cy0 - fh / 2, fw, fh);
+    }
+  });
+}
+
+/* ============================================================ RAYON */
+function intensite() { return budget ? 1 - 0.45 * clamp(vue.coups / budget, 0, 1) : 1; }
+
+function majTrace(sansAnim) {
+  const ancien = traceAvant;
+  trace = SIM.tracer(vue);
+  // distance de chaque segment depuis la fente (pour l'allongement du rayon)
+  const fin = new Map();
+  let d0 = Infinity;
+  const nouv = new Set();
+  trace.segs.forEach((sg, i) => {
+    const k = `${sg[0].toFixed(2)},${sg[1].toFixed(2)}`;
+    const debut = i === 0 ? 0 : (fin.has(k) ? fin.get(k) : 0);
+    const L = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]);
+    sg.d = debut; sg.L = L;
+    fin.set(`${sg[2].toFixed(2)},${sg[3].toFixed(2)}`, debut + L);
+    const cle = sg.slice(0, 5).map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join('|');
+    sg.cle = cle; nouv.add(cle);
+    if (!ancien.has(cle)) { sg.neuf = true; d0 = Math.min(d0, debut); }
+  });
+  traceAvant = nouv;
+  revele = { t0: jt, d0: sansAnim || d0 === Infinity ? -1 : d0 };
+  // cases éclairées (vitraux, prismes, miroirs)
+  eclaire = new Set(trace.miroirs);
+  // vampires qui résistent, chauves-souris touchées
+  trace.resiste.forEach((id) => { if (jt - vis.vamps[id].res > 900) { vis.vamps[id].res = jt; if (!sansAnim) Son.joue('resiste'); } });
+  trace.chauves.forEach((i) => { if (jt - vis.chauves[i] > 900) { vis.chauves[i] = jt; if (!sansAnim) Son.joue('chauve'); } });
+}
+
+function dessinerRayon(c) {
+  if (!trace) return;
+  const s = plateau.c, inten = intensite();
+  const tete = revele.d0 < 0 ? Infinity : revele.d0 + (jt - revele.t0) / 1000 * 16;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  for (const sg of trace.segs) {
+    let fx = sg[2], fy = sg[3];
+    if (sg.neuf && tete < sg.d + sg.L) {
+      if (tete <= sg.d) continue;
+      const k = (tete - sg.d) / sg.L;
+      fx = lerp(sg[0], sg[2], k); fy = lerp(sg[1], sg[3], k);
+    }
+    const x1 = plateau.ox + sg[0] * s, y1 = plateau.oy + sg[1] * s, x2 = plateau.ox + fx * s, y2 = plateau.oy + fy * s;
+    const col = COUL[sg[4]];
+    const vib = 1 + Math.sin(jt / 90 + sg.d) * 0.06;
+    [[0.62, 0.09], [0.32, 0.2], [0.14, 0.5]].forEach(([lw, al]) => {
+      c.strokeStyle = rgb(col, 1, al * inten); c.lineWidth = s * lw * vib;
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    });
+    c.strokeStyle = `rgba(255,255,240,${0.9 * inten})`; c.lineWidth = Math.max(1.5, s * 0.045);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    if (sg[5] === 'impact' && fx === sg[2] && fy === sg[3]) {
+      const ig = c.createRadialGradient(x2, y2, 1, x2, y2, s * 0.45);
+      ig.addColorStop(0, rgb(col, 1.2, 0.7 * inten)); ig.addColorStop(1, rgb(col, 1, 0));
+      c.fillStyle = ig; c.fillRect(x2 - s * 0.5, y2 - s * 0.5, s, s);
+    }
+  }
+  c.restore();
+  // poussière dans la lumière
+  if (!fige && trace.segs.length && Math.random() < 0.5) {
+    const sg = trace.segs[(Math.random() * trace.segs.length) | 0];
+    const k = Math.random();
+    if (!sg.neuf || tete > sg.d + sg.L * k) {
+      particules.push({ x: plateau.ox + lerp(sg[0], sg[2], k) * s + (Math.random() - 0.5) * s * 0.25, y: plateau.oy + lerp(sg[1], sg[3], k) * s + (Math.random() - 0.5) * s * 0.25,
+        vx: (Math.random() - 0.5) * 6, vy: -4 - Math.random() * 6, vie: 1.2, max: 1.2, t: 'poussiere', col: COUL[sg[4]], r: 1 + Math.random() * 1.6 });
+    }
+  }
+}
+
+/* ============================================================ PARTICULES */
+function cendresDe(px, py, s) {
+  for (let i = 0; i < 46; i++) {
+    const braise = i % 3 === 0;
+    particules.push({ x: px + (Math.random() - 0.5) * s * 0.5, y: py + (Math.random() - 0.5) * s * 0.6,
+      vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 60, vie: 1 + Math.random() * 1.2, max: 2.2,
+      t: braise ? 'braise' : 'cendre', r: braise ? 1.5 + Math.random() * 2 : 2 + Math.random() * 3 });
+  }
+}
+function pluieDoree() {
+  for (let i = 0; i < 90; i++) {
+    particules.push({ x: Math.random() * W, y: -10 - Math.random() * H * 0.3, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 90,
+      vie: 2.5 + Math.random(), max: 3.5, t: 'or', r: 2 + Math.random() * 3, rot: Math.random() * 6 });
+  }
+}
+function dessinerParticules(c, dt) {
+  for (let i = particules.length - 1; i >= 0; i--) {
+    const p = particules[i];
+    if (!fige) { p.vie -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t === 'cendre') { p.vx *= 0.98; p.vy -= 6 * dt; } }
+    if (p.vie <= 0) { particules.splice(i, 1); continue; }
+    const a = clamp(p.vie / p.max, 0, 1);
+    if (p.t === 'cendre') { c.fillStyle = `rgba(110,104,100,${a})`; c.fillRect(p.x, p.y, p.r, p.r); }
+    else {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      if (p.t === 'braise') c.fillStyle = `rgba(255,${120 + (a * 80) | 0},40,${a})`;
+      else if (p.t === 'or') c.fillStyle = `rgba(255,214,110,${a})`;
+      else c.fillStyle = rgb(p.col, 1.1, a * 0.8);
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }
+  if (particules.length > 700) particules.splice(0, particules.length - 700);
+}
+
+/* ============================================================ DESSIN DU JEU */
+function posEntite(chemin, t0, t1, k) {
+  const a = chemin(t0), b = chemin(t1);
+  return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+}
+
+function dessinerJeu(dt) {
+  if (!fondPret) preparerFond();
+  g.drawImage(fondCv, 0, 0, W, H);
+  dessinerBougies(g, 1);
+  const n = etat.niv, s = plateau.c;
+  g.save();
+  if (secousse > 0) { g.translate((Math.random() - 0.5) * secousse, (Math.random() - 0.5) * secousse); if (!fige) secousse = Math.max(0, secousse - dt * 40); }
+  dessinerFentes(g);
+  const mv = clamp((jt - vis.tMove) / 320, 0, 1), tp = Math.max(0, vue.t - 1);
+  // chemins des vampires réveillés : traces de pas vers l'ombre
+  n.vamps.forEach((v) => {
+    if (!v.marche || progresBrulure(v.id) >= 0) return;
+    for (let k = Math.max(0, vue.t); k < v.chemin.length - 1; k++) {
+      const [x, y] = versPx(v.chemin[k + 1][0] + 0.5, v.chemin[k + 1][1] + 0.5);
+      g.fillStyle = 'rgba(120,10,30,.55)';
+      g.beginPath(); g.ellipse(x - s * 0.08, y, s * 0.05, s * 0.08, 0, 0, Math.PI * 2); g.ellipse(x + s * 0.08, y + s * 0.06, s * 0.05, s * 0.08, 0, 0, Math.PI * 2); g.fill();
+    }
+  });
+  // cases
+  for (let y = 0; y < n.h; y++) for (let x = 0; x < n.w; x++) {
+    const i = y * n.w + x, ca = n.cases[i], [px, py] = versPx(x, y);
+    if (ca.t === 'mur') dessinerPilier(g, px, py, s);
+    else if (ca.t === 'tombe') dessinerTombe(g, px, py, s);
+    else if (ca.t === 'ombre') dessinerOmbre(g, px, py, s);
+    else if (ca.t === 'vitrail') dessinerVitrail(g, px, py, s, ca.c, eclaire.has(i));
+    else if (ca.t === 'prisme') dessinerPrisme(g, px, py, s, eclaire.has(i));
+    else if (ca.t === 'miroir') {
+      vis.angle[i] = lerp(vis.angle[i], vis.cible[i], fige ? 1 : Math.min(1, dt * 14));
+      const choisi = !APERCU && (n.tournants[sel] === i || survol === i);
+      dessinerMiroir(g, px, py, s, vis.angle[i], ca, eclaire.has(i), choisi);
+    } else if (ca.t === 'vamp') dessinerCercueil(g, px, py, s, n.vamps[ca.id], progresBrulure(ca.id));
+  }
+  // vampires réveillés
+  n.vamps.forEach((v) => {
+    if (!v.marche) return;
+    const q = progresBrulure(v.id);
+    if (q < 0 && SIM.abrite(v, vue.t) && mv >= 1) return; // à l'abri dans l'ombre
+    const [ex, ey] = posEntite((t) => SIM.posVamp(v, t), tp, vue.t, mv);
+    const [px, py] = versPx(ex, ey);
+    dessinerMarcheur(g, px, py, s, v, q, mv < 1 ? mv : 0);
+  });
+  // chauves-souris
+  n.chauves.forEach((b, i) => {
+    const [ex, ey] = posEntite((t) => SIM.posChauve(b, t), tp, vue.t, mv);
+    const [px, py] = versPx(ex, ey);
+    dessinerChauve(g, px, py - s * 0.1, s, jt - vis.chauves[i] < 300);
+  });
+  // la nuit gagne quand le soleil baisse
+  const nuit = budget ? clamp(vue.coups / budget, 0, 1) : 0;
+  if (nuit > 0) { g.fillStyle = `rgba(40,14,50,${0.28 * nuit})`; g.fillRect(-20, -20, W + 40, H + 40); }
+  dessinerRayon(g);
+  // bouclier des vampires qui résistent à la couleur
+  n.vamps.forEach((v) => {
+    const r0 = jt - vis.vamps[v.id].res;
+    if (r0 > 700 || progresBrulure(v.id) >= 0) return;
+    const p = SIM.posVamp(v, vue.t), [px, py] = versPx(p[0] + 0.5, p[1] + 0.5);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = rgb(COUL[v.c], 1.2, 0.9 * (1 - r0 / 700)); g.lineWidth = s * 0.06;
+    g.beginPath(); g.arc(px, py, s * (0.42 + r0 / 7000), 0, Math.PI * 2); g.stroke();
+    g.restore();
+  });
+  dessinerParticules(g, dt);
+  // main du tutoriel
+  if (tutoActif && tutoActif.cible) dessinerMain(g, tutoActif.cible[0], tutoActif.cible[1], s);
+  g.restore();
+}
+
+function dessinerMain(c, x, y, s) {
+  const k = (jt % 1200) / 1200, appui = k < 0.3 ? k / 0.3 : k < 0.5 ? 1 : Math.max(0, 1 - (k - 0.5) / 0.3);
+  c.save();
+  c.strokeStyle = `rgba(255,230,150,${0.9 - appui * 0.5})`; c.lineWidth = 3;
+  c.beginPath(); c.arc(x, y, s * (0.3 + appui * 0.25), 0, Math.PI * 2); c.stroke();
+  c.translate(x + s * 0.18, y + s * 0.22 + (1 - appui) * s * 0.18);
+  c.rotate(-0.35);
+  const m = s * 0.5;
+  c.fillStyle = '#f4e6d0'; c.strokeStyle = '#3a2418'; c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-m * 0.1, -m * 0.55); c.quadraticCurveTo(0, -m * 0.7, m * 0.1, -m * 0.55); c.lineTo(m * 0.12, -m * 0.05);
+  c.quadraticCurveTo(m * 0.45, -m * 0.12, m * 0.42, m * 0.2); c.quadraticCurveTo(m * 0.4, m * 0.55, m * 0.05, m * 0.6);
+  c.quadraticCurveTo(-m * 0.3, m * 0.55, -m * 0.3, m * 0.15); c.lineTo(-m * 0.1, -m * 0.05); c.closePath();
+  c.fill(); c.stroke();
+  c.restore();
+}
+
+/* ============================================================ AFFICHE ET TITRE
+   Grande scène : le rayon entre par une fente, frappe un miroir au premier plan
+   et touche un vampire qui se dresse de son cercueil et part en braises. */
+function dessinerScene(c, w, h, anime) {
+  const pal = LIEUX[0], rnd = hasard(4242);
+  // mur du fond éclairé (pierre chaude)
+  const fg0 = c.createLinearGradient(0, 0, 0, h);
+  fg0.addColorStop(0, '#5a4a64'); fg0.addColorStop(0.6, '#4a3c50'); fg0.addColorStop(1, '#3a2e3a');
+  c.fillStyle = fg0; c.fillRect(0, 0, w, h);
+  const s = Math.min(w / 600, h / 800);
+  const ox = (w - 600 * s) / 2, oy = (h - 800 * s) / 2;
+  // briques sur toute la largeur
+  c.globalAlpha = 0.5;
+  for (let y = 0; y < h; y += 30 * s) for (let x = -60 * s; x < w + 60 * s; x += 64 * s) {
+    const dec = (Math.round(y / (30 * s)) % 2) * 32 * s;
+    c.fillStyle = rgb([110, 92, 118], 0.75 + rnd() * 0.35);
+    c.fillRect(x + dec + 2, y + 2, 64 * s - 4, 30 * s - 4);
+  }
+  c.globalAlpha = 1;
+  // arcades sur toute la largeur
+  const pas = 230 * s;
+  for (let x = ox - pas * 4; x < w + pas; x += pas) {
+    ogive(c, x + pas * 0.18, oy + 150 * s, pas * 0.64, 520 * s);
+    const ng = c.createLinearGradient(0, oy + 150 * s, 0, oy + 680 * s);
+    ng.addColorStop(0, 'rgba(26,16,34,.85)'); ng.addColorStop(1, 'rgba(50,30,50,.6)');
+    c.fillStyle = ng; c.fill();
+    c.lineWidth = 10 * s; c.strokeStyle = '#7c6a86'; c.stroke();
+  }
+  c.save(); c.translate(ox, oy); c.scale(s, s);
+  const T0 = anime ? jt : 1600;
+  // fente de soleil en haut à gauche
+  const fx = 95, fy = 70;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  let lg = c.createRadialGradient(fx, fy, 4, fx, fy, 200);
+  lg.addColorStop(0, 'rgba(255,240,190,.95)'); lg.addColorStop(1, 'rgba(255,200,120,0)');
+  c.fillStyle = lg; c.fillRect(fx - 220, fy - 220, 440, 440);
+  c.restore();
+  c.fillStyle = '#fffbe8'; c.fillRect(fx - 40, fy - 10, 80, 20);
+  // sol de dalles en perspective, éclairé
+  const solY = 620;
+  const sg = c.createLinearGradient(0, solY, 0, 800);
+  sg.addColorStop(0, '#6e5a58'); sg.addColorStop(1, '#4a3a3c');
+  c.fillStyle = sg; c.fillRect(-600, solY, 1800, 200);
+  c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2;
+  for (let k = -10; k <= 20; k++) { c.beginPath(); c.moveTo(300 + (k - 5) * 40, solY); c.lineTo(300 + (k - 5) * 110, 800); c.stroke(); }
+  for (let yy = solY + 25; yy < 800; yy += 32) { c.beginPath(); c.moveTo(-600, yy); c.lineTo(1200, yy); c.stroke(); }
+  // le rayon : fente → miroir → vampire
+  const mx = 150, my = 560, vx = 395, vy = 400;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const rayon = (x1, y1, x2, y2, k) => {
+    [[64, 0.1], [34, 0.22], [14, 0.55]].forEach(([lw, al]) => { c.strokeStyle = `rgba(255,214,120,${al * k})`; c.lineWidth = lw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); });
+    c.strokeStyle = `rgba(255,255,235,${0.95 * k})`; c.lineWidth = 5; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  };
+  rayon(fx, fy + 6, mx, my - 30, 1);
+  rayon(mx + 8, my - 30, vx, vy, 1);
+  // impact lumineux sur le vampire
+  lg = c.createRadialGradient(vx, vy, 4, vx, vy, 170);
+  lg.addColorStop(0, 'rgba(255,220,140,.95)'); lg.addColorStop(0.4, 'rgba(255,150,60,.45)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
+  c.fillStyle = lg; c.fillRect(vx - 200, vy - 200, 400, 400);
+  // poussière dorée dans le rayon
+  for (let k = 0; k < 40; k++) {
+    const t = ((k * 0.137 + T0 / 9000) % 1);
+    const px = lerp(mx, vx, t) + Math.sin(k * 7.1) * 18, py = lerp(my - 30, vy, t) + Math.cos(k * 3.3) * 18;
+    c.fillStyle = 'rgba(255,230,160,.8)'; c.beginPath(); c.arc(px, py, 2 + (k % 3), 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+  // cercueil ouvert
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(400, 712, 170, 26, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#4a2a1a';
+  c.beginPath(); c.moveTo(250, 600); c.lineTo(550, 600); c.lineTo(530, 705); c.lineTo(270, 705); c.closePath(); c.fill();
+  c.fillStyle = '#2e1a10'; c.fillRect(250, 590, 300, 18);
+  c.strokeStyle = '#d0a050'; c.lineWidth = 4; c.strokeRect(250, 590, 300, 18);
+  c.fillStyle = '#5a0e1e'; c.fillRect(268, 608, 264, 22);
+  // couvercle renversé à droite
+  c.save(); c.translate(560, 640); c.rotate(0.5);
+  c.fillStyle = '#3c2214'; c.fillRect(-30, -150, 60, 210); c.strokeStyle = '#d0a050'; c.lineWidth = 3; c.strokeRect(-30, -150, 60, 210);
+  c.restore();
+  // LE VAMPIRE, en grand, qui se dresse en criant
+  const resp = anime ? Math.sin(T0 / 220) * 3 : 0;
+  c.save(); c.translate(400, 0);
+  // cape déployée (contour éclairé à gauche par le rayon)
+  c.fillStyle = '#1c1224';
+  c.beginPath(); c.moveTo(0, 250 + resp);
+  c.bezierCurveTo(-140, 280, -190, 420, -170, 610); c.lineTo(-60, 580); c.lineTo(0, 620); c.lineTo(60, 580); c.lineTo(170, 610);
+  c.bezierCurveTo(190, 420, 140, 280, 0, 250 + resp); c.fill();
+  c.fillStyle = '#9a1630';
+  c.beginPath(); c.moveTo(0, 290); c.bezierCurveTo(-90, 320, -120, 430, -110, 580); c.lineTo(0, 600); c.lineTo(110, 580); c.bezierCurveTo(120, 430, 90, 320, 0, 290); c.fill();
+  c.strokeStyle = 'rgba(255,220,140,.9)'; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(-10, 252); c.bezierCurveTo(-140, 282, -188, 420, -168, 606); c.stroke();
+  // buste
+  c.fillStyle = '#120c16'; c.beginPath(); c.moveTo(-58, 300); c.lineTo(58, 300); c.lineTo(48, 590); c.lineTo(-48, 590); c.closePath(); c.fill();
+  c.fillStyle = '#e8e0f0'; c.beginPath(); c.moveTo(-18, 300); c.lineTo(18, 300); c.lineTo(0, 360); c.closePath(); c.fill();
+  c.fillStyle = '#ff3a2a'; c.beginPath(); c.moveTo(0, 362); c.lineTo(10, 376); c.lineTo(0, 390); c.lineTo(-10, 376); c.closePath(); c.fill();
+  // bras levés devant la lumière (côté gauche) et griffe tendue (droite)
+  c.strokeStyle = '#1c1224'; c.lineWidth = 36; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-50, 320); c.quadraticCurveTo(-120, 300, -112, 210); c.stroke();
+  c.beginPath(); c.moveTo(50, 320); c.quadraticCurveTo(130, 330, 150, 250); c.stroke();
+  c.fillStyle = '#efe6f6';
+  c.beginPath(); c.ellipse(-110, 190, 22, 30, -0.3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(152, 232, 22, 28, 0.4, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#efe6f6'; c.lineWidth = 6;
+  for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-122 + k * 8, 166); c.lineTo(-130 + k * 9, 140 - k * 2); c.stroke(); }
+  for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(150 + k * 7, 208); c.lineTo(160 + k * 10, 186); c.stroke(); }
+  c.restore();
+  // la tête, grande, qui hurle
+  teteVampire(c, 400, 238 + resp, 62, 1, true);
+  // contour de lumière sur le visage
+  c.save(); c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = 'rgba(255,210,130,.75)'; c.lineWidth = 5;
+  c.beginPath(); c.ellipse(400, 238 + resp, 52, 64, 0, Math.PI * 0.6, Math.PI * 1.35); c.stroke();
+  c.restore();
+  // il s'effrite : braises et cendres qui s'envolent vers la droite
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 90; k++) {
+    const t = ((k * 0.0731 + T0 / 5000) % 1);
+    const px = 470 + t * 150 + Math.sin(k * 5.7) * 40, py = 420 - t * 300 + Math.cos(k * 2.3) * 60;
+    c.fillStyle = k % 3 ? `rgba(255,${150 + (k % 5) * 18},60,${0.9 * (1 - t)})` : `rgba(255,240,200,${0.8 * (1 - t)})`;
+    c.beginPath(); c.arc(px, py, 2 + (k % 4) * 1.2, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+  for (let k = 0; k < 40; k++) {
+    const t = ((k * 0.113 + T0 / 6500) % 1);
+    c.fillStyle = `rgba(120,110,110,${0.8 * (1 - t)})`;
+    c.fillRect(480 + t * 120 + Math.sin(k) * 30, 380 - t * 260 + Math.cos(k * 3) * 40, 4, 4);
+  }
+  // miroir au premier plan, grand
+  c.save(); c.translate(mx, my);
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(10, 175, 80, 18, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#6b4a2a'; c.fillRect(-8, 60, 16, 110); c.fillRect(-46, 160, 92, 16);
+  c.rotate(-0.35);
+  c.fillStyle = '#c99a4a'; c.beginPath(); c.ellipse(0, -10, 62, 96, 0, 0, Math.PI * 2); c.fill();
+  const mg = c.createLinearGradient(-50, -90, 50, 80);
+  mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.5, '#b8c6de'); mg.addColorStop(1, '#eef4ff');
+  c.fillStyle = mg; c.beginPath(); c.ellipse(0, -10, 50, 84, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#8a6a30'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, -10, 62, 96, 0, 0, Math.PI * 2); c.stroke();
+  c.restore();
+  c.save(); c.globalCompositeOperation = 'lighter';
+  lg = c.createRadialGradient(mx, my - 30, 4, mx, my - 30, 120);
+  lg.addColorStop(0, 'rgba(255,250,220,.9)'); lg.addColorStop(1, 'rgba(255,220,140,0)');
+  c.fillStyle = lg; c.fillRect(mx - 130, my - 160, 260, 260);
+  c.restore();
+  // chauves-souris qui fuient la lumière
+  [[470, 120, 1], [520, 175, 0.7], [560, 95, 0.55]].forEach(([bx, by, k], i) => {
+    c.save(); c.translate(bx, by + (anime ? Math.sin(T0 / 200 + i) * 6 : 0)); c.scale(k, k);
+    c.fillStyle = '#1a0f1e';
+    const f = anime ? Math.sin(T0 / 80 + i) : 0.4;
+    for (const sg2 of [-1, 1]) { c.beginPath(); c.moveTo(0, 0); c.lineTo(sg2 * 30, -18 - f * 10); c.lineTo(sg2 * 58, -6 - f * 18); c.lineTo(sg2 * 46, 10); c.lineTo(sg2 * 26, 6); c.closePath(); c.fill(); }
+    c.beginPath(); c.ellipse(0, 4, 10, 14, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  });
+  // bougies au premier plan
+  [[60, 720, 60], [540, 735, 44], [575, 700, 70]].forEach(([bx, by, bh], i) => {
+    const f = anime ? Math.sin(T0 / 120 + i * 2) * 2 : 0;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const bg = c.createRadialGradient(bx, by - bh - 14, 2, bx, by - bh - 14, 80);
+    bg.addColorStop(0, 'rgba(255,190,100,.5)'); bg.addColorStop(1, 'rgba(255,160,80,0)');
+    c.fillStyle = bg; c.fillRect(bx - 90, by - bh - 100, 180, 180); c.restore();
+    c.fillStyle = '#efe2c6'; c.fillRect(bx - 11, by - bh, 22, bh); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(bx + 4, by - bh, 6, bh);
+    c.fillStyle = '#ffc75a'; c.beginPath(); c.ellipse(bx + f, by - bh - 16, 9, 18, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff6d8'; c.beginPath(); c.ellipse(bx + f * 0.5, by - bh - 12, 4, 8, 0, 0, Math.PI * 2); c.fill();
+  });
+  c.restore();
+  // vignette douce
+  const vg = c.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.8);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,4,14,.45)');
+  c.fillStyle = vg; c.fillRect(0, 0, w, h);
+}
+
+function dessinerAffiche() {
+  document.querySelectorAll('.ecran, #hud, #bas, #bulle, jel-langue, .jel-langue').forEach((e) => { e.style.display = 'none'; });
+  const peindre = () => { redim(); dessinerScene(g, W, H, false); };
+  peindre();
+  window.addEventListener('resize', peindre);
+}
+
+/* ============================================================ BOUCLE */
+let tPrec = performance.now();
+function boucle(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - tPrec) / 1000)); tPrec = now;
+  if (!enPause && !fige) jt += dt * 1000;
+  while (seq.length && seq[0].t <= jt) { const e = seq.shift(); try { e.fn(); } catch (err) { setTimeout(() => { throw err; }); } }
+  if (ecran === 'titre' || ecran === 'niveaux' || !etat) dessinerScene(g, W, H, true);
+  else dessinerJeu(dt);
+  requestAnimationFrame(boucle);
+}
+
+/* ============================================================ PARTIE */
+function marge(d) { return d.lieu === 0 ? 4 : 3; }
+function nomNiveau(i) { return T('niv.' + (i + 1)); }
+
+function demarrer(i, options) {
+  niv = clamp(i, 0, NB_NIV - 1); def = NIVEAUX[niv];
+  etat = SIM.charger(def);
+  SIM.resoudre(etat);
+  vue = SIM.cloner(etat);
+  budget = def.par + marge(def);
+  const n = etat.niv;
+  vis = {
+    vamps: n.vamps.map(() => ({ b: -1, res: -9999 })),
+    chauves: n.chauves.map(() => -9999),
+    angle: etat.ori.map((o) => angleDe(o)),
+    cible: etat.ori.map((o) => angleDe(o)),
+    tMove: -9999
+  };
+  seq = []; occupe = false; finie = false; sel = 0; survol = -1; secousse = 0;
+  particules.length = 0; traceAvant = new Set();
+  enPartie = true; enPause = false;
+  calculerPlateau(); fondPret = false;
+  majTrace(true);
+  montrer('jeu');
+  majHud();
+  fermerTuto();
+  if (options && options.sansTuto) return;
+  // arrivée dans un nouveau lieu : une phrase d'ambiance avant la règle nouvelle
+  const intro = def.lieu > 0 && !prog.tutos['lieu' + def.lieu] ? 'lieu' + def.lieu : null;
+  const nouveau = def.tuto && !prog.tutos[def.tuto] ? def.tuto : null;
+  if (intro || nouveau) {
+    const num = niv;
+    setTimeout(() => { if (niv === num) montrerTuto(nouveau, intro); }, 450);
+  }
+}
+
+function majHud() {
+  if (!etat) return;
+  $('hudNom').textContent = T('hud.crypte', { n: NB(niv + 1) }) + ' · ' + nomNiveau(niv);
+  $('hudLieu').textContent = T('lieu.' + def.lieu);
+  const reste = SIM.restants(vue);
+  $('hudVampsN').textContent = NB(reste);
+  $('hudVamps').setAttribute('aria-label', T('hud.vampires', { n: reste }));
+  const rot = Math.max(0, budget - etat.coups);
+  $('hudRot').textContent = NB(rot);
+  $('jaugeSoleil').setAttribute('aria-label', T('hud.rotations', { n: rot }));
+  $('barreSoleil').firstElementChild.style.width = (100 * rot / budget) + '%';
+  $('bas').classList.toggle('cache', !etat.niv.dynamique || ecran !== 'jeu');
+}
+
+/* Un tour : tourner un miroir (indice de case) ou attendre (-1). */
+function agir(a) {
+  if (ecran !== 'jeu' || occupe || finie || enPause || !etat) return;
+  if (tutoActif) fermerTuto();
+  if (a >= 0) { const ca = etat.niv.cases[a]; if (!ca || ca.t !== 'miroir' || ca.fixe) return; }
+  const soleilAvant = SIM.indexSoleil(etat.niv, etat.t);
+  const res = SIM.jouer(etat, a, budget);
+  vue.ori = etat.ori.slice(); vue.t = etat.t; vue.coups = etat.coups;
+  if (a >= 0) { vis.cible[a] += Math.PI / 2; Son.joue('tourne'); } else Son.joue('attendre');
+  if (etat.niv.dynamique) {
+    vis.tMove = jt;
+    if (SIM.indexSoleil(etat.niv, etat.t) !== soleilAvant) Son.joue('soleil');
+    if (etat.niv.vamps.some((v) => v.marche && vue.viv[v.id])) setTimeout(() => Son.joue('pas'), 120);
+  }
+  occupe = true;
+  const t0 = jt;
+  let at = etat.niv.dynamique ? 260 : 110;
+  seq.push({ t: t0 + at, fn: () => { majTrace(); if (trace.touches.length) Son.joue('rayon'); } });
+  res.vagues.forEach((vague) => {
+    at += 260;
+    seq.push({ t: t0 + at, fn: () => {
+      vague.forEach((id) => { vis.vamps[id].b = jt; });
+      Son.joue('brule'); secousse = Math.max(secousse, 7);
+    } });
+    at += DUREE_BRULURE * 0.55;
+    seq.push({ t: t0 + at, fn: () => {
+      vague.forEach((id) => {
+        vue.viv[id] = false;
+        const p = SIM.posVamp(etat.niv.vamps[id], vue.t), [px, py] = versPx(p[0] + 0.5, p[1] + 0.5);
+        cendresDe(px, py, plateau.c);
+      });
+      Son.joue('cendres'); majTrace(); majHud();
+    } });
+  });
+  at += res.vagues.length ? 520 : 140;
+  seq.push({ t: t0 + at, fn: () => { occupe = false; majHud(); if (res.issue) terminer(res.issue); } });
+  majHud();
+}
+
+function terminer(issue) {
+  finie = true;
+  const gagne = issue === 'gagne';
+  const lvl = niv + 1;
+  if (gagne) {
+    const coups = etat.coups;
+    const et = coups <= def.par ? 3 : coups <= def.par + 2 ? 2 : 1;
+    const nbV = etat.niv.vamps.length;
+    const score = nbV * 100 + Math.max(0, budget - coups) * 40 + et * 50;
+    const ancienRecord = prog.records[niv];
+    const secretsAvant = [0, 1, 2, 3].map((l) => debloque(NB_PRINCIPAUX + l));
+    const dejaTout = toutGagne();
+    prog.etoiles[niv] = Math.max(prog.etoiles[niv], et);
+    prog.records[niv] = Math.max(ancienRecord, score);
+    const secretOuvert = [0, 1, 2, 3].find((l) => !secretsAvant[l] && debloque(NB_PRINCIPAUX + l));
+    const suivant = prochainNiveau(niv);
+    enPartie = false;
+    ecrire(suivant + 1);
+    if (window.FMG) window.FMG.reportEnd({ completed: true, level: lvl });
+    if (toutGagne()) { if (window.FMG) window.FMG.reportComplete({ stars: etoilesTotal(), maxStars: NIVEAUX.length * 3 }); }
+    pluieDoree();
+    Son.joue('victoire');
+    afficherFin(true, { et, score, record: score > ancienRecord && ancienRecord > 0, ancienRecord, coups, secretOuvert, bilan: !dejaTout && toutGagne(), finCampagne: niv === NB_PRINCIPAUX - 1 });
+  } else {
+    enPartie = false;
+    ecrire(niv + 1);
+    if (window.FMG) window.FMG.reportEnd({ completed: false, level: lvl });
+    Son.joue('defaite');
+    afficherFin(false, { issue });
+  }
+}
+
+function prochainNiveau(i) {
+  for (let k = i + 1; k < NB_NIV; k++) if (debloque(k)) return k;
+  return i;
+}
+
+/* ============================================================ ÉCRANS */
+const ECRANS = ['titre', 'niveaux', 'pause', 'fin'];
+function montrer(nom) {
+  ecran = nom;
+  ECRANS.forEach((e) => $(e).classList.toggle('cache', e !== nom));
+  const jeu = nom === 'jeu' || nom === 'pause' || nom === 'fin';
+  $('hud').classList.toggle('cache', !jeu);
+  $('bas').classList.toggle('cache', !(nom === 'jeu' && etat && etat.niv.dynamique));
+  if (nom !== 'jeu') fermerTuto();
+  fondPret = false;
+  majBoutonsSon();
+  const focus = { titre: 'btnJouer', pause: 'pReprendre', fin: 'fSuivant', niveaux: 'nivRetour' }[nom];
+  if (focus && !APERCU && !AFFICHE) setTimeout(() => { const el = $(focus); if (el && !el.classList.contains('cache')) try { el.focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 60);
+}
+
+let effacerHote = null;
+function remiseAZero() { prog.etoiles.fill(0); prog.records.fill(0); prog.tutos = {}; prog.atteint = 1; prog.scoreSauve = 0; }
+function allerTitre() {
+  enPartie = false; etat = null; vue = null; trace = null; seq = []; occupe = false;
+  montrer('titre');
+  if (effacerHote && effacerHote.maj) effacerHote.maj();
+}
+
+function ouvrirNiveaux() {
+  const liste = $('nivListe');
+  liste.textContent = '';
+  $('nivTotal').textContent = T('niveaux.total', { e: NB(etoilesTotal()), max: NB(NB_NIV * 3) });
+  for (let l = 0; l < 5; l++) {
+    const h = document.createElement('div'); h.className = 'lieu'; h.textContent = T('lieu.' + l);
+    liste.appendChild(h);
+    const gr = document.createElement('div'); gr.className = 'grille-niv';
+    NIVEAUX.forEach((d, i) => {
+      if (d.lieu !== l) return;
+      const b = document.createElement('button');
+      const ouvert = debloque(i);
+      b.className = 'niv' + (ouvert ? '' : ' ferme') + (l === 4 ? ' secret' : '') + (i === niv && etat ? ' actuel' : '');
+      const n = document.createElement('b'); n.textContent = ouvert ? NB(i + 1) : '';
+      if (!ouvert) n.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#cbbca4"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#cbbca4" stroke-width="2.4"/></svg>';
+      const et = document.createElement('span'); et.className = 'et';
+      for (let k = 0; k < 3; k++) { const st = document.createElement('i'); st.textContent = '★'; if (k >= prog.etoiles[i]) st.style.color = '#6b5a48'; et.appendChild(st); }
+      b.appendChild(n); b.appendChild(et);
+      b.setAttribute('aria-label', ouvert ? T('aria.niveau', { n: i + 1, e: prog.etoiles[i] }) : T('aria.verrou', { n: i + 1 }));
+      b.title = ouvert ? nomNiveau(i) : '';
+      if (ouvert) b.addEventListener('click', () => { Son.joue('clic'); demarrer(i); });
+      else b.disabled = true;
+      gr.appendChild(b);
+    });
+    liste.appendChild(gr);
+    if (l === 4) {
+      const p = document.createElement('p'); p.className = 'note-secret';
+      p.textContent = T('niveaux.secret', { n: NB(SEUIL_SECRET), max: NB(15) });
+      liste.appendChild(p);
+    }
+  }
+  montrer('niveaux');
+}
+
+const ETOILE_SVG = '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#ffd36b" stroke="#fff4c8" stroke-width="1"/>';
+function afficherFin(gagne, info) {
+  $('finTitre').textContent = gagne ? T('fin.gagne') : (info.issue === 'fui' ? T('fin.fui') : T('fin.nuit'));
+  const zoneEt = $('finEtoiles'); zoneEt.textContent = '';
+  $('finScore').textContent = ''; $('finRecord').textContent = ''; $('finSecret').textContent = '';
+  $('finDeco').innerHTML = gagne
+    ? '<circle cx="60" cy="44" r="20" fill="#ffd36b"/><g stroke="#ffb13b" stroke-width="4" stroke-linecap="round"><path d="M60 8v10M60 70v8M22 44h10M88 44h10M33 17l7 7M80 64l7 7M33 71l7-7M80 24l7-7"/></g>'
+    : '<path d="M20 62 Q60 20 100 62 Z" fill="#c45a2a"/><rect x="0" y="60" width="120" height="20" fill="#2a1830"/><circle cx="96" cy="18" r="9" fill="#e8e4f4"/><circle cx="100" cy="15" r="8" fill="#2a1c30"/>';
+  if (gagne) {
+    for (let k = 0; k < 3; k++) {
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      sv.setAttribute('viewBox', '0 0 24 24'); sv.innerHTML = ETOILE_SVG;
+      if (k >= info.et) sv.classList.add('vide');
+      zoneEt.appendChild(sv);
+      setTimeout(() => { sv.classList.add('vue'); if (k < info.et) Son.joue('etoile'); }, 350 + k * 320);
+    }
+    zoneEt.setAttribute('aria-label', T('fin.etoiles', { n: info.et }));
+    // le score défile
+    const deb = jt; const cible = info.score;
+    const defile = () => { const k = clamp((performance.now() - t1) / 900, 0, 1); $('finScore').textContent = T('fin.score', { s: NB(Math.round(cible * k)) }); if (k < 1) requestAnimationFrame(defile); };
+    const t1 = performance.now(); defile(); void deb;
+    $('finTexte').textContent = T('fin.rotations', { n: info.coups }) + ' ' + T('fin.par', { n: def.par });
+    if (info.record) $('finRecord').textContent = T('fin.record');
+    else if (prog.records[niv] > 0) $('finRecord').textContent = T('fin.recordAncien', { s: NB(prog.records[niv]) });
+    if (info.secretOuvert !== undefined) { $('finSecret').textContent = T('fin.secret'); setTimeout(() => Son.joue('secret'), 1200); }
+    if (info.bilan) $('finSecret').textContent = T('fin.bilan', { e: NB(etoilesTotal()), max: NB(NB_NIV * 3) });
+    else if (info.finCampagne && info.secretOuvert === undefined) $('finSecret').textContent = T('fin.campagne');
+    const suivant = prochainNiveau(niv);
+    $('fSuivant').textContent = suivant !== niv ? T('btn.suivant') : T('btn.niveaux');
+    $('fSuivant').onclick = () => { Son.joue('clic'); if (suivant !== niv) demarrer(suivant); else ouvrirNiveaux(); };
+    $('fRejouer').textContent = T('btn.rejouer');
+    $('fRejouer').classList.remove('cache');
+  } else {
+    $('fRejouer').classList.add('cache');
+    $('finTexte').textContent = info.issue === 'fui' ? T('fin.fuiTexte') : T('fin.nuitTexte');
+    $('fSuivant').textContent = T('btn.reessayer');
+    $('fSuivant').onclick = () => { Son.joue('clic'); demarrer(niv, { sansTuto: true }); };
+    $('fRejouer').textContent = T('btn.rejouer');
+  }
+  setTimeout(() => { if (finie) montrer('fin'); }, gagne ? 700 : 900);
+}
+
+/* ------------------------------------------------------------ Tutoriels */
+function cibleTuto(nom) {
+  const n = etat.niv, s = plateau.c;
+  const centre = (i) => versPx((i % n.w) + 0.5, Math.floor(i / n.w) + 0.5);
+  const trouve = (f) => { for (let i = 0; i < n.cases.length; i++) if (f(n.cases[i])) return centre(i); return null; };
+  if (nom === 'miroir' || nom === 'deux') return n.tournants.length ? centre(n.tournants[0]) : null;
+  if (nom === 'argent') return trouve((c) => c.t === 'miroir' && c.argent);
+  if (nom === 'fixe') return trouve((c) => c.t === 'miroir' && c.fixe);
+  if (nom === 'vitrail' || nom === 'bleu') return trouve((c) => c.t === 'vitrail' && (nom === 'vitrail' ? c.c === 'r' : c.c === 'b'));
+  if (nom === 'prisme') return trouve((c) => c.t === 'prisme');
+  if (nom === 'chaine') return trouve((c) => c.t === 'vamp');
+  if (nom === 'chauve' && n.chauves.length) { const p = SIM.posChauve(n.chauves[0], vue.t); return versPx(p[0] + 0.5, p[1] + 0.4); }
+  if (nom === 'marcheur') { const v = n.vamps.find((x) => x.marche); if (v) return versPx(v.chemin[0][0] + 0.5, v.chemin[0][1] + 0.5); }
+  if (nom === 'soleil') { const p = n.soleil[1] || n.soleil[0]; return versPx(p[0] + 0.5 - SIM.DX[p[2]] * 0.6, p[1] + 0.5 - SIM.DY[p[2]] * 0.6); }
+  void s;
+  return null;
+}
+function montrerTuto(nom, intro) {
+  if (ecran !== 'jeu' || finie || APERCU) return;
+  tutoActif = { nom, cible: nom ? cibleTuto(nom) : null };
+  $('bulleTexte').textContent = [intro ? T('intro.' + intro) : '', nom ? T('tuto.' + nom) : ''].filter(Boolean).join(' ');
+  $('bulle').classList.remove('cache');
+  if (nom) prog.tutos[nom] = 1;
+  if (intro) prog.tutos[intro] = 1;
+}
+function fermerTuto() { tutoActif = null; $('bulle').classList.add('cache'); }
+
+/* ------------------------------------------------------------ Pause */
+function pause() {
+  if (ecran !== 'jeu' || finie) return;
+  enPause = true;
+  $('pauseInfo').textContent = T('hud.crypte', { n: NB(niv + 1) }) + ' · ' + nomNiveau(niv);
+  montrer('pause');
+}
+function reprendre() { enPause = false; montrer('jeu'); }
+
+/* ------------------------------------------------------------ Son */
+function majBoutonsSon() {
+  const txt = prog.muet ? T('son.off') : T('son.on');
+  ['btnSonTitre', 'btnSonPause'].forEach((id) => { $(id).textContent = txt; });
+  const b = $('btnSonJeu');
+  b.querySelector('.barre').style.display = prog.muet ? '' : 'none';
+  b.querySelector('.onde').style.display = prog.muet ? 'none' : '';
+}
+function basculerSon() {
+  prog.muet = !prog.muet;
+  majBoutonsSon();
+  Son.activer(); Son.joue('clic');
+  // le choix est gardé avec la partie (jamais d'écriture depuis l'écran titre sans sauvegarde)
+  try { if (enPartie || JEL_SAVE.existe(JEU)) JEL_SAVE.save(JEU, { options: { muet: prog.muet } }); } catch (e) { /* rien */ }
+}
+
+/* ============================================================ ENTRÉES */
+function premierGeste() { Son.activer(); }
+window.addEventListener('pointerdown', premierGeste, { capture: true });
+window.addEventListener('keydown', premierGeste, { capture: true });
+
+cv.addEventListener('pointerdown', (e) => {
+  if (ecran !== 'jeu' || !etat) return;
+  if (tutoActif) {
+    const i0 = caseSous(e.clientX, e.clientY);
+    fermerTuto();
+    if (i0 >= 0 && etat.niv.tournants.includes(i0)) { sel = etat.niv.tournants.indexOf(i0); agir(i0); }
+    return;
+  }
+  const i = caseSous(e.clientX, e.clientY);
+  if (i >= 0 && etat.niv.tournants.includes(i)) { sel = etat.niv.tournants.indexOf(i); agir(i); }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (ecran !== 'jeu' || !etat || e.pointerType === 'touch') { survol = -1; return; }
+  const i = caseSous(e.clientX, e.clientY);
+  survol = i >= 0 && etat.niv.tournants.includes(i) ? i : -1;
+  cv.style.cursor = survol >= 0 ? 'pointer' : 'default';
+});
+
+// Flèches : passer au miroir le plus proche dans cette direction.
+function deplacerSelection(dx, dy) {
+  const n = etat.niv, tl = n.tournants;
+  if (!tl.length) return;
+  const cur = tl[sel], cx0 = cur % n.w, cy0 = Math.floor(cur / n.w);
+  let mieux = -1, best = Infinity;
+  tl.forEach((j, k) => {
+    if (k === sel) return;
+    const x = j % n.w - cx0, y = Math.floor(j / n.w) - cy0;
+    const av = x * dx + y * dy;
+    if (av <= 0) return;
+    const lat = Math.abs(x * dy) + Math.abs(y * dx);
+    const sc = av + lat * 2;
+    if (sc < best) { best = sc; mieux = k; }
+  });
+  if (mieux >= 0) { sel = mieux; Son.joue('clic'); }
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.code;
+  if (ecran === 'jeu') {
+    if (tutoActif && (k === 'Space' || k === 'Enter' || k === 'Escape')) { e.preventDefault(); fermerTuto(); return; }
+    if (k === 'Escape' || k === 'KeyP') { e.preventDefault(); pause(); return; }
+    if (!etat) return;
+    if (k === 'ArrowLeft') { e.preventDefault(); deplacerSelection(-1, 0); }
+    else if (k === 'ArrowRight') { e.preventDefault(); deplacerSelection(1, 0); }
+    else if (k === 'ArrowUp') { e.preventDefault(); deplacerSelection(0, -1); }
+    else if (k === 'ArrowDown') { e.preventDefault(); deplacerSelection(0, 1); }
+    else if (k === 'Space' || k === 'Enter' || k === 'NumpadEnter') { e.preventDefault(); if (etat.niv.tournants.length) agir(etat.niv.tournants[sel]); }
+    else if (k === 'KeyE' && etat.niv.dynamique) { e.preventDefault(); agir(-1); }
+    else if (k === 'KeyR') { e.preventDefault(); if (!occupe) demarrer(niv, { sansTuto: true }); }
+    else if (k === 'KeyM') { e.preventDefault(); basculerSon(); }
+  } else if (ecran === 'pause') {
+    if (k === 'Escape' || k === 'KeyP') { e.preventDefault(); reprendre(); }
+  } else if (ecran === 'niveaux' && k === 'Escape') { e.preventDefault(); if (etat && enPartie) montrer('jeu'); else allerTitre(); }
+});
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ecran === 'jeu' && !finie) pause(); });
+
+/* ------------------------------------------------------------ Boutons */
+function lancerJeu() {
+  Son.joue('clic');
+  JEL_SAVE.reprise({
+    jeu: JEU,
+    onContinuer: (d) => {
+      lireDonnees(d);
+      let i = (d && d.niveau ? d.niveau : 1) - 1;
+      if (i < 0 || i >= NB_NIV || !debloque(i)) i = premierAJouer();
+      demarrer(i);
+    },
+    onNouvelle: () => { demarrer(0); },
+    onEffacer: () => { remiseAZero(); demarrer(0); }
+  });
+}
+$('btnJouer').addEventListener('click', lancerJeu);
+$('btnNiveaux').addEventListener('click', () => { Son.joue('clic'); ouvrirNiveaux(); });
+$('nivRetour').addEventListener('click', () => { Son.joue('clic'); if (etat && enPartie && !finie) montrer('jeu'); else allerTitre(); });
+$('btnSonTitre').addEventListener('click', basculerSon);
+$('btnSonPause').addEventListener('click', basculerSon);
+$('btnSonJeu').addEventListener('click', basculerSon);
+$('btnPause').addEventListener('click', () => { Son.joue('clic'); pause(); });
+$('btnRecommencer').addEventListener('click', () => { if (occupe || finie) return; Son.joue('clic'); demarrer(niv, { sansTuto: true }); });
+$('btnAttendre').addEventListener('click', () => agir(-1));
+$('bulleOk').addEventListener('click', () => { Son.joue('clic'); fermerTuto(); });
+$('pReprendre').addEventListener('click', () => { Son.joue('clic'); reprendre(); });
+$('pRecommencer').addEventListener('click', () => { Son.joue('clic'); demarrer(niv, { sansTuto: true }); });
+$('pNiveaux').addEventListener('click', () => { Son.joue('clic'); enPartie = false; ouvrirNiveaux(); });
+$('pAccueil').addEventListener('click', () => { Son.joue('clic'); allerTitre(); });
+$('fRejouer').addEventListener('click', () => { Son.joue('clic'); demarrer(niv, { sansTuto: true }); });
+$('fNiveaux').addEventListener('click', () => { Son.joue('clic'); ouvrirNiveaux(); });
+$('fAccueil').addEventListener('click', () => { Son.joue('clic'); allerTitre(); });
+
+JEL_SAVE.surFermeture(() => { if (enPartie && etat && !finie) ecrire(niv + 1); });
+
+if (window.JEL_I18N && window.JEL_I18N.surChangement) window.JEL_I18N.surChangement(() => { majBoutonsSon(); if (etat) majHud(); });
+
+/* ============================================================ IMAGES DU JEU
+   1 : première crypte, le vampire se dresse dans le rayon ; 2 : crypte 9
+   (prisme et couleurs) ; 3 : crypte 20 (soleil mobile, chauve-souris,
+   vampire réveillé), sur un écran d'ordinateur. */
+function ouvrirApercu(n) {
+  const cfg = { 1: { i: 0, avant: 0 }, 2: { i: 8, avant: 1 }, 3: { i: 19, avant: 2 } }[n] || { i: 0, avant: 0 };
+  demarrer(cfg.i, { sansTuto: true });
+  const sol = SIM.solveur(def, 12).chemin || [];
+  // les premiers tours de la solution, joués tout de suite
+  for (let k = 0; k < Math.min(cfg.avant, sol.length - 1); k++) {
+    const r = SIM.jouer(etat, sol[k], budget);
+    if (sol[k] >= 0) vis.cible[sol[k]] += Math.PI / 2;
+    r.vagues.forEach((v) => v.forEach((id) => { vis.vamps[id].b = -1e7; }));
+  }
+  // le tour suivant : le rayon frappe, le vampire se dresse en criant
+  const avant = etat.viv.slice();
+  const prochain = sol[Math.min(cfg.avant, sol.length - 1)];
+  const res = SIM.jouer(etat, prochain, budget);
+  if (prochain >= 0) vis.cible[prochain] += Math.PI / 2;
+  vue = SIM.cloner(etat); vue.viv = avant;
+  vis.angle = vis.cible.slice();
+  traceAvant = new Set();
+  majTrace(true);
+  if (res.vagues[0]) res.vagues[0].forEach((id) => { vis.vamps[id].b = jt - DUREE_BRULURE * 0.22; });
+  vis.tMove = -1e7;
+  majHud();
+  // un peu de poussière dorée, puis tout se fige
+  for (let k = 0; k < 40; k++) dessinerRayon(g);
+  setTimeout(() => { fige = true; }, 400);
+}
+
+/* ============================================================ DÉMARRAGE */
+chargerProgression();
+redim();
+majBoutonsSon();
+try { effacerHote = JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('effacerBox'), apres: remiseAZero }); } catch (e) { /* rien */ }
+if (AFFICHE) { dessinerAffiche(); return; }
+if (APERCU) { ouvrirApercu(APERCU); requestAnimationFrame(boucle); return; }
+montrer('titre');
+requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>

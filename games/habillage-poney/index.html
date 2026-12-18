@@ -2162,6 +2162,68 @@ function demarrerAffiche(){
   setTimeout(cacherInterfaceAffiche, 300);
 }
 
+/* ---------- images du jeu (page du jeu) ----------
+   Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par
+   le jeu) : le jeu s'ouvre directement sur l'atelier, avec sa vraie interface,
+   un poney déjà habillé et un onglet ouvert ; sans fenêtre « Continuer », sans
+   son ni sauvegarde (repriseFaite reste faux : rien n'est écrit).
+   1 : premier poney au pré, onglet Robe ; 2 : crinière bouclée à la plage,
+   onglet Crinière ; 3 : sur ordinateur, tenue complète dans le rêve, onglet
+   Bonnet, atelier étalé sur toute la largeur. */
+var APERCU = [1,2,3].indexOf(Number(window.JEL_APERCU)) >= 0 ? Number(window.JEL_APERCU) : 0;
+var MOMENTS_APERCU = {
+  1: { onglet:'robe', tenue:{
+    name:'Biscuit', coat:'#C8783E', pattern:'balzanes',
+    maneColor:'#5A3B29', maneStyle:'longue',
+    braid:'aucune', braidColor:'#E8407A',
+    padMotif:'coeurs', padColor:'#E8407A',
+    bootStyle:'guetres', bootColor:'#FBF3E4',
+    bonnetStyle:'classique', bonnetColor:'#E8407A',
+    scene:'prairie' } },
+  2: { onglet:'criniere', tenue:{
+    name:'Sunny', coat:'#EFE9DF', pattern:'pommele',
+    maneColor:'#F49AC1', maneStyle:'bouclee',
+    braid:'pelotes', braidColor:'#20C4A0',
+    padMotif:'rayures', padColor:'#2E6FCF',
+    bootStyle:'cloches', bootColor:'#F0B429',
+    bonnetStyle:'aucun', bonnetColor:'#E8407A',
+    scene:'plage' } },
+  3: { onglet:'bonnet', tenue:{
+    name:'Starlight', coat:'#C6A8EB', pattern:'taches',
+    maneColor:'#6ECFC9', maneStyle:'lachee',
+    braid:'rubans', braidColor:'#F0B429',
+    padMotif:'etoiles', padColor:'#8B5CF6',
+    bootStyle:'bandes', bootColor:'#FF8FB1',
+    bonnetStyle:'pompons', bonnetColor:'#F0B429',
+    scene:'reve' } }
+};
+function ouvrirApercu(n){
+  var m = MOMENTS_APERCU[n];
+  etat = JSON.parse(JSON.stringify(m.tenue));
+  ongletActif = m.onglet;
+  document.getElementById('nom').value = etat.name;
+  if(n === 3){
+    /* ordinateur : la scène à gauche, les boutons et la sellerie à droite */
+    var st = document.createElement('style');
+    st.textContent =
+      '#app{max-width:none;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);'+
+      'grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;padding:10px 64px 16px 22px}'+
+      '#app>header{grid-column:1;grid-row:1}'+
+      '#scene-wrap{grid-column:1;grid-row:2 / 4;margin:4px 0 0}'+
+      '#app>.actions{grid-column:2;grid-row:1;padding:8px 0 4px}'+
+      '#panneau{grid-column:2;grid-row:2 / 4;height:auto;border-radius:22px;margin-top:6px}'+
+      '.couleurs{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}'+
+      '.titre{font-size:15px;margin:12px 0 8px 2px}'+
+      '.style{font-size:16px;padding:12px 18px}';
+    document.head.appendChild(st);
+  }
+  init();
+  /* onglet ouvert visible dans la rangée d'onglets */
+  var rangee = document.getElementById('onglets');
+  var actif = rangee.querySelector('[aria-selected="true"]');
+  if(actif) rangee.scrollLeft = Math.max(0, actif.offsetLeft - rangee.offsetLeft - 40);
+}
+
 /* ---------- branchements ---------- */
 function init(){
   faireOnglets(); faireOptions(); dessine();
@@ -2199,7 +2261,9 @@ function init(){
 }
 /* Avec window.JEL_AFFICHE (posé par le robot du site, jamais par le jeu) : l'affiche seule, sans interface */
 if(typeof document !== 'undefined' && document.getElementById){
-  if(window.JEL_AFFICHE) demarrerAffiche(); else init();
+  if(window.JEL_AFFICHE) demarrerAffiche();
+  else if(APERCU) ouvrirApercu(APERCU);
+  else init();
 }
 
 /* ---------- sauvegarde du site (JEL_SAVE) ----------
@@ -2230,7 +2294,7 @@ function sauverTenue(){
 JEL_SAVE.surFermeture(sauverTenue);
 document.getElementById('btn-garder').addEventListener('click', sauverTenue);
 document.body.addEventListener('click', function(e){ if(e.target.closest('[data-jeter]')) sauverTenue(); });
-if(!window.JEL_AFFICHE) JEL_SAVE.reprise({
+if(!window.JEL_AFFICHE && !APERCU) JEL_SAVE.reprise({
   jeu: JEU, sansNiveau: true,
   onContinuer: function(d){
     repriseFaite = true;

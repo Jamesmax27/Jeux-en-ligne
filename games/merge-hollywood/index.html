@@ -2728,6 +2728,38 @@ body.en-pause *, body.en-pause *::before, body.en-pause *::after { animation-pla
   #ecran-titre { padding-top: 18px; }
   .commande .nom { font-size: 12px; }
 }
+/* Image du jeu n° 3 (window.JEL_APERCU = 3, capturée sur un écran d'ordinateur) : le studio
+   s'étale sur toute la largeur, commandes à gauche, grille au centre, barre à droite. */
+@media (min-width: 900px) {
+  body.apercu-large #ecran-jeu.actif {
+    max-width: none; padding: 14px 28px 18px; gap: 12px 28px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "hud hud hud" "xp xp xp" "cmd grille info" "cmd grille barre";
+  }
+  body.apercu-large #hud { grid-area: hud; }
+  body.apercu-large #xp { grid-area: xp; }
+  body.apercu-large #commandes {
+    grid-area: cmd; flex-direction: column; height: auto; gap: 12px; justify-content: center;
+  }
+  body.apercu-large .commande { flex: 0 0 auto; height: 132px; padding: 8px; border-radius: 18px; }
+  body.apercu-large .commande .visage { width: 52px; height: 52px; }
+  body.apercu-large .commande .objet { width: 60px; height: 60px; }
+  body.apercu-large .commande .qte { font-size: 20px; }
+  body.apercu-large .commande .nom { font-size: 16px; }
+  body.apercu-large .commande .gain { font-size: 15px; }
+  body.apercu-large .commande .gain svg { width: 18px; height: 18px; }
+  body.apercu-large #zone-grille { grid-area: grille; width: auto; height: 100%; aspect-ratio: 6 / 7; }
+  body.apercu-large #info {
+    grid-area: info; align-self: center; flex-direction: column; font-size: 20px; line-height: 1.3;
+    padding: 18px; background: rgba(0,0,0,.3); border-radius: 18px; border: 2px solid rgba(245,197,66,.35);
+  }
+  body.apercu-large #info svg { width: 56px; height: 56px; }
+  body.apercu-large #barre { grid-area: barre; flex-direction: column; gap: 12px; }
+  body.apercu-large #barre button { flex: 0 0 auto; min-height: 76px; flex-direction: row; gap: 12px; font-size: 19px; }
+  body.apercu-large #barre svg { width: 38px; height: 38px; }
+  body.apercu-large #b-generer { min-height: 96px; font-size: 22px !important; }
+}
 </style>
 </head>
 <body>
@@ -4713,6 +4745,7 @@ function ouvrirApercu(numero) {
   choix = m.choix ? idx(m.choix[0], m.choix[1]) : null;
   curseur = idx(0, 0);
   commandesAffichees = visibles(p).map((c) => c.k);
+  if (numero === 3) document.body.classList.add('apercu-large');
   montrer('jeu');
   ajuster(); rendreTout();
   requestAnimationFrame(() => {

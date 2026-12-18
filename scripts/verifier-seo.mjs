@@ -44,7 +44,8 @@
 //   8. nombre de fichiers publiés (limite de 20 000 de Cloudflare Pages).
 // Pages exclues des contrôles d'indexation (mais leurs liens sont vérifiés) :
 // celles en noindex (lanceur, 404, catégories de moins de
-// 3 jeux), et la page privée /idees/.
+// 3 jeux), la page privée /idees/ et les pages des applis mobiles (/apps/ :
+// règles de confidentialité demandées par les boutiques, hors du site de jeux).
 //
 // Sortie : « ERREUR : <page ou jeu> : <message> », « attention : … », puis un bilan.
 // Code de sortie : 0 = bon (attentions permises), 1 = erreurs, 2 = panne de l'outil.
@@ -351,7 +352,7 @@ async function principal() {
     const metas = balises(tete, 'meta');
     const robots = (metas.find((m) => m.name === 'robots')?.content || '').toLowerCase();
     const est404 = /404\.html$/.test(adresse);
-    const prive = adresse.startsWith('/idees/');
+    const prive = adresse.startsWith('/idees/') || adresse.startsWith('/apps/');
     pages.set(adresse, {
       adresse, fichier, html, tete, metas, poids: Buffer.byteLength(html),
       indexable: !robots.includes('noindex') && !est404 && !prive,

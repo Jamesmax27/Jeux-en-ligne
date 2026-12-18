@@ -990,16 +990,18 @@
     } catch (e) {}
   }
 
+  // Hasard du mélange (remplacé par un hasard à graine fixe pour les images du jeu)
+  var hasard = Math.random;
   function melanger(t) {
-    for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = t[i]; t[i] = t[j]; t[j] = x; }
+    for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(hasard() * (i + 1)); var x = t[i]; t[i] = t[j]; t[j] = x; }
     return t;
   }
 
   // Taille des cartes selon l'espace disponible
   function dimensionner() {
-    var n = NIVEAUX[niveau], c = n[0], l = n[1], gap = 8;
+    var n = dispoApercu || NIVEAUX[niveau], c = n[0], l = n[1], gap = 8;
     var w = zone.clientWidth - 12, h = zone.clientHeight - 12;
-    var t = Math.floor(Math.min((w - gap * (c - 1)) / c, (h - gap * (l - 1)) / l, 130));
+    var t = Math.floor(Math.min((w - gap * (c - 1)) / c, (h - gap * (l - 1)) / l, dispoApercu ? 400 : 130));
     if (t < 20) t = 20;
     plateau.style.gridTemplateColumns = "repeat(" + c + "," + t + "px)";
     plateau.style.gridTemplateRows = "repeat(" + l + "," + t + "px)";
@@ -1430,8 +1432,64 @@
     setTimeout(cacherLangue, 0);
   }
 
+  /* ---------- Images du jeu (page du jeu) ---------- */
+  // Avec window.JEL_APERCU = 1, 2 ou 3 (posé par le robot du site, jamais par le jeu) : une vraie
+  // partie déjà commencée, sans écran titre ni fenêtre, sans son ni sauvegarde (CONSIGNES-JEU.md,
+  // section 5). 1 = niveau 1, 2 = niveau 4 (16 cartes), 3 = dernier niveau (24 cartes), vu sur un
+  // écran d'ordinateur : les 24 cartes sont alors posées en 8 colonnes sur 3 lignes, pour remplir la largeur.
+  var dispoApercu = null;
+  var MOMENTS_APERCU = {
+    // niv : index du niveau ; paires : paires déjà trouvées ; ouvertes : cartes retournées (non appariées) ; essais
+    1: { niv: 0, graine: 11, paires: 1, ouvertes: 1, essais: 2 },
+    2: { niv: 3, graine: 23, paires: 3, ouvertes: 2, essais: 7 },
+    3: { niv: 5, graine: 37, paires: 5, ouvertes: 2, essais: 12, dispo: [8, 3] }
+  };
+  function graineFixe(s) {
+    return function () {
+      s = (s + 0x6D2B79F5) | 0;
+      var x = Math.imul(s ^ (s >>> 15), 1 | s);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ouvrirApercu(n) {
+    var m = MOMENTS_APERCU[n] || MOMENTS_APERCU[1];
+    hasard = graineFixe(m.graine);
+    dispoApercu = m.dispo || null;
+    niveau = m.niv;
+    // Sur la machine du robot, la vache et la souris s'affichent en simple contour : remplacées par
+    // deux autres animaux de la ferme, pour ces images seulement
+    ANIMAUX = ANIMAUX.map(function (a) { return a === "🐮" ? "🐓" : a === "🐭" ? "🦃" : a; });
+    // Les compteurs du haut ne doivent pas être réécrits par la traduction de la page (« Niveau 1 », « Essais : 0 »)
+    el("niv").removeAttribute("data-i18n"); el("coups").removeAttribute("data-i18n");
+    lancerNiveau();
+    enJeu = false;                         // rien d'écrit à la fermeture
+    bloque = true;                         // partie figée : aucun toucher ne compte
+    var cartes = Array.prototype.slice.call(plateau.children), faites = 0, vues = {};
+    // Paires trouvées, prises un peu partout sur le plateau
+    for (var i = 0; i < cartes.length && faites < m.paires; i += 2) {
+      var a = cartes[i].dataset.a;
+      if (vues[a]) continue;
+      vues[a] = true; faites++;
+      cartes.forEach(function (b) { if (b.dataset.a === a) b.classList.add("trouvee"); });
+    }
+    // Cartes retournées en cours d'essai (animaux différents, pas encore trouvés)
+    var ouv = 0, animauxOuverts = {};
+    for (var j = cartes.length - 1; j >= 0 && ouv < m.ouvertes; j--) {
+      var b = cartes[j], x = b.dataset.a;
+      if (vues[x] || animauxOuverts[x]) continue;
+      animauxOuverts[x] = true; b.classList.add("ouverte"); ouv++;
+    }
+    trouvees = faites; essais = m.essais;
+    majInfos();
+    dimensionner();
+    // La traduction de la page peut passer après nous : on réécrit les compteurs un peu plus tard
+    setTimeout(majInfos, 0); setTimeout(majInfos, 300);
+  }
+
   /* ---------- Démarrage ---------- */
   if (window.JEL_AFFICHE) demarrerAffiche();
+  else if (window.JEL_APERCU) ouvrirApercu(window.JEL_APERCU);
 })();
 </script>
 </body>

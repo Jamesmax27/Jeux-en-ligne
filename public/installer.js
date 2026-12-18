@@ -29,8 +29,8 @@
 // fmg-installer = { masqueeJusqua: ms, installee: bool, montree: bool }
 // (montree : la bannière était là, sa place est gardée à la visite suivante
 // par le script de tête de l'accueil, classe avec-installer).
-// Un seul encart à la fois : la bannière « Choisis ton pseudo »
-// (invite-pseudo.js) passe avant ; montrée ou attendue pendant cette visite,
+// Un seul encart à la fois : une nouveauté (nouveautes.js) et la bannière
+// « Choisis ton pseudo » (invite-pseudo.js) passent avant ; montrées ou attendues pendant cette visite,
 // celle-ci attend la visite suivante, sans changer sa mémoire.
 // ==========================================================================
 
@@ -96,12 +96,16 @@
 
   // --- Bannière --------------------------------------------------------------
 
-  // « Choisis ton pseudo » prend la place pendant cette visite (place gardée par
-  // le script de tête, ou bannière montrée par invite-pseudo.js).
+  // Une nouveauté (nouveautes.js) ou « Choisis ton pseudo » (invite-pseudo.js)
+  // prend la place pendant cette visite : place gardée par le script de tête,
+  // bannière montrée, ou encart noté sur <html data-encart="…">.
   var placePrise = false;
   function invitePseudoLa() {
     var b = document.getElementById('invite-pseudo');
-    if (racine.classList.contains('avec-invite-pseudo') || (b && !b.hidden)) placePrise = true;
+    var n = document.getElementById('nouveaute-banniere');
+    if (racine.getAttribute('data-encart')
+      || racine.classList.contains('avec-invite-pseudo') || racine.classList.contains('avec-nouveaute')
+      || (b && !b.hidden) || (n && !n.hidden)) placePrise = true;
     return placePrise;
   }
 
@@ -248,8 +252,9 @@
 
   liensPied.forEach(function (li) { li.hidden = false; });
 
-  // La bannière « Choisis ton pseudo » vient d'apparaître : celle-ci laisse la place.
+  // Une nouveauté ou « Choisis ton pseudo » vient d'apparaître : celle-ci laisse la place.
   document.addEventListener('fmg-invite-pseudo', decider);
+  document.addEventListener('fmg-nouveaute', decider);
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); // notre bannière à la place de celle du navigateur

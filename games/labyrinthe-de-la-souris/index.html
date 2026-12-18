@@ -1453,7 +1453,49 @@ function ouvrirApercu(n){
   document.getElementById('pas').textContent = t('pas', { n: pas });
   fini = true; // partie figée : plus aucun pas, rien ne se gagne avant la capture
   dessiner();
+  if(n === 3) ouvrirFondOrdi();
 }
+// Image 3 (capturée sur un écran d'ordinateur) : le labyrinthe est carré ; pour que la scène remplisse
+// toute la largeur, le décor du jeu se prolonge jusqu'aux bords (sol crème et murs violets, estompés,
+// alignés sur les cases du vrai labyrinthe). Seulement en mode aperçu 3.
+var fondOrdi = null;
+function ouvrirFondOrdi(){
+  fondOrdi = document.createElement('canvas');
+  fondOrdi.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#2b2140;border-radius:0;box-shadow:none;pointer-events:none';
+  document.body.prepend(fondOrdi);
+  document.getElementById('app').style.cssText = 'position:relative;z-index:1';
+  var top = document.getElementById('top');
+  top.style.cssText = 'max-width:none;padding:6px 18px;border-radius:14px;background:#2b2140e6;box-shadow:0 2px 10px #0006';
+  dessinerFondOrdi();
+}
+function dessinerFondOrdi(){
+  if(!fondOrdi) return;
+  var W = innerWidth, H = innerHeight, r = window.devicePixelRatio || 1, c = fondOrdi.getContext('2d');
+  fondOrdi.width = W * r; fondOrdi.height = H * r; c.setTransform(r,0,0,r,0,0);
+  c.fillStyle = '#2b2140'; c.fillRect(0,0,W,H);
+  var b = cv.getBoundingClientRect(), k = cell;
+  // Grille calée sur le vrai labyrinthe
+  var x0 = b.left - Math.ceil(b.left / k) * k, y0 = b.top - Math.ceil(b.top / k) * k;
+  var nc = Math.ceil((W - x0) / k) + 1, nr = Math.ceil((H - y0) / k) + 1;
+  var h = alea(2207);
+  c.save();
+  c.globalAlpha = 0.42;
+  c.fillStyle = '#fff3c4'; c.fillRect(0,0,W,H);
+  c.strokeStyle = '#6b3fa0'; c.lineWidth = Math.max(2, k*0.1); c.lineCap = 'round';
+  c.beginPath();
+  for(var j=0;j<nr;j++) for(var i=0;i<nc;i++){
+    var X = x0 + i*k, Y = y0 + j*k, v = h();
+    if(v < 0.45){ c.moveTo(X,Y); c.lineTo(X+k,Y); }
+    else if(v < 0.9){ c.moveTo(X,Y); c.lineTo(X,Y+k); }
+  }
+  c.stroke();
+  c.restore();
+  // Ombre douce autour du vrai labyrinthe, qui reste le sujet
+  var g = c.createRadialGradient(b.left+b.width/2, b.top+b.height/2, b.width*0.45, b.left+b.width/2, b.top+b.height/2, Math.max(W,H)*0.75);
+  g.addColorStop(0, '#2b214000'); g.addColorStop(1, '#2b2140aa');
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+}
+window.addEventListener('resize', function(){ if(fondOrdi) setTimeout(dessinerFondOrdi, 0); });
 
 window.addEventListener('resize', function(){ if(!window.JEL_AFFICHE) redim(); });
 if (window.JEL_AFFICHE) demarrerAffiche();

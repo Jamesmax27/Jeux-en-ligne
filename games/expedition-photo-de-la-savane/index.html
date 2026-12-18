@@ -4371,6 +4371,45 @@
     return l;
   }
 
+  // Image du jeu n° 3 (écran d'ordinateur, window.JEL_APERCU = 3 seulement) :
+  // la savane du niveau continue jusqu'aux bords de l'écran autour du plateau
+  // (mêmes cases, arbres, rochers, termitières ; la nuit, des yeux qui brillent).
+  function decorApercu(c, e, g, w, h, t) {
+    const s = g.s, pays = PAYS[paysDe(e.n)], nuit = !!e.nu;
+    const c0 = -Math.ceil(g.ox / s) - 1, c1 = e.W + Math.ceil(g.ox / s) + 1;
+    const r0 = -Math.ceil(g.oy / s) - 1, r1 = e.H + Math.ceil(g.oy / s) + 1;
+    const dedans = (r, col) => r >= -1 && r <= e.H && col >= -1 && col <= e.W;
+    const yeux = [];
+    const num = (r, col) => { let k = Math.imul(r + 97, 374761393) ^ Math.imul(col + 53, 668265263); k = Math.imul(k ^ (k >>> 13), 1274126177); return ((k ^ (k >>> 16)) >>> 0) % 4096; };
+    for (let r = r0; r < r1; r++) {
+      for (let col = c0; col < c1; col++) {
+        if (r >= 0 && r < e.H && col >= 0 && col < e.W) continue;
+        sol(c, g.ox + col * s, g.oy + r * s, s, num(r, col), pays);
+      }
+    }
+    for (let r = r0; r < r1; r++) {
+      for (let col = c0; col < c1; col++) {
+        if (dedans(r, col)) continue;
+        const x = g.ox + col * s, y = g.oy + r * s, i = num(r, col);
+        const v = (Math.imul(i + 1, 2654435761) >>> 0) / 4294967296;
+        if (v < 0.3) arbre(c, x, y, s, i, nuit);
+        else if (v < 0.36) rocher(c, x, y, s, i);
+        else if (v < 0.4) termitiere(c, x, y, s);
+        else if (nuit && v < 0.47) yeux.push([x + s / 2, y + s / 2, i]);
+      }
+    }
+    if (nuit) {
+      c.fillStyle = 'rgba(12,18,48,.6)';
+      c.fillRect(0, 0, w, g.oy); c.fillRect(0, g.oy + e.H * s, w, h);
+      c.fillRect(0, g.oy, g.ox, e.H * s); c.fillRect(g.ox + e.W * s, g.oy, w, e.H * s);
+      yeux.forEach((p) => {
+        c.fillStyle = 'rgba(255,240,120,.25)'; ell(c, p[0], p[1], s * 0.3, s * 0.14); c.fill();
+        c.fillStyle = '#ffe94a';
+        ell(c, p[0] - s * 0.1, p[1], s * 0.06, s * 0.05); c.fill(); ell(c, p[0] + s * 0.1, p[1], s * 0.06, s * 0.05); c.fill();
+      });
+    }
+  }
+
   function dessinerJeu(t, dt) {
     const cv = $('plateau'), zone = $('zone');
     const w = zone.clientWidth, h = zone.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -4381,6 +4420,7 @@
     c.clearRect(0, 0, w, h);
     if (!vue) { geo = null; return; }
     geo = geometrie(vue, w, h, Math.max(10, Math.min(w, h) * 0.03));
+    if (modeApercu === 3) decorApercu(c, vue, geo, w, h, t);
     const moi = partie ? partie.siege : -1;
     effets = effets.filter((f) => t - f.t0 < f.duree);
     dessinerPlateau(c, vue, geo, {

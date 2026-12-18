@@ -689,6 +689,20 @@ function choisir(famille, valeur) {
   if (etat[famille]) montrerResultats();
 }
 
+// Ancre #multijoueur (bouton « Jeux multijoueur » d'une nouveauté, public/nouveautes.js) :
+// la rubrique Multijoueur est choisie et les jeux défilent à l'écran, puis l'ancre est
+// retirée de l'adresse (un second clic sur le bouton marche encore). Attend le catalogue :
+// lue à la fin du démarrage et à chaque changement d'ancre.
+const ANCRE_MULTI = '#multijoueur';
+function suivreAncre() {
+  if (location.hash !== ANCRE_MULTI || etat.erreur || !etat.tous.length) return;
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* adresse gardée */ }
+  etat.collection = 'multi';
+  rafraichir();
+  montrerResultats();
+}
+addEventListener('hashchange', suivreAncre);
+
 // Après le choix d'une tuile, fait défiler jusqu'aux jeux s'ils sont hors de vue.
 function montrerResultats() {
   if (el.resultats.getBoundingClientRect().top < innerHeight * 0.7) return;
@@ -997,6 +1011,7 @@ async function demarrer() {
   etat.horsLigne = await horsLigne;
   etat.aimes = jeuxAimes();
   afficher();
+  suivreAncre(); // arrivée par /#multijoueur
 
   // Votes restés en attente (faits hors ligne) : on retente l'envoi.
   if (votesEnAttente()) envoyerEnAttente();
