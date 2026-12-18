@@ -2,104 +2,43 @@
  * Casse en Douce : tout ce qui bouge ou change (portes, objets, personnages, caméras, lasers, lumières mobiles) -> window.CED_SCENE
  *
  *   const scene = CED_SCENE.creer(moteur, monde, N, JEL_SIM);
- *   scene.lumieres(etat, vue, o)        à appeler après moteur.debut et avant monde.dessinerFixe : lampes torches (gardes, joueurs)
- *   scene.dessiner(etat, vue, o)        après monde.dessinerFixe : instances, voiles, halos
- *     vue : { e, x, z, t (secondes), dt, alpha (0 à 1 entre deux ticks) }
- *     o   : { moi (camp non dessiné), cible ({ genre, i } : ce que le joueur vise), lampe (sa lampe est allumée), lacet, tangage }
- *   scene.pos(liste, i, sortie)         position interpolée [x, y, e, a] d'un personnage ('vo', 'ga', 'ha')
+ *   scene.lumieres(etat, vue, o)        après moteur.debut et avant monde.dessinerFixe : lampes torches, ombres portées (portes et personnages compris)
+ *   scene.dessiner(etat, vue, o)        après monde.dessinerFixe : battants, objets, personnages, vitres, voiles, halos
+ *     vue : { e, x, z, y, h, t (secondes), dt, alpha (0 à 1 entre deux ticks), dehors }
+ *     o   : { moi (camp non dessiné), cible ({ genre, i } : ce que le joueur vise), lampe (sa lampe est allumée), lacet, tangage, tout (modèles fabriqués sans attendre) }
+ *   scene.pos(liste, i, alpha, sortie)  position interpolée [x, z, e, a, hauteur] d'un personnage ('vo', 'ga', 'ha')
+ *   scene.oublier()                     nouvelle partie dans le même lieu ; scene.liberer() : fin
+ *
+ * Les modèles viennent de objets.js (butin), ouvrants.js (ce qui s'ouvre) et personnages.js ; un lot par modèle, fabriqué la première fois qu'on l'approche.
  */
 (function () {
   'use strict';
-  var OR = [0.95, 0.76, 0.24], ARGENT = [0.8, 0.82, 0.86], NOIR = [0.07, 0.07, 0.08], BLANC = [0.93, 0.93, 0.9], VERT = [0.36, 0.6, 0.4], ROUGE = [0.75, 0.12, 0.14],
-    BLEU = [0.16, 0.32, 0.7], BOIS = [0.48, 0.31, 0.18], CUIR = [0.42, 0.26, 0.14], GRIS = [0.4, 0.42, 0.46], CREME = [0.9, 0.85, 0.7], VIOLET = [0.5, 0.2, 0.6], TURQUOISE = [0.15, 0.6, 0.6];
-  // Formes des objets : [forme (b boîte, c cylindre, s boule), dx, dy, dz, sx, sy, sz, couleur, émissif]. dy : bas de la pièce au-dessus du support.
-  var F = {
-    liasse: [['b', 0, 0, 0, 0.16, 0.05, 0.08, VERT], ['b', 0, 0.02, 0, 0.03, 0.055, 0.085, BLANC]],
-    portefeuille: [['b', 0, 0, 0, 0.12, 0.03, 0.09, CUIR]],
-    montre: [['c', 0, 0, 0, 0.06, 0.02, 0.06, OR], ['b', 0, 0, 0, 0.03, 0.012, 0.16, CUIR], ['c', 0, 0.02, 0, 0.045, 0.004, 0.045, BLANC]],
-    bague: [['c', 0, 0, 0, 0.035, 0.012, 0.035, OR], ['s', 0, 0.012, 0, 0.03, 0.03, 0.03, 'T', 0.3]],
-    collier: [['c', 0, 0, 0, 0.13, 0.012, 0.11, OR], ['s', 0, 0.006, 0.05, 0.035, 0.03, 0.035, 'T', 0.3]],
-    bracelet: [['c', 0, 0, 0, 0.08, 0.025, 0.08, OR], ['c', 0, 0.002, 0, 0.06, 0.03, 0.06, NOIR]],
-    boucles: [['s', -0.03, 0, 0, 0.03, 0.03, 0.03, 'T', 0.3], ['s', 0.03, 0, 0, 0.03, 0.03, 0.03, 'T', 0.3]],
-    bourse: [['s', 0, 0, 0, 0.11, 0.1, 0.11, CUIR], ['c', 0, 0.09, 0, 0.05, 0.03, 0.05, OR]],
-    telephone: [['b', 0, 0, 0, 0.075, 0.012, 0.15, NOIR], ['b', 0, 0.012, 0, 0.065, 0.002, 0.13, [0.15, 0.35, 0.5], 0.4]],
-    stylo: [['c', 0, 0, 0, 0.016, 0.016, 0.14, OR]],
-    flacon: [['c', 0, 0, 0, 0.05, 0.08, 0.05, [0.8, 0.5, 0.7]], ['c', 0, 0.08, 0, 0.025, 0.03, 0.025, OR]],
-    album: [['b', 0, 0, 0, 0.22, 0.03, 0.28, [0.4, 0.12, 0.15]], ['b', 0, 0.03, 0, 0.14, 0.003, 0.08, OR]],
-    gemme: [['s', 0, 0, 0, 0.07, 0.06, 0.07, 'T', 0.45], ['c', 0, 0, 0, 0.09, 0.012, 0.09, NOIR]],
-    perle: [['s', 0, 0, 0, 0.055, 0.055, 0.055, [0.95, 0.93, 0.88], 0.25], ['c', 0, 0, 0, 0.08, 0.01, 0.08, [0.2, 0.1, 0.3]]],
-    medaille: [['c', 0, 0, 0, 0.08, 0.012, 0.08, OR], ['b', 0, 0, -0.07, 0.05, 0.006, 0.08, ROUGE]],
-    broche: [['c', 0, 0, 0, 0.07, 0.014, 0.05, ARGENT], ['s', 0, 0.01, 0, 0.03, 0.025, 0.03, 'T', 0.3]],
-    figurine: [['c', 0, 0, 0, 0.06, 0.02, 0.06, NOIR], ['c', 0, 0.02, 0, 0.04, 0.11, 0.04, 'T'], ['s', 0, 0.13, 0, 0.05, 0.05, 0.05, 'T']],
-    cristal: [['c', 0, 0, 0, 0.08, 0.015, 0.08, NOIR], ['b', 0, 0.015, 0, 0.06, 0.14, 0.06, [0.7, 0.9, 1], 0.4]],
-    cle: [['b', 0, 0, 0, 0.022, 0.01, 0.07, ARGENT], ['b', 0, 0, 0.03, 0.022, 0.012, 0.02, ROUGE, 0.3]],
-    jetons: [['c', -0.04, 0, 0, 0.05, 0.05, 0.05, ROUGE], ['c', 0.03, 0, 0.02, 0.05, 0.07, 0.05, BLEU], ['c', 0, 0, -0.05, 0.05, 0.035, 0.05, NOIR]],
-    plaque: [['b', 0, 0, 0, 0.12, 0.012, 0.08, [0.85, 0.2, 0.5]], ['b', 0, 0.012, 0, 0.06, 0.003, 0.04, OR]],
-    tablette: [['b', 0, 0, 0, 0.18, 0.012, 0.26, GRIS], ['b', 0, 0.012, 0, 0.16, 0.002, 0.24, [0.12, 0.3, 0.45], 0.35]],
-    ordinateur: [['b', 0, 0, 0, 0.34, 0.018, 0.24, ARGENT], ['b', 0, 0.018, -0.115, 0.34, 0.22, 0.012, ARGENT], ['b', 0, 0.03, -0.108, 0.3, 0.19, 0.004, [0.14, 0.32, 0.5], 0.4]],
-    console: [['b', 0, 0, 0, 0.3, 0.06, 0.22, NOIR], ['b', 0.1, 0.06, 0, 0.06, 0.004, 0.02, [0.2, 0.5, 1], 0.8]],
-    appareil: [['b', 0, 0, 0, 0.14, 0.09, 0.07, NOIR], ['c', 0, 0.02, 0.05, 0.07, 0.07, 0.06, GRIS], ['b', -0.04, 0.09, 0, 0.04, 0.02, 0.03, ARGENT]],
-    argenterie: [['b', 0, 0, 0, 0.3, 0.03, 0.2, [0.3, 0.1, 0.12]], ['c', -0.07, 0.03, 0, 0.06, 0.1, 0.06, ARGENT], ['c', 0.07, 0.03, 0, 0.08, 0.05, 0.08, ARGENT]],
-    vase: [['c', 0, 0, 0, 0.1, 0.05, 0.1, 'T'], ['s', 0, 0.03, 0, 0.2, 0.22, 0.2, 'T'], ['c', 0, 0.22, 0, 0.08, 0.1, 0.08, 'T']],
-    statuette: [['c', 0, 0, 0, 0.1, 0.03, 0.1, NOIR], ['c', 0, 0.03, 0, 0.06, 0.16, 0.06, 'T'], ['s', 0, 0.17, 0, 0.1, 0.1, 0.08, 'T'], ['s', 0, 0.27, 0, 0.06, 0.07, 0.06, 'T']],
-    horloge: [['b', 0, 0, 0, 0.22, 0.04, 0.1, BOIS], ['b', 0, 0.04, 0, 0.18, 0.2, 0.08, BOIS], ['c', 0, 0.09, 0.03, 0.13, 0.13, 0.03, CREME]],
-    violon: [['b', 0, 0, 0, 0.26, 0.09, 0.62, NOIR], ['b', 0, 0.09, 0, 0.2, 0.01, 0.5, [0.3, 0.1, 0.1]]],
-    trophee: [['b', 0, 0, 0, 0.12, 0.05, 0.12, NOIR], ['c', 0, 0.05, 0, 0.03, 0.08, 0.03, OR], ['c', 0, 0.13, 0, 0.13, 0.14, 0.13, OR]],
-    lingot: [['b', 0, 0, 0, 0.2, 0.06, 0.09, OR, 0.12], ['b', 0, 0.06, 0, 0.16, 0.012, 0.06, [1, 0.86, 0.36], 0.15]],
-    coffret: [['b', 0, 0, 0, 0.22, 0.1, 0.15, [0.35, 0.12, 0.16]], ['b', 0, 0.1, 0, 0.23, 0.03, 0.16, [0.42, 0.15, 0.2]], ['b', 0, 0.07, 0.076, 0.04, 0.04, 0.01, OR]],
-    masque: [['b', 0, 0, 0, 0.12, 0.02, 0.1, NOIR], ['s', 0, 0.02, 0, 0.2, 0.28, 0.1, 'T'], ['b', -0.04, 0.17, 0.045, 0.04, 0.02, 0.02, NOIR], ['b', 0.04, 0.17, 0.045, 0.04, 0.02, 0.02, NOIR]],
-    amphore: [['c', 0, 0, 0, 0.08, 0.06, 0.08, [0.7, 0.42, 0.25]], ['s', 0, 0.04, 0, 0.26, 0.34, 0.26, [0.72, 0.44, 0.26]], ['c', 0, 0.34, 0, 0.09, 0.16, 0.09, [0.7, 0.42, 0.25]], ['c', 0, 0.18, 0, 0.28, 0.03, 0.28, NOIR]],
-    bouteille: [['c', 0, 0, 0, 0.075, 0.2, 0.075, [0.1, 0.22, 0.12]], ['c', 0, 0.2, 0, 0.03, 0.1, 0.03, [0.1, 0.22, 0.12]], ['c', 0, 0.06, 0, 0.078, 0.08, 0.078, CREME]],
-    caisse: [['b', 0, 0, 0, 0.36, 0.2, 0.26, BOIS], ['c', -0.09, 0.2, 0, 0.06, 0.08, 0.06, OR], ['c', 0.03, 0.2, 0.03, 0.06, 0.08, 0.06, OR], ['c', 0.11, 0.2, -0.05, 0.06, 0.08, 0.06, OR]],
-    jumelles: [['c', -0.04, 0, 0, 0.06, 0.07, 0.13, NOIR], ['c', 0.04, 0, 0, 0.06, 0.07, 0.13, NOIR]],
-    sextant: [['b', 0, 0, 0, 0.16, 0.02, 0.12, BOIS], ['c', 0, 0.02, 0, 0.14, 0.016, 0.14, OR], ['b', 0, 0.036, 0, 0.02, 0.06, 0.1, OR]],
-    globe: [['c', 0, 0, 0, 0.12, 0.03, 0.12, BOIS], ['c', 0, 0.03, 0, 0.02, 0.06, 0.02, OR], ['s', 0, 0.08, 0, 0.22, 0.22, 0.22, [0.2, 0.42, 0.6]]],
-    livre: [['b', 0, 0, 0, 0.2, 0.06, 0.27, [0.35, 0.16, 0.1]], ['b', 0.005, 0.008, 0, 0.19, 0.044, 0.25, CREME], ['b', 0, 0.06, 0, 0.1, 0.003, 0.04, OR]],
-    parchemin: [['c', 0, 0, 0, 0.05, 0.05, 0.3, CREME], ['b', 0, 0.02, 0, 0.055, 0.02, 0.04, ROUGE]],
-    fossile: [['b', 0, 0, 0, 0.26, 0.05, 0.2, [0.5, 0.45, 0.38]], ['c', 0, 0.05, 0, 0.15, 0.03, 0.15, [0.75, 0.7, 0.6]], ['c', 0, 0.08, 0, 0.07, 0.02, 0.07, [0.5, 0.45, 0.38]]],
-    sceptre: [['b', 0, 0, 0, 0.1, 0.03, 0.44, [0.4, 0.1, 0.14]], ['c', 0, 0.03, 0, 0.03, 0.03, 0.4, OR], ['s', 0, 0.03, 0.2, 0.07, 0.07, 0.07, 'T', 0.4]],
-    calice: [['c', 0, 0, 0, 0.09, 0.02, 0.09, OR], ['c', 0, 0.02, 0, 0.025, 0.09, 0.025, OR], ['c', 0, 0.11, 0, 0.11, 0.09, 0.11, OR, 0.1]],
-    sac: [['s', 0, 0, 0, 0.28, 0.26, 0.26, [0.6, 0.55, 0.42]], ['c', 0, 0.22, 0, 0.08, 0.08, 0.08, [0.5, 0.45, 0.33]]],
-    mallette: [['b', 0, 0, 0, 0.42, 0.3, 0.11, [0.12, 0.12, 0.14]], ['b', 0, 0.3, 0, 0.12, 0.03, 0.03, NOIR], ['b', -0.12, 0.24, 0.056, 0.03, 0.03, 0.01, OR], ['b', 0.12, 0.24, 0.056, 0.03, 0.03, 0.01, OR]],
-    drone: [['b', 0, 0.03, 0, 0.14, 0.05, 0.14, GRIS], ['c', -0.13, 0.06, -0.13, 0.12, 0.01, 0.12, NOIR], ['c', 0.13, 0.06, -0.13, 0.12, 0.01, 0.12, NOIR], ['c', -0.13, 0.06, 0.13, 0.12, 0.01, 0.12, NOIR], ['c', 0.13, 0.06, 0.13, 0.12, 0.01, 0.12, NOIR]],
-    enceinte: [['c', 0, 0, 0, 0.12, 0.2, 0.12, [0.15, 0.15, 0.2]], ['c', 0, 0.2, 0, 0.1, 0.006, 0.1, [0.2, 0.6, 0.9], 0.5]],
-    eventail: [['b', 0, 0, 0, 0.2, 0.02, 0.08, NOIR], ['b', 0, 0.02, 0, 0.3, 0.16, 0.012, [0.8, 0.3, 0.35]]],
-    dague: [['b', 0, 0, 0, 0.1, 0.02, 0.34, [0.3, 0.08, 0.1]], ['b', 0, 0.02, 0.04, 0.025, 0.008, 0.22, ARGENT], ['b', 0, 0.02, -0.1, 0.07, 0.016, 0.02, OR], ['c', 0, 0.02, -0.13, 0.025, 0.025, 0.06, OR]],
-    couronne: [['b', 0, 0, 0, 0.26, 0.03, 0.26, [0.4, 0.08, 0.12]], ['c', 0, 0.03, 0, 0.2, 0.1, 0.2, OR, 0.15], ['s', 0, 0.11, 0.09, 0.04, 0.04, 0.04, ROUGE, 0.5], ['s', 0.08, 0.11, -0.05, 0.04, 0.04, 0.04, BLEU, 0.5], ['s', -0.08, 0.11, -0.05, 0.04, 0.04, 0.04, [0.2, 0.7, 0.3], 0.5], ['s', 0, 0.12, 0, 0.14, 0.1, 0.14, [0.5, 0.1, 0.15]]],
-    television: [['b', 0, 0, 0, 0.4, 0.03, 0.2, NOIR], ['b', 0, 0.03, 0, 0.06, 0.08, 0.05, NOIR], ['b', 0, 0.1, 0, 1.15, 0.66, 0.05, NOIR], ['b', 0, 0.12, 0.026, 1.1, 0.62, 0.004, [0.08, 0.12, 0.18], 0.12]],
-    coffre: [['b', 0, 0, 0, 0.5, 0.5, 0.44, [0.3, 0.32, 0.36]], ['b', 0, 0.06, 0.224, 0.4, 0.38, 0.012, [0.4, 0.42, 0.46]], ['c', 0, 0.2, 0.24, 0.1, 0.1, 0.03, ARGENT]],
-    sculpture: [['b', 0, 0, 0, 0.4, 0.1, 0.4, NOIR], ['s', 0, 0.1, 0, 0.36, 0.5, 0.3, BLANC], ['s', 0.08, 0.5, 0, 0.26, 0.36, 0.22, BLANC], ['s', -0.04, 0.82, 0, 0.18, 0.22, 0.18, BLANC]],
-    armure: [['b', 0, 0, 0, 0.4, 0.06, 0.3, NOIR], ['b', -0.1, 0.06, 0, 0.14, 0.7, 0.16, ARGENT], ['b', 0.1, 0.06, 0, 0.14, 0.7, 0.16, ARGENT], ['b', 0, 0.76, 0, 0.44, 0.5, 0.26, ARGENT], ['s', 0, 1.26, 0, 0.24, 0.28, 0.24, ARGENT], ['b', 0, 1.34, 0.11, 0.16, 0.03, 0.03, NOIR]],
-    sarcophage: [['b', 0, 0, 0, 0.6, 0.4, 1.7, OR, 0.06], ['b', 0, 0.4, 0.1, 0.5, 0.12, 1.4, [0.15, 0.3, 0.6]], ['s', 0, 0.44, -0.62, 0.36, 0.2, 0.36, OR, 0.1]],
-    palette: [['b', 0, 0, 0, 0.9, 0.1, 0.7, BOIS], ['b', 0, 0.1, 0, 0.8, 0.36, 0.6, VERT], ['b', 0, 0.46, 0, 0.82, 0.02, 0.62, BLANC], ['b', 0, 0.2, 0, 0.82, 0.03, 0.62, BLANC]],
-    roue: [['b', 0, 0, 0, 0.5, 0.08, 0.3, NOIR], ['b', 0, 0.08, 0, 0.08, 0.5, 0.08, OR], ['c', 0, 0.36, 0.03, 0.86, 0.86, 0.06, OR, 0.15], ['c', 0, 0.71, 0.07, 0.16, 0.16, 0.04, ROUGE, 0.3]],
-    malle: [['b', 0, 0, 0, 0.8, 0.44, 0.46, CUIR], ['b', -0.25, 0, 0, 0.06, 0.45, 0.47, [0.25, 0.15, 0.08]], ['b', 0.25, 0, 0, 0.06, 0.45, 0.47, [0.25, 0.15, 0.08]], ['b', 0, 0.3, 0.232, 0.1, 0.1, 0.012, OR]],
-    statue: [['b', 0, 0, 0, 0.5, 0.2, 0.5, [0.8, 0.78, 0.74]], ['c', 0, 0.2, 0, 0.3, 0.6, 0.3, BLANC], ['s', 0, 0.75, 0, 0.42, 0.5, 0.3, BLANC], ['s', 0, 1.22, 0, 0.22, 0.26, 0.22, BLANC]],
-    grand_tableau: [['b', 0, 0, 0, 1.5, 1.05, 0.07, OR], ['b', 0, 0.06, 0.036, 1.38, 0.93, 0.004, 'P']],
-    ecrin: [['b', 0, 0, 0, 0.16, 0.06, 0.12, [0.12, 0.14, 0.3]], ['b', 0, 0.06, -0.05, 0.16, 0.1, 0.02, [0.12, 0.14, 0.3]], ['s', 0, 0.06, 0, 0.06, 0.05, 0.06, [0.25, 0.45, 1], 0.7]],
-    gemme_geante: [['c', 0, 0, 0, 0.16, 0.03, 0.16, NOIR], ['s', 0, 0.03, 0, 0.16, 0.14, 0.16, [0.8, 0.95, 1], 0.8]],
-    masque_or: [['b', 0, 0, 0, 0.2, 0.03, 0.14, NOIR], ['s', 0, 0.03, 0, 0.3, 0.4, 0.14, OR, 0.25], ['b', -0.06, 0.25, 0.06, 0.06, 0.03, 0.03, NOIR], ['b', 0.06, 0.25, 0.06, 0.06, 0.03, 0.03, NOIR], ['s', 0, 0.4, 0, 0.1, 0.1, 0.08, TURQUOISE, 0.4]],
-    oeuf: [['c', 0, 0, 0, 0.12, 0.05, 0.12, OR], ['s', 0, 0.05, 0, 0.16, 0.22, 0.16, [0.2, 0.55, 0.5], 0.3], ['c', 0, 0.14, 0, 0.165, 0.02, 0.165, OR, 0.2], ['s', 0, 0.26, 0, 0.04, 0.04, 0.04, ROUGE, 0.6]],
-    lingot_geant: [['b', 0, 0, 0, 0.36, 0.12, 0.18, OR, 0.3], ['b', 0, 0.12, 0, 0.3, 0.02, 0.13, [1, 0.88, 0.4], 0.35]],
-    mallette_or: [['b', 0, 0, 0, 0.46, 0.32, 0.12, OR, 0.2], ['b', 0, 0.32, 0, 0.12, 0.03, 0.03, NOIR], ['b', 0, 0.14, 0.062, 0.08, 0.06, 0.01, [0.6, 0.1, 0.1], 0.4]],
-    jackpot: [['c', 0, 0, 0, 0.3, 0.05, 0.3, NOIR], ['c', 0, 0.05, 0, 0.06, 0.12, 0.06, OR], ['c', 0, 0.17, 0, 0.3, 0.2, 0.3, OR, 0.3], ['s', 0, 0.36, 0, 0.14, 0.14, 0.14, [1, 0.3, 0.3], 0.7]],
-  };
-  var TEINTES = { diamant: [0.85, 0.95, 1], rubis: [0.85, 0.1, 0.15], emeraude: [0.1, 0.7, 0.3], saphir: [0.15, 0.3, 0.9], bague: [0.85, 0.2, 0.3], collier: [0.3, 0.6, 0.9], boucles: [0.9, 0.85, 0.5],
-    pendentif: [0.2, 0.7, 0.5], broche: [0.7, 0.3, 0.7], vase: [0.25, 0.4, 0.7], statuette: [0.55, 0.45, 0.25], figurine: [0.8, 0.5, 0.2], masque_antique: [0.6, 0.45, 0.25], sceptre: [0.8, 0.15, 0.2], tiare: [0.9, 0.9, 1] };
-  var TAILLE_TABLEAU = { tableau_petit: [0.62, 0.5], tableau: [0.95, 0.72], icone: [0.46, 0.6], masque_antique: [0.36, 0.44], grand_tableau: [1.5, 1.05] };
+  var PI = Math.PI;
 
   function creer(moteur, monde, N, sim) {
-    var O = sim.outils, D = sim.donnees, HE = D.HE, mat = moteur.mat, h2 = window.CED_MODELES.h2;
+    var O = sim.outils, D = sim.donnees, HE = D.HE, mat = moteur.mat, K = window.CED_MODELES.K, h2 = K.h2, OBJ = window.CED_OBJETS, OUV = window.CED_OUVRANTS, gens = window.CED_PERSONNAGES.creer(moteur);
     var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
-    var m4 = new Float32Array(16), L = [0, 0, 0], L2 = [0, 0, 0];
-    var S = {};
+    var m4 = new Float32Array(16), L = [0, 0, 0], P5 = [0, 0, 0, 0, 0];
+    var S = {}, i0;
     var animPortes = [], animConts = [], avant = { t: -1, vo: [], ga: [], ha: [] }, cour = { t: -1, vo: [], ga: [], ha: [] };
-    var ombres = [], q;
-    for (q = 0; q < 6; q++) ombres.push(new Float32Array(moteur.OMBRE_N));
-    var ombreDe = {}, lampeDe = [];
-    // tableaux décoratifs : emplacements « M » sans objet au départ
-    var decor = null;
+    var ombres = []; for (i0 = 0; i0 < 6; i0++) ombres.push(new Float32Array(moteur.OMBRE_N));
+    var lampeDe = [], lots = {}, budget = 0, patient = true, decors = null, garnis = {}, graine = 0, GARNIS = { socle: 1, socle_bas: 1, vitrine_table: 1, vitrine_haute: 1, vitrine_murale: 1 };
 
+    // ---------------------------------------------------------------- modèles, fabriqués à la demande (quelques-uns par image)
+    function lot(cle, f) {
+      var q = lots[cle];
+      if (q !== undefined) return q;
+      if (patient && budget <= 0) return null;
+      var t0 = performance.now(), g = moteur.geo(); g.placer(0, 0, 0, 0); f(g); g.emissif(0);
+      if (g.pile.length) { if (window.console) console.error('modèle « ' + cle + ' » : repère non refermé'); g.pile.length = 0; g.loc = null; }
+      q = lots[cle] = g.vide() ? false : moteur.lot(g); budget -= Math.max(1, performance.now() - t0);
+      return q;
+    }
+    S.lots = lots;
+    function lotObjet(cle, v, n) { return lot('o|' + cle + '|' + v, function (g) { OBJ.dessiner(g, cle, (v + 0.5) / n); }); }
+    function lotMural(cle, v, n) { return lot('m|' + cle + '|' + v, function (g) { OBJ.mur(g, cle, (v + 0.5) / n); }); }
+
+    // ---------------------------------------------------------------- positions
     function copier(etat, B) {
       B.t = etat.t;
       ['vo', 'ga', 'ha'].forEach(function (cle) {
@@ -108,15 +47,14 @@
         for (var i = 0; i < src.length; i++) { var o = dst[i] || (dst[i] = [0, 0, 0, 0, 0]); o[0] = src[i].x; o[1] = src[i].y; o[2] = src[i].e; o[3] = src[i].a; o[4] = src[i].tp || 0; }
       });
     }
-    // position interpolée d'un personnage : [x, z, e, a, hauteur]
     S.pos = function (cle, i, alpha, s) {
       var a = avant[cle][i], c = cour[cle][i];
       if (!c) return null;
       if (!a || a[2] !== c[2] || a[4] !== c[4] || Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) > 3) a = c;
       s[0] = a[0] + (c[0] - a[0]) * alpha; s[1] = a[1] + (c[1] - a[1]) * alpha; s[2] = c[2];
       var da = c[3] - a[3];
-      while (da > Math.PI) da -= 2 * Math.PI;
-      while (da < -Math.PI) da += 2 * Math.PI;
+      while (da > PI) da -= 2 * PI;
+      while (da < -PI) da += 2 * PI;
       s[3] = a[3] + da * alpha;
       s[4] = O.hauteurEn(N, s[2], s[0], s[1]);
       return s;
@@ -126,109 +64,108 @@
       if (etat.t === cour.t + 1) { var tmp = avant; avant = cour; cour = tmp; copier(etat, cour); }
       else { copier(etat, cour); copier(etat, avant); }
     };
+    function pieceEn(e, x, z) { var cx = Math.floor(x), cz = Math.floor(z); return cx < 0 || cz < 0 || cx >= N.W || cz >= N.H ? -1 : N.piece[e * N.n + cz * N.W + cx]; }
+    var vueC = null;
+    function loin(e, x, z, portee) { if (e !== vueC.e && !vueC.dehors && Math.abs(e - vueC.e) > 1) return true; var dx = x - vueC.x, dz = z - vueC.z; return dx * dx + dz * dz > portee * portee; }
+    function cache(e, x, z) { return !monde.vue(pieceEn(e, x, z)); }
+    // éclairement recopié (monde.eclairement réutilise le même objet)
+    function lum(etat, e, x, z, plus) { var E = monde.eclairement(etat, e, x, z); return { amb: [E.amb[0], E.amb[1], E.amb[2]], lampes: E.lampes, tl: E.tl, niv: E.niv, lampe: E.lampe, plus: plus || 0 }; }
+    function dessin(l, m, etat, e, x, z, plus) { if (!l) return; var E = monde.eclairement(etat, e, x, z); E.plus = plus || 0; moteur.maille(l, m, E); }
+    function poser(x, y, z, lacet, dx, dy, dz, tang, ex) { var c = Math.cos(lacet), s = Math.sin(lacet); mat.trs(m4, x + dx * c + dz * s, y + dy, z - dx * s + dz * c, lacet, ex || 1, 1, 1, tang || 0); return m4; }
 
-    // pièce d'un modèle : repère (bx, by, bz) tourné de lacet ; (dx, dy, dz) local, dy = centre
-    var bx = 0, by = 0, bz = 0, bc = 1, bs = 0, blacet = 0;
-    function repere(x, y, z, lacet) { bx = x; by = y; bz = z; blacet = lacet; bc = Math.cos(lacet); bs = Math.sin(lacet); }
-    function piece(forme, dx, dy, dz, sx, sy, sz, c, em, tang, roul, ma) {
-      mat.trs(m4, bx + dx * bc + dz * bs, by + dy, bz - dx * bs + dz * bc, blacet, sx, sy, sz, tang || 0, roul || 0);
-      (forme === 'c' ? moteur.cylindre : forme === 's' ? moteur.boule : moteur.boite)(m4, c[0], c[1], c[2], L[0], L[1], L[2], em || 0, ma || 0);
-    }
-
-    // Un objet à voler, posé en (x, y, z).
-    function objet(etat, i, x, y, z, angle, echelle) {
-      var cle = D.CLES_OBJETS[etat.ot[i]], forme = D.OBJETS[cle][3], P = F[forme] || F.coffret, t = TEINTES[cle] || TEINTES[forme] || CREME, k;
-      repere(x, y, z, angle);
-      for (k = 0; k < P.length; k++) {
-        var p = P[k], c = p[7] === 'T' ? t : p[7] === 'P' ? [0.25 + h2(i, 1) * 0.5, 0.25 + h2(i, 2) * 0.5, 0.3 + h2(i, 3) * 0.5] : p[7];
-        piece(p[0], p[1] * echelle, (p[2] + p[5] / 2) * echelle, p[3] * echelle, p[4] * echelle, p[5] * echelle, p[6] * echelle, c, p[8] || 0);
+    // ---------------------------------------------------------------- portes et fenêtres qui s'ouvrent
+    var portes = N.portes.map(function (P, i) {
+      var th0 = P.cote === 0 ? 0 : PI / 2, droite = P.paire >= 0 && P.paire < i; // seconde porte d'une paire : charnière de l'autre côté
+      var st = OUV.style(N, P), v = Math.floor(h2(P.paire >= 0 ? Math.min(i, P.paire) : i, 4) * 4), a = N.pieces[P.a], b = N.pieces[P.b], boise = !!((a && a.T.mur === 'boiserie') || (b && b.T.mur === 'boiserie'));
+      return { mx: P.cote === 0 ? P.x + 0.5 : P.x, mz: P.cote === 0 ? P.y : P.y + 0.5, th0: th0, droite: droite, sens: P.paire >= 0 ? 1 : (i % 2 ? 1 : -1), st: st, m: new Float32Array(16), lacet: 0, vu: false, cle: 'p|' + st + '|' + (P.genre === 'alarme' ? 'a' : P.verrou ? 'v' : '') + '|' + v + (boise ? 'b' : ''), h: (v + 0.5) / 4, boise: boise };
+    });
+    function battre(etat, dt) {
+      for (var i = 0; i < portes.length; i++) {
+        var P = N.portes[i], Q = portes[i], ouverte = etat.po[i] & 1;
+        if (animPortes[i] === undefined) animPortes[i] = ouverte;
+        animPortes[i] += (ouverte - animPortes[i]) * Math.min(1, dt * 7);
+        Q.vu = !loin(P.e, Q.mx, Q.mz, 45) && (monde.vue(P.a) || monde.vue(P.b)) && (P.e === vueC.e || vueC.dehors || Math.abs(P.e - vueC.e) < 2);
+        if (!Q.vu) continue;
+        var ang = Q.th0 + (Q.droite ? PI : 0) + animPortes[i] * 1.52 * (Q.droite ? -Q.sens : Q.sens), s = Q.droite ? 1 : -1;
+        Q.lacet = -ang; mat.trs(Q.m, Q.mx + Math.cos(Q.th0) * 0.43 * s, P.e * HE, Q.mz + Math.sin(Q.th0) * 0.43 * s, -ang, 1, 1, 1);
       }
     }
-    // Un tableau au mur (objet de valeur, ou simple décor).
-    function tableau(x, y, z, r, larg, haut, hz, precieux) {
-      repere(x, y, z, Math.atan2(DX[r], DY[r]));
-      piece('b', 0, 0, 0, larg, haut, 0.05, precieux ? OR : [0.16, 0.12, 0.1], precieux ? 0.06 : 0);
-      piece('b', 0, 0, 0.027, larg - 0.1, haut - 0.1, 0.006, [0.2 + h2(hz, 4) * 0.55, 0.2 + h2(hz, 5) * 0.55, 0.25 + h2(hz, 6) * 0.55]);
-      for (var k = 0; k < 3; k++) {
-        var w = (larg - 0.14) * (0.25 + h2(hz, 20 + k) * 0.35), hh = (haut - 0.14) * (0.25 + h2(hz, 30 + k) * 0.4);
-        piece('b', (h2(hz, 40 + k) - 0.5) * (larg - 0.16 - w), (h2(hz, 50 + k) - 0.5) * (haut - 0.16 - hh), 0.031 + k * 0.001, w, hh, 0.002, [h2(hz, 7 + k * 3), h2(hz, 8 + k * 3), h2(hz, 9 + k * 3)]);
-      }
+    monde.battant = function (p) { return animPortes[p] || 0; };
+    var pv = new Float32Array(12);
+    function vitre(m, x0, y0, x1, y1, z, Lu, eclat) { // rectangle du plan local z, en coordonnées du monde
+      var q = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      for (var i = 0; i < 4; i++) { pv[i * 3] = m[0] * q[i][0] + m[4] * q[i][1] + m[8] * z + m[12]; pv[i * 3 + 1] = m[1] * q[i][0] + m[5] * q[i][1] + m[9] * z + m[13]; pv[i * 3 + 2] = m[2] * q[i][0] + m[6] * q[i][1] + m[10] * z + m[14]; }
+      moteur.vitre(pv, [m[8], m[9], m[10]], Lu, eclat || 0);
     }
 
-    // Un personnage debout en (x, y, z), tourné vers l'angle a (simulation). o : type, teinte, marche, vit, accroupi, porte, attrape, sac, torche.
-    function corps(x, y, z, a, o) {
-      repere(x, y, z, Math.PI / 2 - a);
-      var acc = o.accroupi || 0, hanche = o.attrape ? 0.5 : 0.9 - acc * 0.38, ph = o.marche || 0, amp = o.vit || 0;
-      var sw = Math.sin(ph) * amp, penche = acc * 0.55 + (o.porte ? 0.18 : 0);
-      var hab = o.type === 'garde' ? [0.12, 0.16, 0.32] : o.type === 'habitant' ? o.teinte : [0.1, 0.1, 0.13];
-      var bas = o.type === 'garde' ? [0.08, 0.1, 0.18] : o.type === 'habitant' ? [o.teinte[0] * 0.8, o.teinte[1] * 0.8, o.teinte[2] * 0.8] : [0.07, 0.07, 0.09];
-      var peau = [0.86, 0.68, 0.54];
-      // jambes
-      var hj = o.attrape ? 0.5 : hanche;
-      piece('b', -0.11, hj / 2, sw * 0.16, 0.16, hj, 0.18, bas, 0, -sw * 0.45);
-      piece('b', 0.11, hj / 2, -sw * 0.16, 0.16, hj, 0.18, bas, 0, sw * 0.45);
-      // tronc
-      var ty = hanche + 0.29, tz = penche * 0.16;
-      piece('b', 0, ty, tz, 0.42, 0.58, 0.25, hab, 0, penche);
-      if (o.type === 'voleur') { piece('b', 0, ty - 0.06, tz + 0.002, 0.43, 0.1, 0.26, o.teinte, 0, penche); piece('b', 0, ty + 0.12, tz + 0.002, 0.43, 0.08, 0.26, o.teinte, 0, penche); }
-      if (o.type === 'garde') { piece('b', 0, hanche + 0.03, tz * 0.3, 0.44, 0.08, 0.27, NOIR, 0, penche); piece('b', 0.11, ty + 0.14, tz + 0.13, 0.07, 0.08, 0.02, OR, 0.15, penche); }
-      // bras
-      var by2 = hanche + 0.3, lever = o.attrape ? 3.0 : o.porte ? -1.25 : 0;
-      if (o.attrape || o.porte) {
-        piece('b', -0.27, by2 + (o.attrape ? 0.42 : 0.1), tz + (o.porte ? 0.26 : 0), 0.11, 0.56, 0.12, hab, 0, lever);
-        piece('b', 0.27, by2 + (o.attrape ? 0.42 : 0.1), tz + (o.porte ? 0.26 : 0), 0.11, 0.56, 0.12, hab, 0, lever);
-      } else {
-        piece('b', -0.27, by2, tz - sw * 0.14, 0.11, 0.56, 0.12, hab, 0, sw * 0.5 + penche);
-        if (o.torche) piece('b', 0.27, by2 + 0.1, tz + 0.2, 0.11, 0.5, 0.12, hab, 0, -1.2);
-        else piece('b', 0.27, by2, tz + sw * 0.14, 0.11, 0.56, 0.12, hab, 0, -sw * 0.5 + penche);
+    // ---------------------------------------------------------------- lampes torches et personnages
+    function personnes(etat, vue, o, sansGarde, sansVoleur) {
+      var i, t = vue.t, alpha = vue.alpha === undefined ? 1 : vue.alpha;
+      gens.debut();
+      for (i = 0; i < etat.vo.length; i++) {
+        var v = etat.vo[i];
+        if (i === o.moi || v.st === 1 || v.st === 3 || v.st === 4 || v.ab) continue;
+        var p = S.pos('vo', i, alpha, P5);
+        if (!p || loin(p[2], p[0], p[1], 45) || cache(p[2], p[0], p[1])) continue;
+        var E = lum(etat, p[2], p[0], p[1]); E.amb[0] += 0.02; E.amb[1] += 0.02; E.amb[2] += 0.025;
+        gens.corps(p[0], p[2] * HE + p[4], p[1], p[3], { type: 'voleur', v: i, teinte: TEINTES_JOUEURS[v.tn % TEINTES_JOUEURS.length], marche: t * (v.lu === 3 ? 13 : 8) + i, vit: v.lu > 0 ? (v.lu === 3 ? 1 : 0.6) : 0, accroupi: (v.f & 1) ? 1 : 0, porte: v.po >= 0, attrape: v.st === 2, sac: Math.min(1, v.pl / 10), torche: !!(v.f & 4) && v.po < 0 && v.st === 0, t: t, sans: sansVoleur[i] }, E);
+        if (v.inv > 0) moteur.halo(p[0], p[2] * HE + p[4] + 1, p[1], 1.2, 0.5, 0.8, 1, 0.25);
+        if (v.st === 2) moteur.halo(p[0], p[2] * HE + p[4] + 1.9, p[1], 0.35, 1, 0.25, 0.2, 0.5 + 0.3 * Math.sin(t * 6));
       }
-      // tête
-      var hy = hanche + 0.72 - acc * 0.04, hz = penche * 0.34;
-      piece('s', 0, hy, hz, 0.25, 0.27, 0.25, peau);
-      if (o.type === 'voleur') { piece('s', 0, hy + 0.065, hz - 0.01, 0.27, 0.2, 0.27, [0.12, 0.12, 0.15]); piece('c', 0, hy + 0.035, hz - 0.01, 0.282, 0.05, 0.282, o.teinte); piece('b', 0, hy - 0.005, hz + 0.1, 0.235, 0.075, 0.06, NOIR); piece('b', -0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); piece('b', 0.05, hy + 0.005, hz + 0.132, 0.045, 0.03, 0.01, BLANC, 0.2); }
-      else if (o.type === 'garde') { piece('c', 0, hy + 0.13, hz, 0.27, 0.09, 0.27, [0.1, 0.13, 0.26]); piece('b', 0, hy + 0.1, hz + 0.15, 0.2, 0.02, 0.12, NOIR); piece('b', -0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); piece('b', 0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); }
-      else { piece('s', 0, hy + 0.07, hz - 0.03, 0.27, 0.2, 0.27, o.cheveux || [0.3, 0.2, 0.12]); piece('b', -0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); piece('b', 0.05, hy, hz + 0.12, 0.03, 0.03, 0.01, NOIR); }
-      // sac du voleur, lampe du garde
-      if (o.type === 'voleur') { var gs = 0.7 + 0.5 * (o.sac || 0); piece('s', 0, ty - 0.02, tz - 0.21 - gs * 0.05, 0.36 * gs, 0.46 * gs, 0.27 * gs, [0.38, 0.33, 0.24], 0, penche); piece('c', 0, ty - 0.02 + 0.22 * gs, tz - 0.2 - gs * 0.03, 0.1 * gs, 0.07 * gs, 0.1 * gs, [0.24, 0.2, 0.15], 0, penche); piece('s', 0, ty + 0.03 + 0.26 * gs, tz - 0.2 - gs * 0.03, 0.15 * gs, 0.09 * gs, 0.13 * gs, [0.38, 0.33, 0.24], 0, penche); }
-      if (o.torche) { piece('c', 0.27, by2 + 0.02, tz + 0.48, 0.06, 0.06, 0.2, NOIR, 0, 1.5708); piece('c', 0.27, by2 + 0.02, tz + 0.59, 0.075, 0.075, 0.03, [1, 0.95, 0.8], 1, 1.5708); }
-    }
-    function dormeur(x, y, z, r, teinte, cheveux) {
-      // sous la couette : une bosse et une tête sur l'oreiller
-      repere(x, y, z, Math.atan2(DX[r], DY[r]));
-      piece('b', 0, 0.12, 0.25, 0.5, 0.22, 1.2, teinte);
-      piece('s', 0, 0.12, -0.62, 0.24, 0.22, 0.26, [0.86, 0.68, 0.54]);
-      piece('s', 0, 0.16, -0.7, 0.26, 0.2, 0.22, cheveux);
-    }
-    function chien(x, y, z, a, eveille, t) {
-      repere(x, y, z, Math.PI / 2 - a);
-      var c = [0.55, 0.38, 0.2], c2 = [0.9, 0.86, 0.78];
-      if (!eveille) {
-        piece('b', 0, 0.14, 0, 0.3, 0.24, 0.62, c); piece('b', 0.08, 0.13, 0.36, 0.22, 0.2, 0.26, c); piece('b', 0.08, 0.08, 0.5, 0.12, 0.1, 0.12, c2);
-        piece('b', -0.03, 0.2, 0.3, 0.06, 0.1, 0.1, [0.35, 0.22, 0.1]); piece('b', 0.2, 0.2, 0.3, 0.06, 0.1, 0.1, [0.35, 0.22, 0.1]); piece('b', -0.1, 0.08, -0.36, 0.07, 0.07, 0.24, c);
-        return;
+      for (i = 0; i < etat.ga.length; i++) {
+        var G = etat.ga[i], pg = S.pos('ga', i, alpha, P5);
+        if (!pg || loin(pg[2], pg[0], pg[1], 50) || cache(pg[2], pg[0], pg[1])) continue;
+        var Eg = lum(etat, pg[2], pg[0], pg[1]); Eg.amb[0] += 0.04; Eg.amb[1] += 0.04; Eg.amb[2] += 0.05;
+        var fixe = G.m === D.G.POSTE || G.m === D.G.CURIEUX || G.m === D.G.MENOTTE || (G.m === D.G.RONDE && G.at > 0), court = G.m === D.G.POURSUITE, yg = pg[2] * HE + pg[4];
+        gens.corps(pg[0], yg, pg[1], pg[3], { type: 'garde', v: i, marche: t * (court ? 14 : 7) + i * 2, vit: fixe ? 0 : court ? 1 : 0.6, torche: true, t: t + i, sans: sansGarde[i] }, Eg);
+        // humeur au-dessus de la tête : jaune (il cherche), rouge (il poursuit)
+        if (court) moteur.halo(pg[0], yg + 2.1, pg[1], 0.34, 1, 0.15, 0.1, 0.75 + 0.25 * Math.sin(t * 12));
+        else if (G.m === D.G.CURIEUX || G.m === D.G.ENQUETE || G.m === D.G.FOUILLE || G.dt > 150) moteur.halo(pg[0], yg + 2.1, pg[1], 0.28, 1, 0.8, 0.15, 0.5 + 0.2 * Math.sin(t * 6));
+        // faisceau de sa lampe (voile léger)
+        var ca = Math.cos(pg[3]), sa = Math.sin(pg[3]), x0 = pg[0] + ca * 0.5, z0 = pg[1] + sa * 0.5, y0 = yg + 1.25, po = 5.5, ou = 0.4;
+        moteur.voile([x0, y0, z0, x0 + Math.cos(pg[3] - ou) * po, yg + 0.2, z0 + Math.sin(pg[3] - ou) * po, x0 + Math.cos(pg[3] + ou) * po, yg + 0.2, z0 + Math.sin(pg[3] + ou) * po], 1, 0.92, 0.7, 0.03);
       }
-      var saut = Math.abs(Math.sin(t * 9)) * 0.05;
-      piece('b', 0, 0.42 + saut, 0, 0.3, 0.3, 0.66, c);
-      piece('b', 0, 0.66 + saut, 0.4, 0.24, 0.24, 0.28, c); piece('b', 0, 0.6 + saut, 0.56, 0.13, 0.12, 0.14, c2); piece('b', 0, 0.63 + saut, 0.635, 0.05, 0.04, 0.02, NOIR);
-      piece('b', -0.1, 0.8 + saut, 0.34, 0.07, 0.14, 0.06, [0.35, 0.22, 0.1]); piece('b', 0.1, 0.8 + saut, 0.34, 0.07, 0.14, 0.06, [0.35, 0.22, 0.1]);
-      piece('b', -0.11, 0.14, 0.24, 0.08, 0.3, 0.08, c); piece('b', 0.11, 0.14, 0.24, 0.08, 0.3, 0.08, c); piece('b', -0.11, 0.14, -0.25, 0.08, 0.3, 0.08, c); piece('b', 0.11, 0.14, -0.25, 0.08, 0.3, 0.08, c);
-      piece('b', 0, 0.62 + saut, -0.4, 0.06, 0.06, 0.26, c, 0, -0.8 + Math.sin(t * 20) * 0.3);
+      for (i = 0; i < etat.ha.length; i++) {
+        var Hh = etat.ha[i], Hb = N.habitants[Hh.i];
+        if (Hh.m === 0 || Hh.m === 1) {
+          if (loin(Hb.e, Hb.x, Hb.y, 30) || cache(Hb.e, Hb.x, Hb.y)) continue;
+          var Mb = N.meubles[Hb.lit], Eh = lum(etat, Hb.e, Hb.x, Hb.y), rl = Mb.r, dec = Mb.T.p / 2 - 0.84, cot = Mb.T.l > 1.3 ? 0.24 * Mb.T.l * (i % 2 ? 1 : -1) : 0;
+          var xl = Mb.x - DX[rl] * dec - DY[rl] * cot, zl = Mb.y - DY[rl] * dec + DX[rl] * cot, yl = Hb.e * HE + Mb.T.h + 0.028, plaid = [[0.5, 0.62, 0.78], [0.78, 0.56, 0.56], [0.6, 0.7, 0.56], [0.74, 0.66, 0.5]][i % 4], al = Math.atan2(DY[rl], DX[rl]);
+          if (Hh.m === 0) { gens.dormeur(xl, yl, zl, al, { v: i, t: t + i * 1.7, teinte: plaid }, Eh); if (Math.sin(t * 1.3 + i) > 0.2) moteur.halo(xl - DX[rl] * 0.5, yl + 0.5 + (t * 0.3 + i) % 0.5, zl - DY[rl] * 0.5, 0.12, 0.7, 0.8, 1, 0.22); }
+          else { gens.reveille(xl, yl, zl, al, { v: i, t: t, teinte: plaid }, Eh); moteur.halo(xl, yl + 1.25, zl, 0.3, 1, 0.8, 0.15, 0.6); }
+        } else {
+          var ph = S.pos('ha', i, alpha, P5);
+          if (!ph || loin(ph[2], ph[0], ph[1], 40) || cache(ph[2], ph[0], ph[1])) continue;
+          var Ep = lum(etat, ph[2], ph[0], ph[1]), yh = ph[2] * HE + ph[4], abri = Hh.m === 5; Ep.amb[0] += 0.03; Ep.amb[1] += 0.03; Ep.amb[2] += 0.035;
+          gens.corps(ph[0], yh, ph[1], ph[3], { type: 'habitant', v: i, marche: t * (Hh.m === 3 ? 13 : 6), vit: abri || (Hh.at > 0 && Hh.m !== 3) ? 0 : Hh.m === 3 && Hh.at > 0 ? 0 : 0.6, panique: Hh.m === 3 && Hh.at > 0, accroupi: abri ? 1 : 0, t: t + i }, Ep);
+          if (Hh.m === 3) moteur.halo(ph[0], yh + 2.1, ph[1], 0.34, 1, 0.15, 0.1, 0.8);
+          else if (Hh.dt > 100) moteur.halo(ph[0], yh + 2.1, ph[1], 0.28, 1, 0.8, 0.15, 0.6);
+        }
+      }
+      var C = etat.ch;
+      if (C && !loin(C.e, C.x, C.y, 30) && !cache(C.e, C.x, C.y)) {
+        var Ec = lum(etat, C.e, C.x, C.y);
+        gens.chien(C.x, C.e * HE + (C.m === 1 ? 0.02 : 0.12), C.y, C.a, C.m === 1, t, Ec);
+        if (C.m === 1) moteur.halo(C.x, C.e * HE + 1.2, C.y, 0.3, 1, 0.3, 0.1, 0.5 + 0.4 * Math.sin(t * 14));
+        else if (C.ev > 30) moteur.halo(C.x, C.e * HE + 0.9, C.y, 0.22, 1, 0.8, 0.15, C.ev / 160);
+      }
     }
-
-    var P5 = [0, 0, 0, 0, 0], AV = [0, 0, 0];
-    // Lampes torches : gardes les plus proches, lampe du joueur et de ses coéquipiers.
+    // dans une pièce éclairée, une lampe torche se voit à peine : l'œil s'est fait à la lumière
+    function torche(etat, e, x, z) { return 1 - 0.68 * monde.eclairement(etat, e, x, z).lampe; }
     S.lumieres = function (etat, vue, o) {
-      S.suivre(etat);
-      var i, n = 0, liste = [];
-      if (o.lampe) {
-        var cl = Math.cos(o.lacet), sl = Math.sin(o.lacet), cp = Math.cos(o.tangage), sp = Math.sin(o.tangage);
-        monde.ombre(etat, vue.e, vue.x, vue.z, ombres[n], 16);
-        moteur.lumiere(vue.x, vue.y, vue.z, sl * cp, sp, -cl * cp, 0.8, 16, 1.5, 1.4, 1.15, ombres[n], vue.e * HE + vue.h);
+      S.suivre(etat); vueC = vue; patient = !o.tout; budget = 5;
+      if (vue.dehors === undefined) monde.situer(vue);
+      var i, n = 0, liste = [], sansGarde = {}, sansVoleur = {}, alpha = vue.alpha === undefined ? 1 : vue.alpha;
+      if (o.lampe) { // lampe tenue un peu à droite et plus bas que l'œil : les ombres se détachent des objets
+        var cl = Math.cos(o.lacet), sl = Math.sin(o.lacet), cp = Math.cos(o.tangage), sp = Math.sin(o.tangage), lx = vue.x + cl * 0.14, lz = vue.z + sl * 0.14;
+        if (pieceEn(vue.e, lx, lz) !== pieceEn(vue.e, vue.x, vue.z)) { lx = vue.x; lz = vue.z; }
+        monde.ombre(etat, vue.e, lx, lz, ombres[n], 16); var f0 = torche(etat, vue.e, lx, lz);
+        moteur.lumiere(lx, vue.y - 0.16, lz, sl * cp - cl * 0.02, sp + 0.03, -cl * cp - sl * 0.02, 0.8, 16, 1.5 * f0, 1.4 * f0, 1.15 * f0, ombres[n], vue.e * HE + vue.h);
         n++;
       }
       for (i = 0; i < etat.ga.length; i++) {
         var G = etat.ga[i];
-        if (Math.abs(G.e - vue.e) > 0 && !vue.dehors) continue;
+        if (G.e !== vue.e && !vue.dehors) continue;
         var d2 = (G.x - vue.x) * (G.x - vue.x) + (G.y - vue.z) * (G.y - vue.z);
         if (d2 < 1600) liste.push([d2, i, 0]);
       }
@@ -239,282 +176,263 @@
       }
       liste.sort(function (a, b) { return a[0] - b[0]; });
       for (i = 0; i < liste.length && n < moteur.lumMax; i++) {
-        var p = S.pos(liste[i][2] ? 'vo' : 'ga', liste[i][1], vue.alpha, P5);
+        var p = S.pos(liste[i][2] ? 'vo' : 'ga', liste[i][1], alpha, P5);
         if (!p) continue;
-        var ca = Math.cos(p[3]), sa = Math.sin(p[3]), sol = p[2] * HE + p[4];
+        var ca = Math.cos(p[3]), sa = Math.sin(p[3]), sol = p[2] * HE + p[4], f1 = torche(etat, p[2], p[0], p[1]);
         monde.ombre(etat, p[2], p[0] + ca * 0.3, p[1] + sa * 0.3, ombres[n], 12);
-        if (liste[i][2]) moteur.lumiere(p[0] + ca * 0.3, sol + 1.3, p[1] + sa * 0.3, ca * 0.98, -0.15, sa * 0.98, 0.8, 14, 1.3, 1.2, 1.0, ombres[n], sol);
-        else moteur.lumiere(p[0] + ca * 0.45, sol + 1.25, p[1] + sa * 0.45, ca * 0.97, -0.22, sa * 0.97, 0.84, 12, 1.5, 1.35, 1.0, ombres[n], sol);
+        if (liste[i][2]) { moteur.lumiere(p[0] + ca * 0.45, sol + 1.2, p[1] + sa * 0.45, ca * 0.98, -0.15, sa * 0.98, 0.8, 14, 1.3 * f1, 1.2 * f1, f1, ombres[n], sol); sansVoleur[liste[i][1]] = n; }
+        else { moteur.lumiere(p[0] + ca * 0.45, sol + 1.25, p[1] + sa * 0.45, ca * 0.97, -0.22, sa * 0.97, 0.84, 12, 1.5 * f1, 1.35 * f1, f1, ombres[n], sol); sansGarde[liste[i][1]] = n; }
         n++;
       }
       // caméras proches : une lueur rouge sur le sol
       if (etat.sy & 4 && etat.cou <= 0) for (i = 0; i < N.cameras.length && n < moteur.lumMax; i++) {
-        var C = N.cameras[i], K = etat.cm[i];
-        if (!K.on || K.br > etat.t || C.e !== vue.e) continue;
+        var C = N.cameras[i], Kc = etat.cm[i];
+        if (!Kc.on || Kc.br > etat.t || C.e !== vue.e) continue;
         if ((C.x - vue.x) * (C.x - vue.x) + (C.y - vue.z) * (C.y - vue.z) > 400) continue;
-        var ac = O.angleCamera(C, etat.t + vue.alpha);
-        moteur.lumiere(C.x, C.e * HE + C.z, C.y, Math.cos(ac) * 0.8, -0.6, Math.sin(ac) * 0.8, 0.86, 13, K.d > 0 ? 1.6 : 0.9, K.d > 0 ? 0.5 : 0.1, 0.08, null, C.e * HE);
+        var ac = O.angleCamera(C, etat.t + alpha);
+        moteur.lumiere(C.x, C.e * HE + C.z, C.y, Math.cos(ac) * 0.8, -0.6, Math.sin(ac) * 0.8, 0.86, 13, Kc.d > 0 ? 1.6 : 0.9, Kc.d > 0 ? 0.5 : 0.1, 0.08, null, C.e * HE);
         n++;
+      }
+      battre(etat, vue.dt || 0.016);
+      personnes(etat, vue, o, sansGarde, sansVoleur);
+      if (moteur.niveau === 2 && n) {
+        var mailles = gens.liste.slice();
+        for (i = 0; i < portes.length; i++) if (portes[i].vu && lots[portes[i].cle] && !loin(N.portes[i].e, portes[i].mx, portes[i].mz, 14)) mailles.push({ lot: lots[portes[i].cle], m: portes[i].m, sans: -1 });
+        moteur.ombresMobiles(monde.lotsPres(vue, 12), mailles);
       }
     };
 
-    S.dessiner = function (etat, vue, o) {
-      S.suivre(etat);
-      var i, k, M, t = vue.t, dt = vue.dt || 0.016, alpha = vue.alpha === undefined ? 1 : vue.alpha;
-      var cible = o.cible || null;
-      function loin(e, x, z, portee) { if (e !== vue.e && !vue.dehors && Math.abs(e - vue.e) > 1) return true; var dx = x - vue.x, dz = z - vue.z; return dx * dx + dz * dz > portee * portee; }
-      for (i = 0; i < monde.lots.length; i++) if (monde.lots[i].k >= 0) lampeDe[monde.lots[i].k] = monde.lots[i].lampe;
+    // Main gantée et avant-bras, vus de mes yeux : s = -1 à gauche, 1 à droite ; l'objet est du côté de -s ; +z vers moi.
+    function gant(g, s) {
+      var K = window.CED_MODELES.K, m = K.m, i; K.ton(g, [0.15, 0.15, 0.17], m.cuir); g.coussin(s * 0.012, -0.02, 0.01, 0.036, 0.1, 0.095, 0.6, 10);
+      for (i = 0; i < 4; i++) { var y = 0.02 - i * 0.024; g.tube([[s * 0.014, y, -0.03], [s * 0.016, y + 0.002, -0.066], [s * 0.004, y + 0.002, -0.092], [-s * 0.02, y, -0.1]], [0.0125, 0.012, 0.011, 0.0085], 8); }
+      g.tube([[s * 0.01, 0.015, 0.035], [s * 0.004, 0.045, 0.01], [-s * 0.016, 0.06, -0.02]], [0.0135, 0.0125, 0.0095], 8);
+      K.ton(g, [0.92, 0.74, 0.16], m.tissu); g.tube([[s * 0.02, -0.052, 0.06], [s * 0.026, -0.066, 0.076]], 0.037, 14); K.ton(g, [0.13, 0.13, 0.15], m.tissu); g.tube([[s * 0.024, -0.06, 0.068], [s * 0.05, -0.16, 0.17], [s * 0.09, -0.34, 0.36]], [0.034, 0.041, 0.05], 14);
+    }
 
-      // --- portes et fenêtres ouvrables ---
-      for (i = 0; i < N.portes.length; i++) {
-        var P = N.portes[i], ouverte = etat.po[i] & 1;
-        if (animPortes[i] === undefined) animPortes[i] = ouverte;
-        animPortes[i] += (ouverte - animPortes[i]) * Math.min(1, dt * 7);
-        var mx = P.cote === 0 ? P.x + 0.5 : P.x, mz = P.cote === 0 ? P.y : P.y + 0.5;
-        if (loin(P.e, mx, mz, 40)) continue;
-        var th0 = P.cote === 0 ? 0 : Math.PI / 2, sens = (i % 2 ? 1 : -1), ang = th0 + animPortes[i] * 1.5 * sens;
-        // charnière à un bout de l'arête ; le battant part de là
-        var hx = mx - Math.cos(th0) * 0.43, hz = mz - Math.sin(th0) * 0.43, ux = Math.cos(ang), uz = Math.sin(ang), y0 = P.e * HE;
-        monde.lumiereEn(etat, P.e, mx, mz, L);
-        var vise = cible && cible.genre === 'porte' && cible.i === i;
-        if (vise) { L[0] += 0.25; L[1] += 0.25; L[2] += 0.2; }
-        if (P.genre === 'fen') {
-          mat.trs(m4, hx + ux * 0.43, y0 + 1.5, hz + uz * 0.43, -ang, 0.86, 1.12, 0.04);
-          moteur.boite(m4, 0.9, 0.9, 0.88, L[0] * 0.5, L[1] * 0.5, L[2] * 0.5, 0, 0);
-          mat.trs(m4, hx + ux * 0.43, y0 + 1.5, hz + uz * 0.43, -ang, 0.76, 1.02, 0.05);
-          moteur.boite(m4, 0.16, 0.22, 0.3, L[0], L[1], L[2], 0.05, 0);
-        } else if (P.genre === 'grille') {
-          for (k = 0; k < 6; k++) { mat.trs(m4, hx + ux * (0.08 + k * 0.15), y0 + 1.0, hz + uz * (0.08 + k * 0.15), -ang, 0.03, 1.9, 0.03); moteur.boite(m4, 0.12, 0.12, 0.13, L[0], L[1], L[2], 0, 16); }
-          mat.trs(m4, hx + ux * 0.43, y0 + 1.9, hz + uz * 0.43, -ang, 0.86, 0.05, 0.04); moteur.boite(m4, 0.12, 0.12, 0.13, L[0], L[1], L[2], 0, 16);
-          mat.trs(m4, hx + ux * 0.43, y0 + 0.2, hz + uz * 0.43, -ang, 0.86, 0.05, 0.04); moteur.boite(m4, 0.12, 0.12, 0.13, L[0], L[1], L[2], 0, 16);
-        } else {
-          var cp = P.genre === 'blindee' ? [0.5, 0.52, 0.56] : P.genre === 'badge' ? [0.55, 0.57, 0.6] : P.genre === 'alarme' ? [0.2, 0.32, 0.46] : P.genre === 'vitree' ? [0.88, 0.88, 0.86] : [0.52, 0.36, 0.22];
-          var ep = P.genre === 'blindee' ? 0.22 : 0.05;
-          mat.trs(m4, hx + ux * 0.43, y0 + 1.01, hz + uz * 0.43, -ang, 0.86, 2.0, ep);
-          moteur.boite(m4, cp[0], cp[1], cp[2], L[0], L[1], L[2], 0, P.genre === 'blindee' || P.genre === 'badge' ? 16 : P.genre === 'vitree' ? 0 : 10);
-          if (P.genre === 'vitree') { mat.trs(m4, hx + ux * 0.43, y0 + 1.1, hz + uz * 0.43, -ang, 0.66, 1.6, 0.06); moteur.boite(m4, 0.16, 0.22, 0.3, L[0], L[1], L[2], 0.05, 0); }
-          if (P.genre === 'blindee') { mat.trs(m4, hx + ux * 0.43, y0 + 1.1, hz + uz * 0.43, -ang, 0.5, 0.5, 0.3); moteur.cylindre(m4, 0.75, 0.76, 0.8, L[0], L[1], L[2], 0, 16); }
-          // poignée et voyant du verrou
-          for (var cote = -1; cote <= 1; cote += 2) {
-            var nxp = -uz * cote * (ep / 2 + 0.03), nzp = ux * cote * (ep / 2 + 0.03);
-            mat.trs(m4, hx + ux * 0.76 + nxp, y0 + 1.0, hz + uz * 0.76 + nzp, -ang, 0.1, 0.03, 0.04); moteur.boite(m4, 0.8, 0.72, 0.4, L[0], L[1], L[2], 0, 16);
-            var verrou = etat.po[i] & 2;
-            mat.trs(m4, hx + ux * 0.76 + nxp, y0 + 1.12, hz + uz * 0.76 + nzp, -ang, 0.035, 0.035, 0.02);
-            moteur.boite(m4, verrou ? 1 : 0.15, verrou ? 0.12 : 0.9, 0.15, 0.2, 0.2, 0.2, 1, 0);
-          }
-        }
+    // ---------------------------------------------------------------- décor des murs et butin
+    // Cadres sans valeur : emplacements « M » restés vides au tirage de la partie ; un lot par pièce.
+    // Socles et vitrines vides : housses, plantes, présentoirs nus ; un lot par coin de pièce.
+    function preparerDecors(etat) {
+      var pris = {}, i, musee = D.LIEUX[etat.lieu] === 'musee'; decors = {}; garnis = {}; graine = h2((etat.a % 9973) / 9973, 5);
+      for (i = 0; i < etat.oe.length; i++) pris[etat.oe[i]] = 1;
+      for (i = 0; i < N.emps.length; i++) if (N.emps[i].g === 'M' && !pris[i] && N.meubles[N.emps[i].m].T.mur) { var k = N.meubles[N.emps[i].m].piece; (decors[k] = decors[k] || []).push(i); }
+      for (i = 0; i < N.emps.length; i++) {
+        var E = N.emps[i], Mg = N.meubles[E.m], cg;
+        if (pris[i] || !GARNIS[Mg.t] || (E.g !== 'S' && E.g !== 'G' && E.g !== 'V')) continue;
+        cg = Mg.piece + '|' + Math.floor(E.x / 7) + '|' + Math.floor(E.y / 7) + '|' + E.e; (garnis[cg] = garnis[cg] || { l: [], musee: musee }).l.push(i);
       }
-
-      // --- objets ---
-      if (!decor) {
-        decor = [];
-        var pris = {};
-        for (i = 0; i < etat.oe.length; i++) pris[etat.oe[i]] = 1;
-        for (i = 0; i < N.emps.length; i++) if (N.emps[i].g === 'M' && !pris[i]) decor.push(i);
-        S.decorPour = etat.a;
+    }
+    function dessinerDecors(etat) {
+      for (var k in decors) {
+        var l = decors[k], E0 = N.emps[l[0]];
+        if (!monde.vue(+k) || loin(E0.e, E0.x, E0.y, 40)) continue;
+        var q = lot('d|' + k, function (g) { l.forEach(function (i) { var E = N.emps[i], M = N.meubles[E.m], r = M.r; g.placer(M.x - DX[r] * (M.T.p / 2 - 0.006), E.e * HE + E.z, M.y - DY[r] * (M.T.p / 2 - 0.006), Math.atan2(-DX[r], DY[r])); OBJ.decor(g, h2(i, 1)); }); });
+        if (!q) continue;
+        var M0 = N.meubles[E0.m]; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[M0.r] * 0.4, E0.y + DY[M0.r] * 0.4);
       }
-      for (i = 0; i < decor.length; i++) {
-        var kd = N.emps[decor[i]];
-        if (loin(kd.e, kd.x, kd.y, 26)) continue;
-        M = N.meubles[kd.m];
-        monde.lumiereEn(etat, kd.e, kd.x + DX[M.r] * 0.3, kd.y + DY[M.r] * 0.3, L);
-        tableau(kd.x, kd.e * HE + kd.z, kd.y, M.r, 0.5 + h2(decor[i], 1) * 0.35, 0.4 + h2(decor[i], 2) * 0.3, decor[i] * 1.37, false);
-      }
+    }
+    function dessinerGarnis(etat) {
+      Object.keys(garnis).forEach(function (k) {
+        var L = garnis[k], E0 = N.emps[L.l[0]];
+        if (loin(E0.e, E0.x, E0.y, 32) || cache(E0.e, E0.x, E0.y)) return;
+        var q = lot('g|' + k, function (g) { L.l.forEach(function (i) { var E = N.emps[i], r = N.meubles[E.m].r; g.placer(E.x, E.e * HE + E.z + O.hauteurEn(N, E.e, E.x, E.y), E.y, Math.atan2(DX[r], DY[r])); OBJ.garniture(g, E.g, h2(i * 0.37 + graine, 3), L.musee); }); });
+        if (q) { var r0 = N.meubles[E0.m].r; mat.trs(m4, 0, 0, 0, 0, 1, 1, 1); dessin(q, m4, etat, E0.e, E0.x + DX[r0] * 0.05, E0.y + DY[r0] * 0.05, 0.02); }
+      });
+    }
+    function dessinerButin(etat, vue, o) {
+      var i, k, t = vue.t, alpha = vue.alpha === undefined ? 1 : vue.alpha, cible = o.cible;
       for (i = 0; i < etat.ot.length; i++) {
-        var st = etat.os[i], ox, oy, oz, oe, emp = null;
+        var st = etat.os[i], cle = D.CLES_OBJETS[etat.ot[i]], nv = OBJ.variantes(cle), va = Math.floor(h2(i * 0.73 + graine, 9) * nv) % nv, x, y, z, e, lac, emp = null, M = null, mural = false, main = false, ex, ez;
         if (st === 0) {
-          emp = N.emps[etat.oe[i]];
+          emp = N.emps[etat.oe[i]]; M = N.meubles[emp.m];
           if (emp.cont >= 0 && emp.g === 'C' && !(etat.ct[emp.cont] & 1)) continue;
-          ox = emp.x; oz = emp.y; oe = emp.e; oy = oe * HE + emp.z + O.hauteurEn(N, oe, ox, oz);
+          if (loin(emp.e, emp.x, emp.y, 30) || cache(emp.e, emp.x, emp.y)) continue;
+          e = emp.e; var r = M.r, hz = h2(i, 9) - 0.5; lac = Math.atan2(DX[r], DY[r]); x = emp.x; z = emp.y; y = e * HE + emp.z + O.hauteurEn(N, e, x, z);
+          if (emp.g === 'M' && OBJ.MURAUX[cle] && M.T.mur) { mural = true; x = M.x - DX[r] * (M.T.p / 2 - 0.006); z = M.y - DY[r] * (M.T.p / 2 - 0.006); ex = M.x + DX[r] * 0.4; ez = M.y + DY[r] * 0.4; }
+          else if (emp.g === 'M') { var pch = -0.06; y = e * HE + emp.z - (OBJ.TAILLE[cle] ? OBJ.TAILLE[cle][1] / 2 : 0.2); x = M.x + DX[r] * pch; z = M.y + DY[r] * pch; ex = x + DX[r] * 0.5; ez = z + DY[r] * 0.5; }
+          else if (emp.g === 'C') { // trouvé en fouillant : dans le tiroir, sur la tablette, dans la caissette…
+            var lat = (emp.x - M.x) * DY[r] - (emp.y - M.y) * DX[r], q3 = OUV.trouvaille(M.t, M.T, lat), kx = monde.ex[emp.m] || 1;
+            x = M.x + DY[r] * q3[0] * kx + DX[r] * q3[2]; z = M.y - DX[r] * q3[0] * kx + DY[r] * q3[2]; y = e * HE + q3[1] + O.hauteurEn(N, e, M.x, M.y); lac += hz * 0.8; ex = x; ez = z;
+          } else { lac += hz * (emp.g === 'V' || emp.g === 'R' ? 0.35 : 0.8); ex = x + DX[r] * 0.05; ez = z + DY[r] * 0.05; }
         } else if (st === 3) {
           var sl = null;
           for (k = 0; k < etat.sol.length; k++) if (etat.sol[k][0] === i) sl = etat.sol[k];
           if (!sl) continue;
-          ox = sl[1]; oz = sl[2]; oe = sl[3]; oy = oe * HE + O.hauteurEn(N, oe, ox, oz);
+          x = ex = sl[1]; z = ez = sl[2]; e = sl[3];
+          if (loin(e, x, z, 30) || cache(e, x, z)) continue;
+          y = e * HE + O.hauteurEn(N, e, x, z); lac = h2(i, 9) * 6.28;
         } else if (st === 2) {
-          var porteur = etat.ok[i];
-          if (porteur === o.moi) continue;
-          var pp = S.pos('vo', porteur, alpha, P5);
-          if (!pp) continue;
-          ox = pp[0] + Math.cos(pp[3]) * 0.55; oz = pp[1] + Math.sin(pp[3]) * 0.55; oe = pp[2]; oy = oe * HE + pp[4] + 0.75;
+          var pr = etat.ok[i];
+          if (pr === o.moi) { main = true; e = vue.e; lac = -o.lacet; }
+          else {
+            var pp = S.pos('vo', pr, alpha, P5);
+            if (!pp || loin(pp[2], pp[0], pp[1], 30) || cache(pp[2], pp[0], pp[1])) continue;
+            e = pp[2]; x = ex = pp[0] + Math.cos(pp[3]) * 0.5; z = ez = pp[1] + Math.sin(pp[3]) * 0.5; y = e * HE + pp[4] + 0.78; lac = PI / 2 - pp[3];
+          }
         } else continue;
-        if (loin(oe, ox, oz, 30)) continue;
-        monde.lumiereEn(etat, oe, ox, oz, L);
-        var cleO = D.CLES_OBJETS[etat.ot[i]], visee = cible && cible.genre === 'objet' && cible.i === i;
-        if (visee) { L[0] += 0.5; L[1] += 0.45; L[2] += 0.3; }
-        if (emp && emp.g === 'M' && TAILLE_TABLEAU[cleO]) {
-          M = N.meubles[emp.m];
-          monde.lumiereEn(etat, oe, ox + DX[M.r] * 0.3, oz + DY[M.r] * 0.3, L);
-          if (visee) { L[0] += 0.5; L[1] += 0.45; L[2] += 0.3; }
-          tableau(ox, oy, oz, M.r, TAILLE_TABLEAU[cleO][0], TAILLE_TABLEAU[cleO][1], i * 3.71 + 0.5, true);
-        } else objet(etat, i, ox, oy, oz, h2(i, 9) * 6.28, D.OBJETS[cleO][1] >= 9 ? 1 : 1.3);
+        var L0 = mural ? lotMural(cle, va, nv) : lotObjet(cle, va, nv);
+        if (!L0) continue;
+        if (main) { // dans mes bras : on en voit le haut, en bas de l'image
+          var fx = Math.sin(o.lacet), fz = -Math.cos(o.lacet), dist = 0.55 + L0.max[2] * 0.8; x = vue.x + fx * dist; z = vue.z + fz * dist; y = vue.y - (dist - L0.max[2] * 0.5) * Math.tan((o.fov || 1.12) / 2) * 0.52 - L0.max[1] + Math.sin(t * 7) * 0.008; ex = vue.x; ez = vue.z;
+        } else if (st === 2) y -= Math.max(0, L0.max[1] - 0.9) * 0.5;
+        var visee = cible && cible.genre === 'objet' && cible.i === i;
+        mat.trs(m4, x, y, z, lac, 1, 1, 1); dessin(L0, m4, etat, e, ex, ez, visee ? 0.3 : 0.02);
+        if (st === 3) moteur.tache(x, y + 0.002, z, Math.min(0.7, L0.max[0] * 1.3), Math.min(0.7, L0.max[2] * 1.3), lac, 0.45);
+        if (main) { // mes deux mains gantées tiennent l'objet
+          var lm = Math.min(L0.max[0] + 0.012, 0.36), zm = L0.max[0] > 0.35 ? L0.max[2] + 0.03 : L0.max[2] * 0.45, hm = y + L0.max[1] - Math.min(0.14, L0.max[1] * 0.3);
+          for (k = -1; k <= 1; k += 2) { var Lm = lot('gant|' + k, function (g) { gant(g, k); }); if (!Lm) continue; mat.trs(m4, x - fz * lm * k - fx * zm, hm, z + fx * lm * k - fz * zm, lac, 1, 1, 1); dessin(Lm, m4, etat, e, ex, ez, 0.02); }
+          continue;
+        }
         // scintillement : on repère le butin dans la pénombre
-        var dxo = ox - vue.x, dzo = oz - vue.z, d2o = dxo * dxo + dzo * dzo;
-        if (d2o < 200) {
-          var rare = D.OBJETS[cleO][4] === 'R', pu = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7);
-          moteur.halo(ox, oy + 0.12, oz, rare ? 0.5 : 0.22, rare ? 1 : 1, rare ? 0.6 : 0.85, rare ? 1 : 0.45, (visee ? 0.5 : 0.16) + pu * (rare ? 0.3 : 0.12));
+        var dx = x - vue.x, dz = z - vue.z;
+        if (dx * dx + dz * dz < 200) {
+          var rare = D.OBJETS[cle][4] === 'R', pu = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7), hy = mural ? 0 : Math.min(0.5, L0.max[1] * 0.75);
+          moteur.halo(x, y + hy, z, rare ? 0.5 : 0.2, 1, rare ? 0.6 : 0.85, rare ? 1 : 0.45, (visee ? 0.4 : 0.1) + pu * (rare ? 0.26 : 0.1));
         }
       }
+    }
 
-      // --- conteneurs : tiroir tiré, vitrine (verre), coffre ouvert ---
-      for (i = 0; i < N.conts.length; i++) {
-        var Ct = N.conts[i];
-        M = N.meubles[Ct.m];
-        if (loin(M.e, M.x, M.y, 24)) continue;
-        var ouvert = etat.ct[i] & 1;
+    // ---------------------------------------------------------------- meubles qui s'ouvrent, coffres, vitrines
+    function dessinerMeubles(etat, vue, o) {
+      var cible = o.cible, dt = vue.dt || 0.016, k;
+      for (var i = 0; i < N.conts.length; i++) {
+        var Ct = N.conts[i], M = N.meubles[Ct.m], T = M.T, ouvert = etat.ct[i] & 1;
         if (animConts[i] === undefined) animConts[i] = ouvert;
-        animConts[i] += (ouvert - animConts[i]) * Math.min(1, dt * 6);
-        var fx = DX[M.r], fz = DY[M.r], ym = M.e * HE + O.hauteurEn(N, M.e, M.x, M.y), T = M.T;
-        var viseC = cible && cible.genre === 'cont' && cible.i === i;
+        animConts[i] += (ouvert - animConts[i]) * Math.min(1, dt * 5);
+        if (loin(M.e, M.x, M.y, 28) || cache(M.e, M.x, M.y)) continue;
+        var fx = DX[M.r], fz = DY[M.r], y0 = M.e * HE + O.hauteurEn(N, M.e, M.x, M.y), lac = Math.atan2(fx, fz), an = animConts[i], vise = cible && cible.genre === 'cont' && cible.i === i, kx = monde.ex[Ct.m] || 1, ex = M.x + fx * (T.p / 2 + 0.35), ez = M.y + fz * (T.p / 2 + 0.35), df = OUV.meuble[M.t];
         if (Ct.ge === 'vitrine') {
-          if (animConts[i] > 0.9) continue;
-          // verre : quatre faces et le dessus, en lumière ajoutée
-          var hs = T.h < 1.3 ? T.h - 0.28 : (T.role === 'rare' ? 0.98 : 0.75), a = viseC ? 0.12 : 0.05, lx = T.l / 2 - 0.01, lz = T.p / 2 - 0.01;
-          var ux2 = -fz, uz2 = fx, c00 = [M.x - ux2 * lx - fx * lz, M.y - uz2 * lx - fz * lz], c10 = [M.x + ux2 * lx - fx * lz, M.y + uz2 * lx - fz * lz], c11 = [M.x + ux2 * lx + fx * lz, M.y + uz2 * lx + fz * lz], c01 = [M.x - ux2 * lx + fx * lz, M.y - uz2 * lx + fz * lz];
-          var ya = ym + hs, ybb = ym + T.h, coins = [c00, c10, c11, c01];
-          for (k = 0; k < 4; k++) { var A1 = coins[k], B1 = coins[(k + 1) % 4]; moteur.voile([A1[0], ya, A1[1], B1[0], ya, B1[1], B1[0], ybb, B1[1], A1[0], ya, A1[1], B1[0], ybb, B1[1], A1[0], ybb, A1[1]], 0.5, 0.7, 0.9, a); }
-          moteur.voile([c00[0], ybb, c00[1], c10[0], ybb, c10[1], c11[0], ybb, c11[1], c00[0], ybb, c00[1], c11[0], ybb, c11[1], c01[0], ybb, c01[1]], 0.5, 0.7, 0.9, a * 1.4);
-        } else if (animConts[i] > 0.02) {
-          monde.lumiereEn(etat, M.e, M.x + fx * (T.p / 2 + 0.3), M.y + fz * (T.p / 2 + 0.3), L);
-          if (Ct.ge === 'tiroir') {
-            var sortie = animConts[i] * 0.26, lt = Math.min(T.l - 0.1, 0.6), ht = Math.min(0.2, T.h * 0.25);
-            mat.trs(m4, M.x + fx * (T.p / 2 + sortie / 2), ym + Math.min(T.h * 0.62, 0.7), M.y + fz * (T.p / 2 + sortie / 2), Math.atan2(fx, fz), lt, ht, sortie);
-            moteur.boite(m4, 0.34, 0.24, 0.15, L[0], L[1], L[2], 0, 10);
-          } else {
-            // porte du coffre ou du casier entrouverte
-            var ao = animConts[i] * 1.3, pl = Math.min(T.l - 0.12, 0.8), cxp = M.x + fx * (T.p / 2) - (-fz) * (pl / 2), czp = M.y + fz * (T.p / 2) - fx * (pl / 2);
-            var base = Math.atan2(fz, fx) - Math.PI / 2, angP = base + ao;
-            mat.trs(m4, cxp + Math.cos(angP) * pl / 2, ym + T.h * 0.5, czp + Math.sin(angP) * pl / 2, -angP, pl, T.h * 0.8, 0.05);
-            moteur.boite(m4, 0.42, 0.44, 0.48, L[0], L[1], L[2], 0, 16);
-            mat.trs(m4, M.x + fx * (T.p / 2 - 0.02), ym + T.h * 0.5, M.y + fz * (T.p / 2 - 0.02), Math.atan2(fx, fz), pl, T.h * 0.8, 0.02);
-            moteur.boite(m4, 0.03, 0.03, 0.04, 0.1, 0.1, 0.1, 0, 0);
+          var V = K.VERRE[M.t]; if (!V) continue;
+          var lx = T.l / 2 - V[2], lz = T.p / 2 - V[2], ec = vise ? 0.5 : 0, lu = monde.lumiereEn(etat, M.e, ex, ez, L);
+          mat.trs(m4, M.x, y0, M.y, lac, kx, 1, 1);
+          if (an < 0.5) vitre(m4, -lx, V[0], lx, V[1], lz, lu, ec); // face avant : celle qu'on découpe
+          if (M.t !== 'vitrine_murale') vitre(m4, lx, V[0], -lx, V[1], -lz, lu, ec);
+          mat.trs(m4, M.x, y0, M.y, lac + PI / 2, 1, 1, kx); vitre(m4, -lz, V[0], lz, V[1], lx, lu, ec); vitre(m4, lz, V[0], -lz, V[1], -lx, lu, ec);
+          if (M.t === 'vitrine_table' || M.t === 'socle_rare') { var c = Math.cos(lac), s = Math.sin(lac), yh = y0 + V[1]; [[-lx, lz], [lx, lz], [lx, -lz], [-lx, -lz]].forEach(function (q, j) { pv[j * 3] = M.x + q[0] * kx * c + q[1] * s; pv[j * 3 + 1] = yh; pv[j * 3 + 2] = M.y - q[0] * kx * s + q[1] * c; }); moteur.vitre(pv, [0, 1, 0], lu, ec); }
+          if (vise) moteur.halo(M.x + fx * T.p / 2, y0 + (V[0] + V[1]) / 2, M.y + fz * T.p / 2, 0.45, 1, 0.9, 0.5, 0.14);
+          continue;
+        }
+        if (!df) continue;
+        var C = { h: h2(Ct.m * 0.6180339, 7), s: h2(M.piece + 1, 23), t: M.piece >= 0 ? N.pieces[M.piece].type : 'dehors', fin: 1 }, plus = vise ? 0.12 : 0;
+        if (df.t === 'coffre') { // sa porte est toujours dessinée ici : fermée ou ouverte
+          var Lp = lot('c|' + Ct.m, function (g) { OUV.porteMeuble(g, M.t, T, C); });
+          poser(M.x, y0, M.y, lac, df.charniere[0] * kx, 0, T.p / 2 + df.charniere[1]); mat.trs(m4, m4[12], m4[13], m4[14], lac + an * 1.95, kx, 1, 1); dessin(Lp, m4, etat, M.e, ex, ez, plus);
+        } else if (an > 0.015 && df.t !== 'assise') {
+          var Lo = lot('c|' + Ct.m, function (g) { OUV.ouvert(g, M.t, T, C); }), gl = df.t === 'porte' || df.t === 'cases' ? 0 : (an - 1) * (df.p ? df.p - 0.02 : 0.62);
+          poser(M.x, y0, M.y, lac, 0, 0, gl, 0, kx); dessin(Lo, m4, etat, M.e, ex, ez, plus);
+          if (df.t === 'porte') {
+            var Lv = lot('v|' + Ct.m, function (g) { OUV.porteMeuble(g, M.t, T, C); }), zf = T.p / 2 - (df.z || 0) + 0.004;
+            if (df.bas) { poser(M.x, y0, M.y, lac, 0, df.y0, zf, 1.35 * an, kx); }
+            else { poser(M.x, y0, M.y, lac, df.x1 * kx, 0, zf); mat.trs(m4, m4[12], m4[13], m4[14], lac + an * 1.9, kx, 1, 1); }
+            dessin(Lv, m4, etat, M.e, ex, ez, plus);
           }
         }
-        if (viseC && Ct.ge !== 'vitrine') moteur.halo(M.x + fx * T.p / 2, ym + Math.min(T.h, 1.2) * 0.7, M.y + fz * T.p / 2, 0.5, 1, 0.9, 0.5, 0.22);
+        if (vise) moteur.halo(M.x + fx * T.p / 2, y0 + Math.min(T.h, 1.2) * 0.7, M.y + fz * T.p / 2, 0.5, 1, 0.9, 0.5, 0.18);
       }
+      void k;
+    }
 
-      // --- voleurs ---
-      for (i = 0; i < etat.vo.length; i++) {
-        var v = etat.vo[i];
-        if (i === o.moi || v.st === 1 || v.st === 3 || v.st === 4 || v.ab) continue;
-        var pv = S.pos('vo', i, alpha, P5);
-        if (!pv || loin(pv[2], pv[0], pv[1], 45)) continue;
-        monde.lumiereEn(etat, pv[2], pv[0], pv[1], L);
-        var tv = TEINTES_JOUEURS[v.tn % TEINTES_JOUEURS.length];
-        var bouge = v.lu > 0 ? (v.lu === 3 ? 1 : 0.6) : 0;
-        corps(pv[0], pv[2] * HE + pv[4], pv[1], pv[3], { type: 'voleur', teinte: tv, marche: t * (v.lu === 3 ? 13 : 8) + i, vit: bouge, accroupi: (v.f & 1) ? 1 : 0, porte: v.po >= 0, attrape: v.st === 2, sac: Math.min(1, v.pl / 10) });
-        if (v.inv > 0) moteur.halo(pv[0], pv[2] * HE + pv[4] + 1, pv[1], 1.2, 0.5, 0.8, 1, 0.25);
-        if (v.st === 2) moteur.halo(pv[0], pv[2] * HE + pv[4] + 1.9, pv[1], 0.35, 1, 0.25, 0.2, 0.5 + 0.3 * Math.sin(t * 6));
-      }
-      // --- gardes ---
-      for (i = 0; i < etat.ga.length; i++) {
-        var G = etat.ga[i], pg = S.pos('ga', i, alpha, P5);
-        if (!pg || loin(pg[2], pg[0], pg[1], 50)) continue;
-        monde.lumiereEn(etat, pg[2], pg[0], pg[1], L);
-        L[0] += 0.06; L[1] += 0.06; L[2] += 0.08;
-        var marcheG = G.m === D.G.POSTE || G.m === D.G.CURIEUX || G.m === D.G.MENOTTE || (G.m === D.G.RONDE && G.at > 0) ? 0 : 1;
-        var yg = pg[2] * HE + pg[4];
-        corps(pg[0], yg, pg[1], pg[3], { type: 'garde', marche: t * (G.m === D.G.POURSUITE ? 14 : 7) + i * 2, vit: marcheG * (G.m === D.G.POURSUITE ? 1 : 0.6), torche: true });
-        // humeur au-dessus de la tête : jaune (il cherche), rouge (il poursuit)
-        if (G.m === D.G.POURSUITE) moteur.halo(pg[0], yg + 2.1, pg[1], 0.34, 1, 0.15, 0.1, 0.75 + 0.25 * Math.sin(t * 12));
-        else if (G.m === D.G.CURIEUX || G.m === D.G.ENQUETE || G.m === D.G.FOUILLE || G.dt > 150) moteur.halo(pg[0], yg + 2.1, pg[1], 0.28, 1, 0.8, 0.15, 0.5 + 0.2 * Math.sin(t * 6));
-        // faisceau de sa lampe (voile léger)
-        var ca = Math.cos(pg[3]), sa = Math.sin(pg[3]), lx0 = pg[0] + ca * 0.5, lz0 = pg[1] + sa * 0.5, ly0 = yg + 1.25, portee = 5.5, ouv = 0.4;
-        var gx1 = lx0 + Math.cos(pg[3] - ouv) * portee, gz1 = lz0 + Math.sin(pg[3] - ouv) * portee, gx2 = lx0 + Math.cos(pg[3] + ouv) * portee, gz2 = lz0 + Math.sin(pg[3] + ouv) * portee;
-        moteur.voile([lx0, ly0, lz0, gx1, yg + 0.2, gz1, gx2, yg + 0.2, gz2], 1, 0.92, 0.7, 0.035);
-      }
-      // --- habitants et chien ---
-      for (i = 0; i < etat.ha.length; i++) {
-        var Hh = etat.ha[i], Hb = N.habitants[Hh.i], th = i % 2 ? [0.75, 0.5, 0.6] : [0.45, 0.6, 0.8], ch = i % 3 === 0 ? [0.3, 0.2, 0.12] : i % 3 === 1 ? [0.75, 0.6, 0.3] : [0.15, 0.12, 0.1];
-        if (Hh.m === 0 || Hh.m === 1) {
-          if (loin(Hb.e, Hb.x, Hb.y, 30)) continue;
-          monde.lumiereEn(etat, Hb.e, Hb.x, Hb.y, L);
-          var Mb = N.meubles[Hb.lit];
-          if (Hh.m === 0) { dormeur(Hb.x, Hb.e * HE + Mb.T.h, Hb.y, Hb.r, th, ch); if (Math.sin(t * 1.3 + i) > 0.2) moteur.halo(Hb.x, Hb.e * HE + 1.3 + (t * 0.3 + i) % 0.5, Hb.y, 0.14, 0.7, 0.8, 1, 0.3); }
-          else { corps(Hb.x, Hb.e * HE + Mb.T.h - 0.5, Hb.y, Hh.a, { type: 'habitant', teinte: th, cheveux: ch, vit: 0 }); moteur.halo(Hb.x, Hb.e * HE + 2.0, Hb.y, 0.3, 1, 0.8, 0.15, 0.6); }
-        } else {
-          var ph = S.pos('ha', i, alpha, P5);
-          if (!ph || loin(ph[2], ph[0], ph[1], 40)) continue;
-          monde.lumiereEn(etat, ph[2], ph[0], ph[1], L);
-          var yh = ph[2] * HE + ph[4];
-          corps(ph[0], yh, ph[1], ph[3], { type: 'habitant', teinte: th, cheveux: ch, marche: t * (Hh.m === 3 ? 13 : 6), vit: Hh.at > 0 && Hh.m !== 3 ? 0 : 0.6, attrape: Hh.m === 3 && Hh.at > 0 });
-          if (Hh.m === 3) moteur.halo(ph[0], yh + 2.1, ph[1], 0.34, 1, 0.15, 0.1, 0.8);
-          else if (Hh.dt > 100) moteur.halo(ph[0], yh + 2.1, ph[1], 0.28, 1, 0.8, 0.15, 0.6);
+    function dessinerPortes(etat, vue, o) {
+      var cible = o.cible;
+      for (var i = 0; i < portes.length; i++) {
+        var Q = portes[i], P = N.portes[i];
+        if (!Q.vu) continue;
+        var nx = P.cote === 0 ? 0 : 1, nz = P.cote === 0 ? 1 : 0, cote = (vue.x - Q.mx) * nx + (vue.z - Q.mz) * nz > 0 ? 0.4 : -0.4, ex = Q.mx + nx * cote, ez = Q.mz + nz * cote, vise = cible && cible.genre === 'porte' && cible.i === i;
+        dessin(lot(Q.cle, function (g) { OUV.battant(g, Q.st, { genre: P.genre, verrou: P.verrou, bois: Q.boise }, Q.h); }), Q.m, etat, P.e, ex, ez, vise ? 0.14 : 0);
+        var V = OUV.VERRE[Q.st]; if (V) vitre(Q.m, V[0], V[1], V[2], V[3], 0, monde.lumiereEn(etat, P.e, ex, ez, L), vise ? 0.35 : 0);
+        var Y = OUV.voyant(Q.st, P);
+        if (Y && !loin(P.e, Q.mx, Q.mz, 22)) { // diode : rouge, verrouillée ; verte, ouverte
+          var ferme = etat.po[i] & 2, a = Q.m;
+          for (var s = -1; s <= 1; s += 2) {
+            var px = a[0] * Y[0] + a[8] * Y[2] * s + a[12], py = a[13] + Y[1], pz = a[2] * Y[0] + a[10] * Y[2] * s + a[14];
+            mat.trs(m4, px, py, pz, Q.lacet, 0.012, 0.012, 0.006); moteur.boite(m4, ferme ? 1 : 0.1, ferme ? 0.08 : 0.9, 0.1, 0.2, 0.2, 0.2, 1, 0);
+            if ((vue.x - px) * (px - Q.mx) + (vue.z - pz) * (pz - Q.mz) > 0 || animOuverte(i)) moteur.halo(px, py, pz, 0.075, ferme ? 1 : 0.15, ferme ? 0.12 : 1, 0.15, 0.5);
+          }
         }
       }
-      if (etat.ch && !loin(etat.ch.e, etat.ch.x, etat.ch.y, 30)) {
-        var Dg = etat.ch;
-        monde.lumiereEn(etat, Dg.e, Dg.x, Dg.y, L);
-        chien(Dg.x, Dg.e * HE + 0.2, Dg.y, Dg.a, Dg.m === 1, t);
-        if (Dg.m === 1) moteur.halo(Dg.x, Dg.e * HE + 1.3, Dg.y, 0.3, 1, 0.3, 0.1, 0.5 + 0.4 * Math.sin(t * 14));
-        else if (Dg.ev > 30) moteur.halo(Dg.x, Dg.e * HE + 0.9, Dg.y, 0.22, 1, 0.8, 0.15, Dg.ev / 160);
-      }
+    }
+    function animOuverte(i) { return animPortes[i] > 0.3; }
 
-      // --- caméras : voyant et cône ---
+    function segment(ax, ay, az, bx, by, bz, r, c) { // corde entre deux points
+      var dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l, vx = Math.abs(uy) < 0.9 ? -uz : 1, vy = 0, vz = Math.abs(uy) < 0.9 ? ux : 0, n = Math.sqrt(vx * vx + vz * vz) || 1; vx /= n; vz /= n;
+      if (Math.abs(uy) >= 0.9) { var p = vx * ux; vx -= p * ux; vy -= p * uy; vz -= p * uz; n = Math.sqrt(vx * vx + vy * vy + vz * vz); vx /= n; vy /= n; vz /= n; }
+      var wx = vy * uz - vz * uy, wy = vz * ux - vx * uz, wz = vx * uy - vy * ux;
+      m4[0] = vx * r; m4[1] = vy * r; m4[2] = vz * r; m4[3] = 0; m4[4] = dx; m4[5] = dy; m4[6] = dz; m4[7] = 0; m4[8] = -wx * r; m4[9] = -wy * r; m4[10] = -wz * r; m4[11] = 0; m4[12] = (ax + bx) / 2; m4[13] = (ay + by) / 2; m4[14] = (az + bz) / 2; m4[15] = 1;
+      moteur.cylindre(m4, c[0], c[1], c[2], L[0] + 0.05, L[1] + 0.05, L[2] + 0.05, 0, 0);
+    }
+
+    S.dessiner = function (etat, vue, o) {
+      var i, k, t = vue.t, alpha = vue.alpha === undefined ? 1 : vue.alpha, q;
+      S.suivre(etat); vueC = vue;
+      for (i = 0; i < monde.lots.length; i++) if (monde.lots[i].k >= 0) lampeDe[monde.lots[i].k] = monde.lots[i].lampe;
+      if (!decors) preparerDecors(etat);
+      dessinerPortes(etat, vue, o); dessinerDecors(etat); dessinerGarnis(etat); dessinerButin(etat, vue, o); dessinerMeubles(etat, vue, o);
+      for (i = 0; i < gens.liste.length; i++) { q = gens.liste[i]; moteur.maille(q.lot, q.m, q.o); }
+
+      // --- caméras ---
       for (i = 0; i < N.cameras.length; i++) {
-        var C = N.cameras[i], K = etat.cm[i];
-        if (!K.on || loin(C.e, C.x, C.y, 35)) continue;
-        var active = (etat.sy & 4) && etat.cou <= 0 && K.br <= etat.t, yc = C.e * HE + C.z;
-        if (!active) { moteur.halo(C.x, yc - 0.12, C.y, 0.1, 0.3, 0.3, 0.3, 0.4); continue; }
-        var ac = O.angleCamera(C, etat.t + alpha), alerte = K.d > 0;
-        moteur.halo(C.x + Math.cos(ac) * 0.1, yc - 0.03, C.y + Math.sin(ac) * 0.1, 0.16, 1, alerte ? 0.5 : 0.1, 0.08, 0.9);
-        var rc = 9, o1 = ac - 0.46, o2 = ac + 0.46, ysol = C.e * HE + 0.05;
-        moteur.voile([C.x, yc, C.y, C.x + Math.cos(o1) * rc, ysol, C.y + Math.sin(o1) * rc, C.x + Math.cos(o2) * rc, ysol, C.y + Math.sin(o2) * rc], 1, alerte ? 0.45 : 0.12, 0.1, alerte ? 0.09 : 0.045);
+        var C = N.cameras[i], Kc = etat.cm[i];
+        if (!Kc.on || loin(C.e, C.x, C.y, 35) || cache(C.e, C.x, C.y)) continue;
+        var active = (etat.sy & 4) && etat.cou <= 0 && Kc.br <= etat.t, yc = C.e * HE + C.z, ac = active ? O.angleCamera(C, etat.t + alpha) : C.a || 0, alerte = Kc.d > 0;
+        mat.trs(m4, C.x, yc + 0.05, C.y, PI / 2 - ac, 1, 1, 1, active ? 0.42 : 0.95);
+        dessin(lot('camera', OUV.camera), m4, etat, C.e, C.x, C.y, 0.04);
+        if (!active) continue;
+        moteur.halo(C.x + Math.cos(ac) * 0.17, yc - 0.06, C.y + Math.sin(ac) * 0.17, 0.12, 1, alerte ? 0.5 : 0.1, 0.08, 0.85);
+        var rc = 9, o1 = ac - 0.46, o2 = ac + 0.46, ys = C.e * HE + 0.05;
+        moteur.voile([C.x, yc, C.y, C.x + Math.cos(o1) * rc, ys, C.y + Math.sin(o1) * rc, C.x + Math.cos(o2) * rc, ys, C.y + Math.sin(o2) * rc], 1, alerte ? 0.45 : 0.12, 0.1, alerte ? 0.08 : 0.035);
       }
       // --- lasers ---
       for (i = 0; i < N.lasers.length; i++) {
         var La = N.lasers[i];
-        if (loin(La.e, (La.x1 + La.x2) / 2, (La.y1 + La.y2) / 2, 30) || !O.laserActif(etat, La)) continue;
-        var yl = La.e * HE + La.h, ep2 = 0.018;
-        moteur.voile([La.x1, yl - ep2, La.y1, La.x2, yl - ep2, La.y2, La.x2, yl + ep2, La.y2, La.x1, yl - ep2, La.y1, La.x2, yl + ep2, La.y2, La.x1, yl + ep2, La.y1], 1, 0.08, 0.1, 0.9);
-        var nx2 = -(La.y2 - La.y1), nz2 = La.x2 - La.x1, nl = Math.sqrt(nx2 * nx2 + nz2 * nz2) || 1;
-        nx2 = nx2 / nl * ep2; nz2 = nz2 / nl * ep2;
-        moteur.voile([La.x1 - nx2, yl, La.y1 - nz2, La.x2 - nx2, yl, La.y2 - nz2, La.x2 + nx2, yl, La.y2 + nz2, La.x1 - nx2, yl, La.y1 - nz2, La.x2 + nx2, yl, La.y2 + nz2, La.x1 + nx2, yl, La.y1 + nz2], 1, 0.08, 0.1, 0.9);
-        moteur.halo(La.x1, yl, La.y1, 0.14, 1, 0.1, 0.1, 0.8); moteur.halo(La.x2, yl, La.y2, 0.14, 1, 0.1, 0.1, 0.8);
+        if (loin(La.e, (La.x1 + La.x2) / 2, (La.y1 + La.y2) / 2, 30) || !O.laserActif(etat, La) || cache(La.e, (La.x1 + La.x2) / 2, (La.y1 + La.y2) / 2)) continue;
+        var yl = La.e * HE + La.h;
+        [[0.006, 1, 0.55, 0.5, 0.9], [0.03, 1, 0.05, 0.06, 0.28]].forEach(function (w) { // cœur clair et lueur
+          var ep = w[0], nx = -(La.y2 - La.y1), nz = La.x2 - La.x1, nl = Math.sqrt(nx * nx + nz * nz) || 1; nx = nx / nl * ep; nz = nz / nl * ep;
+          moteur.voile([La.x1, yl - ep, La.y1, La.x2, yl - ep, La.y2, La.x2, yl + ep, La.y2, La.x1, yl - ep, La.y1, La.x2, yl + ep, La.y2, La.x1, yl + ep, La.y1], w[1], w[2], w[3], w[4]);
+          moteur.voile([La.x1 - nx, yl, La.y1 - nz, La.x2 - nx, yl, La.y2 - nz, La.x2 + nx, yl, La.y2 + nz, La.x1 - nx, yl, La.y1 - nz, La.x2 + nx, yl, La.y2 + nz, La.x1 + nx, yl, La.y1 + nz], w[1], w[2], w[3], w[4]);
+        });
+        moteur.halo(La.x1, yl, La.y1, 0.14, 1, 0.1, 0.1, 0.7); moteur.halo(La.x2, yl, La.y2, 0.14, 1, 0.1, 0.1, 0.7);
       }
       // --- extraction : colonne de lumière verte ---
       var X = N.extraction, exx = (X.x0 + X.x1) / 2, exz = (X.y0 + X.y1) / 2, ey = X.e * HE;
-      if (!loin(X.e, exx, exz, 70)) {
-        var pu2 = 0.5 + 0.5 * Math.sin(t * 2.2), demi = 0.9;
-        for (k = 0; k < 4; k++) {
-          var a0 = k * 1.5708 + t * 0.4, a1 = a0 + 1.5708;
-          moteur.voile([exx + Math.cos(a0) * demi, ey + 0.05, exz + Math.sin(a0) * demi, exx + Math.cos(a1) * demi, ey + 0.05, exz + Math.sin(a1) * demi, exx + Math.cos(a1) * demi, ey + 2.6, exz + Math.sin(a1) * demi,
-            exx + Math.cos(a0) * demi, ey + 0.05, exz + Math.sin(a0) * demi, exx + Math.cos(a1) * demi, ey + 2.6, exz + Math.sin(a1) * demi, exx + Math.cos(a0) * demi, ey + 2.6, exz + Math.sin(a0) * demi], 0.2, 1, 0.45, 0.03 + pu2 * 0.02);
+      if (!loin(X.e, exx, exz, 70) && !cache(X.e, exx, exz)) {
+        var pu = 0.5 + 0.5 * Math.sin(t * 2.2), demi = 0.9;
+        for (k = 0; k < 8; k++) {
+          var a0 = k * PI / 4 + t * 0.4, a1 = a0 + PI / 4, ax = exx + Math.cos(a0) * demi, az = exz + Math.sin(a0) * demi, bx = exx + Math.cos(a1) * demi, bz = exz + Math.sin(a1) * demi;
+          moteur.voile([ax, ey + 0.05, az, bx, ey + 0.05, bz, bx, ey + 2.4, bz, ax, ey + 0.05, az, bx, ey + 2.4, bz, ax, ey + 2.4, az], 0.2, 1, 0.45, 0.022 + pu * 0.014);
+          moteur.voile([ax, ey + 0.04, az, bx, ey + 0.04, bz, bx, ey + 0.16, bz, ax, ey + 0.04, az, bx, ey + 0.16, bz, ax, ey + 0.16, az], 0.2, 1, 0.45, 0.14 + pu * 0.08);
         }
-        moteur.halo(exx, ey + 3.0, exz, 0.6, 0.2, 1, 0.45, 0.35 + pu2 * 0.2);
+        moteur.halo(exx, ey + 2.8, exz, 0.6, 0.2, 1, 0.45, 0.35 + pu * 0.2);
       }
-      // --- grappins : anneau et corde ---
+      // --- grappins : lueur des points d'accroche, corde posée ---
       for (i = 0; i < N.grappins.length; i++) {
         var Gr = N.grappins[i];
         if (!loin(Gr.e0, Gr.x0, Gr.y0, 30)) moteur.halo(Gr.x0, Gr.e0 * HE + 1.0, Gr.y0, 0.3, 0.3, 0.7, 1, 0.3 + 0.2 * Math.sin(t * 3));
         if (!loin(Gr.e1, Gr.x1, Gr.y1, 30)) moteur.halo(Gr.x1, Gr.e1 * HE + 1.0, Gr.y1, 0.3, 0.3, 0.7, 1, 0.3 + 0.2 * Math.sin(t * 3));
-        if (etat.gr[i]) {
-          var w = 0.02, ya2 = Gr.e0 * HE + 0.1, yb2 = Gr.e1 * HE + 1.0;
-          moteur.voile([Gr.x0 - w, ya2, Gr.y0, Gr.x0 + w, ya2, Gr.y0, Gr.x1 + w, yb2, Gr.y1, Gr.x0 - w, ya2, Gr.y0, Gr.x1 + w, yb2, Gr.y1, Gr.x1 - w, yb2, Gr.y1], 0.8, 0.7, 0.5, 0.8);
-          moteur.voile([Gr.x0, ya2, Gr.y0 - w, Gr.x0, ya2, Gr.y0 + w, Gr.x1, yb2, Gr.y1 + w, Gr.x0, ya2, Gr.y0 - w, Gr.x1, yb2, Gr.y1 + w, Gr.x1, yb2, Gr.y1 - w], 0.8, 0.7, 0.5, 0.8);
-        }
+        if (etat.gr[i]) { monde.lumiereEn(etat, Gr.e0, Gr.x0, Gr.y0, L); segment(Gr.x0, Gr.e0 * HE + 0.1, Gr.y0, Gr.x1, Gr.e1 * HE + 0.9, Gr.y1, 0.03, [0.72, 0.6, 0.4]); }
       }
       // --- marqueurs des joueurs ---
       for (i = 0; i < etat.mq.length; i++) {
         var Mq = etat.mq[i], mxq = Mq[1] / 1000, mzq = Mq[2] / 1000, cq = TEINTES_JOUEURS[etat.vo[Mq[0]] ? etat.vo[Mq[0]].tn % TEINTES_JOUEURS.length : 0];
         if (loin(Mq[3], mxq, mzq, 60)) continue;
         var yq = Mq[3] * HE, w2 = 0.05;
-        moteur.voile([mxq - w2, yq, mzq, mxq + w2, yq, mzq, mxq + w2, yq + 2.4, mzq, mxq - w2, yq, mzq, mxq + w2, yq + 2.4, mzq, mxq - w2, yq + 2.4, mzq], cq[0], cq[1], cq[2], 0.5);
+        moteur.voile([mxq - w2, yq, mzq, mxq + w2, yq, mzq, mxq + w2, yq + 2.4, mzq, mxq - w2, yq, mzq, mxq + w2, yq + 2.4, mzq, mxq - w2, yq + 2.4, mzq, mxq, yq, mzq - w2, mxq, yq, mzq + w2, mxq, yq + 2.4, mzq + w2, mxq, yq, mzq - w2, mxq, yq + 2.4, mzq + w2, mxq, yq + 2.4, mzq - w2], cq[0], cq[1], cq[2], 0.4);
         moteur.halo(mxq, yq + 2.5, mzq, 0.4, cq[0], cq[1], cq[2], 0.7 + 0.3 * Math.sin(t * 8));
       }
       // --- lueur des lampes allumées ---
       var nbH = 0;
       for (i = 0; i < N.lumieres.length && nbH < 60; i++) {
         var Lm = N.lumieres[i];
-        if (Lm.ext) { if (!loin(Lm.e, Lm.x, Lm.y, 60)) { moteur.halo(Lm.x, Lm.e * HE + Lm.z, Lm.y, Lm.z > 2 ? 0.9 : 0.3, 1, 0.9, 0.6, 0.3); nbH++; } continue; }
+        if (Lm.ext) { if (!loin(Lm.e, Lm.x, Lm.y, 60)) { moteur.halo(Lm.x, Lm.e * HE + Lm.z, Lm.y, Lm.z > 2 ? 0.8 : 0.3, 1, 0.9, 0.6, 0.26); nbH++; } continue; }
         var la = lampeDe[Lm.piece] || 0;
-        if (la < 0.03 || loin(Lm.e, Lm.x, Lm.y, 24) || Lm.e !== vue.e) continue;
-        moteur.halo(Lm.x, Lm.e * HE + Lm.z - 0.05, Lm.y, 0.55, 1, 0.9, 0.65, 0.22 * la);
+        if (la < 0.03 || Lm.e !== vue.e || loin(Lm.e, Lm.x, Lm.y, 24) || !monde.vue(Lm.piece)) continue;
+        moteur.halo(Lm.x, Lm.e * HE + Lm.z - 0.05, Lm.y, 0.5, 1, 0.9, 0.65, 0.16 * la);
         nbH++;
       }
-      void AV; void L2;
     };
-    S.oublier = function () { decor = null; animPortes = []; animConts = []; cour.t = -1; avant.t = -1; };
+    S.oublier = function () { for (var c in lots) if (c.charAt(0) === 'd') { if (lots[c]) moteur.liberer(lots[c]); delete lots[c]; } decors = null; animPortes = []; animConts = []; cour.t = -1; avant.t = -1; };
+    S.liberer = function () { for (var c in lots) if (lots[c]) moteur.liberer(lots[c]); lots = S.lots = {}; gens.liberer(); monde.battant = null; };
     return S;
   }
   var TEINTES_JOUEURS = [[0.95, 0.75, 0.15], [0.2, 0.75, 0.95], [0.95, 0.35, 0.55], [0.45, 0.9, 0.4], [0.75, 0.5, 0.95], [0.95, 0.5, 0.2], [0.9, 0.9, 0.9], [0.3, 0.85, 0.75]];

@@ -5,7 +5,7 @@
 //   node sources/casse-en-douce/assembler.mjs
 //
 // 1. Recopie dans gabarit.html la simulation (sim/*.js, à la suite : bloc jel-sim), le rendu
-//    (rendu/gl.js, modeles.js, monde.js, scene.js), les sons (jeu/son.js) et le jeu (jeu/NN-*.js, à la suite).
+//    (rendu/*.js, dans l'ordre de RENDU, outils/charger.mjs), les sons (jeu/son.js) et le jeu (jeu/NN-*.js, à la suite).
 // 2. Lance scripts/i18n-jeu.mjs --assembler casse-en-douce --sources sources/casse-en-douce/textes :
 //    textes des 5 langues, modules communs du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
 // 3. Affiche le poids de index.html (limite du site : 2 Mo).
@@ -14,6 +14,7 @@ import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RENDU } from './outils/charger.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..', '..');
@@ -28,10 +29,7 @@ async function suite(dossier, filtre) {
 
 const morceaux = {
   SIM: await suite('sim'),
-  GL: await lire('rendu/gl.js'),
-  MODELES: await lire('rendu/modeles.js'),
-  MONDE: await lire('rendu/monde.js'),
-  SCENE: await lire('rendu/scene.js'),
+  ...Object.fromEntries(await Promise.all(RENDU.map(async (f) => [f.replace('.js', '').toUpperCase(), await lire(`rendu/${f}`)]))),
   SON: await lire('jeu/son.js'),
   JEU: await suite('jeu', (f) => /^\d/.test(f)),
 };

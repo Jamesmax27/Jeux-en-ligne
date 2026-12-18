@@ -79,6 +79,7 @@ const DB = baseD1();
 const env = {
   DB,
   IP_SALT: 'sel',
+  NOUVEAUTES_PREPAREES: 'non', // annonces préparées (functions/_nouveautes-preparees.js) : pas dans ces tests
   MULTI_SECRET: 'secret-multi',
   MULTI_API: MULTI,
   ASSETS: { fetch: async () => new Response(JSON.stringify(CATALOGUE)) },
