@@ -4,7 +4,7 @@
 
 > **Jeux multijoueurs** : toute IA qui crée, modifie ou vérifie un jeu multijoueur (`"multijoueur": true` dans `game.json`, ou idée multijoueur de la boucle de nuit) lit d'abord **`docs/multijoueur.md`** en entier (architecture, Worker Cloudflare commun, règles des robots et de l'arbitre, étiquette « Multi », rubrique « Multijoueur », consignes de la boucle de nuit).
 
-> **Jeux en temps réel (1 contre 1, ou de 2 à 4 joueurs)** : toute IA qui crée, modifie ou vérifie un jeu `"temps_reel": true`, ou touche à `public/temps-reel/` ou `multijoueur/src/temps-reel/`, lit d'abord **`docs/cadrage-temps-reel.md`** (simulation déterministe, cadenceur, pair-à-pair et relais, robots, coûts : `docs/couts-temps-reel.md`).
+> **Jeux en temps réel (1 contre 1, ou de 2 à 8 joueurs)** : toute IA qui crée, modifie ou vérifie un jeu `"temps_reel": true`, ou touche à `public/temps-reel/` ou `multijoueur/src/temps-reel/`, lit d'abord **`docs/cadrage-temps-reel.md`** (simulation déterministe, cadenceur, pair-à-pair et relais, robots, coûts : `docs/couts-temps-reel.md`).
 
 > **Profil joueur (fidélisation)** : toute IA qui touche au profil (expérience, niveaux, badges, étoiles, séries, code de sauvegarde, classement, pastille, pages `/profil/` et `/classement/`) lit d'abord **`docs/cadrage-fidelisation.md`** (cahier des charges et choix retenus, section 14) ; toutes les valeurs réglables sont dans `public/profil-reglages.js`.
 
@@ -49,7 +49,7 @@
 | Anti-robot | Cloudflare Turnstile (sur le premier vote d'un appareil) |
 | Profil joueur | `functions/api/profil.js`, `classement.js`, `profil-multi.js` + D1 (tables `profils*`) ; cache sur l'appareil `public/profil.js` ; `docs/cadrage-fidelisation.md` |
 | Multijoueur | Worker Cloudflare commun `fmg-multijoueur` (`multijoueur/`, `wss://multi.freemicrogames.com`), un Durable Object par partie (l'arbitre), WebSocket ; `docs/multijoueur.md` |
-| Temps réel (1 contre 1, jusqu'à 4 joueurs, coopération) | même Worker : Durable Objects « Rencontre » (recherche, partie privée par code de salon), « Duel » (signalisation WebRTC, relais à tick fixe), « Budget » (parties relayées du jour) ; pair-à-pair WebRTC (STUN public, pas de TURN) ; `public/temps-reel/` ; `docs/cadrage-temps-reel.md` |
+| Temps réel (1 contre 1, jusqu'à 8 joueurs, coopération) | même Worker : Durable Objects « Rencontre » (recherche, partie privée par code de salon), « Duel » (signalisation WebRTC, relais à tick fixe), « Budget » (parties relayées du jour) ; pair-à-pair WebRTC (STUN public, pas de TURN) ; `public/temps-reel/` ; `docs/cadrage-temps-reel.md` |
 | « Cités voisines » de Marmoria (provinces de 2 à 4 joueurs, commerce entre cités) | même Worker : Durable Object « Province » (`multijoueur/src/province.js`, `POST /province`, un par province, effacé 30 jours après la dernière visite) ; lanceur `public/province/lanceur.js` ; `docs/cadrage-marmoria.md` (16.7, 23.15), `docs/multijoueur.md` (14) |
 | Amis et présence | `functions/api/amis.js` + D1 (tables `amis`, `amis_reglages`) ; présence dans le Durable Object « Presence » du même Worker (`multijoueur/src/presence.js`), jamais dans D1 ; `public/amis.js` ; `docs/consigne-amis.md` |
 | Hors ligne | PWA : `manifest.webmanifest` + service worker `sw.js` |
@@ -746,6 +746,13 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - Au passage : `tester-invite-pseudo.mjs` saisissait dans `/idees` une fin au 14 décembre 2026, refusée depuis cette date (fin passée) : date fixe en 2099.
   - Testé : `tester-profil.mjs` (annonces préparées : clés, 5 langues, contrôle, ordre d'affichage aux dates clés, jamais deux fois, deux instances en même temps, titre déjà posé), `tester-invite-pseudo.mjs` (les 3 boutons dans le navigateur, allemand, menu de `/idees`), `tester-amis`, `tester-stats` (avec `--navigateur`), `tester-demandes`, `tester-sauvegardes-nuage`, `check-i18n` (Edge), `verifier-seo`, `icones/generer.mjs --verifier`.
   - Reste (propriétaire) : relire les annonces dans `/idees` après la mise en ligne.
+
+- Pseudos du profil dans les jeux en temps réel — fait (branche `temps-reel-pseudos`, 18 décembre 2026), demandé avec Volcan Boum (choix du propriétaire du 17 décembre : « pseudos du profil ») et mis à part comme changement du serveur commun (consigne du propriétaire du 17 décembre au soir ; `docs/cadrage-temps-reel.md`, section 26).
+  - Un jeu qui ajoute `noms: 1` à sa recherche reçoit les pseudos des joueurs réunis : le lanceur (`public/temps-reel/lanceur.js`, `public/play.js`) envoie le ticket signé du profil à la Rencontre (`{ t: 'profil', ticket }`), qui le vérifie (`MULTI_SECRET`, déjà posé) et ajoute `noms` et `moi` au message `attente`, `noms` au message `trouve` (`multijoueur/src/temps-reel/rencontre.js`) ; rien n'est enregistré, aucun texte libre.
+  - Rien ne change pour les jeux qui ne les demandent pas (aucun jeu publié) ; un ancien Worker ou un ancien lanceur : pas de pseudos, rien de cassé.
+  - `tester-temps-reel.mjs` : `testerPseudos` (bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp) ; un jeu d'affrontement dont le premier mode a plus de 2 places est réuni par « lancer » ; groupe complet de 8 et relais à huit pour un jeu qui a un mode de 8 vrais joueurs. Politique de confidentialité (fr, en).
+  - Testé : `tester-temps-reel.mjs` sur tous les jeux en temps réel.
+  - Reste (propriétaire) : le Worker se redéploie seul à la fusion (`multijoueur.yml`) ; la #600 touche les mêmes fichiers (la seconde fusionnée réunit les deux).
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 

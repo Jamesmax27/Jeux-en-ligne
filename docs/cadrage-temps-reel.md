@@ -508,3 +508,29 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Débit** : le jeu n'envoie l'ordre de pilotage que lorsqu'il change (au plus toutes les 50 ms) ; tir tenu et relâché, bonus. En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus. À 8 joueurs en étoile, l'hôte tient 7 liaisons (politique de confidentialité : il voit 7 adresses IP au plus).
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
+
+## 26. Pseudos du profil dans les jeux en temps réel (Rencontre et lanceur, 18 décembre 2026)
+
+Demandé avec Volcan Boum (`docs/cadrage-volcan-boum.md`, choix de Jérémy du 17 décembre 2026 : « pseudos du profil »), mis à part dans sa propre pull request, comme les autres changements du serveur commun. Le moteur recopié dans les jeux ne change pas (`PROTOCOLE` 2).
+
+### Ce qui change pour les autres jeux en temps réel
+
+**Rien, tant qu'un jeu ne demande pas les pseudos** (aucun jeu publié ne le fait) : le lanceur n'envoie le ticket que si la recherche contient `noms: 1`, et un groupe sans aucun pseudo reçoit exactement les messages d'avant. Pendant la mise en ligne, un ancien Worker ignore le message du ticket et un ancien lanceur ne l'envoie pas : pas de pseudos, rien de cassé.
+
+### Fonctionnement
+
+- Le jeu ajoute `noms: 1` à la configuration de sa recherche (`partie.chercher`).
+- Le lanceur (`public/temps-reel/lanceur.js`) obtient le ticket signé du profil (`ticketMulti` de `public/profil.js`, passé par `play.js` ; Turnstile « multi » ; ticket gardé 20 minutes, il en vaut 30) et l'envoie sur la connexion de recherche (`{ t: 'profil', ticket }`), seulement vers `ADRESSE_MULTI`. Sans profil ou sans ticket, rien n'est envoyé.
+- La Rencontre (`multijoueur/src/temps-reel/rencontre.js`) le vérifie (`verifierTicket` de `src/ticket.js`, secret `MULTI_SECRET` déjà posé : ticket de ce jeu, pas expiré). Elle garde `{ p: pseudo }` ou `{ u: numéro du pseudo par défaut }` dans la connexion le temps de l'attente (un second ticket est ignoré) et ne l'enregistre nulle part.
+- Elle ajoute `noms` (un par joueur réuni, dans l'ordre d'arrivée) et `moi` (la place de ce joueur) au message `attente`, puis `noms` (un par camp, `null` pour un robot ou un joueur sans ticket) au message `trouve`. Taille permise : 800 caractères pour le message du ticket, 200 pour les autres.
+- Le lanceur passe au jeu des textes (`{ u }` devient « Joueur <n> » dans la langue du site) : `{ etat: 'attente', n, max, noms, moi }` et `{ etat: 'trouve', …, noms }`. Le moteur les ignore ; le jeu les lit en écoutant lui-même les messages `jel-tr`, avec un repli « Joueur <n> ».
+- Aucun texte libre ne circule entre joueurs. Politique de confidentialité (fr, en) : pseudo montré aux autres joueurs réunis.
+
+### Contrôles (`tester-temps-reel.mjs`, sur tous les jeux en temps réel)
+
+- `testerPseudos` (Worker avec de faux Durable Objects) : sans ticket, bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp. Il passe sur le premier jeu d'affrontement, et sur le premier jeu d'affrontement dont le mode par défaut a plus de 2 places s'il en existe un.
+- Un jeu d'affrontement dont le premier mode a plus de 2 places (`reunionLancee`) est réuni par « lancer », comme un jeu coopératif (la Rencontre le faisait déjà : section 16), dans les tests du Worker, de wrangler et du navigateur ; sans un tel jeu, ces tests sont sautés. Le test des modes du Worker essaie aussi un groupe complet de 8 et un relais à huit quand le jeu testé a un mode de 8 vrais joueurs (par exemple `node scripts/tester-temps-reel.mjs volcan-boum`).
+
+### Rencontre avec d'autres pull requests ouvertes
+
+La #600 (parties créées, section 25) change aussi `annoncer` dans `rencontre.js` et la ligne du lanceur qui fait suivre l'attente au jeu. La seconde des deux pull requests fusionnée doit réunir les deux : les champs d'une partie créée et les pseudos dans le même message.
