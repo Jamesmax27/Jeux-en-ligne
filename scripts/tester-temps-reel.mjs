@@ -27,7 +27,11 @@
 //    quelques secondes, comme un écran en veille ou un passage du wifi à la 4G) :
 //    bandeau chez soi et chez l'adversaire, reconnexion dès le retour du réseau,
 //    robot en attendant après une longue coupure puis retour dans la vraie partie,
-//    en relais et en pair-à-pair (coupure de chacun des deux pairs).
+//    en relais et en pair-à-pair (coupure de chacun des deux pairs) ; test 9 (jeu
+//    d'affrontement) : partie privée à deux par code de salon (bouton
+//    data-tr="creer", pavé data-touche, code dans #trCode, code inconnu refusé dans
+//    #trCodeMessage), obligatoire pour les jeux ajoutés depuis PRIVEE_DEPUIS.
+// Simulation : "places" de game.json (2 si absent) = vrais joueurs du plus grand mode.
 // Jeu COOPÉRATIF (tous les joueurs dans la même équipe contre la simulation :
 // sim.essais.cooperatif = true, ex. le-dernier-sas) : pas de duel entre robots.
 // À la place : parties à 1, 2, 3 et 4 vrais joueurs rejouées à l'identique (un
@@ -46,6 +50,10 @@
 // d'affrontement de la liste, puis sur le premier jeu coopératif.
 // Sans réseau Internet pour 1 et 2 ; 3 et 4 ne touchent que la machine locale
 // (le premier lancement de wrangler le télécharge).
+// Code de sortie : 0 tout est bon ; 1 problèmes du jeu ; 2 panne de l'outil (navigateur,
+// Playwright, wrangler dev ou construction du site impossibles à lancer : rien n'est
+// décidé sur le jeu, comme tester-multijoueur.mjs ; la boucle de nuit ne refuse pas un
+// jeu pour une panne).
 // ==========================================================================
 
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
@@ -68,16 +76,25 @@ const iEssai = args.indexOf('--essai');
 const ESSAI = iEssai >= 0 ? args[iEssai + 1] : null;   // simulation seule (mise au point) : id « essai-tr »
 const ids = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--ticks' && args[i - 1] !== '--essai');
 const WRANGLER = 'wrangler@4.155.0';
+// Partie privée par code exigée des jeux d'affrontement ajoutés depuis cette date (jeux de fête de la
+// boucle de nuit, docs/gabarit-temps-reel.md) ; remarque seulement pour les plus anciens.
+const PRIVEE_DEPUIS = '2026-12-19';
 
 globalThis.window = globalThis;
 await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'moteur.js')).href);
 const TR = globalThis.JEL_TR;
 const { texteSim } = await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'lanceur.js')).href);
 
-let problemes = 0;
+let problemes = 0, pannes = 0;
 const lignes = [];
 function probleme(sujet, texte) { problemes++; console.log(`  ✗  ${sujet} : ${texte}`); }
+// Panne de l'outil (code de sortie 2) : ce n'est pas la faute du jeu.
+class PanneOutil extends Error {}
+function panne(sujet, texte) { pannes++; console.log(`  ⚠  panne de l'outil (${sujet}) : ${texte}`); }
+const surErreur = (sujet) => (e) => (e instanceof PanneOutil ? panne(sujet, e.message) : probleme(sujet, e.stack || e.message));
 function ok(texte) { lignes.push(texte); console.log(`  ✓  ${texte}`); }
+// Remarque sans effet sur le résultat (règle qui ne s'applique pas encore à ce jeu).
+function attention(sujet, texte) { console.log(`  ⚠  ${sujet} : ${texte}`); }
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -161,6 +178,13 @@ function testerSimulation(jeu) {
   try { sim = chargerSim(jeu.texte); } catch (e) { probleme(sujet, `simulation illisible : ${e.message}`); return null; }
   const p = TR.problemesSim(sim);
   if (p.length) { for (const x of p) probleme(sujet, x); return null; }
+  // "places" de game.json (2 si absent) : vrais joueurs du plus grand mode (catalogue, JSON-LD, idée de la boucle).
+  if (jeu.fiche && jeu.fiche.temps_reel === true) {
+    const modes = sim.modes ? Object.keys(sim.modes) : [null];
+    const joueurs = Math.max(...modes.map((k) => TR.placesHumaines(sim, k).length));
+    const places = Number.isInteger(jeu.fiche.places) ? jeu.fiche.places : 2;
+    if (joueurs !== places) probleme(sujet, `game.json : "places" vaut ${places}, mais le plus grand mode réunit ${joueurs} joueur(s) (les deux doivent être égaux)`);
+  }
   if (estCooperatif(sim)) return testerCooperatif(sim, sujet);
 
   // Parties robot contre « humain » scripté, avec des ordres réels dans le journal, jusqu'à 6 000 ticks en tout.
@@ -965,7 +989,7 @@ class Lien {
 async function demarrerWrangler(port) {
   // Un ancien wrangler dev encore ouvert sur ce port répondrait à la place du nouveau (avec l'ancien code).
   try { const r = await fetch(`http://127.0.0.1:${port}/etat`); if (r) throw new Error('occupé'); }
-  catch (e) { if (e.message === 'occupé') throw new Error(`le port ${port} est déjà pris (ancien wrangler dev ?) : arrêtez-le avant le test`); }
+  catch (e) { if (e.message === 'occupé') throw new PanneOutil(`le port ${port} est déjà pris (ancien wrangler dev ?) : arrêtez-le avant le test`); }
   const dossier = path.join(RACINE, 'multijoueur');
   const persist = path.join(RACINE, 'captures', 'temps-reel', 'wrangler-etat');
   const enfant = spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', [
@@ -991,7 +1015,7 @@ async function demarrerWrangler(port) {
     await attendre(1000);
   }
   arreterProcessus(enfant, port);
-  throw new Error(`wrangler dev n'a pas démarré :\n${journal.slice(-20).join('\n')}`);
+  throw new PanneOutil(`wrangler dev n'a pas démarré :\n${journal.slice(-20).join('\n')}`);
 }
 
 // Arrêt de wrangler dev : l'arbre de processus, puis (Windows) tout ce qui écoute encore sur son port
@@ -1198,7 +1222,7 @@ async function testerWrangler(jeux) {
 // --------------------------------------------------------------------------
 
 async function testerNavigateur(jeux) {
-  const { chromium } = await import('playwright');
+  const { chromium } = await import('playwright').catch((e) => { throw new PanneOutil(`Playwright absent : ${e.message}`); });
   const jeu = jeux[0];
   // Jeu coopératif : « Jouer en ligne » ouvre un choix (partie rapide, partie privée) ; deux joueurs
   // réunis ne partent pas d'eux-mêmes (4 places) : l'un d'eux touche « Lancer ».
@@ -1206,10 +1230,18 @@ async function testerNavigateur(jeux) {
   const portSite = 8080, portWorker = 8798;
   const executable = process.env.CHROMIUM_PATH || undefined;
   console.log('\n— navigateur : construction du site et serveurs locaux…');
-  await new Promise((ok, ko) => { const b = spawn(process.execPath, ['scripts/build-catalog.mjs'], { cwd: RACINE, stdio: 'ignore' }); b.on('exit', (c) => (c === 0 ? ok() : ko(new Error('build en échec')))); });
+  await new Promise((ok, ko) => { const b = spawn(process.execPath, ['scripts/build-catalog.mjs'], { cwd: RACINE, stdio: 'ignore' }); b.on('exit', (c) => (c === 0 ? ok() : ko(new PanneOutil('construction du site en échec')))); });
   const site = spawn(process.execPath, ['scripts/serve.mjs'], { cwd: RACINE, env: { ...process.env, PORT: String(portSite) }, stdio: 'ignore' });
-  const { enfant: worker } = await demarrerWrangler(portWorker);
-  const navigateur = await chromium.launch({ executablePath: executable, args: ['--use-fake-ui-for-media-stream'] });
+  let worker, navigateur;
+  try {
+    ({ enfant: worker } = await demarrerWrangler(portWorker));
+    navigateur = await chromium.launch({ executablePath: executable, args: ['--use-fake-ui-for-media-stream'] })
+      .catch((e) => { throw new PanneOutil(`navigateur impossible à lancer : ${e.message}`); });
+  } catch (e) {
+    if (worker) arreterProcessus(worker, portWorker);
+    site.kill();
+    throw e;
+  }
   const dossierCaptures = path.join(RACINE, 'captures', 'temps-reel');
   await mkdir(dossierCaptures, { recursive: true });
   try {
@@ -1433,6 +1465,67 @@ async function testerNavigateur(jeux) {
       }
     }
 
+    // Test 9 (jeu d'affrontement) : partie privée à deux par code de salon (pavé de touches data-touche, code
+    // dans #trCode), code inconnu refusé avec un message (#trCodeMessage), partie lancée, même état sur les deux
+    // appareils. Obligatoire pour les jeux ajoutés depuis PRIVEE_DEPUIS (jeux de fête de la boucle de nuit,
+    // docs/gabarit-temps-reel.md) ; pour les plus anciens, un échec n'est qu'une remarque.
+    if (!coop && !SEULEMENT_COUPURES) {
+      const sujet = 'test 9 (partie privée à 2 par code de salon)';
+      // Sans date d'ajout (fiche pas encore complète pendant la fabrication) : traité comme un jeu nouveau.
+      const ajout = String((jeu.fiche && jeu.fiche.added) || '');
+      const exige = !ajout || ajout >= PRIVEE_DEPUIS;
+      const ctx = [], js = [];
+      try {
+        for (let i = 0; i < 2; i++) { ctx.push(await navigateur.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })); js.push(await ouvrirJeu(ctx[i], `&multi=ws://localhost:${portWorker}`)); }
+        await js[0].cadre.click('[data-tr="jouer"]', { timeout: 15000 });
+        await attendre(400);
+        if (!(await js[0].cadre.$('[data-tr="creer"]'))) {
+          if (exige) probleme(sujet, 'aucun bouton « Créer une partie privée » (data-tr="creer") après « Jouer en ligne »');
+          else attention(sujet, 'pas de partie privée (data-tr="creer") : contrôle sauté');
+        } else {
+          const taper = async (cadre, code) => { for (const lettre of code) await cadre.click(`[data-touche="${lettre}"]`, { timeout: 5000 }); };
+          await js[0].cadre.click('[data-tr="creer"]');
+          await js[0].cadre.waitForFunction(() => { const el = document.getElementById('trCode'); return el && /^[A-Z2-9]{4}$/.test(el.textContent.trim()); }, null, { timeout: 8000 });
+          const code = (await js[0].cadre.evaluate(() => document.getElementById('trCode').textContent)).trim();
+          await js[0].page.screenshot({ path: path.join(dossierCaptures, 'prive-hote.png') });
+          // Un code que personne n'a ouvert : message, pas de partie.
+          const faux = code[0] === 'Z' ? `Y${code.slice(1)}` : `Z${code.slice(1)}`;
+          await js[1].cadre.click('[data-tr="jouer"]', { timeout: 15000 });
+          await js[1].cadre.click('[data-tr="rejoindre"]', { timeout: 5000 });
+          await js[1].page.screenshot({ path: path.join(dossierCaptures, 'prive-pave.png') });
+          await taper(js[1].cadre, faux);
+          await js[1].cadre.waitForFunction(() => { const el = document.getElementById('trCodeMessage'); return el && el.textContent.trim().length > 0; }, null, { timeout: 8000 });
+          const refuse = await etatPartie(js[1].cadre);
+          if (refuse && refuse.mode !== 'arret') throw new Error(`code inconnu : une partie a commencé (mode ${refuse.mode})`);
+          await taper(js[1].cadre, code);
+          // Mode à 2 places : la partie part seule ; sinon l'hôte touche « Lancer avec 2 joueurs ».
+          const limite = Date.now() + 30000;
+          let partis = false;
+          while (Date.now() < limite) {
+            const ps = await Promise.all(js.map((j) => etatPartie(j.cadre)));
+            if (ps.every((x) => x && x.mode === 'en-ligne')) { partis = true; break; }
+            const bouton = await js[0].cadre.$('#trLancer:not(.hidden)');
+            if (bouton && await bouton.isVisible()) await bouton.click().catch(() => {});
+            await attendre(700);
+          }
+          if (!partis) throw new Error('la partie privée n\'a pas commencé en ligne sur les deux appareils (30 s)');
+          await attendre(6000);
+          const m = await memeEtatTous(js);
+          await js[1].page.screenshot({ path: path.join(dossierCaptures, 'prive-partie.png') });
+          const humains = m.ps[0].ctl.filter((v) => v === 0).length;
+          if (humains < 2) throw new Error(`camps ${m.ps[0].ctl} (2 joueurs attendus)`);
+          if (!m.ok) throw new Error(`états différents au tick ${m.k}`);
+          ok(`${sujet} : code ${code} saisi au pavé de touches, code inconnu refusé avec un message, partie lancée (${m.ps[0].ctl}), même état sur les 2 appareils au tick ${m.k} (${m.ps[0].connexion})`);
+        }
+      } catch (e) {
+        if (exige) probleme(sujet, e.message); else attention(sujet, `${e.message} (jeu ajouté avant le ${PRIVEE_DEPUIS} : remarque seulement)`);
+        for (const j of js) console.log(`    journal : ${j.journal.filter((l) => l.includes('[temps réel]')).slice(-10).join(' | ')}`);
+      } finally {
+        for (const c of ctx) await c.close();
+        await attendre(500);
+      }
+    }
+
     // Test 6 : coupures réseau (crochet __fmgTempsReel du lanceur, actif seulement en local).
     const duo = async (suffixe) => {
       const c1 = await navigateur.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -1552,9 +1645,12 @@ if (valides.length) {
   if (coop) { try { await testerWorkerCooperatif(valides, coop.id); } catch (e) { probleme('Worker (jeu coopératif)', e.stack || e.message); } }
   for (const jeu of [duel, coop]) {
     if (!jeu) continue;
-    if (AVEC_WRANGLER) { try { await testerWrangler([jeu]); } catch (e) { probleme(`wrangler dev (${jeu.id})`, e.stack || e.message); } }
-    if (AVEC_NAVIGATEUR) { try { await testerNavigateur([jeu]); } catch (e) { probleme(`navigateur (${jeu.id})`, e.stack || e.message); } }
+    if (AVEC_WRANGLER) await testerWrangler([jeu]).catch(surErreur(`wrangler dev (${jeu.id})`));
+    if (AVEC_NAVIGATEUR) await testerNavigateur([jeu]).catch(surErreur(`navigateur (${jeu.id})`));
   }
 }
-console.log(problemes ? `\nTemps réel : ${problemes} problème(s).` : '\nTemps réel : tout est bon.');
-process.exit(problemes ? 1 : 0);
+// Un problème du jeu l'emporte sur une panne (code 1) ; une panne seule : code 2, rien n'est décidé.
+if (problemes) console.log(`\nTemps réel : ${problemes} problème(s).`);
+else if (pannes) console.log(`\nTemps réel : panne de l'outil (${pannes}) : rien n'est décidé sur le jeu.`);
+else console.log('\nTemps réel : tout est bon.');
+process.exit(problemes ? 1 : pannes ? 2 : 0);
