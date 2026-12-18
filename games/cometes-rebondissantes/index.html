@@ -8217,7 +8217,7 @@ void main() {
     o = o || {};
     var t = A.qualite > 1 ? 2048 : 1024, c = lum.shadow.camera, loin = o.distance || demi * 3;
     lum.position.normalize().multiplyScalar(loin);
-    lum.castShadow = A.qualite > 0;
+    lum.castShadow = A.qualite > 0 && A.ombres;
     lum.shadow.mapSize.set(t, t);
     c.left = c.bottom = -demi; c.right = c.top = demi; c.near = 0.5; c.far = loin * 2 + demi; c.updateProjectionMatrix();
     lum.shadow.bias = -0.0006; lum.shadow.normalBias = o.normalBias === undefined ? 0.03 : o.normalBias;
@@ -8233,15 +8233,17 @@ void main() {
     return true;
   };
 
-  // Grand écran sur une carte graphique modeste : des images de 33 ms au lieu de 17 ne sont pas assez
-  // lentes pour S.lenteur (40 ms). Sur ordinateur (qualité 2), si plus de la moitié des images dépassent
-  // 25 ms pendant 240 images de suite, on coupe les ombres portées. Appelé à chaque image par l'enveloppe.
+  // Appareil qui reste à 30 images par seconde (grand écran sur une carte graphique modeste, téléphone
+  // moyen) : des images de 33 ms ne sont pas assez lentes pour S.lenteur (40 ms). Si plus de la moitié
+  // des images dépassent 25 ms pendant 240 images de suite, on coupe les ombres portées, et elles seules
+  // (la qualité ne change pas : foule et animaux restent animés). Appelé à chaque image par l'enveloppe.
+  A.ombres = true;
   var rythme = { vues: 0, lentes: 0 };
   A.rythme = function (dtMs) {
-    if (A.qualite < 2) return;
+    if (A.qualite < 1 || !A.ombres) return;
     rythme.vues++; if (dtMs > 25) rythme.lentes++;
     if (rythme.vues < 240) return;
-    if (rythme.lentes > 120) A.baisser();
+    if (rythme.lentes > 120) { A.ombres = false; if (A._soleil) A._soleil.castShadow = false; }
     rythme.vues = rythme.lentes = 0;
   };
 
