@@ -153,9 +153,11 @@
     if (ev & 16) { jouerSon('atterrir'); PRED.balance = -0.06; }
     const d = Math.hypot(CORPS.x - x0, CORPS.z - z0);
     if (CORPS.s) PRED.marche += d * 1.9;
-    // la simulation n'accepte plus nos positions (mur, téléporteur refusé) : on revient à la sienne
+    // la simulation n'accepte plus nos positions (mur, téléporteur refusé) : on revient à la sienne.
+    // 30 ticks (1,5 s) sans position acceptée, plus de 2 m d'écart, pendant 0,35 s de suite
+    // (mesuré en temps, pas en images : un téléphone à 20 images par seconde recale aussi vite qu'un ordinateur)
     const ecart = Math.hypot(p.x - CORPS.x, p.y - CORPS.y, p.z - CORPS.z);
-    if ((e.k | 0) - p.kb > 30 && ecart > 2) { if (++PRED.sansAccord > 20) recaler(p); } else PRED.sansAccord = 0;
+    if ((e.k | 0) - p.kb > 30 && ecart > 2) { PRED.sansAccord += dt; if (PRED.sansAccord > 0.35) recaler(p); } else PRED.sansAccord = 0;
     // envoi de la position : 10 fois par seconde, et tout de suite après un portail ou un tremplin
     PRED.envoi += dt;
     if (PRED.envoi >= 0.1 || PRED.force) { PRED.force = false; envoyerPosition(); }
