@@ -1980,6 +1980,7 @@
   try { const s = localStorage.getItem(CLE_SON); if (s === '0') sonActif = false; if (s === '1') sonActif = true; } catch (e) { /* stockage refusé */ }
 
   let apercu = 0;   // 1, 2 ou 3 : image du jeu préparée pour sa page (window.JEL_APERCU), sinon 0
+  let apercuOx = 0; // image 3 : décalage (px) de la colonne de la boutique au centre de l'écran large
   function sauver(niveauReprise, score) {
     if (apercu) return;   // une image du jeu n'écrit jamais dans la sauvegarde
     try { window.JEL_SAVE.save(JEU, { niveau: niveauReprise, score: score || 0, progres, options: { son: sonActif } }); } catch (e) { /* rien */ }
@@ -2086,6 +2087,18 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
+    if (apercu === 3) {
+      // Image 3 du jeu (écran d'ordinateur) : cadre sur toute la largeur, la boutique jouable reste
+      // une colonne au centre et le décor se prolonge sur les côtés (dessinerCotesApercu).
+      const col = Math.min(r.width, r.height * 0.625);
+      echelle = col / W;
+      H = Math.max(600, r.height / echelle);
+      apercuOx = (r.width - col) / 2;
+      ctx.setTransform(echelle * dpr, 0, 0, echelle * dpr, apercuOx * dpr, 0);
+      const hud = $('hud'); hud.style.left = apercuOx + 'px'; hud.style.right = apercuOx + 'px';
+      geometrie();
+      return;
+    }
     echelle = r.width / W;
     H = Math.max(600, r.height / echelle);
     ctx.setTransform(echelle * dpr, 0, 0, echelle * dpr, 0, 0);
@@ -3834,7 +3847,9 @@
     if (etat === 'vide' && monde) { for (const p of monde.gens) if (p.etat !== 'fige') majPerso(p, dt); }
     if (monde && etat !== 'pause' && etat !== 'apercu') majEffets(dt);
     ctx.clearRect(0, 0, W, H);
+    if (apercu === 3) dessinerCotesApercu(false);
     dessinerScene();
+    if (apercu === 3) dessinerCotesApercu(true);
     requestAnimationFrame(boucle);
   }
 
@@ -4138,7 +4153,147 @@
     etat = 'apercu';
   }
 
+  // Image 3 sur un écran d'ordinateur : la boutique continue à gauche et à droite de la colonne jouable
+  // (rue en émeute derrière d'autres vitrines, rayons de jeux, borne d'arcade, pilleurs et clients),
+  // dans la même panne de courant. Coordonnées du jeu : la colonne va de 0 à W.
+  let cotesApercu = null;
+  function persoCote(type, x, y, dedans, etat) {
+    const p = nouveauPerso(type); p.x = x; p.y = y; p.dedans = dedans; p.etat = etat || 'marche'; p.chemin = []; p.lieu = dedans ? 'p' : null;
+    return p;
+  }
+  function dessinerCotesApercu(dessus) {
+    const xa = -apercuOx / echelle - 4, xb = W + apercuOx / echelle + 4;
+    if (xa > -2) return;
+    const { fy, FL } = G;
+    const vitrines = [[-338, -206], [-186, -54], [454, 586], [606, 738]].filter((v) => v[1] > xa && v[0] < xb);
+    if (!cotesApercu) {
+      cotesApercu = {
+        rue: [persoCote('voleur', -272, G.vy, false), persoCote('costaud', 670, G.vy, false), persoCote('rapide', 520, G.vy - 6, false), persoCote('voleur', -120, G.vy - 4, false)],
+        dedans: [persoCote('client', -150, FL + 150, true, 'choisit'), persoCote('voleur', 610, FL + 190, true, 'marche'), persoCote('client', 690, H - 140, true, 'choisit'), persoCote('pince', -300, H - 120, true, 'marche')],
+      };
+    }
+    const m = monde, noir = m && m.noir > 0.02 ? m.noir : 0;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(xa, -10, -xa, H + 20); ctx.rect(W, -10, xb - W, H + 20); ctx.clip();
+    if (!dessus) {
+      // 1. La rue : ciel, immeubles, chaussée, trottoir, foule, fumée, lampadaires
+      const g = ctx.createLinearGradient(0, 0, 0, fy);
+      g.addColorStop(0, '#2a1d4a'); g.addColorStop(0.35, '#5a2f5f'); g.addColorStop(1, '#3a3346');
+      ctx.fillStyle = g; ctx.fillRect(xa, 0, xb - xa, fy);
+      for (let k = Math.floor(xa / 70) - 1; k * 70 < xb; k++) {
+        const x = k * 70 - 10, kk = ((k % 6) + 6) % 6, h = 46 + (kk * 37) % 30 + (k % 2 ? 0 : 14);
+        ctx.fillStyle = kk % 2 ? '#2b2440' : '#332a4d'; ctx.fillRect(x, 58 - h + 30, 66, h + 20);
+        ctx.fillStyle = '#ffd96a88';
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if ((kk + i + j) % 3) ctx.fillRect(x + 10 + i * 26, 58 - h + 38 + j * 13, 10, 7);
+      }
+      ctx.fillStyle = '#3c3c48'; ctx.fillRect(xa, 76, xb - xa, fy - 76);
+      ctx.fillStyle = '#e8e2c8'; for (let x = Math.floor(xa / 60) * 60 + 10; x < xb; x += 60) ctx.fillRect(x, 112, 34, 4);
+      ctx.fillStyle = '#6b6577'; ctx.fillRect(xa, fy - 34, xb - xa, FL - fy + 34);
+      ctx.fillStyle = '#58536a'; for (let x = Math.floor(xa / 30) * 30; x < xb; x += 30) ctx.fillRect(x, fy - 34, 2, FL - fy + 34);
+      const couleurs = ['#ff8a3d', '#4fb0ff', '#ffd23f', '#7ed957'];
+      for (let k = Math.floor(xa / 23); k * 23 < xb; k++) {
+        const x = k * 23 + ((k * 7) % 5), b = Math.sin(horloge * 4 + k) * 2, yy = 82 + ((k * 13) % 3) * 6;
+        ctx.fillStyle = '#1e1830'; ctx.beginPath(); ctx.arc(x, yy + b, 5, 0, 7); ctx.fill(); ctx.fillRect(x - 5, yy + 4 + b, 10, 14);
+        if (((k % 3) + 3) % 3 === 0) { ctx.fillRect(x + 4, yy - 16 + b, 2, 20); ctx.fillStyle = couleurs[((k % 4) + 4) % 4]; ctx.fillRect(x - 4, yy - 22 + b, 18, 10); }
+      }
+      for (let k = Math.floor(xa / 110); k * 110 < xb; k++) {
+        const x = k * 110 + 30, y = 70 + Math.sin(horloge + k) * 4;
+        ctx.fillStyle = '#c9c3d455'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.arc(x + 16, y - 6, 13, 0, 7); ctx.arc(x + 30, y + 2, 11, 0, 7); ctx.fill();
+      }
+      for (let x = Math.floor(xa / 200) * 200 + 24; x < xb; x += 200) {
+        if (x >= 0 && x <= W) continue;
+        ctx.fillStyle = '#222'; ctx.fillRect(x - 2, 30, 4, fy - 40);
+        ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(x, 30, 6, 0, 7); ctx.fill();
+      }
+      // gyrophares au loin : la police approche
+      for (const [x, c] of [[-230, '#2f6bff'], [-200, '#ff4060'], [640, '#ff4060'], [670, '#2f6bff']]) {
+        const lg = ctx.createRadialGradient(x, 96, 1, x, 96, 22);
+        lg.addColorStop(0, c); lg.addColorStop(1, c + '00'); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, 96, 22, 0, 7); ctx.fill();
+      }
+      // 2. Pilleurs dehors, derrière les vitrines voisines
+      for (const p of cotesApercu.rue) dessinerPerso(p, false);
+      // 3. Le sol en damier et la façade intérieure, trouée par les vitrines
+      for (let y = FL; y < H; y += 26) for (let x = Math.floor(xa / 26) * 26; x < xb; x += 26) {
+        ctx.fillStyle = (Math.round((x + y) / 26) % 2 + 2) % 2 ? '#d9d3ea' : '#c4bcdc'; ctx.fillRect(x, y, 26, 26);
+      }
+      ctx.fillStyle = '#00000022'; ctx.fillRect(xa, FL, xb - xa, 10);
+      ctx.save(); ctx.beginPath(); ctx.rect(xa, fy - 38, xb - xa, FL - fy + 38);
+      for (const v of vitrines) ctx.rect(v[1] - 6, fy + 6, -(v[1] - v[0] - 12), 82);
+      ctx.fillStyle = '#3e2f66'; ctx.fill('evenodd'); ctx.restore();
+      ctx.fillStyle = '#2a2050'; ctx.fillRect(xa, fy - 38, xb - xa, 12);
+      ctx.fillStyle = `hsl(${(horloge * 40) % 360},90%,65%)`; ctx.fillRect(xa, fy - 28, xb - xa, 3);
+      vitrines.forEach((v, i) => {
+        const cx = (v[0] + v[1]) / 2;
+        ctx.fillStyle = '#9fd8ff26'; ctx.fillRect(v[0] + 6, fy + 6, v[1] - v[0] - 12, 82);
+        ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(v[0] + 20, fy + 80); ctx.lineTo(v[0] + 50, fy + 14); ctx.moveTo(v[0] + 36, fy + 80); ctx.lineTo(v[0] + 60, fy + 26); ctx.stroke();
+        if (i % 2) { ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 10, fy + 6); ctx.lineTo(cx + 6, fy + 40); ctx.lineTo(cx - 4, fy + 60); ctx.moveTo(cx + 6, fy + 40); ctx.lineTo(cx + 34, fy + 50); ctx.stroke(); }
+        ctx.strokeStyle = '#1f1838'; ctx.lineWidth = 4; ctx.strokeRect(v[0] + 6, fy + 6, v[1] - v[0] - 12, 82);
+        ctx.fillStyle = '#8a5a34'; ctx.fillRect(v[0], fy + 88, v[1] - v[0], 24);
+        ctx.fillStyle = '#a8703f'; ctx.fillRect(v[0], fy + 88, v[1] - v[0], 5);
+        dessinerConsole(cx - 38, fy + 99, 1, '#d6dbe8'); dessinerConsole(cx + 38, fy + 99, 1, '#ffffff');
+        if (i % 2 === 0) dessinerConsole(cx, fy + 99, 1, '#3b3f52');
+      });
+      // 4. Dans la boutique : grands rayons de jeux, borne d'arcade, cartons, affiches
+      const hRay = Math.min(190, H - FL - 150);
+      for (const x0 of [-360, -250, 430, 640]) {
+        if (x0 + 90 < xa || x0 > xb) continue;
+        ctx.fillStyle = '#00000030'; ctx.fillRect(x0 + 4, FL + 14 + hRay, 90, 8);
+        ctx.fillStyle = '#6b4426'; ctx.fillRect(x0, FL + 14, 90, hRay);
+        const rangs = Math.max(3, Math.floor(hRay / 34));
+        for (let j = 0; j < rangs; j++) {
+          const y = FL + 14 + (j + 1) * (hRay / rangs);
+          ctx.fillStyle = '#8a5a34'; ctx.fillRect(x0, y - 4, 90, 4);
+          for (let q = 0; q < 6; q++) if ((q + j + (x0 > 0 ? 1 : 0)) % 5) dessinerBoite(x0 + 4 + q * 14, y - 19, COULEURS_BOITES[(q + j * 2) % 6]);
+        }
+      }
+      // borne d'arcade (écran allumé, sans texte)
+      for (const bx of [-130, 520]) {
+        if (bx + 60 < xa || bx > xb) continue;
+        const by = FL + 16;
+        ctx.fillStyle = '#2b1f55'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 56, by); ctx.lineTo(bx + 56, by + 130); ctx.lineTo(bx, by + 130); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff4d9d'; ctx.fillRect(bx, by, 56, 14);
+        ctx.fillStyle = '#0d0b1d'; ctx.fillRect(bx + 7, by + 22, 42, 34);
+        ctx.fillStyle = '#3a2a70'; ctx.fillRect(bx - 4, by + 62, 64, 16);
+        ctx.fillStyle = '#ff4060'; ctx.beginPath(); ctx.arc(bx + 18, by + 70, 4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(bx + 36, by + 70, 4, 0, 7); ctx.arc(bx + 46, by + 70, 4, 0, 7); ctx.fill();
+      }
+      for (const [cx, cy] of [[-60, H - 70], [470, H - 66]]) {
+        if (cx + 50 < xa || cx > xb) continue;
+        for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) {
+          ctx.fillStyle = (k + j) % 2 ? '#c8955a' : '#b5814a'; ctx.fillRect(cx + j * 26, cy - 22 - k * 22, 26, 22);
+          ctx.fillStyle = '#8a5f30'; ctx.fillRect(cx + j * 26 + 11, cy - 22 - k * 22, 4, 22);
+        }
+      }
+      ctx.fillStyle = '#7ed957'; rr(-40, FL + 18, 28, 38, 4); ctx.fill(); etoile(-26, FL + 37, 9, '#fff');
+      ctx.fillStyle = '#ff8a3d'; rr(594, FL + 18, 28, 38, 4); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(608, FL + 36, 9, 0, 7); ctx.fill();
+      // consoles tombées par terre
+      dessinerConsole(-210, H - 60, 1.1, '#d6dbe8'); dessinerConsole(600, H - 90, 1.1, '#3b3f52');
+      // 5. Pilleurs et clients dans la boutique
+      const dedans = cotesApercu.dedans.slice().sort((a, b) => a.y - b.y);
+      for (const p of dedans) dessinerPerso(p, false);
+    } else if (noir) {
+      // Panne de courant : même voile que la boutique, écrans et yeux qui brillent
+      ctx.fillStyle = `rgba(6,4,16,${0.88 * noir})`; ctx.fillRect(xa, 0, xb - xa, H);
+      for (const bx of [-130, 520]) {
+        const by = FL + 16;
+        const lg = ctx.createRadialGradient(bx + 28, by + 39, 4, bx + 28, by + 39, 70);
+        lg.addColorStop(0, 'rgba(120,220,255,.45)'); lg.addColorStop(1, 'rgba(120,220,255,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(bx + 28, by + 39, 70, 0, 7); ctx.fill();
+        ctx.fillStyle = '#3ff0ff'; ctx.fillRect(bx + 7, by + 22, 42, 34);
+        ctx.fillStyle = '#ff7ad0'; ctx.fillRect(bx + 14, by + 42, 8, 8); ctx.fillStyle = '#ffe066'; ctx.fillRect(bx + 30, by + 30, 10, 10);
+      }
+      for (const p of cotesApercu.rue.concat(cotesApercu.dedans)) {
+        if (!hostile(p)) continue;
+        const s = echellePerso(p) * p.T.taille, ty = p.y - 63 * s;
+        ctx.fillStyle = `rgba(255,243,138,${noir})`; ctx.beginPath(); ctx.arc(p.x - 4.5 * s, ty, 2.6 * s, 0, 7); ctx.arc(p.x + 4.5 * s, ty, 2.6 * s, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   // Démarrage
+  if (Number(window.JEL_APERCU) === 3 && !window.JEL_AFFICHE) { apercu = 3; cadre.style.setProperty('width', '100%', 'important'); }
   redimensionner();
   majBoutonsSon();
   const numeroApercu = Number(window.JEL_APERCU);

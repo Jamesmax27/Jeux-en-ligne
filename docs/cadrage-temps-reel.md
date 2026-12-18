@@ -509,6 +509,43 @@ Le jeu de campagne **Poussière d'Empire** (`games/poussiere-d-empire/`) reçoit
 - **Mesures** (17 décembre 2026) : état entier, 0,05 ms de calcul par tick à 8 hélicos, instantané de 1 à 3 Ko ; robots : le difficile bat le facile et le moyen à 100 % ; équité 26 sur 50.
 - **Contrôles** : `tester-temps-reel.mjs rotors-rivaux` (simulation, Worker, wrangler, navigateur) et `scripts/tester-rotors-rivaux.mjs` (arènes, missions, modes, textes).
 
+## 23. Jeu de rythme à 8 : Tempête de cocos (17 décembre 2026)
+
+**Tempête de cocos** (`games/tempete-de-cocos/`, cadrage : `docs/cadrage-tempete-de-cocos.md`) est, après Rotors Rivaux (section 22), le deuxième jeu d'affrontement du moteur à 8 places, et le premier où l'on joue en équipes (`"places": 8`, 8 camps : 4 contre 4, chacun pour soi, 4 équipes de 2, tous contre la Grande Pieuvre). Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même. (La section 21 est celle de « Qui a jeté le sort ? », développé le même mois sur une autre branche.)
+
+- **Le coup est jugé à l'heure du geste** : l'ordre `FRAPPER [1, zone, kFrappe, msDansLeTick]` porte l'heure exacte du toucher sur l'appareil ; la simulation cherche l'objet ouvert de ce marin, à cette hauteur, le plus proche de cette heure (2 s dans le passé et 0,5 s dans le futur de l'état au plus). Le délai du réseau ne change donc pas le jugement ; un objet reste ouvert 2 s après son arrivée pour un geste relayé en retard.
+- **Objets en horaires** : un objet est un départ et une arrivée en ms de partie, pas une position ; le dessin calcule la trajectoire. L'état reste petit (instantané de 2 à 4 Ko à 8 marins, 0,01 ms par tick).
+- **Horloge d'affichage lissée** : l'appareil dessine à une heure qui suit l'horloge réelle et se recale doucement sur l'état (200 ms d'avance au plus) : un paquet en retard ne fige jamais un objet en l'air.
+- **Mode dans le code de salon** : la Rencontre réunit les joueurs d'un même code et d'un même mode ; celui qui rejoint ne choisit rien : le mode est lu dans la première lettre du code (`modeDuCode` et `codePourMode` de `sources/tempete-de-cocos/jeu/60-menus.js`). La partie rapide ne propose que le 4 contre 4 (décision du propriétaire).
+- **Pair-à-pair à 8** : en étoile, l'appareil du premier joueur arrivé voit l'adresse IP des 7 autres (politique de confidentialité).
+- **Contrôle** : `tester-temps-reel.mjs tempete-de-cocos` (6 modes, robots, Worker) et `scripts/tester-tempete-de-cocos.mjs` (jugement, renvois, canon, 20 niveaux).
+
+## 24. Jeux de fête à 8 : Jardin des Couleurs, Comètes Rebondissantes, Banquise en Miettes (17 décembre 2026)
+
+**Jardin des Couleurs** (`games/jardin-des-couleurs/`, cadrage : `docs/cadrage-jeux-de-fete.md`) est le premier des trois jeux de fête à 8 joueurs, faits sur une enveloppe commune (`sources/fete-commun/`). Le moteur, le lanceur et le Worker ne changent pas.
+
+- **8 camps**, tick de 50 ms (`reglages: { tickMs: 50, delaiEntree: 2 }`), robots tous les 2 ticks (`periodeBot: 2`).
+- **Mode caché `duel` en premier** (2 places) : c'est le mode par défaut du moteur et du Worker (appariement à deux de `tester-temps-reel.mjs`) ; les écrans proposent `outils.MODES_MENU` (chacun pour soi à 8 et à 4, 4 contre 4, 4 équipes de 2). Le testeur prend pour le Worker le premier jeu non coopératif par ordre alphabétique : un jeu de fête qui trie avant `bataille-des-cellules` devient ce jeu-là.
+- **Cartes** : les 8 jardins ; le jardin de la première manche est la carte (choisie, ou tirée par le serveur), les deux suivants sont tirés dans l'état. Un groupe de 8 vrais joueurs est rare : « Lancer avec n joueurs » ou fin des 15 s, robots aux places libres.
+- **Robots cachés jusqu'au bilan** (choix du propriétaire) : pendant la partie, chacun n'est qu'une couleur ; le départ d'un joueur remplacé par un robot n'est pas dévoilé.
+- **Ordres de direction** (`[1, jx, jy]`, centièmes) envoyés seulement quand la direction change, 9 par seconde au plus (`ENVOI_MS` de `50-partie.js`), sous la limite de débit du Duel.
+- Écran « Jouer en ligne » : choix du mode (`data-act="trMode"`), puis « Partie rapide » (`data-tr="chercher"`), « Créer une partie privée » (`data-tr="creer"`) ou « Rejoindre avec un code » (`data-tr="rejoindre"`) ; bandeau de réseau `#reseau` avec les classes `hidden` et `cache`.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs jardin-des-couleurs`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 91 %, moyen contre facile 78 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
+**Comètes Rebondissantes** (`games/cometes-rebondissantes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un bouclier doit suivre la comète d'assez près.
+- Ordres : `[1, jx]` (bouclier, centièmes, envoyé seulement quand la direction change, même limite de 9 par seconde) et `[2]` (renvoi puissant).
+- **Cartes** : les 8 arènes ; l'arène de la première manche est la carte, les deux suivantes sont tirées dans l'état.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs cometes-rebondissantes`) : partie de 3 manches en 4 090 ticks (205 s) ; robot difficile contre facile 98 %, moyen contre facile 93 % ; `wrangler dev` à 4 joueurs : 2 000 ticks à 0, 150 et 400 ms de latence avec pertes, aucun écart, reconnexion ; navigateur : partie contre le robot sans requête, hors ligne, pair-à-pair, relais forcé, coupures, partie à 4 places lancée à 2.
+
+**Banquise en Miettes** (`games/banquise-en-miettes/`) suit le même contrat (mode caché `duel` en premier, 8 camps, tick de 50 ms, robots cachés jusqu'au bilan) :
+
+- Robots à chaque tick (`periodeBot: 1`) : un pingouin doit freiner avant l'eau et sauter à temps.
+- Ordres : `[1, jx, jy]` (direction dans le repère de la banquise, centièmes, tournée d'après le côté de la caméra par `ordreDirection` de `jeu/30-regles.js`, envoyée seulement quand elle change, même limite de 9 par seconde), `[2]` (saut) et `[3]` (glissade).
+- **Cartes** : les 8 formes de banquise ; la forme de la première manche est la carte, les deux suivantes sont tirées dans l'état. La grille (9, 11 ou 13 glaçons de côté) suit le nombre de places.
+- Mesuré le 17 décembre 2026 (`tester-temps-reel.mjs banquise-en-miettes`) : partie en ligne de 83 à 164 s ; robot difficile contre facile 95 %, moyen contre facile 88 % ; `wrangler dev` à 4 joueurs : parties finies à 0, 150 et 400 ms de latence avec pertes, aucun écart, robot pendant une coupure de 12,5 s puis reprise ; navigateur : partie contre le robot en 15 s sans requête, hors ligne en 0,7 s, pair-à-pair, relais forcé, coupures de 6 à 16 s, partie à 4 places lancée à 2.
+
 ## 25. Parties créées et partie rapide par niveau (Rencontre, 17 décembre 2026)
 
 Demandé pour la version 2 de Rotors Rivaux (« créer une partie et la rejoindre avec un code, ou sans code : le prochain qui arrive entre dans une salle d'attente, et le créateur lance la partie »). Comme cela touche au serveur commun, le propriétaire a demandé (17 décembre 2026) une pull request à part, fusionnée avant celle du jeu. Le moteur (`public/temps-reel/moteur.js`, `PROTOCOLE` 2) ne change pas. Il n'y a ni nouveau Durable Object, ni migration, et rien n'est écrit dans le stockage.
