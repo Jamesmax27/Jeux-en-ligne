@@ -84,6 +84,7 @@ const DB = baseD1();
 const env = {
   DB,
   IP_SALT: 'sel',
+  NOUVEAUTES_PREPAREES: 'non', // annonces préparées (functions/_nouveautes-preparees.js) : pas dans ces tests
   TURNSTILE_SECRET: 'secret-turnstile',
   MULTI_SECRET: 'secret-multi',
   ASSETS: { fetch: async () => new Response(JSON.stringify(CATALOGUE)) },
@@ -553,14 +554,14 @@ await DB.prepare('DELETE FROM profils WHERE id = ?').bind(sansEtoiles.etat.id).r
     premiere INTEGER NOT NULL, derniere INTEGER NOT NULL, termine INTEGER, etoiles INTEGER, etoiles_max INTEGER, PRIMARY KEY (profil, jeu)) WITHOUT ROWID;
     INSERT INTO profils_jeux VALUES (1, 'grimpe', 100, 5, 9, 7, 40, 60), (2, 'grimpe', 100, 5, 9, NULL, NULL, NULL), (3, 'glissade', 100, 5, 9, 8, NULL, NULL);`);
   const neuf = await import('../functions/_profil.js?migration');
-  await neuf.preparerTablesProfil({ DB: ancienne });
+  await neuf.preparerTablesProfil({ DB: ancienne, NOUVEAUTES_PREPAREES: 'non' });
   const lignes = ancienne.sqlite.prepare('SELECT profil, etoiles_le FROM profils_jeux ORDER BY profil').all();
   const index = ancienne.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'profils_jeux_etoiles'").get();
   verifier(lignes.map((l) => l.etoiles_le).join() === '7,,' && !!index, 'ancienne base : colonne et index ajoutés, date = fin du jeu', lignes);
   verifier(!!ancienne.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'profils_jeux_termines'").get(), 'ancienne base : index des jeux terminés ajouté');
   const encore = await import('../functions/_profil.js?migration2');
   let erreurMigration = null;
-  try { await encore.preparerTablesProfil({ DB: ancienne }); } catch (e) { erreurMigration = String(e); }
+  try { await encore.preparerTablesProfil({ DB: ancienne, NOUVEAUTES_PREPAREES: 'non' }); } catch (e) { erreurMigration = String(e); }
   verifier(erreurMigration === null, 'préparation relancée sur une base à jour : rien à faire', erreurMigration);
 }
 
@@ -801,6 +802,75 @@ console.log('Nouveautés (bannière de l\'accueil, onglet « Nouveautés » de /
   verifier(r.nouveautes.length === 2 && !r.nouveautes.some((x) => x.id === id2), 'effacée de la liste', r.nouveautes.map((x) => x.id));
   verifier((await idees({ type: 'nouveaute-effacer', id: 'abc' })).statut === 400, 'effacement : numéro invalide refusé');
   globalThis.fetch = fetchAvant;
+}
+
+// ==========================================================================
+console.log('Annonces préparées (functions/_nouveautes-preparees.js) et boutons des nouveautés');
+{
+  const { controlerNouveaute, semerNouveautes, nouveautesPubliques } = await import('../functions/_nouveautes.js');
+  const { NOUVEAUTES_PREPAREES: P } = await import('../functions/_nouveautes-preparees.js');
+  const ms = (iso) => (iso == null ? null : Date.parse(iso));
+  const cles = P.map((p) => p.cle);
+  verifier(P.length > 0 && new Set(cles).size === cles.length, 'annonces préparées : clés uniques', cles);
+  for (const p of P) {
+    const c = controlerNouveaute({ ...p, debut: ms(p.debut), fin: ms(p.fin) });
+    verifier(!c.erreur && R.NOUVEAUTES_LANGUES.every((l) => c.nouveaute?.textes[l]?.details),
+      `${p.cle} : acceptée par le contrôle de /idees, 5 langues avec texte complet`, c.erreur);
+  }
+  for (const action of ['code', 'multijoueur', 'proposer']) {
+    verifier(!controlerNouveaute({ textes: P[0].textes, cible: 'tous', action, rappel: 3, debut: 1000, fin: null }).erreur, `bouton « ${action} » accepté`);
+  }
+  // Une place gardée pour une annonce du propriétaire : jamais plus de NOUVEAUTES_ENVOYEES_MAX − 1
+  // annonces préparées envoyées en même temps (envoyées un jour avant leur début).
+  const debuts = P.map((p) => ms(p.debut));
+  const fins = P.map((p) => ms(p.fin) ?? Infinity);
+  let pire = 0;
+  for (let h = Math.min(...debuts) - R.NOUVEAUTES_AVANCE_MS; h < Math.max(...debuts) + 30 * JOUR; h += 3600000) {
+    pire = Math.max(pire, P.filter((_, i) => debuts[i] - R.NOUVEAUTES_AVANCE_MS <= h && h < fins[i]).length);
+  }
+  verifier(pire <= R.NOUVEAUTES_ENVOYEES_MAX - 1, `au plus ${R.NOUVEAUTES_ENVOYEES_MAX - 1} annonces préparées envoyées à la fois`, pire);
+
+  // Base neuve : la préparation des tables ajoute toutes les annonces, une seule fois.
+  const compter = (b, table = 'nouveautes') => b.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+  const b1 = baseD1();
+  const M1 = await import('../functions/_profil.js?preparees');
+  await M1.preparerTablesProfil({ DB: b1 });
+  verifier(compter(b1) === P.length && compter(b1, 'nouveautes_graines') === P.length, 'première préparation des tables : toutes les annonces ajoutées, clés notées', compter(b1));
+  const famille = P.find((p) => p.action === 'multijoueur');
+  const ligne = b1.sqlite.prepare("SELECT * FROM nouveautes WHERE action = 'multijoueur'").get();
+  verifier(ligne?.debut === ms(famille.debut) && ligne.fin === ms(famille.fin) && ligne.active === 1 && ligne.rappel_jours === famille.rappel
+    && JSON.parse(ligne.textes).de?.titre === famille.textes.de.titre, 'annonce enregistrée telle que préparée (dates, retour, textes)', ligne);
+  const actions = async (iso) => (await nouveautesPubliques({ DB: b1 }, ms(iso))).map((n) => n.action).join();
+  verifier(await actions('2026-12-20T12:00:00Z') === 'multijoueur,classement,pseudo', 'le 20/12 : famille, puis podium de la semaine, puis pseudo', await actions('2026-12-20T12:00:00Z'));
+  verifier(await actions('2026-12-24T20:00:00Z') === 'code,multijoueur,classement,pseudo', 'le soir du 24/12 : nouveau téléphone passe devant', await actions('2026-12-24T20:00:00Z'));
+  verifier(await actions('2027-01-15T12:00:00Z') === 'classement,proposer,classement,pseudo', 'le 15/01 : jeux à 100 %, idée de jeu, podium, pseudo', await actions('2027-01-15T12:00:00Z'));
+  verifier(await semerNouveautes({ DB: b1 }) === 0 && compter(b1) === P.length, 'deuxième passage : rien de plus');
+  b1.sqlite.exec("DELETE FROM nouveautes WHERE action = 'multijoueur'");
+  verifier(await semerNouveautes({ DB: b1 }) === 0 && compter(b1) === P.length - 1, 'annonce effacée dans /idees : jamais remise');
+  // Deux instances du serveur en même temps : la seconde a lu la liste des clés avant l'ajout.
+  const vueAncienne = { DB: {
+    prepare: (sql) => (sql.startsWith('SELECT cle FROM nouveautes_graines') ? { all: async () => ({ results: [] }) } : b1.prepare(sql)),
+    batch: (l) => b1.batch(l),
+  } };
+  verifier(await semerNouveautes(vueAncienne) === 0 && compter(b1) === P.length - 1, 'deux instances en même temps : pas de doublon (clé relue dans la transaction)');
+
+  // Annonce déjà posée à la main (même titre français, sans fin) : sautée, clé notée quand même.
+  const pseudo = P.find((p) => p.action === 'pseudo');
+  const poser = (b, fin) => b.sqlite.prepare(`INSERT INTO nouveautes (textes, cible, action, rappel_jours, debut, fin, active, cree_le, maj_le)
+    VALUES (?, 'sans-pseudo', 'pseudo', 3, ?, ?, 1, 1, 1)`).run(JSON.stringify({ fr: { titre: pseudo.textes.fr.titre, texte: 'x' } }), ms('2026-12-12T12:00:00Z'), fin);
+  const b2 = baseD1();
+  const M2 = await import('../functions/_profil.js?preparees2');
+  await M2.preparerTablesProfil({ DB: b2, NOUVEAUTES_PREPAREES: 'non' });
+  verifier(compter(b2) === 0 && compter(b2, 'nouveautes_graines') === 0, 'NOUVEAUTES_PREPAREES = non : rien d\'ajouté');
+  poser(b2, ms(pseudo.debut));  // annonce 1 du 12/12, finie au début de l'annonce 2 : ne compte pas
+  poser(b2, null);              // annonce 2 posée à la main
+  verifier(await semerNouveautes({ DB: b2 }) === P.length - 1 && compter(b2) === P.length + 1 && compter(b2, 'nouveautes_graines') === P.length,
+    'annonce déjà posée à la main (même titre, encore en cours) : sautée, les autres ajoutées', compter(b2));
+  const b3 = baseD1();
+  const M3 = await import('../functions/_profil.js?preparees3');
+  await M3.preparerTablesProfil({ DB: b3, NOUVEAUTES_PREPAREES: 'non' });
+  poser(b3, ms(pseudo.debut));
+  verifier(await semerNouveautes({ DB: b3 }) === P.length, 'même titre mais annonce finie avant : l\'annonce préparée est ajoutée');
 }
 
 Date.now = vraiNow;

@@ -38,7 +38,7 @@
 import * as R from './profil-reglages.js';
 import { etat, surChangement } from './profil.js';
 import { t, langue } from './profil-textes.js';
-import { urlProfil, urlClassement, urlAmis } from './chemins.js';
+import { urlAccueil, urlProfil, urlClassement, urlAmis, urlProposer } from './chemins.js';
 import { joursDeVisite, ouvrirChoixPseudo } from './invite-pseudo.js';
 
 const CLE = 'fmg-nouveautes';
@@ -111,11 +111,17 @@ let fenetre = null;
 let actuelle = null;          // nouveauté montrée
 
 // Adresse et texte du bouton d'action ; « pseudo » ouvre la fenêtre de l'invitation (sinon le profil).
+// « code » : bloc du code de sauvegarde, ouvert par son ancre (profil-page.js) ; « multijoueur » :
+// accueil de la même langue, ancre lue par app.js (rubrique Multijoueur choisie). Un bouton
+// inconnu (nouveauté écrite après cette version du fichier) n'est pas montré.
 function adresseAction(action, lang) {
   if (action === 'classement') return urlClassement(lang);
   if (action === 'profil') return urlProfil(lang);
   if (action === 'amis') return urlAmis(lang);
   if (action === 'pseudo') return `${urlProfil(lang)}#pseudo`;
+  if (action === 'code') return `${urlProfil(lang)}#bloc-code`;
+  if (action === 'multijoueur') return `${urlAccueil(lang)}#multijoueur`;
+  if (action === 'proposer') return urlProposer(lang);
   return null;
 }
 
@@ -230,6 +236,7 @@ function fermerFenetre() {
 
 // Bouton d'action : « pseudo » ouvre la fenêtre du pseudo de l'accueil (la nouveauté
 // disparaît d'elle-même une fois le pseudo choisi) ; un lien vers une page vaut lecture.
+// « multijoueur » reste sur l'accueil (simple ancre) : la bannière se ferme aussitôt.
 function agir(ev) {
   if (!actuelle) return;
   if (actuelle.action === 'pseudo') {
@@ -237,7 +244,9 @@ function agir(ev) {
     if (ouvrirChoixPseudo()) ev.preventDefault();
     return;
   }
+  const memePage = actuelle.action === 'multijoueur';
   retenir(actuelle.id, -1);
+  if (memePage) { fermerFenetre(); cacher(); }
 }
 
 function brancher() {

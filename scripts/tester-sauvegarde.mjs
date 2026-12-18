@@ -7,7 +7,7 @@
 //   node scripts/tester-sauvegarde.mjs mon-jeu autre   seulement ceux-là
 //   … --captures   enregistre des captures dans captures/sauvegarde/<id>/
 //
-// Pour chaque jeu, sur téléphone (390 × 844, toucher) :
+// Pour chaque jeu, sur téléphone (390 × 844, toucher, densité d'écran 1) :
 //   1. Partie neuve : JEL_SAVE présent, aucune fenêtre de reprise ; on lance la
 //      partie puis on simule la fermeture de la page (pagehide) : une
 //      sauvegarde lisible doit être écrite par le lanceur sous « save_<id> ».
@@ -23,14 +23,37 @@
 // Pas de serveur : les pages du site (public/) et le jeu (games/<id>/) sont
 // servis par Playwright à l'adresse http://jel.test/, avec un catalogue réduit
 // au jeu testé. Plusieurs contrôles peuvent donc tourner en même temps, sans
-// construire le site.
+// construire le site. Le service worker du site est bloqué (serviceWorkers :
+// 'block') : ce test n'en a pas besoin, et son installation (des dizaines de
+// fichiers, des requêtes qui peuvent échapper au faux site jel.test) ne
+// ferait que l'allonger.
 // Nécessite Playwright (npm install --no-save playwright) et Chromium
 // (npx playwright install chromium, ou CHROMIUM_PATH = chemin de Chrome/Edge).
+// Densité d'écran 1, et non 2 comme un vrai téléphone : à densité 2, les
+// navigateurs récents (Edge 159 sur le PC du propriétaire, et la version de
+// Chrome de certaines machines de GitHub) envoient par moments les touchers du
+// cadre du jeu à côté du bouton visé. Chaque toucher manqué attendait alors
+// 30 s, puis le clic de secours 30 s de plus : « Jouer » ne lançait rien (pas
+// de sauvegarde à la fermeture, pas de fenêtre de reprise), et les attentes
+// s'additionnaient jusqu'à dépasser les 40 minutes du lot (décembre 2026 :
+// sur GitHub, un lot sur trois ou quatre selon la machine reçue ; mêmes échecs
+// reproduits en local à densité 2, aucun à densité 1). Les touchers ont aussi
+// un délai de 10 s : un bouton qu'on ne peut pas toucher en 10 s ne le sera
+// pas en 30.
+// Page plantée, temps maximal par jeu (DELAI_JEU_MS) : en local, une page de
+// jeu qui plante (« Page crashed ») suffit à faire attendre Playwright sans
+// fin. Si la page plante, ou si le test dépasse ce temps, le navigateur est
+// relancé et le jeu testé une seconde fois ; si cela recommence, le jeu est
+// nommé comme un problème. Sur GitHub, chaque interruption, chaque jeu de plus
+// de 60 s et chaque problème deviennent des annotations (lisibles sans les
+// droits qu'exige le journal), avec l'étape où le test s'est arrêté, ainsi que
+// la version du navigateur.
 // Code de sortie : 0 = tout est bon, 1 = au moins un problème.
 // ==========================================================================
 
 import { readdir, readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +63,8 @@ const DOSSIER_JEUX = path.join(RACINE, 'games');
 const BASE = 'http://jel.test';
 const NIVEAU_TEST = 3;
 const SCORE_TEST = 42;
+const DELAI_JEU_MS = 180000;
+const TOUCHER = { timeout: 10000 }; // délai d'un toucher ou d'un clic (30 s par défaut dans Playwright)
 const BOUTON_JOUER = /jouer|commencer|c.est parti|démarrer|lancer|^go|partir|play|start/i;
 
 const args = process.argv.slice(2);
@@ -115,7 +140,7 @@ async function lancerPartie(page) {
   const cadre = cadreDe(page);
   if (!cadre) return;
   const bouton = cadre.getByRole('button', { name: BOUTON_JOUER }).first();
-  if (await bouton.isVisible().catch(() => false)) await bouton.tap().catch(() => bouton.click().catch(() => {}));
+  if (await bouton.isVisible().catch(() => false)) await bouton.tap(TOUCHER).catch(() => bouton.click(TOUCHER).catch(() => {}));
   else {
     const boite = await page.locator('#cadre-jeu').boundingBox();
     if (boite) await page.touchscreen.tap(boite.x + boite.width / 2, boite.y + boite.height / 2);
@@ -134,15 +159,16 @@ async function ouvrirReprise(page) {
 
 async function toucher(cadre, nom) {
   const b = cadre.locator('jel-sauvegarde').getByRole('button', { name: nom }).first();
-  await b.tap().catch(() => b.click());
+  await b.tap(TOUCHER).catch(() => b.click(TOUCHER));
 }
 
-async function testerJeu(navigateur, id) {
+async function testerJeu(navigateur, id, surPlantage = () => {}, etat = {}) {
   const problemes = [];
   const notes = [];
-  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'fr-FR' });
+  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: 'block' });
   await brancherSite(contexte, id);
   const page = await contexte.newPage();
+  page.on('crash', surPlantage);
   page.on('pageerror', (e) => problemes.push(`erreur JavaScript : ${e.message.split('\n')[0]}`));
   const capturer = async (nom) => {
     if (!avecCaptures) return;
@@ -154,6 +180,7 @@ async function testerJeu(navigateur, id) {
 
   try {
     // 1. Partie neuve, puis fermeture : sauvegarde écrite.
+    etat.etape = 'partie neuve';
     await page.goto(adresse);
     await attendre(page, 2000);
     let cadre = cadreDe(page);
@@ -173,6 +200,7 @@ async function testerJeu(navigateur, id) {
     await capturer('1-partie.png');
 
     // 2. Reprise au niveau 3.
+    etat.etape = 'reprise';
     const posee = JSON.stringify({ v: 1, niveau: NIVEAU_TEST, score: SCORE_TEST, options: {}, date: Date.now() });
     await poserPuisOuvrir(page, id, posee, adresse);
     if (!(await ouvrirReprise(page))) {
@@ -200,6 +228,7 @@ async function testerJeu(navigateur, id) {
     }
 
     // 3. Effacement (deux touchers).
+    etat.etape = 'effacement';
     await poserPuisOuvrir(page, id, posee, adresse);
     if (await ouvrirReprise(page)) {
       cadre = cadreDe(page);
@@ -213,6 +242,7 @@ async function testerJeu(navigateur, id) {
     }
 
     // 4. Nouvelle partie.
+    etat.etape = 'nouvelle partie';
     await poserPuisOuvrir(page, id, posee, adresse);
     if (await ouvrirReprise(page)) {
       await toucher(cadreDe(page), /nouvelle partie/i);
@@ -223,22 +253,61 @@ async function testerJeu(navigateur, id) {
   } catch (e) {
     problemes.push(e.message.split('\n')[0]);
   }
+  etat.etape = 'fermeture du contexte';
   await contexte.close();
   return { problemes: [...new Set(problemes)], notes };
 }
 
-const navigateur = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const lancerNavigateur = () => playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+let navigateur = await lancerNavigateur();
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const SUR_GITHUB = !!process.env.GITHUB_ACTIONS;
+// Version du navigateur : les défauts de toucher dépendent d'elle (voir l'en-tête).
+console.log(`${SUR_GITHUB ? '::notice::' : ''}sauvegarde testée avec le navigateur ${navigateur.version()}`);
+
+// Teste un jeu en DELAI_JEU_MS au plus. Page plantée ou test sans réponse :
+// navigateur relancé, jeu testé une seconde fois.
+async function testerJeuAvecDelai(id) {
+  let raison = '';
+  for (let essai = 1; essai <= 2; essai++) {
+    let minuteur, plante;
+    const delai = new Promise((r) => { minuteur = setTimeout(() => r('delai'), DELAI_JEU_MS); });
+    const plantage = new Promise((r) => { plante = () => r('plantage'); });
+    // Un essai abandonné continue en arrière-plan sur le navigateur fermé : ses erreurs sont ignorées.
+    const etat = { etape: 'ouverture du contexte' };
+    const essaiJeu = testerJeu(navigateur, id, () => plante(), etat).catch((e) => ({ problemes: [e.message.split('\n')[0]], notes: [] }));
+    const resultat = await Promise.race([essaiJeu, plantage, delai]);
+    clearTimeout(minuteur);
+    if (typeof resultat === 'object') {
+      if (essai > 1) resultat.notes.push(`second essai, après ${raison}`);
+      return resultat;
+    }
+    raison = (resultat === 'plantage' ? 'une page plantée' : `un test sans réponse pendant ${DELAI_JEU_MS / 1000} s`) + ` (étape « ${etat.etape} »)`;
+    console.log(`::warning::${id} : test de sauvegarde interrompu par ${raison} (essai ${essai} sur 2), navigateur relancé`);
+    await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
+    // Sur GitHub (machine jetable), un navigateur figé qui ne se ferme pas est arrêté de force : il garderait le processeur.
+    if (SUR_GITHUB) spawnSync('pkill', ['-9', '-f', '--', '--remote-debugging-pipe']);
+    navigateur = await lancerNavigateur();
+  }
+  return { problemes: [`test interrompu deux fois de suite, la dernière par ${raison} (navigateur relancé entre les deux)`], notes: [] };
+}
+
 let nbProblemes = 0;
 try {
   for (const id of ids) {
     if (!existsSync(path.join(DOSSIER_JEUX, id, 'game.json'))) { console.log(`✗ ${id} : jeu introuvable`); nbProblemes++; continue; }
-    const { problemes, notes } = await testerJeu(navigateur, id);
+    const debut = Date.now();
+    const { problemes, notes } = await testerJeuAvecDelai(id);
+    const secondes = Math.round((Date.now() - debut) / 1000);
     nbProblemes += problemes.length;
     console.log(`${problemes.length ? '✗' : '✓'} ${id}${notes.length ? `  (${notes.join(' ; ')})` : ''}`);
     for (const p of problemes) console.log(`    PROBLÈME : ${p}`);
+    // Sur GitHub, chaque problème devient aussi une annotation : on la lit sans les droits d'administration qu'exige le journal.
+    if (SUR_GITHUB && secondes > 60) console.log(`::warning::sauvegarde de ${id} : ${secondes} s pour ce jeu (40 s au plus d'habitude)`);
+    if (SUR_GITHUB) for (const p of problemes) console.log(`::error::sauvegarde de ${id} : ${p.replace(/[\r\n]+/g, ' ')}`);
   }
 } finally {
-  await navigateur.close();
+  await Promise.race([navigateur.close().catch(() => {}), pause(15000)]);
 }
 console.log(nbProblemes ? `\n${nbProblemes} problème(s).` : '\nSauvegarde : tout est bon.');
 process.exit(nbProblemes ? 1 : 0);

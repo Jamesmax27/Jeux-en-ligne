@@ -351,7 +351,7 @@ Demandes du propriétaire (12 décembre 2026) : sur les podiums, seulement des j
 - **Nouveautés : écriture** dans l'onglet « Nouveautés » de `/idees` (Cloudflare Access) :
   - titre (60 caractères), phrase (160) et texte complet facultatif (1 000, fenêtre « En savoir plus ») dans les 5 langues, le français obligatoire ; une langue vide prend l'anglais, puis le français (choix du propriétaire ; un bouton de traduction automatique viendra plus tard) ;
   - joueurs visés : tous, sans pseudo ou avec pseudo ;
-  - bouton : aucun, Choisir mon pseudo, Voir le classement, Mon profil ou Mes amis (liste fermée, jamais de lien vers un autre site) ;
+  - bouton : aucun, Choisir mon pseudo, Voir le classement, Mon profil, Mes amis, et depuis le 17 décembre 2026 Mon code de sauvegarde, Jeux multijoueur, Proposer un jeu (liste fermée `NOUVEAUTES_ACTIONS`, jamais de lien vers un autre site ; section 14.16) ;
   - début et fin (saisis à l'heure de l'appareil, gardés en millisecondes ; fin vide : sans fin), retour après la croix (0 à 30 jours, 3 par défaut), active ou retirée.
   - Table `nouveautes` (créée par `preparerTablesProfil`, référence `migrations/0008_nouveautes.sql`), sans aucune donnée sur les joueurs ; `POST /api/idees` `{ "type": "nouveautes" | "nouveaute-enregistrer" | "nouveaute-effacer" }` (`functions/_nouveautes.js`).
 - **Nouveautés : envoi** avec l'état du profil (champ `nouveautes` : annonces en cours ou qui commencent dans moins d'un jour, 5 au plus, liste gardée 1 minute par instance du serveur) : aucun appel en plus. Un appareil reçoit une annonce à la relecture de son profil (30 minutes au plus) ou à son prochain envoi.
@@ -365,3 +365,33 @@ Demandes du propriétaire (12 décembre 2026) : sur les podiums, seulement des j
 - **Tests** : `scripts/tester-profil.mjs` (sections « Podium réservé aux joueurs avec un pseudo » et « Nouveautés » : contrôle des champs, API de `/idees` avec un jeton Access, état du profil) ; `scripts/tester-invite-pseudo.mjs` (bannière dans le navigateur avec le vrai texte de la première annonce : priorités, place gardée, croix, bouton du pseudo, allemand à 360 px, ordinateur, langue sans texte ; onglet « Nouveautés » de `/idees` rempli à l'heure de Paris, avec un jeton Access d'essai ; médailles du classement de la semaine et du classement des étoiles d'un jeu ; adresse `/profil/#pseudo`).
 - **Premières annonces** (posées par le propriétaire dans `/idees`) : « Podium : il te faut un pseudo », pour les joueurs sans pseudo, jusqu'au lundi 14 décembre 2026 à 01:00 (heure de Paris) ; puis la même règle au présent, sans date de fin.
 - **Plus tard** : bouton « Traduire avec Claude » dans `/idees` ; déclencheurs de `validate.yml` pour `public/nouveautes.js` et `public/classement-*.js` (laissés de côté pour ne pas relancer le contrôle de tous les jeux le jour de la mise en ligne).
+
+### 14.16 Annonces préparées et trois nouveaux boutons (17 décembre 2026)
+
+Demandes du propriétaire (17 décembre 2026) : des annonces pour les fêtes et janvier, choisies parmi des idées proposées par Claude, mises **directement dans le site, dans les 5 langues**, sans rien recopier dans `/idees` ; trois nouveaux boutons.
+
+- **Boutons** (`NOUVEAUTES_ACTIONS` de `public/profil-reglages.js`, `adresseAction` de `public/nouveautes.js`, textes `nouveautes.action.code|multijoueur|proposer`, menu « Bouton » de `/idees`) :
+  - « Mon code de sauvegarde » (`code`) : page du profil, bloc du code déplié (`#bloc-code`, section 14.12) ;
+  - « Jeux multijoueur » (`multijoueur`) : accueil, rubrique « Multijoueur » choisie (adresse `/#multijoueur`, lue par `public/app.js` au démarrage et à chaque changement d'ancre, puis retirée de l'adresse) ; sur l'accueil, la bannière se ferme aussitôt ;
+  - « Proposer un jeu » (`proposer`) : formulaire public de demandes dans la langue de la page (`urlProposer`).
+  - Comme les autres boutons vers une page, ils valent lecture : l'annonce ne revient plus. Un ancien `nouveautes.js` resté sur un appareil ne les connaît pas et ne montre simplement pas de bouton.
+- **Annonces préparées** (`functions/_nouveautes-preparees.js`, choix du propriétaire « automatique à la mise en ligne ») : liste écrite dans le code, chaque annonce avec sa clé, ses joueurs visés, son bouton, son retour après la croix, ses dates (ISO, UTC) et ses textes dans les 5 langues (texte complet compris).
+  - `semerNouveautes` (`functions/_nouveautes.js`), appelée une fois par instance du serveur depuis `preparerTablesProfil` : pour chaque clé absente de la table `nouveautes_graines` (`cle`, `le` ; référence `migrations/0009_nouveautes-preparees.sql`), un seul lot D1 ajoute l'annonce **puis** note sa clé. L'ajout est conditionnel (clé encore absente au moment d'écrire) : deux instances qui démarrent en même temps ne créent pas de doublon.
+  - **Jamais deux fois** : une annonce préparée modifiée, retirée ou effacée dans `/idees` ne revient pas (sa clé reste notée). Le propriétaire les gère ensuite dans `/idees` comme les autres.
+  - Sautée si une annonce du même titre français est déjà en cours, ou sans fin, à son début (cas de l'annonce du pseudo, peut-être déjà posée à la main) ; sa clé est quand même notée.
+  - Une annonce refusée par `controlerNouveaute` est écartée avec un message dans le journal ; jamais d'erreur renvoyée au joueur.
+  - Tests : drapeau `NOUVEAUTES_PREPAREES = 'non'` dans l'environnement des tests qui comptent les annonces (`tester-profil`, `tester-amis`, `tester-stats`, `tester-demandes`, `tester-sauvegardes-nuage`, `tester-invite-pseudo`) ; le serveur local (`scripts/serve.mjs`) les ajoute.
+- **Annonces du 17 décembre 2026** (heure de Paris ; ordre d'affichage : la plus récente d'abord, jamais plus de 4 en cours en même temps, l'appareil en reçoit 5) :
+
+| Clé | Titre français | Joueurs | Bouton | Retour | Début | Fin |
+|---|---|---|---|---|---|---|
+| `2026-12-podium-pseudo` | Podium : il te faut un pseudo | sans pseudo | Choisir mon pseudo | 3 j | 14/12 01:00 | sans fin |
+| `2026-12-podium-chaque-semaine` | Le podium se joue chaque semaine | avec pseudo | Voir le classement | 7 j | 18/12 00:00 | sans fin |
+| `2026-12-famille` | Joue en famille à Noël | tous | Jeux multijoueur | 2 j | 19/12 00:00 | 25/12 00:00 |
+| `2026-12-nouveau-telephone` | Nouveau téléphone à Noël ? | tous | Mon code de sauvegarde | 3 j | 24/12 18:00 | 4/1 00:00 |
+| `2027-01-bonne-annee` | Bonne année : le classement repart à zéro | tous | Voir le classement | 3 j | 1/1 01:00 | 8/1 01:00 |
+| `2027-01-propose-ton-idee` | Ton idée peut devenir un jeu | tous | Proposer un jeu | 3 j | 8/1 01:00 | 22/1 01:00 |
+| `2027-01-jeux-a-100` | Termine tes jeux à 100 % | tous | Voir le classement | 3 j | 12/1 01:00 | 26/1 01:00 |
+
+  Comme toute annonce, elles ne s'affichent jamais le jour de la toute première visite d'un appareil (`NOUVEAUTES_JOURS_VISITE`). En anglais, espagnol et portugais, le podium se décide « le dimanche » et non « dimanche soir » : la semaine se clôt le lundi à 00:00 UTC, dimanche après-midi sur le continent américain.
+- **Ajouter une annonce préparée plus tard** : une entrée de plus dans `functions/_nouveautes-preparees.js`, avec une clé jamais utilisée (`AAAA-MM-sujet`) ; ne jamais réutiliser ni renommer une clé (l'annonce reviendrait). `scripts/tester-profil.mjs` contrôle chaque entrée (clés uniques, 5 langues, `controlerNouveaute`, 4 annonces en cours au plus à chaque heure).
