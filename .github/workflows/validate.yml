@@ -217,7 +217,8 @@ jobs:
             ids=$(printf '%s\n' $ids terres-cubiques | sort -u | tr '\n' ' ')
           fi
           # Jeux à test dédié (scripts/tests-jeux.json : sources assemblées, test en Node) : leur test tourne si le
-          # jeu, ses sources ou son script de test changent ; sources changées → le jeu assemblé passe aussi au robot.
+          # jeu, ses sources ou son script de test changent ; sources changées → le jeu assemblé passe aussi au robot ;
+          # scripts/tests-jeux.mjs changé → les tests dédiés de tous les jeux du registre (le lanceur se prouve ici).
           # Un nouveau jeu s'inscrit dans le registre, jamais ici : modifier ce fichier fait recontrôler tous les jeux.
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             registre=$(printf '%s\n' "$fichiers" | node scripts/tests-jeux.mjs --quoi $ids)

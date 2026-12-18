@@ -33,6 +33,9 @@
 // Chemins surveillés d'office : games/<id>/, le dossier de l'assembleur, le script du test.
 //   - un chemin surveillé modifié                → le test dédié du jeu tourne ;
 //   - dossier de l'assembleur ou « fichiers »    → le jeu assemblé passe aussi au robot.
+//   - ce script lui-même modifié                 → le test dédié de tous les jeux du registre tourne
+//                                                  (le lanceur change : il se prouve sur GitHub) ; une
+//                                                  entrée ajoutée au registre ne concerne que son jeu.
 // Garde-fou : tout sources/<id>/ ou scripts/tester-<id>.mjs d'un jeu publié doit avoir son entrée
 // (sauf HORS_REGISTRE, dont le test tourne ailleurs).
 // Code de sortie : 0 = tout est bon, 1 = au moins un problème.
@@ -45,6 +48,7 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRE = 'scripts/tests-jeux.json';
+const CE_SCRIPT = 'scripts/tests-jeux.mjs';
 // Fichiers de games/<id>/ comparés après le réassemblage (ce que les assembleurs écrivent).
 const COMPARES = ['index.html', 'game.json'];
 const ID_VALIDE = /^[a-z0-9-]+$/;
@@ -126,9 +130,11 @@ const concerne = (fichiers, prefixes) => fichiers.some((f) => prefixes.some((p) 
 function quoi(registre, fichiers, idsModifies) {
   const dedies = new Set();
   const robot = new Set();
+  // Le lanceur lui-même a changé : tous les tests dédiés tournent, pour le prouver sur GitHub.
+  const lanceurModifie = fichiers.includes(CE_SCRIPT);
   for (const [id, e] of registre) {
     const s = surveilles(id, e);
-    if (idsModifies.includes(id) || concerne(fichiers, s.dedie)) dedies.add(id);
+    if (lanceurModifie || idsModifies.includes(id) || concerne(fichiers, s.dedie)) dedies.add(id);
     if (concerne(fichiers, s.robot)) robot.add(id);
   }
   return { dedies: [...dedies].sort(), robot: [...robot].sort() };
