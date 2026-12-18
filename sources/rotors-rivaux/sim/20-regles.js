@@ -20,6 +20,14 @@
   //   z  dangers                  ob  objectif de mission     ev  événements [tk, type, a, b, c]
   //   rm gagnant de chaque manche (−1 : égalité)          ok  issue d'une mission (0 en cours, 1 réussie, −1 ratée)
   //   et étoiles d'une mission    tf  ticks joués dans la manche
+  // SURVIE (mode « survie » seulement ; absents ailleurs, pour que les autres parties gardent le même état) :
+  //   nc nombre de camps (les pilotes de l'équipe, 0 à nc − 1) ; les hélicos nc à n − 1 sont les robots
+  //      ennemis (h.en = 1, ok 0 tant que leur place est libre, pilotés par la simulation elle-même)
+  //   h.vs hélicos qui restent à un pilote
+  //   sv { v vague (0 avant la première), df difficulté (1 à 3), ech échelle des vagues (10 : un seul
+  //      vrai joueur), r ennemis qui restent à faire venir, ch 1 tant que le chef de la vague n'est pas
+  //      venu, t ticks avant la vague suivante (0 : vague en cours), sp ticks avant la prochaine arrivée,
+  //      k robots abattus en tout }
   // ==========================================================================
 
   var TILT = 6;                      // le tir suit la manette jusqu'à 6 directions (34°) de l'horizontale
@@ -46,9 +54,11 @@
 
   function depart(graine, config) {
     var cfg = config || {}, mi = missionDe(cfg), n, i;
+    var mode = !mi && SIM.modes && SIM.modes[cfg.mode] ? SIM.modes[cfg.mode] : null, survie = !!(mode && mode.survie);
     if (mi) n = 1 + mi.rob.length;
+    else if (survie) n = mode.equipes.length;
     else n = borne((Number.isInteger(cfg.camps) ? cfg.camps : 0) || (Array.isArray(cfg.ctl) ? cfg.ctl.length : 0) || CAMPS, 2, CAMPS);
-    var e = { a: graine >>> 0, n: n, mi: mi ? cfg.mission : 0, ph: PH_INTRO, t: T_INTRO, m: 0, M: mi ? 1 : MANCHES, ar: [],
+    var e = { a: graine >>> 0, n: n, mi: mi ? cfg.mission : 0, ph: PH_INTRO, t: T_INTRO, m: 0, M: mi || survie ? 1 : MANCHES, ar: [],
       tk: 0, dz: mi ? mi.dz : 1, h: [], p: [], mn: [], cx: [], cxt: CAISSE_PREMIERE, z: null, ob: null, ev: [], rm: [], ok: 0, et: 0, tf: 0, id: 0 };
     var alea = TR.aleaDe(e);
     // Arènes des manches : celle choisie (ou tirée), puis une de chacun des deux autres environnements.
@@ -66,7 +76,6 @@
         e.ar.push(choix[alea(choix.length)]);
       }
     }
-    var mode = !mi && SIM.modes && SIM.modes[cfg.mode] ? SIM.modes[cfg.mode] : null;
     for (i = 0; i < n; i++) {
       var eq = i;
       if (mode && Number.isInteger(mode.equipes[i])) eq = mode.equipes[i];
@@ -75,8 +84,24 @@
     }
     if (mi && mi.vies) e.h[0].vi = mi.vies;
     if (mi && mi.chef) { e.h[1].bo = B_ROQUETTE; e.h[1].bn = 9999; }
+    if (survie) preparerSurvie(e, cfg);
     placerManche(e, alea);
     return e;
+  }
+
+  // Survie : places des robots ennemis (vides au départ), hélicos des pilotes, échelle des vagues (fixée au
+  // départ d'après le nombre de vrais joueurs : chacun en plus fait venir 10 % de robots de plus).
+  function preparerSurvie(e, cfg) {
+    var nc = e.n, humains = 0, i;
+    for (i = 0; i < nc; i++) {
+      e.h[i].vs = SV_VIES;
+      if (!Array.isArray(cfg.ctl) || cfg.ctl[i] === 0) humains++;
+    }
+    if (humains < 1) humains = 1;
+    for (i = 0; i < SV_ENNEMIS; i++) { var h = nouvelHelico(1, 0); h.en = 1; h.ok = 0; e.h.push(h); }
+    e.nc = nc; e.n = nc + SV_ENNEMIS;
+    var df = Number.isInteger(cfg.niveau) && cfg.niveau >= 1 && cfg.niveau <= 3 ? cfg.niveau : 2;
+    e.sv = { v: 0, df: df, ech: 10 + (humains - 1), r: 0, ch: 0, t: 1, sp: 0, k: 0 };
   }
 
   // Place les hélicos et remet l'arène à neuf pour la manche e.m.
@@ -86,7 +111,7 @@
     e.p = []; e.mn = []; e.cx = []; e.cxt = CAISSE_PREMIERE;
     for (i = 0; i < e.n; i++) {
       var h = e.h[i], s = A.departs[i % A.departs.length];
-      if (!h.ok && !h.ta) h.ok = 1;
+      if (!h.ok && !h.ta && !h.en) h.ok = 1;
       h.x = s[0] * F; h.y = s[1] * F; h.vx = 0; h.vy = 0; h.fa = s[0] * 2 < A.W ? 1 : -1;
       h.pv = h.pvm; h.mt = 0; h.inv = 0; h.ch = 0; h.sc = 0; h.cd = 0; h.rc = 0; h.rq = 0; h.tt = 0; h.sh = 0; h.st = 0; h.tu = 0;
       if (!h.ta) { h.bo = 0; h.bn = 0; }
@@ -124,7 +149,7 @@
 
   // --- Ordres ---------------------------------------------------------------------------------------
   function valide(e, c, o) {
-    if (!(c >= 0 && c < e.n)) return false;
+    if (!(c >= 0 && c < (e.sv ? e.nc : e.n))) return false;
     if (o[0] === O_PILOTER) return o[1] >= 0 && o[1] <= 64 && o[2] >= 0 && o[2] <= 4;
     if (o[0] === O_TIRER) return o[1] === 0 || o[1] === 1;
     if (o[0] === O_BONUS) return true;
@@ -211,6 +236,11 @@
     evt(e, EV_ABATTU, c, src, cause);
     if (h.ta) { h.ok = 0; h.mt = 0; }
     if (h.vi > 0 && h.mo >= h.vi) { h.ok = 0; h.mt = 0; }
+    if (e.sv) {
+      // Survie : un robot ennemi abattu libère sa place ; un pilote perd un de ses hélicos.
+      if (h.en) { h.ok = 0; h.mt = 0; e.sv.k++; if (h.ta && src >= 0 && src < e.nc) e.h[src].P += SV_BONUS_CHEF; }
+      else if (--h.vs <= 0) { h.vs = 0; h.ok = 0; h.mt = 0; }
+    }
   }
 
   function exploser(e, x, y, r, deg, src, cause) {
@@ -245,12 +275,14 @@
       return;
     }
     var A = arene(e.ar[e.m]), c;
+    if (e.sv) piloterEnnemis(e, alea);
     for (c = 0; c < e.n; c++) avancerHelico(e, A, c);
     avancerProjectiles(e, A);
     avancerMines(e);
     if (!e.mi || MISSIONS[e.mi - 1].cx) avancerCaisses(e, A, alea);
     avancerDangers(e, A, alea);
     if (e.ob) avancerMission(e, A, alea);
+    if (e.sv) { e.tf++; avancerSurvie(e, A, alea); return; }
     e.t--; e.tf++;
     if (e.mi) verifierMission(e);
     else if (e.t <= 0) terminerManche(e);
@@ -417,7 +449,7 @@
       var p = A.caisses[e.cx[i].s];
       for (j = 0; j < e.n; j++) {
         var h = e.h[j];
-        if (!enVol(h) || h.ta || dist2(p[0], p[1], Math.floor(h.x / F), Math.floor(h.y / F)) >= R_CAISSE * R_CAISSE) continue;
+        if (!enVol(h) || h.ta || h.en || dist2(p[0], p[1], Math.floor(h.x / F), Math.floor(h.y / F)) >= R_CAISSE * R_CAISSE) continue;
         prendreBonus(e, j, e.cx[i].b);
         e.cx.splice(i, 1); i--;
         break;
@@ -586,6 +618,100 @@
     return false;
   }
 
+  // --- Survie ---------------------------------------------------------------------------------------
+  // Profil des robots ennemis : la difficulté choisie (1 facile -> profil 0, 3 difficile -> profil 2),
+  // un cran de plus toutes les 4 vagues, jusqu'au profil 3.
+  function profilEnnemi(sv) {
+    var k = sv.df - 1 + Math.floor((sv.v - 1) / (7 - sv.df));
+    return k < 0 ? 0 : k > 3 ? 3 : k;
+  }
+
+  function piloterEnnemis(e, alea) {
+    var N = NIV_ENNEMI[profilEnnemi(e.sv)];
+    for (var c = e.nc; c < e.n; c++) {
+      if (!e.h[c].ok || (e.tk + c) % PERIODE_BOT) continue;
+      var o = piloter(e, c, N, alea);
+      for (var j = 0; j < o.length; j++) ordre(e, c, o[j]);
+    }
+  }
+
+  // Robots ennemis en même temps au plus.
+  function plafondVague(sv) {
+    var n = 1 + Math.floor((3 + sv.v) * sv.ech / 20);
+    return n < SV_ENNEMIS ? n : SV_ENNEMIS;
+  }
+
+  function avancerSurvie(e, A, alea) {
+    var sv = e.sv, i, equipe = 0, vivants = 0;
+    for (i = 0; i < e.nc; i++) if (e.h[i].ok) equipe++;
+    if (!equipe) { e.ph = PH_FIN; evt(e, EV_FIN, sv.v, sv.k, 0); return; }
+    if (sv.t) { if (--sv.t === 0) lancerVague(e, alea); return; }
+    for (i = e.nc; i < e.n; i++) if (e.h[i].ok) vivants++;
+    if (sv.r + sv.ch > 0 && --sv.sp <= 0) {
+      if (vivants < plafondVague(sv)) { faireVenir(e, A, alea); vivants++; }
+      sv.sp = SV_APPARITION;
+    }
+    if (!vivants && !sv.r && !sv.ch) finVague(e);
+  }
+
+  // Vague suivante (ou d'abord une autre arène, toutes les SV_ARENE vagues).
+  function lancerVague(e, alea) {
+    var sv = e.sv;
+    if (e.m < Math.floor(sv.v / SV_ARENE)) {
+      var env = (ARENES[e.ar[e.m]].env + 1 + alea(2)) % 3, choix = [];
+      for (var j = 0; j < NB_ARENES; j++) if (ARENES[j].env === env) choix.push(j);
+      e.ar.push(choix[alea(choix.length)]);
+      e.M = e.ar.length;
+      e.ph = PH_ENTRE; e.t = T_ENTRE;
+      sv.t = 1;                          // la vague part au premier tick de jeu de la nouvelle arène
+      return;
+    }
+    sv.v++;
+    sv.r = Math.floor(((sv.df < 2 ? 1 : 2) + sv.v) * sv.ech / 10);
+    sv.ch = sv.v % SV_CHEF === 0 ? 1 : 0;
+    sv.sp = 20;
+    evt(e, EV_VAGUE, sv.v, sv.r + sv.ch, sv.ch);
+  }
+
+  // Un robot ennemi arrive (le chef d'abord) à un départ loin des pilotes.
+  function faireVenir(e, A, alea) {
+    var sv = e.sv, c = e.nc;
+    while (c < e.n && e.h[c].ok) c++;
+    if (c >= e.n) return;
+    var chef = sv.ch ? 1 : 0, h = nouvelHelico(1, chef);
+    h.en = 1;
+    if (chef) { h.bo = B_ROQUETTE; h.bn = 9999; sv.ch = 0; } else sv.r--;
+    e.h[c] = h;
+    var loin = [], best = 0, bd = -1, i;
+    for (i = 0; i < A.departs.length; i++) {
+      var s = A.departs[i], md = 100000000;
+      for (var o = 0; o < e.nc; o++) {
+        var g = e.h[o];
+        if (!enVol(g)) continue;
+        var d = dist2(s[0], s[1], Math.floor(g.x / F), Math.floor(g.y / F));
+        if (d < md) md = d;
+      }
+      if (md >= 320 * 320) loin.push(i);
+      if (md > bd) { bd = md; best = i; }
+    }
+    var p = A.departs[loin.length ? loin[alea(loin.length)] : best];
+    h.x = p[0] * F; h.y = p[1] * F; h.fa = p[0] * 2 < A.W ? 1 : -1; h.inv = INVULNERABLE;
+    evt(e, EV_REAPPARITION, c, 0, 0);
+  }
+
+  // Vague gagnée : un hélico de plus pour chacun, les pilotes tombés reviennent, tout le monde est réparé.
+  function finVague(e) {
+    var sv = e.sv;
+    for (var i = 0; i < e.nc; i++) {
+      var h = e.h[i];
+      h.vs = h.vs < SV_VIES_MAX ? h.vs + 1 : SV_VIES_MAX;
+      if (!h.ok) { h.ok = 1; h.mt = 1; }
+      else if (!h.mt) h.pv = h.pvm;
+    }
+    evt(e, EV_VAGUE_FIN, sv.v, 0, 0);
+    sv.t = e.m < Math.floor(sv.v / SV_ARENE) ? 1 : SV_PAUSE;
+  }
+
   // --- Fin d'une manche, fin de partie -------------------------------------------------------------
   // a passe-t-il devant b ? (manche : abattus, moins de chutes, dégâts)
   function devantManche(a, b) {
@@ -618,15 +744,21 @@
   }
   function egaux(a, b) { return a.P === b.P && a.K === b.K && a.Mo === b.Mo && a.Dg === b.Dg; }
   function classement(e) {
-    var l = [];
-    for (var c = 0; c < e.n; c++) l.push(c);
+    var l = [], n = e.sv ? e.nc : e.n;
+    for (var c = 0; c < n; c++) l.push(c);
     l.sort(function (x, y) { return devant(e.h[x], e.h[y]) ? -1 : devant(e.h[y], e.h[x]) ? 1 : x - y; });
     return l;
   }
 
   function fin(e) {
     if (e.ph !== PH_FIN) return null;
-    var n = Math.max(e.n, Array.isArray(e.ctl) ? e.ctl.length : 0), scores = [], c;
+    if (e.sv) {
+      // Survie : personne ne gagne ; la vague atteinte et les robots abattus font le résultat.
+      var sc = [], eqs = [];
+      for (var k = 0; k < e.nc; k++) { sc.push(e.h[k].P); eqs.push(0); }
+      return { gagnant: -1, scores: sc, equipes: eqs, raison: 'survie', vague: e.sv.v, abattus: e.sv.k, niveau: e.sv.df, classement: classement(e) };
+    }
+    var n =Math.max(e.n, Array.isArray(e.ctl) ? e.ctl.length : 0), scores = [], c;
     for (c = 0; c < n; c++) scores.push(c < e.n ? e.h[c].P : 0);
     if (e.mi) return { gagnant: e.ok > 0 ? 0 : e.n > 1 ? 1 : -1, scores: scores, mission: e.mi, reussi: e.ok > 0, etoiles: e.et, raison: e.ok > 0 ? 'mission' : 'echec' };
     // Points par équipe (une équipe par camp dans les modes actuels).

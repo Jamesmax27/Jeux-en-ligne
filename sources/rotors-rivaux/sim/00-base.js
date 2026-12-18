@@ -52,7 +52,8 @@
   var EV_ABATTU = 1, EV_TOUCHE = 2, EV_ROCHE = 3, EV_BONUS = 4, EV_CAISSE = 5, EV_EXPLOSION = 6, EV_TIR = 7,
     EV_STAL_CHUTE = 8, EV_STAL_BRIS = 9, EV_ECLAIR_ALERTE = 10, EV_ECLAIR = 11, EV_RAFALE_ALERTE = 12, EV_RAFALE = 13,
     EV_GEYSER_ALERTE = 14, EV_GEYSER = 15, EV_MANCHE = 16, EV_FIN_MANCHE = 17, EV_REAPPARITION = 18, EV_SURCHAUFFE = 19,
-    EV_BALLON = 20, EV_ANNEAU = 21, EV_FIN = 22, EV_GO = 23, EV_MINE_POSEE = 24, EV_BOUCLIER = 25;
+    EV_BALLON = 20, EV_ANNEAU = 21, EV_FIN = 22, EV_GO = 23, EV_MINE_POSEE = 24, EV_BOUCLIER = 25,
+    EV_VAGUE = 26, EV_VAGUE_FIN = 27;
 
   // --- Réglages du jeu (ticks de 50 ms, px, points de vie) ---------------------------------------
   var PV = 8;                          // points de vie d'un hélico
@@ -83,6 +84,11 @@
   var RAFALE_DELAI = 300, RAFALE_ALEA = 200, RAFALE_ALERTE = 30, RAFALE_DUREE = 80, RAFALE_FORCE = 7;
   var GEYSER_DELAI = 140, GEYSER_ALEA = 160, GEYSER_ALERTE = 30, GEYSER_DUREE = 50, GEYSER_DEG = 3, GEYSER_LARGE = 28, GEYSER_HAUT = 360;
   var COURANT = 5;                     // poussée vers le haut d'un courant chaud (par tick)
+  // Survie (mode « survie » : l'équipe contre des vagues de robots)
+  //   SV_ENNEMIS places des robots ennemis (en même temps au plus), SV_VIES hélicos de chaque pilote au départ,
+  //   +1 par vague gagnée jusqu'à SV_VIES_MAX ; SV_PAUSE ticks entre deux vagues, SV_APPARITION entre deux
+  //   arrivées ; un chef toutes les SV_CHEF vagues (SV_BONUS_CHEF points de plus), une autre arène toutes les SV_ARENE.
+  var SV_ENNEMIS = 8, SV_VIES = 3, SV_VIES_MAX = 5, SV_PAUSE = 100, SV_APPARITION = 30, SV_CHEF = 5, SV_BONUS_CHEF = 4, SV_ARENE = 3;
   // Missions
   var R_ANNEAU = 38, R_BALLON = 18, BALLONS_MAX = 6;
 

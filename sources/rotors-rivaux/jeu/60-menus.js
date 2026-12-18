@@ -1,17 +1,24 @@
 /*
  * 60-menus : écran titre, carte des 20 missions, briefing, partie contre des robots, partie en ligne
- * (rapide, privée par code de salon), options, pause, bilan de fin de partie.
+ * (partie rapide, partie créée ouverte à tous ou privée avec un code, « Rejoindre une partie » sans code,
+ * difficulté des robots), salle d'attente, options, pause, bilan de fin de partie (survie comprise).
  */
 (function () {
   'use strict';
   var RR = window.RR, D = RR.D, O = RR.O, T = RR.T, $ = RR.$, montrer = RR.montrer, creer = RR.creer, vider = RR.vider, P = RR.P;
   var TR = RR.TR, SIM = RR.SIM, JEL_SAVE = window.JEL_SAVE, JEU = RR.JEU, MISSIONS = D.MISSIONS, CARTES = D.CARTES, SEC = D.SEC;
   var DEBUG = !!window.JEL_DEBUG;          // mode test (?debug=1 dans l'adresse du lanceur) : toutes les missions ouvertes
+  var MODES = ['melee', 'melee4', 'duel', 'survie'];
   var partie = null;
-  var ctx = { genre: '', mission: 0, mode: 'melee', salon: null };     // la partie en cours ou la dernière jouée
-  // creer : j'ai ouvert le salon ; retour : on se retrouve dans le même salon après une partie.
-  var recherche = { salon: null, creer: false, retour: false, n: 1, mode: 'melee' };
+  // La partie en cours ou la dernière jouée (salon : code de la partie créée ; ouvert : ouverte à tous).
+  var ctx = { genre: '', mission: 0, mode: 'melee', niveau: 2, salon: null, ouvert: false };
+  // Recherche en ligne. sorte : 'rapide', 'creer' (j'ai créé la partie : moi seul la lance), 'code' (j'entre avec
+  // le code), 'rejoindre' (j'entre dans la plus ancienne partie ouverte) ; connu : mode et difficulté de la partie
+  // connus (une partie où l'on entre prend ceux de son créateur) ; vu : j'ai été admis dans la salle (au moins
+  // 2 pilotes) ; retour : on se retrouve dans la même partie après un bilan (« Rejouer ensemble »).
+  var recherche = { sorte: 'rapide', salon: null, ouvert: false, retour: false, n: 1, max: 0, reste: 0, mode: 'melee', niveau: 2, connu: true, vu: false, essai: 0 };
   var saisie = '', briefN = 1, retourOptions = 'titre', minuterieBilan = 0, suite = 0;
+  function aMode(m) { return typeof m === 'string' && Object.prototype.hasOwnProperty.call(SIM.modes, m) && MODES.indexOf(m) >= 0; }
 
   function clic(id, f) { $(id).addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); f(); }); }
   function ouvrirCarriere() {
@@ -39,36 +46,89 @@
   function lancerLibre() {
     var graine = RR.graineNeuve(), choix = { mode: P.lib.mode, niveau: P.lib.niveau };
     if (P.lib.carte !== '*') choix.carte = P.lib.carte;
-    ctx = { genre: 'libre', mission: 0, mode: P.lib.mode };
+    ctx = { genre: 'libre', mission: 0, mode: P.lib.mode, niveau: P.lib.niveau, salon: null, ouvert: false };
     partie.local({ graine: graine, config: TR.configMode(SIM, choix, 1, graine), camp: 0 });
   }
-  // creerSalon : j'ouvre une partie privée ; code : je rejoins celle-ci ; ni l'un ni l'autre : partie rapide.
-  // Une partie privée se joue toujours à 8 places (le moteur réunit les joueurs par code et par mode).
-  function lancerRecherche(creerSalon, code, retour) {
+  // Recherche en ligne. sorte : 'rapide' (même mode ; la difficulté est celle du premier pilote arrivé), 'creer'
+  // (je crée la partie, ouverte à tous si o.ouvert, avec un code tiré ici ; moi seul la lance), 'code' (j'entre dans
+  // la partie de ce code ; si son créateur s'en va, le pilote arrivé juste après lui prend la main),
+  // 'rejoindre' (j'entre dans la plus ancienne partie ouverte : le serveur remplace le code envoyé par le sien).
+  // o : { code, ouvert, retour, mode, niveau } (mode et difficulté : sinon ceux choisis sur l'écran « En ligne »).
+  function chercherEnLigne(sorte, o) {
+    o = o || {};
     clearTimeout(minuterieBilan);
-    var prive = !!(creerSalon || code), mode = prive ? 'melee' : P.ligne;
-    recherche.creer = !!creerSalon;
-    recherche.salon = creerSalon ? (code || TR.codeSalon()) : code || null;
-    recherche.retour = !!retour;
-    recherche.n = 1;
-    recherche.mode = mode;
-    var graine = RR.graineNeuve(), choix = { mode: mode };
-    if (prive) { choix.salon = recherche.salon; if (creerSalon) choix.creer = 1; }
-    ctx = { genre: 'ligne', mission: 0, mode: mode, salon: recherche.salon };
+    var mode = aMode(o.mode) ? o.mode : P.ligne, niveau = o.niveau >= 1 && o.niveau <= 3 ? o.niveau : P.niveau;
+    recherche = { sorte: sorte, salon: null, ouvert: !!o.ouvert, retour: !!o.retour, n: 1, max: SIM.modes[mode].equipes.length, reste: 0,
+      mode: mode, niveau: niveau, connu: sorte === 'rapide' || sorte === 'creer', vu: false, chef: false, essai: o.essai | 0 };
+    var choix = { mode: mode, niveau: niveau };
+    if (sorte === 'creer') { recherche.salon = o.code || TR.codeSalon(); choix.salon = recherche.salon; choix.creer = 1; choix.chef = 1; if (o.ouvert) choix.ouvert = 1; }
+    else if (sorte === 'code') { recherche.salon = o.code; choix.salon = o.code; }
+    else if (sorte === 'rejoindre') { choix.salon = TR.codeSalon(); choix.rejoindre = 1; }
+    ctx = { genre: 'ligne', mission: 0, mode: mode, niveau: niveau, salon: recherche.salon, ouvert: recherche.ouvert };
     RR.aller('salon');
-    $('salonTitre').textContent = T(prive ? (creerSalon && !retour ? 'tr.salonCree' : 'tr.salonRejoint') : 'tr.recherche');
-    montrer('trCode', prive); montrer('trCodeAide', prive);
-    $('trCode').textContent = recherche.salon || '';
-    peindreSieges(1);
-    $('trCompte').textContent = '';
-    montrer('trLancer', false);
-    partie.chercher({ config: choix, repli: { graine: graine, config: TR.configMode(SIM, { mode: mode }, 1, graine), camp: 0 } });
+    peindreSalle();
+    var graine = RR.graineNeuve();
+    partie.chercher({ config: choix, repli: { graine: graine, config: TR.configMode(SIM, { mode: mode, niveau: niveau }, 1, graine), camp: 0 } });
   }
-  function peindreSieges(n) {
-    var places = SIM.modes[recherche.mode].equipes.length;
+  // Salle d'attente : titre, mode et difficulté (partie rapide : le mode seul, la difficulté est celle du premier
+  // pilote arrivé), code (créateur, ou partie dont on connaît le code), places, bouton « Lancer » (partie rapide, ou
+  // créateur seulement, y compris celui qui a pris la main au départ du créateur ; dès 2 pilotes).
+  function peindreSalle() {
+    var r = recherche, chef = r.sorte === 'creer' || r.chef, rapide = r.sorte === 'rapide';
+    $('salonTitre').textContent = T(rapide ? 'tr.recherche' : chef ? (r.ouvert ? 'tr.salleOuverte' : 'tr.sallePrivee') : 'tr.salle');
+    var infos = $('trInfos');
+    infos.textContent = !r.connu ? '' : rapide ? T('mode.' + r.mode) : T('mode.' + r.mode) + ' · ' + T('niveau.' + r.niveau);
+    montrer(infos, r.connu);
+    var code = !rapide && !!r.salon && (chef || r.vu);
+    montrer('trCode', code); montrer('trCodeAide', code);
+    $('trCode').textContent = code ? r.salon : '';
+    $('trCodeAide').textContent = !code ? '' : T(chef ? (r.ouvert ? 'tr.codeAideOuverte' : 'tr.codeAide') : 'tr.codeAideInvite');
+    var places = r.max || SIM.modes[r.mode].equipes.length, n = Math.min(r.n, places);
     $('trJoueurs').textContent = T(n > 1 ? 'tr.joueurs' : 'tr.joueur', { n: n, max: places });
-    var z = $('trSieges'); vider(z);
-    for (var i = 0; i < places; i++) z.appendChild(creer('i', i < n ? 'pris' : ''));
+    var z = $('trSieges');
+    if (z.childElementCount !== places || z.dataset.n !== String(n)) {
+      vider(z); z.dataset.n = String(n);
+      for (var i = 0; i < places; i++) z.appendChild(creer('i', i < n ? 'pris' : ''));
+    }
+    var compte = '';
+    if (partie && partie.mode === 'connexion') compte = T('tr.connexion');
+    else if (rapide) compte = T('tr.compte', { n: Math.ceil(r.reste / 1000) });
+    else if (chef && r.sorte !== 'creer') compte = T('tr.chefNouveau');
+    else if (chef) compte = T(n > 1 ? 'tr.attenteChef' : 'tr.attenteSeul');
+    else if (r.vu) compte = T('tr.attenteLancement');
+    else compte = T('tr.connexion');
+    $('trCompte').textContent = compte;
+    var lancer = (rapide || chef) && n >= 2 && !(partie && partie.mode === 'connexion');
+    montrer('trLancer', lancer);
+    if (lancer) $('trLancer').textContent = T('tr.lancer', { n: n });
+  }
+  // Partie créée : le mode, la difficulté, le code de la salle et « tu es le créateur » (aussi quand on prend la main
+  // au départ du créateur) arrivent avec l'annonce d'attente du lanceur, que le moteur ne transmet pas au jeu : on
+  // les lit au passage (seulement depuis le lanceur, pendant l'attente).
+  window.addEventListener('message', function (ev) {
+    if (ev.source !== window.parent || RR.ecran !== 'salon' || !partie || partie.mode !== 'recherche') return;
+    var d = ev.data;
+    if (!d || d.type !== 'jel-tr' || d.etat !== 'attente') return;
+    if (aMode(d.mode) && d.niveau >= 1 && d.niveau <= 3) { recherche.mode = d.mode; recherche.niveau = d.niveau | 0; recherche.connu = true; }
+    if (TR.salonValide(d.salon)) { recherche.salon = d.salon; recherche.ouvert = d.ouvert === true; if (d.chef === true) recherche.chef = true; }
+    if (Number.isInteger(d.max) && d.max >= 2) recherche.max = d.max;
+    if (Number.isInteger(d.n) && d.n >= 1) { recherche.n = d.n; if (d.n >= 2) recherche.vu = true; }
+    ctx.mode = recherche.mode; ctx.niveau = recherche.niveau; ctx.salon = recherche.salon; ctx.ouvert = recherche.ouvert;
+    peindreSalle();
+  });
+  // Écran « En ligne » : mode, difficulté, message (aucune partie ouverte, partie fermée par son créateur).
+  function ouvrirLigne(cleMessage, appelCreer) {
+    peindreLigne();
+    var m = $('trMessage');
+    m.textContent = cleMessage ? T(cleMessage) : '';
+    montrer(m, !!cleMessage);
+    document.querySelectorAll('[data-tr="creer"]').forEach(function (b) { b.classList.toggle('appel', !!appelCreer); });
+    RR.aller('ligne');
+  }
+  function ouvrirCreer() {
+    $('creerInfos').textContent = T('mode.' + P.ligne) + ' · ' + T('niveau.' + P.niveau);
+    RR.aller('creer');
+    try { $('creerOuverte').focus({ preventScroll: true }); } catch (e) { /* rien */ }
   }
   function quitterPartie() {
     clearTimeout(minuterieBilan);
@@ -82,19 +142,21 @@
   // ------------------------------------------------------------------------------------------------
   function surEvenement(e) {
     if (e.type === 'recherche') {
-      var n = e.n || 1;
-      recherche.n = n;
-      peindreSieges(n);
-      $('trCompte').textContent = recherche.salon ? T('tr.attenteSalon') : T('tr.compte', { n: Math.ceil((e.reste || 0) / 1000) });
-      montrer('trLancer', n >= 2);
-      $('trLancer').textContent = T('tr.lancer', { n: n });
+      if (Number.isInteger(e.n) && e.n >= 1) { recherche.n = e.n; if (e.n >= 2) recherche.vu = true; }
+      if (Number.isInteger(e.max) && e.max >= 2) recherche.max = e.max;
+      recherche.reste = e.reste || 0;
+      if (RR.ecran === 'salon') peindreSalle();
     } else if (e.type === 'connexion') {
-      $('trCompte').textContent = T('tr.connexion');
-      montrer('trLancer', false);
+      if (RR.ecran === 'salon') peindreSalle();
     } else if (e.type === 'debut') {
       clearTimeout(minuterieBilan);
       var enLigne = e.mode !== 'local';
+      // Mode et difficulté de la partie qui commence (celle d'un créateur, du premier pilote arrivé en partie rapide,
+      // ou la mienne contre des robots).
+      var cf = partie.s && partie.s.config, voulu = ctx.niveau;
+      if (ctx.genre === 'ligne' && cf && aMode(cf.mode)) { ctx.mode = cf.mode; ctx.niveau = cf.niveau >= 1 && cf.niveau <= 3 ? cf.niveau : 2; }
       RR.jeu.entrer({ genre: ctx.genre, mission: ctx.mission, enLigne: enLigne });
+      if (ctx.genre === 'ligne' && enLigne && ctx.niveau !== voulu) RR.toast(T('tr.niveauPartie', { d: T('niveau.' + ctx.niveau) }), 'or', 5000);
       if (ctx.genre === 'ligne' && !enLigne && e.raison !== 'choix') RR.toast(T('tr.personne'), 'or', 5000);
       if (ctx.genre === 'ligne' && enLigne && !window.JEL_APERCU) P.stats.enLigne++;
     } else if (e.type === 'fin') {
@@ -103,10 +165,15 @@
       var res = e.resultat;
       minuterieBilan = setTimeout(function () { bilan(res); }, 1700);
     } else if (e.type === 'salon') {
-      if (e.raison === 'pris' && recherche.creer) {
-        if (recherche.retour) lancerRecherche(false, recherche.salon, true);
-        else lancerRecherche(true, null);
-      } else if (e.raison === 'inconnu' && recherche.retour) lancerRecherche(true, recherche.salon, true);   // le premier revenu rouvre le salon
+      var r = recherche, meme = { code: r.salon, ouvert: r.ouvert, retour: true, mode: r.mode, niveau: r.niveau, essai: r.essai + 1 };
+      // « Rejouer ensemble » : entrer, sinon rouvrir ; au-delà de 4 essais (partie complète), on s'arrête.
+      if (r.retour && r.essai >= 4) { RR.aller('code'); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); }
+      else if (e.raison === 'pris' && r.sorte === 'creer') {
+        if (r.retour) chercherEnLigne('code', meme);                    // un autre l'a déjà rouverte : on y entre
+        else chercherEnLigne('creer', { ouvert: r.ouvert });             // code déjà pris : on en tire un autre
+      } else if (e.raison === 'inconnu' && r.retour && r.sorte === 'code' && !r.vu) chercherEnLigne('creer', meme);   // le premier revenu rouvre la partie
+      else if (r.vu && r.sorte !== 'creer') ouvrirLigne('tr.fermee');      // le créateur est parti
+      else if (r.sorte === 'rejoindre') ouvrirLigne('tr.aucune', true);    // aucune partie ouverte
       else { RR.aller('code'); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = T('tr.codeInconnu'); }
     } else if (e.type === 'reseau') {
       if (e.ok) montrer('reseau', false);
@@ -207,16 +274,28 @@
   function peindreLibre() {
     var zm = $('libModes'), zc = $('libCartes'), zn = $('libNiveaux');
     vider(zm); vider(zc); vider(zn);
-    ['melee', 'melee4', 'duel'].forEach(function (m) { zm.appendChild(bouton(T('mode.' + m), P.lib.mode === m, function () { P.lib.mode = m; peindreLibre(); })); });
+    MODES.forEach(function (m) { zm.appendChild(bouton(T('mode.' + m), P.lib.mode === m, function () { P.lib.mode = m; peindreLibre(); })); });
     ['*'].concat(CARTES).forEach(function (c) { zc.appendChild(bouton(c === '*' ? T('arene.hasard') : T('arene.' + c), P.lib.carte === c, function () { P.lib.carte = c; peindreLibre(); })); });
     [1, 2, 3].forEach(function (v) { zn.appendChild(bouton(T('niveau.' + v), P.lib.niveau === v, function () { P.lib.niveau = v; peindreLibre(); })); });
+    $('libNote').textContent = noteMode(P.lib.mode, P.lib.niveau, false);
   }
-  function peindreModesLigne() {
+  // Explication sous les choix : règles du mode, record de survie de cette difficulté.
+  function noteMode(mode, niveau, enLigne) {
+    if (mode === 'survie') return T(enLigne ? 'tr.noteSurvie' : 'libre.noteSurvie') + (P.records[niveau] ? ' ' + T('tr.record', { n: P.records[niveau] }) : '');
+    return enLigne ? T('tr.note') : '';
+  }
+  function peindreLigne() {
     document.querySelectorAll('[data-act="trMode"]').forEach(function (b) {
       var oui = b.getAttribute('data-v') === P.ligne;
       b.classList.toggle('choisi', oui);
       b.setAttribute('aria-pressed', oui ? 'true' : 'false');
     });
+    document.querySelectorAll('[data-act="trNiveau"]').forEach(function (b) {
+      var oui = Number(b.getAttribute('data-v')) === P.niveau;
+      b.classList.toggle('choisi', oui);
+      b.setAttribute('aria-pressed', oui ? 'true' : 'false');
+    });
+    $('trNote').textContent = noteMode(P.ligne, P.niveau, true);
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -229,7 +308,7 @@
     saisie += c;
     $('trCodeMessage').textContent = '';
     peindreSaisie();
-    if (saisie.length === 4) { var code = saisie; setTimeout(function () { lancerRecherche(false, code); }, 150); }
+    if (saisie.length === 4) { var code = saisie; setTimeout(function () { chercherEnLigne('code', { code: code }); }, 150); }
   }
   function effacerCode() { saisie = saisie.slice(0, -1); peindreSaisie(); }
   function ouvrirCode() { saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = ''; RR.aller('code'); }
@@ -279,11 +358,11 @@
     if (d[0] === 'pv') return h.pv >= v;
     return false;
   }
-  function nomDe(e, c, moi) { return c === moi ? T('toi') : e.h[c].ta ? T('chef') : RR.nomCamp(c); }
+  function nomDe(e, c, moi) { return c === moi ? T('toi') : RR.nomDe(c, RR.sorte(e, c)); }
   function fiche(e, c, place, moi, statut) {
     var h = e.h[c], d = creer('div', 'fiche' + (c === moi ? ' moi' : ''));
     d.appendChild(creer('span', 'place', String(place)));
-    d.appendChild(RR.pastille(c, 26, h.ta));
+    d.appendChild(RR.pastille(c, 26, RR.sorte(e, c)));
     var tx = creer('span', 'txt');
     tx.appendChild(creer('b', '', nomDe(e, c, moi) + (statut ? ' · ' + statut : '')));
     tx.appendChild(document.createTextNode(T('bilan.ligne', { k: h.K, m: h.Mo })));
@@ -295,7 +374,7 @@
     var M = RR.jeu.M, e = partie.etat;
     if (!M || !e || !res) return;
     RR.jeu.lacherTout();
-    var moi = M.camp, n = ctx.genre === 'mission' ? ctx.mission : 0, gagne, bitsPartie = 0, h = e.h[moi];
+    var moi = M.camp, n = ctx.genre === 'mission' ? ctx.mission : 0, gagne, bitsPartie = 0, h = e.h[moi], eclat = null;
     var titre = $('bilanTitre'), sous = $('bilanSous'), liste = $('bilanListe'), manches = $('bilanManches'), defis = $('bilanDefis');
     vider(liste); vider(defis); manches.textContent = '';
     if (n) {
@@ -322,6 +401,22 @@
       if (e.n > 1) O.classement(e).forEach(function (c, i) { liste.appendChild(fiche(e, c, i + 1, moi, '')); });
       manches.textContent = T('bilan.stats', { t: RR.duree(e.tf / SEC), k: h.K, m: h.Mo, r: h.roc });
       if (bitsPartie && !window.JEL_APERCU) [1, 2, 4].forEach(function (b, i) { if (bitsPartie & b) setTimeout(function () { RR.jouerSon('etoile'); }, 500 + i * 260); });
+    } else if (e.sv) {
+      // Survie : l'équipe finit toujours par tomber ; la vague atteinte fait le score (record par difficulté).
+      var v = Math.max(1, res.vague || e.sv.v), df = res.niveau >= 1 && res.niveau <= 3 ? res.niveau : e.sv.df;
+      var record = !window.JEL_APERCU && v > (P.records[df] | 0);
+      if (record) P.records[df] = v;
+      gagne = false;
+      titre.textContent = T('bilan.survie', { n: v });
+      sous.textContent = T('bilan.survieSous', { k: res.abattus !== undefined ? res.abattus : e.sv.k, d: T('niveau.' + df) });
+      montrer('bilanEtoiles', false); montrer('bilanDefis', false);
+      var departS = M.ctlDepart || [];
+      (res.classement || O.classement(e)).forEach(function (c, i) {
+        var statut = c === moi ? '' : ctx.genre === 'ligne' ? (departS[c] ? T('bilan.robot') : e.ctl[c] ? T('bilan.parti') : T('bilan.joueur')) : T('bilan.allie');
+        liste.appendChild(fiche(e, c, i + 1, moi, statut));
+      });
+      manches.textContent = record ? T('bilan.nouveauRecord') : T('bilan.record', { d: T('niveau.' + df), n: P.records[df] });
+      eclat = record;                     // nouveau record : titre doré et fanfare
     } else {
       var cl = res.classement || O.classement(e), rang = cl.indexOf(moi) + 1;
       gagne = res.gagnant >= 0 && h.eq === res.gagnant;
@@ -340,7 +435,8 @@
       });
       manches.textContent = l.join(' · ');
     }
-    titre.className = gagne ? 'gagne' : 'perdu';
+    if (eclat === null) eclat = gagne;
+    titre.className = eclat ? 'gagne' : 'perdu';
     // Boutons
     $('bilanRejouerTexte').textContent = T(ctx.genre === 'ligne' ? (ctx.salon ? 'bilan.ensemble' : 'bilan.rejouerLigne') : 'bilan.rejouer');
     suite = n && gagne && n < RR.MISSIONS ? n + 1 : 0;
@@ -348,7 +444,7 @@
     $('bilanSuiteTexte').textContent = T(suite ? 'bilan.suivante' : 'bilan.missions');
     RR.aller('bilan');
     $('bilan').scrollTop = 0;
-    RR.jouerSon(gagne ? 'victoire' : 'defaite');
+    RR.jouerSon(eclat ? 'victoire' : 'defaite');
     RR.musique(null);
     if (window.JEL_APERCU) return;
     P.stats.parties++;
@@ -378,7 +474,7 @@
       onEffacer: function () { RR.carriere = false; RR.charger({ rr: { op: P.op } }); RR.aller('titre'); },
     });
   });
-  clic('bEnLigne', function () { ouvrirCarriere(); peindreModesLigne(); RR.aller('ligne'); });
+  clic('bEnLigne', function () { ouvrirCarriere(); ouvrirLigne(); });
   clic('bLibre', function () { ouvrirCarriere(); peindreLibre(); RR.aller('libre'); });
   clic('bOptions', function () { retourOptions = 'titre'; peindreOptions(); RR.aller('options'); });
   clic('misRetour', function () { RR.sauver(); RR.aller('titre'); });
@@ -388,16 +484,23 @@
   clic('libGo', function () { RR.sauver(); lancerLibre(); });
   clic('trRetour', function () { RR.sauver(); RR.aller('titre'); });
   document.querySelectorAll('[data-act="trMode"]').forEach(function (b) {
-    b.addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); P.ligne = b.getAttribute('data-v'); peindreModesLigne(); RR.sauver(); });
+    b.addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); if (aMode(b.getAttribute('data-v'))) P.ligne = b.getAttribute('data-v'); peindreLigne(); RR.sauver(); });
   });
-  document.querySelectorAll('[data-tr="chercher"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); lancerRecherche(false, null); }); });
-  document.querySelectorAll('[data-tr="creer"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); lancerRecherche(true, null); }); });
+  document.querySelectorAll('[data-act="trNiveau"]').forEach(function (b) {
+    b.addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); var v = Number(b.getAttribute('data-v')); if (v >= 1 && v <= 3) P.niveau = v; peindreLigne(); RR.sauver(); });
+  });
+  document.querySelectorAll('[data-tr="chercher"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); chercherEnLigne('rapide'); }); });
+  document.querySelectorAll('[data-tr="creer"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); ouvrirCreer(); }); });
+  document.querySelectorAll('[data-tr="entrer"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); chercherEnLigne('rejoindre'); }); });
   document.querySelectorAll('[data-tr="rejoindre"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); RR.jouerSon('clic'); ouvrirCode(); }); });
+  clic('creerOuverte', function () { RR.sauver(); chercherEnLigne('creer', { ouvert: true }); });
+  clic('creerPrivee', function () { RR.sauver(); chercherEnLigne('creer', { ouvert: false }); });
+  clic('creerRetour', function () { ouvrirLigne(); });
   document.querySelectorAll('[data-tr="robot"]').forEach(function (b) { b.addEventListener('click', function () { RR.demarrerSon(); partie.jouerRobot(); }); });
   clic('trLancer', function () { partie.lancer(); });
-  clic('trAnnuler', function () { try { partie.quitter(); } catch (e) { /* rien */ } RR.aller('ligne'); });
+  clic('trAnnuler', function () { try { partie.quitter(); } catch (e) { /* rien */ } ouvrirLigne(); });
   clic('trEffacer', effacerCode);
-  clic('trCodeRetour', function () { RR.aller('ligne'); });
+  clic('trCodeRetour', function () { ouvrirLigne(); });
   clic('optRetour', function () { RR.sauver(); RR.aller(retourOptions); });
   clic('optSon', function () { P.op.son = !P.op.son; peindreOptions(); RR.sauver(); });
   clic('optMusique', function () { P.op.musique = !P.op.musique; peindreOptions(); RR.sauver(); });
@@ -417,8 +520,8 @@
     quitterPartie();
     if (c.genre === 'mission') lancerMission(c.mission);
     else if (c.genre === 'libre') lancerLibre();
-    else if (c.salon) lancerRecherche(false, c.salon, true);
-    else lancerRecherche(false, null);
+    else if (c.salon) chercherEnLigne('code', { code: c.salon, ouvert: c.ouvert, retour: true, mode: c.mode, niveau: c.niveau });
+    else chercherEnLigne('rapide');
   });
 
   // Clavier dans les menus : code de salon, briefing, pause.
@@ -427,15 +530,16 @@
       var k = (e.key || '').toUpperCase();
       if (k.length === 1 && TR.ALPHABET_SALON.indexOf(k) >= 0) { taperCode(k); return true; }
       if (e.code === 'Backspace') { effacerCode(); return true; }
-      if (e.code === 'Escape') { RR.aller('ligne'); return true; }
+      if (e.code === 'Escape') { ouvrirLigne(); return true; }
       return false;
     }
+    if (RR.ecran === 'creer' && e.code === 'Escape') { ouvrirLigne(); return true; }
     if (RR.ecran === 'brief' && (e.code === 'Enter' || e.code === 'Space') && document.activeElement && document.activeElement.id !== 'briefRetour') { RR.demarrerSon(); lancerMission(briefN); return true; }
     if (RR.ecran === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) { fermerPause(); return true; }
     return false;
   };
   RR.surEcran = function (nom) {
-    if (nom === 'titre' || nom === 'missions' || nom === 'ligne' || nom === 'libre' || nom === 'brief') RR.musique('titre');
+    if (nom === 'titre' || nom === 'missions' || nom === 'ligne' || nom === 'creer' || nom === 'libre' || nom === 'brief') RR.musique('titre');
   };
 
   // La page se cache : pause (partie sur l'appareil), sauvegarde de la progression.
