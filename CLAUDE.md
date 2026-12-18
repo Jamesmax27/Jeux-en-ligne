@@ -4,7 +4,7 @@
 
 > **Jeux multijoueurs** : toute IA qui crée, modifie ou vérifie un jeu multijoueur (`"multijoueur": true` dans `game.json`, ou idée multijoueur de la boucle de nuit) lit d'abord **`docs/multijoueur.md`** en entier (architecture, Worker Cloudflare commun, règles des robots et de l'arbitre, étiquette « Multi », rubrique « Multijoueur », consignes de la boucle de nuit).
 
-> **Jeux en temps réel (1 contre 1, ou de 2 à 4 joueurs)** : toute IA qui crée, modifie ou vérifie un jeu `"temps_reel": true`, ou touche à `public/temps-reel/` ou `multijoueur/src/temps-reel/`, lit d'abord **`docs/cadrage-temps-reel.md`** (simulation déterministe, cadenceur, pair-à-pair et relais, robots, coûts : `docs/couts-temps-reel.md`).
+> **Jeux en temps réel (1 contre 1, ou de 2 à 8 joueurs)** : toute IA qui crée, modifie ou vérifie un jeu `"temps_reel": true`, ou touche à `public/temps-reel/` ou `multijoueur/src/temps-reel/`, lit d'abord **`docs/cadrage-temps-reel.md`** (simulation déterministe, cadenceur, pair-à-pair et relais, robots, coûts : `docs/couts-temps-reel.md`).
 
 > **Profil joueur (fidélisation)** : toute IA qui touche au profil (expérience, niveaux, badges, étoiles, séries, code de sauvegarde, classement, pastille, pages `/profil/` et `/classement/`) lit d'abord **`docs/cadrage-fidelisation.md`** (cahier des charges et choix retenus, section 14) ; toutes les valeurs réglables sont dans `public/profil-reglages.js`.
 
@@ -17,6 +17,8 @@
 > **Marmoria** (city-builder de cité romaine, développé par lots à partir de `sources/marmoria/`) : toute IA qui touche à `games/marmoria/`, `sources/marmoria/` ou `scripts/derogations-jeux.mjs` lit d'abord **`docs/cadrage-marmoria.md`** (cahier des charges du propriétaire, section 23 : organisation du code, réalisé et écarts par lot). On ne modifie jamais `games/marmoria/index.html` à la main : `node sources/marmoria/assembler.mjs`, puis `node scripts/tester-marmoria.mjs`.
 
 > **Cosmoria** (city-builder de colonie spatiale : le moteur de Marmoria sous un habillage de science-fiction entièrement refait) : toute IA qui touche à `games/cosmoria/`, `sources/cosmoria/` ou `scripts/tester-cosmoria.mjs` lit d'abord **`docs/cadrage-cosmoria.md`**, puis `sources/cosmoria/LEXIQUE.md` (les identifiants du moteur restent ceux de Marmoria : `temple_ceres` = noyau de Florea… ; ne pas les renommer). On ne modifie jamais `games/cosmoria/index.html` à la main : `node sources/cosmoria/assembler.mjs`, puis `node scripts/tester-cosmoria.mjs`.
+
+> **Tempête de cocos** (jeu de frappe en rythme : des pirates en 3D renvoient noix de coco et poissons volants, temps réel jusqu'à 8 joueurs, robots aux places libres) : toute IA qui touche à `games/tempete-de-cocos/`, `sources/tempete-de-cocos/` ou `scripts/tester-tempete-de-cocos.mjs` lit d'abord **`docs/cadrage-tempete-de-cocos.md`** et `docs/cadrage-temps-reel.md`, section 23. On ne modifie jamais `games/tempete-de-cocos/index.html` à la main : `node sources/tempete-de-cocos/assembler.mjs`, puis `node scripts/tester-tempete-de-cocos.mjs`.
 
 > Ce fichier donne à toute IA (Claude Code, Claude, autres agents) le contexte nécessaire pour travailler sur ce dépôt.
 > À placer à la racine du dépôt. Claude Code le lit automatiquement sous le nom `CLAUDE.md` ; pour d'autres IA, une copie nommée `AGENTS.md` peut être ajoutée.
@@ -49,7 +51,7 @@
 | Anti-robot | Cloudflare Turnstile (sur le premier vote d'un appareil) |
 | Profil joueur | `functions/api/profil.js`, `classement.js`, `profil-multi.js` + D1 (tables `profils*`) ; cache sur l'appareil `public/profil.js` ; `docs/cadrage-fidelisation.md` |
 | Multijoueur | Worker Cloudflare commun `fmg-multijoueur` (`multijoueur/`, `wss://multi.freemicrogames.com`), un Durable Object par partie (l'arbitre), WebSocket ; `docs/multijoueur.md` |
-| Temps réel (1 contre 1, jusqu'à 4 joueurs, coopération) | même Worker : Durable Objects « Rencontre » (recherche, partie privée par code de salon), « Duel » (signalisation WebRTC, relais à tick fixe), « Budget » (parties relayées du jour) ; pair-à-pair WebRTC (STUN public, pas de TURN) ; `public/temps-reel/` ; `docs/cadrage-temps-reel.md` |
+| Temps réel (1 contre 1, jusqu'à 8 joueurs, coopération) | même Worker : Durable Objects « Rencontre » (recherche, partie privée par code de salon), « Duel » (signalisation WebRTC, relais à tick fixe), « Budget » (parties relayées du jour) ; pair-à-pair WebRTC (STUN public, pas de TURN) ; `public/temps-reel/` ; `docs/cadrage-temps-reel.md` |
 | « Cités voisines » de Marmoria (provinces de 2 à 4 joueurs, commerce entre cités) | même Worker : Durable Object « Province » (`multijoueur/src/province.js`, `POST /province`, un par province, effacé 30 jours après la dernière visite) ; lanceur `public/province/lanceur.js` ; `docs/cadrage-marmoria.md` (16.7, 23.15), `docs/multijoueur.md` (14) |
 | Amis et présence | `functions/api/amis.js` + D1 (tables `amis`, `amis_reglages`) ; présence dans le Durable Object « Presence » du même Worker (`multijoueur/src/presence.js`), jamais dans D1 ; `public/amis.js` ; `docs/consigne-amis.md` |
 | Hors ligne | PWA : `manifest.webmanifest` + service worker `sw.js` |
@@ -120,6 +122,7 @@ Jeux-en-ligne/
 │  ├─ tester-rotors-rivaux.mjs  arènes, missions, modes et textes de « Rotors Rivaux » (docs/cadrage-rotors-rivaux.md), sur la simulation du jeu publié
 │  ├─ tester-poussiere-d-empire.mjs  test Node de la simulation de « Poussière d'Empire » (docs/cadrage-poussiere-d-empire.md)
 │  ├─ tester-casse-en-douce.mjs  critères de validation de « Casse en Douce » (docs/cadrage-casse-en-douce.md), sur la simulation du jeu publié
+│  ├─ tester-tempete-de-cocos.mjs  jugement des coups, renvois, canon, 20 niveaux et 6 modes joués par des robots (« Tempête de cocos », docs/cadrage-tempete-de-cocos.md)
 │  ├─ tests-jeux.json       registre des jeux à test dédié (sources assemblées, test en Node) : une entrée par jeu, jamais d'étape dans validate.yml
 │  ├─ tests-jeux.mjs        lit le registre : --verifier, --quoi (fichiers modifiés → jeux concernés), <id…> (test, réassemblage, comparaison)
 │  └─ validate-games.mjs    contrôle qualité des jeux
@@ -750,6 +753,12 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - Au passage : `tester-invite-pseudo.mjs` saisissait dans `/idees` une fin au 14 décembre 2026, refusée depuis cette date (fin passée) : date fixe en 2099.
   - Testé : `tester-profil.mjs` (annonces préparées : clés, 5 langues, contrôle, ordre d'affichage aux dates clés, jamais deux fois, deux instances en même temps, titre déjà posé), `tester-invite-pseudo.mjs` (les 3 boutons dans le navigateur, allemand, menu de `/idees`), `tester-amis`, `tester-stats` (avec `--navigateur`), `tester-demandes`, `tester-sauvegardes-nuage`, `check-i18n` (Edge), `verifier-seo`, `icones/generer.mjs --verifier`.
   - Reste (propriétaire) : relire les annonces dans `/idees` après la mise en ligne.
+- « Tempête de cocos », jeu de frappe en rythme à 8 — fait (branche `tempete-de-cocos`, 17 décembre 2026), demande du propriétaire : reprendre le principe d'un jeu de fête (des objets arrivent, on les frappe au bon moment, le plus de points gagne) dans un autre univers, avec des idées nouvelles, jusqu'à 8 joueurs, robots aux places libres, solo et en ligne. Ses choix (listes à cocher) : pirates dans la tempête, 3D à caméra fixe, quatre modes (4 contre 4, chacun pour soi à 8, 4 équipes de 2, tous contre la Grande Pieuvre), renvoi chez l'adversaire, fièvre et canon d'équipe, deux frappes (haute et basse), 3 manches, 6 ans et plus. Tout est décrit dans `docs/cadrage-tempete-de-cocos.md` (choix de Claude en section 2, état et mesures en section 6).
+  - `games/tempete-de-cocos/` (910 Ko, `"temps_reel": true`, `"places": 8`) : carrière de 20 niveaux contre des robots (60 étoiles, une leçon animée par nouveauté), partie libre, vestiaire (espèce, chapeau, rame débloqués avec les étoiles), partie en ligne (partie rapide en 4 contre 4, partie privée par code de salon dont la première lettre donne le mode), Three.js réduit recopié dans le fichier.
+  - Le coup est jugé à l'heure du geste sur l'appareil (ordre `FRAPPER` horodaté) : le délai du réseau ne change pas le jugement. Moteur, lanceur et Worker inchangés (`docs/cadrage-temps-reel.md`, section 23).
+  - Sources dans `sources/tempete-de-cocos/`, assemblées par `node sources/tempete-de-cocos/assembler.mjs` ; test et assembleur inscrits dans le registre `scripts/tests-jeux.json` (« Contrôle des jeux » lance le test, réassemble et compare ; en local : `node scripts/tests-jeux.mjs tempete-de-cocos`). Politique de confidentialité (fr, en) : jeux en temps réel de 2 à 8 joueurs (le premier joueur arrivé voit jusqu'à 7 adresses IP).
+  - Testé : `tester-tempete-de-cocos.mjs` (36 contrôles), `tester-temps-reel.mjs tempete-de-cocos`, `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`, parties dans Edge (390 × 844, 844 × 390, 1 366 × 768).
+  - Reste (propriétaire) : essai sur de vrais téléphones, seul puis à plusieurs ; difficulté de la carrière à juger avec un enfant. Le Worker se redéploie seul à la fusion.
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 
