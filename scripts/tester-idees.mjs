@@ -156,6 +156,52 @@ try {
     assert.equal(f.attente.statut, 'en_attente');
   });
 
+  // Jeux multijoueurs de la boucle en temps réel (décision du propriétaire du 17 décembre 2026).
+  const multiTR = (titre, plus = {}) => ({ titre, accroche: 'Accroche.', premieres_secondes: 'On touche.', relance: 'Revanche.', description: DESCRIPTION, genre: 'arcade', univers: ['nature'], ages: '7+', note: 8, multijoueur: true, ...plus });
+  test('ajouter : idée multijoueur de l\'agent en temps réel (8 places au plus), jamais au tour par tour', () => {
+    ecrire('prop.json', [
+      multiTR('Fete en temps reel', { temps_reel: true, places: 8 }),
+      multiTR('Tour par tour', { places: 4 }),
+      multiTR('Trop de places', { temps_reel: true, places: 9 }),
+      { ...multiTR('Temps reel sans multi', { temps_reel: true }), multijoueur: undefined },
+    ]);
+    lancer(['ajouter', 'prop.json', '--multi', '1']);
+    const file = lire('idees.json');
+    assert.deepEqual(file.map((x) => [x.titre, x.multijoueur, x.temps_reel, x.places]), [['Fete en temps reel', true, true, 8]]);
+    assert.deepEqual(Object.keys(file[0]).slice(5, 9), ['ages', 'multijoueur', 'temps_reel', 'places']);
+    lancer(['verifier']);
+  });
+
+  test('choisir --multi 1 : idée en temps réel choisie, ancienne idée de l\'agent au tour par tour jamais ; celle du propriétaire d\'abord', () => {
+    ecrire('idees.json', [
+      idee('tour-agent', { note: 9.5, multijoueur: true, places: 4 }),
+      idee('tr-agent', { note: 8, multijoueur: true, temps_reel: true, places: 6 }),
+      idee('solo', { note: 9 }),
+    ]);
+    const choix = JSON.parse(lancer(['choisir', '2', '--multi', '1']));
+    assert.deepEqual(choix.map((x) => [x.id, x.multijoueur, x.temps_reel, x.places]).sort(), [['solo', false, false, null], ['tr-agent', true, true, 6]]);
+    assert.equal(lancer(['manque-multi', '1']).trim(), '3');   // 3 visées, aucune en attente (tr-agent est en cours)
+    ecrire('idees.json', [idee('tour-perso', { source: 'humain', multijoueur: true, places: 4 }), idee('tr-agent', { note: 8, multijoueur: true, temps_reel: true })]);
+    assert.deepEqual(ids(lancer(['choisir', '1', '--multi', '1'])), ['tour-perso']);
+    assert.equal(lancer(['manque-multi', '1']).trim(), '2');   // tr-agent compte, tour-perso est en cours
+  });
+
+  test('controler : un jeu en temps réel correspond à une idée en temps réel', () => {
+    ecrire('idees.json', [idee('fete', { note: 8, multijoueur: true, temps_reel: true, places: 4, statut: 'en_cours' })]);
+    mkdirSync(path.join(BAC, 'games/fete'), { recursive: true });
+    mkdirSync(path.join(BAC, 'public'), { recursive: true });
+    const fiche = { id: 'fete', idee: 'fete', genre: 'arcade', univers: ['nature'], ages: '6+', temps_reel: true, places: 4 };
+    const entree = { id: 'fete', genre: 'arcade', genres_secondaires: [], univers: ['nature'], multijoueur: true, temps_reel: true, places: 4 };
+    ecrire('public/catalog.json', { games: [entree] });
+    const controler = (f) => { ecrire('games/fete/game.json', f); try { lancer(['controler', 'fete']); return 0; } catch (e) { return e.status; } };
+    assert.equal(controler(fiche), 0);
+    assert.equal(controler({ ...fiche, temps_reel: undefined, multijoueur: true }), 1);
+    assert.equal(controler({ ...fiche, multijoueur: true }), 1);
+    assert.equal(controler({ ...fiche, places: 8 }), 1);
+    rmSync(path.join(BAC, 'games/fete'), { recursive: true, force: true });
+    rmSync(path.join(BAC, 'public/catalog.json'), { force: true });
+  });
+
   test('sans le jury : fonctionnement inchangé', () => {
     ecrire('idees.json', [idee('a'), idee('b')]);
     assert.deepEqual(ids(lancer(['choisir', '1'], false)), ['a']);
