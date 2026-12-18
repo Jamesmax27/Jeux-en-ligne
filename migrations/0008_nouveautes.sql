@@ -11,7 +11,7 @@
 -- joueurs : ce qu'un joueur a vu ou fermé reste sur son appareil (fmg-nouveautes).
 --   textes        JSON { fr: { titre, texte, details }, en: {…}, es, pt, de }
 --   cible         'tous' | 'sans-pseudo' | 'avec-pseudo'
---   action        'aucune' | 'pseudo' | 'classement' | 'profil' | 'amis'
+--   action        'aucune' | 'pseudo' | 'classement' | 'profil' | 'amis' | 'code' | 'multijoueur' | 'proposer'
 --   rappel_jours  croix : la bannière revient au bout de N jours (0 : jamais)
 --   debut, fin    millisecondes ; fin NULL : sans fin
 --   active        0 : retirée (gardée dans la liste de /idees)
