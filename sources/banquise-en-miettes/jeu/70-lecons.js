@@ -6,6 +6,7 @@
  *  glisse : je file sur le ventre et pousse un pingouin rouge à l'eau ; il nage jusqu'à la rive.
  *  equipe : un rouge coule avec son glaçon, je pousse l'autre : mon coéquipier et moi tenons ensemble.
  *  fonte  : la grande fonte mange la banquise par le bord ; il faut rester au milieu.
+ *  poisson : un poisson doré saute sur un glaçon ; j'y arrive avant le pingouin rouge.
  * F.lecons.jouer(canvas, n) → { arreter }.
  */
 (function () {
@@ -20,7 +21,7 @@
 
   // glacons : [x, y, début de la fissure, coulée, regel (null : jamais)] ; fonte : [[r² minimal, fissure,
   // coulée]…] ; pingouins : { c, moi, cles: [[t, x, y]], sauts: [[t0, t1]], glisses: [[t0, t1]],
-  // etourdi: [t0, t1], plouf: t } ; evts : [t, 'etoile', x, y].
+  // etourdi: [t0, t1], plouf: t } ; evts : [t, 'etoile', x, y] ; poissons : [x, y, apparition, pris].
   var SCRIPTS = {
     saut: {
       duree: 6.6,
@@ -64,11 +65,23 @@
       ],
       evts: [[5.6, 'etoile', 0, 0.4]],
     },
+    poisson: {
+      duree: 6.4,
+      glacons: [],
+      poissons: [[1, -1, 0.8, 3.0]],
+      pingouins: [
+        { c: BLEU, moi: true, cles: [[0, -2.0, 1.6], [0.9, -2.0, 1.6], [3.0, 1, -1], [4.4, 0.3, -0.3], [6.4, 0.3, -0.3]] },
+        { c: ROUGE, cles: [[0, 2.5, 1.9], [1.3, 2.5, 1.9], [3.2, 1.6, -0.2], [4.6, 2.0, 0.8], [6.4, 2.0, 0.8]] },
+        { c: JAUNE, cles: [[0, -0.8, -2.4], [3.0, -1.2, -2.0], [6.4, -1.0, -2.3]] },
+      ],
+      evts: [[3.0, 'etoile', 1, -1]],
+    },
   };
 
   function lecon(n) {
     if (n <= 2) return 'saut';
     if (n === 3) return 'glisse';
+    if (n === 4) return 'poisson';          // le niveau où arrivent les poissons dorés
     var L = O.NIVEAUX[n - 1];
     if (L.eq) return 'equipe';
     return ['glisse', 'fonte', 'saut'][n % 3];
@@ -220,6 +233,18 @@
         ctx.beginPath(); ctx.moveTo(mx - L, my - L * 0.3); ctx.lineTo(mx - L * 0.2, my + L * 0.1); ctx.lineTo(mx + L * 0.3, my - L * 0.4); ctx.lineTo(mx + L, my + L * 0.2);
         ctx.moveTo(mx - L * 0.2, my + L * 0.1); ctx.lineTo(mx, my + L); ctx.stroke();
       }
+    });
+    // Poisson doré : il sautille sur son glaçon, dans une lueur, jusqu'à ce qu'un pingouin le touche.
+    (sc.poissons || []).forEach(function (p) {
+      if (t < p[2] || t >= p[3]) return;
+      var a = Math.min(1, (t - p[2]) / 0.35), x = X(p[0]), sol = Y(p[1]), y = sol - Math.abs(Math.sin((t - p[2]) * 5)) * s * 0.16, r = s * 0.42 * a;
+      var g = ctx.createRadialGradient(x, sol, 0, x, sol, s * 0.95);
+      g.addColorStop(0, 'rgba(255,224,110,0.8)'); g.addColorStop(1, 'rgba(255,224,110,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, sol, s * 0.95, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff9d2e'; ctx.beginPath(); ctx.moveTo(x + r * 0.7, y); ctx.lineTo(x + r * 1.5, y - r * 0.6); ctx.lineTo(x + r * 1.5, y + r * 0.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.ellipse(x - r * 0.15, y - r * 0.2, r * 0.5, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a2a10'; ctx.beginPath(); ctx.arc(x - r * 0.55, y - r * 0.1, r * 0.11, 0, Math.PI * 2); ctx.fill();
     });
     // Pingouins : ceux à l'eau d'abord, puis ceux sur la glace.
     var ordre = sc.pingouins.slice().sort(function (a, b) { return (a.plouf !== undefined && t >= a.plouf ? 0 : 1) - (b.plouf !== undefined && t >= b.plouf ? 0 : 1); });
