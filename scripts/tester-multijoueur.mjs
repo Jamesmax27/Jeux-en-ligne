@@ -37,6 +37,26 @@
 //     PSEUDOS_ENTIERS_DEPUIS, avertissement pour les plus anciens.
 // Code de sortie : 0 = tout est bon, 1 = problème(s), 2 = panne de l'outil.
 // Le mode --navigateur nécessite Playwright (ou CHROMIUM_PATH, ex. Edge).
+// Téléphone imité en densité d'écran 1, et non 2 comme un vrai téléphone : à
+// densité 2, les navigateurs récents (Edge 159 sur le PC du propriétaire, Chrome 159
+// de certaines machines de GitHub) affichent par moments le cadre du jeu à moitié de
+// sa taille et y envoient les touchers à côté du bouton visé. Le jeu se met alors en
+// page pour une fenêtre minuscule : pseudos coupés lettre par lettre, plateau de
+// taille négative (erreur « roundRect … Radius value … is negative » dans
+// expedition-photo-de-la-savane, le-marathon-de-minuit et
+// le-scriptorium-du-moine-sans-ombre), autant de faux défauts (décembre 2026 :
+// « Contrôler le multijoueur » en échec sur GitHub ; mêmes échecs en local à
+// densité 2, aucun à densité 1 ; même choix dans scripts/tester-sauvegarde.mjs).
+// Coupure du réseau : le moteur ne passe en solo qu'une fois sa file d'affichage
+// vidée (5 s relevées pour le-marathon-de-minuit) ; le test l'attend ATTENTE_SOLO_MS
+// au plus. La partie doit reprendre au même point si la manche était en cours sur
+// le serveur ; coupée entre deux manches (salon), elle recommence une manche contre
+// des robots, comme prévu par le moteur.
+// Temps maximal par jeu dans le navigateur (DELAI_JEU_MS) : au-delà, ou si la page
+// du jeu plante (Playwright peut alors attendre sans fin), le jeu est nommé en échec
+// et le navigateur relancé pour les jeux suivants. Sur GitHub, chaque problème
+// devient une annotation ::error:: et la version du navigateur une annotation
+// ::notice:: (lisibles sans les droits qu'exige le journal).
 // ==========================================================================
 
 import { readFile, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -50,6 +70,9 @@ const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT_TEST = 8126;
 const MANCHES = 12;                 // manches simulées par contrôle
 const ACTIONS_MAX = 3000;           // actions au plus par manche
+const DELAI_JEU_MS = 180000;        // temps maximal d'un jeu dans le navigateur (voir l'en-tête)
+const ATTENTE_SOLO_MS = 15000;      // connexion coupée : attente du passage en solo
+const SUR_GITHUB = !!process.env.GITHUB_ACTIONS;
 // Pseudos coupés (salon plein, table pleine) : bloquant pour les jeux ajoutés à partir de
 // cette date ("added" de game.json) ; simple avertissement pour les plus anciens, publiés
 // avant ce contrôle (décision du propriétaire, 12 novembre 2026 : à corriger à part).
@@ -556,216 +579,263 @@ async function testerNavigateur(jeux) {
   if (build.status !== 0) { console.error(build.stdout, build.stderr); process.exit(2); }
   const serveur = spawn(process.execPath, [path.join(RACINE, 'scripts', 'serve.mjs')], { env: { ...process.env, PORT: String(PORT_TEST) }, stdio: 'ignore' });
   const base = `http://localhost:${PORT_TEST}`;
-  const navigateur = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const lancerNavigateur = () => playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  let navigateur = await lancerNavigateur();
+  // Version du navigateur : les défauts de la densité 2 dépendent d'elle (voir l'en-tête).
+  console.log(`${SUR_GITHUB ? '::notice::' : ''}multijoueur testé avec le navigateur ${navigateur.version()}`);
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
   try {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch { /* pas prêt */ } await attendre(100); }
     for (const { id, regles: r } of jeux) {
-      const sujet = id;
-      const dossier = path.join(RACINE, 'captures', 'multijoueur', id);
-      await rm(dossier, { recursive: true, force: true });
-      await mkdir(dossier, { recursive: true });
-      const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'fr-FR' });
-      const page = await contexte.newPage();
-      const erreurs = [];
-      page.on('pageerror', (e) => erreurs.push(`erreur JavaScript : ${e.message}`));
-      page.on('console', (m) => { if (m.type() === 'error') erreurs.push(`erreur console : ${m.text().slice(0, 160)}`); });
-
-      // Faux serveur : un arbitre en mémoire, la page est le joueur « page ».
-      let route = null;
-      const faux = new Set();          // faux joueurs ajoutés par le test
-      const arbitre = new Arbitre(r, {
-        salon: true,
-        delaiJoueur: 4000,
-        envoyer: (cle, m) => {
-          if ((cle === null || cle === 'page') && route) { try { route.send(JSON.stringify(m)); } catch { /* fermée */ } }
-        },
-      });
-      // Les faux joueurs jouent leur tour avec le robot des règles.
-      const fauxJouent = setInterval(() => {
-        if (arbitre.phase !== 'jeu') return;
-        const s = r.aQui(arbitre.etat);
-        const cle = arbitre.sieges[s];
-        if (faux.has(cle)) arbitre.recevoir(cle, { t: 'action', n: arbitre.n, a: r.bot(copie(arbitre.etat), s, Math.random, 0.5) });
-      }, 500);
-      const reveils = setInterval(() => { if ((arbitre.prochainReveil() ?? Infinity) <= Date.now()) arbitre.reveil(); }, 200);
-      await page.routeWebSocket(/\/multi\/ws\?/, (ws) => {
-        route = ws;
-        ws.onMessage((texte) => {
-          if (texte === 'ping') { ws.send('pong'); return; }
-          try { arbitre.recevoir('page', JSON.parse(texte)); } catch { /* illisible */ }
-        });
-        ws.onClose(() => { arbitre.quitter('page'); route = null; });
-        arbitre.rejoindre('page');
-        arbitre.demarrer();
-      });
-
-      const etatJeu = (cadre) => cadre.evaluate(() => {
-        const p = window.JEL_MULTI?.derniere;
-        return p ? { mode: p.mode, n: p.n, sieges: p.sieges(), phase: p.phase, siege: p.siege } : null;
-      }).catch(() => null);
-      const capturer = (nom) => page.screenshot({ path: path.join(dossier, nom) });
-      // Pseudos coupés (docs/multijoueur.md, section 3, « Amis ») : chaque texte de la page qui
-      // contient un pseudo des faux joueurs doit se lire en entier. Coupé = raccourci par le code
-      // du jeu (début du pseudo suivi de « … »), ellipse (le texte déborde d'un élément en
-      // text-overflow: ellipsis) ou texte qui sort d'un parent en overflow hidden/clip.
-      // Les pseudos dessinés sur un canvas ne sont pas vus ici (relecture des captures).
-      const pseudosCoupes = (cadre, noms) => cadre.evaluate((noms) => {
-        const coupes = [];
-        const sansBlancs = (t) => String(t).replace(/[\s  ]/g, '');
-        const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
-          const el = n.parentElement;
-          if (!el || /^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName)) continue;
-          if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-          const texte = sansBlancs(n.textContent);
-          const raccourci = noms.find((x) => {
-            const nx = sansBlancs(x);
-            if (texte.includes(nx)) return false;
-            for (let k = nx.length - 1; k >= 2; k--) if (texte.includes(nx.slice(0, k) + '…') || texte.includes(nx.slice(0, k) + '...')) return true;
-            return false;
-          });
-          if (raccourci) { coupes.push(`« ${raccourci} » (raccourci par le jeu : « ${n.textContent.trim().slice(0, 40)} »)`); continue; }
-          const nom = noms.find((x) => texte.includes(sansBlancs(x)));
-          if (!nom) continue;
-          const plage = document.createRange();
-          plage.selectNodeContents(n);
-          const rt = plage.getBoundingClientRect();
-          if (!rt.width || !rt.height) continue;
-          for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
-            const s = getComputedStyle(a);
-            if (s.textOverflow === 'ellipsis' && a.scrollWidth > a.clientWidth + 1) { coupes.push(`« ${nom} » (ellipse sur ${a.tagName.toLowerCase()}${a.className ? '.' + String(a.className).trim().split(/\s+/).join('.') : ''})`); break; }
-            const cx = /hidden|clip/.test(s.overflowX), cy = /hidden|clip/.test(s.overflowY);
-            if (!cx && !cy) continue;
-            const ra = a.getBoundingClientRect();
-            if ((cx && (rt.left < ra.left - 1 || rt.right > ra.right + 1)) || (cy && (rt.top < ra.top - 1 || rt.bottom > ra.bottom + 1))) {
-              coupes.push(`« ${nom} » (déborde de ${a.tagName.toLowerCase()}${a.className ? '.' + String(a.className).trim().split(/\s+/).join('.') : ''}, overflow hidden)`);
-              break;
-            }
-          }
-        }
-        return [...new Set(coupes)];
-      }, noms).catch(() => []);
-      // Toucher un bouton du jeu. Si le navigateur refuse le toucher (élément posé par-dessus,
-      // hors de l'écran… : ça arrive sur les machines de GitHub, dont les polices Linux décalent
-      // la mise en page), la raison et une capture sont notées, puis le bouton est actionné
-      // directement : le test vérifie quand même ce qu'il déclenche.
-      const toucher = async (locator, nom) => {
-        try {
-          await locator.click({ timeout: 8000 });
-        } catch (err) {
-          const raison = String(err.message).split('\n').filter((l) => /intercepts|outside|not stable|not visible|disabled|detached|waiting/i.test(l)).slice(-3).join(' | ');
-          noter(sujet, `navigateur : clic refusé sur ${nom} (${raison || String(err.message).split('\n')[0]}) : bouton actionné directement ; capture ${nom}-refuse.png`);
-          await capturer(`${nom}-refuse.png`).catch(() => {});
-          await locator.evaluate((el) => el.click());
-        }
-      };
-      // Les messages passent par la file d'affichage du jeu (coups espacés de delaiBot) :
-      // on attend qu'elle soit vide avant de regarder (15 s au plus).
-      const attendreFile = async (cadre) => {
-        for (let k = 0; k < 75; k++) {
-          await attendre(200);
-          const vide = await cadre.evaluate(() => (window.JEL_MULTI?.derniere?.file?.length ?? 0) === 0).catch(() => true);
-          if (vide) return;
-        }
-      };
-
-      try {
-        await page.goto(`${base}/play.html?id=${id}&multi=ws://localhost:${PORT_TEST}/multi`);
-        await attendre(2500);
-        const cadre = page.frames().find((f) => f.url() === 'about:srcdoc');
-        if (!cadre) throw new Error('le jeu ne se charge pas dans le lanceur');
-        const bouton = cadre.locator('[data-multi="jouer"]').first();
-        if (!(await bouton.count())) throw new Error('aucun bouton data-multi="jouer" (partie en ligne) sur l\'écran titre');
-        await toucher(bouton, 'jouer');
-        await attendre(3000);
-        let e = await etatJeu(cadre);
-        if (e?.mode !== 'en-ligne') probleme(sujet, `navigateur : la partie ne passe pas en ligne avec le serveur (mode : ${e?.mode ?? 'aucune partie JEL_MULTI'})`);
-        if (e?.phase !== 'salon') probleme(sujet, `navigateur : pas de salon d'attente à l'arrivée (phase : ${e?.phase})`);
-        await capturer('1-salon.png');
-
-        // Le salon se remplit de vrais joueurs (nombre maximum de joueurs), puis le chef (la page) lance.
-        for (let k = 2; k <= r.places; k++) { faux.add(`faux-${k}`); arbitre.rejoindre(`faux-${k}`); }
-        // Pseudos des vrais joueurs (comme partie.js : pseudo choisi, ou nombre du pseudo par défaut).
-        // « Capitaine Comète » : 16 caractères, la longueur maximale d'un pseudo (PSEUDO_MAX).
-        const PSEUDOS = ['Léa', 'Tom Pouce', null, 'Capitaine Comète', 'Malik', 'Inès', 'Hugo', 'Sacha', 'Lou'];
-        route?.send(JSON.stringify({ t: 'noms', noms: arbitre.sieges.map((c, s) => (c === null || c === 'page' ? null : PSEUDOS[s % PSEUDOS.length] ? { p: PSEUDOS[s % PSEUDOS.length] } : { u: 4821 })) }));
-        await attendre(1000);
-        await attendreFile(cadre);
-        e = await etatJeu(cadre);
-        const humains = e?.sieges?.filter((x) => x.humain).length ?? 0;
-        if (humains !== r.places) probleme(sujet, `navigateur : ${r.places} vrais joueurs dans le salon, le jeu en montre ${humains}`);
-        const nommes = e?.sieges?.filter((x) => x.humain && !x.moi && x.nom).length ?? 0;
-        // Pseudos tels que le jeu les a reçus (« Joueur 4 821 », traduit par le lanceur, compris).
-        const nomsAttendus = [...new Set((e?.sieges || []).filter((x) => x.humain && !x.moi && x.nom).map((x) => String(x.nom)))];
-        // Bloquant pour un jeu récent, avertissement pour un jeu publié avant le contrôle.
-        const ajoute = String(fiches.get(id)?.added || '');
-        const signalerCoupes = (m) => (ajoute && ajoute < PSEUDOS_ENTIERS_DEPUIS
-          ? noter(sujet, `attention (jeu ajouté le ${ajoute}, avant le ${PSEUDOS_ENTIERS_DEPUIS} : non bloquant) : ${m}`)
-          : probleme(sujet, m));
-        if (nommes !== r.places - 1) probleme(sujet, `navigateur : pseudos des autres joueurs non reçus par le jeu (${nommes} sur ${r.places - 1})`);
-        await capturer('2-salon-plein.png');
-        const coupesSalon = await pseudosCoupes(cadre, nomsAttendus);
-        if (coupesSalon.length) signalerCoupes(`navigateur : pseudos coupés dans le salon plein (capture 2-salon-plein.png) : ${coupesSalon.join(' ; ')}. Un pseudo (16 caractères au plus) doit se lire en entier sur 390 px : pas de white-space: nowrap + text-overflow: ellipsis sur le nom, le laisser passer à la ligne (white-space: normal; overflow-wrap: anywhere), police plus petite ou nom sous l'avatar`);
-        const lancer = cadre.locator('[data-multi="lancer"]').first();
-        if (!(await lancer.isVisible().catch(() => false))) probleme(sujet, 'navigateur : le chef ne voit pas de bouton data-multi="lancer" dans le salon');
-        else await toucher(lancer, 'lancer');
-        await attendre(1500);
-        await attendreFile(cadre);
-        e = await etatJeu(cadre);
-        if (e?.phase !== 'jeu' && arbitre.phase === 'salon') probleme(sujet, 'navigateur : le bouton du chef ne lance pas la manche');
-        await capturer('3-table-pleine.png');
-        const coupesTable = await pseudosCoupes(cadre, nomsAttendus);
-        if (coupesTable.length) signalerCoupes(`navigateur : pseudos coupés à table pleine (capture 3-table-pleine.png) : ${coupesTable.join(' ; ')}. Un pseudo (16 caractères au plus) doit se lire en entier sur 390 px dans les places, le tour en cours et le classement : le laisser passer à la ligne (white-space: normal; overflow-wrap: anywhere) ou réduire la police, jamais d'ellipse`);
-        const nAvant = e?.n ?? 0;
-        await attendre(6000);
-        e = await etatJeu(cadre);
-        if ((e?.n ?? 0) <= nAvant && e?.phase === 'jeu') probleme(sujet, 'navigateur : la partie n\'avance pas avec tous les joueurs (coups des autres non affichés ?)');
-        await capturer('4-partie.png');
-        for (const cle of faux) arbitre.quitter(cle);
-        faux.clear();
-        await attendre(500);
-        await attendreFile(cadre);
-        e = await etatJeu(cadre);
-        if (e?.sieges?.filter((x) => x.humain).length !== 1) probleme(sujet, 'navigateur : après le départ des autres joueurs, le jeu ne montre pas leurs places reprises par des robots');
-
-        // Réseau coupé : le jeu continue contre des robots sur l'appareil.
-        const nCoupe = e?.n ?? 0;
-        await route?.close();
-        await attendre(1500);
-        e = await etatJeu(cadre);
-        if (e?.mode !== 'solo') probleme(sujet, `navigateur : connexion coupée, le jeu ne passe pas en solo (mode : ${e?.mode})`);
-        // Le joueur de l'appareil laisse passer son tour : en solo, rien ne joue à sa place, on vérifie
-        // donc seulement que la partie a gardé son état et qu'elle répond.
-        if (!e || e.n < nCoupe) probleme(sujet, 'navigateur : la partie repart de zéro après la coupure');
-        await capturer('5-apres-coupure.png');
-      } catch (err) {
-        probleme(sujet, `navigateur : ${err.message.split('\n')[0]}`);
-      } finally {
-        clearInterval(fauxJouent);
-        clearInterval(reveils);
-      }
-      for (const m of [...new Set(erreurs)].slice(0, 5)) probleme(sujet, `navigateur : ${m}`);
-      noter(sujet, `navigateur : captures dans captures/multijoueur/${id}/`);
-      await contexte.close();
-      if (fiches.get(id)?.rejoindre === true) await testerRejoindre(navigateur, base, id, r, dossier, sujet);
+      // DELAI_JEU_MS au plus par jeu ; page plantée ou test sans réponse : jeu nommé en échec,
+      // navigateur relancé. Le test abandonné continue sur le navigateur fermé : ses problèmes
+      // et ses notes sont ignorés (etat.abandonne).
+      const etat = { etape: 'ouverture du contexte', abandonne: false };
+      let minuteur, plante;
+      const delai = new Promise((ok) => { minuteur = setTimeout(() => ok('delai'), DELAI_JEU_MS); });
+      const plantage = new Promise((ok) => { plante = () => ok('plantage'); });
+      const essai = testerJeuNavigateur(navigateur, base, id, r, etat, () => plante())
+        .then(() => 'fini', (err) => { if (!etat.abandonne) probleme(id, `navigateur : ${String(err?.message).split('\n')[0]}`); return 'fini'; });
+      const fin = await Promise.race([essai, delai, plantage]);
+      clearTimeout(minuteur);
+      if (fin === 'fini') continue;
+      etat.abandonne = true;
+      probleme(id, `navigateur : test abandonné, ${fin === 'plantage' ? 'page du jeu plantée' : `plus de ${DELAI_JEU_MS / 1000} s sur ce jeu`} (étape « ${etat.etape} ») ; navigateur relancé pour les jeux suivants`);
+      await Promise.race([navigateur.close().catch(() => {}), attendre(15000)]);
+      // Sur GitHub (machine jetable), un navigateur figé qui ne se ferme pas est arrêté de force.
+      if (SUR_GITHUB) spawnSync('pkill', ['-9', '-f', '--', '--remote-debugging-pipe']);
+      navigateur = await lancerNavigateur();
     }
   } finally {
-    await navigateur.close();
+    await Promise.race([navigateur.close().catch(() => {}), attendre(15000)]);
     serveur.kill();
   }
+}
+
+// Un jeu dans le lanceur : salon, table pleine, départs, coupure du réseau, puis
+// « Rejoindre ». etat.etape : étape en cours (nommée si le jeu est abandonné).
+async function testerJeuNavigateur(navigateur, base, id, r, etat, surPlantage) {
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const sujet = id;
+  const pb = (m) => { if (!etat.abandonne) probleme(sujet, m); };
+  const nt = (m) => { if (!etat.abandonne) noter(sujet, m); };
+  const dossier = path.join(RACINE, 'captures', 'multijoueur', id);
+  await rm(dossier, { recursive: true, force: true });
+  await mkdir(dossier, { recursive: true });
+  const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'fr-FR' });
+  const page = await contexte.newPage();
+  page.on('crash', surPlantage);
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(`erreur JavaScript : ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') erreurs.push(`erreur console : ${m.text().slice(0, 160)}`); });
+
+  // Faux serveur : un arbitre en mémoire, la page est le joueur « page ».
+  let route = null;
+  const faux = new Set();          // faux joueurs ajoutés par le test
+  const arbitre = new Arbitre(r, {
+    salon: true,
+    delaiJoueur: 4000,
+    envoyer: (cle, m) => {
+      if ((cle === null || cle === 'page') && route) { try { route.send(JSON.stringify(m)); } catch { /* fermée */ } }
+    },
+  });
+  // Les faux joueurs jouent leur tour avec le robot des règles.
+  const fauxJouent = setInterval(() => {
+    if (arbitre.phase !== 'jeu') return;
+    const s = r.aQui(arbitre.etat);
+    const cle = arbitre.sieges[s];
+    if (faux.has(cle)) arbitre.recevoir(cle, { t: 'action', n: arbitre.n, a: r.bot(copie(arbitre.etat), s, Math.random, 0.5) });
+  }, 500);
+  const reveils = setInterval(() => { if ((arbitre.prochainReveil() ?? Infinity) <= Date.now()) arbitre.reveil(); }, 200);
+  await page.routeWebSocket(/\/multi\/ws\?/, (ws) => {
+    route = ws;
+    ws.onMessage((texte) => {
+      if (texte === 'ping') { ws.send('pong'); return; }
+      try { arbitre.recevoir('page', JSON.parse(texte)); } catch { /* illisible */ }
+    });
+    ws.onClose(() => { arbitre.quitter('page'); route = null; });
+    arbitre.rejoindre('page');
+    arbitre.demarrer();
+  });
+
+  const etatJeu = (cadre) => cadre.evaluate(() => {
+    const p = window.JEL_MULTI?.derniere;
+    return p ? { mode: p.mode, n: p.n, sieges: p.sieges(), phase: p.phase, siege: p.siege } : null;
+  }).catch(() => null);
+  const capturer = (nom) => page.screenshot({ path: path.join(dossier, nom) });
+  // Pseudos coupés (docs/multijoueur.md, section 3, « Amis ») : chaque texte de la page qui
+  // contient un pseudo des faux joueurs doit se lire en entier. Coupé = raccourci par le code
+  // du jeu (début du pseudo suivi de « … »), ellipse (le texte déborde d'un élément en
+  // text-overflow: ellipsis) ou texte qui sort d'un parent en overflow hidden/clip.
+  // Les pseudos dessinés sur un canvas ne sont pas vus ici (relecture des captures).
+  const pseudosCoupes = (cadre, noms) => cadre.evaluate((noms) => {
+    const coupes = [];
+    const sansBlancs = (t) => String(t).replace(/[\s  ]/g, '');
+    const marcheur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
+      const el = n.parentElement;
+      if (!el || /^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName)) continue;
+      if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const texte = sansBlancs(n.textContent);
+      const raccourci = noms.find((x) => {
+        const nx = sansBlancs(x);
+        if (texte.includes(nx)) return false;
+        for (let k = nx.length - 1; k >= 2; k--) if (texte.includes(nx.slice(0, k) + '…') || texte.includes(nx.slice(0, k) + '...')) return true;
+        return false;
+      });
+      if (raccourci) { coupes.push(`« ${raccourci} » (raccourci par le jeu : « ${n.textContent.trim().slice(0, 40)} »)`); continue; }
+      const nom = noms.find((x) => texte.includes(sansBlancs(x)));
+      if (!nom) continue;
+      const plage = document.createRange();
+      plage.selectNodeContents(n);
+      const rt = plage.getBoundingClientRect();
+      if (!rt.width || !rt.height) continue;
+      for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (s.textOverflow === 'ellipsis' && a.scrollWidth > a.clientWidth + 1) { coupes.push(`« ${nom} » (ellipse sur ${a.tagName.toLowerCase()}${a.className ? '.' + String(a.className).trim().split(/\s+/).join('.') : ''})`); break; }
+        const cx = /hidden|clip/.test(s.overflowX), cy = /hidden|clip/.test(s.overflowY);
+        if (!cx && !cy) continue;
+        const ra = a.getBoundingClientRect();
+        if ((cx && (rt.left < ra.left - 1 || rt.right > ra.right + 1)) || (cy && (rt.top < ra.top - 1 || rt.bottom > ra.bottom + 1))) {
+          coupes.push(`« ${nom} » (déborde de ${a.tagName.toLowerCase()}${a.className ? '.' + String(a.className).trim().split(/\s+/).join('.') : ''}, overflow hidden)`);
+          break;
+        }
+      }
+    }
+    return [...new Set(coupes)];
+  }, noms).catch(() => []);
+  // Toucher un bouton du jeu. Si le navigateur refuse le toucher (élément posé par-dessus,
+  // hors de l'écran… : ça arrive sur les machines de GitHub, dont les polices Linux décalent
+  // la mise en page), la raison et une capture sont notées, puis le bouton est actionné
+  // directement : le test vérifie quand même ce qu'il déclenche.
+  const toucher = async (locator, nom) => {
+    try {
+      await locator.click({ timeout: 8000 });
+    } catch (err) {
+      const raison = String(err.message).split('\n').filter((l) => /intercepts|outside|not stable|not visible|disabled|detached|waiting/i.test(l)).slice(-3).join(' | ');
+      nt(`navigateur : clic refusé sur ${nom} (${raison || String(err.message).split('\n')[0]}) : bouton actionné directement ; capture ${nom}-refuse.png`);
+      await capturer(`${nom}-refuse.png`).catch(() => {});
+      await locator.evaluate((el) => el.click());
+    }
+  };
+  // Les messages passent par la file d'affichage du jeu (coups espacés de delaiBot) :
+  // on attend qu'elle soit vide avant de regarder (15 s au plus).
+  const attendreFile = async (cadre) => {
+    for (let k = 0; k < 75; k++) {
+      await attendre(200);
+      const vide = await cadre.evaluate(() => (window.JEL_MULTI?.derniere?.file?.length ?? 0) === 0).catch(() => true);
+      if (vide) return;
+    }
+  };
+
+  try {
+    etat.etape = 'ouverture du jeu et salon';
+    await page.goto(`${base}/play.html?id=${id}&multi=ws://localhost:${PORT_TEST}/multi`);
+    await attendre(2500);
+    const cadre = page.frames().find((f) => f.url() === 'about:srcdoc');
+    if (!cadre) throw new Error('le jeu ne se charge pas dans le lanceur');
+    const bouton = cadre.locator('[data-multi="jouer"]').first();
+    if (!(await bouton.count())) throw new Error('aucun bouton data-multi="jouer" (partie en ligne) sur l\'écran titre');
+    await toucher(bouton, 'jouer');
+    await attendre(3000);
+    let e = await etatJeu(cadre);
+    if (e?.mode !== 'en-ligne') pb(`navigateur : la partie ne passe pas en ligne avec le serveur (mode : ${e?.mode ?? 'aucune partie JEL_MULTI'})`);
+    if (e?.phase !== 'salon') pb(`navigateur : pas de salon d'attente à l'arrivée (phase : ${e?.phase})`);
+    await capturer('1-salon.png');
+
+    etat.etape = 'salon plein';
+    // Le salon se remplit de vrais joueurs (nombre maximum de joueurs), puis le chef (la page) lance.
+    for (let k = 2; k <= r.places; k++) { faux.add(`faux-${k}`); arbitre.rejoindre(`faux-${k}`); }
+    // Pseudos des vrais joueurs (comme partie.js : pseudo choisi, ou nombre du pseudo par défaut).
+    // « Capitaine Comète » : 16 caractères, la longueur maximale d'un pseudo (PSEUDO_MAX).
+    const PSEUDOS = ['Léa', 'Tom Pouce', null, 'Capitaine Comète', 'Malik', 'Inès', 'Hugo', 'Sacha', 'Lou'];
+    route?.send(JSON.stringify({ t: 'noms', noms: arbitre.sieges.map((c, s) => (c === null || c === 'page' ? null : PSEUDOS[s % PSEUDOS.length] ? { p: PSEUDOS[s % PSEUDOS.length] } : { u: 4821 })) }));
+    await attendre(1000);
+    await attendreFile(cadre);
+    e = await etatJeu(cadre);
+    const humains = e?.sieges?.filter((x) => x.humain).length ?? 0;
+    if (humains !== r.places) pb(`navigateur : ${r.places} vrais joueurs dans le salon, le jeu en montre ${humains}`);
+    const nommes = e?.sieges?.filter((x) => x.humain && !x.moi && x.nom).length ?? 0;
+    // Pseudos tels que le jeu les a reçus (« Joueur 4 821 », traduit par le lanceur, compris).
+    const nomsAttendus = [...new Set((e?.sieges || []).filter((x) => x.humain && !x.moi && x.nom).map((x) => String(x.nom)))];
+    // Bloquant pour un jeu récent, avertissement pour un jeu publié avant le contrôle.
+    const ajoute = String(fiches.get(id)?.added || '');
+    const signalerCoupes = (m) => (ajoute && ajoute < PSEUDOS_ENTIERS_DEPUIS
+      ? nt(`attention (jeu ajouté le ${ajoute}, avant le ${PSEUDOS_ENTIERS_DEPUIS} : non bloquant) : ${m}`)
+      : pb(m));
+    if (nommes !== r.places - 1) pb(`navigateur : pseudos des autres joueurs non reçus par le jeu (${nommes} sur ${r.places - 1})`);
+    await capturer('2-salon-plein.png');
+    const coupesSalon = await pseudosCoupes(cadre, nomsAttendus);
+    if (coupesSalon.length) signalerCoupes(`navigateur : pseudos coupés dans le salon plein (capture 2-salon-plein.png) : ${coupesSalon.join(' ; ')}. Un pseudo (16 caractères au plus) doit se lire en entier sur 390 px : pas de white-space: nowrap + text-overflow: ellipsis sur le nom, le laisser passer à la ligne (white-space: normal; overflow-wrap: anywhere), police plus petite ou nom sous l'avatar`);
+    etat.etape = 'lancement par le chef, table pleine';
+    const lancer = cadre.locator('[data-multi="lancer"]').first();
+    if (!(await lancer.isVisible().catch(() => false))) pb('navigateur : le chef ne voit pas de bouton data-multi="lancer" dans le salon');
+    else await toucher(lancer, 'lancer');
+    await attendre(1500);
+    await attendreFile(cadre);
+    e = await etatJeu(cadre);
+    if (e?.phase !== 'jeu' && arbitre.phase === 'salon') pb('navigateur : le bouton du chef ne lance pas la manche');
+    await capturer('3-table-pleine.png');
+    const coupesTable = await pseudosCoupes(cadre, nomsAttendus);
+    if (coupesTable.length) signalerCoupes(`navigateur : pseudos coupés à table pleine (capture 3-table-pleine.png) : ${coupesTable.join(' ; ')}. Un pseudo (16 caractères au plus) doit se lire en entier sur 390 px dans les places, le tour en cours et le classement : le laisser passer à la ligne (white-space: normal; overflow-wrap: anywhere) ou réduire la police, jamais d'ellipse`);
+    const nAvant = e?.n ?? 0;
+    await attendre(6000);
+    e = await etatJeu(cadre);
+    if ((e?.n ?? 0) <= nAvant && e?.phase === 'jeu') pb('navigateur : la partie n\'avance pas avec tous les joueurs (coups des autres non affichés ?)');
+    await capturer('4-partie.png');
+    etat.etape = 'départ des autres joueurs';
+    for (const cle of faux) arbitre.quitter(cle);
+    faux.clear();
+    await attendre(500);
+    await attendreFile(cadre);
+    e = await etatJeu(cadre);
+    if (e?.sieges?.filter((x) => x.humain).length !== 1) pb('navigateur : après le départ des autres joueurs, le jeu ne montre pas leurs places reprises par des robots');
+
+    // Réseau coupé : le jeu continue contre des robots sur l'appareil. Le moteur ne passe
+    // en solo qu'une fois sa file d'affichage vidée : on l'attend ATTENTE_SOLO_MS au plus.
+    etat.etape = 'coupure du réseau';
+    const nCoupe = e?.n ?? 0;
+    const phaseCoupe = arbitre.phase;   // phase du faux serveur au moment de la coupure
+    await route?.close();
+    const debutCoupure = Date.now();
+    do {
+      await attendre(500);
+      e = await etatJeu(cadre);
+    } while (e?.mode !== 'solo' && Date.now() - debutCoupure < ATTENTE_SOLO_MS);
+    const delaiSolo = (Date.now() - debutCoupure) / 1000;
+    if (e?.mode !== 'solo') pb(`navigateur : connexion coupée, le jeu ne passe pas en solo en ${ATTENTE_SOLO_MS / 1000} s (mode : ${e?.mode})`);
+    else if (delaiSolo > 3) nt(`navigateur : solo ${delaiSolo.toFixed(1)} s après la coupure (file d'affichage vidée d'abord)`);
+    // Le joueur de l'appareil laisse passer son tour : en solo, rien ne joue à sa place, on vérifie
+    // donc seulement que la partie a gardé son état et qu'elle répond. Coupée entre deux manches
+    // (salon du serveur), elle recommence une manche contre des robots, comme prévu par le moteur.
+    if (!e) pb('navigateur : la partie ne répond plus après la coupure');
+    else if (phaseCoupe === 'jeu' && e.n < nCoupe) pb('navigateur : la partie repart de zéro après la coupure');
+    else if (phaseCoupe !== 'jeu') nt(`navigateur : coupure hors d'une manche (phase « ${phaseCoupe} » du serveur) : nouvelle manche contre des robots`);
+    await capturer('5-apres-coupure.png');
+  } catch (err) {
+    pb(`navigateur : ${err.message.split('\n')[0]}`);
+  } finally {
+    clearInterval(fauxJouent);
+    clearInterval(reveils);
+  }
+  for (const m of [...new Set(erreurs)].slice(0, 5)) pb(`navigateur : ${m}`);
+  nt(`navigateur : captures dans captures/multijoueur/${id}/`);
+  await contexte.close();
+  if (fiches.get(id)?.rejoindre === true) await testerRejoindre(navigateur, base, id, r, dossier, pb, nt, etat, surPlantage);
 }
 
 // Bouton « Rejoindre » d'un ami (docs/consigne-amis.md, section 3) : le lanceur vérifie
 // la partie (GET /partie), puis le jeu va tout seul dans son salon, en la demandant au
 // serveur (&partie=…) ; partie pleine : message clair et « Ouvrir le jeu quand même ».
 const fiches = new Map();
-async function testerRejoindre(navigateur, base, id, r, dossier, sujet) {
+async function testerRejoindre(navigateur, base, id, r, dossier, pb, nt, etat, surPlantage) {
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const nom = `${id}.0123abcd-0123-4567-89ab-0123456789ab`;
   for (const etatPartie of ['ouverte', 'pleine']) {
-    const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'fr-FR' });
+    const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'fr-FR' });
+    etat.etape = `Rejoindre (partie ${etatPartie})`;
     const page = await contexte.newPage();
+    page.on('crash', surPlantage);
     let adresseWs = null;
     await page.route(/\/multi\/partie\?/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ etat: etatPartie }) }));
     const arbitre = new Arbitre(r, { salon: true, envoyer: (cle, m) => { if ((cle === null || cle === 'page') && ws) { try { ws.send(JSON.stringify(m)); } catch { /* fermée */ } } } });
@@ -783,25 +853,25 @@ async function testerRejoindre(navigateur, base, id, r, dossier, sujet) {
       const cadre = page.frames().find((f) => f.url() === 'about:srcdoc');
       if (etatPartie === 'ouverte') {
         const e = await cadre?.evaluate(() => { const p = window.JEL_MULTI?.derniere; return p ? { mode: p.mode, phase: p.phase } : null; }).catch(() => null);
-        if (e?.mode !== 'en-ligne' || e.phase !== 'salon') probleme(sujet, `navigateur (Rejoindre) : le jeu ne va pas tout seul dans le salon de la partie de l'ami (${JSON.stringify(e)})`);
-        if (!adresseWs || !adresseWs.includes(`partie=${encodeURIComponent(nom)}`)) probleme(sujet, `navigateur (Rejoindre) : la partie de l'ami n'est pas demandée au serveur (${adresseWs})`);
+        if (e?.mode !== 'en-ligne' || e.phase !== 'salon') pb(`navigateur (Rejoindre) : le jeu ne va pas tout seul dans le salon de la partie de l'ami (${JSON.stringify(e)})`);
+        if (!adresseWs || !adresseWs.includes(`partie=${encodeURIComponent(nom)}`)) pb(`navigateur (Rejoindre) : la partie de l'ami n'est pas demandée au serveur (${adresseWs})`);
         await page.screenshot({ path: path.join(dossier, '6-rejoindre.png') });
       } else {
         const visible = await page.locator('#rejoindre').isVisible().catch(() => false);
-        if (!visible) probleme(sujet, 'navigateur (Rejoindre) : partie de l\'ami pleine, pas de message clair dans le lanceur');
+        if (!visible) pb('navigateur (Rejoindre) : partie de l\'ami pleine, pas de message clair dans le lanceur');
         await page.screenshot({ path: path.join(dossier, '7-rejoindre-pleine.png') });
         await page.locator('#rejoindre-ouvrir').click({ timeout: 5000 }).catch(() => {});
         await attendre(2500);
         const cadre2 = page.frames().find((f) => f.url() === 'about:srcdoc');
         const e = await cadre2?.evaluate(() => (window.JEL_MULTI?.derniere ? window.JEL_MULTI.derniere.mode : 'aucune')).catch(() => null);
-        if (!cadre2 || adresseWs) probleme(sujet, `navigateur (Rejoindre) : « Ouvrir le jeu quand même » n'ouvre pas le jeu normalement (partie : ${e}, connexion : ${adresseWs})`);
+        if (!cadre2 || adresseWs) pb(`navigateur (Rejoindre) : « Ouvrir le jeu quand même » n'ouvre pas le jeu normalement (partie : ${e}, connexion : ${adresseWs})`);
       }
     } catch (err) {
-      probleme(sujet, `navigateur (Rejoindre) : ${err.message.split('\n')[0]}`);
+      pb(`navigateur (Rejoindre) : ${err.message.split('\n')[0]}`);
     }
     await contexte.close();
   }
-  noter(sujet, 'navigateur : Rejoindre (salon de la partie de l\'ami, partie pleine → message et « Ouvrir le jeu quand même »)');
+  nt('navigateur : Rejoindre (salon de la partie de l\'ami, partie pleine → message et « Ouvrir le jeu quand même »)');
 }
 
 // --------------------------------------------------------------------------
@@ -857,6 +927,7 @@ async function main() {
     const p = problemes.get(s) || [];
     console.log(`\n${p.length ? '✗' : '✓'} ${s}`);
     for (const m of p) console.log(`    PROBLÈME : ${m}`);
+    if (SUR_GITHUB) for (const m of p) console.log(`::error::${annotation(`${s} : ${m}`)}`);
     for (const m of notes.get(s) || []) console.log(`    ${m}`);
   }
   const n = [...problemes.values()].reduce((x, l) => x + l.length, 0);
@@ -864,4 +935,13 @@ async function main() {
   process.exit(n ? 1 : 0);
 }
 
-main().catch((e) => { console.error('Panne du contrôle multijoueur :', e); process.exit(2); });
+// Annotation GitHub : une ligne, sans couleurs du terminal, caractères réservés codés.
+function annotation(texte) {
+  return String(texte).replace(/\x1b\[[0-9;]*m/g, '').replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+main().catch((e) => {
+  console.error('Panne du contrôle multijoueur :', e);
+  if (SUR_GITHUB) console.log(`::error::${annotation(`Panne du contrôle multijoueur : ${e?.message ?? e}`)}`);
+  process.exit(2);
+});

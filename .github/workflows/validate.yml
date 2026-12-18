@@ -48,6 +48,10 @@
 #                              et dans le navigateur (--wrangler, --navigateur) se lancent à la main.
 #   - file d'idées, saisons  → tests des saisons et tendances de la boucle de nuit
 #     et tendances             (scripts/tester-inspirations.mjs : sans navigateur ni réseau).
+#   - jeux à test dédié      → leur test en Node et, s'ils ont des sources, le jeu réassemblé
+#     (scripts/tests-jeux.json) comparé à games/<id>/ (scripts/tests-jeux.mjs). Un nouveau jeu
+#                              s'inscrit dans ce registre, JAMAIS dans ce fichier : modifier le
+#                              workflow fait recontrôler tous les jeux dans le navigateur.
 # Le reste (documentation, autres fichiers du site…) ne déclenche rien.
 #
 # Trois jobs : « quoi » (ce qui a changé), « jeux » (les jeux dans le
@@ -137,18 +141,11 @@ on:
       - "scripts/tester-multijoueur.mjs"
       - "public/temps-reel/**"
       - "scripts/tester-temps-reel.mjs"
-      - "scripts/tester-rotors-rivaux.mjs"
-      - "sources/rotors-rivaux/**"
-      - "scripts/tester-poussiere-d-empire.mjs"
-      - "scripts/tester-marmoria.mjs"
+      - "sources/**"
+      - "scripts/tester-*.mjs"
+      - "scripts/tests-jeux.json"
+      - "scripts/tests-jeux.mjs"
       - "scripts/derogations-jeux.mjs"
-      - "sources/marmoria/**"
-      - "scripts/tester-cosmoria.mjs"
-      - "sources/cosmoria/**"
-      - "scripts/tester-casse-en-douce.mjs"
-      - "sources/casse-en-douce/**"
-      - "scripts/tester-qui-a-jete-le-sort.mjs"
-      - "sources/qui-a-jete-le-sort/**"
       - "scripts/idees.mjs"
       - "scripts/inspirations.mjs"
       - "scripts/tester-inspirations.mjs"
@@ -184,12 +181,7 @@ jobs:
       nuage: ${{ steps.quoi.outputs.nuage }}
       pseudo: ${{ steps.quoi.outputs.pseudo }}
       inspirations: ${{ steps.quoi.outputs.inspirations }}
-      rotors: ${{ steps.quoi.outputs.rotors }}
-      poussiere: ${{ steps.quoi.outputs.poussiere }}
-      marmoria: ${{ steps.quoi.outputs.marmoria }}
-      cosmoria: ${{ steps.quoi.outputs.cosmoria }}
-      casse: ${{ steps.quoi.outputs.casse }}
-      sort: ${{ steps.quoi.outputs.sort }}
+      dedies: ${{ steps.quoi.outputs.dedies }}
       jeux: ${{ steps.quoi.outputs.jeux }}
       lots: ${{ steps.quoi.outputs.lots }}
     steps:
@@ -204,7 +196,12 @@ jobs:
       #   seo        1 = référencement de tout le site (0 : seulement celui des jeux modifiés) ;
       #   navigateur 1 = un test du site dans le navigateur est utile (job « controle ») ;
       #   jeux       jeux à tester dans le navigateur (tous, ou les jeux modifiés) ;
-      #   lots       machines qui se partagent ces jeux, en JSON (« [0,1,2,3] », « [] » : aucune).
+      #   lots       machines qui se partagent ces jeux, en JSON (« [0,1,2,3] », « [] » : aucune) ;
+      #   dedies     jeux à test dédié à contrôler (scripts/tests-jeux.json ; vide : aucun).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Voir ce qui a changé
         id: quoi
         run: |
@@ -219,6 +216,18 @@ jobs:
           if printf '%s\n' "$fichiers" | grep -Eq '^scripts/(tester-terres-cubiques\.mjs|terres-cubiques/)'; then
             ids=$(printf '%s\n' $ids terres-cubiques | sort -u | tr '\n' ' ')
           fi
+          # Jeux à test dédié (scripts/tests-jeux.json : sources assemblées, test en Node) : leur test tourne si le
+          # jeu, ses sources ou son script de test changent ; sources changées → le jeu assemblé passe aussi au robot ;
+          # scripts/tests-jeux.mjs changé → les tests dédiés de tous les jeux du registre (le lanceur se prouve ici).
+          # Un nouveau jeu s'inscrit dans le registre, jamais ici : modifier ce fichier fait recontrôler tous les jeux.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            registre=$(printf '%s\n' "$fichiers" | node scripts/tests-jeux.mjs --quoi $ids)
+          else
+            registre=$(node scripts/tests-jeux.mjs --tous)
+          fi
+          dedies=$(printf '%s\n' "$registre" | sed -n 's/^dedies=//p')
+          robot=$(printf '%s\n' "$registre" | sed -n 's/^robot=//p')
+          if [ -n "$robot" ]; then ids=$(printf '%s\n' $ids $robot | sort -u | tr '\n' ' '); fi
           # Moteur multijoueur (recopié dans chaque jeu multijoueur) : ces jeux passent aussi au robot.
           if printf '%s\n' "$fichiers" | grep -q '^public/multijoueur/moteur\.js$'; then
             ids=$(printf '%s\n' $ids $( (grep -l '"multijoueur": *true' games/*/game.json || true) | cut -d/ -f2) | sort -u | tr '\n' ' ')
@@ -273,36 +282,6 @@ jobs:
           inspirations=0
           if [ "${{ github.event_name }}" != "pull_request" ]; then inspirations=1; fi
           if printf '%s\n' "$fichiers" | grep -Eq '^(scripts/(idees|inspirations|tester-inspirations|tester-idees)\.mjs|calendrier-saisons\.json|public/taxonomie\.js)$'; then inspirations=1; fi
-          # Rotors Rivaux (docs/cadrage-rotors-rivaux.md) : arènes, missions et modes testés en Node, jeu assemblé à jour des sources.
-          rotors=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then rotors=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/rotors-rivaux/|sources/rotors-rivaux/|scripts/tester-rotors-rivaux\.mjs$)'; then rotors=1; fi
-          if printf '%s\n' "$fichiers" | grep -q '^sources/rotors-rivaux/'; then ids=$(printf '%s\n' $ids rotors-rivaux | sort -u | tr '\n' ' '); fi
-          # Poussière d'Empire (docs/cadrage-poussiere-d-empire.md) : simulation de conquête testée en Node (jeu ou script de test modifié).
-          poussiere=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then poussiere=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/poussiere-d-empire/|scripts/tester-poussiere-d-empire\.mjs$)'; then poussiere=1; fi
-          # Marmoria (docs/cadrage-marmoria.md) : simulation de la cité testée en Node, jeu assemblé à jour des sources.
-          marmoria=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then marmoria=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/marmoria/|sources/marmoria/|scripts/tester-marmoria\.mjs$)'; then marmoria=1; fi
-          # Sources de Marmoria modifiées : le jeu assemblé passe aussi au robot.
-          if printf '%s\n' "$fichiers" | grep -q '^sources/marmoria/'; then ids=$(printf '%s\n' $ids marmoria | sort -u | tr '\n' ' '); fi
-          # Cosmoria (docs/cadrage-cosmoria.md) : colonie spatiale sur le moteur de Marmoria ; mêmes contrôles.
-          cosmoria=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then cosmoria=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/cosmoria/|sources/cosmoria/|scripts/tester-cosmoria\.mjs$)'; then cosmoria=1; fi
-          if printf '%s\n' "$fichiers" | grep -q '^sources/cosmoria/'; then ids=$(printf '%s\n' $ids cosmoria | sort -u | tr '\n' ' '); fi
-          # Casse en Douce (docs/cadrage-casse-en-douce.md) : simulation du cambriolage testée en Node, jeu assemblé à jour des sources.
-          casse=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then casse=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/casse-en-douce/|sources/casse-en-douce/|scripts/tester-casse-en-douce\.mjs$)'; then casse=1; fi
-          if printf '%s\n' "$fichiers" | grep -q '^sources/casse-en-douce/'; then ids=$(printf '%s\n' $ids casse-en-douce | sort -u | tr '\n' ' '); fi
-          # Qui a jeté le sort ? (docs/cadrage-qui-a-jete-le-sort.md) : simulation testée en Node, jeu assemblé à jour des sources.
-          sort=0
-          if [ "${{ github.event_name }}" != "pull_request" ]; then sort=1; fi
-          if printf '%s\n' "$fichiers" | grep -Eq '^(games/qui-a-jete-le-sort/|sources/qui-a-jete-le-sort/|scripts/tester-qui-a-jete-le-sort\.mjs$)'; then sort=1; fi
-          if printf '%s\n' "$fichiers" | grep -q '^sources/qui-a-jete-le-sort/'; then ids=$(printf '%s\n' $ids qui-a-jete-le-sort | sort -u | tr '\n' ' '); fi
           # Référencement de tout le site : tout ce qui précède, plus les règles et
           # le vérificateur du référencement (sans navigateur).
           seo=0
@@ -340,16 +319,11 @@ jobs:
             echo "nuage=$nuage"
             echo "pseudo=$pseudo"
             echo "inspirations=$inspirations"
-            echo "rotors=$rotors"
-            echo "poussiere=$poussiere"
-            echo "marmoria=$marmoria"
-            echo "cosmoria=$cosmoria"
-            echo "casse=$casse"
-            echo "sort=$sort"
+            echo "dedies=$dedies"
             echo "jeux=$jeux"
             echo "lots=$lots_json"
           } >> "$GITHUB_OUTPUT"
-          echo "Jeux modifiés : ${ids:-aucun} | tous les jeux : $tous | site : $site | référencement du site : $seo | navigateur : $navigateur | demandes : $demandes | statistiques : $stats | multijoueur : $multi | temps réel : $tr | profil : $profil | sauvegardes entre appareils : $nuage | saisons et tendances : $inspirations | jeux à tester : $nb sur $lots machine(s)"
+          echo "Jeux modifiés : ${ids:-aucun} | tous les jeux : $tous | site : $site | référencement du site : $seo | navigateur : $navigateur | demandes : $demandes | statistiques : $stats | multijoueur : $multi | temps réel : $tr | profil : $profil | sauvegardes entre appareils : $nuage | saisons et tendances : $inspirations | jeux à test dédié : ${dedies:-aucun} | jeux à tester : $nb sur $lots machine(s)"
 
   # 2. Les jeux dans le navigateur, partagés entre plusieurs machines en même
   #    temps (un jeu sur LOTS_MAX chacune) : robot, sauvegarde, traductions.
@@ -581,61 +555,18 @@ jobs:
         if: needs.quoi.outputs.inspirations == '1'
         run: node scripts/tester-inspirations.mjs && node scripts/tester-idees.mjs
 
-      # Rotors Rivaux (docs/cadrage-rotors-rivaux.md) : arènes sans défaut, 20 missions qui finissent et que gagne un
-      # robot à la place du joueur, modes en ligne, textes, en Node sans navigateur ; puis le jeu réassemblé depuis
-      # sources/rotors-rivaux/ doit être identique à games/rotors-rivaux/.
-      - name: Contrôler Rotors Rivaux
-        if: needs.quoi.outputs.rotors == '1'
-        run: |
-          node scripts/tester-rotors-rivaux.mjs
-          node sources/rotors-rivaux/assembler.mjs
-          git diff --exit-code -- games/rotors-rivaux/index.html games/rotors-rivaux/game.json || { echo "games/rotors-rivaux/ n'est pas à jour : lancer node sources/rotors-rivaux/assembler.mjs"; exit 1; }
+      # Jeux à test dédié (scripts/tests-jeux.json : Marmoria, Cosmoria, Casse en Douce, Poussière d'Empire,
+      # Rotors Rivaux…) : leur test en Node sans navigateur (simulation, critères du cahier des charges), puis,
+      # pour un jeu à sources, le jeu réassemblé depuis sources/<id>/ doit être identique à games/<id>/.
+      # Tout tourne, chaque échec est rapporté. Un nouveau jeu s'inscrit dans le registre, jamais ici.
+      - name: Contrôler les jeux à test dédié
+        if: needs.quoi.outputs.dedies != ''
+        run: node scripts/tests-jeux.mjs ${{ needs.quoi.outputs.dedies }}
 
-      # Poussière d'Empire (docs/cadrage-poussiere-d-empire.md) : simulation de conquête en Node, sans navigateur
-      # (mots interdits, outils identiques au moteur temps réel, rejeu déterministe sous le moteur et sous le pilote
-      # local, états entiers, instantané, coût par tick, duels de robots, missions et cartes).
-      - name: Contrôler Poussière d'Empire
-        if: needs.quoi.outputs.poussiere == '1'
-        run: node scripts/tester-poussiere-d-empire.mjs --missions --cartes
-
-      # Marmoria (docs/cadrage-marmoria.md, sections 19.5 et 21) : simulation en Node, sans navigateur
-      # (données, formules, invariants, déterminisme, sauvegarde, tutoriels gagnés par un joueur automatique),
-      # puis le jeu réassemblé depuis sources/marmoria/ doit être identique à games/marmoria/.
-      - name: Contrôler Marmoria
-        if: needs.quoi.outputs.marmoria == '1'
-        run: |
-          node scripts/tester-marmoria.mjs
-          node sources/marmoria/assembler.mjs
-          git diff --exit-code -- games/marmoria/index.html games/marmoria/game.json || { echo "games/marmoria/ n'est pas à jour : lancer node sources/marmoria/assembler.mjs"; exit 1; }
-
-      # Cosmoria (docs/cadrage-cosmoria.md) : même moteur que Marmoria, mêmes contrôles (simulation en Node,
-      # puis le jeu réassemblé depuis sources/cosmoria/ doit être identique à games/cosmoria/).
-      - name: Contrôler Cosmoria
-        if: needs.quoi.outputs.cosmoria == '1'
-        run: |
-          node scripts/tester-cosmoria.mjs
-          node sources/cosmoria/assembler.mjs
-          git diff --exit-code -- games/cosmoria/index.html games/cosmoria/game.json || { echo "games/cosmoria/ n'est pas à jour : lancer node sources/cosmoria/assembler.mjs"; exit 1; }
-
-      # Casse en Douce (docs/cadrage-casse-en-douce.md) : critères de validation du cahier des charges, en Node, sans
-      # navigateur (plans des lieux, détection jamais à travers un mur, partage du butin, échec sans perte, rangs,
-      # même partie à quatre), puis le jeu réassemblé depuis sources/casse-en-douce/ doit être identique à games/casse-en-douce/.
-      - name: Contrôler Casse en Douce
-        if: needs.quoi.outputs.casse == '1'
-        run: |
-          node scripts/tester-casse-en-douce.mjs
-          node sources/casse-en-douce/assembler.mjs
-          git diff --exit-code -- games/casse-en-douce/index.html games/casse-en-douce/game.json || { echo "games/casse-en-douce/ n'est pas à jour : lancer node sources/casse-en-douce/assembler.mjs"; exit 1; }
-
-      # Qui a jeté le sort ? (docs/cadrage-qui-a-jete-le-sort.md) : critères de réussite du cahier des charges, en Node, sans
-      # navigateur (lieux, tirage équitable des rôles, vue du joueur sans fuite de rôle, parties entières entre robots,
-      # robots faciles battables), puis le jeu réassemblé depuis sources/qui-a-jete-le-sort/ doit être identique à games/qui-a-jete-le-sort/.
-      - name: Contrôler Qui a jeté le sort ?
-        if: needs.quoi.outputs.sort == '1'
-        run: |
-          node scripts/tester-qui-a-jete-le-sort.mjs
-          node sources/qui-a-jete-le-sort/assembler.mjs
-          git diff --exit-code -- games/qui-a-jete-le-sort/index.html games/qui-a-jete-le-sort/game.json || { echo "games/qui-a-jete-le-sort/ n'est pas à jour : lancer node sources/qui-a-jete-le-sort/assembler.mjs"; exit 1; }
+      # Le registre lui-même : entrées cohérentes, et tout sources/<id>/ ou scripts/tester-<id>.mjs
+      # d'un jeu publié y figure (sinon son test n'est jamais lancé).
+      - name: Contrôler le registre des tests dédiés
+        run: node scripts/tests-jeux.mjs --verifier
 
       # Icônes des regroupements : le bloc généré de public/style.css doit
       # correspondre aux dessins de scripts/icones/sources (sans navigateur).
