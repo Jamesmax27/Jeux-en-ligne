@@ -168,9 +168,9 @@
     // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur.
     apercu: function (n) {
       var graine = [0, 20261217, 7310, 99173][n] || 1;
-      if (n === 1) return { graine: graine, ticks: O.PREPARATION + 560, config: { niv: 9, camps: 4, ctl: [0, 1, 1, 1] } };
+      if (n === 1) return { graine: graine, ticks: O.PREPARATION + 240, config: { niv: 9, camps: 4, ctl: [0, 1, 1, 1] } };
       var mode = n === 2 ? 'chacun8' : 'equipes';
-      return { graine: graine, ticks: O.PREPARATION + (n === 2 ? 720 : 820), config: TR.configMode(SIM, { mode: mode, niveau: 2 }, 1, graine) };
+      return { graine: graine, ticks: O.PREPARATION + (n === 2 ? 330 : 310), config: TR.configMode(SIM, { mode: mode, niveau: 2 }, 1, graine) };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;
