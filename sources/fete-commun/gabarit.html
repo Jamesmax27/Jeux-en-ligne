@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr" data-jeu="@@ID@@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>@@TITRE@@</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="zone-langue zone-langue-pause">{}</script>
+<script id="jel-i18n"></script>
+<script id="jel-sauvegarde"></script>
+<script id="jel-tr"></script>
+<script id="jel-sim">/*F:SIM*/</script>
+<style>
+/* Jeux de fête — enveloppe commune (sources/fete-commun/gabarit.html). Couleurs du jeu : variables ci-dessous,
+   redéfinies par le style propre au jeu (plus bas). */
+:root {
+  --fond: #17324d; --fond2: #22476b; --carte: rgba(255, 251, 240, .97); --encre: #1d2433; --titre: #fff6d6; --accent: #ffb703; --accent2: #fb8500;
+  --vert: #43c463; --rouge: #ff5468; --bleu: #4aa8ff; --doux: #8a6d3b; --contour: #1d2433;
+  --bord: 3px solid var(--contour); --ombre: 0 4px 0 rgba(0, 0, 0, .3);
+  --h: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --g: env(safe-area-inset-left, 0px); --d: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: #fff; touch-action: none; overscroll-behavior: none;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 16px; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.hidden { display: none !important; }
+canvas { display: block; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+#voile { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, .05), rgba(0, 0, 0, .35) 75%, rgba(0, 0, 0, .55)); }
+body.en-jeu #voile, body.affiche #voile { display: none; }
+body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #zoneJeu { display: none !important; }
+
+/* --- Écrans (menus) ---------------------------------------------------------------------------- */
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: calc(14px + var(--h)) calc(14px + var(--d)) calc(14px + var(--b)) calc(14px + var(--g)); overflow-y: auto; touch-action: pan-y; z-index: 10; }
+.ecran.haut { justify-content: flex-start; }
+.carte { width: min(560px, 100%); background: var(--carte); color: var(--encre); border: var(--bord); border-radius: 22px; box-shadow: 0 6px 0 rgba(0, 0, 0, .3); padding: 16px; }
+.carte h2 { margin: 0 0 8px; font-size: 1.35rem; text-align: center; color: var(--doux); }
+.carte p { margin: 6px 0; line-height: 1.35; }
+.note { font-size: .92rem; opacity: .88; text-align: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; min-width: 52px; padding: 10px 18px; border: var(--bord); border-radius: 16px;
+  background: linear-gradient(#ffd35c, var(--accent2)); color: var(--encre); font-weight: 800; font-size: 1.08rem; box-shadow: var(--ombre); text-align: center; line-height: 1.15; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.btn.bleu { background: linear-gradient(#8fd0ff, #2f8fe0); }
+.btn.vert { background: linear-gradient(#8ef0a8, #2fb35f); }
+.btn.clair { background: linear-gradient(#fffdf6, #efe4c8); }
+.btn.rouge { background: linear-gradient(#ff9a8a, #e3483a); color: #fff; }
+.btn.gros { font-size: 1.3rem; min-height: 62px; width: 100%; }
+.btn.petit { min-height: 44px; padding: 6px 12px; font-size: .95rem; }
+.btn[disabled] { opacity: .45; filter: grayscale(.6); }
+.btn small { display: block; font-weight: 600; font-size: .78rem; opacity: .8; }
+.btn > span { display: flex; flex-direction: column; align-items: center; }
+.pile { display: flex; flex-direction: column; gap: 10px; width: min(420px, 100%); }
+.rang { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.rang > .btn { flex: 1 1 140px; }
+
+#titre .logo { text-align: center; filter: drop-shadow(0 5px 0 rgba(0, 0, 0, .4)); }
+#titre h1 { margin: 0; font-size: clamp(2.3rem, 10vw, 4.4rem); line-height: .95; color: var(--titre); letter-spacing: .5px;
+  -webkit-text-stroke: 2px var(--contour); paint-order: stroke fill; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+#titre .accroche { margin: 10px 0 0; font-size: 1.08rem; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .8); text-align: center; }
+#titre .pile { margin-top: 10px; }
+#zone-langue { min-height: 44px; display: flex; justify-content: center; }
+
+/* Carrière : 20 niveaux */
+#carGrille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(560px, 100%); }
+.niv { position: relative; min-height: 76px; border: var(--bord); border-radius: 16px; background: linear-gradient(#fffdf6, #efe4c8); color: var(--encre); box-shadow: var(--ombre);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font-weight: 800; }
+.niv .num { font-size: 1.35rem; }
+.niv .et { font-size: .9rem; letter-spacing: 1px; color: #c9b583; }
+.niv .et span { color: var(--accent2); }
+.niv.ferme { background: #9aa6b2; color: #3a4652; }
+.niv.prochain { background: linear-gradient(#ffe48a, #ffb830); animation: battre 1.4s ease-in-out infinite; }
+@keyframes battre { 50% { transform: scale(1.05); } }
+#carEtoiles { font-weight: 800; color: var(--doux); }
+
+/* Fiche d'un niveau et leçon */
+#leconScene { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; border: var(--bord); background: #6fbf73; }
+#leconDefis { list-style: none; margin: 8px 0 0; padding: 0; }
+#leconDefis li { padding: 4px 0 4px 28px; position: relative; }
+#leconDefis li::before { content: "★"; position: absolute; left: 4px; color: #c9b583; }
+#leconDefis li.fait::before { color: var(--accent2); }
+#leconInfo { text-align: center; font-weight: 700; color: var(--doux); }
+
+/* Choix (partie libre, salon privé) */
+.choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0 10px; }
+.choix .btn { flex: 1 1 120px; flex-direction: column; gap: 2px; padding: 8px 10px; font-size: .98rem; line-height: 1.15; }
+.choix .btn span { text-wrap: balance; }
+.choix .btn small { font-size: .78rem; font-weight: 600; opacity: .8; }
+.choix .btn.actif { background: linear-gradient(#8ef0a8, #2fb35f); outline: 3px solid #fff; outline-offset: -6px; }
+.etiq { font-weight: 800; color: var(--doux); text-align: center; margin-top: 4px; }
+
+/* Salon et code */
+#trCode { font-size: 2.6rem; font-weight: 900; letter-spacing: 8px; text-align: center; color: var(--doux); margin: 4px 0; }
+#trSieges { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
+#trSieges i { width: 26px; height: 26px; border-radius: 50%; border: var(--bord); background: #d9ccaa; }
+#trSieges i.pris { background: var(--vert); }
+#trJoueurs, #trCompte { text-align: center; font-weight: 700; }
+#trSaisie { display: flex; gap: 8px; justify-content: center; margin: 6px 0 10px; }
+#trSaisie span { width: 52px; height: 62px; border: var(--bord); border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; }
+#trPave { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#trPave .btn { min-width: 0; padding: 0; min-height: 46px; font-size: 1.1rem; }
+#trCodeMessage { min-height: 1.3em; text-align: center; font-weight: 700; color: #c0392b; }
+
+/* Bilan */
+#bilanTitre { font-size: 2rem; margin: 0; text-align: center; }
+#bilanTitre.gagne { color: #1f9d4c; } #bilanTitre.perdu { color: #c0392b; } #bilanTitre.egal { color: var(--doux); }
+#bilanEtoiles { text-align: center; font-size: 2.4rem; letter-spacing: 6px; color: #c9b583; }
+#bilanEtoiles span { color: var(--accent2); display: inline-block; animation: etoile .5s ease-out backwards; }
+@keyframes etoile { from { transform: scale(0) rotate(-90deg); } }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.stats div { background: #fff; border: 2px solid var(--contour); border-radius: 10px; padding: 6px; text-align: center; font-size: .82rem; }
+.stats b { display: block; font-size: 1.25rem; }
+#bilanListe .ligne, #entListe .ligne { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; margin: 3px 0; background: #fff; border: 2px solid rgba(0, 0, 0, .15); }
+.ligne.moi { border-color: var(--contour) !important; background: #fff5c7 !important; }
+.ligne .rang { font-weight: 900; min-width: 1.4em; text-align: center; }
+.ligne .pastille { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--contour); flex: none; }
+.ligne .nom { flex: 1; font-weight: 700; display: flex; flex-direction: column; }
+.ligne .nom small { font-weight: 600; opacity: .7; }
+.ligne .detail { opacity: .7; font-weight: 600; }
+.ligne .pts { font-weight: 900; font-size: 1.1rem; }
+
+/* --- Jeu : interface par-dessus la scène -------------------------------------------------------- */
+#zoneJeu { position: fixed; inset: 0; z-index: 4; touch-action: none; }
+#manette { position: fixed; width: 0; height: 0; z-index: 6; pointer-events: none; display: none; }
+#manette::before { content: ""; position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255, 255, 255, .16); border: 3px solid rgba(255, 255, 255, .55); }
+#manette i { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, .85); border: 3px solid var(--contour); }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.hudHaut { position: absolute; top: calc(6px + var(--h)); left: calc(6px + var(--g)); right: calc(6px + var(--d)); display: flex; align-items: flex-start; gap: 6px; }
+.plaque { background: rgba(20, 30, 50, .72); border: 2px solid rgba(255, 255, 255, .4); border-radius: 14px; padding: 4px 10px; text-shadow: 0 1px 2px #000; }
+#hudMoi { min-width: 96px; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; }
+#hudMoi .pastille { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; }
+#hudMoi b { font-size: 1.5rem; line-height: 1.05; color: var(--titre); }
+#hudMoi small { font-size: .75rem; opacity: .9; }
+#hudCentre { flex: 0 1 240px; margin: 0 auto; text-align: center; }
+#hudManche { font-size: .85rem; font-weight: 700; min-height: 1em; }
+#hudChrono { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+#hudChrono.urgent { color: #ffb3b3; }
+#b-pause { pointer-events: auto; width: 48px; height: 48px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .6); background: rgba(20, 30, 50, .8); color: #fff; display: flex; align-items: center; justify-content: center; }
+#hudScores { position: absolute; top: calc(64px + var(--h)); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; }
+.score-eq { border-radius: 12px; min-width: 38px; padding: 2px 8px; font-weight: 900; font-size: .98rem; border: 2px solid rgba(255, 255, 255, .75); text-shadow: 0 1px 2px #000; text-align: center; }
+.score-eq.moi { outline: 3px solid #fff; }
+.score-eq.hors { opacity: .45; }
+#annonce { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(1.8rem, 8vw, 3.4rem); font-weight: 900; color: var(--titre);
+  -webkit-text-stroke: 2px var(--contour); paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0, 0, 0, .45); transition: opacity .3s; padding: 0 10px; }
+#annonce.gros { font-size: clamp(4rem, 24vw, 8rem); top: 24%; }
+#annonce small { display: block; font-size: .36em; -webkit-text-stroke: 1px var(--contour); color: #fff; }
+#popups { position: absolute; inset: 0; overflow: hidden; }
+.pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 1.4rem; -webkit-text-stroke: 1.5px var(--contour); paint-order: stroke fill;
+  white-space: nowrap; animation: monter .9s ease-out forwards; color: #fff; }
+.pop.gros { font-size: 2rem; color: #ffe35a; }
+@keyframes monter { from { opacity: 1; margin-top: 0; } 70% { opacity: 1; } to { opacity: 0; margin-top: -60px; } }
+#etiquettes { position: absolute; inset: 0; overflow: hidden; }
+.etiq3d { position: absolute; transform: translate(-50%, -100%); font-size: .72rem; font-weight: 800; padding: 1px 6px; border-radius: 8px; background: rgba(20, 30, 50, .75);
+  border: 2px solid currentColor; white-space: nowrap; text-shadow: 0 1px 1px #000; }
+.etiq3d.moi { font-size: .82rem; background: rgba(255, 213, 92, .95); color: var(--encre) !important; border-color: var(--contour); text-shadow: none; }
+#actions { position: absolute; right: calc(12px + var(--d)); bottom: calc(14px + var(--b)); display: flex; gap: 10px; align-items: flex-end; }
+.action { pointer-events: auto; width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--contour); background: radial-gradient(circle at 40% 35%, #fff3b0, var(--accent2));
+  color: var(--encre); font-weight: 900; font-size: .8rem; box-shadow: var(--ombre); display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+.action svg { width: 42px; height: 42px; }
+.action.appui { transform: scale(.92); filter: brightness(1.2); }
+.action.attente { filter: grayscale(.7) brightness(.85); }
+#coach { position: absolute; left: 50%; bottom: calc(126px + var(--b)); transform: translateX(-50%); width: min(420px, 92%); text-align: center; color: var(--encre);
+  background: var(--carte); border: var(--bord); border-radius: 16px; padding: 8px 12px; font-weight: 800; box-shadow: var(--ombre); }
+#reseau { position: absolute; top: calc(112px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(192, 57, 43, .95); color: #fff; padding: 8px 14px;
+  border-radius: 12px; border: 2px solid #fff; font-weight: 800; text-align: center; max-width: 92%; }
+
+/* Entracte */
+#entracte { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8; pointer-events: none; padding: 12px; }
+#entracte .carte { pointer-events: auto; max-height: 92vh; overflow-y: auto; }
+#entTitre { text-align: center; margin: 0; }
+#entSuite { text-align: center; font-weight: 800; color: var(--doux); margin-top: 6px; }
+#pause { z-index: 12; background: rgba(10, 20, 35, .55); }
+#erreur { z-index: 20; }
+
+@media (max-height: 520px) {
+  #hudScores { top: calc(6px + var(--h)); left: auto; right: calc(60px + var(--d)); transform: none; max-width: 44%; justify-content: flex-end; }
+  #hudCentre { flex: 0 0 auto; }
+  .action { width: 78px; height: 78px; } .action svg { width: 32px; height: 32px; }
+  #coach { bottom: calc(92px + var(--b)); }
+  #titre h1 { font-size: 2.4rem; }
+  .ecran { justify-content: flex-start; }
+  #carGrille { grid-template-columns: repeat(5, 1fr); }
+  .niv { min-height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { .niv.prochain { animation: none; } }
+/*F:STYLE*/
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="voile"></div>
+
+<!-- Écran titre -->
+<section id="titre" class="ecran hidden">
+  <div class="logo"><h1 data-i18n="titre"></h1><p class="accroche" data-i18n="titre.accroche"></p></div>
+  <div class="pile">
+    <button id="bJouer" class="btn gros" data-i18n="titre.jouer"></button>
+    <button id="bEnLigne" class="btn gros bleu" data-tr="jouer" data-i18n="titre.enLigne"></button>
+    <div class="rang">
+      <button id="bLibre" class="btn clair" data-i18n="titre.libre"></button>
+      <button id="bOptions" class="btn clair" data-i18n="titre.options"></button>
+    </div>
+  </div>
+  <div id="zone-langue"></div>
+</section>
+
+<!-- Carrière : 20 niveaux -->
+<section id="carriere" class="ecran haut hidden">
+  <div class="carte">
+    <h2 data-i18n="car.titre"></h2>
+    <p id="carEtoiles" class="note"></p>
+    <div id="carGrille"></div>
+    <div class="rang" style="margin-top:12px"><button id="carRetour" class="btn clair" data-i18n="retour"></button></div>
+  </div>
+</section>
+
+<!-- Fiche d'un niveau et leçon animée -->
+<section id="lecon" class="ecran haut hidden">
+  <div class="carte">
+    <h2 id="leconTitre"></h2>
+    <p id="leconInfo"></p>
+    <canvas id="leconScene" width="640" height="360"></canvas>
+    <p id="leconTexte"></p>
+    <ul id="leconDefis"></ul>
+    <div class="rang" style="margin-top:10px">
+      <button id="leconRetour" class="btn clair" data-i18n="retour"></button>
+      <button id="leconGo" class="btn vert" data-i18n="lecon.go"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Partie libre (contre des robots) et réglages d'une partie privée -->
+<section id="libre" class="ecran haut hidden">
+  <div class="carte">
+    <h2 id="libTitre" data-i18n="libre.titre"></h2>
+    <div class="etiq" data-i18n="regl.mode"></div>
+    <div id="libModes" class="choix"></div>
+    <p id="libModeAide" class="note"></p>
+    <div class="etiq" data-i18n="regl.robots"></div>
+    <div id="libRobots" class="choix"></div>
+    <div class="rang" style="margin-top:10px">
+      <button id="libRetour" class="btn clair" data-i18n="retour"></button>
+      <button id="libGo" class="btn vert" data-i18n="libre.go"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Jouer en ligne -->
+<section id="ligne" class="ecran hidden">
+  <div class="carte">
+    <h2 data-i18n="ligne.titre"></h2>
+    <p class="note" data-i18n="ligne.aide"></p>
+    <div class="etiq" data-i18n="regl.mode"></div>
+    <div id="ligneModes" class="choix"></div>
+    <div class="pile" style="margin:4px auto 0">
+      <button class="btn gros bleu" data-tr="chercher"><span><span data-i18n="ligne.rapide"></span><small data-i18n="ligne.rapideAide"></small></span></button>
+      <button class="btn gros" data-tr="creer"><span><span data-i18n="ligne.creer"></span><small data-i18n="ligne.creerAide"></small></span></button>
+      <button class="btn gros clair" data-tr="rejoindre"><span><span data-i18n="ligne.rejoindre"></span><small data-i18n="ligne.rejoindreAide"></small></span></button>
+      <button id="trRetour" class="btn clair" data-i18n="retour"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Salon : recherche de joueurs -->
+<section id="salon" class="ecran hidden">
+  <div class="carte">
+    <h2 id="salonTitre"></h2>
+    <div id="trCode" class="hidden"></div>
+    <p id="trCodeAide" class="note hidden" data-i18n="tr.codeAide"></p>
+    <p id="salonMode" class="note"></p>
+    <div id="trSieges"></div>
+    <p id="trJoueurs"></p>
+    <p id="trCompte" class="note"></p>
+    <div class="pile" style="margin:8px auto 0">
+      <button id="trLancer" class="btn gros vert hidden"></button>
+      <button class="btn" data-tr="robot" data-i18n="tr.robot"></button>
+      <button id="trAnnuler" class="btn clair" data-i18n="tr.annuler"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Rejoindre avec un code -->
+<section id="code" class="ecran hidden">
+  <div class="carte">
+    <h2 data-i18n="code.titre"></h2>
+    <p class="note" data-i18n="code.aide"></p>
+    <div id="trSaisie"><span></span><span></span><span></span><span></span></div>
+    <div id="trPave"></div>
+    <p id="trCodeMessage"></p>
+    <div class="rang" style="margin-top:8px">
+      <button id="trEffacer" class="btn clair petit" data-i18n="code.effacer"></button>
+      <button id="trCodeRetour" class="btn clair petit" data-i18n="retour"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Options -->
+<section id="options" class="ecran hidden">
+  <div class="carte">
+    <h2 data-i18n="options.titre"></h2>
+    <div class="pile" style="margin:0 auto">
+      <button id="optSon" class="btn clair"></button>
+      <button id="optMusique" class="btn clair"></button>
+      <button id="optVibre" class="btn clair"></button>
+      <div id="optEffacer"></div>
+      <button id="optRetour" class="btn vert" data-i18n="retour"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Jeu -->
+<div id="zoneJeu" class="hidden"></div>
+<div id="manette"><i></i></div>
+<div id="hud" class="hidden">
+  <div id="etiquettes"></div>
+  <div id="popups"></div>
+  <div class="hudHaut">
+    <div id="hudMoi" class="plaque"><span id="hudMoiPastille" class="pastille"></span><b id="hudMoiValeur">0</b><small id="hudMoiNote"></small></div>
+    <div id="hudCentre" class="plaque"><div id="hudManche"></div><div id="hudChrono"></div></div>
+    <button id="b-pause" data-i18n-aria="pause.titre"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#fff"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#fff"/></svg></button>
+  </div>
+  <div id="hudScores"></div>
+  <!--F:HUD-->
+  <div id="annonce"></div>
+  <div id="coach" class="hidden"></div>
+  <div id="reseau" class="hidden cache"><span id="reseauTexte"></span></div>
+  <div id="actions"></div>
+</div>
+
+<!-- Entre deux manches -->
+<div id="entracte" class="hidden">
+  <div class="carte">
+    <h2 id="entTitre"></h2>
+    <div id="entListe"></div>
+    <p id="entSuite"></p>
+  </div>
+</div>
+
+<!-- Pause -->
+<section id="pause" class="ecran hidden">
+  <div class="carte">
+    <h2 data-i18n="pause.titre"></h2>
+    <p id="pauseNote" class="note"></p>
+    <div class="pile" style="margin:0 auto">
+      <button id="b-reprendre" class="btn vert gros" data-i18n="pause.reprendre"></button>
+      <button id="pauseSon" class="btn clair"></button>
+      <button id="pauseMusique" class="btn clair"></button>
+      <button id="b-accueil" class="btn rouge" data-i18n="pause.quitter"></button>
+      <div id="zone-langue-pause" style="display:flex;justify-content:center;min-height:44px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Bilan -->
+<section id="bilan" class="ecran haut hidden">
+  <div class="carte">
+    <h2 id="bilanTitre"></h2>
+    <p id="bilanSous" class="note"></p>
+    <div id="bilanEtoiles"></div>
+    <div id="bilanListe"></div>
+    <div class="stats" id="bilanStats"></div>
+    <div class="pile" style="margin:10px auto 0">
+      <button id="bilanSuite" class="btn vert gros"></button>
+      <button id="bilanRejouer" class="btn"></button>
+      <button id="bilanRetour" class="btn clair" data-i18n="bilan.accueil"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Pas de 3D -->
+<section id="erreur" class="ecran hidden">
+  <div class="carte"><h2 data-i18n="erreur.titre"></h2><p data-i18n="erreur.texte"></p></div>
+</section>
+
+<script id="fete-three">/*F:THREE*/</script>
+<script id="fete-jeu">/*F:JEU*/</script>
+</body>
+</html>
