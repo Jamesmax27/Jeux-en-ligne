@@ -122,7 +122,9 @@
           if (b === moi && !vu('pousseSubi')) F.jeu.coach(T('conseil.pousse'), 4500);
         } else if (a === moi || b === moi) sonLimite('pousse', 200);
       } else if (type === EV.PLOUF) {
-        S.plouf(e.fx[a] * K, e.fy[a] * K, a === moi || b === moi);
+        // La foule acclame (les supporters de celui qui a poussé sautent plus haut).
+        S.plouf(e.fx[a] * K, e.fy[a] * K, a === moi || b === moi, b >= 0 ? F.couleur(e, b) : undefined);
+        sonLimite('foule', 700, { f: a === moi || b === moi ? 1 : 0.6 });
         if (a === moi) {
           F.jouerSon('plouf'); F.vibrer(120); S.secouer(0.35);
           // Jeu en équipe et un coéquipier tient encore : la manche n'est pas perdue.
@@ -148,6 +150,8 @@
           F.jouerSon('turbo'); F.jouerSon('craque'); S.secouer(0.25);
           if (!vu('fonteVue')) F.jeu.coach(T('conseil.fonte'), 5000);
         } else sonLimite('craque', 260);
+      } else if (type === EV.FIN_MANCHE) {
+        S.acclamer(1, 3.5); F.jouerSon('foule', { f: 1.3 });
       } else if (type === EV.RIVE) {
         if (a === moi) sonLimite('clic', 200);
       }
