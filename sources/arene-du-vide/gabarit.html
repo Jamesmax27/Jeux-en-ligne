@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Arène du Vide</title>
+<script type="application/json" id="jel-i18n-textes" data-coin="aucun" data-place="zone-langue zone-langue-pause">{}</script>
+<script id="jel-i18n"></script>
+<script id="jel-sauvegarde"></script>
+<script id="jel-tr"></script>
+<script id="jel-sim">/*AV:SIM*/</script>
+<style>
+:root { --nuit: #04060c; --panneau: rgba(10, 16, 28, 0.93); --panneau2: #101a2c; --bord: #26364f; --neon: #46f0ff; --neon2: #1aa9c2; --magenta: #ff4fb0; --or: #ffcf4a; --rouge: #ff5a3c; --bleu: #3c9bff; --vert: #4ee38a; --texte: #e9f2ff; --doux: #9db0cb; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--texte); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+canvas#vue { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #04060c; }
+.cache, .hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; overflow-y: auto; overflow-x: hidden; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); touch-action: pan-y; z-index: 20; background: radial-gradient(ellipse at 50% 20%, rgba(8, 14, 30, 0.55), rgba(2, 4, 9, 0.94)); }
+.boite { width: min(620px, 100%); margin: auto 0; display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 18px; background: var(--panneau); border: 1px solid var(--bord); border-radius: 16px; box-shadow: 0 0 0 1px rgba(70, 240, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.6); }
+.boite.large { width: min(860px, 100%); }
+.boite h2 { font-size: 24px; text-align: center; text-transform: uppercase; letter-spacing: 2px; font-weight: 800; }
+.aide, .note { color: var(--doux); text-align: center; font-size: 15px; line-height: 1.35; }
+.etiq { color: var(--neon); font-size: 13px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+.btn { min-height: 48px; padding: 10px 20px; border-radius: 10px; background: var(--panneau2); border: 1px solid var(--bord); font-weight: 700; font-size: 17px; line-height: 1.2; transition: transform .08s, background .15s, border-color .15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.btn:hover { border-color: var(--neon2); }
+.btn:active { transform: scale(0.97); }
+.btn.principal { background: linear-gradient(180deg, #5ff6ff, #19b8d4); color: #021218; border-color: #b8fbff; box-shadow: 0 0 22px rgba(70, 240, 255, 0.35); font-size: 20px; min-height: 56px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.btn.or { background: linear-gradient(180deg, #ffe07a, #f0aa1c); color: #2a1800; border-color: #fff0b8; font-weight: 900; }
+.btn.danger { background: #3a1018; border-color: #8a2a3a; }
+.btn.petit { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+.btn.choisi { border-color: var(--neon); background: #0f3240; box-shadow: inset 0 0 0 1px var(--neon); }
+.btn.appel { border-color: var(--or); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible, .rond:focus-visible, .case:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+.rangee { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.choix.trois { grid-template-columns: repeat(3, 1fr); }
+.choix .btn { font-size: 15px; padding: 8px 10px; }
+.menu { display: flex; flex-direction: column; gap: 10px; }
+.rond { width: 48px; height: 48px; border-radius: 50%; background: rgba(10, 16, 28, 0.85); border: 1px solid var(--bord); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; }
+.rond svg { width: 24px; height: 24px; }
+.zoneLangue { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; }
+.message { color: var(--or); text-align: center; font-weight: 700; }
+/* Écran titre */
+#titre { justify-content: space-between; background: linear-gradient(180deg, rgba(2, 4, 9, 0.2), rgba(2, 4, 9, 0) 40%, rgba(2, 4, 9, 0.9)); }
+#titre .haut { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+#titre .nom { text-align: center; margin-top: 5vh; }
+#titre h1 { font-size: clamp(42px, 11vw, 104px); line-height: 0.95; letter-spacing: 4px; font-weight: 900; text-transform: uppercase; color: #eafcff; text-shadow: 0 0 18px rgba(70, 240, 255, 0.85), 0 0 50px rgba(70, 240, 255, 0.35), 0 6px 20px rgba(0, 0, 0, 0.8); }
+#titre .accroche { margin-top: 12px; font-size: clamp(15px, 4vw, 21px); color: var(--texte); text-shadow: 0 2px 8px #000; }
+#titre .age { margin-top: 8px; display: inline-block; padding: 4px 12px; border: 1px solid var(--magenta); color: #ffd0ea; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: 1px; background: rgba(60, 10, 40, 0.6); }
+#titre .menu { width: min(420px, 100%); margin-bottom: 2vh; }
+#titre .record { text-align: center; color: var(--doux); font-size: 15px; text-shadow: 0 2px 6px #000; }
+/* Défis */
+#grilleDefis { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.case { min-height: 80px; border-radius: 12px; background: var(--panneau2); border: 1px solid var(--bord); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 2px; font-weight: 900; font-size: 22px; }
+.case .et { font-size: 14px; letter-spacing: 1px; color: var(--or); }
+.case .et i { color: #3a4660; font-style: normal; }
+.case.fermee { opacity: 0.38; }
+.case.prochaine { border-color: var(--neon); box-shadow: 0 0 0 2px rgba(70, 240, 255, 0.3); }
+#briefDefis li, #bilanDefis li { padding: 6px 10px 6px 30px; position: relative; color: var(--doux); }
+#briefDefis li::before, #bilanDefis li::before { content: "★"; position: absolute; left: 8px; color: #3a4660; }
+#briefDefis li.fait, #bilanDefis li.fait { color: var(--texte); }
+#briefDefis li.fait::before, #bilanDefis li.fait::before { color: var(--or); }
+.pilule { align-self: center; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--bord); color: var(--doux); font-size: 14px; }
+/* Salle d'attente et code */
+#trCode { font-size: 44px; font-weight: 900; letter-spacing: 10px; text-align: center; color: var(--neon); text-shadow: 0 0 16px rgba(70, 240, 255, 0.6); }
+#trSieges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+#trSieges i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bord); }
+#trSieges i.pris { background: var(--neon); border-color: var(--neon); box-shadow: 0 0 10px rgba(70, 240, 255, 0.6); }
+#trNoms { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+#trNoms span { padding: 4px 10px; border-radius: 8px; background: #0f2030; font-size: 14px; }
+#trSaisie { font-size: 46px; font-weight: 900; letter-spacing: 14px; text-align: center; color: var(--neon); }
+#trCodeMessage { min-height: 22px; color: var(--or); text-align: center; font-weight: 700; }
+#trPave { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+#trPave button { min-height: 46px; border-radius: 8px; background: var(--panneau2); border: 1px solid var(--bord); font-weight: 800; font-size: 18px; }
+#trPave #trEffacer { grid-column: span 2; font-size: 14px; }
+/* Bilan */
+#bilanTitre { font-size: 34px; font-weight: 900; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+#bilanTitre.gagne { color: var(--or); text-shadow: 0 0 18px rgba(255, 207, 74, 0.6); }
+#bilanTitre.perdu { color: var(--doux); }
+#bilanEtoiles { text-align: center; font-size: 36px; color: var(--or); letter-spacing: 6px; }
+#bilanEtoiles i { color: #2c3850; font-style: normal; }
+.fiche { display: grid; grid-template-columns: 26px 14px 1fr auto auto auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); font-size: 15px; }
+.fiche.moi { background: rgba(70, 240, 255, 0.12); outline: 1px solid rgba(70, 240, 255, 0.4); }
+.fiche .pt, .pt { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.fiche .place { font-weight: 900; color: var(--doux); text-align: right; }
+.fiche .nom { overflow-wrap: anywhere; }
+.fiche .statut { font-size: 12px; color: var(--doux); }
+.fiche .num { font-variant-numeric: tabular-nums; text-align: right; min-width: 30px; }
+.fiche.tete { background: none; color: var(--doux); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.equipeTitre { font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; }
+/* Interface de jeu */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+#hud button, #hud .tactile { pointer-events: auto; }
+#viseur { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+#marque { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .12s; }
+#marque.vu { opacity: 1; transition: none; }
+#marque.tete path { stroke: var(--or); }
+#recharge { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+#recharge path { stroke-dasharray: 100 100; opacity: 0.22; }
+#rch1 { stroke: #46f0ff; }
+#rch2 { stroke: #ff4fb0; }
+#dirDegats { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; opacity: 0; }
+#dirDegats i { position: absolute; left: 50%; top: 0; width: 86px; height: 30px; margin-left: -43px; border-top: 6px solid rgba(255, 70, 50, 0.95); border-radius: 50% / 100% 100% 0 0; filter: drop-shadow(0 0 6px rgba(255, 40, 30, 0.8)); }
+#hHaut { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-shadow: 0 2px 4px #000; }
+#hTemps { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+#hScores { display: flex; gap: 8px; font-weight: 900; font-size: 18px; }
+#hScores span { padding: 2px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+@media (max-width: 560px) { #hScores { gap: 5px; font-size: 14px; } #hScores span { padding: 2px 7px; gap: 4px; } }
+#hScores span.moi { outline: 1px solid var(--neon); }
+#hPhase { font-size: 15px; font-weight: 700; color: var(--or); text-align: center; }
+#bEquipe { pointer-events: auto; margin-top: 4px; }
+#hObjectif { display: flex; gap: 8px; }
+.zoneEtat { width: 26px; height: 26px; border-radius: 6px; border: 2px solid #8899b3; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; background: rgba(0, 0, 0, 0.5); position: relative; overflow: hidden; }
+.zoneEtat b { position: absolute; left: 0; bottom: 0; height: 100%; opacity: 0.45; }
+#hBas { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: flex-end; text-shadow: 0 2px 4px #000; }
+.jauge { display: flex; flex-direction: column; align-items: flex-start; }
+.jauge b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.jauge small { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--doux); }
+#hVie b { color: #eafff2; }
+#hVie.bas b { color: #ff6a5a; }
+#hArmure b { color: #8fd3ff; }
+#hBonus { display: flex; gap: 6px; }
+#hBonus span { padding: 3px 8px; border-radius: 6px; font-size: 13px; font-weight: 800; background: rgba(0, 0, 0, 0.5); border: 1px solid currentColor; }
+#fil { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(64px, calc(env(safe-area-inset-top) + 56px)); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 13px; text-shadow: 0 1px 3px #000; max-width: 46vw; }
+#fil div { background: rgba(0, 0, 0, 0.45); padding: 2px 8px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+#fil div.moi { outline: 1px solid rgba(70, 240, 255, 0.6); }
+#annonce { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(28px, 7vw, 64px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: #fff; text-shadow: 0 0 18px rgba(70, 240, 255, 0.9), 0 0 40px rgba(255, 79, 176, 0.5), 0 4px 10px #000; transition: opacity .3s, transform .3s; }
+#annonce.pale { opacity: 0; transform: scale(1.12); }
+#annonce small { display: block; font-size: 0.42em; letter-spacing: 1px; color: var(--doux); margin-top: 6px; }
+#message { position: absolute; left: 0; right: 0; top: 62%; text-align: center; font-size: 18px; font-weight: 800; text-shadow: 0 2px 6px #000; }
+#voileDegats { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255, 0, 0, 0) 55%, rgba(200, 10, 20, 0.55)); opacity: 0; }
+#voileInvisible { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(120, 80, 255, 0) 50%, rgba(120, 80, 255, 0.35)); opacity: 0; transition: opacity .4s; }
+#mort { position: absolute; left: 0; right: 0; top: 38%; text-align: center; text-shadow: 0 2px 8px #000; }
+#mort b { display: block; font-size: 30px; font-weight: 900; color: #ff8a7a; text-transform: uppercase; letter-spacing: 2px; }
+#mort span { font-size: 17px; color: var(--texte); }
+#tableau { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 94vw); max-height: 80vh; overflow: auto; background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 12px; }
+#b-pause { position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); }
+#bTableau { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); }
+#reseau { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); background: rgba(70, 20, 20, 0.92); border: 1px solid #c4473a; border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; z-index: 12; }
+#toasts { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.toast { background: rgba(10, 16, 28, 0.92); border: 1px solid var(--bord); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 15px; text-align: center; max-width: 86vw; }
+.toast.or { border-color: var(--or); }
+/* Commandes tactiles */
+#tactile { position: absolute; inset: 0; }
+#zoneGauche { position: absolute; left: 0; bottom: 0; width: 45%; height: 62%; pointer-events: auto; }
+#zoneDroite { position: absolute; right: 0; top: 0; width: 55%; height: 100%; pointer-events: auto; }
+#manette { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.05); }
+#manette i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(70, 240, 255, 0.35); border: 2px solid rgba(70, 240, 255, 0.8); }
+.act { position: absolute; border-radius: 50%; background: rgba(10, 16, 28, 0.55); border: 2px solid rgba(255, 255, 255, 0.35); font-weight: 900; font-size: 13px; letter-spacing: .5px; color: #fff; text-transform: uppercase; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; }
+.act.appuye { background: rgba(70, 240, 255, 0.35); border-color: var(--neon); }
+#bTir { width: 88px; height: 88px; right: max(22px, env(safe-area-inset-right)); bottom: max(96px, calc(env(safe-area-inset-bottom) + 86px)); border-color: rgba(70, 240, 255, 0.8); }
+#bTir2 { width: 66px; height: 66px; right: max(122px, calc(env(safe-area-inset-right) + 112px)); bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); border-color: rgba(255, 79, 176, 0.8); }
+#bSaut { width: 72px; height: 72px; right: max(110px, calc(env(safe-area-inset-right) + 100px)); bottom: max(40px, calc(env(safe-area-inset-bottom) + 30px)); }
+#aideTactile { position: absolute; left: 6%; bottom: 22%; font-size: 14px; color: var(--doux); text-shadow: 0 2px 4px #000; }
+@media (orientation: portrait) {
+  #bTir { width: 80px; height: 80px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); }
+  #bTir2 { bottom: max(240px, calc(env(safe-area-inset-bottom) + 230px)); right: max(20px, env(safe-area-inset-right)); }
+  #bSaut { right: max(116px, calc(env(safe-area-inset-right) + 106px)); bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px)); }
+  #zoneGauche { height: 50%; }
+}
+@media (max-height: 420px) { .boite { padding: 12px; gap: 8px; } #titre h1 { font-size: clamp(36px, 9vh, 70px); } #titre .nom { margin-top: 1vh; } .btn { min-height: 44px; } .btn.principal { min-height: 48px; } }
+
+/* Leçon animée : petites scènes SVG (classes lc-*) */
+#lecon { cursor: pointer; background: radial-gradient(ellipse at 50% 30%, rgba(4, 8, 18, 0.3), rgba(2, 4, 9, 0.78)); }
+#leconEtapes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.etape { flex: 1 1 150px; max-width: 240px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.etape svg { width: 100%; max-width: 230px; aspect-ratio: 16 / 10; background: linear-gradient(#0a1426, #071122); border: 1px solid var(--bord); border-radius: 12px; }
+.etape b { font-size: 16px; line-height: 1.25; }
+.etape .geste { font-size: 14px; color: var(--neon); font-weight: 700; }
+@media (max-height: 420px) { .etape svg { max-width: 160px; } .etape b { font-size: 14px; } #lecon .boite { gap: 8px; } }
+@media (max-width: 420px) { .etape { flex-basis: 100%; max-width: 300px; } .etape svg { max-width: 220px; } }
+#lecon g, #lecon rect, #lecon circle, #lecon ellipse, #lecon path { transform-box: fill-box; transform-origin: center; }
+.lc-touche { fill: #101a2c; animation: lcTouche 2.4s infinite; }
+@keyframes lcTouche { 0%, 30%, 100% { fill: #101a2c; } 6%, 20% { fill: #1aa9c2; } }
+.lc-pouce { animation: lcPouce 2.4s ease-in-out infinite; }
+@keyframes lcPouce { 0%, 100% { transform: translate(0, -14px); } 25% { transform: translate(14px, 0); } 50% { transform: translate(0, 14px); } 75% { transform: translate(-14px, 0); } }
+.lc-marche { animation: lcMarche 2.4s ease-in-out infinite; }
+@keyframes lcMarche { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(30px); } }
+.lc-viseur { animation: lcViseur 2.4s ease-out infinite; }
+@keyframes lcViseur { 0% { transform: translate(-60px, 14px); } 45%, 100% { transform: translate(0, 0); } }
+.lc-rayon { opacity: 0; animation: lcRayon 2.4s infinite; }
+@keyframes lcRayon { 0%, 50% { opacity: 0; } 53%, 62% { opacity: 1; } 75%, 100% { opacity: 0; } }
+.lc-cible { animation: lcCible 2.4s infinite; }
+@keyframes lcCible { 0%, 52% { opacity: 1; } 56%, 64% { opacity: 0.25; } 70%, 100% { opacity: 1; } }
+.lc-glisse { animation: lcGlisse 2.4s ease-out infinite; }
+@keyframes lcGlisse { 0% { transform: translateX(-18px); opacity: 0.4; } 45% { transform: translateX(8px); opacity: 1; } 60%, 100% { transform: translateX(8px); opacity: 0; } }
+.lc-clic { animation: lcClic 2.4s infinite; opacity: 0.15; }
+@keyframes lcClic { 0%, 46% { opacity: 0.15; } 50%, 60% { opacity: 1; } 70%, 100% { opacity: 0.15; } }
+.lc-bouton { animation: lcBouton 2.4s infinite; }
+@keyframes lcBouton { 0%, 46% { transform: scale(1); } 50%, 58% { transform: scale(0.82); } 64%, 100% { transform: scale(1); } }
+.lc-saut2 { animation: lcSaut2 2.4s infinite; }
+@keyframes lcSaut2 { 0% { transform: translate(-15px, 0); animation-timing-function: ease-out; } 20% { transform: translate(-5px, -26px); animation-timing-function: ease-in; } 28% { transform: translate(0, -22px); animation-timing-function: ease-out; } 46% { transform: translate(6px, -50px); animation-timing-function: ease-in; } 72%, 100% { transform: translate(17px, 0); } }
+.lc-deux { animation: lcDeux 2.4s infinite; }
+@keyframes lcDeux { 0%, 100% { transform: scale(1); } 3%, 8% { transform: scale(0.82); } 12%, 24% { transform: scale(1); } 27%, 32% { transform: scale(0.82); } 36% { transform: scale(1); } }
+.lc-boule { animation: lcBoule 2.4s linear infinite; }
+@keyframes lcBoule { 0% { transform: translate(84px, 64px); opacity: 1; } 35% { transform: translate(109px, 41px); } 74% { transform: translate(32px, 73px); opacity: 1; } 76%, 100% { transform: translate(32px, 73px); opacity: 0; } }
+.lc-boum { opacity: 0; animation: lcBoum 2.4s infinite; }
+@keyframes lcBoum { 0%, 73% { opacity: 0; transform: scale(0.2); } 78% { opacity: 1; transform: scale(1.2); } 92%, 100% { opacity: 0; transform: scale(1.8); } }
+.lc-touche-boule { animation: lcCibleBoule 2.4s infinite; }
+@keyframes lcCibleBoule { 0%, 74% { opacity: 1; } 78%, 92% { opacity: 0.2; } 100% { opacity: 1; } }
+.lc-flotte { animation: lcFlotte 3.6s infinite; }
+@keyframes lcFlotte { 0% { transform: translate(0, 0); animation-timing-function: ease-out; } 45% { transform: translate(45px, -44px); animation-timing-function: ease-in; } 90%, 100% { transform: translate(90px, 0); } }
+.lc-etoile { animation: lcEtoile 3s infinite alternate; }
+@keyframes lcEtoile { from { opacity: 0.3; } to { opacity: 1; } }
+.lc-anneau { animation: lcAnneau 1.2s infinite alternate; }
+@keyframes lcAnneau { from { opacity: 0.6; } to { opacity: 1; } }
+.lc-portail { animation: lcPortail 3s infinite; }
+@keyframes lcPortail { 0% { transform: translateX(0); opacity: 1; } 38% { transform: translateX(42px); opacity: 1; } 42% { transform: translateX(44px); opacity: 0; } 50% { transform: translateX(92px); opacity: 0; } 54% { transform: translateX(94px); opacity: 1; } 86%, 100% { transform: translateX(125px); opacity: 1; } }
+.lc-pad { animation: lcAnneau 0.8s infinite alternate; }
+.lc-tremplin { animation: lcTremplin 3s infinite; }
+@keyframes lcTremplin { 0% { transform: translate(0, 0); } 30% { transform: translate(44px, 0); animation-timing-function: ease-out; } 52% { transform: translate(70px, -62px); animation-timing-function: ease-in; } 66%, 100% { transform: translate(100px, -48px); } }
+#lecon .lc-barre { transform-origin: left center; animation: lcBarre 3s linear infinite; }
+@keyframes lcBarre { 0% { transform: scaleX(0.02); } 85%, 100% { transform: scaleX(1); } }
+.lc-porteur { animation: lcPorteur 4s infinite; }
+@keyframes lcPorteur { 0%, 5% { transform: translateX(0); } 42%, 50% { transform: translateX(110px); } 90%, 100% { transform: translateX(0); } }
+.lc-drapeau { animation: lcDrapeau 4s infinite; }
+@keyframes lcDrapeau { 0%, 45% { transform: translate(0, 0); } 50% { transform: translate(-6px, -4px); } 90%, 100% { transform: translate(-116px, -4px); } }
+</style>
+</head>
+<body>
+<canvas id="vue"></canvas>
+
+<!-- Écran titre -->
+<section id="titre" class="ecran">
+  <div class="haut"><button id="bOptions" class="rond" data-i18n-aria="options.titre" aria-label="Options">⚙</button><div id="zone-langue" class="zoneLangue"></div></div>
+  <div class="nom">
+    <h1 data-i18n="titre">Arène du Vide</h1>
+    <p class="accroche" data-i18n="accroche">Rayons, boules d'énergie, tremplins et portails : jusqu'à 8 pilotes au-dessus du vide.</p>
+    <p class="age" data-i18n="age">Conseillé dès 13 ans</p>
+  </div>
+  <div class="menu">
+    <button id="bJouer" class="btn principal" data-i18n="menu.defis">Jouer seul</button>
+    <button class="btn" data-tr="jouer" data-i18n="menu.ligne">Jouer en ligne</button>
+    <button id="bLibre" class="btn" data-i18n="menu.libre">Partie libre</button>
+    <p class="record" id="titreRecord"></p>
+  </div>
+</section>
+
+<!-- Les 20 défis -->
+<section id="defis" class="ecran cache">
+  <div class="boite large">
+    <h2 data-i18n="defis.titre">Défis</h2>
+    <p class="aide" id="defisEtoiles"></p>
+    <div id="grilleDefis"></div>
+    <div class="rangee"><button id="defisRetour" class="btn petit" data-i18n="retour">Retour</button></div>
+  </div>
+</section>
+
+<!-- Présentation d'un défi -->
+<section id="brief" class="ecran cache">
+  <div class="boite">
+    <h2 id="briefTitre"></h2>
+    <p class="pilule" id="briefLieu"></p>
+    <p class="aide" id="briefBut"></p>
+    <ul id="briefDefis"></ul>
+    <p class="note" id="briefLecon"></p>
+    <div class="rangee"><button id="briefRetour" class="btn petit" data-i18n="retour">Retour</button><button id="briefGo" class="btn principal" data-i18n="brief.go">Combattre</button></div>
+  </div>
+</section>
+
+<!-- Leçon animée du début d'un défi (jeu/65-lecons.js) -->
+<section id="lecon" class="ecran cache">
+  <div class="boite large">
+    <h2 id="leconTitre"></h2>
+    <div id="leconEtapes"></div>
+    <button id="leconGo" class="btn principal" data-i18n="lecon.go">C'est parti !</button>
+    <p class="note" id="leconNote"></p>
+  </div>
+</section>
+
+<!-- Partie libre -->
+<section id="libre" class="ecran cache">
+  <div class="boite large">
+    <h2 data-i18n="libre.titre">Partie libre</h2>
+    <p class="etiq" data-i18n="choix.format">Format</p>
+    <div class="choix" id="libFormats"></div>
+    <p class="etiq" data-i18n="choix.regle">Règle</p>
+    <div class="choix" id="libRegles"></div>
+    <p class="etiq" data-i18n="choix.arene">Arène</p>
+    <div class="choix" id="libArenes"></div>
+    <p class="etiq" data-i18n="choix.niveau">Robots</p>
+    <div class="choix trois" id="libNiveaux"></div>
+    <p class="etiq" data-i18n="choix.duree">Durée</p>
+    <div class="choix" id="libDurees"></div>
+    <p class="etiq" data-i18n="choix.limite">Score à atteindre</p>
+    <div class="choix" id="libLimites"></div>
+    <p class="etiq" data-i18n="choix.bonus">Bonus</p>
+    <div class="choix" id="libBonus"></div>
+    <div class="rangee"><button id="libRetour" class="btn petit" data-i18n="retour">Retour</button><button id="libGo" class="btn principal" data-i18n="libre.go">Lancer</button></div>
+  </div>
+</section>
+
+<!-- En ligne : choix -->
+<section id="ligne" class="ecran cache">
+  <div class="boite large">
+    <h2 data-i18n="tr.titre">Jouer en ligne</h2>
+    <p class="etiq" data-i18n="choix.format">Format</p>
+    <div class="choix" id="trFormats">
+      <button class="btn" data-act="trMode" data-v="cps8" data-f="cps8"><span data-i18n="format.cps8">Chacun pour soi à 8</span></button>
+      <button class="btn" data-act="trMode" data-v="cps4" data-f="cps4"><span data-i18n="format.cps4">Chacun pour soi à 4</span></button>
+      <button class="btn" data-act="trMode" data-v="e2elim" data-f="e2"><span data-i18n="format.e2">2 contre 2</span></button>
+      <button class="btn" data-act="trMode" data-v="e4elim" data-f="e4"><span data-i18n="format.e4">4 contre 4</span></button>
+      <button class="btn" data-act="trMode" data-v="r2elim" data-f="r2"><span data-i18n="format.r2">À 2 contre des robots</span></button>
+      <button class="btn" data-act="trMode" data-v="r3elim" data-f="r3"><span data-i18n="format.r3">À 3 contre des robots</span></button>
+      <button class="btn" data-act="trMode" data-v="r4elim" data-f="r4"><span data-i18n="format.r4">À 4 contre des robots</span></button>
+    </div>
+    <div id="trReglesBloc">
+      <p class="etiq" data-i18n="choix.regle">Règle</p>
+      <div class="choix trois" id="trRegles">
+        <button class="btn" data-act="trRegle" data-v="elim"><span data-i18n="regle.elim">Par équipes</span></button>
+        <button class="btn" data-act="trRegle" data-v="drap"><span data-i18n="regle.drap">Capture du drapeau</span></button>
+        <button class="btn" data-act="trRegle" data-v="zone"><span data-i18n="regle.zone">Zones à tenir</span></button>
+      </div>
+    </div>
+    <p class="etiq" data-i18n="choix.arene">Arène</p>
+    <div class="choix" id="trArenes"></div>
+    <p class="etiq" data-i18n="choix.niveau">Robots</p>
+    <div class="choix trois" id="trNiveaux">
+      <button class="btn" data-act="trNiveau" data-v="1"><span data-i18n="niveau.1">Faciles</span></button>
+      <button class="btn" data-act="trNiveau" data-v="2"><span data-i18n="niveau.2">Moyens</span></button>
+      <button class="btn" data-act="trNiveau" data-v="3"><span data-i18n="niveau.3">Redoutables</span></button>
+    </div>
+    <p id="trMessage" class="message cache" role="status"></p>
+    <div class="menu">
+      <button class="btn principal" data-tr="chercher" data-i18n="tr.rapide">Partie rapide</button>
+      <div class="rangee">
+        <button class="btn" data-tr="creer" data-i18n="tr.creer">Créer une partie privée</button>
+        <button class="btn" data-tr="ouvrir" data-i18n="tr.ouvrir">Créer une partie ouverte</button>
+      </div>
+      <div class="rangee">
+        <button class="btn" data-tr="entrer" data-i18n="tr.entrer">Rejoindre une partie</button>
+        <button class="btn" data-tr="rejoindre" data-i18n="tr.rejoindre">Rejoindre avec un code</button>
+      </div>
+    </div>
+    <p class="note" id="trNote" data-i18n="tr.note">Des robots prennent les places libres. Ils ne sont révélés qu'à la fin.</p>
+    <div class="rangee"><button id="trRetour" class="btn petit" data-i18n="retour">Retour</button></div>
+  </div>
+</section>
+
+<!-- En ligne : salle d'attente -->
+<section id="salon" class="ecran cache">
+  <div class="boite">
+    <h2 id="salonTitre"></h2>
+    <p id="trInfos" class="pilule cache"></p>
+    <div id="trCode" class="cache"></div>
+    <p id="trCodeAide" class="aide cache"></p>
+    <div id="trSieges"></div>
+    <div id="trNoms"></div>
+    <p id="trJoueurs" style="font-weight:900;font-size:18px;text-align:center"></p>
+    <p id="trCompte" class="aide"></p>
+    <div class="menu">
+      <button id="trLancer" class="btn or cache"></button>
+      <button class="btn" data-tr="robot" data-i18n="tr.robots">Jouer avec des robots maintenant</button>
+      <button id="trAnnuler" class="btn petit" data-i18n="tr.annuler">Annuler</button>
+    </div>
+  </div>
+</section>
+
+<!-- En ligne : code -->
+<section id="code" class="ecran cache">
+  <div class="boite">
+    <h2 data-i18n="tr.codeTitre">Code de la partie</h2>
+    <div id="trSaisie">····</div>
+    <p id="trCodeMessage" role="status"></p>
+    <div id="trPave"></div>
+    <button id="trEffacer" data-i18n="tr.effacer">Effacer</button>
+    <div class="rangee"><button id="trCodeRetour" class="btn petit" data-i18n="retour">Retour</button></div>
+  </div>
+</section>
+
+<!-- Options -->
+<section id="options" class="ecran cache">
+  <div class="boite">
+    <h2 data-i18n="options.titre">Options</h2>
+    <p class="etiq" data-i18n="options.souris">Sensibilité de la visée</p>
+    <div class="choix trois" id="optSens"></div>
+    <p class="etiq" data-i18n="options.qualite">Qualité de l'image</p>
+    <div class="choix" id="optQualite"></div>
+    <div class="menu">
+      <button id="optSon" class="btn"></button>
+      <button id="optInverser" class="btn"></button>
+      <button id="optVibre" class="btn"></button>
+      <div id="optEffacer" class="zoneLangue"></div>
+    </div>
+    <p class="note" data-i18n="options.touches">Ordinateur : ZQSD ou flèches pour courir, souris pour viser, clic gauche pour le rayon, clic droit pour la boule, Espace pour sauter (deux fois : double saut), Tab pour les scores, Échap pour la pause.</p>
+    <div class="rangee"><button id="optRetour" class="btn petit" data-i18n="retour">Retour</button></div>
+  </div>
+</section>
+
+<!-- Pause -->
+<section id="pause" class="ecran cache">
+  <div class="boite">
+    <h2 data-i18n="pause.titre">Pause</h2>
+    <p id="pauseNote" class="note"></p>
+    <div class="menu">
+      <button id="b-reprendre" class="btn principal" data-i18n="pause.reprendre">Reprendre</button>
+      <button id="pauseSon" class="btn petit"></button>
+      <button id="pauseOptions" class="btn petit" data-i18n="options.titre">Options</button>
+      <button id="b-accueil" class="btn danger" data-i18n="pause.quitter">Quitter la partie</button>
+      <div id="zone-langue-pause" class="zoneLangue"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Bilan -->
+<section id="bilan" class="ecran cache">
+  <div class="boite large">
+    <h2 id="bilanTitre"></h2>
+    <p class="aide" id="bilanSous"></p>
+    <div id="bilanEtoiles" class="cache"></div>
+    <ul id="bilanDefis" class="cache"></ul>
+    <div id="bilanListe"></div>
+    <p class="note" id="bilanNote"></p>
+    <div class="rangee">
+      <button id="bilanRetour" class="btn petit" data-i18n="bilan.menu">Menu</button>
+      <button id="bilanRejouer" class="btn"><span id="bilanRejouerTexte"></span></button>
+      <button id="bilanSuite" class="btn or cache"><span id="bilanSuiteTexte"></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- Interface de jeu -->
+<div id="hud" class="cache">
+  <svg id="viseur" viewBox="0 0 34 34" aria-hidden="true"><g stroke="#e9fdff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"><path d="M17 4v7M17 23v7M4 17h7M23 17h7"/><circle cx="17" cy="17" r="1.4" fill="#e9fdff"/></g></svg>
+  <svg id="marque" viewBox="0 0 46 46" aria-hidden="true"><path d="M8 8l9 9M38 8l-9 9M8 38l9-9M38 38l-9-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+  <svg id="recharge" viewBox="0 0 60 60" aria-hidden="true"><path id="rch1" pathLength="100" d="M13.15 44.14A22 22 0 0 1 13.15 15.86"/><path id="rch2" pathLength="100" d="M46.85 44.14A22 22 0 0 0 46.85 15.86"/></svg>
+  <div id="dirDegats" aria-hidden="true"><i></i></div>
+  <div id="voileDegats"></div>
+  <div id="voileInvisible"></div>
+  <div id="hHaut">
+    <div id="hTemps"></div>
+    <div id="hScores"></div>
+    <div id="hObjectif"></div>
+    <div id="hPhase"></div>
+    <button id="bEquipe" class="btn petit cache" data-i18n="hud.equipe">Changer d'équipe</button>
+  </div>
+  <div id="hBas">
+    <div class="jauge" id="hVie"><b>100</b><small data-i18n="hud.vie">Vie</small></div>
+    <div class="jauge" id="hArmure"><b>0</b><small data-i18n="hud.armure">Armure</small></div>
+    <div id="hBonus"></div>
+  </div>
+  <div id="fil"></div>
+  <div id="annonce" class="pale"></div>
+  <div id="message"></div>
+  <div id="mort" class="cache"><b id="mortTitre"></b><span id="mortTexte"></span></div>
+  <div id="tactile" class="cache">
+    <div id="zoneGauche" class="tactile"></div>
+    <div id="zoneDroite" class="tactile"></div>
+    <div id="manette" class="cache"><i></i></div>
+    <p id="aideTactile" data-i18n="hud.aideTactile">Glisse ici pour courir</p>
+    <button id="bTir2" class="act" data-i18n="hud.tir2" data-i18n-aria="hud.tir2" aria-label="Boule">Boule</button>
+    <button id="bSaut" class="act" data-i18n="hud.saut" data-i18n-aria="hud.saut" aria-label="Saut">Saut</button>
+    <button id="bTir" class="act" data-i18n="hud.tir" data-i18n-aria="hud.tir" aria-label="Rayon">Rayon</button>
+  </div>
+  <button id="b-pause" class="rond" data-i18n-aria="pause.titre" aria-label="Pause">❚❚</button>
+  <button id="bTableau" class="rond" data-i18n-aria="hud.tableau" aria-label="Scores">☰</button>
+  <div id="tableau" class="cache"></div>
+  <div id="toasts"></div>
+  <div id="reseau" class="cache"><span id="reseauTexte"></span></div>
+</div>
+
+<script id="av-gl">/*AV:GL*/</script>
+<script id="av-jeu">/*AV:JEU*/</script>
+</body>
+</html>
