@@ -456,7 +456,23 @@
     if (!p) { etiq.style.display = 'none'; return; }
     etiq.style.display = 'block';
     etiq.style.left = p.x + 'px'; etiq.style.top = p.y + 'px';
+    var milieu = ecran(j.px, 0.9, j.pz);
+    if (milieu) majCote(milieu.y);
   }
+  // Téléphone tenu droit : le jardin remplit l'écran, et le panneau des bonus et les conseils le recouvrent
+  // en partie. Ils se mettent du côté où n'est pas mon jardinier (classe moi-bas : en haut, sous les scores ;
+  // style.css). Entre 41 et 47 % de la hauteur, aucun des deux côtés ne le cache : on n'y change rien, et
+  // jamais deux fois en moins d'une seconde.
+  var cote = { bas: false, depuis: -9 };
+  function majCote(y) {
+    var h = R.h || 1, bas = cote.bas, t = performance.now() / 1000;
+    if (!bas && y > h * 0.47) bas = true;
+    else if (bas && y < h * 0.41) bas = false;
+    if (bas === cote.bas || t - cote.depuis < 1) return;
+    cote.bas = bas; cote.depuis = t;
+    document.body.classList.toggle('moi-bas', bas);
+  }
+  function oublierCote() { cote.bas = false; cote.depuis = -9; document.body.classList.remove('moi-bas'); }
 
   // Pendant le choix des équipes (en ligne), rien n'est refait à chaque échange : le jardin est refait une
   // seule fois à la fin du choix, aux couleurs et aux places des équipes choisies.
@@ -478,7 +494,7 @@
 
   // --- Partie ------------------------------------------------------------------------------------------
   S.entrer = function (e) { J.cle = ''; cadre.cle = ''; suivi.pret = false; if (e) suivreJardin(e, performance.now() / 1000); };
-  S.quitter = function () { if (etiq) etiq.style.display = 'none'; };
+  S.quitter = function () { if (etiq) etiq.style.display = 'none'; oublierCote(); };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000;
     suivreJardin(e, maintenant);
@@ -510,6 +526,7 @@
     while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
     var e = demo.s.etat, maintenant = performance.now() / 1000;
     if (etiq) etiq.style.display = 'none';
+    if (cote.bas) oublierCote();
     suivreJardin(e, maintenant);
     demo.angle += dt * 0.06;
     placerCamera(e.W, Math.sin(demo.angle) * 0.5);
