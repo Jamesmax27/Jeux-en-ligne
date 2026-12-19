@@ -28,6 +28,7 @@
 
   F.regles = {
     actions: [],
+    fleches: 'croix',                 // flèches à l'écran (écran tactile) : haut, bas, gauche, droite
     musique: {
       titre: { gamme: 'majeure', tempo: 100, base: 293.66, timbre: 'triangle' },
       jeu: { gamme: 'majeure', tempo: 132, base: 329.63, timbre: 'triangle' },

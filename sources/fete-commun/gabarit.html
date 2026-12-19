@@ -159,6 +159,26 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
 .action svg { width: 42px; height: 42px; }
 .action.appui { transform: scale(.92); filter: brightness(1.2); }
 .action.attente { filter: grayscale(.7) brightness(.85); }
+/* Flèches à l'écran (écran tactile seulement : body.tactile) : croix en bas au milieu (en bas à gauche
+   en paysage), ou deux flèches gauche-droite en bas à gauche. */
+#fleches { position: absolute; bottom: calc(14px + var(--b)); display: none; gap: 4px; pointer-events: auto; touch-action: none; z-index: 1; }
+body.tactile #fleches { display: grid; }
+#fleches.croix { left: 50%; transform: translateX(-50%); grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 60px); }
+#fleches.gauche-droite { left: calc(12px + var(--g)); grid-template-columns: repeat(2, 84px); grid-template-rows: 84px; gap: 10px; }
+#fleches .fl { display: flex; align-items: center; justify-content: center; border: 3px solid var(--contour); border-radius: 16px; color: #fff;
+  background: rgba(255, 255, 255, .78); box-shadow: var(--ombre); }
+#fleches .fl svg { width: 62%; height: 62%; color: #fff; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+#fleches .fl svg path { fill: var(--accent); }
+#fleches .fl.appui { background: #ffd55c; transform: scale(.93); }
+#fleches .haut { grid-column: 2; grid-row: 1; } #fleches .bas { grid-column: 2; grid-row: 3; } #fleches .bas svg { transform: rotate(180deg); }
+#fleches.croix .gauche { grid-column: 1; grid-row: 2; } #fleches.croix .droite { grid-column: 3; grid-row: 2; }
+#fleches .gauche svg { transform: rotate(-90deg); } #fleches .droite svg { transform: rotate(90deg); }
+@media (orientation: landscape) { #fleches.croix { left: calc(12px + var(--g)); transform: none; } }
+@media (max-height: 520px) {
+  #fleches.croix { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+  #fleches.gauche-droite { grid-template-columns: repeat(2, 72px); grid-template-rows: 72px; }
+}
+body.tactile #choixClavier { display: none; }
 #coach { position: absolute; left: 50%; bottom: calc(126px + var(--b)); transform: translateX(-50%); width: min(420px, 92%); text-align: center; color: var(--encre);
   background: var(--carte); border: var(--bord); border-radius: 16px; padding: 8px 12px; font-weight: 800; box-shadow: var(--ombre); }
 #reseau { position: absolute; top: calc(112px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(192, 57, 43, .95); color: #fff; padding: 8px 14px;
@@ -169,12 +189,39 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
 #entracte .carte { pointer-events: auto; max-height: 92vh; overflow-y: auto; }
 #entTitre { text-align: center; margin: 0; }
 #entSuite { text-align: center; font-weight: 800; color: var(--doux); margin-top: 6px; }
+/* Choix des équipes (en ligne, à partir de 3 joueurs) */
+#choix { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8; padding: 12px; background: rgba(10, 20, 35, .45); }
+#choix .carte { max-height: 94vh; overflow-y: auto; width: min(540px, 100%); }
+#choix h2 { text-align: center; margin: 0; }
+#choixAide, #choixClavier, #choixAttente { text-align: center; margin: 4px 0; font-weight: 700; color: var(--doux); font-size: .9rem; }
+#choixClavier { font-size: .78rem; }
+#choixAttente:empty { display: none; }
+#choixEquipes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+.equipe-choix { display: flex; flex-direction: column; gap: 6px; min-height: 96px; padding: 8px 10px; text-align: left; color: var(--encre); background: #fff;
+  border: var(--bord); border-left: 14px solid var(--teinte); border-radius: 14px; box-shadow: var(--ombre); }
+.equipe-choix:not(:disabled):active { transform: translateY(2px); }
+.equipe-choix:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+.equipe-choix.mien { background: #fff5c7; }
+.equipe-choix:disabled { cursor: default; }
+.equipe-choix:disabled:not(.mien) { opacity: .62; }
+.equipe-choix .tete { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 1.02rem; }
+.equipe-choix kbd { font: inherit; font-size: .72rem; font-weight: 800; padding: 0 6px; border: 2px solid rgba(0, 0, 0, .25); border-radius: 6px; opacity: .7; }
+.equipe-choix .places { display: flex; flex-wrap: wrap; gap: 4px; }
+.place { border-radius: 999px; padding: 1px 8px; font-size: .78rem; font-weight: 800; border: 2px solid var(--teinte); white-space: nowrap; }
+.place.moi { background: #ffd55c; border-color: var(--contour); }
+.place.joueur { background: var(--teinte); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+.place.libre { border-style: dashed; opacity: .75; }
+.equipe-choix .etat { font-size: .8rem; font-weight: 800; color: var(--doux); margin-top: auto; }
+#bChoixPret { display: flex; margin: 6px auto 0; min-width: 200px; }
+#choixSuite { text-align: center; font-weight: 900; margin: 6px 0 0; color: var(--encre); }
 #pause { z-index: 12; background: rgba(10, 20, 35, .55); }
 #erreur { z-index: 20; }
 
 @media (max-height: 520px) {
-  #hudScores { top: calc(6px + var(--h)); left: auto; right: calc(60px + var(--d)); transform: none; max-width: 44%; justify-content: flex-end; }
-  #hudCentre { flex: 0 0 auto; }
+  #hudScores { top: calc(6px + var(--h)); left: auto; right: calc(60px + var(--d)); transform: none; max-width: calc(100% - 300px); justify-content: flex-end; }
+  /* Chrono à gauche, près de mon score, pause tout à droite : les pastilles des équipes, entre les deux, ne couvrent plus la manche. */
+  #hudCentre { flex: 0 0 auto; margin: 0; }
+  #b-pause { margin-left: auto; }
   .action { width: 78px; height: 78px; } .action svg { width: 32px; height: 32px; }
   #coach { bottom: calc(92px + var(--b)); }
   #titre h1 { font-size: 2.4rem; }
@@ -336,6 +383,19 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
     <h2 id="entTitre"></h2>
     <div id="entListe"></div>
     <p id="entSuite"></p>
+  </div>
+</div>
+
+<!-- Choix des équipes (en ligne, à partir de 3 joueurs : 55-equipes.js) -->
+<div id="choix" class="hidden">
+  <div class="carte">
+    <h2 data-i18n="choix.titre"></h2>
+    <p id="choixAide" data-i18n="choix.aide"></p>
+    <div id="choixEquipes"></div>
+    <button id="bChoixPret" class="btn vert"></button>
+    <p id="choixAttente"></p>
+    <p id="choixSuite"></p>
+    <p id="choixClavier"></p>
   </div>
 </div>
 

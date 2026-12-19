@@ -207,7 +207,9 @@
       G.obstacles.add(po.g); ST.portails.push({ tour: po.tour, colonne: po.colonne, sens: i < moitie ? 1 : -1, g: po.g });
     }
   }
-  function cleStation(e) { return e.man + ':' + e.ar + ':' + e.S + ':' + e.qs.join(',') + ':' + e.eq.join(','); }
+  // Pendant le choix des équipes (en ligne), la station n'est pas refaite à chaque échange (une station
+  // refaite coûte une image longue) : une seule fois à la fin du choix, aux portes et couleurs choisies.
+  function cleStation(e) { return e.man + ':' + e.ar + ':' + e.S + ':' + (e.ph === O.PH_CHOIX ? 'choix' : e.qs.join(',') + ':' + e.eq.join(',')); }
   function suivreStation(e) { var cle = cleStation(e); if (cle !== ST.cle) { ST.cle = cle; batir(e); viderCometes(); } }
   function animerStation(e, maintenant, dt) {
     ST.fixes.forEach(function (f) { f.m.rotation.y += dt * f.v; });
@@ -295,13 +297,15 @@
   }
   function cadrer(e, a) {
     var l = R.l, h = R.h, portrait = l < h * 0.9;
-    var cle = e.S + ':' + e.qs.join('') + ':' + l + ':' + h + ':' + a.ox.toFixed(3) + ':' + a.oz.toFixed(3);
+    // Téléphone tenu droit : la station se cadre au-dessus des flèches à l'écran (et du bouton « fort »).
+    var fl = portrait && F.manette && F.manette.basFleches ? F.manette.basFleches() : 0;
+    var cle = e.S + ':' + e.qs.join('') + ':' + l + ':' + h + ':' + a.ox.toFixed(3) + ':' + a.oz.toFixed(3) + ':' + fl;
     if (cadre.cle === cle) return;
     cadre.cle = cle;
     var cam = R.camera, pts = contour(e);
     cam.fov = portrait ? 46 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
     var elev = portrait ? 1.2 : 0.98;
-    var hautPx = portrait ? (l < 520 ? 104 : 90) : (h < 520 ? 52 : 80), basPx = portrait ? 30 : 16;
+    var hautPx = portrait ? (l < 520 ? 104 : 90) : (h < 520 ? 52 : 80), basPx = portrait ? Math.max(30, fl + 8) : 16;
     var bornes = { x: 1 - 2 * 4 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
     var tz = 0, d = 30;
     for (var passe = 0; passe < 4; passe++) {
