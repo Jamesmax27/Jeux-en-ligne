@@ -82,6 +82,12 @@
     saut: function () { note('sine', 320, 760, 0.16, 0.14); },
     pousse: function () { bruit(0.12, 0.12, 'lowpass', 700, 250); note('triangle', 220, 160, 0.1, 0.1); },
     craque: function () { bruit(0.18, 0.1, 'highpass', 2500, 5000); note('square', 1400, 900, 0.05, 0.03); },
+    // Foule qui acclame : souffle qui monte et quelques cris (o.f : force).
+    foule: function (o) {
+      var f = (o && o.f) || 1;
+      bruit(0.8 * f, 0.055 * f, 'bandpass', 650, 1500); bruit(0.55 * f, 0.04 * f, 'bandpass', 1700, 2600, 0.07);
+      for (var i = 0; i < 4; i++) note('sine', 560 + i * 140, 860 + i * 170, 0.15, 0.03 * f, 0.03 + i * 0.07);
+    },
     plouf: function () { bruit(0.6, 0.18, 'lowpass', 1600, 200); note('sine', 500, 150, 0.35, 0.12); },
     gel: function () { note('sine', 1760, 2640, 0.2, 0.05); note('sine', 2640, 2640, 0.2, 0.04, 0.08); },
     elimine: function () { note('triangle', 520, 260, 0.4, 0.12); },

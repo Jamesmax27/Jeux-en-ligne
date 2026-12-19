@@ -96,7 +96,7 @@ function modes(TR, sim) {
       cfg.ctl = cfg.ctl.map(() => niveau);
       const s = jouer(TR, sim, 12345 + niveau, cfg);
       const e = s.etat;
-      console.log(`${id.padEnd(8)} robots ${niveau} : ${s.k()} ticks (${Math.round(s.k() / 20)} s), ${Math.round(performance.now() - t0)} ms, gagnant ${s.resultat.gagnant}, points ${e.pt.slice(0, e.nt)}, poussés ${e.np.slice(0, e.nc)}, par-dessus l'eau ${e.ns.slice(0, e.nc)}, plongeons ${e.nq.slice(0, e.nc)}`);
+      console.log(`${id.padEnd(8)} robots ${niveau} : ${s.k()} ticks (${Math.round(s.k() / 20)} s), ${Math.round(performance.now() - t0)} ms, gagnant ${s.resultat.gagnant}, points ${e.pt.slice(0, e.nt)}, poussés ${e.np.slice(0, e.nc)}, par-dessus l'eau ${e.ns.slice(0, e.nc)}, plongeons ${e.nq.slice(0, e.nc)}, poissons ${e.fi.slice(0, e.nc)}`);
     }
   }
 }

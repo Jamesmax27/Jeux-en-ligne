@@ -195,6 +195,7 @@
     var dt = avant ? Math.min(0.1, (ts - avant) / 1000) : 0.016;
     avant = ts;
     F.scene.lenteur(dt * 1000);
+    F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
