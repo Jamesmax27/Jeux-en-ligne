@@ -200,11 +200,12 @@
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
-    if (F.ecran === 'jeu' && !pa.enPause) suivreManette(e, maintenant);
+    // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).
+    if (F.ecran === 'jeu' && !(pa.enPause && pa.mode === 'local')) suivreManette(e, maintenant);
     suivreEvenements(e);
     suivrePhases(e, maintenant);
     peindreScores(e);
-    var alpha = pa.enPause ? 1 : pa.alpha ? pa.alpha() : 1;
+    var alpha = pa.enPause && pa.mode === 'local' ? 1 : pa.alpha ? pa.alpha() : 1;
     F.scene.dessiner(e, pa.prec, alpha, M, dt);
     F.scene.rendre();
   }

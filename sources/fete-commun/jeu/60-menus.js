@@ -89,6 +89,7 @@
     peindreSieges(1);
     $('trCompte').textContent = '';
     montrer('trLancer', false);
+    if (partie.enPause) partie.pause(false);
     partie.chercher({ config: choix, repli: { graine: graine, config: configLibre(r, graine), camp: 0 } });
   }
   function peindreSieges(n) {
@@ -112,7 +113,9 @@
   function quitterPartie() {
     arreterDepartAuto();
     if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
-    try { partie.quitter(); } catch (e) { /* déjà arrêtée */ }
+    // Une partie quittée depuis la pause ne doit pas y rester : le moteur garde enPause d'une partie à
+    // l'autre, et la manette d'une partie en ligne lancée ensuite resterait muette.
+    try { if (partie.enPause) partie.pause(false); partie.quitter(); } catch (e) { /* déjà arrêtée */ }
     F.jeu.quitter();
     oublierReseau();
     F.musique('titre');
