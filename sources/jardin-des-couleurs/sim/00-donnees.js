@@ -41,12 +41,14 @@
   // proposent les quatre autres (MODES_MENU), la partie rapide demande le premier d'entre eux.
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
   var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
+  // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
     duel: [0, 1],                          // 1 contre 1 (moteur par défaut, pas dans les menus)
     chacun8: [0, 1, 2, 3, 4, 5, 6, 7],    // chacun pour soi à 8
     chacun4: [0, 1, 2, 3],                // chacun pour soi à 4
-    equipes: [0, 1, 0, 1, 0, 1, 0, 1],    // 4 contre 4
-    duos: [0, 1, 2, 3, 0, 1, 2, 3],       // 4 équipes de 2
+    equipes: [0, 0, 0, 0, 1, 1, 1, 1],    // 4 contre 4
+    duos: [0, 0, 1, 1, 2, 2, 3, 3],       // 4 équipes de 2
   };
 
   // Jardins : chacun est symétrique par quart de tour autour du centre (même jardin pour tous).
