@@ -690,3 +690,21 @@ Les deux sont réunis dans la même annonce d'attente :
 
 - Essai sur de vrais téléphones à 4 puis à 8 (wifi et 4G) : en pair-à-pair, l'appareil du premier arrivé relaie les 7 autres.
 - Comme les autres jeux en temps réel : les manches en ligne ne sont pas créditées au profil (seul le temps de jeu compte), personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.
+
+## 28. Tir à la première personne à 8 : Arène du Vide (18 et 19 décembre 2026)
+
+**Arène du Vide** (`games/arene-du-vide/`, cadrage : `docs/cadrage-arene-du-vide.md`) est le premier jeu du moteur où chaque appareil déplace son propre pilote sans attendre la simulation : un tir à la première personne ne supporte pas un tick de délai plus le trajet réseau entre le geste et l'image. Le moteur, le lanceur et le Worker ne changent pas ; `PROTOCOLE` reste le même.
+
+- **Le joueur est maître de son corps** : l'appareil fait tourner la physique de la simulation (`outils.mouvoir`, une seule fonction pour l'appareil, la simulation et les robots) à chaque image et envoie sa position 10 fois par seconde (ordre `[1, x, y, z (cm), lacet, tangage (mrad), drapeaux, portail, vie, vx, vy, vz]`). La simulation vérifie la vraisemblance (34 m/s au plus, tremplins compris ; aucun mur traversé ; portail franchi par un compteur ; numéro de vie) et rogne. L'appareil se recale s'il reste plus de 0,35 s à plus de 0,5 m de la position acceptée.
+- **Le tireur a raison** : l'ordre du rayon porte la cible, le point touché et le tick affiché par l'appareil ; la simulation garde les positions des 30 derniers ticks et juge le coup à ce tick (point à moins de 3 m du pilote, cadence, portée, cible vivante, sans bouclier d'apparition). La boule d'énergie est un objet de la simulation. Les coups sont réglés dans `pas()`, tous ensemble : deux éliminations simultanées sont possibles, l'ordre des camps ne donne aucun avantage. La triche (un appareil qui ment sur sa position ou ses coups dans ces limites) est acceptée par le propriétaire.
+- **Tick de 50 ms**, sans délai d'entrée ; les autres pilotes sont prolongés par leur vitesse (vrais joueurs) ou dessinés entre deux ticks (robots). En relais, les ordres groupés du moteur gardent 10 messages par seconde et par joueur au plus.
+- **17 modes** : `cps8` (mode par défaut, 8 places, lancé par « Lancer avec n joueurs ») et `cps4`, puis 2 contre 2, 4 contre 4, et 2, 3 ou 4 joueurs contre des robots (`robots` du mode), chacun en élimination, drapeau ou zones. Les équipes sont gardées dans l'état (`eq`) : changement d'équipe pendant les 10 premières secondes d'une partie entre amis, robots rééquilibrés ; le Worker ne s'en sert que pour compter.
+- **Duel du robot de contrôle** : `{ ligne: 1, ctl: [a, b] }` sans mode donne un 1 contre 1 court sur une arène tirée de la graine, avec mort subite : jamais d'égalité.
+- **Pseudos** : `noms: 1` dans la recherche (section 26) ; robots au pseudo inventé, révélés au bilan.
+- **Mesures** (19 décembre 2026) : 0,10 ms de calcul par tick à 8 (0,14 ms au plus), instantané de 4 à 9 Ko ; robots difficile contre moyen 79 % ; équité 19 sur 40 ; relais à huit sans écart. Essai maison à 8 appareils relayés par `wrangler dev` (`sources/arene-du-vide/outils/essai-reseau.mjs`, 0, 150 et 400 ms) : mêmes hachages partout, aucune connexion fermée par la limite de débit.
+- **Contrôles** : `tester-temps-reel.mjs arene-du-vide` (complet, `--wrangler`, `--navigateur`) et `scripts/tester-arene-du-vide.mjs` (registre `scripts/tests-jeux.json`). Par l'ordre alphabétique, quand le testeur contrôle tous les jeux, Arène du Vide devient le sujet des tests du Worker (premier jeu d'affrontement), de la salle d'attente lancée par « Lancer » et du groupe de 8 (rôle tenu jusque-là par Volcan Boum, section 27), des pseudos et des parties créées ; lancé seul (`tester-temps-reel.mjs volcan-boum`), Volcan Boum reste contrôlé de la même façon.
+
+### Ce qui reste
+
+- Essai sur de vrais téléphones à 8 (wifi et 4G) : réactivité ressentie, recalages visibles, un lien direct qui échoue fait passer tout le match par le relais (coût en durée de Durable Object).
+- Comme les autres jeux en temps réel : manches en ligne non créditées au profil, personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.

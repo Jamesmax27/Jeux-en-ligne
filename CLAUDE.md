@@ -28,6 +28,8 @@
 
 > **Volcan Boum** (arène de bombes en 3D, en temps réel : seul contre des robots ou en ligne à 4 ou à 8, pseudos du profil) : toute IA qui touche à `games/volcan-boum/`, `sources/volcan-boum/` ou `scripts/tester-volcan-boum.mjs` lit d'abord **`docs/cadrage-volcan-boum.md`** et `docs/cadrage-temps-reel.md`, sections 26 et 27. On ne modifie jamais `games/volcan-boum/index.html` à la main : `node sources/volcan-boum/assembler.mjs`, puis `node scripts/tester-volcan-boum.mjs`.
 
+> **Arène du Vide** (tir à la première personne dans l'espace, 13+, temps réel jusqu'à 8 joueurs, robots aux places libres, 20 défis seul) : toute IA qui touche à `games/arene-du-vide/`, `sources/arene-du-vide/` ou `scripts/tester-arene-du-vide.mjs` lit d'abord **`docs/cadrage-arene-du-vide.md`** et `docs/cadrage-temps-reel.md`, section 28. On ne modifie jamais `games/arene-du-vide/index.html` à la main : `node sources/arene-du-vide/assembler.mjs`, puis `node scripts/tests-jeux.mjs arene-du-vide`.
+
 > Ce fichier donne à toute IA (Claude Code, Claude, autres agents) le contexte nécessaire pour travailler sur ce dépôt.
 > À placer à la racine du dépôt. Claude Code le lit automatiquement sous le nom `CLAUDE.md` ; pour d'autres IA, une copie nommée `AGENTS.md` peut être ajoutée.
 
@@ -820,6 +822,13 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json` et `id
   - `tester-temps-reel.mjs` : `testerPseudos` (bon ticket, second ticket, ticket d'un autre jeu, expiré, mal signé ou trafiqué, pseudo par défaut, un nom par camp) ; un jeu d'affrontement dont le premier mode a plus de 2 places est réuni par « lancer » ; groupe complet de 8 et relais à huit pour un jeu qui a un mode de 8 vrais joueurs. Politique de confidentialité (fr, en).
   - Testé : `tester-temps-reel.mjs` sur tous les jeux en temps réel.
   - Reste (propriétaire) : le Worker se redéploie seul à la fusion (`multijoueur.yml`) ; la #600 touche les mêmes fichiers (la seconde fusionnée réunit les deux).
+- « Arène du Vide », tir à la première personne dans l'espace — fait (branche `arene-du-vide`, 18 et 19 décembre 2026), demande du propriétaire (un jeu de tir très complet, nerveux et réactif, inspiré de la mécanique des arènes de tir des années 2000 sans rien en reprendre, dans l'espace, sauts et téléporteurs, jusqu'à 8 joueurs, robots aux places libres) et ses choix en listes à cocher. Tout est décrit dans `docs/cadrage-arene-du-vide.md` (décisions en section 1, choix de Claude en section 2, mesures en section 5) et `docs/cadrage-temps-reel.md`, section 28.
+  - `games/arene-du-vide/` (618 Ko, 13+, `arcade`, univers `espace`) : une arme à deux tirs (rayon instantané, boule d'énergie qui rebondit), saut et double saut, tremplins, portails, bonus (dégâts doublés, bouclier, vitesse, invisibilité), 6 arènes bâties par le code (forge, station, temple et épave en gravité faible, glace, géante gazeuse) au décor détaillé sans collision, réapparition aussitôt avec 2 s de bouclier ; rendu WebGL2 dérivé du Dernier Sas ; robots qui s'affrontent derrière les menus.
+  - En ligne : 4 règles (chacun pour soi, par équipes, drapeau, zones), 17 modes (chacun pour soi à 8 par défaut ou à 4, 2 contre 2, 4 contre 4, 2, 3 ou 4 joueurs contre des robots), partie rapide, partie privée par code, parties ouvertes, pseudos du profil, robots révélés au bilan, « Changer d'équipe » pendant 10 s entre amis. Seul : 20 défis (60 étoiles, leçons animées des défis 1 à 7) et une partie libre.
+  - Réactivité : chaque appareil déplace son pilote sans attendre et le tireur a raison (choix du propriétaire, triche acceptée) ; moteur temps réel, lanceur et Worker inchangés.
+  - Sources dans `sources/arene-du-vide/`, assemblées par `node sources/arene-du-vide/assembler.mjs` ; test dédié `scripts/tester-arene-du-vide.mjs` inscrit au registre `scripts/tests-jeux.json`.
+  - Testé : `tests-jeux.mjs arene-du-vide`, `tester-temps-reel.mjs arene-du-vide` (complet, `--wrangler`, `--navigateur` dont la partie privée par code), `validate-games --jouer`, `tester-sauvegarde`, `check-i18n` (Edge), `regles-seo`, `verifier-seo`, `controle-taxonomie`.
+  - Reste (propriétaire) : accord écrit pour fusionner (le Worker se redéploie seul) ; essai sur de vrais téléphones et ordinateurs, seul puis à plusieurs ; équilibrage en jouant.
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 
