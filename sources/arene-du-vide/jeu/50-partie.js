@@ -16,7 +16,7 @@
   const LUMS = [];         // éclairs passagers : { x, y, z, r, v, b, portee, vie, age }
   const V3 = [0, 0, 0];
 
-  function creerPartie() { if (!partie) partie = TR.creer({ sim: SIM, surEvenement }); return partie; }
+  function creerPartie() { if (!partie) partie = window.JEL_TR.creer({ sim: SIM, surEvenement }); return partie; }
   function etatCourant() { return partie && partie.etat; }
 
   // Entrée dans une partie (événement « debut » du moteur) : arène, corps, interface.

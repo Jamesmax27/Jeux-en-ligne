@@ -280,7 +280,8 @@
       const et = partie.etat;
       IU.pseudosRobots = pseudosDe(et);
       entrerPartie();
-      if (ctx.genre === 'defi' && !enLigne) montrerLecon(ctx.defi);
+      if (window.JEL_APERCU) figerApercu();
+      else if (ctx.genre === 'defi' && !enLigne) montrerLecon(ctx.defi);
       if (ctx.genre === 'ligne' && !enLigne && e.raison !== 'choix') toast(T(e.raison === 'seul' || e.raison === 'reseau' ? 'tr.horsLigne' : 'tr.personne'), 'or', 5000);
       if (ctx.genre === 'ligne' && enLigne && !window.JEL_APERCU) { P.stats.parties++; sauver(); }
     } else if (e.type === 'fin') {

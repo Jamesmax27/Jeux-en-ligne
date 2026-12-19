@@ -14,6 +14,13 @@
     { reaction: 3, tour: 0.32, bruit: 0.02, voit: 95, saute: 0.06, esquive: 0.9, boule: 0.45, avance: 1, tete: 0.25 }
   ];
 
+  // débutant : adversaires des premiers défis (DEFIS[].doux), jamais en ligne ni en partie libre
+  var NIV_DEBUTANT = { reaction: 18, tour: 0.1, bruit: 0.12, voit: 45, saute: 0.008, esquive: 0.15, boule: 0.15, avance: 0, tete: 0 };
+  function profilRobot(etat, c, niv) {
+    if (niv === 1 && etat.df && DEFIS[etat.df - 1].doux && etat.eq[c] !== etat.eq[0]) return NIV_DEBUTANT;
+    return NIV[niv] || NIV[2];
+  }
+
   function nouvelleIA() {
     return { c: -1, r: 0, vu: 999, lx: 0, ly: 0, lz: 0, ch: [], pi: 0, but: -1, rc: 0, bl: 0, px: 0, pz: 0, es: 1, et: 0, ex: 0, ey: 0, ec: 0, mo: 0, sj: 0, vol: 0, pr: -1, ro: 0 };
   }
@@ -32,7 +39,7 @@
       if (p.v <= 0) continue;
       if (!p.ia) p.ia = nouvelleIA();
       if (!nav) nav = navDe(A);
-      var N = NIV[niv] || NIV[2], ia = p.ia, k = etat.k | 0;
+      var N = profilRobot(etat, c, niv), ia = p.ia, k = etat.k | 0;
       if (ia.r > 0) ia.r--;
       if (ia.vu < 999) ia.vu++;
       if (k % 3 === 0) percevoir(etat, A, c, N, alea);

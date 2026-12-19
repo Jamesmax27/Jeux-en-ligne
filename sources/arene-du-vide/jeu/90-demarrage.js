@@ -51,8 +51,11 @@
     requestAnimationFrame(boucle);
     const dt = VUE.dernier ? borne((ms - VUE.dernier) / 1000, 0, 0.1) : 0.016;
     VUE.dernier = ms; VUE.t += dt;
+    // affiche : la scène composée seule (jeu/87-vitrine.js)
+    if (window.JEL_AFFICHE) { if (M) dessinerAffiche(VUE.t); return; }
     const enPartie = JEUX.actif && partie && partie.etat && (partie.mode === 'local' || partie.mode === 'en-ligne' || partie.mode === 'fin');
     if (enPartie) majPartie(dt);
+    if (enPartie && window.JEL_APERCU) animerApercu(dt);
     if (!M) return;
     let fait = false;
     // l'ambiance posée est celle de la partie : le fond la repose au retour aux menus
@@ -70,6 +73,16 @@
     creerMoteur();
     if (!M) $('titreRecord').textContent = T('titre.sansImage');
     creerPartie();
+    // vitrine (robot seulement) : affiche sans interface, ou partie figée en pleine action
+    if (window.JEL_AFFICHE) {
+      aller(''); montrerEl('hud', false);
+      document.querySelectorAll('.jel-langue').forEach((b) => { b.style.display = 'none'; });
+      requestAnimationFrame(boucle);
+      return;
+    }
+    if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU | 0); requestAnimationFrame(boucle); return; }
+    // page fermée (même en pleine partie) : progression, réglages et leçons vues sont gardés
+    try { if (window.JEL_SAVE && window.JEL_SAVE.surFermeture) window.JEL_SAVE.surFermeture(() => sauver()); } catch (e) { /* stockage indisponible */ }
     peindreTitre();
     aller('titre');
     requestAnimationFrame(boucle);

@@ -1650,6 +1650,7 @@ void main() {
     let hdrPossible = false;        // le rendu HDR demande EXT_color_buffer_float
     const mOmbre = new Float32Array(16);   // monde -> carte d'ombre du soleil
     const EXPOSITION = 0.9, FORCE_HALO = 0.45;
+    let expo = EXPOSITION;          // exposition de l'image en cours (l'affiche peut la relever)
     // Volume couvert par la carte d'ombre : l'esplanade, la façade et les parois du canyon.
     let BOITE_OMBRE = [-40, -12, -40, 40, 24, 40];
 
@@ -2041,6 +2042,7 @@ void main() {
       c = c || {};
       camX = c.x || 0; camY = c.y === undefined ? 1.6 : c.y; camZ = c.z || 0;
       fov = c.fov || 70;
+      expo = c.exposition || EXPOSITION;
       const t = c.temps || 0;
       let dt = tempsPrec < 0 ? 0 : t - tempsPrec;
       if (dt < 0) dt = 0; else if (dt > 0.1) dt = 0.1;
@@ -2659,7 +2661,7 @@ void main() {
           u = pleinEcran(P.composer);
           gl.uniform1i(u.uImage, 3);
           gl.uniform1i(u.uHalo, 4);
-          gl.uniform4f(u.uPose, EXPOSITION, FORCE_HALO / Hh.length, 0.34, temps);
+          gl.uniform4f(u.uPose, expo, FORCE_HALO / Hh.length, 0.34, temps);
           gl.uniform3fv(u.uVoile, E.brume);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
           st.appels += 2 + Hh.length * 2;
