@@ -336,6 +336,53 @@
   S.ecranPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K, 0); return ecran(p[0], 1.1, p[1]); };
   S.pointPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K + 0.2, 0); return p; };
 
+  // --- Mon bouclier répond tout de suite ------------------------------------------------------------------
+  // Un ordre met un peu de temps à jouer dans la simulation : deux ticks contre les robots, plus le réseau
+  // en ligne. Le bouclier du joueur est donc dessiné un peu en avance, là où la simulation le mettra quand
+  // elle aura joué les ordres déjà envoyés. Ce délai est mesuré pendant la partie (d'un ordre envoyé à son
+  // premier effet à l'écran), et l'avance ne dépasse jamais AVANCE_MAX : le bouclier dessiné recouvre
+  // toujours celui de la simulation, qui seule décide des rebonds (310 par tick, demi-largeur 1200).
+  var AVANCE_MAX = 150, DELAI_LOCAL = 90;
+  var AV = { hist: [], delai: 0, attente: null, cle: '', mode: '' };
+  S.ordreEnvoye = function (o, t) {
+    if (o[0] !== 1) return;
+    var h = AV.hist, v = o[1];
+    if (h.length && h[h.length - 1][1] === v) return;             // simple rappel de la même direction
+    h.push([t, v]);
+    while (h.length > 2 && h[1][0] < t - 2000) h.shift();
+    AV.attente = { v: v, t: t, k: -1 };
+  };
+  // Somme des directions envoyées pendant les d dernières millisecondes (en « ms × centièmes de vitesse »).
+  function envoyePendant(maintenant, d) {
+    var h = AV.hist, s = 0, fin = maintenant;
+    for (var i = h.length - 1; i >= 0 && fin > maintenant - d; i--) {
+      var debut = Math.max(h[i][0], maintenant - d);
+      if (debut < fin) s += h[i][1] * (fin - debut);
+      fin = h[i][0];
+    }
+    return s;
+  }
+  function avance(e, moi, rt, pp) {
+    var pa = F.partie, cle = e.man + ':' + moi;
+    if (cle !== AV.cle) { AV.cle = cle; AV.hist = []; AV.attente = null; }
+    if (e.ph !== 1 || !pa || (pa.mode !== 'local' && pa.mode !== 'en-ligne') || pa.enPause || !e.ctl || e.ctl[moi] !== 0) return pp;
+    var maintenant = performance.now();
+    if (AV.mode !== pa.mode) { AV.mode = pa.mode; AV.delai = pa.mode === 'local' ? DELAI_LOCAL : AVANCE_MAX; }
+    // Délai mesuré : l'ordre attendu est arrivé dans la simulation (tick k), puis à l'écran (rt ≥ k − 1).
+    var at = AV.attente;
+    if (at) {
+      if (at.k < 0 && e.jx[moi] === at.v) at.k = e.k;
+      if (at.k >= 0 && rt >= at.k - 1) {
+        var mesure = Math.max(20, Math.min(1000, maintenant - at.t));
+        AV.delai = AV.delai * 0.7 + mesure * 0.3;
+        AV.attente = null;
+      } else if (maintenant - at.t > 1500) AV.attente = null;
+    }
+    var g = O.geom(e), lim = g.G - g.PW + 250, d = Math.min(AV.delai, AVANCE_MAX);
+    var p = pp + g.PS * envoyePendant(maintenant, d) / (100 * O.TICK);
+    return Math.max(-lim, Math.min(lim, p));
+  }
+
   // --- Robots à l'écran ------------------------------------------------------------------------------------
   function majRobots(e, prec, rt, moi, maintenant, dt) {
     var g = O.geom(e), k = e.k;
@@ -346,6 +393,7 @@
       habiller(ro, F.couleur(e, c), e.st[c]);
       var a = axe(e.S, e.sd[c]), pp = e.pp[c];
       if (rt !== null) { noter(ro.hp, e.k, pp, 0, prec && prec.pp && prec.man === e.man && prec.S === e.S ? prec.pp[c] : null, 0); pp = lire(ro.hp, rt, 0)[0]; }
+      if (c === moi && rt !== null) pp = avance(e, moi, rt, pp);
       var t = pp * K, zb = g.DP * K;
       var pr = pointCote(a, zb + 0.8, t), pb = pointCote(a, zb - 0.02, t);
       ro.px = pr[0]; ro.pz = pr[1];

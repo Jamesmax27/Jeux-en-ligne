@@ -73,7 +73,10 @@
   function envoyer(o) {
     var pa = partie();
     if (!pa || !o) return false;
-    return pa.ordre(o);
+    var parti = pa.ordre(o);
+    // La scène peut dessiner le joueur un peu en avance d'après ses ordres (Comètes : son bouclier).
+    if (parti && F.scene.ordreEnvoye) { try { F.scene.ordreEnvoye(o, performance.now()); } catch (er) { /* dessin */ } }
+    return parti;
   }
   function suivreManette(e, maintenant) {
     if (!M || e.ph === 3) return;

@@ -8098,7 +8098,8 @@ void main() {
  * - fusion() : plusieurs formes simples réunies en une seule, teintées sommet par sommet (un décor entier
  *   ou un personnage en un seul appel de dessin) ;
  * - matiere() : matière mate avec un liseré de lumière sur les bords (les formes rondes se détachent) ;
- * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser()) ;
+ * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser(), rythme()),
+ *   jamais en pleine manche (calme()) ;
  * - ciel() : voûte en dégradé ; toile() : image peinte par le code ; bruit(), relief() : hasard lissé ;
  * - foule() : des spectateurs par dizaines (deux formes répétées), qui sautillent et acclament.
  * Rien ici ne touche à la simulation : tout est de l'habillage, identique d'un appareil à l'autre ou non.
@@ -8217,19 +8218,39 @@ void main() {
     o = o || {};
     var t = A.qualite > 1 ? 2048 : 1024, c = lum.shadow.camera, loin = o.distance || demi * 3;
     lum.position.normalize().multiplyScalar(loin);
-    lum.castShadow = A.qualite > 0 && A.ombres;
+    if (A._soleil !== lum) lum.castShadow = ombresVoulues();      // soleil déjà réglé : voir majOmbres()
     lum.shadow.mapSize.set(t, t);
     c.left = c.bottom = -demi; c.right = c.top = demi; c.near = 0.5; c.far = loin * 2 + demi; c.updateProjectionMatrix();
     lum.shadow.bias = -0.0006; lum.shadow.normalBias = o.normalBias === undefined ? 0.03 : o.normalBias;
     if (lum.shadow.map) { lum.shadow.map.dispose(); lum.shadow.map = null; }
     A._soleil = lum;
+    majOmbres();
     return lum;
   };
-  // Appareil lent : on coupe d'abord les ombres (true si quelque chose a été coupé).
+  // Allumer ou couper les ombres portées change le programme de dessin de toutes les matières éclairées :
+  // la carte graphique les recompile toutes d'un coup, et l'image gèle (0,2 s sur un ordinateur, une
+  // seconde ou plus sur un téléphone). On ne le fait donc jamais pendant qu'on joue : la coupure décidée
+  // en pleine manche attend un moment calme (menus, pause contre les robots, entracte, bilan), que
+  // l'enveloppe signale à chaque image (calme()). Tout le reste des économies (foule, finesse de l'image)
+  // s'applique tout de suite : rien n'y est recompilé.
+  var calme = true, enAttente = false;
+  function ombresVoulues() { return A.qualite > 0 && A.ombres; }
+  function majOmbres() {
+    var s = A._soleil;
+    if (!s || s.castShadow === ombresVoulues()) { enAttente = false; return; }
+    if (!calme) { enAttente = true; return; }
+    enAttente = false;
+    s.castShadow = ombresVoulues();
+  }
+  A.calme = function (oui) { calme = !!oui; if (calme && enAttente) majOmbres(); };
+  // Les ombres portées sont-elles dessinées en ce moment ? (sinon : petites ombres rondes sous les personnages)
+  A.sansOmbres = function () { return !(A._soleil && A._soleil.castShadow); };
+  // Appareil lent : moins d'animations tout de suite, plus d'ombres portées au prochain moment calme
+  // (true si quelque chose a été baissé).
   A.baisser = function () {
     if (A.qualite <= 0) return false;
     A.qualite = 0;
-    if (A._soleil) A._soleil.castShadow = false;
+    majOmbres();
     return true;
   };
 
@@ -8243,7 +8264,7 @@ void main() {
     if (A.qualite < 1 || !A.ombres) return;
     rythme.vues++; if (dtMs > 25) rythme.lentes++;
     if (rythme.vues < 240) return;
-    if (rythme.lentes > 120) { A.ombres = false; if (A._soleil) A._soleil.castShadow = false; }
+    if (rythme.lentes > 120) { A.ombres = false; majOmbres(); }
     rythme.vues = rythme.lentes = 0;
   };
 
@@ -9268,6 +9289,53 @@ void main() {
   S.ecranPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K, 0); return ecran(p[0], 1.1, p[1]); };
   S.pointPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K + 0.2, 0); return p; };
 
+  // --- Mon bouclier répond tout de suite ------------------------------------------------------------------
+  // Un ordre met un peu de temps à jouer dans la simulation : deux ticks contre les robots, plus le réseau
+  // en ligne. Le bouclier du joueur est donc dessiné un peu en avance, là où la simulation le mettra quand
+  // elle aura joué les ordres déjà envoyés. Ce délai est mesuré pendant la partie (d'un ordre envoyé à son
+  // premier effet à l'écran), et l'avance ne dépasse jamais AVANCE_MAX : le bouclier dessiné recouvre
+  // toujours celui de la simulation, qui seule décide des rebonds (310 par tick, demi-largeur 1200).
+  var AVANCE_MAX = 150, DELAI_LOCAL = 90;
+  var AV = { hist: [], delai: 0, attente: null, cle: '', mode: '' };
+  S.ordreEnvoye = function (o, t) {
+    if (o[0] !== 1) return;
+    var h = AV.hist, v = o[1];
+    if (h.length && h[h.length - 1][1] === v) return;             // simple rappel de la même direction
+    h.push([t, v]);
+    while (h.length > 2 && h[1][0] < t - 2000) h.shift();
+    AV.attente = { v: v, t: t, k: -1 };
+  };
+  // Somme des directions envoyées pendant les d dernières millisecondes (en « ms × centièmes de vitesse »).
+  function envoyePendant(maintenant, d) {
+    var h = AV.hist, s = 0, fin = maintenant;
+    for (var i = h.length - 1; i >= 0 && fin > maintenant - d; i--) {
+      var debut = Math.max(h[i][0], maintenant - d);
+      if (debut < fin) s += h[i][1] * (fin - debut);
+      fin = h[i][0];
+    }
+    return s;
+  }
+  function avance(e, moi, rt, pp) {
+    var pa = F.partie, cle = e.man + ':' + moi;
+    if (cle !== AV.cle) { AV.cle = cle; AV.hist = []; AV.attente = null; }
+    if (e.ph !== 1 || !pa || (pa.mode !== 'local' && pa.mode !== 'en-ligne') || pa.enPause || !e.ctl || e.ctl[moi] !== 0) return pp;
+    var maintenant = performance.now();
+    if (AV.mode !== pa.mode) { AV.mode = pa.mode; AV.delai = pa.mode === 'local' ? DELAI_LOCAL : AVANCE_MAX; }
+    // Délai mesuré : l'ordre attendu est arrivé dans la simulation (tick k), puis à l'écran (rt ≥ k − 1).
+    var at = AV.attente;
+    if (at) {
+      if (at.k < 0 && e.jx[moi] === at.v) at.k = e.k;
+      if (at.k >= 0 && rt >= at.k - 1) {
+        var mesure = Math.max(20, Math.min(1000, maintenant - at.t));
+        AV.delai = AV.delai * 0.7 + mesure * 0.3;
+        AV.attente = null;
+      } else if (maintenant - at.t > 1500) AV.attente = null;
+    }
+    var g = O.geom(e), lim = g.G - g.PW + 250, d = Math.min(AV.delai, AVANCE_MAX);
+    var p = pp + g.PS * envoyePendant(maintenant, d) / (100 * O.TICK);
+    return Math.max(-lim, Math.min(lim, p));
+  }
+
   // --- Robots à l'écran ------------------------------------------------------------------------------------
   function majRobots(e, prec, rt, moi, maintenant, dt) {
     var g = O.geom(e), k = e.k;
@@ -9278,6 +9346,7 @@ void main() {
       habiller(ro, F.couleur(e, c), e.st[c]);
       var a = axe(e.S, e.sd[c]), pp = e.pp[c];
       if (rt !== null) { noter(ro.hp, e.k, pp, 0, prec && prec.pp && prec.man === e.man && prec.S === e.S ? prec.pp[c] : null, 0); pp = lire(ro.hp, rt, 0)[0]; }
+      if (c === moi && rt !== null) pp = avance(e, moi, rt, pp);
       var t = pp * K, zb = g.DP * K;
       var pr = pointCote(a, zb + 0.8, t), pb = pointCote(a, zb - 0.02, t);
       ro.px = pr[0]; ro.pz = pr[1];
@@ -10176,7 +10245,10 @@ void main() {
   function envoyer(o) {
     var pa = partie();
     if (!pa || !o) return false;
-    return pa.ordre(o);
+    var parti = pa.ordre(o);
+    // La scène peut dessiner le joueur un peu en avance d'après ses ordres (Comètes : son bouclier).
+    if (parti && F.scene.ordreEnvoye) { try { F.scene.ordreEnvoye(o, performance.now()); } catch (er) { /* dessin */ } }
+    return parti;
   }
   function suivreManette(e, maintenant) {
     if (!M || e.ph === 3) return;
@@ -10301,6 +10373,8 @@ void main() {
     F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
+    // Moment calme (ni compte à rebours, ni manche en cours) : l'atelier peut y changer les ombres.
+    F.atelier.calme(!enJeu || pa.etat.ph >= 2 || (pa.enPause && pa.mode === 'local'));
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
     // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).

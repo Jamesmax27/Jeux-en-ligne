@@ -8042,7 +8042,8 @@ void main() {
  * - fusion() : plusieurs formes simples réunies en une seule, teintées sommet par sommet (un décor entier
  *   ou un personnage en un seul appel de dessin) ;
  * - matiere() : matière mate avec un liseré de lumière sur les bords (les formes rondes se détachent) ;
- * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser()) ;
+ * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser(), rythme()),
+ *   jamais en pleine manche (calme()) ;
  * - ciel() : voûte en dégradé ; toile() : image peinte par le code ; bruit(), relief() : hasard lissé ;
  * - foule() : des spectateurs par dizaines (deux formes répétées), qui sautillent et acclament.
  * Rien ici ne touche à la simulation : tout est de l'habillage, identique d'un appareil à l'autre ou non.
@@ -8161,19 +8162,39 @@ void main() {
     o = o || {};
     var t = A.qualite > 1 ? 2048 : 1024, c = lum.shadow.camera, loin = o.distance || demi * 3;
     lum.position.normalize().multiplyScalar(loin);
-    lum.castShadow = A.qualite > 0 && A.ombres;
+    if (A._soleil !== lum) lum.castShadow = ombresVoulues();      // soleil déjà réglé : voir majOmbres()
     lum.shadow.mapSize.set(t, t);
     c.left = c.bottom = -demi; c.right = c.top = demi; c.near = 0.5; c.far = loin * 2 + demi; c.updateProjectionMatrix();
     lum.shadow.bias = -0.0006; lum.shadow.normalBias = o.normalBias === undefined ? 0.03 : o.normalBias;
     if (lum.shadow.map) { lum.shadow.map.dispose(); lum.shadow.map = null; }
     A._soleil = lum;
+    majOmbres();
     return lum;
   };
-  // Appareil lent : on coupe d'abord les ombres (true si quelque chose a été coupé).
+  // Allumer ou couper les ombres portées change le programme de dessin de toutes les matières éclairées :
+  // la carte graphique les recompile toutes d'un coup, et l'image gèle (0,2 s sur un ordinateur, une
+  // seconde ou plus sur un téléphone). On ne le fait donc jamais pendant qu'on joue : la coupure décidée
+  // en pleine manche attend un moment calme (menus, pause contre les robots, entracte, bilan), que
+  // l'enveloppe signale à chaque image (calme()). Tout le reste des économies (foule, finesse de l'image)
+  // s'applique tout de suite : rien n'y est recompilé.
+  var calme = true, enAttente = false;
+  function ombresVoulues() { return A.qualite > 0 && A.ombres; }
+  function majOmbres() {
+    var s = A._soleil;
+    if (!s || s.castShadow === ombresVoulues()) { enAttente = false; return; }
+    if (!calme) { enAttente = true; return; }
+    enAttente = false;
+    s.castShadow = ombresVoulues();
+  }
+  A.calme = function (oui) { calme = !!oui; if (calme && enAttente) majOmbres(); };
+  // Les ombres portées sont-elles dessinées en ce moment ? (sinon : petites ombres rondes sous les personnages)
+  A.sansOmbres = function () { return !(A._soleil && A._soleil.castShadow); };
+  // Appareil lent : moins d'animations tout de suite, plus d'ombres portées au prochain moment calme
+  // (true si quelque chose a été baissé).
   A.baisser = function () {
     if (A.qualite <= 0) return false;
     A.qualite = 0;
-    if (A._soleil) A._soleil.castShadow = false;
+    majOmbres();
     return true;
   };
 
@@ -8187,7 +8208,7 @@ void main() {
     if (A.qualite < 1 || !A.ombres) return;
     rythme.vues++; if (dtMs > 25) rythme.lentes++;
     if (rythme.vues < 240) return;
-    if (rythme.lentes > 120) { A.ombres = false; if (A._soleil) A._soleil.castShadow = false; }
+    if (rythme.lentes > 120) { A.ombres = false; majOmbres(); }
     rythme.vues = rythme.lentes = 0;
   };
 
@@ -9524,7 +9545,7 @@ void main() {
 
   // --- Jardiniers à l'écran ----------------------------------------------------------------------------
   function majJardiniers(e, prec, alpha, moi, maintenant, dt) {
-    var W = e.W, k = e.k, sansOmbres = A.qualite <= 0;
+    var W = e.W, k = e.k, sansOmbres = A.sansOmbres();
     for (var c = 0; c < O.CAMPS; c++) {
       var j = G.jardiniers[c], vis = c < e.nc && !!e.ac[c];
       j.g.visible = vis;
@@ -10287,7 +10308,10 @@ void main() {
   function envoyer(o) {
     var pa = partie();
     if (!pa || !o) return false;
-    return pa.ordre(o);
+    var parti = pa.ordre(o);
+    // La scène peut dessiner le joueur un peu en avance d'après ses ordres (Comètes : son bouclier).
+    if (parti && F.scene.ordreEnvoye) { try { F.scene.ordreEnvoye(o, performance.now()); } catch (er) { /* dessin */ } }
+    return parti;
   }
   function suivreManette(e, maintenant) {
     if (!M || e.ph === 3) return;
@@ -10412,6 +10436,8 @@ void main() {
     F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
+    // Moment calme (ni compte à rebours, ni manche en cours) : l'atelier peut y changer les ombres.
+    F.atelier.calme(!enJeu || pa.etat.ph >= 2 || (pa.enPause && pa.mode === 'local'));
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
     // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).
