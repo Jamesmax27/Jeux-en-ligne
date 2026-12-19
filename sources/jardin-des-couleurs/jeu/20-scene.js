@@ -39,6 +39,7 @@
     R.scene.fog = new T3.Fog(new T3.Color(HORIZON), 80, 260);
     construire();
     S.taille();
+    A.prechauffer(R.scene, R.camera);
     return true;
   };
   S.taille = function () {
@@ -99,6 +100,9 @@
     G.alentours = null;
     G.jardiniers = []; for (var c = 0; c < O.CAMPS; c++) { var j = D.jardinier(); G.jardiniers.push(j); sc.add(j.g); }
     G.bonus = new T3.Group(); sc.add(G.bonus);
+    // Un bonus caché reste toujours dans la scène : ses matières gardent leurs programmes de dessin, et le
+    // premier bonus d'une manche ne fait pas geler l'image le temps de les compiler.
+    var garde = D.bonus(1); garde.g.visible = false; sc.add(garde.g);
     construireParticules();
   }
 

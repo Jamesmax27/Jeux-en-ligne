@@ -8495,6 +8495,7 @@ void main() {
 
   // Ombres portées : à régler une fois sur le moteur de rendu, puis sur le soleil de la scène.
   A.rendu = function (renderer) {
+    A._rendu = renderer;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = 1;                    // PCFShadowMap : bord adouci
   };
@@ -8526,8 +8527,19 @@ void main() {
     if (!calme) { enAttente = true; return; }
     enAttente = false;
     s.castShadow = ombresVoulues();
+    A.prechauffer();
   }
   A.calme = function (oui) { calme = !!oui; if (calme && enAttente) majOmbres(); };
+  // Prépare d'avance les programmes de dessin de toute la scène, objets cachés compris : appelé une fois la
+  // scène bâtie, puis après chaque changement des ombres. Une forme qui n'apparaît qu'en pleine manche
+  // (comète, bonus) n'est ainsi jamais compilée à ce moment-là, à condition que la scène en garde un
+  // exemplaire caché (sinon ses programmes sont libérés quand la dernière disparaît).
+  var prepa = { scene: null, camera: null };
+  A.prechauffer = function (scene, camera) {
+    if (scene) { prepa.scene = scene; prepa.camera = camera; }
+    if (!A._rendu || !prepa.scene || !prepa.camera) return;
+    try { A._rendu.compile(prepa.scene, prepa.camera); } catch (e) { /* tant pis : compilé au premier dessin */ }
+  };
   // Les ombres portées sont-elles dessinées en ce moment ? (sinon : petites ombres rondes sous les personnages)
   A.sansOmbres = function () { return !(A._soleil && A._soleil.castShadow); };
   // Appareil lent : moins d'animations tout de suite, plus d'ombres portées au prochain moment calme
@@ -9118,6 +9130,7 @@ void main() {
     R.scene.fog = new T3.Fog(new T3.Color(0xbfe3f6), 40, 120);
     construire();
     S.taille();
+    A.prechauffer(R.scene, R.camera);
     return true;
   };
   S.taille = function () {

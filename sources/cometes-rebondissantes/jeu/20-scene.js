@@ -43,6 +43,7 @@
     R.scene.background = new T3.Color(0x05061c);
     construire();
     S.taille();
+    A.prechauffer(R.scene, R.camera);
     return true;
   };
   S.taille = function () {
@@ -84,6 +85,9 @@
     G.coques = {}; G.coque = null; G.ponts = {}; G.pont = null; G.enceinte = null;
     G.robots = []; for (var c = 0; c < O.CAMPS; c++) { var ro = D.robot(); G.robots.push(ro); sc.add(ro.g); }
     G.cometes = new T3.Group(); sc.add(G.cometes);
+    // Une comète cachée reste toujours dans la scène : ses matières gardent leurs programmes de dessin, et la
+    // première comète d'une manche ne fait pas geler l'image le temps de les compiler.
+    var garde = modeleComete(); garde.g.visible = garde.sol.visible = garde.ruban.visible = false;
     construireParticules();
   }
 

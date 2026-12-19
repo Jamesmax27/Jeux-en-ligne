@@ -45,6 +45,7 @@
     R.scene.fog = new T3.Fog(new T3.Color(0xbfe3f6), 40, 120);
     construire();
     S.taille();
+    A.prechauffer(R.scene, R.camera);
     return true;
   };
   S.taille = function () {
