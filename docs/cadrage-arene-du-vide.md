@@ -32,7 +32,7 @@ Toute IA qui touche à `games/arene-du-vide/`, `sources/arene-du-vide/` ou `scri
 - **Le joueur est maître de son corps.** L'appareil déplace son pilote à chaque image avec la même fonction physique que la simulation (`O.mouvoir`, gravité, marches, rampes, tremplins, portails) et envoie sa position 10 fois par seconde (ordre BOUGER, en centimètres, avec la vitesse et l'état du saut). La simulation la vérifie : vitesse plausible (34 m/s, tremplins compris), pas de traversée de mur, portail franchi par un compteur ; elle rogne ce qui ne va pas. Si l'appareil reste plus de 0,35 s à plus de 0,5 m de la position acceptée (et que rien n'a été accepté depuis 30 ticks), il se recale.
 - **Le tireur a raison.** Le rayon touche ce que le tireur a vu toucher : l'ordre RAYON donne la cible, le point touché et le tick affiché par l'appareil. La simulation garde les positions des 30 derniers ticks (1,5 s) et juge le coup à ce tick-là : cadence, portée, cible vivante et sans bouclier d'apparition, point touché à moins de 3 m du pilote, tireur près de sa position connue. La boule d'énergie est un vrai projectile de la simulation, qui rebondit sur les blocs (3 rebonds) et explose en zone.
 - **Les coups sont réglés dans `pas()`, tous ensemble** : deux pilotes peuvent s'éliminer au même instant, et le camp 0 n'est pas avantagé par l'ordre d'application des ordres.
-- **Tick de 50 ms** (`reglages: { tickMs: 50 }`). Les autres pilotes : dernière position reçue prolongée par leur vitesse pour un vrai joueur, entre les deux derniers ticks pour un robot, puis lissée.
+- **Tick de 50 ms**, délai d'entrée d'un tick (`reglages: { tickMs: 50, delaiEntree: 1 }`) : le pilote du joueur n'attend jamais la simulation. Les autres pilotes : dernière position reçue prolongée par leur vitesse pour un vrai joueur, entre les deux derniers ticks pour un robot, puis lissée.
 - **Réapparition** au point le plus sûr 1,2 s après l'élimination, avec 2 s de bouclier (perdu au premier tir). Une chute dans le vide compte pour le dernier tireur (4,5 s au plus avant).
 - **Les équipes sont dans l'état** (`eq`), pas seulement dans le mode : le changement d'équipe et l'équilibrage des robots sont libres. Le bouton n'existe qu'entre amis (partie privée ou créée avec au moins 2 vrais joueurs), pendant 10 s ; jamais contre des robots imposés.
 - **Duel du robot de contrôle** : la configuration `{ ligne: 1, ctl: [a, b] }`, sans mode, donne un 1 contre 1 court (2 min, 5 éliminations) sur une arène tirée de la graine, puis 1 min de mort subite au plus ; jamais d'égalité. Apparitions symétriques, pour l'équité.
@@ -66,7 +66,8 @@ Mesures du 19 décembre 2026 (`tester-temps-reel.mjs arene-du-vide`, PC du propr
 - **Calcul** : 0,05 ms par tick à 4 pilotes, 0,10 ms à 8 (0,14 ms au plus, zones à 8) ; instantané de 4 à 9 Ko ; déterminisme vérifié sur 8 580 ticks (rejeu et reprise depuis un instantané identiques).
 - **Robots** : difficile contre facile 100 %, moyen contre facile 100 %, difficile contre moyen 79 % (duels de 2 min) ; équité des camps : le camp 0 gagne 19 parties sur 40 entre deux robots moyens.
 - **Matchs entre robots** : les 17 modes vont jusqu'au bout (97 à 423 s), presque tous à la limite de points.
-- **Réseau** : relais à huit sans écart (mêmes hachages sur les 8 appareils et le serveur) ; partie rapide lancée à 2 et à 3, groupe complet de 4 et de 8, départ et retour d'un joueur, secours du pair-à-pair vers le relais. Essai à 8 appareils avec le vrai code du client (`outils/essai-reseau.mjs`, jalon 1) à 0, 150 et 400 ms : aucun écart, débit sous la limite du Duel.
+- **Réseau** : relais à huit sans écart (mêmes hachages sur les 8 appareils et le serveur) ; partie rapide lancée à 2 et à 3, groupe complet de 4 et de 8, départ et retour d'un joueur, secours du pair-à-pair vers le relais. Essai à 8 appareils relayés par `wrangler dev` avec le vrai code du client (`outils/essai-reseau.mjs`, 19 décembre 2026) à 0, 150 et 400 ms : aucun écart, aucune connexion fermée, 73 messages au plus par fenêtre de 10 s (limite 150) ; rayons visés qui touchent 76 %, 67 % et 47 %.
+- **Images par seconde** (défi 20, 8 pilotes, Edge avec la carte graphique du PC) : 56 images par seconde (médiane 17,8 ms, 99 % sous 19 ms) en 1 366 × 768 comme en 390 × 844, au rythme de l'écran ; **non mesuré sur un vrai téléphone**.
 - **Poids** : 618 Ko pour `index.html` ; jaquette 28 Ko, images du jeu 27 à 39 Ko.
 
 ### Courbe des défis (`outils/mesurer-defis.mjs`, robot à la place du joueur)
@@ -76,7 +77,7 @@ Mesures du 19 décembre 2026 (`tester-temps-reel.mjs arene-du-vide`, PC du propr
 | 1 à 7 | niveau 1 : 60 % au moins | 56 à 100 % |
 | 8 à 12 | niveau 1 : 30 % ; niveau 2 : 70 % | défi 8 : 25 % et 100 % ; les autres dans la courbe |
 | 13 à 17 | niveau 2 : 40 % ; niveau 3 : 75 % | défi 13 : 38 % et 69 % ; les autres dans la courbe |
-| 18 à 20 | niveau 2 : 10 % ; niveau 3 : 40 % | défi 18 : 17 % et 63 % ; défi 19 : 25 % au niveau 3 ; défi 20 : 8 % et 58 % |
+| 18 à 20 | niveau 2 : 10 % ; niveau 3 : 40 % | défi 18 : 17 % et 63 % ; défi 19 : 25 % au niveau 3 (sous la cible : duel contre le meilleur robot, gardé ainsi) ; défi 20 : 8 % et 58 % |
 
 Un robot n'est pas un joueur : la difficulté réelle se juge en jouant.
 
