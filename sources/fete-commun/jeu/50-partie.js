@@ -198,6 +198,8 @@
     F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
+    // Moment calme (ni compte à rebours, ni manche en cours) : l'atelier peut y changer les ombres.
+    F.atelier.calme(!enJeu || pa.etat.ph >= 2 || (pa.enPause && pa.mode === 'local'));
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
     // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).

@@ -379,7 +379,7 @@
   // --- Pingouins à l'écran ------------------------------------------------------------------------------
   function pointRive(e, c) { var u = dirPlace(e, e.sd[c]), r = rayonRive(e) + 0.85; return [u[0] * r, u[1] * r]; }
   function majPingouins(e, prec, alpha, moi, maintenant, dt) {
-    var k = e.k, kk = k + alpha;
+    var k = e.k, kk = k + alpha, sansOmbres = A.sansOmbres();
     for (var c = 0; c < O.CAMPS; c++) {
       var p = G.pingouins[c], vis = c < e.nc && !!e.ac[c] && e.vi[c] !== V.ABSENT;
       p.g.visible = vis;
@@ -434,7 +434,7 @@
       if (etourdi) p.etoiles.rotation.y += dt * 8;
       var estMoi = c === moi;
       p.anneau.visible = sur && !enLAir;
-      p.ombre.visible = sur && A.qualite <= 0;        // ombre ronde seulement sans ombres portées
+      p.ombre.visible = sur && sansOmbres;            // ombre ronde seulement sans ombres portées
       p.ombre.position.y = enLAir ? -hy + HAUT + 0.005 : 0.005;
       p.anneau.scale.setScalar(estMoi ? 1.12 + 0.1 * Math.sin(maintenant * 5) : 0.95);
       p.anneau.material.color.setHex(estMoi ? 0xffffff : F.couleur(e, c));

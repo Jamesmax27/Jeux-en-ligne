@@ -374,7 +374,7 @@
 
   // --- Jardiniers à l'écran ----------------------------------------------------------------------------
   function majJardiniers(e, prec, alpha, moi, maintenant, dt) {
-    var W = e.W, k = e.k, sansOmbres = A.qualite <= 0;
+    var W = e.W, k = e.k, sansOmbres = A.sansOmbres();
     for (var c = 0; c < O.CAMPS; c++) {
       var j = G.jardiniers[c], vis = c < e.nc && !!e.ac[c];
       j.g.visible = vis;
