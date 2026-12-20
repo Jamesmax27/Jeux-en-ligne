@@ -268,6 +268,10 @@
     cam.fov = portrait ? 50 : 38; cam.aspect = l / h; cam.updateProjectionMatrix();
     var elev = portrait ? 0.5 : 0.42;
     var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * b.haut / h, bas: -1 + 2 * b.bas / h };
+    // La caméra reste dans la salle, devant les gradins (sinon elle passe derrière le mur du fond et
+    // l'image devient noire, ou le public des derniers rangs bouche le bas de l'écran) : sur un écran
+    // étroit, on ouvre d'abord l'objectif, puis on regarde de plus haut.
+    var HMAX = 17.4, FOVMAX = portrait ? 60 : 46;
     // Points à voir : ma croix entière (coins des dalles, tête du candidat) et la face de l'écran tournée vers moi.
     var Rr = rayon(e), ext = PAS + D.DALLE / 2, px = -u[1], pz = u[0], pts = [];
     [[ext, 0], [-ext, 0], [0, ext], [0, -ext], [D.DALLE / 2, ext], [-D.DALLE / 2, ext], [D.DALLE / 2, -ext], [-D.DALLE / 2, -ext]].forEach(function (q) {
@@ -276,19 +280,29 @@
     pts.push([u[0] * Rr, HE + 2.1, u[1] * Rr]);
     var yH = EC.y + EC.h / 2 + 0.3, demi = EC.l / 2;
     pts.push([u[0] * EC.a + px * demi, yH, u[1] * EC.a + pz * demi]); pts.push([u[0] * EC.a - px * demi, yH, u[1] * EC.a - pz * demi]);
-    var tz = Rr * 0.55, ty = 1.6, d = 14;
-    for (var passe = 0; passe < 5; passe++) {
-      var lo = 3, hi = 80;
-      for (var it = 0; it < 26; it++) { var mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+    var ty = 1.6, tz, d;
+    function chercher() {
+      var lo, hi, it, mi;
+      tz = Rr * 0.55; d = 14;
+      for (var passe = 0; passe < 5; passe++) {
+        lo = 3; hi = 80;
+        for (it = 0; it < 26; it++) { mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+        d = hi;
+        var r = projeteDans(d, tz, ty, elev, u, pts, bornes);
+        var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
+        tz -= ecart * d * 0.3;
+      }
+      // Dernière recherche, à la place retenue : tout doit tenir dans les bornes.
+      lo = 3; hi = 80;
+      for (it = 0; it < 26; it++) { mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
       d = hi;
-      var r = projeteDans(d, tz, ty, elev, u, pts, bornes);
-      var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
-      tz -= ecart * d * 0.3;
+      return tz + Math.cos(elev) * d;
     }
-    // Dernière recherche, à la place retenue : tout doit tenir dans les bornes.
-    lo = 3; hi = 80;
-    for (it = 0; it < 26; it++) { mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
-    d = hi;
+    for (var essai = 0; chercher() > HMAX && essai < 16; essai++) {
+      if (cam.fov < FOVMAX) { cam.fov += 2; cam.updateProjectionMatrix(); }
+      else if (elev < 0.86) elev += 0.04;
+      else break;
+    }
     cadre.d = d; cadre.tz = tz; cadre.ty = ty; cadre.elev = elev;
   }
   var secousse = { f: 0 };

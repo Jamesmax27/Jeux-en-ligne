@@ -133,10 +133,11 @@
     entracte: function (e, M) {
       var l = equipes(e), moi = e.eq[M.moi];
       l.sort(function (a, b) { return e.rb[b] - e.rb[a] || e.rp[b] - e.rp[a] || a - b; });
+      F.montrer('coach', false);                  // un conseil de la fin de manche ne passe pas sous le tableau
       return {
         titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
         lignes: l.map(function (t) {
-          var detail = T('ent.detail', { n: toursEquipe(e, t), p: justesManche(e, t) });
+          var detail = T('bilan.tours', { n: toursEquipe(e, t) }) + ' · ' + T('bilan.pas', { n: justesManche(e, t) });
           if (O.equipeEnJeu(e, t)) detail += ' · ' + T('ent.enJeu');
           return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi), detail: detail, valeur: T('ent.points', { n: e.rp[t] }), moi: t === moi };
         }),
@@ -252,10 +253,11 @@
     },
     texteNiveau: function (L, n) { return T('lecon.n' + n); },
     stats: function (e, moi) {
-      var l = [[T('st.tours'), F.nombre(e.ntr[moi])], [T('st.pas'), F.nombre(e.npj[moi])]];
-      if (e.pg) l.push([T('st.pieges'), F.nombre(e.npg[moi])]);
-      l.push([T('st.premier'), F.nombre(e.npr[moi])]);
-      l.push([T('st.chutes'), F.nombre(e.nch[moi])]);
+      function st(cle, n) { return [T(cle, { n: n }), F.nombre(n)]; }
+      var l = [st('st.tours', e.ntr[moi]), st('st.pas', e.npj[moi])];
+      if (e.pg) l.push(st('st.pieges', e.npg[moi]));
+      l.push(st('st.premier', e.npr[moi]));
+      l.push(st('st.chutes', e.nch[moi]));
       return l;
     },
     record: function (e, moi) { return e.ntr[moi]; },
