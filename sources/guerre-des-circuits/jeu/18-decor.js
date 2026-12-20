@@ -202,17 +202,19 @@
   // Chaque composant remplit l'empreinte donnée par la simulation (boîte : demi-côtés a et b ; rond : rayon r).
   // L : { mat: [[forme, matrice, teinte]], lum: [...], ventilos: [[x, y, z, r]] }.
   var COMPOSANTS = {
-    // Résistance couchée : corps beige arrondi, anneaux de couleur, fils argentés.
+    // Résistance couchée : corps beige allongé aux bouts renflés, quatre anneaux de couleur, pattes argentées
+    // qui plongent dans la carte. Sur une emprise presque carrée, elle est posée en diagonale (sinon trapue).
     resistance: function (L, x, z, a, b) {
-      var long = a > b, l = Math.max(a, b) * 2, r = Math.min(a, b) * 0.85, rot = long ? [0, 0, PI / 2] : [PI / 2, 0, 0];
-      L.mat.push([cyl(r, r, l * 0.7, 16), M(x, r, z, rot[0], rot[1], rot[2]), 0xc9b48a]);
-      L.mat.push([new T3.SphereGeometry(r * 1.04, 14, 10), M(x + (long ? l * 0.33 : 0), r, z + (long ? 0 : l * 0.33), 0, 0, 0, long ? 0.6 : 1, 1, long ? 1 : 0.6), 0xc9b48a]);
-      L.mat.push([new T3.SphereGeometry(r * 1.04, 14, 10), M(x - (long ? l * 0.33 : 0), r, z - (long ? 0 : l * 0.33), 0, 0, 0, long ? 0.6 : 1, 1, long ? 1 : 0.6), 0xc9b48a]);
-      [0x8a1c14, 0xd8381c, 0x2a2a2a, 0xd7a531].forEach(function (col, k) {
-        var o = (k - 1.5) * l * 0.13;
-        L.mat.push([cyl(r * 1.06, r * 1.06, l * 0.06, 16), M(x + (long ? o : 0), r, z + (long ? 0 : o), rot[0], rot[1], rot[2]), col]);
-      });
-      L.mat.push([cyl(r * 0.12, r * 0.12, l, 6), M(x, r * 0.35, z, rot[0], rot[1], rot[2]), 0x9aa2a8]);
+      var carre = Math.max(a, b) < Math.min(a, b) * 1.6, ang = carre ? PI / 4 : (a > b ? 0 : PI / 2);
+      var l = carre ? Math.sqrt(a * a + b * b) * 1.5 : Math.max(a, b) * 1.6, r = Math.min(a, b) * (carre ? 0.34 : 0.55);
+      var ca = Math.cos(ang), sa = Math.sin(ang), y = r + 0.1;
+      function la(o, yy, forme, teinte, ech) { L.mat.push([forme, M(x + o * ca, yy, z + o * sa, 0, -ang, PI / 2, 1, ech || 1, 1), teinte]); }
+      la(0, y, cyl(r, r, l * 0.6, 18), 0xc9b48a);
+      la(-l * 0.3, y, new T3.SphereGeometry(r * 1.14, 16, 10), 0xc9b48a, 0.7);
+      la(l * 0.3, y, new T3.SphereGeometry(r * 1.14, 16, 10), 0xc9b48a, 0.7);
+      [0x8a1c14, 0xd8381c, 0x2a2a2a, 0xd7a531].forEach(function (col, k) { la((k - 1.6) * l * 0.12 + (k === 3 ? l * 0.06 : 0), y, cyl(r * 1.05, r * 1.05, l * 0.05, 18), col); });
+      la(0, y, cyl(r * 0.09, r * 0.09, l, 6), 0x9aa2a8);
+      [-1, 1].forEach(function (s) { L.mat.push([cyl(r * 0.09, r * 0.09, y, 6), M(x + s * l * 0.5 * ca, y / 2, z + s * l * 0.5 * sa), 0x9aa2a8]); });
     },
     // Condensateur debout : boîtier cylindrique gainé de noir, bande grise, dessus argenté marqué de trois
     // entailles (l'évent).

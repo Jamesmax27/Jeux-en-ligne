@@ -517,18 +517,79 @@
     decor(maintenant);
   };
 
-  // --- Affiche (window.JEL_AFFICHE) : provisoire, une vue du circuit en pleine partie. --------------------------
+  // --- Affiche (window.JEL_AFFICHE) : le drone bleu, en surtension, file vers nous au ras du circuit ; derrière
+  // lui, sa large traînée remonte jusqu'à la puce du centre, qu'il vient de pirater (ses pistes sont bleues) ;
+  // un drone rouge lui coupe la route, un éclair flotte plus loin, et au fond le faisceau traverse sa bande.
   S.affiche = function () {
     S.modeAffiche = true;
     var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'carrefour', camps: 4, ctl: [3, 3, 3, 3] });
-    for (var k = 0; k < O.PREPARATION + 700; k++) s.avancer([]);
-    var e = s.etat, maintenant = performance.now() / 1000;
+    for (var k = 0; k < O.PREPARATION + 330; k++) s.avancer([]);
+    var e = s.etat, maintenant = performance.now() / 1000, pl = O.plateauDe(e), GG = e.G, CE = O.CELL, c, i;
+    e.ph = 1; e.fl = O.F_PROC | O.F_SURT | O.F_BAL;
+    // Peint (w = camp + 1) les cellules dont le centre est à moins de r de (x, y).
+    function disque(x, y, r, w) {
+      for (var j = 0; j < GG; j++) for (var ii = 0; ii < GG; ii++) {
+        var dx = (2 * ii - GG + 1) * CE / 2 - x, dy = (2 * j - GG + 1) * CE / 2 - y, n = j * GG + ii;
+        if (dx * dx + dy * dy <= r * r && e.g[n] >= 0) e.g[n] = w;
+      }
+    }
+    function chemin(pts, r0, r1, w) {
+      for (var a = 0; a + 1 < pts.length; a++) {
+        var x0 = pts[a][0], y0 = pts[a][1], x1 = pts[a + 1][0], y1 = pts[a + 1][1], l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(l / 150));
+        for (var b = 0; b <= n; b++) { var f = (a + b / n) / (pts.length - 1); disque(x0 + (x1 - x0) * b / n, y0 + (y1 - y0) * b / n, r0 + (r1 - r0) * f, w); }
+      }
+    }
+    // Traces : le rouge arrive de la gauche ; le bleu remonte du fond, de plus en plus large (la surtension).
+    chemin([[-6000, 4200], [-3400, 2400], [-1100, 600]], 600, 600, 2);
+    chemin([[-6000, -5600], [-4400, -4300], [-3200, -2600]], 600, 600, 1);
+    chemin([[-3200, -2600], [-1600, -200], [900, 1500]], 1100, 1800, 1);
+    // Devant lui, vers nous, le circuit encore nu : le drone s'y détache.
+    for (i = 0; i < GG * GG; i++) {
+      var ci = i % GG, cj = (i - ci) / GG, ux = (2 * ci - GG + 1) * CE / 2 - 2900, uy = (2 * cj - GG + 1) * CE / 2 - 3900;
+      if (e.g[i] > 0 && ux * ux + uy * uy < 3300 * 3300 && (ux - uy) > -2600) e.g[i] = 0;
+    }
+    // La puce du centre : piratée par le bleu, en recharge ; ses pistes sont bleues.
+    var centre = 0, dmin = 1e18;
+    for (i = 0; i < pl.procs.length; i++) { var d2 = pl.procs[i].x * pl.procs[i].x + pl.procs[i].y * pl.procs[i].y; if (d2 < dmin) { dmin = d2; centre = i; } }
+    pl.procs[centre].net.forEach(function (n) { if (e.g[n] >= 0) e.g[n] = 1; });
+    e.xo[centre] = 1; e.xc[centre] = 0; e.xr[centre] = e.k + 130; e.xq[centre] = -1;
+    for (i = 0; i < O.CAMPS * pl.procs.length; i++) e.xk[i] = 0;
+    // Balayage : au fond, le faisceau a parcouru la moitié de sa bande ; derrière lui, plus aucune couleur.
+    e.bo = 0; e.bw = 6; e.bs = 1; e.bd = 1; e.bt = e.k - 12;
+    var front = Math.floor(GG * 13 / O.BAL_PASSAGE);
+    for (var jj = e.bs; jj < e.bs + e.bw; jj++) for (i = 0; i < front; i++) if (e.g[jj * GG + i] > 0) e.g[jj * GG + i] = 0;
+    // Drones : places, caps et inclinaisons posés à la main.
+    var pos = [[1700, 2300, 55, 83], [-1100, 600, 81, -58], [4300, -4200, -70, 70], [-4600, -5000, 90, 40]];
+    for (c = 0; c < O.CAMPS; c++) {
+      e.ac[c] = c < 4 ? 1 : 0;
+      if (c >= 4) continue;
+      e.px[c] = pos[c][0]; e.py[c] = pos[c][1]; e.dx[c] = pos[c][2]; e.dy[c] = pos[c][3]; e.vx[c] = 0; e.vy[c] = 0;
+      e.su[c] = c === 0 ? e.k + 50 : 0;
+      var p = G.drones[c];
+      p.cap = Math.atan2(pos[c][2], pos[c][3]); p.rayon = 0;
+    }
+    G.drones[0].inclX = 0.16; G.drones[0].inclZ = -0.12;
+    G.drones[1].inclX = -0.1; G.drones[1].inclZ = -0.14;
+    // Un éclair flotte derrière la puce, à droite ; l'autre est éteint.
+    e.sp[0] = 1; e.sx[0] = -300; e.sy[0] = -2500; e.sk[0] = e.k + 300;
+    for (i = 1; i < e.sp.length; i++) e.sp[i] = 0;
     PL.cle = ''; suivrePlateau(e);
-    majDrones(e, null, 0, -1, maintenant, 0.016);
-    majCarte(e, 0, maintenant); majProcs(e, 0, -1, maintenant); majEclairs(e, 0, maintenant);
+    G.plateau.props.effacer();
+    for (var t = 0; t < 30; t++) majDrones(e, null, 0, -1, maintenant, 0.05);
+    G.drones[0].corps.position.y = 0.8;
+    majCarte(e, 0, maintenant); majProcs(e, 0, -1, maintenant);
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 46 : 38; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(0, 12, 12); cam.lookAt(0, 0, 0);
+    cam.position.set(2.65, 2.15, 4.05);
+    cam.lookAt(-0.7, 0.1, -0.7);
+    cam.updateMatrixWorld();
+    cadre.cx = 0; cadre.cz = 0;
+    majCarte(e, 0, maintenant);
+    majEclairs(e, 0, maintenant);
+    // Gerbe d'étincelles autour du drone en surtension.
+    for (var n = 0; n < 16; n++) { emettre(1.7 + (Math.random() - 0.5) * 0.4, 0.72, 2.3 + (Math.random() - 0.5) * 0.4, n % 3 ? 0xbff8ff : 0x3d8bff, 1, 1.2, 0.9, 2.5); P[(prochaine + NP - 1) % NP].s *= 0.2; }
+    majParticules(0.2);
+    G.drones[0].pinceau.material.opacity = 0.45;
     decor(maintenant);
   };
 })();
