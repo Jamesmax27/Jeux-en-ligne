@@ -10042,13 +10042,16 @@ void main() {
   }
   function cadrer(e, u) {
     var l = R.l, h = R.h, portrait = l < h * 0.9;
-    var cle = e.HS + ':' + l + ':' + h + ':' + u[0].toFixed(3) + ':' + u[1].toFixed(3);
+    // Téléphone tenu droit : la cuisine se cadre au-dessus des flèches à l'écran et du bouton de la poêle.
+    var fl = portrait && F.manette && F.manette.basFleches ? F.manette.basFleches() : 0;
+    var cle = e.HS + ':' + l + ':' + h + ':' + u[0].toFixed(3) + ':' + u[1].toFixed(3) + ':' + fl;
     if (cadre.cle === cle) return;
     cadre.cle = cle;
     var cam = R.camera;
     cam.fov = portrait ? 48 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
     var elev = portrait ? 1.08 : 0.94;
-    var hautPx = portrait ? (l < 520 ? 118 : 104) : (h < 520 ? 52 : 100), basPx = portrait ? 30 : 14;
+    var hautPx = portrait ? (l < 520 ? 118 : 104) : (h < 520 ? 52 : 100), basPx = portrait ? Math.max(30, fl + 8) : 14;
+    cadre.bas = basPx;
     var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
     // La cuisine et le bord du comptoir, où sont les machines.
     var H = e.HS * K + 0.9, pts = [];
@@ -10065,10 +10068,14 @@ void main() {
     projeteDans(d, tz, elev, u, pts, bornes);
     var ppm = pixelsParMetre([u[0] * tz, u[1] * tz], u);
     cadre.suivi = ppm < PPM_MIN;
+    cadre.decale = 0;
     if (cadre.suivi) {
       d = d * ppm / PPM_MIN; tz = 0;
       cadre.vu = l / 2 / PPM_MIN;                   // demi-largeur vue (m)
-      cadre.vp = h / 2 / (PPM_MIN * Math.sin(elev)); // demi-profondeur vue au sol (m), plus courte en paysage
+      // Demi-profondeur vue au sol (m), entre le haut de l'écran et les flèches ; plus courte en paysage.
+      cadre.vp = (h - (portrait ? hautPx + basPx : 0)) / 2 / (PPM_MIN * Math.sin(elev));
+      // Téléphone tenu droit : le joueur suivi est au milieu de la place libre, pas sous les flèches.
+      if (portrait) cadre.decale = (basPx - hautPx) / 2 / (PPM_MIN * Math.sin(elev));
     }
     cadre.d = d; cadre.tz = tz; cadre.elev = elev;
   }
@@ -10098,7 +10105,7 @@ void main() {
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
       var f = Math.min(1, (dt || 0.016) * 4.5);
       cadre.fx += (fx - cadre.fx) * f; cadre.fz += (fz - cadre.fz) * f;
-      tx = cadre.fx; tz = cadre.fz;
+      tx = cadre.fx + u[0] * cadre.decale; tz = cadre.fz + u[1] * cadre.decale;
     } else { tx = u[0] * cadre.tz; tz = u[1] * cadre.tz; cadre.pret = false; }
     cam.position.set(tx + u[0] * Math.cos(el) * d, Math.sin(el) * d, tz + u[1] * Math.cos(el) * d);
     cam.lookAt(tx, 0, tz);
@@ -10265,15 +10272,17 @@ void main() {
       }
     }
     var n = 0;
+    // Bas de la place libre : une machine cachée sous les flèches à l'écran compte comme hors de vue.
+    var bas = R.h - Math.max(26, (cadre.bas || 0) - 4), basF = R.h - Math.max(70, (cadre.bas || 0) + 26);
     if (moi >= 0 && e.ph === 1 && O.debout(e, moi)) {
       for (var m = 0; m < e.mx.length && n < 3; m++) {
         if (!e.ma[m] || e.mcb[m] !== moi) continue;
         var x = e.mx[m] * K, z = e.my[m] * K, s = ecran(x, D.PLAN + 0.8, z), mg = 26;
-        if (s && s.x > mg && s.x < R.l - mg && s.y > 110 && s.y < R.h - mg) continue;
+        if (s && s.x > mg && s.x < R.l - mg && s.y > 110 && s.y < bas) continue;
         v3.set(x, D.PLAN, z).project(R.camera);
         var vx = v3.x, vy = -v3.y; if (v3.z > 1) { vx = -vx; vy = -vy; }
         var l = Math.sqrt(vx * vx + vy * vy) || 1, ux = vx / l, uy = vy / l;
-        var cx = R.l / 2, cy = R.h / 2 + 20, ax = (R.l / 2 - 34) / Math.max(0.001, Math.abs(ux)), ay = (R.h / 2 - 90) / Math.max(0.001, Math.abs(uy));
+        var cx = R.l / 2, cy = (110 + basF) / 2, ax = (R.l / 2 - 34) / Math.max(0.001, Math.abs(ux)), ay = (basF - 110) / 2 / Math.max(0.001, Math.abs(uy));
         var t = Math.min(ax, ay), fl = fleches[n++];
         fl.style.transform = 'translate(' + Math.round(cx + ux * t) + 'px,' + Math.round(cy + uy * t) + 'px) translate(-50%,-50%) rotate(' + Math.atan2(uy, ux).toFixed(3) + 'rad)';
         if (fl.style.display !== 'block') fl.style.display = 'block';
