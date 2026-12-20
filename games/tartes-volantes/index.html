@@ -3396,6 +3396,11 @@
     var c;
     e.ca = e.mc[e.man];
     batirCuisine(e);
+    // En ligne, les places de départ tournent d'un cran à chaque manche : à 8, chacun part tour à tour face à
+    // un côté et dans un coin (les deux familles de places ne sont pas tout à fait égales, la cuisine n'étant
+    // symétrique que par quart de tour). Le cercle est cyclique : les coéquipiers restent côte à côte.
+    // La scène suit e.sd (caméra du côté du départ, foule, place au bord).
+    if (e.man > 0) for (c = 0; c < e.n; c++) if (e.sd[c] >= 0) e.sd[c] = (e.sd[c] + 1) % e.n;
     for (c = 0; c < CAMPS; c++) {
       e.vx[c] = 0; e.vy[c] = 0; e.jx[c] = 0; e.jy[c] = 0; e.im[c] = 0; e.pk[c] = 1; e.pw[c] = 0; e.pr[c] = 0;
       e.ba[c] = -1; e.bk[c] = 0; e.el[c] = 0; e.to[c] = 0;
