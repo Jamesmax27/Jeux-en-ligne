@@ -708,3 +708,13 @@ Les deux sont réunis dans la même annonce d'attente :
 
 - Essai sur de vrais téléphones à 8 (wifi et 4G) : réactivité ressentie, recalages visibles, un lien direct qui échoue fait passer tout le match par le relais (coût en durée de Durable Object).
 - Comme les autres jeux en temps réel : manches en ligne non créditées au profil, personne n'entre dans une partie lancée, pas de bouton « Rejoindre » d'un ami.
+
+## 29. Jeux de fête, version 6 : pseudos et 1 contre 1 (20 décembre 2026)
+
+Base des six nouveaux jeux de fête (`docs/cadrage-jeux-de-fete.md`, section 11). Le moteur recopié dans les jeux, le lanceur et le Worker ne changent pas (`PROTOCOLE` 2).
+
+- **Pseudos** : un jeu de fête qui met `F.regles.pseudos = true` ajoute `noms: 1` à sa recherche (section 26) et lit `noms` et `moi` dans les messages `jel-tr` (`sources/fete-commun/jeu/52-noms.js`) : sièges du salon, étiquettes au-dessus des personnages, bilan. Les trois premiers jeux de fête ne le demandent pas encore.
+- **Robots déguisés** : chacun porte un prénom inventé tiré de la graine de la partie (le même sur tous les appareils, jamais celui d'un vrai joueur réuni) ; un sur cinq environ s'appelle « Joueur <nombre> », écrit comme le lanceur écrit le pseudo par défaut (`Intl.NumberFormat` de la langue). Ils ne sont dévoilés qu'au bilan.
+- **1 contre 1 proposé** : `duel` reste le premier mode de chaque simulation, donc le mode par défaut du moteur et du Worker (section 24) ; un jeu qui le met dans `MODES_MENU` le propose aussi dans ses menus.
+- **Partie privée** : les jeux de fête font régler le salon (mode, robots) avant de l'ouvrir ; le bouton qui l'ouvre porte `data-tr="ouvrir"`, que le test 9 de `tester-temps-reel.mjs` touche après « Créer une partie privée » s'il existe (sans ce bouton, il attend le code comme avant).
+- **Contrôles** : quand le testeur contrôle tous les jeux, le premier jeu d'affrontement par ordre alphabétique est le sujet des tests du Worker. À son arrivée, Alerte Virus (`alerte-virus`) prend cette place à Arène du Vide (section 28) ; son contrat est celui des autres jeux de fête (duel en premier, 8 camps, tick de 50 ms).
