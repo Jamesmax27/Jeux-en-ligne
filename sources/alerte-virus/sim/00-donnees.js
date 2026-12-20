@@ -79,7 +79,7 @@
   var FORMES = [
     // Salle des baies : quatre armoires autour du centre, de longues baies plus loin, des armoires dans les coins.
     [['b', 2500, 2000, 1000, 400, 'baie'], ['b', 6500, 3000, 400, 1500, 'baie'], ['b', 8500, 8500, 500, 500, 'baie']],
-    // Colonnes de froid : des cylindres de refroidissement en couronne.
+    // Colonnes de froid : des cylindres de refroidissement en cercle.
     [['c', 3000, 3000, 550, 0, 'colonne'], ['c', 5500, 1500, 450, 0, 'colonne'], ['c', 1500, 5500, 450, 0, 'colonne'], ['c', 8000, 6000, 500, 0, 'colonne']],
     // Carrefour des consoles : quatre pupitres font une croix de couloirs au milieu, de longs pupitres en moulinet autour.
     [['b', 2000, 2000, 700, 700, 'console'], ['b', 4500, 2200, 1000, 300, 'console'], ['b', 7000, 4500, 1200, 400, 'console']],

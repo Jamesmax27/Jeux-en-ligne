@@ -639,7 +639,7 @@
     // Le héros tout près : jauge plus grosse et presque vide ; pixels figés autour du culbuteur.
     var hero = G.progs[0];
     hero.jauge.material.uniforms.uF.value = 0.22; hero.jauge.material.uniforms.uA.value = 1;
-    hero.jauge.material.uniforms.uC.value.setHex(A.melange(0xffb02e, D.ALERTE, 0.6));
+    hero.jauge.material.uniforms.uC.value.setHex(A.melange(0xffb02e, D.ALERTE, 0.85));
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     for (var n = 0; n < 40; n++) {
