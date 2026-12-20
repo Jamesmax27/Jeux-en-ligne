@@ -44,11 +44,15 @@
       }
       return [[2, d]];
     }
-    // Dalle inconnue : on doute, on attend le rappel s'il vient bientôt, puis on tente.
-    if (!e.hs[c]) e.hs[c] = k;
+    // Dalle inconnue : on doute (chacun son temps : des robots de même force ne sautent pas tous ensemble),
+    // on attend le rappel s'il vient bientôt, puis on tente.
+    if (!e.hs[c]) e.hs[c] = k + alea(12);
     var attente = k - e.hs[c];
     if (attente < pf.doute) return [];
-    if (attente < pf.pat && prochainRappel(e, k) <= pf.pat - attente) return [];
+    // Le rappel de ce tick n'est pas encore passé (il vient après les robots) : il compte comme tout proche.
+    var pr = prochainRappel(e, k);
+    if (pr === RAPPEL && k - e.t0 >= RAPPEL) pr = 0;
+    if (attente < pf.pat && pr <= pf.pat - attente) return [];
     e.hs[c] = 0;
     return [[2, DIRS[alea(n)]]];
   }

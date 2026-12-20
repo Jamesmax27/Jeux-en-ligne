@@ -79,7 +79,7 @@
   // Longueur du chemin sûr en ligne (dalles), selon le nombre de funambules : plus on est nombreux, plus vite
   // le chemin se découvre (celui qui ouvre la voie l'allume pour les autres) ; réglée pour une manche de 40 à
   // 60 s entre robots moyens (outils/sim.mjs longueurs).
-  var LONGUEURS = [null, null, [20, 22], [21, 24], [23, 26], [24, 27], [25, 28], [25, 29], [26, 29]];
+  var LONGUEURS = [null, null, [23, 24], [23, 25], [24, 26], [25, 27], [26, 28], [27, 29], [27, 30]];
   // Masque de chaque passerelle : W, L, cases (1 dalle, 0 vide), rangée par rangée (case = y × W + x).
   for (var ip = 0; ip < PASSERELLES.length; ip++) {
     var Pp = PASSERELLES[ip], f = Pp.forme;
@@ -102,8 +102,8 @@
   ];
   var FORCE_CTL = [0, 2, 3, 5];
 
-  // Carrière : 20 niveaux d'une manche. n : funambules (2, 4 ou 8) ; eq : équipes (absent : chacun pour
-  // soi) ; ca : passerelle ; lo : longueur du chemin (dalles ; absent : celle de la passerelle) ; vu : chemin
+  // Carrière : 20 niveaux d'une manche. n : funambules (2 à 8) ; eq : équipes (absent : chacun pour
+  // soi) ; ca : passerelle ; lo : longueur du chemin (dalles, de… à) ; vu : chemin
   // montré (ticks) ; rp : rappel (0 : sans rappel) ; d : durée maximale (s) ; fo : force des adversaires ; fos :
   // forces des adversaires un à un (funambules 1, 2…, remplace fo) ; fa : force des alliés ; a : temps visé
   // (s, 2e étoile) ; b : chutes permises (3e étoile). Le joueur est le funambule 0.
