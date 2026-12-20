@@ -261,15 +261,14 @@
     record: function (e, moi) { return e.ntr[moi]; },
 
     // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties entre
-    // robots (outils/sim.mjs apercus).
+    // robots (outils/sim.mjs apercus) : 1 une flèche piège à l'écran géant, 2 le joueur fait un faux pas et tombe,
+    // 3 tour avancé à huit, une trappe s'ouvre.
     apercu: function (n) {
       var A = [null,
-        { graine: 31, ticks: O.PREPARATION + 420, config: { niv: 10, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
-        { graine: 12, ticks: O.PREPARATION + 300, mode: 'equipes' },
-        { graine: 7, ticks: O.PREPARATION + 380, mode: 'chacun8' }][n] || null;
-      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
-      if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
-      return { graine: A.graine, ticks: A.ticks, config: A.config };
+        { graine: 1, ticks: 534, mode: 'chacun8', carte: 'lasers' },
+        { graine: 5, ticks: 853, mode: 'chacun4', carte: 'etoile' },
+        { graine: 2, ticks: 817, mode: 'chacun8', carte: 'fontaines' }][n] || { graine: 1, ticks: 534, mode: 'chacun8', carte: 'lasers' };
+      return { graine: A.graine, ticks: A.ticks, config: TR.configMode(SIM, { mode: A.mode, carte: A.carte, niveau: 2 }, 1, A.graine) };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;

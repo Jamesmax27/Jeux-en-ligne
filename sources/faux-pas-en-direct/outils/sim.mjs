@@ -102,17 +102,27 @@ if (quoi === 'modes') {
     console.log(`${n} candidats : ${us.toFixed(2)} µs par tick (${ticks} ticks)`);
   }
 } else if (quoi === 'apercus') {
-  // Cherche des moments parlants : 1 suite montrée (une flèche piège à l'écran), 2 chacun refait la suite,
-  // un candidat vient de tomber, 3 à huit, tour avancé, deux candidats encore en jeu.
-  const cherche = (config, test, graines = 40) => {
+  // Cherche des moments parlants (première manche) : 1 suite montrée (une flèche piège à l'écran), 2 chacun
+  // refait la suite, un candidat vient de tomber, 3 à huit, tour avancé, peu de candidats encore en jeu.
+  // Même configuration que F.regles.apercu (jeu/30-regles.js) : mode, carte, robots de niveau 2, le
+  // joueur (camp 0) tenu par un robot de niveau 2 comme dans 90-fin (figer).
+  const cherche = (mode, carte, test0, graines = 60) => {
+    const test = (e) => e.man === 0 && test0(e);
     for (let g = 1; g <= graines; g++) {
-      const s = new TR.Simulation(sim, g, config);
-      while (!s.resultat && s.k() < 6000) { s.avancer([]); if (test(s.etat)) return { graine: g, ticks: s.k() }; }
+      const config = TR.configMode(sim, { mode, carte, niveau: 2 }, 1, g);
+      const cfg = JSON.parse(JSON.stringify(config));
+      cfg.ctl = cfg.ctl.map((x) => x || 2);
+      const s = new TR.Simulation(sim, g, cfg);
+      while (!s.resultat && s.k() < 6000) { s.avancer([]); if (test(s.etat)) return { graine: g, ticks: s.k(), mode, carte, ca: s.etat.ca, to: s.etat.to, vivants: vivants(s.etat) }; }
     }
     return null;
   };
-  const tous = (n) => ({ mode: n === 8 ? 'chacun8' : 'chacun4', ctl: Array.from({ length: n }, (_, c) => (c === 0 ? 3 : 2)) });
-  console.log('1', JSON.stringify(cherche(tous(4), (e) => e.to === 3 && e.et === 1 && O.flecheMontree(e, e.k) >= 2 && e.sq[O.flecheMontree(e, e.k)] >= 4)));
-  console.log('2', JSON.stringify(cherche(tous(4), (e) => e.to >= 3 && e.et === 3 && e.vi[0] && e.ev.some((v) => v[2] === O.EV.TRAPPE && v[1] === e.k - 6))));
-  console.log('3', JSON.stringify(cherche(tous(8), (e) => e.to >= 4 && e.et === 3 && e.vi[0] && e.pr[0] >= 2 && e.vi.filter((v) => v).length >= 3 && e.ev.some((v) => v[2] === O.EV.TRAPPE && v[1] === e.k - 8))));
+  const vivants = (e) => e.vi.filter((v, c) => v && c < e.nc).length;
+  const tombe = (e, d) => e.ev.some((v) => v[2] === O.EV.TRAPPE && v[1] === e.k - d);
+  // 1 : la suite à l'écran géant, une flèche piège montrée en grand, tout le monde encore debout.
+  console.log('1', JSON.stringify(cherche('chacun8', 'lasers', (e) => e.to >= 3 && e.et === 1 && O.flecheMontree(e, e.k) >= 1 && e.sq[O.flecheMontree(e, e.k)] >= 4 && vivants(e) >= 6)));
+  // 2 : à quatre, le joueur fait un faux pas : sa trappe s'ouvre et il tombe (la caméra suit sa croix).
+  console.log('2', JSON.stringify(cherche('chacun4', 'etoile', (e) => e.to >= 3 && e.pr[0] >= 2 && vivants(e) >= 2 && e.ev.some((v) => v[2] === O.EV.TRAPPE && v[3] === 0 && v[1] === e.k - 8))));
+  // 3 (ordinateur) : tour avancé à huit, trois à cinq candidats encore debout, une trappe vient de s'ouvrir.
+  console.log('3', JSON.stringify(cherche('chacun8', 'fontaines', (e) => e.to >= 5 && e.et === 3 && e.vi[0] && e.pr[0] >= 2 && vivants(e) >= 3 && vivants(e) <= 5 && tombe(e, 8))));
 }
