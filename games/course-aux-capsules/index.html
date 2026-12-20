@@ -4309,6 +4309,127 @@ body.tactile #choixClavier { display: none; }
 #clavier { position: absolute; top: calc(156px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(22, 34, 68, .94); color: #fff; padding: 9px 16px;
   border-radius: 999px; font-weight: 800; font-size: 15px; text-align: center; max-width: 92%; pointer-events: none; z-index: 6; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 
+/* Course aux Capsules : thème de station en alerte. Panneaux de métal sombre, liserés ambrés (ce qu'on
+   touche), vert des sas (ce qui compte), rouge d'alarme rare. La croix des flèches est en bas à gauche ;
+   les boutons Sauter et Charger à droite, l'un sur l'autre sur un téléphone droit (Sauter en bas, sous le
+   pouce), côte à côte sur un écran couché (Sauter tout à droite). Le rail de la course (20-scene) longe le
+   bord droit : un point par coureur, du départ (en bas) aux capsules (en haut). */
+:root {
+  --fond: #07080f; --fond2: #1a0d12; --carte: rgba(13, 15, 24, .96); --encre: #e9edf5; --titre: #ffd9a8; --accent: #ffad3a; --accent2: #5dff9a;
+  --vert: #5dff9a; --rouge: #ff4f5e; --bleu: #3d8bff; --doux: #a9b3c8; --contour: #04050a;
+  --metal: 0 0 0 2px rgba(255, 173, 58, .45), 0 0 14px rgba(255, 80, 40, .22);
+}
+#voile { background: linear-gradient(180deg, rgba(10, 4, 6, .3), rgba(4, 5, 10, .55) 65%, rgba(4, 5, 10, .85)); }
+.carte { background: var(--carte); border: 2px solid rgba(255, 173, 58, .45); box-shadow: 0 0 22px rgba(255, 60, 40, .16), 0 8px 0 rgba(0, 0, 0, .5); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(255, 120, 60, .45); }
+
+/* Boutons : plaques de métal, liseré ambré. */
+.btn { background: linear-gradient(#2c303d, #161922); color: #fff; border: 2px solid var(--accent); box-shadow: 0 0 10px rgba(255, 173, 58, .22), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 6px rgba(255, 173, 58, .25), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#22325e, #121a36); border-color: #6aa6ff; box-shadow: 0 0 10px rgba(61, 139, 255, .3), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#1b4a33, #0e2619); border-color: var(--vert); box-shadow: 0 0 12px rgba(93, 255, 154, .28), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#262a35, #171a22); border-color: rgba(233, 237, 245, .5); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#5c1820, #2e0b10); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 79, 94, .32), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ff5a2a, #ff9d2a 55%, #ffd15a); color: #1a0a04; text-shadow: none; border-color: #fff; box-shadow: 0 0 22px rgba(255, 110, 40, .5), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #ff5a2a, #ffad3a); color: #1a0a04; text-shadow: none; border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres d'alerte. */
+#titre h1 { color: #fff1df; -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 16px rgba(255, 90, 42, .9), 0 0 40px rgba(255, 40, 30, .45), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #c8ffe0; text-shadow: 0 0 10px rgba(93, 255, 154, .5), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#262a36, #161922); color: var(--encre); border: 2px solid rgba(255, 173, 58, .45); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #4a4f60; }
+.niv .et span { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 211, 74, .6); }
+.niv.ferme { background: #0f1118; color: #4a4e5e; border-color: #252936; }
+.niv.prochain { background: linear-gradient(135deg, #ff5a2a, #ffad3a); color: #1a0a04; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #05060b; border: 2px solid rgba(255, 173, 58, .45); }
+#leconDefis li::before { color: #4a4f60; }
+#leconDefis li.fait::before { color: #ffd34a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(255, 120, 60, .6); }
+#trSieges i { background: #20242f; border: 2px solid rgba(255, 173, 58, .5); }
+#trSieges i.pris { background: var(--vert); box-shadow: 0 0 10px rgba(93, 255, 154, .6); }
+#trNoms li { background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 173, 58, .5); color: #fff; }
+#trSaisie span { background: #0b0d14; color: var(--titre); border: 2px solid rgba(255, 173, 58, .6); }
+#trCodeMessage { color: #ff9aa4; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--vert); text-shadow: 0 0 14px rgba(93, 255, 154, .55); }
+#bilanTitre.perdu { color: var(--rouge); }
+#bilanEtoiles { color: #393d4c; }
+#bilanEtoiles span { color: #ffd34a; text-shadow: 0 0 12px rgba(255, 211, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 173, 58, .32); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(93, 255, 154, .14) !important; border-color: var(--vert) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #181b25; color: var(--encre); border: 2px solid rgba(255, 173, 58, .38); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(93, 255, 154, .14); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(4, 5, 10, .6); }
+
+/* Jeu */
+.plaque { background: rgba(9, 10, 18, .8); border: 2px solid rgba(255, 173, 58, .38); }
+#b-pause { background: rgba(9, 10, 18, .86); border-color: rgba(255, 173, 58, .55); }
+.score-eq { border-color: rgba(255, 255, 255, .6); min-width: 30px; padding: 2px 6px; }
+.score-eq.moi { outline: 3px solid #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#annonce { color: #fff1df; text-shadow: 0 0 18px rgba(255, 90, 42, .85), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #ffd9a8; text-shadow: 0 0 12px rgba(255, 110, 40, .8); }
+.etiq3d { background: rgba(7, 8, 14, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(93, 255, 154, .55); box-shadow: 0 0 16px rgba(93, 255, 154, .18), 0 4px 0 #000; }
+#clavier { background: rgba(13, 15, 24, .94); border: 1px solid rgba(255, 173, 58, .4); }
+
+/* Boutons Sauter (ambre) et Charger (rouge orangé) ; grisés quand ils ne servent pas. */
+.action { background: radial-gradient(circle at 40% 35%, #fff0cf, #ffad3a 70%); border: 3px solid var(--contour); color: var(--contour);
+  box-shadow: 0 0 16px rgba(255, 173, 58, .5), 0 4px 0 rgba(0, 0, 0, .5); }
+#act-charge { background: radial-gradient(circle at 40% 35%, #ffd9cf, #ff5a3a 70%); box-shadow: 0 0 16px rgba(255, 90, 58, .5), 0 4px 0 rgba(0, 0, 0, .5); }
+.action.attente { filter: grayscale(.85) brightness(.6); box-shadow: 0 4px 0 rgba(0, 0, 0, .5); }
+
+/* Croix à huit directions : métal sombre et flèches ambrées. */
+#fleches .fl { background: rgba(13, 15, 24, .74); border: 2px solid rgba(255, 173, 58, .6); box-shadow: 0 0 10px rgba(255, 173, 58, .18), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #ffd9a8; }
+#fleches .fl.appui { background: rgba(255, 173, 58, .45); }
+
+/* Rail de la course : du départ (en bas) aux capsules (en haut), un point par coureur, les sas en traits. */
+#rail { position: absolute; right: calc(5px + var(--d)); top: calc(104px + var(--h)); bottom: calc(126px + var(--b)); width: 18px; pointer-events: none; }
+#rail .rail-ligne { position: absolute; left: 7px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: linear-gradient(#5dff9a, rgba(255, 255, 255, .28) 12%, rgba(255, 255, 255, .22)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+#rail .rail-arrivee { position: absolute; left: 2px; top: -9px; width: 14px; height: 10px; border-radius: 7px 7px 3px 3px; background: #e7ecf4; border: 2px solid #5dff9a; }
+#rail .rail-depart { position: absolute; left: 2px; bottom: -3px; width: 14px; height: 4px; border-radius: 2px; background: #ff4f5e; }
+#rail .rail-sas { position: absolute; left: 3px; width: 12px; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #ff8a2a; }
+#rail .rail-sas.fait { background: #5dff9a; box-shadow: 0 0 6px rgba(93, 255, 154, .8); }
+#rail .rail-pt { position: absolute; left: 3px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; border: 2px solid #05060b; }
+#rail .rail-pt.moi { left: 0; width: 18px; height: 18px; margin-top: -9px; border: 3px solid #fff; z-index: 2; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
+
+/* Téléphone droit : les deux boutons l'un sur l'autre (Sauter en bas), la croix à gauche ; le conseil et
+   le rail s'arrêtent au-dessus. */
+@media (orientation: portrait) {
+  #actions { flex-direction: column-reverse; align-items: flex-end; }
+  #coach { bottom: calc(232px + var(--b)); }
+  body.tactile.fl-croix8 #coach { bottom: calc(232px + var(--b)); }
+  #rail { top: calc(102px + var(--h)); bottom: calc(232px + var(--b)); }
+}
+/* Écran couché : boutons côte à côte, Sauter tout à droite ; le conseil passe dans la marge de gauche. */
+@media (orientation: landscape) {
+  #actions { flex-direction: row-reverse; }
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); }
+  #rail { top: calc(58px + var(--h)); bottom: calc(106px + var(--b)); }
+}
+/* Les ronds des places tiennent sur une ligne (huit coureurs). */
+#hudScores { width: max-content; }
+
 </style>
 </head>
 <body>
@@ -4447,6 +4568,8 @@ body.tactile #choixClavier { display: none; }
   </div>
   <div id="hudScores"></div>
   
+<div id="rail" aria-hidden="true"><i class="rail-ligne"></i><i class="rail-arrivee"></i><i class="rail-depart"></i></div>
+
   <div id="annonce"></div>
   <div id="coach" class="hidden"></div>
   <div id="clavier" class="hidden" data-i18n="clavier.clic"></div>
@@ -9118,6 +9241,1788 @@ void main() {
   A.v3 = v3;
 })();
 /*
+ * 18-decor (Course aux Capsules) : les formes de la scène 3D, fabriquées par le code (F.decor).
+ *  - cadet()   : un cadet de la station en combinaison claire et casque bulle, la couleur de son équipe aux
+ *                épaules, au col du casque, sur la poitrine et sous les semelles ; articulé pour courir,
+ *                sauter, charger, culbuter et flotter ;
+ *  - piste(P)  : le couloir d'un parcours : sol en plaques (les trous montrent le vide et les étoiles, bords
+ *                éclairés), murs à hublots, gyrophares rouges, sas, portes blindées, plaques électriques,
+ *                rayons, pylônes, zones sans gravité, ventilateurs, dalles turbo, conduits, caisses, ligne
+ *                de départ, ligne d'arrivée et baie des huit capsules ; autour, la coque de la station.
+ * Repère : 1 = un mètre ; x de la gauche à la droite du couloir, z = −d (l'arrivée est vers −z, en haut de
+ * l'écran), y vers le haut ; le sol est à y = 0. Aucune lettre ni aucun chiffre dessinés.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, A = F.atelier, O = F.O, PI = Math.PI, K = 1 / 1000;
+  var D = F.decor = {};
+  var hash = F.hash;
+  var HW = O.HW * K;                                 // demi-largeur du couloir (m)
+  var MUR = 0.5, HAUT_MUR = 2.4;                     // épaisseur et hauteur des murs
+
+  function Z(d) { return -d * K; }
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function boite(l, h, p) { return new T3.BoxGeometry(l, h, p); }
+  function cyl(r1, r2, h, s, ouvert) { return new T3.CylinderGeometry(r1, r2, h, s || 12, 1, !!ouvert); }
+  function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
+  function additif(couleur, o) {
+    return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
+  }
+  D.additif = additif;
+  // Plan couché sur le sol (sa face vers le haut), uv à l'échelle : su et sv mètres par image.
+  function planSol(l, p, su, sv) {
+    var g = new T3.PlaneGeometry(l, p);
+    g.rotateX(-PI / 2);
+    if (su) { var u = g.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * l / su, u.getY(i) * p / sv); }
+    return g;
+  }
+  D.planSol = planSol;
+
+  // --- Textures peintes par le code ---------------------------------------------------------------------
+  var tex = {};
+  // Plaques du pont (4 m de côté) : tôles sombres, joints clairs, rivets, rainures antidérapantes, une grille.
+  function textureSol() {
+    if (tex.sol) return tex.sol;
+    tex.sol = A.toile(512, function (c, n) {
+      c.fillStyle = '#4b525e'; c.fillRect(0, 0, n, n);
+      var d = n / 2, i, j;
+      for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) {
+        var h = hash(i * 7 + j * 31 + 5), v = 74 + Math.floor(h * 14);
+        c.fillStyle = 'rgb(' + v + ',' + (v + 5) + ',' + (v + 16) + ')';
+        c.fillRect(i * d + 4, j * d + 4, d - 8, d - 8);
+        // Usure et taches.
+        for (var g = 0; g < 90; g++) {
+          var gx = i * d + hash(i * 97 + j * 13 + g * 3) * d, gy = j * d + hash(i * 41 + j * 77 + g * 5) * d, l = Math.floor(hash(g + i * 3 + j) * 22);
+          c.fillStyle = 'rgba(' + (40 + l) + ',' + (44 + l) + ',' + (54 + l) + ',0.35)'; c.fillRect(gx, gy, 3, 3);
+        }
+        // Rainures antidérapantes en losanges.
+        c.strokeStyle = 'rgba(30,34,42,0.35)'; c.lineWidth = 2;
+        for (var r = 0; r < 9; r++) {
+          var rx = i * d + 20 + (r % 3) * 70 + (Math.floor(r / 3) % 2) * 35, ry = j * d + 26 + Math.floor(r / 3) * 76;
+          c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + 18, ry + 8); c.moveTo(rx + 18, ry); c.lineTo(rx, ry + 8); c.stroke();
+        }
+        // Rivets aux coins.
+        c.fillStyle = 'rgba(170,180,200,0.55)';
+        [[10, 10], [d - 14, 10], [10, d - 14], [d - 14, d - 14]].forEach(function (p) { c.beginPath(); c.arc(i * d + p[0] + 2, j * d + p[1] + 2, 3, 0, PI * 2); c.fill(); });
+      }
+      // Joints entre les tôles.
+      c.strokeStyle = '#2a2f38'; c.lineWidth = 6;
+      for (i = 0; i <= 2; i++) { c.beginPath(); c.moveTo(i * d, 0); c.lineTo(i * d, n); c.stroke(); c.beginPath(); c.moveTo(0, i * d); c.lineTo(n, i * d); c.stroke(); }
+      c.strokeStyle = 'rgba(150,160,180,0.25)'; c.lineWidth = 2;
+      for (i = 0; i <= 2; i++) { c.beginPath(); c.moveTo(i * d + 4, 0); c.lineTo(i * d + 4, n); c.stroke(); c.beginPath(); c.moveTo(0, i * d + 4); c.lineTo(n, i * d + 4); c.stroke(); }
+      // Une grille d'aération.
+      c.fillStyle = '#1d2128'; c.fillRect(d * 1.3, d * 0.3, d * 0.4, d * 0.22);
+      c.strokeStyle = '#5c6576'; c.lineWidth = 3;
+      for (i = 0; i < 7; i++) { c.beginPath(); c.moveTo(d * 1.32 + i * d * 0.055, d * 0.32); c.lineTo(d * 1.32 + i * d * 0.055, d * 0.5); c.stroke(); }
+    });
+    tex.sol.wrapS = tex.sol.wrapT = 1000;
+    return tex.sol;
+  }
+  // Ciel d'étoiles (pour le vide sous les trous, les hublots et la baie), en carrelage.
+  function textureEtoiles() {
+    if (tex.etoiles) return tex.etoiles;
+    tex.etoiles = A.toile(512, function (c, n) {
+      c.fillStyle = '#02030a'; c.fillRect(0, 0, n, n);
+      // Voile de nébuleuse très léger.
+      for (var b = 0; b < 5; b++) {
+        var x = hash(b * 13 + 1) * n, y = hash(b * 29 + 4) * n, r = n * (0.18 + hash(b + 9) * 0.2);
+        var g = c.createRadialGradient(x, y, 0, x, y, r), teinte = b % 2 ? '70,40,120' : '30,60,120';
+        g.addColorStop(0, 'rgba(' + teinte + ',0.28)'); g.addColorStop(1, 'rgba(' + teinte + ',0)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+      }
+      for (var i = 0; i < 520; i++) {
+        var sx = hash(i * 3 + 1) * n, sy = hash(i * 7 + 2) * n, s = hash(i * 11 + 3), a = 0.35 + hash(i * 5) * 0.65;
+        c.fillStyle = s > 0.93 ? 'rgba(255,220,190,' + a + ')' : s > 0.86 ? 'rgba(180,200,255,' + a + ')' : 'rgba(235,240,255,' + a + ')';
+        var t = s > 0.97 ? 3 : s > 0.8 ? 2 : 1;
+        c.fillRect(sx, sy, t, t);
+      }
+    });
+    tex.etoiles.wrapS = tex.etoiles.wrapT = 1000;
+    return tex.etoiles;
+  }
+  D.textureEtoiles = textureEtoiles;
+  // Chevrons jaunes des dalles turbo (pointés vers le haut de l'image : vers l'arrivée).
+  function textureChevrons() {
+    if (tex.chevrons) return tex.chevrons;
+    tex.chevrons = A.toile(128, function (c, n) {
+      c.fillStyle = '#3a2a00'; c.fillRect(0, 0, n, n);
+      c.fillStyle = '#ffd21f';
+      c.beginPath(); c.moveTo(n * 0.5, n * 0.08); c.lineTo(n * 0.95, n * 0.5); c.lineTo(n * 0.95, n * 0.78); c.lineTo(n * 0.5, n * 0.36); c.lineTo(n * 0.05, n * 0.78); c.lineTo(n * 0.05, n * 0.5); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,220,0.8)';
+      c.beginPath(); c.moveTo(n * 0.5, n * 0.14); c.lineTo(n * 0.88, n * 0.5); c.lineTo(n * 0.88, n * 0.56); c.lineTo(n * 0.5, n * 0.22); c.lineTo(n * 0.12, n * 0.56); c.lineTo(n * 0.12, n * 0.5); c.closePath(); c.fill();
+    });
+    tex.chevrons.wrapS = tex.chevrons.wrapT = 1000;
+    return tex.chevrons;
+  }
+  // Plaque électrique (2 m) : tôle sombre, plots de contact, bord jaune et noir.
+  function texturePlaque() {
+    if (tex.plaque) return tex.plaque;
+    tex.plaque = A.toile(256, function (c, n) {
+      c.fillStyle = '#232833'; c.fillRect(0, 0, n, n);
+      c.fillStyle = '#323a49';
+      for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { c.fillRect(18 + i * 58, 18 + j * 58, 46, 46); }
+      c.fillStyle = '#8a96ad';
+      for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { c.beginPath(); c.arc(41 + i * 58, 41 + j * 58, 7, 0, PI * 2); c.fill(); }
+      c.strokeStyle = 'rgba(120,200,255,0.35)'; c.lineWidth = 2;
+      for (i = 0; i < 4; i++) { c.beginPath(); c.moveTo(41 + i * 58, 0); c.lineTo(41 + i * 58, n); c.stroke(); c.beginPath(); c.moveTo(0, 41 + i * 58); c.lineTo(n, 41 + i * 58); c.stroke(); }
+    });
+    tex.plaque.wrapS = tex.plaque.wrapT = 1000;
+    return tex.plaque;
+  }
+  // Arcs électriques (en lumière ajoutée) : traits blancs brisés sur fond noir.
+  function textureArcs() {
+    if (tex.arcs) return tex.arcs;
+    tex.arcs = A.toile(256, function (c, n) {
+      c.fillStyle = '#000'; c.fillRect(0, 0, n, n);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (var a = 0; a < 9; a++) {
+        var x = hash(a * 17 + 2) * n, y = hash(a * 31 + 7) * n;
+        c.strokeStyle = 'rgba(150,220,255,0.55)'; c.lineWidth = 7; c.shadowColor = '#9fe4ff'; c.shadowBlur = 10;
+        c.beginPath(); c.moveTo(x, y);
+        var pts = [[x, y]];
+        for (var s = 0; s < 6; s++) { x += (hash(a * 7 + s * 3) - 0.5) * 70; y += (hash(a * 13 + s * 5) - 0.5) * 70; pts.push([x, y]); c.lineTo(x, y); }
+        c.stroke();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.shadowBlur = 4;
+        c.beginPath(); pts.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); c.stroke();
+      }
+    });
+    tex.arcs.wrapS = tex.arcs.wrapT = 1000;
+    return tex.arcs;
+  }
+  // Bande lumineuse : claire au milieu de la hauteur, transparente aux bords (rayons, lueurs allongées).
+  function textureBande() {
+    if (tex.bande) return tex.bande;
+    tex.bande = A.toile(64, function (c, n) {
+      var g = c.createLinearGradient(0, 0, 0, n);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, n, n);
+    });
+    return tex.bande;
+  }
+  D.textureBande = textureBande;
+  // Vue de l'espace par la grande baie : étoiles, une planète bleue et son liseré de lumière.
+  function textureEspace() {
+    if (tex.espace) return tex.espace;
+    tex.espace = A.toile(512, function (c, n) {
+      c.fillStyle = '#03040c'; c.fillRect(0, 0, n, n);
+      for (var i = 0; i < 260; i++) {
+        var a = 0.3 + hash(i * 5 + 1) * 0.7;
+        c.fillStyle = 'rgba(235,240,255,' + a + ')'; c.fillRect(hash(i * 3) * n, hash(i * 7 + 1) * n, hash(i) > 0.9 ? 2 : 1, hash(i) > 0.9 ? 2 : 1);
+      }
+      var g = c.createRadialGradient(n * 0.62, n * 1.25, n * 0.5, n * 0.62, n * 1.25, n * 0.78);
+      g.addColorStop(0, '#1d4f8f'); g.addColorStop(0.75, '#2b6fb8'); g.addColorStop(0.93, '#9fd2ff'); g.addColorStop(1, 'rgba(120,190,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(n * 0.62, n * 1.25, n * 0.78, 0, PI * 2); c.fill();
+      // Nuages de la planète.
+      c.strokeStyle = 'rgba(230,240,255,0.25)'; c.lineWidth = 8;
+      for (i = 0; i < 6; i++) { c.beginPath(); c.arc(n * 0.62, n * 1.25, n * (0.55 + i * 0.035), PI * (1.2 + hash(i) * 0.1), PI * (1.45 + hash(i + 4) * 0.25)); c.stroke(); }
+    });
+    return tex.espace;
+  }
+
+  // --- Cadet -------------------------------------------------------------------------------------------
+  var formes = null;
+  function fabriquer() {
+    formes = {
+      bassin: cyl(0.155, 0.14, 0.2, 14),
+      ceinture: cyl(0.162, 0.162, 0.07, 16),
+      boucle: boite(0.09, 0.06, 0.04),
+      torse: cyl(0.19, 0.155, 0.46, 14),
+      epaule: new T3.SphereGeometry(0.105, 12, 8),
+      bande: boite(0.06, 0.32, 0.03),
+      sangle: boite(0.045, 0.5, 0.03),
+      col: new T3.TorusGeometry(0.135, 0.04, 8, 20),
+      tete: new T3.SphereGeometry(0.105, 16, 12),
+      nez: new T3.SphereGeometry(0.02, 6, 4),
+      cheveuxCourts: new T3.SphereGeometry(0.112, 14, 8, 0, PI * 2, 0, PI * 0.5),
+      queue: cyl(0.035, 0.02, 0.16, 8),
+      frisure: new T3.IcosahedronGeometry(0.052, 1),
+      frange: boite(0.17, 0.04, 0.06),
+      bulle: new T3.SphereGeometry(0.2, 22, 16),
+      reflet: new T3.SphereGeometry(0.05, 10, 6),
+      bras: cyl(0.056, 0.05, 0.4, 10),
+      brasBande: cyl(0.06, 0.06, 0.05, 10),
+      gant: new T3.SphereGeometry(0.062, 10, 8),
+      jambe: cyl(0.08, 0.066, 0.46, 10),
+      botte: boite(0.13, 0.16, 0.23),
+      semelle: boite(0.14, 0.03, 0.24),
+      genou: boite(0.1, 0.06, 0.05),
+      etoile: new T3.IcosahedronGeometry(0.055, 0),
+    };
+  }
+  var ECHELLE = 1.25;
+  D.ECHELLE = ECHELLE;
+  // Tenue (st, 0 à 63) : coiffure (st & 3), peau ((st >> 2) & 3), teinte de la combinaison ((st >> 4) & 3).
+  var PEAUX = [0xf2c9a8, 0xd9a27c, 0xa86c4a, 0x6e4530];
+  var CHEVEUX = [0x2a1d16, 0x6b4425, 0xd9b45c, 0x1a1a22, 0xb5482a, 0x8a8f99];
+  var COMBIS = [0xe8ebf0, 0xc9cfd8, 0xd6dfe6, 0xe0d6c6];
+  D.cadet = function () {
+    if (!formes) fabriquer();
+    var g = new T3.Group(), dir = new T3.Group(), pivot = new T3.Group(), corps = new T3.Group();
+    g.add(dir); dir.add(pivot); pivot.add(corps);
+    dir.scale.setScalar(ECHELLE);
+    pivot.position.y = 0.72; corps.position.y = -0.72;
+    // Matières : combinaison (teintée sommet par sommet : bottes, gants et ceinture en sombre), couleur de
+    // l'équipe (épaules, col du casque), lumière de l'équipe (bande, brassards, semelles), peau, cheveux.
+    var combi = A.matiere(0xe8ebf0, { vertexColors: true, bord: 0.45, teinteBord: 0xb0c4ff });
+    var equipe = A.matiere(0x3d8bff, { bord: 0.35 });
+    var neon = new T3.MeshBasicMaterial({ color: 0x3d8bff });
+    var peau = A.matiere(0xf2c9a8, { bord: 0.2 });
+    var cheveux = A.matiere(0x2a1d16, { bord: 0.25 });
+    var CLAIR = 0xffffff, SOMBRE = 0x3a3f4a, CUIR = 0x2b2f38;
+    function piece(parent, mat, l) {
+      var m = new T3.Mesh(A.fusion(l.map(function (x) { return [x[0], x[1], x[2] === undefined ? CLAIR : x[2]]; })), mat);
+      parent.add(m); return m;
+    }
+    // Bassin, ceinture et boucle (pas de réservoir : un harnais).
+    piece(corps, combi, [[formes.bassin, M(0, 0.72, 0)], [formes.ceinture, M(0, 0.79, 0), CUIR], [formes.boucle, M(0, 0.79, 0.16), 0x9aa3b5]]);
+    var torse = new T3.Group(); torse.position.y = 0.78; corps.add(torse);
+    piece(torse, combi, [[formes.torse, M(0, 0.23, 0)],
+      [formes.sangle, M(0.06, 0.24, 0.158, 0.06, 0, 0.42), CUIR], [formes.sangle, M(-0.06, 0.24, 0.158, 0.06, 0, -0.42), CUIR],
+      [formes.sangle, M(0.1, 0.24, -0.155, -0.06, 0, -0.12), CUIR], [formes.sangle, M(-0.1, 0.24, -0.155, -0.06, 0, 0.12), CUIR]]);
+    piece(torse, equipe, [[formes.epaule, M(0.19, 0.42, 0, 0, 0, 0, 1, 0.75, 1)], [formes.epaule, M(-0.19, 0.42, 0, 0, 0, 0, 1, 0.75, 1)],
+      [formes.col, M(0, 0.5, 0, PI / 2, 0, 0)]]);
+    piece(torse, neon, [[formes.bande, M(0, 0.26, 0.17, 0.1, 0, 0)], [formes.bande, M(0, 0.26, -0.16, -0.1, 0, 0, 1, 0.8, 1)]]);
+    // Tête : visage, nez, cheveux (une coiffure visible selon la tenue), casque bulle et son reflet.
+    var tete = new T3.Group(); tete.position.y = 0.52; torse.add(tete);
+    piece(tete, peau, [[formes.tete, M(0, 0.12, 0)], [formes.nez, M(0, 0.11, 0.1)]]);
+    var coiffes = [
+      [[formes.cheveuxCourts, M(0, 0.135, -0.008, -0.15, 0, 0)], [formes.frange, M(0, 0.2, 0.06, 0.35, 0, 0)]],
+      [[formes.cheveuxCourts, M(0, 0.135, -0.008, -0.15, 0, 0)], [formes.queue, M(0, 0.1, -0.12, 0.5, 0, 0)], [formes.frisure, M(0, 0.17, -0.1, 0, 0, 0, 0.7)]],
+      [[formes.frisure, M(0, 0.21, -0.02)], [formes.frisure, M(0.07, 0.19, -0.04)], [formes.frisure, M(-0.07, 0.19, -0.04)], [formes.frisure, M(0.05, 0.17, -0.09)], [formes.frisure, M(-0.05, 0.17, -0.09)], [formes.frisure, M(0, 0.15, -0.1)]],
+      [[formes.cheveuxCourts, M(0, 0.128, -0.01, -0.3, 0, 0, 1, 0.8, 1)]],
+    ].map(function (l) { var m = piece(tete, cheveux, l); return m; });
+    var bulle = maille(formes.bulle, new T3.MeshLambertMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.22, depthWrite: false }), 0, 0.12, 0);
+    tete.add(bulle);
+    var reflet = maille(formes.reflet, additif(0xffffff, { opacity: 0.55 }), -0.07, 0.24, 0.12);
+    reflet.scale.set(1, 0.55, 0.4); reflet.rotation.z = 0.6; tete.add(reflet);
+
+    function bras(x) {
+      var m = new T3.Group(); m.position.set(x, 0.41, 0); torse.add(m);
+      piece(m, combi, [[formes.bras, M(0, -0.2, 0)], [formes.gant, M(0, -0.42, 0), SOMBRE]]);
+      piece(m, neon, [[formes.brasBande, M(0, -0.31, 0)]]);
+      return m;
+    }
+    function jambe(x) {
+      var m = new T3.Group(); m.position.set(x, 0.66, 0); corps.add(m);
+      piece(m, combi, [[formes.jambe, M(0, -0.23, 0)], [formes.genou, M(0, -0.26, 0.07), 0xa9b1bf], [formes.botte, M(0, -0.56, 0.03), SOMBRE]]);
+      piece(m, neon, [[formes.semelle, M(0, -0.645, 0.03)]]);
+      return m;
+    }
+    var brasG = bras(-0.24), brasD = bras(0.24), jambeG = jambe(-0.095), jambeD = jambe(0.095);
+    // Étoiles de la culbute.
+    var etoiles = new T3.Group(); etoiles.position.y = 2.1;
+    var matEtoile = new T3.MeshBasicMaterial({ color: 0xfff3a8 });
+    for (var s = 0; s < 4; s++) etoiles.add(maille(formes.etoile, matEtoile, Math.cos(s * PI / 2) * 0.26, 0, Math.sin(s * PI / 2) * 0.26));
+    etoiles.visible = false; g.add(etoiles);
+    // Traînée de la charge, et traînée dorée du turbo.
+    var trainee = new T3.Group(), matTrainee = additif(0x3d8bff, { opacity: 0, map: A.halo(), side: T3.DoubleSide });
+    for (var t = 0; t < 2; t++) { var pl = maille(new T3.PlaneGeometry(0.7, 2.2), matTrainee, (t ? 0.16 : -0.16), 0.75 + t * 0.12, -1.1); pl.rotation.x = -PI / 2; trainee.add(pl); }
+    trainee.visible = false; dir.add(trainee);
+    var turbo = maille(new T3.PlaneGeometry(0.9, 1.8), additif(0xffc21f, { opacity: 0.6, map: A.halo(), side: T3.DoubleSide }), 0, 0.15, -0.9);
+    turbo.rotation.x = -PI / 2; turbo.visible = false; dir.add(turbo);
+    // Bulle de protection (il revient d'un sas : on ne peut pas le bousculer).
+    var protege = maille(new T3.SphereGeometry(0.95, 20, 14), additif(0x9ff0ff, { opacity: 0.16 }), 0, 1.0, 0);
+    protege.visible = false; g.add(protege);
+    // Ombre ronde, anneau de l'équipe (blanc pour le joueur), lueur au sol.
+    var ombre = maille(new T3.CircleGeometry(0.36, 18), new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.012, 0);
+    ombre.rotation.x = -PI / 2; g.add(ombre);
+    var anneau = maille(new T3.RingGeometry(0.42, 0.54, 32), new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }), 0, 0.02, 0);
+    anneau.rotation.x = -PI / 2; g.add(anneau);
+    var lueur = maille(new T3.PlaneGeometry(1.9, 1.9), additif(0x3d8bff, { map: A.halo(), opacity: 0.35 }), 0, 0.016, 0);
+    lueur.rotation.x = -PI / 2; g.add(lueur);
+    g.visible = false;
+    return { g: g, dir: dir, pivot: pivot, corps: corps, torse: torse, tete: tete, coiffes: coiffes, brasG: brasG, brasD: brasD, jambeG: jambeG, jambeD: jambeD,
+      combi: combi, equipe: equipe, neon: neon, peau: peau, cheveux: cheveux, etoiles: etoiles, trainee: trainee, matTrainee: matTrainee, turbo: turbo,
+      protege: protege, ombre: ombre, anneau: anneau, lueur: lueur, bulle: bulle,
+      phase: 0, cap: 0, px: 0, pz: 0, vitesse: 0, tenue: -1, couleur: -1 };
+  };
+  D.habiller = function (p, couleur, st) {
+    if (p.couleur !== couleur) {
+      p.couleur = couleur;
+      p.equipe.color.setHex(couleur); p.neon.color.setHex(couleur); p.matTrainee.color.setHex(couleur); p.lueur.material.color.setHex(couleur);
+    }
+    if (st !== p.tenue) {
+      p.tenue = st;
+      p.coiffes.forEach(function (c, i) { c.visible = i === (st & 3); });
+      p.peau.color.setHex(PEAUX[(st >> 2) & 3]);
+      p.cheveux.color.setHex(CHEVEUX[(st * 7 + (st >> 3)) % CHEVEUX.length]);
+      p.combi.color.setHex(COMBIS[(st >> 4) & 3]);
+    }
+  };
+
+  // --- Couloir d'un parcours ------------------------------------------------------------------------------
+  var SECTION = 20;                                   // longueur d'une section (m) : chacune est dessinée à part
+  var matSolide = null, matLum = null, matSol = null, matHublot = null, matTurbo = null, matEspace = null;
+  function matieres() {
+    if (matSolide) return;
+    matSolide = A.matiere(0xffffff, { vertexColors: true, bord: 0.22, teinteBord: 0x9fb0d0 });
+    matLum = new T3.MeshBasicMaterial({ vertexColors: true });
+    matSol = A.matiere(0xffffff, { vertexColors: true, map: textureSol(), bord: 0 });
+    matHublot = new T3.MeshBasicMaterial({ map: textureEtoiles(), fog: false });
+    matTurbo = new T3.MeshBasicMaterial({ map: textureChevrons(), transparent: true, opacity: 0.95, depthWrite: false });
+    matEspace = new T3.MeshBasicMaterial({ map: textureEspace(), fog: false });
+  }
+  D.matTurbo = function () { matieres(); return matTurbo; };
+
+  // Morceaux de sol : le couloir moins les trous, en rectangles (x0, x1, d0, d1 en mètres, d vers l'arrivée).
+  function decouperSol(P, d0, d1, trous, coupes) {
+    var bornes = [d0, d1];
+    coupes.forEach(function (c) { if (c > d0 && c < d1) bornes.push(c); });
+    trous.forEach(function (t) { bornes.push(t.d0, t.d1); });
+    bornes = bornes.filter(function (b) { return b >= d0 && b <= d1; }).sort(function (a, b) { return a - b; });
+    var r = [];
+    for (var i = 0; i + 1 < bornes.length; i++) {
+      var a = bornes[i], b = bornes[i + 1];
+      if (b - a < 1e-4) continue;
+      var m = (a + b) / 2, l = [[-HW, HW]];
+      trous.forEach(function (t) {
+        if (m <= t.d0 || m >= t.d1) return;
+        var n = [];
+        l.forEach(function (s) {
+          if (t.x1 <= s[0] || t.x0 >= s[1]) { n.push(s); return; }
+          if (t.x0 > s[0]) n.push([s[0], t.x0]);
+          if (t.x1 < s[1]) n.push([t.x1, s[1]]);
+        });
+        l = n;
+      });
+      l.forEach(function (s) { if (s[1] - s[0] > 1e-4) r.push({ x0: s[0], x1: s[1], d0: a, d1: b }); });
+    }
+    return r;
+  }
+  // Géométrie du sol : dessus en plaques (uv dans le repère du monde, 4 m par image), côtés sombres.
+  function geometrieSol(rects, teinte) {
+    var pos = [], nor = [], uv = [], col = [], idx = [], c = new T3.Color();
+    function quad(p, n, u, cc) {
+      var b = pos.length / 3;
+      for (var i = 0; i < 4; i++) { pos.push(p[i][0], p[i][1], p[i][2]); nor.push(n[0], n[1], n[2]); uv.push(u[i][0], u[i][1]); c.setHex(cc); col.push(c.r, c.g, c.b); }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    var E = 0.35;
+    rects.forEach(function (r) {
+      var x0 = r.x0, x1 = r.x1, z0 = -r.d0, z1 = -r.d1, t = teinte(r);
+      quad([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]], [0, 1, 0], [[x0 / 4, r.d0 / 4], [x1 / 4, r.d0 / 4], [x1 / 4, r.d1 / 4], [x0 / 4, r.d1 / 4]], t);
+      var S = 0x3a3e48, S2 = 0x23262d;
+      quad([[x0, -E, z0], [x1, -E, z0], [x1, 0, z0], [x0, 0, z0]], [0, 0, 1], [[0, 0], [0, 0], [0, 0], [0, 0]], S);
+      quad([[x1, -E, z1], [x0, -E, z1], [x0, 0, z1], [x1, 0, z1]], [0, 0, -1], [[0, 0], [0, 0], [0, 0], [0, 0]], S2);
+      quad([[x1, -E, z0], [x1, -E, z1], [x1, 0, z1], [x1, 0, z0]], [1, 0, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], S);
+      quad([[x0, -E, z1], [x0, -E, z0], [x0, 0, z0], [x0, 0, z1]], [-1, 0, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], S);
+    });
+    var g = new T3.BufferGeometry();
+    g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+
+  // Couleurs des caisses de fret.
+  var CAISSES = [0x7a6040, 0x3f5866, 0x6e3f3a, 0x55633f, 0x5b5f6b];
+
+  D.piste = function (P) {
+    matieres();
+    var groupe = new T3.Group(), long = P.long * K, fin = P.fin * K, debut = O.FOND_D * K;
+    var nsec = Math.ceil((fin - debut + 4) / SECTION) + 1;
+    var secs = [];
+    for (var s = 0; s < nsec; s++) secs.push({ solide: [], lum: [], hublots: [] });
+    function sec(d) { return secs[Math.max(0, Math.min(nsec - 1, Math.floor((d - debut + 2) / SECTION)))]; }
+    // Ajout d'une forme fixe : d (m, le long du couloir) choisit sa section.
+    function solide(d, geo, m, t) { sec(d).solide.push([geo, m, t]); }
+    function lum(d, geo, m, t) { sec(d).lum.push([geo, m, t]); }
+    var anim = { portes: [], plaques: [], rayons: [], pylones: [], vents: [], flottes: [], gyros: [], arches: [], zonesG: [] };
+    var pieces = P.pieces;
+
+    // --- Sol, trous et leurs bords éclairés ---------------------------------------------------------
+    var trous = [], gs = [], cs = [];
+    pieces.forEach(function (p) {
+      var r = { x0: (p.x - p.a) * K, x1: (p.x + p.a) * K, d0: (p.d - p.b) * K, d1: (p.d + p.b) * K, p: p };
+      if (p.s === 't' || p.s === 'T') trous.push(r);
+      else if (p.s === 'g') gs.push(r);
+      else if (p.s === 'c') cs.push(r);
+    });
+    function dansTrou(x, d) { for (var i = 0; i < trous.length; i++) { var t = trous[i]; if (x > t.x0 && x < t.x1 && d > t.d0 && d < t.d1) return true; } return false; }
+    var coupes = [long, long + 0.6];
+    for (s = 0; s < nsec; s++) coupes.push(debut - 2 + s * SECTION);
+    gs.concat(cs).forEach(function (r) { coupes.push(r.d0, r.d1); });
+    var rects = decouperSol(P, debut, fin, trous, coupes);
+    function teinteSol(r) {
+      var mx = (r.x0 + r.x1) / 2, md = (r.d0 + r.d1) / 2, i;
+      if (md < 0) return 0xb8bcc8;                          // aire de départ
+      if (md > long) return 0xbfd0e6;                       // baie des capsules
+      for (i = 0; i < cs.length; i++) if (mx > cs[i].x0 && mx < cs[i].x1 && md > cs[i].d0 && md < cs[i].d1) return 0x7fa6a8;   // conduit
+      for (i = 0; i < gs.length; i++) if (md > gs[i].d0 && md < gs[i].d1) return 0xb6d8f0;      // sans gravité
+      return 0xffffff;
+    }
+    var parSec = [];
+    for (s = 0; s < nsec; s++) parSec.push([]);
+    rects.forEach(function (r) { parSec[Math.max(0, Math.min(nsec - 1, Math.floor(((r.d0 + r.d1) / 2 - debut + 2) / SECTION)))].push(r); });
+    parSec.forEach(function (l) { if (l.length) groupe.add(new T3.Mesh(geometrieSol(l, teinteSol), matSol)); });
+    // Bords des trous : une bande ambrée là où il y a du sol de l'autre côté.
+    var AMBRE = 0xffa21f, bord = boite(1, 0.03, 1);
+    trous.forEach(function (t) {
+      // Quatre bords : [x ou d fixe, début, fin, côté du sol (−1 / +1), sens].
+      [[t.d0, t.x0, t.x1, -1, 'd'], [t.d1, t.x0, t.x1, 1, 'd'], [t.x0, t.d0, t.d1, -1, 'x'], [t.x1, t.d0, t.d1, 1, 'x']].forEach(function (b) {
+        var pas = 0.2, debutRun = null, a;
+        function fermer(fin2) {
+          if (debutRun === null) return;
+          var l = fin2 - debutRun, m = (debutRun + fin2) / 2;
+          if (l > 0.05) {
+            if (b[4] === 'd') lum(b[0], bord, M(m, 0.012, -(b[0] + b[3] * 0.05), 0, 0, 0, l, 1, 0.1), AMBRE);
+            else lum(m, bord, M(b[0] + b[3] * 0.05, 0.012, -m, 0, 0, 0, 0.1, 1, l), AMBRE);
+          }
+          debutRun = null;
+        }
+        for (a = b[1]; a < b[2] - 1e-6; a += pas) {
+          var c = Math.min(b[2], a + pas), m2 = (a + c) / 2, x, d;
+          if (b[4] === 'd') { x = m2; d = b[0] + b[3] * 0.06; } else { x = b[0] + b[3] * 0.06; d = m2; }
+          var sol = Math.abs(x) < HW && !dansTrou(x, d) && d > debut && d < fin;
+          if (sol && debutRun === null) debutRun = a;
+          if (!sol) fermer(a);
+        }
+        fermer(b[2]);
+      });
+      // Poutres sous le trou (on les voit dans le vide) : de la profondeur.
+      for (var dd = t.d0 + 1.2; dd < t.d1 - 0.6; dd += 3.2) solide(dd, boite(1, 0.3, 0.3), M((t.x0 + t.x1) / 2, -2.2, -dd, 0, 0, 0, t.x1 - t.x0 + 0.6, 1, 1), 0x262a33);
+    });
+
+    // --- Murs, hublots, bandeaux lumineux, coque de la station ---------------------------------------
+    for (var d = debut - 1, iw = 0; d < fin + 0.5; d += 2, iw++) {
+      var l2 = Math.min(2, fin + 0.5 - d), m = d + l2 / 2;
+      [-1, 1].forEach(function (cote) {
+        var xm = cote * (HW + MUR / 2);
+        solide(m, boite(MUR, HAUT_MUR, l2), M(xm, HAUT_MUR / 2, -m), 0x4a5160);
+        solide(m, boite(MUR + 0.1, 0.16, l2), M(xm, HAUT_MUR, -m), 0x666e7e);
+        // Nervure tous les 2 m, bandeau lumineux au bas du mur (ambré, plus vif au départ et à l'arrivée).
+        solide(d, boite(0.16, HAUT_MUR + 0.05, 0.22), M(cote * (HW + 0.06), HAUT_MUR / 2, -d), 0x5a6272);
+        lum(m, boite(0.05, 0.07, l2), M(cote * (HW + 0.01), 0.18, -m), m < 0 || m > long ? 0x9fe0ff : 0xff7a3a);
+        lum(m, boite(0.05, 0.04, l2), M(cote * (HW + 0.01), HAUT_MUR - 0.25, -m), 0x2c3446);
+        // Coque : pont inférieur, tuyaux, poutres (on la voit sur les écrans larges).
+        solide(m, boite(4.2, 0.25, l2), M(cote * (HW + MUR + 2.1), -0.55, -m), 0x2b3038);
+        solide(m, cyl(0.3, 0.3, l2, 10, true), M(cote * (HW + MUR + 0.55), 0.05, -m, PI / 2, 0, 0), 0x6d5a48);
+        solide(m, cyl(0.44, 0.44, l2, 12, true), M(cote * (HW + MUR + 1.6), -0.05, -m, PI / 2, 0, 0), 0x55606e);
+        solide(m, cyl(0.18, 0.18, l2, 8, true), M(cote * (HW + MUR + 2.6), 0.45, -m, PI / 2, 0, 0), 0x7a8494);
+        solide(m, boite(0.7, 0.7, l2), M(cote * (HW + 9.5), -3.2, -m), 0x22262e);
+        lum(m, boite(0.06, 0.06, l2), M(cote * (HW + MUR + 4.2), -0.4, -m), 0x2d4a6e);
+      });
+      var dI = iw * 31;
+      if (iw % 4 === 1) {
+        // Tous les 8 m : poutres de la coque, cadres sur les tuyaux, feux de position.
+        [-1, 1].forEach(function (cote) {
+          solide(d, boite(4.4, 0.35, 0.35), M(cote * (HW + MUR + 2.2), -0.25, -d), 0x3a404c);
+          solide(d, boite(0.4, 3.4, 0.4), M(cote * (HW + MUR + 4.4), 1.2, -d), 0x3c4350);
+          solide(d, boite(9, 0.5, 0.5), M(cote * (HW + 9.5), -3.2, -d - 1), 0x1e2229);
+          lum(d, boite(0.16, 0.16, 0.16), M(cote * (HW + MUR + 4.4), 2.95, -d), hash(dI + cote) > 0.5 ? 0xff5a3a : 0x6fd0ff);
+          lum(d, boite(0.1, 0.1, 0.1), M(cote * (HW + MUR + 1.6), 0.42, -d), 0xffb347);
+        });
+      }
+    }
+    // Hublots : un disque d'étoiles et son cadre, tous les 6 m sur chaque mur (décalés d'un mur à l'autre).
+    var hublotGeo = new T3.CircleGeometry(0.42, 20), cadreGeo = new T3.TorusGeometry(0.46, 0.07, 6, 20);
+    for (d = 3; d < long; d += 6) {
+      [-1, 1].forEach(function (cote, i) {
+        var dh = d + i * 3;
+        if (dh > long - 1) return;
+        sec(dh).hublots.push([hublotGeo, M(cote * (HW - 0.005), 1.35, -dh, 0, -cote * PI / 2, 0), 0xffffff]);
+        solide(dh, cadreGeo, M(cote * (HW - 0.01), 1.35, -dh, 0, -cote * PI / 2, 0), 0x8a93a5);
+      });
+    }
+
+    // --- Départ : mur du fond, couloirs, portique aux trois feux ---------------------------------------
+    solide(debut, boite(2 * HW + 2 * MUR, 3, 0.5), M(0, 1.5, -(debut - 0.25)), 0x3d4452);
+    solide(debut, boite(3.2, 2.6, 0.1), M(0, 1.3, -(debut + 0.02)), 0x2a2f3a);
+    lum(debut, boite(3.4, 0.08, 0.06), M(0, 2.66, -(debut + 0.06)), 0xff3b2f);
+    for (var c = 1; c < 8; c++) lum(-1.6, boite(0.04, 0.01, -debut), M(-HW + c * HW / 4, 0.006, -(debut / 2)), 0x6a7286);
+    var portique = new T3.Group();
+    portique.add(maille(boite(0.18, 3.1, 0.18), new T3.MeshLambertMaterial({ color: 0x59606e }), -HW + 0.1, 1.55, 0));
+    portique.add(maille(boite(0.18, 3.1, 0.18), new T3.MeshLambertMaterial({ color: 0x59606e }), HW - 0.1, 1.55, 0));
+    portique.add(maille(boite(2 * HW, 0.16, 0.16), new T3.MeshLambertMaterial({ color: 0x59606e }), 0, 3.05, 0));
+    var feux = [];
+    for (c = 0; c < 3; c++) {
+      var f = maille(new T3.SphereGeometry(0.17, 12, 8), new T3.MeshBasicMaterial({ color: 0x3a0d0d }), (c - 1) * 0.55, 3.05, 0.1);
+      portique.add(f); feux.push(f.material);
+    }
+    var ligneDepart = maille(boite(2 * HW, 0.02, 0.16), new T3.MeshBasicMaterial({ color: 0xff3b2f }), 0, 0.01, 0);
+    portique.add(ligneDepart);
+    groupe.add(portique);
+
+    // --- Pièces du parcours --------------------------------------------------------------------------
+    var geoLame = boite(1, 2.2, 0.26), geoVoyant = boite(0.8, 0.06, 0.1);
+    pieces.forEach(function (p, ip) {
+      var x = p.x * K, dm = p.d * K, a = p.a * K, b = p.b * K, h = hash(ip * 13 + Math.round(p.d / 100));
+      if (p.s === 'm') {
+        if (p.o === 'caisse') {
+          var col = CAISSES[Math.floor(h * CAISSES.length)], haut = a > 1.2 || b > 1 ? 1.25 : 1.0;
+          solide(dm, boite(2 * a - 0.06, haut, 2 * b - 0.06), M(x, haut / 2, -dm), col);
+          // Montants des coins, sangles du dessus, étiquette de couleur.
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { solide(dm, boite(0.1, haut + 0.02, 0.1), M(x + q[0] * (a - 0.06), haut / 2, -(dm + q[1] * (b - 0.06))), 0x9aa1ad); });
+          solide(dm, boite(2 * a, 0.04, 0.12), M(x, haut + 0.01, -dm), 0x2b2f38);
+          solide(dm, boite(0.12, 0.04, 2 * b), M(x, haut + 0.01, -dm), 0x2b2f38);
+          if (a > 1.2) {
+            // Une petite caisse posée dessus.
+            var a2 = a * 0.45, b2 = b * 0.55;
+            solide(dm, boite(2 * a2, 0.6, 2 * b2), M(x + a * 0.3, haut + 0.3, -(dm - b * 0.2)), CAISSES[(Math.floor(h * 7) + 2) % CAISSES.length]);
+          }
+          lum(dm, boite(0.14, 0.08, 0.04), M(x, haut * 0.7, -(dm - b + 0.02)), h > 0.5 ? 0x5dff9a : 0xffc04a);
+        } else if (p.o === 'cadre') {
+          solide(dm, boite(2 * a, 2.3, 2 * b), M(x, 1.15, -dm), 0x4f5768);
+          solide(dm, boite(2 * a + 0.04, 0.12, 2 * b + 0.04), M(x, 2.3, -dm), 0x666f80);
+          // Bandes jaunes et noires du chambranle, côté porte.
+          for (var y = 0.15; y < 2.2; y += 0.3) {
+            [-1, 1].forEach(function (q) { solide(dm, boite(0.08, 0.15, 2 * b + 0.02), M(x + q * (a - 0.03), y, -dm), y * 10 % 6 < 3 ? 0xf2c230 : 0x1f2026); });
+          }
+          lum(dm, boite(2 * a - 0.2, 0.05, 0.06), M(x, 2.2, -(dm - b - 0.01)), 0x9fb8ff);
+        } else if (p.o === 'bloc') {
+          // Grosse machine : coque, grilles sur le dessus, tuyaux, bandes bleu-vert du côté du conduit.
+          solide(dm, boite(2 * a, 1.5, 2 * b), M(x, 0.75, -dm), 0x3c4452);
+          for (var g2 = -b + 1; g2 < b - 0.5; g2 += 2.2) solide(dm + g2, boite(2 * a - 0.5, 0.06, 1.2), M(x, 1.53, -(dm + g2)), 0x23272f);
+          solide(dm, cyl(0.16, 0.16, 2 * b - 0.4, 8, true), M(x - a * 0.55, 1.62, -dm, PI / 2, 0, 0), 0x7d6a52);
+          solide(dm, cyl(0.12, 0.12, 2 * b - 0.4, 8, true), M(x + a * 0.55, 1.6, -dm, PI / 2, 0, 0), 0x6d7787);
+          var face = x > 0 ? x - a : x + a, sx = x > 0 ? -1 : 1;
+          lum(dm, boite(0.04, 0.06, 2 * b), M(face + sx * 0.02, 0.2, -dm), 0x35f0d0);
+          lum(dm, boite(0.04, 0.06, 2 * b), M(face + sx * 0.02, 1.2, -dm), 0x1fa892);
+        } else if (p.o === 'grille') {
+          solide(dm, boite(2 * a, 0.12, 2 * b), M(x, 0.06, -dm), 0x4a5160);
+          solide(dm, boite(2 * a, 0.08, 0.1), M(x, 1.15, -dm), 0x8a93a5);
+          for (var bx = -a + 0.08; bx <= a - 0.07; bx += 0.17) solide(dm, cyl(0.025, 0.025, 1.1, 6), M(x + bx, 0.6, -dm), 0x8a93a5);
+          lum(dm, boite(2 * a, 0.03, 0.05), M(x, 1.2, -dm), 0xff5a3a);
+        } else if (p.o === 'console') {
+          solide(dm, boite(2 * a, 0.85, 2 * b), M(x, 0.425, -dm), 0x3a4150);
+          solide(dm, boite(2 * a - 0.1, 0.12, 2 * b - 0.1), M(x, 0.9, -dm, 0.25, 0, 0), 0x2a2f38);
+          lum(dm, boite(2 * a - 0.3, 0.02, 0.5), M(x, 0.97, -(dm - 0.1), 0.25, 0, 0), 0x2fc0ff);
+          lum(dm, boite(0.25, 0.02, 0.2), M(x - 0.2, 0.99, -(dm + 0.22), 0.25, 0, 0), 0xff5a3a);
+          lum(dm, boite(0.25, 0.02, 0.2), M(x + 0.2, 0.99, -(dm + 0.22), 0.25, 0, 0), 0x5dff9a);
+        } else if (p.o === 'pylone') {
+          solide(dm, cyl(0.3, 0.38, 0.5, 14), M(x, 0.25, -dm), 0x4b5363);
+          solide(dm, cyl(0.42, 0.42, 0.06, 16), M(x, 0.03, -dm), 0xf2c230);
+        } else if (p.o === 'flotte') {
+          // Caisse en suspens : elle oscille (dessinée à part).
+          var fg = new T3.Group();
+          fg.add(maille(boite(2 * a - 0.06, 0.9, 2 * b - 0.06), A.matiere(CAISSES[Math.floor(h * CAISSES.length)], { bord: 0.3 })));
+          fg.add(maille(boite(2 * a + 0.02, 0.06, 0.1), new T3.MeshBasicMaterial({ color: 0x6fe0ff }), 0, -0.42, 0));
+          fg.position.set(x, 0.9, -dm); fg.rotation.y = h * 0.6 - 0.3;
+          groupe.add(fg); anim.flottes.push({ g: fg, h: h, y: 0.9 });
+        }
+      } else if (p.s === 'p') {
+        // Porte blindée : deux battants qui coulissent dans les chambranles, un voyant sur chacun.
+        var pg = new T3.Group(); pg.position.set(x, 0, -dm);
+        var matLame = A.matiere(0x6a7384, { bord: 0.3 });
+        var gauche = maille(geoLame, matLame, -a / 2, 1.1, 0), droite = maille(geoLame, matLame, a / 2, 1.1, 0);
+        gauche.scale.x = a; droite.scale.x = a;
+        var matV = new T3.MeshBasicMaterial({ color: 0xff3b2f });
+        gauche.add(maille(geoVoyant, matV, 0, 1.13, 0.0)); droite.add(maille(geoVoyant, matV, 0, 1.13, 0.0));
+        gauche.children[0].scale.x = 0.8 / a; droite.children[0].scale.x = 0.8 / a;
+        // Bandes de danger sur la tranche de chaque battant.
+        var matT = new T3.MeshBasicMaterial({ color: 0xf2c230 });
+        gauche.add(maille(boite(0.06, 2.1, 0.28), matT, 0.5, 0, 0)); droite.add(maille(boite(0.06, 2.1, 0.28), matT, -0.5, 0, 0));
+        gauche.children[1].scale.x = 1 / a; droite.children[1].scale.x = 1 / a;
+        var passage = maille(planSol(2 * a, 1.6), additif(0x5dff9a, { map: A.halo(), opacity: 0 }), 0, 0.02, 0);
+        pg.add(gauche); pg.add(droite); pg.add(passage);
+        groupe.add(pg);
+        anim.portes.push({ p: p, g: gauche, d: droite, v: matV, passage: passage, a: a, ouv: 1 });
+        solide(dm, boite(2 * a, 0.04, 2 * b), M(x, 0.02, -dm), 0x2a2f38);
+      } else if (p.s === 'e') {
+        // Plaque électrique : tôle à plots, et une lueur d'arcs qui s'allume.
+        var base = maille(planSol(2 * a, 2 * b, 2, 2), A.matiere(0xffffff, { map: texturePlaque(), bord: 0 }), x, 0.014, -dm);
+        var matArc = additif(0x9fe4ff, { map: textureArcs().clone(), opacity: 0 });
+        matArc.map.needsUpdate = true; matArc.map.wrapS = matArc.map.wrapT = 1000;
+        var arcs = maille(planSol(2 * a, 2 * b, 1.6, 1.6), matArc, x, 0.03, -dm);
+        var lueurE = maille(planSol(2 * a + 1.2, 2 * b + 1.2), additif(0x6fd0ff, { map: A.halo(), opacity: 0 }), x, 0.025, -dm);
+        groupe.add(base); groupe.add(arcs); groupe.add(lueurE);
+        // Bord jaune et noir.
+        [[0, b], [0, -b]].forEach(function (q) { solide(dm, boite(2 * a, 0.02, 0.1), M(x, 0.02, -(dm + q[1])), 0xf2c230); });
+        [[-a], [a]].forEach(function (q) { solide(dm, boite(0.1, 0.02, 2 * b), M(x + q[0], 0.02, -dm), 0xf2c230); });
+        anim.plaques.push({ p: p, arcs: arcs, mat: matArc, lueur: lueurE, h: h });
+      } else if (p.s === 'r') {
+        // Rayon balayant : faisceau rouge à la cheville, d'un mur à l'autre, et ses émetteurs sur les rails.
+        var A0 = (p.d - p.A) * K, A1 = (p.d + p.A) * K;
+        [-1, 1].forEach(function (q) {
+          lum((A0 + A1) / 2, boite(0.08, 0.12, A1 - A0 + 0.4), M(q * (HW - 0.03), 0.25, -(A0 + A1) / 2), 0x5a1418);
+          solide((A0 + A1) / 2, boite(0.18, 0.3, A1 - A0 + 0.6), M(q * (HW + 0.02), 0.25, -(A0 + A1) / 2), 0x343a46);
+        });
+        var rg = new T3.Group();
+        rg.add(maille(boite(2 * HW, 0.07, 0.07), new T3.MeshBasicMaterial({ color: 0xff2a3a }), 0, 0.25, 0));
+        rg.add(maille(boite(2 * HW, 0.025, 0.025), new T3.MeshBasicMaterial({ color: 0xffd0d4 }), 0, 0.25, 0));
+        rg.add(maille(planSol(2 * HW, 0.9), additif(0xff2030, { map: textureBande(), opacity: 0.85 }), 0, 0.02, 0));
+        var halo2 = maille(new T3.PlaneGeometry(2 * HW, 0.5), additif(0xff3040, { map: textureBande(), opacity: 0.6, side: T3.DoubleSide }), 0, 0.25, 0);
+        rg.add(halo2);
+        [-1, 1].forEach(function (q) { rg.add(maille(boite(0.22, 0.36, 0.3), new T3.MeshLambertMaterial({ color: 0x8a1a22 }), q * (HW - 0.05), 0.25, 0)); });
+        groupe.add(rg);
+        anim.rayons.push({ p: p, g: rg });
+      } else if (p.s === 'o') {
+        // Pylône : deux bras de rayon qui tournent (un seul faisceau, d'un bout à l'autre).
+        var og = new T3.Group(); og.position.set(x, 0, -dm);
+        var bras = new T3.Group(); og.add(bras);
+        var L = p.L * K;
+        bras.add(maille(boite(2 * L, 0.07, 0.07), new T3.MeshBasicMaterial({ color: 0xff2a3a }), 0, 0.3, 0));
+        bras.add(maille(boite(2 * L, 0.025, 0.025), new T3.MeshBasicMaterial({ color: 0xffd0d4 }), 0, 0.3, 0));
+        bras.add(maille(planSol(2 * L, 0.8), additif(0xff2030, { map: textureBande(), opacity: 0.8 }), 0, 0.02, 0));
+        var h3 = maille(new T3.PlaneGeometry(2 * L, 0.45), additif(0xff3040, { map: textureBande(), opacity: 0.55, side: T3.DoubleSide }), 0, 0.3, 0);
+        bras.add(h3);
+        [-1, 1].forEach(function (q) { bras.add(maille(new T3.SphereGeometry(0.09, 8, 6), new T3.MeshBasicMaterial({ color: 0xffb0b8 }), q * L, 0.3, 0)); });
+        og.add(maille(cyl(0.2, 0.2, 0.22, 12), new T3.MeshLambertMaterial({ color: 0xb0323c }), 0, 0.6, 0));
+        og.add(maille(new T3.SphereGeometry(0.14, 10, 8), new T3.MeshBasicMaterial({ color: 0xff5a64 }), 0, 0.75, 0));
+        groupe.add(og);
+        anim.pylones.push({ p: p, bras: bras });
+      } else if (p.s === 'g') {
+        // Zone sans gravité : cadres cyan au sol à l'entrée et à la sortie, lueur sur le vide, poussières.
+        [[dm - b], [dm + b]].forEach(function (q) {
+          for (var xx = -HW + 0.3; xx < HW - 0.2; xx += 0.8) lum(q[0], boite(0.5, 0.02, 0.08), M(xx + 0.25, 0.02, -q[0]), 0x4fe3ff);
+          [-1, 1].forEach(function (cote) { lum(q[0], boite(0.12, 2.2, 0.12), M(cote * (HW - 0.08), 1.1, -q[0]), 0x4fe3ff); });
+        });
+        var voile = maille(planSol(2 * a, 2 * b), additif(0x2fb8ff, { opacity: 0.12 }), x, -0.6, -dm);
+        groupe.add(voile);
+        var n = A.qualite > 1 ? 90 : 50, posG = [];
+        for (var i = 0; i < n; i++) posG.push(x + (hash(i * 3 + ip) - 0.5) * 2 * a, 0.2 + hash(i * 5 + 1) * 2.2, -(dm + (hash(i * 7 + 2) - 0.5) * 2 * b));
+        var geoP = new T3.BufferGeometry(); geoP.setAttribute('position', new T3.Float32BufferAttribute(posG, 3));
+        var pts = new T3.Points(geoP, new T3.PointsMaterial({ color: 0x9fefff, size: 0.09, transparent: true, opacity: 0.8, depthWrite: false, blending: T3.AdditiveBlending }));
+        groupe.add(pts);
+        anim.zonesG.push({ pts: pts, base: posG.slice(), n: n });
+      } else if (p.s === 'v') {
+        // Ventilateurs : trois sur le mur d'où vient le vent, et des traînées qui filent vers le vide.
+        var cote = p.fx < 0 ? 1 : -1, xm = cote * (HW - 0.12), helices = [];
+        for (var k = -1; k <= 1; k++) {
+          var dv = dm + k * b * 0.62, vg = new T3.Group(); vg.position.set(xm, 1.05, -dv);
+          vg.add(maille(new T3.TorusGeometry(0.72, 0.1, 8, 24), A.matiere(0x6a7384, { bord: 0.3 }), 0, 0, 0));
+          vg.children[0].rotation.y = PI / 2;
+          vg.add(maille(new T3.CircleGeometry(0.7, 24), new T3.MeshBasicMaterial({ color: 0x14171d }), -cote * 0.02, 0, 0));
+          vg.children[1].rotation.y = -cote * PI / 2;
+          var helice = new T3.Group(); helice.position.x = -cote * 0.05; vg.add(helice);
+          for (var pa = 0; pa < 4; pa++) {
+            var pale = maille(boite(0.04, 0.62, 0.2), A.matiere(0x9aa3b5, { bord: 0.3 }), 0, 0.33, 0);
+            var pv = new T3.Group(); pv.rotation.x = pa * PI / 2; pv.add(pale); pale.rotation.y = 0.5; helice.add(pv);
+          }
+          helice.add(maille(new T3.SphereGeometry(0.12, 10, 8), new T3.MeshBasicMaterial({ color: 0x6fe0ff }), 0, 0, 0));
+          groupe.add(vg); helices.push(helice);
+        }
+        var trainees = [], matV2 = additif(0xbfe8ff, { map: textureBande(), opacity: 0.0 });
+        for (var tr = 0; tr < 14; tr++) {
+          var tm = maille(planSol(1.6, 0.14), matV2.clone(), 0, 0.35 + hash(tr * 3 + ip) * 1.2, 0);
+          tm.rotation.y = 0; groupe.add(tm);
+          trainees.push({ m: tm, h: hash(tr * 11 + ip), h2: hash(tr * 17 + 3 + ip) });
+        }
+        anim.vents.push({ p: p, helices: helices, trainees: trainees, cote: cote, rot: 0, force: 0 });
+      } else if (p.s === 'u') {
+        // Dalle turbo : chevrons jaunes qui défilent vers l'arrivée.
+        groupe.add(maille(planSol(2 * a, 2 * b, 2 * a / Math.max(1, Math.round(2 * a / 1.3)), 1.3), matTurbo, x, 0.018, -dm));
+        solide(dm, boite(2 * a + 0.12, 0.02, 2 * b + 0.12), M(x, 0.008, -dm), 0x2a2210);
+      } else if (p.s === 'c') {
+        // Conduit : rails lumineux au sol de chaque côté.
+        [-1, 1].forEach(function (q) { lum(dm, boite(0.06, 0.02, 2 * b), M(x + q * (a - 0.05), 0.012, -dm), 0x35f0d0); });
+        for (var cc = -b + 0.8; cc < b; cc += 1.6) lum(dm + cc, boite(2 * a - 0.2, 0.01, 0.04), M(x, 0.01, -(dm + cc)), 0x1d6e66);
+      }
+    });
+
+    // --- Sas : arches qui s'allument quand on passe dessous -----------------------------------------------
+    var geoPoteau = boite(0.22, 3.2, 0.3), geoPoutre = boite(2 * HW + 0.4, 0.14, 0.18);
+    P.sas.forEach(function (sd, i) {
+      if (!i) return;
+      var ds = sd * K, ag = new T3.Group(); ag.position.set(0, 0, -ds);
+      var matA = A.matiere(0x5a6272, { bord: 0.3 });
+      ag.add(maille(geoPoteau, matA, -HW - 0.05, 1.6, 0)); ag.add(maille(geoPoteau, matA, HW + 0.05, 1.6, 0));
+      ag.add(maille(geoPoutre, matA, 0, 3.15, 0));
+      var matL = new T3.MeshBasicMaterial({ color: 0xff8a2a });
+      ag.add(maille(boite(0.06, 2.9, 0.08), matL, -HW + 0.08, 1.55, 0.16)); ag.add(maille(boite(0.06, 2.9, 0.08), matL, HW - 0.08, 1.55, 0.16));
+      ag.add(maille(boite(2 * HW, 0.05, 0.08), matL, 0, 3.07, 0.12));
+      ag.add(maille(boite(2 * HW, 0.012, 0.12), matL, 0, 0.008, 0));
+      var halo4 = maille(planSol(2 * HW, 1.4), additif(0xff8a2a, { map: textureBande(), opacity: 0.25 }), 0, 0.015, 0);
+      ag.add(halo4);
+      groupe.add(ag);
+      anim.arches.push({ i: i, mat: matL, halo: halo4, etat: -1 });
+    });
+
+    // --- Gyrophares sur les murs -----------------------------------------------------------------------
+    var geoDome = new T3.SphereGeometry(0.2, 12, 8, 0, PI * 2, 0, PI / 2);
+    for (d = 5; d < long; d += 14) {
+      [-1, 1].forEach(function (cote, i) {
+        var dg = d + i * 7, gg = new T3.Group(); gg.position.set(cote * (HW + MUR / 2), HAUT_MUR + 0.08, -dg);
+        gg.add(maille(cyl(0.2, 0.22, 0.1, 12), new T3.MeshLambertMaterial({ color: 0x3a404c })));
+        gg.add(maille(geoDome, new T3.MeshBasicMaterial({ color: 0xff2a1f }), 0, 0.05, 0));
+        var tourne = new T3.Group(); tourne.position.y = 0.15; gg.add(tourne);
+        var faisceau = maille(new T3.PlaneGeometry(3.2, 0.9), additif(0xff2a1f, { map: textureBande(), opacity: 0.5, side: T3.DoubleSide }), 1.6, 0, 0);
+        tourne.add(faisceau);
+        var tache = maille(planSol(3.2, 3.2), additif(0xff2a1f, { map: A.halo(), opacity: 0 }), -cote * 1.7, -HAUT_MUR - 0.07, 0);
+        gg.add(tache);
+        groupe.add(gg);
+        anim.gyros.push({ tourne: tourne, tache: tache, cote: cote, ph: hash(dg * 10) * PI * 2 });
+      });
+    }
+
+    // --- Arrivée : portique, damier, baie des capsules, grande vitre ----------------------------------------
+    var matPort = A.matiere(0x5f6878, { bord: 0.3 });
+    var arrivee = new T3.Group(); arrivee.position.z = -long;
+    arrivee.add(maille(boite(0.3, 3.6, 0.3), matPort, -HW - 0.05, 1.8, 0)); arrivee.add(maille(boite(0.3, 3.6, 0.3), matPort, HW + 0.05, 1.8, 0));
+    arrivee.add(maille(boite(2 * HW + 0.6, 0.3, 0.3), matPort, 0, 3.6, 0));
+    var matDamier = new T3.MeshBasicMaterial({ color: 0xffffff }), matDamier2 = new T3.MeshBasicMaterial({ color: 0x1a1d24 });
+    for (var q = 0; q < 24; q++) for (var r = 0; r < 2; r++) arrivee.add(maille(boite(0.5, 0.012, 0.3), (q + r) % 2 ? matDamier : matDamier2, -HW + 0.25 + q * 0.5, 0.008, -0.15 - r * 0.3));
+    var matArr = new T3.MeshBasicMaterial({ color: 0x8ff0c0 });
+    for (q = 0; q < 12; q++) arrivee.add(maille(boite(0.5, 0.12, 0.06), q % 2 ? matArr : matDamier, -HW + 0.5 + q * 1.0, 3.6, 0.17));
+    groupe.add(arrivee);
+    // Baie : mur du fond et sa vitre sur l'espace.
+    solide(fin, boite(2 * HW + 2 * MUR, 3.4, 0.5), M(0, 1.7, -(fin + 0.25)), 0x3d4452);
+    var vitre = maille(new T3.PlaneGeometry(2 * HW - 1, 2.6), matEspace, 0, 1.6, -(fin - 0.01));
+    groupe.add(vitre);
+    for (q = 0; q < 5; q++) solide(fin, boite(0.16, 2.8, 0.1), M(-HW + 0.5 + q * (2 * HW - 1) / 4, 1.6, -(fin - 0.04)), 0x59606e);
+    // Capsules : une par place d'arrivée, alignées devant la vitre.
+    var capsules = [], dCap = long + (O.BAIE * K) * 0.62;
+    var matCoque = A.matiere(0xdfe4ec, { bord: 0.4, teinteBord: 0xbfd8ff }), matBande = new T3.MeshBasicMaterial({ color: 0xff8a2a });
+    for (q = 0; q < 8; q++) {
+      var xc = -HW + (2 * q + 1) * HW / 8, cg = new T3.Group(); cg.position.set(xc, 0, -dCap);
+      var corpsC = new T3.Group(); cg.add(corpsC);
+      corpsC.add(maille(new T3.SphereGeometry(0.62, 20, 14), matCoque, 0, 0.95, 0));
+      corpsC.children[0].scale.set(1, 1.25, 1);
+      corpsC.add(maille(new T3.TorusGeometry(0.6, 0.045, 6, 24), matBande, 0, 0.95, 0));
+      corpsC.children[1].rotation.x = PI / 2;
+      corpsC.add(maille(new T3.CircleGeometry(0.36, 18), new T3.MeshBasicMaterial({ color: 0x0b0d12 }), 0, 0.9, 0.6));
+      var trappe = new T3.Group(); trappe.position.set(0, 1.25, 0.58); corpsC.add(trappe);
+      trappe.add(maille(cyl(0.38, 0.38, 0.05, 18), matCoque, 0, -0.35, 0.02));
+      trappe.children[0].rotation.x = PI / 2;
+      var voyant = maille(new T3.SphereGeometry(0.08, 8, 6), new T3.MeshBasicMaterial({ color: 0x5dff9a }), 0, 1.75, 0);
+      corpsC.add(voyant);
+      var flamme = maille(new T3.ConeGeometry(0.34, 1.6, 12, 1, true), additif(0xffa040, { opacity: 0.9 }), 0, -0.25, 0);
+      flamme.rotation.x = PI; flamme.visible = false; corpsC.add(flamme);
+      cg.add(maille(cyl(0.72, 0.78, 0.18, 20), A.matiere(0x3b414d, { bord: 0.2 }), 0, 0.09, 0));
+      cg.add(maille(new T3.RingGeometry(0.66, 0.74, 24), new T3.MeshBasicMaterial({ color: 0x35f0d0 }), 0, 0.19, 0));
+      cg.children[2].rotation.x = -PI / 2;
+      groupe.add(cg);
+      capsules.push({ g: cg, corps: corpsC, trappe: trappe, voyant: voyant, flamme: flamme, x: xc, z: -dCap });
+    }
+
+    // --- Vapeur qui monte des grilles le long des murs ------------------------------------------------------
+    var nv = A.qualite > 1 ? 120 : 60, posV = new Float32Array(nv * 3), colV = new Float32Array(nv * 3), vap = [];
+    for (var i = 0; i < nv; i++) {
+      var src =Math.floor(hash(i * 3 + 1) * Math.max(1, Math.floor(long / 9)));
+      vap.push({ x: (hash(src * 5 + 2) > 0.5 ? 1 : -1) * (HW - 0.4 - hash(src) * 0.6), z: -(4 + src * 9 + hash(src * 7) * 4), h: hash(i * 13 + 5), v: 0.4 + hash(i * 17) * 0.5 });
+    }
+    var geoV = new T3.BufferGeometry();
+    geoV.setAttribute('position', new T3.BufferAttribute(posV, 3)); geoV.setAttribute('color', new T3.BufferAttribute(colV, 3));
+    var vapeur = new T3.Points(geoV, new T3.PointsMaterial({ size: 0.9, map: A.halo(), vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    vapeur.frustumCulled = false;
+    groupe.add(vapeur);
+
+    // --- Fusion des formes fixes, section par section ---------------------------------------------------
+    secs.forEach(function (sc) {
+      if (sc.solide.length) groupe.add(new T3.Mesh(A.fusion(sc.solide), matSolide));
+      if (sc.lum.length) groupe.add(new T3.Mesh(A.fusion(sc.lum), matLum));
+      if (sc.hublots.length) groupe.add(new T3.Mesh(A.fusion(sc.hublots, { uv: true }), matHublot));
+    });
+
+    // --- Animation ------------------------------------------------------------------------------------------
+    function modf(a, n) { var r = a % n; return r < 0 ? r + n : r; }
+    function majPortes(rel) {
+      anim.portes.forEach(function (o) {
+        var p = o.p, m = modf(rel + p.ph, p.per), ouvert = m < p.ouv;
+        // Battants : ouverts pendant que la simulation laisse passer, ils s'écartent et se referment en 3 ticks.
+        var f = ouvert ? Math.min(1, m / 3, (p.ouv - m) / 3) : 0;
+        f = f * f * (3 - 2 * f);
+        o.g.position.x = -o.a / 2 - f * o.a; o.d.position.x = o.a / 2 + f * o.a;
+        // Voyant : vert ouvert, ambre clignotant avant la fermeture, rouge fermé.
+        var avant = ouvert && p.ouv - m < 14, couleur = ouvert ? (avant ? (Math.floor(m * 2) % 2 ? 0xffb020 : 0x3a2a00) : 0x5dff9a) : 0xff3b2f;
+        o.v.color.setHex(couleur);
+        o.passage.material.opacity = ouvert ? (avant ? 0.25 : 0.45) * Math.min(1, m / 3) : 0;
+      });
+    }
+    function majPlaques(rel, t) {
+      anim.plaques.forEach(function (o) {
+        var p = o.p, m = modf(rel + p.ph, p.per), actif = m < p.act, alerte = !actif && m >= p.per - O.AVERT;
+        if (actif) {
+          o.mat.color.setHex(0xbff0ff);
+          o.mat.opacity = 0.75 + 0.25 * Math.sin(t * 40 + o.h * 9);
+          o.mat.map.offset.set(Math.floor(t * 14 + o.h * 7) * 0.37 % 1, Math.floor(t * 11) * 0.53 % 1);
+          o.lueur.material.opacity = 0.55; o.lueur.material.color.setHex(0x6fd0ff);
+        } else if (alerte) {
+          var gr = Math.sin(t * 55 + o.h * 5) > 0.2 ? 1 : 0.15;
+          o.mat.color.setHex(0xffb020); o.mat.opacity = 0.35 * gr;
+          o.mat.map.offset.set(Math.floor(t * 20) * 0.29 % 1, 0.5);
+          o.lueur.material.opacity = 0.22 * gr; o.lueur.material.color.setHex(0xffa020);
+        } else { o.mat.opacity = 0; o.lueur.material.opacity = 0; }
+      });
+    }
+    function rayonDf(p, rel) {
+      var m = modf(rel + p.ph, p.per), h = p.per / 2, t = m < h ? m : p.per - m;
+      return (p.d - p.A + 2 * p.A * t / h) * K;
+    }
+    D.rayonDf = rayonDf;
+    function majRayons(rel, t) {
+      anim.rayons.forEach(function (o) { o.g.position.z = -rayonDf(o.p, rel); o.g.children[2].material.opacity = 0.7 + 0.2 * Math.sin(t * 30); });
+      anim.pylones.forEach(function (o) {
+        var p = o.p, a = modf(p.a0 + p.w * rel, 4096);
+        o.bras.rotation.y = a * PI * 2 / 4096;
+      });
+    }
+    function majVents(rel, t, dt) {
+      anim.vents.forEach(function (o) {
+        var p = o.p, m = modf(rel + p.ph, p.per), actif = m < p.act;
+        o.force += ((actif ? 1 : 0) - o.force) * Math.min(1, dt * 6);
+        o.rot += dt * (2 + o.force * 22);
+        o.helices.forEach(function (h) { h.rotation.x = o.rot; });
+        var x0 = (p.x + p.a) * K, x1 = (p.x - p.a) * K;           // de la bouche vers le vide (sens de la poussée)
+        if (o.cote < 0) { x0 = (p.x - p.a) * K; x1 = (p.x + p.a) * K; }
+        o.trainees.forEach(function (tr) {
+          var u = (t * (0.9 + tr.h * 0.6) + tr.h2) % 1;
+          tr.m.position.x = x0 + (x1 - x0) * u;
+          tr.m.position.z = -(p.d + (tr.h - 0.5) * 2 * p.b * 0.9) * K;
+          tr.m.material.opacity = o.force * 0.55 * Math.sin(u * PI);
+        });
+      });
+    }
+    function majFlottes(t) {
+      anim.flottes.forEach(function (o) { o.g.position.y = o.y + Math.sin(t * 1.3 + o.h * 9) * 0.22; o.g.rotation.z = Math.sin(t * 0.9 + o.h * 5) * 0.12; o.g.rotation.x = Math.sin(t * 0.7 + o.h * 3) * 0.08; });
+      anim.zonesG.forEach(function (o) {
+        var arr = o.pts.geometry.attributes.position.array;
+        for (var i = 0; i < o.n; i++) arr[i * 3 + 1] = o.base[i * 3 + 1] + Math.sin(t * (0.8 + (i % 7) * 0.13) + i) * 0.35;
+        o.pts.geometry.attributes.position.needsUpdate = true;
+      });
+    }
+    function majGyros(t) {
+      anim.gyros.forEach(function (o) {
+        var a = t * 3.6 + o.ph;
+        o.tourne.rotation.y = a;
+        // La tache rouge au sol s'allume quand le faisceau balaie le couloir.
+        o.tache.material.opacity = 0.28 * Math.max(0, Math.cos(a - (o.cote > 0 ? PI : 0)));
+      });
+    }
+    function majVapeur(t) {
+      for (var i = 0; i < nv; i++) {
+        var v = vap[i], u = (t * 0.18 * v.v + v.h) % 1;
+        posV[i * 3] = v.x + Math.sin(t * 0.7 + v.h * 9) * 0.25 * u; posV[i * 3 + 1] = 0.1 + u * 2.4; posV[i * 3 + 2] = v.z + (v.h - 0.5) * 0.6;
+        var c2 = 0.16 * Math.sin(u * PI);
+        colV[i * 3] = c2 * 0.85; colV[i * 3 + 1] = c2 * 0.9; colV[i * 3 + 2] = c2;
+      }
+      geoV.attributes.position.needsUpdate = true; geoV.attributes.color.needsUpdate = true;
+    }
+    var turboDecal = 0;
+    function majTurbo(dt) { turboDecal = (turboDecal - dt * 1.6) % 1; matTurbo.map.offset.y = turboDecal; }
+    // Arches des sas : vertes une fois franchies par le joueur (ambrées sinon) ; départ : trois feux.
+    function majArches(e, moi) {
+      var ss = moi >= 0 ? e.ss[moi] : 0;
+      anim.arches.forEach(function (o) {
+        var etat = moi >= 0 && ss >= o.i ? 1 : 0;
+        if (etat === o.etat) return;
+        o.etat = etat;
+        o.mat.color.setHex(etat ? 0x5dff9a : 0xff8a2a); o.halo.material.color.setHex(etat ? 0x5dff9a : 0xff8a2a);
+        o.halo.material.opacity = etat ? 0.4 : 0.22;
+      });
+    }
+    function majDepart(e, kk) {
+      var allumes = 0, vert = false;
+      if (e.ph === 0) { var reste = (e.tf - kk) * O.TICK / 1000; allumes = reste > 2 ? 1 : reste > 1 ? 2 : 3; }
+      else vert = true;
+      feux.forEach(function (m2, i) { m2.color.setHex(vert ? 0x5dff9a : i < allumes ? 0xff3b2f : 0x3a0d0d); });
+      ligneDepart.material.color.setHex(vert ? 0x5dff9a : 0xff3b2f);
+    }
+
+    return {
+      groupe: groupe, capsules: capsules, long: long, fin: fin,
+      maj: function (o) {
+        majPortes(o.rel); majPlaques(o.rel, o.t); majRayons(o.rel, o.t); majVents(o.rel, o.t, o.dt); majFlottes(o.t);
+        majGyros(o.t); majTurbo(o.dt); majArches(o.e, o.moi); majDepart(o.e, o.kk);
+        if (A.qualite > 0) { vapeur.visible = true; majVapeur(o.t); } else vapeur.visible = false;
+      },
+    };
+  };
+})();
+/*
+ * 20-scene (Course aux Capsules) : la scène 3D (Three.js réduit, bloc fete-three).
+ * Un long couloir de station spatiale en alerte, vu en plongée depuis l'arrière du joueur : l'arrivée est en
+ * haut de l'écran. Lumière rouge qui pulse, gyrophares, vapeur ; les trous du sol montrent le vide et les
+ * étoiles (formes dans 18-decor, outils dans 15-atelier). Les cadets portent la couleur de leur équipe aux
+ * épaules, au col du casque, sur la poitrine et sous les semelles ; le joueur a l'anneau blanc.
+ *
+ * Caméra : elle suit le joueur le long du couloir, sans tourner. Son cadrage est calculé pour chaque forme
+ * d'écran (cadrer) : tout le couloir en largeur à la hauteur du joueur, le joueur au-dessus des commandes, et
+ * assez de couloir devant lui (au moins 11 m) sous le haut de l'écran. Téléphone couché : le couloir tient
+ * entre la croix et les boutons. Un joueur arrivé regarde sa capsule partir, puis le premier coureur encore
+ * en course.
+ *
+ * Repère : la simulation compte en millièmes (x vers la droite, d vers l'arrivée) ; ici x = x / 1000,
+ * z = −d / 1000, y vers le haut.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, A = F.atelier, D = F.decor;
+  var S = F.scene = {};
+  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
+  var PI = Math.PI, K = 1 / 1000;
+  var tmp = new T3.Object3D(), coul = new T3.Color(), v3 = new T3.Vector3();
+
+  function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function lisse(f) { f = borne(f, 0, 1); return f * f * (3 - 2 * f); }
+
+  // --- Rendu ----------------------------------------------------------------------------------------
+  S.init = function () {
+    var cv = document.getElementById('scene');
+    try {
+      R.renderer = new T3.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+    } catch (e) { R.renderer = null; return false; }
+    if (!R.renderer || !R.renderer.getContext()) return false;
+    A.rendu(R.renderer);
+    R.pr = Math.min(window.devicePixelRatio || 1, 2);
+    R.camera = new T3.PerspectiveCamera(50, 1, 0.5, 320);
+    R.scene = new T3.Scene();
+    R.scene.background = new T3.Color(0x03040a);
+    R.scene.fog = new T3.Fog(new T3.Color(0x07080f), 30, 90);
+    construire();
+    S.taille();
+    A.prechauffer(R.scene, R.camera);
+    return true;
+  };
+  S.taille = function () {
+    if (!R.renderer) return;
+    var l = window.innerWidth || 360, h = window.innerHeight || 640;
+    if (R.l === l && R.h === h && R.prFait === R.pr) return;
+    R.l = l; R.h = h; R.prFait = R.pr;
+    R.renderer.setPixelRatio(R.pr);
+    R.renderer.setSize(l, h, false);
+    R.camera.aspect = l / h;
+    R.camera.updateProjectionMatrix();
+    cadre.cle = '';
+  };
+  // Appareil lent : vapeur et poussières d'abord (qualité 0), puis la finesse de l'image.
+  S.lenteur = function (dtMs) {
+    if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
+    if (R.lent <= 90) return;
+    if (A.baisser()) R.lent = 0;
+    else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
+  };
+  S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
+
+  // --- Monde fixe : lumières, étoiles sous la station, coureurs ---------------------------------------------
+  var G = S.G = {};
+  function construire() {
+    var sc = R.scene;
+    G.hemi = new T3.HemisphereLight(0x8d9cc4, 0x1c1410, 1.3); sc.add(G.hemi);
+    G.lampe = new T3.DirectionalLight(0xe6edff, 1.45); G.lampe.position.set(-0.35, 1, 0.55); sc.add(G.lampe);
+    // Lumière d'alerte : rouge, elle pulse sur toute la station.
+    G.alarme = new T3.DirectionalLight(0xff3020, 0.6); G.alarme.position.set(0.4, 0.9, -0.3); sc.add(G.alarme);
+    var etoiles = maille(D.planSol(220, 420, 26, 26), new T3.MeshBasicMaterial({ map: D.textureEtoiles(), fog: false }), 0, -34, -150);
+    sc.add(etoiles); G.etoiles = etoiles;
+    G.pistes = {}; G.piste = null;
+    G.coureurs = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.cadet(); G.coureurs.push(p); sc.add(p.g); }
+    construireParticules();
+    construireOndes();
+  }
+
+  // Le couloir d'un parcours : bâti une fois, gardé ensuite.
+  function choisirPiste(ca) {
+    if (G.piste) G.piste.groupe.visible = false;
+    if (!G.pistes[ca]) { G.pistes[ca] = D.piste(O.piste(ca)); R.scene.add(G.pistes[ca].groupe); A.prechauffer(); }
+    G.piste = G.pistes[ca]; G.piste.groupe.visible = true;
+  }
+
+  // --- Particules (étincelles) et ondes au sol ------------------------------------------------------------
+  var NP = 240, P = [];
+  function construireParticules() {
+    G.part = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.05, 0), D.additif(0xffffff, { opacity: 1 }), NP);
+    G.part.frustumCulled = false;
+    for (var i = 0; i < NP; i++) { P.push({ vie: 0 }); tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); G.part.setMatrixAt(i, tmp.matrix); G.part.setColorAt(i, coul.setHex(0xffffff)); }
+    R.scene.add(G.part);
+  }
+  var prochaine = 0;
+  function emettre(x, y, z, couleur, n, force, duree, gravite) {
+    for (var k = 0; k < n; k++) {
+      var i = prochaine, p = P[i]; prochaine = (prochaine + 1) % NP;
+      var a = Math.random() * PI * 2, v = force * (0.4 + Math.random() * 0.8);
+      p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = force * (0.6 + Math.random() * 1.2);
+      p.vie = p.max = duree * (0.6 + Math.random() * 0.6); p.s = 0.6 + Math.random() * 1.0; p.g = gravite === undefined ? 7 : gravite;
+      p.sol = y > -0.5;
+      G.part.setColorAt(i, coul.setHex(couleur));
+    }
+    if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
+  }
+  S.emettre = emettre;
+  function majParticules(dt) {
+    var actif = false;
+    for (var i = 0; i < NP; i++) {
+      var p = P[i];
+      if (p.vie <= 0) continue;
+      actif = true;
+      p.vie -= dt;
+      p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.sol && p.y < 0.02) { p.y = 0.02; p.vy = -p.vy * 0.3; p.vx *= 0.6; p.vz *= 0.6; }
+      var s = p.vie > 0 ? p.s * Math.min(1, p.vie / (p.max * 0.4)) : 0;
+      tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.vie * 7, p.vie * 5, 0); tmp.scale.setScalar(s); tmp.updateMatrix();
+      G.part.setMatrixAt(i, tmp.matrix);
+    }
+    if (actif) G.part.instanceMatrix.needsUpdate = true;
+  }
+  var NO = 10, ONDES = [];
+  function construireOndes() {
+    var geo = new T3.RingGeometry(0.86, 1, 40);
+    for (var i = 0; i < NO; i++) {
+      var m = maille(geo, D.additif(0xffffff, { opacity: 0 }), 0, 0.03, 0);
+      m.rotation.x = -PI / 2; m.visible = false; R.scene.add(m);
+      ONDES.push({ m: m, t: 9, max: 1 });
+    }
+  }
+  var ondeSuivante = 0;
+  function onde(x, z, couleur, taille, y) {
+    var r = ONDES[ondeSuivante]; ondeSuivante = (ondeSuivante + 1) % NO;
+    r.m.position.set(x, y === undefined ? 0.03 : y, z); r.t = 0; r.max = taille || 1; r.m.visible = true; r.m.material.color.setHex(couleur === undefined ? 0xffffff : couleur);
+  }
+  // Coordonnées de la simulation (x, d).
+  S.onde = function (x, d, couleur, taille) { onde(x * K, -d * K, couleur, taille); };
+  function majOndes(dt) {
+    ONDES.forEach(function (r) {
+      if (!r.m.visible) return;
+      r.t += dt;
+      var f = r.t / 0.55;
+      if (f >= 1) { r.m.visible = false; return; }
+      r.m.scale.setScalar((0.3 + f * 1.6) * r.max);
+      r.m.material.opacity = 0.9 * (1 - f);
+    });
+  }
+
+  // --- Caméra ------------------------------------------------------------------------------------------
+  // Réglages selon la forme de l'écran : champ (fov), plongée (el), hauteur des pieds du joueur à l'écran
+  // (yP, de 0 en haut à 1 en bas), demi-largeur à montrer à sa hauteur (W, m) dans bx (de −1 à 1), et
+  // mètres de couloir à voir devant lui (Av) sous le haut de l'écran (yHaut).
+  var cadre = { cle: '', dc: 25, el: 1, lead: 5, z: 0, pret: false, ppm: 0, devant: 0 };
+  function profil() {
+    var l = R.l, h = R.h, tactile = document.body.classList.contains('tactile');
+    if (l < h * 0.9) return { fov: 50, el: 57 * PI / 180, yP: 0.665, W: 6.05, bx: 1 - 2 * 14 / l, Av: 12, yHaut: 0.15 };
+    if (tactile) {
+      // Couché : le couloir entre la croix (à gauche) et les boutons (à droite).
+      var marge = h <= 520 ? 176 : 214;
+      return { fov: 46, el: (h <= 520 ? 44 : 48) * PI / 180, yP: h <= 520 ? 0.6 : 0.64, W: 6.05, bx: borne(1 - 2 * marge / l, 0.45, 0.92), Av: 11, yHaut: h <= 520 ? 0.18 : 0.14 };
+    }
+    return { fov: 42, el: 50 * PI / 180, yP: 0.68, W: 6.5, bx: 0.9, Av: 16, yHaut: 0.13 };
+  }
+  function poser(dc, lead, el) {
+    var cam = R.camera;
+    cam.position.set(0, Math.sin(el) * dc, -lead + Math.cos(el) * dc);
+    cam.lookAt(0, 0, -lead);
+    cam.updateMatrixWorld();
+  }
+  function yEcran(x, y, z) { v3.set(x, y, z).project(R.camera); return (1 - v3.y) / 2; }
+  function xEcran(x, y, z) { v3.set(x, y, z).project(R.camera); return v3.x; }
+  function cadrer() {
+    var cle = R.l + ':' + R.h + ':' + (document.body.classList.contains('tactile') ? 1 : 0);
+    if (cadre.cle === cle) return;
+    cadre.cle = cle;
+    var p = profil(), cam = R.camera;
+    cam.fov = p.fov; cam.aspect = R.l / R.h; cam.updateProjectionMatrix();
+    function placer(dc) {
+      // Le joueur (z = 0) à la hauteur yP : l'avance du point visé, par dichotomie.
+      var lo = -dc, hi = dc;
+      for (var i = 0; i < 32; i++) { var mi = (lo + hi) / 2; poser(dc, mi, p.el); if (yEcran(0, 0, 0) < p.yP) lo = mi; else hi = mi; }
+      poser(dc, hi, p.el);
+      return hi;
+    }
+    var lo = 3, hi = 160;
+    for (var it = 0; it < 32; it++) {
+      var mi = (lo + hi) / 2;
+      placer(mi);
+      var ok = xEcran(p.W, 0, 0) <= p.bx && yEcran(0, 0, -p.Av) >= p.yHaut;
+      if (ok) hi = mi; else lo = mi;
+    }
+    cadre.dc = hi; cadre.el = p.el; cadre.lead = placer(hi);
+    // Mesures (pour les essais) : pixels par mètre à la hauteur du joueur, mètres visibles devant lui.
+    cadre.ppm = (xEcran(1, 0, 0) - xEcran(0, 0, 0)) * R.l / 2;
+    var a = 0, b = 200;
+    for (it = 0; it < 30; it++) { var m = (a + b) / 2; if (yEcran(0, 0, -m) >= p.yHaut) a = m; else b = m; }
+    cadre.devant = a;
+    R.scene.fog.near = cadre.dc * 0.9; R.scene.fog.far = cadre.dc + 70;
+  }
+  S.mesures = function () { cadrer(); return { dc: +cadre.dc.toFixed(2), ppm: +cadre.ppm.toFixed(1), devant: +cadre.devant.toFixed(1), lead: +cadre.lead.toFixed(2) }; };
+  var secousse = { f: 0 };
+  function placerCamera(zCible, dt, saut) {
+    cadrer();
+    if (!cadre.pret || saut) { cadre.z = zCible; cadre.pret = true; }
+    var ec = zCible - cadre.z, f = Math.min(1, (dt || 0.016) * (Math.abs(ec) > 5 ? 9 : 6));
+    cadre.z += ec * f;
+    var cam = R.camera, el = cadre.el, dc = cadre.dc, z0 = cadre.z - cadre.lead;
+    cam.position.set(0, Math.sin(el) * dc, z0 + Math.cos(el) * dc);
+    cam.lookAt(0, 0, z0);
+    if (secousse.f > 0) { cam.position.x += (Math.random() - 0.5) * secousse.f; cam.position.y += (Math.random() - 0.5) * secousse.f; }
+  }
+  S.secouer = function (f) { secousse.f = Math.max(secousse.f, f); };
+  function ecran(x, y, z) {
+    v3.set(x, y, z).project(R.camera);
+    if (v3.z > 1) return null;
+    return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
+  }
+  S.ecran = ecran;
+  S.ecranCoureur = function (e, c) { var p = G.coureurs[c]; return p && p.g.visible ? ecran(p.px, p.g.position.y + 2.0, p.pz) : null; };
+  S.ecranPoint = function (x, d, h) { return ecran(x * K, h || 0.6, -d * K); };
+  // Étiquette du pseudo (52-noms) : au-dessus du casque, là où le cadet est dessiné.
+  S.positionEcran = function (e, c) {
+    var p = G.coureurs[c];
+    if (!p || !p.g.visible || p.cache) return null;
+    return ecran(p.px, p.g.position.y + 2.25, p.pz);
+  };
+
+  // --- Coureurs ------------------------------------------------------------------------------------------
+  function majCoureurs(e, prec, alpha, moi, t, dt) {
+    var k = e.k, kd = k - 1 + alpha, Pst = O.piste(e.ca), pist = G.piste;
+    for (var c = 0; c < O.CAMPS; c++) {
+      var p = G.coureurs[c], vis = c < e.nc && !!e.ac[c] && e.ph !== O.PH_CHOIX;
+      p.cache = false;
+      if (!vis) { p.g.visible = false; continue; }
+      D.habiller(p, F.couleur(e, c), e.st[c]);
+      var x = e.px[c], d = e.pd[c];
+      if (prec && prec.px && prec.man === e.man && prec.ph === e.ph) {
+        var x0 = prec.px[c], d0 = prec.pd[c];
+        if (Math.abs(x - x0) < 1500 && Math.abs(d - d0) < 1500) { x = x0 + (x - x0) * alpha; d = d0 + (d - d0) * alpha; }
+      }
+      var wx = x * K, wz = -d * K, hy = 0, echelle = 1;
+      var culbute = e.cu[c] > k, charge = e.ch[c] > k && !culbute, enAir = e.sf[c] > k && !culbute;
+      var rate = e.rt[c] > 0, arrive = e.ar[c] > 0;
+      p.combi.emissive.setHex(0x000000);
+      // Arrivé : il glisse vers sa capsule et y entre.
+      if (arrive && pist) {
+        var ta = (kd - e.ar[c]) * O.TICK / 1000, cap = pist.capsules[borne((e.pl[c] || 1) - 1, 0, 7)];
+        var f = lisse(ta / 0.7);
+        wx += (cap.x - wx) * f; wz += (cap.z + 0.55 - wz) * f;
+        if (ta > 0.72) { p.g.visible = false; p.cache = true; p.px = wx; p.pz = wz; continue; }
+        echelle = 1 - 0.25 * f;
+      }
+      p.g.visible = true;
+      var dx = wx - p.px, dz = wz - p.pz, dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist > 3) dist = 0;
+      p.px = wx; p.pz = wz;
+      var v = dt > 0 ? dist / dt : 0;
+      p.vitesse += (v - p.vitesse) * Math.min(1, dt * 10);
+      // Cap : là où il veut aller ; pendant une culbute, le sens où on l'a poussé ; arrivé, vers sa capsule.
+      var cible = p.cap;
+      if (arrive) { if (dist > 0.001) cible = Math.atan2(dx, dz); }
+      else if (culbute) { if (e.vx[c] || e.vd[c]) cible = Math.atan2(e.vx[c], -e.vd[c]); }
+      else if (e.dx[c] || e.dd[c]) cible = Math.atan2(e.dx[c], -e.dd[c]);
+      var ec = cible - p.cap;
+      while (ec > PI) ec -= 2 * PI; while (ec < -PI) ec += 2 * PI;
+      p.cap += ec * Math.min(1, dt * (culbute ? 30 : charge ? 25 : 12));
+      p.dir.rotation.set(0, p.cap, 0);
+      p.pivot.rotation.set(0, 0, 0);
+      var gravite = !rate && O.sansGravite(Pst, e.px[c], e.pd[c]);
+      if (rate) {
+        // Raté : chute dans le vide (il tombe et rapetisse), ou décharge (étincelles, il clignote puis disparaît).
+        var ft = (kd - (e.rt[c] - O.RATE)) * O.TICK / 1000;
+        if (e.rs[c] === 1) {
+          hy = -4.9 * ft * ft - 0.3 * ft;
+          echelle = Math.max(0.05, 1 - ft * 0.7);
+          p.pivot.rotation.x = ft * 4; p.pivot.rotation.z = ft * 2.2;
+          if (ft > 1.05) { p.g.visible = false; p.cache = true; continue; }
+        } else {
+          var flash = Math.sin(ft * 60) > 0;
+          p.combi.emissive.setHex(flash ? 0x3fa8ff : 0x000000);
+          wx += (Math.random() - 0.5) * 0.06; wz += (Math.random() - 0.5) * 0.06;
+          p.pivot.rotation.z = Math.sin(ft * 47) * 0.15;
+          echelle = ft > 0.75 ? Math.max(0.02, 1 - (ft - 0.75) / 0.3) : 1;
+          if (Math.random() < dt * 30) emettre(wx, 0.6 + Math.random() * 1.2, wz, Math.random() < 0.5 ? 0xbff0ff : 0x6fd0ff, 1, 1.2, 0.3, 2);
+          if (ft > 1.05) { p.g.visible = false; p.cache = true; continue; }
+        }
+        poseChute(p, t, c);
+      } else if (culbute) {
+        // Culbute de dessin animé : un saut, un tour complet en avant, et il retombe sur ses pieds.
+        var q = borne(1 - (e.cu[c] - kd) / O.CULBUTE, 0, 1);
+        p.pivot.rotation.x = q * PI * 2;
+        hy = Math.sin(q * PI) * 0.45;
+        p.torse.rotation.set(0.4, 0, 0); p.brasG.rotation.set(-2.6, 0, 0.4); p.brasD.rotation.set(-2.6, 0, -0.4);
+        p.jambeG.rotation.x = -1.2; p.jambeD.rotation.x = -1.0;
+        p.corps.position.y = -0.72;
+      } else if (enAir) {
+        var duree = Math.max(1, e.sf[c] - e.sa[c]), qa = borne((kd - e.sa[c]) / duree, 0, 1);
+        hy = Math.sin(qa * PI) * (duree > O.SAUT ? 1.45 : 1.0);
+        p.torse.rotation.set(0.25, 0, 0);
+        p.brasG.rotation.set(-2.3 + qa * 0.8, 0, 0.35); p.brasD.rotation.set(-2.0 + qa * 0.6, 0, -0.35);
+        p.jambeG.rotation.x = -1.0 + qa * 0.5; p.jambeD.rotation.x = 0.35 - qa * 0.3;
+        p.corps.position.y = -0.72;
+      } else if (gravite && !arrive) {
+        // Sans gravité : il flotte un peu au-dessus du sol et nage dans l'air.
+        hy = 0.3 + Math.sin(t * 2.2 + c) * 0.12;
+        p.phase += dt * 3;
+        var sg = Math.sin(p.phase);
+        p.torse.rotation.set(0.35, 0, 0);
+        p.brasG.rotation.set(-1.4 + sg * 0.6, 0, 0.7); p.brasD.rotation.set(-1.4 - sg * 0.6, 0, -0.7);
+        p.jambeG.rotation.x = 0.3 + sg * 0.4; p.jambeD.rotation.x = 0.3 - sg * 0.4;
+        p.corps.position.y = -0.72;
+      } else {
+        var marche = Math.min(1, p.vitesse / 2.3);
+        p.phase += dt * (4 + p.vitesse * 3.4);
+        var s = Math.sin(p.phase);
+        if (charge) {
+          // Coup d'épaule : penché en avant, l'épaule en avant, les bras serrés.
+          p.torse.rotation.set(0.6, 0.35, 0);
+          p.brasG.rotation.set(0.5, 0, 0.15); p.brasD.rotation.set(-0.9, 0, -0.5);
+          p.jambeG.rotation.x = 0.9; p.jambeD.rotation.x = -0.7;
+          p.corps.position.y = -0.72 + 0.05;
+        } else {
+          p.torse.rotation.set(0.1 + 0.18 * marche, 0, 0);
+          p.jambeG.rotation.x = s * 0.85 * marche; p.jambeD.rotation.x = -s * 0.85 * marche;
+          p.brasG.rotation.set(-s * 0.8 * marche, 0, 0.1); p.brasD.rotation.set(s * 0.8 * marche, 0, -0.1);
+          p.corps.position.y = -0.72 + Math.abs(s) * 0.06 * marche;
+        }
+      }
+      p.tete.rotation.set(0, 0, 0);
+      p.g.position.set(wx, hy, wz);
+      p.g.scale.setScalar(echelle);
+      // Étoiles de la culbute, traînées de la charge et du turbo, bulle de protection.
+      p.etoiles.visible = culbute;
+      if (culbute) { p.etoiles.rotation.y += dt * 7; }
+      p.trainee.visible = charge;
+      if (charge) p.matTrainee.opacity = 0.75 * borne((e.ch[c] - kd) / O.CHARGE_DUREE, 0, 1) + 0.15;
+      var turbo = !rate && e.tb[c] > k && !arrive;
+      p.turbo.visible = turbo;
+      if (turbo) p.turbo.material.opacity = 0.35 + 0.25 * Math.sin(t * 30 + c);
+      var protege = !rate && e.pp[c] > k;
+      p.protege.visible = protege;
+      if (protege) { p.protege.material.opacity = 0.1 + 0.08 * Math.sin(t * 14); p.protege.scale.setScalar(1 + 0.04 * Math.sin(t * 9)); }
+      var estMoi = c === moi;
+      var auSol = !(rate && e.rs[c] === 1) && !arrive;
+      p.anneau.visible = auSol && !culbute;
+      p.anneau.position.y = 0.02 - hy;
+      p.anneau.scale.setScalar(estMoi ? 1.1 + 0.08 * Math.sin(t * 5) : 0.92);
+      p.anneau.material.color.setHex(estMoi ? 0xffffff : F.couleur(e, c));
+      p.lueur.visible = auSol; p.lueur.position.y = 0.016 - hy;
+      p.lueur.material.opacity = charge ? 0.75 : estMoi ? 0.5 : 0.32;
+      p.ombre.visible = auSol; p.ombre.position.y = 0.012 - hy;
+      p.ombre.scale.setScalar(1 / Math.max(0.3, 1 + hy * 0.25));
+      if (charge && Math.random() < dt * 40) emettre(wx, 0.4, wz, F.couleur(e, c), 1, 0.4, 0.3, 2);
+      if (turbo && Math.random() < dt * 25) emettre(wx, 0.1, wz, 0xffc21f, 1, 0.5, 0.3, 3);
+    }
+  }
+  function poseChute(p, t, c) {
+    p.torse.rotation.set(-0.3, 0, 0);
+    p.brasG.rotation.set(-2.8 + Math.sin(t * 20 + c) * 0.4, 0, 0.6); p.brasD.rotation.set(-2.8 - Math.sin(t * 20 + c) * 0.4, 0, -0.6);
+    p.jambeG.rotation.x = Math.sin(t * 18) * 0.6; p.jambeD.rotation.x = -Math.sin(t * 18) * 0.6;
+    p.corps.position.y = -0.72;
+  }
+
+  // --- Capsules de la baie : chaque arrivé monte dans la sienne, l'écoutille se ferme, elle décolle --------
+  function majCapsules(e, kd, t, dt) {
+    var pist = G.piste; if (!pist) return;
+    var qui = [-1, -1, -1, -1, -1, -1, -1, -1];
+    for (var c = 0; c < e.nc; c++) {
+      if (!e.ac[c] || !e.ar[c] || !e.pl[c]) continue;
+      var i = borne(e.pl[c] - 1, 0, 7);
+      if (qui[i] < 0 || e.ar[c] < e.ar[qui[i]]) qui[i] = c;
+    }
+    pist.capsules.forEach(function (cp, i) {
+      var c2 = qui[i];
+      if (c2 < 0 || e.ph === 0) {
+        cp.corps.position.set(0, 0, 0); cp.corps.rotation.set(0, 0, 0); cp.corps.visible = true;
+        cp.trappe.rotation.x = -1.7; cp.voyant.material.color.setHex(Math.sin(t * 3 + i) > -0.2 ? 0x5dff9a : 0x1f5a36); cp.flamme.visible = false; cp.lance = 0;
+        return;
+      }
+      var ta = (kd - e.ar[c2]) * O.TICK / 1000;
+      cp.trappe.rotation.x = -1.7 * (1 - lisse((ta - 0.72) / 0.22));
+      cp.voyant.material.color.setHex(ta < 1.2 ? (Math.sin(t * 18) > 0 ? 0xffb020 : 0x3a2a00) : 0x222222);
+      if (ta < 1.2) { cp.corps.position.set(0, 0, 0); cp.corps.rotation.set(0, 0, 0); cp.flamme.visible = false; cp.corps.visible = true; return; }
+      var u = ta - 1.2;
+      if (cp.lance !== e.ar[c2]) {
+        cp.lance = e.ar[c2];
+        onde(cp.x, cp.z, 0xffa040, 1.2);
+        emettre(cp.x, 0.3, cp.z, 0xffc070, 18, 2.2, 0.6, 3);
+        if (G.surDecollage) G.surDecollage(c2);
+      }
+      cp.corps.position.set(0, 0.3 * u + 3.2 * u * u, -1.6 * u * u);
+      cp.corps.rotation.x = -0.35 * Math.min(1, u);
+      cp.corps.visible = u < 4;
+      cp.flamme.visible = cp.corps.visible;
+      cp.flamme.scale.set(1, 0.8 + 0.4 * Math.random() + u * 0.4, 1);
+      if (cp.corps.visible && Math.random() < dt * 30) emettre(cp.x, cp.corps.position.y + 0.4, cp.z + cp.corps.position.z, 0xffb060, 1, 0.8, 0.4, -1);
+    });
+  }
+
+  // --- Rail de la course (à droite de l'écran) : un point par coureur, de bas (départ) en haut (arrivée) ----
+  var RAIL = { el: null, points: [], sas: [], ca: -1, n: 0 };
+  function majRail(e, moi) {
+    var z = RAIL.el || (RAIL.el = document.getElementById('rail'));
+    if (!z) return;
+    var Pst = O.piste(e.ca), c, i;
+    if (RAIL.ca !== e.ca) {
+      RAIL.ca = e.ca;
+      RAIL.sas.forEach(function (s) { if (s.parentNode) s.parentNode.removeChild(s); });
+      RAIL.sas = [];
+      for (i = 1; i < Pst.sas.length; i++) {
+        var s = F.creer('i', 'rail-sas'); s.style.top = ((1 - Pst.sas[i] / Pst.long) * 100).toFixed(2) + '%';
+        z.appendChild(s); RAIL.sas.push(s);
+      }
+    }
+    for (i = 0; i < RAIL.sas.length; i++) {
+      var fait = moi >= 0 && e.ss[moi] >= i + 1;
+      if (RAIL.sas[i].fait !== fait) { RAIL.sas[i].fait = fait; RAIL.sas[i].className = 'rail-sas' + (fait ? ' fait' : ''); }
+    }
+    for (c = 0; c < O.CAMPS; c++) {
+      var pt = RAIL.points[c];
+      if (!pt) { pt = RAIL.points[c] = F.creer('b', 'rail-pt'); pt.f = -1; pt.cle = ''; z.appendChild(pt); }
+      var vis = c < e.nc && !!e.ac[c];
+      if (!vis) { if (pt.style.display !== 'none') pt.style.display = 'none'; continue; }
+      if (pt.style.display === 'none') pt.style.display = '';
+      var f = e.ar[c] ? 1 : borne(O.avancee(e, Pst, c) / Pst.long, 0, 1);
+      if (Math.abs(f - pt.f) > 0.002) { pt.f = f; pt.style.top = ((1 - f) * 100).toFixed(2) + '%'; }
+      var cle = F.couleur(e, c) + '|' + (c === moi);
+      if (pt.cle !== cle) { pt.cle = cle; pt.style.background = F.css(F.couleur(e, c)); pt.className = 'rail-pt' + (c === moi ? ' moi' : ''); }
+    }
+  }
+
+  // --- Boutons : grisés quand le saut ou la charge ne sont pas possibles --------------------------------------
+  var boutons = { saut: null, charge: null };
+  function majBoutons(e, moi) {
+    var k = e.k + 1;
+    var enJeu = moi >= 0 && e.ph === 1 && O.enCourse(e, moi);
+    var bs = boutons.saut || (boutons.saut = document.getElementById('act-saut'));
+    var bc = boutons.charge || (boutons.charge = document.getElementById('act-charge'));
+    var occupe = !enJeu || e.cu[moi] > k || e.ch[moi] > k;
+    var a1 = occupe || e.sf[moi] > k || e.sr[moi] > k, a2 = occupe || e.sf[moi] > k || e.cr[moi] > k;
+    if (bs && bs.classList.contains('attente') !== a1) bs.classList.toggle('attente', a1);
+    if (bc && bc.classList.contains('attente') !== a2) bc.classList.toggle('attente', a2);
+  }
+  // Saut demandé un peu trop tôt (encore en l'air) : gardé 0,16 s, puis envoyé dès qu'il est possible.
+  var sautGarde = 0;
+  S.garderSaut = function () { sautGarde = performance.now(); };
+  function relancerSaut() {
+    if (!sautGarde) return;
+    if (performance.now() - sautGarde > 160) { sautGarde = 0; return; }
+    if (!S.sautPossible || !S.sautPossible()) return;
+    sautGarde = 0;
+    F.jeu.action('saut');
+  }
+
+  // --- Suivi de la caméra ---------------------------------------------------------------------------------
+  // Le point suivi : le joueur ; arrivé, sa capsule (2,6 s), puis le premier coureur encore en course.
+  function zSuivi(e, moi, kd) {
+    var pist = G.piste, c, meilleur = -1, a = -1e9;
+    if (moi >= 0 && e.ac[moi]) {
+      var p = G.coureurs[moi];
+      // Raté : la caméra regarde la chute, puis file vers le sas où le coureur va réapparaître.
+      if (!e.ar[moi]) {
+        var vers = e.rt[moi] && (kd - (e.rt[moi] - O.RATE)) * O.TICK / 1000 > 0.7;
+        return { z: vers ? -(O.piste(e.ca).sas[e.ss[moi]] + O.RETOUR) * K : p.pz, rapide: false };
+      }
+      if ((kd - e.ar[moi]) * O.TICK / 1000 < 2.6 && pist) return { z: pist.capsules[borne(e.pl[moi] - 1, 0, 7)].z + 1.2, rapide: false };
+    }
+    var Pst = O.piste(e.ca);
+    for (c = 0; c < e.nc; c++) if (e.ac[c] && !e.ar[c]) { var av = O.avancee(e, Pst, c); if (av > a) { a = av; meilleur = c; } }
+    if (meilleur >= 0) return { z: G.coureurs[meilleur].pz || -a * K, rapide: false };
+    return { z: pist ? pist.capsules[0].z + 1.2 : 0, rapide: false };
+  }
+
+  // --- Ambiance : lumière d'alerte ------------------------------------------------------------------------
+  function ambiance(t) {
+    var s = Math.max(0, Math.sin(t * 3.2));
+    G.alarme.intensity = 0.18 + 0.85 * s * s;
+  }
+
+  var PS = { ca: -1 };
+  function suivrePiste(e) { if (e.ca !== PS.ca) { PS.ca = e.ca; choisirPiste(e.ca); cadre.pret = false; RAIL.ca = -1; } }
+  function relDe(e, kd) { return kd - (e.ph === 0 ? e.tf : e.t0); }
+
+  // --- Partie ------------------------------------------------------------------------------------------
+  S.entrer = function (e) { PS.ca = -1; cadre.cle = ''; cadre.pret = false; RAIL.ca = -1; if (e) suivrePiste(e); };
+  S.quitter = function () { sautGarde = 0; };
+  S.dessiner = function (e, prec, alpha, M, dt) {
+    var t = performance.now() / 1000, moi = M ? M.moi : -1, kd = e.k - 1 + alpha;
+    suivrePiste(e);
+    secousse.f = Math.max(0, secousse.f - dt * 1.4);
+    majCoureurs(e, prec, alpha, moi, t, dt);
+    var zs = zSuivi(e, moi, kd);
+    placerCamera(zs.z, dt, false);
+    if (G.piste) G.piste.maj({ rel: relDe(e, kd), t: t, dt: dt, e: e, moi: moi, kk: kd });
+    majCapsules(e, kd, t, dt);
+    majParticules(dt); majOndes(dt);
+    ambiance(t);
+    majBoutons(e, moi);
+    majRail(e, moi);
+    relancerSaut();
+  };
+
+  // --- Menus : une course entre robots derrière les écrans -------------------------------------------------
+  var demo = { s: null, acc: 0, graine: 7 };
+  function nouvelleDemo() {
+    demo.graine = (demo.graine * 1103515245 + 12345) >>> 0;
+    var carte = O.CARTES[demo.graine % O.CARTES.length];
+    demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun4', carte: carte, camps: 4, ctl: [2, 3, 2, 3] });
+    for (var k = 0; k < O.PREPARATION + 40; k++) demo.s.avancer([]);
+    demo.acc = 0; PS.ca = -1; cadre.pret = false;
+  }
+  S.menu = function (dt) {
+    if (S.modeAffiche) return;                     // affiche : image figée
+    if (!demo.s || demo.s.etat.ph >= 2 || (demo.s.etat.pa && demo.s.etat.k > demo.s.etat.pa + 60)) nouvelleDemo();
+    var tickS = O.TICK / 1000;
+    demo.acc += Math.min(dt, 0.1);
+    while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
+    var e = demo.s.etat, t = performance.now() / 1000, alpha = demo.acc / tickS, kd = e.k - 1 + alpha;
+    suivrePiste(e);
+    majCoureurs(e, demo.s.prec, alpha, -1, t, dt);
+    placerCamera(zSuivi(e, -1, kd).z, dt, false);
+    if (G.piste) G.piste.maj({ rel: relDe(e, kd), t: t, dt: dt, e: e, moi: -1, kk: kd });
+    majCapsules(e, kd, t, dt);
+    majParticules(dt); majOndes(dt);
+    ambiance(t);
+  };
+
+  // --- Affiche (window.JEL_AFFICHE) --------------------------------------------------------------------------
+  S.affiche = function () {
+    S.modeAffiche = true;
+    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'passerelles', camps: 4, ctl: [2, 3, 3, 2] });
+    for (var k = 0; k < O.PREPARATION + 120; k++) s.avancer([]);
+    var e = s.etat, t = performance.now() / 1000;
+    suivrePiste(e);
+    majCoureurs(e, null, 1, -1, t, 0.016);
+    placerCamera(zSuivi(e, -1, e.k).z, 0.016, true);
+    if (G.piste) G.piste.maj({ rel: relDe(e, e.k), t: t, dt: 0.016, e: e, moi: -1, kk: e.k });
+    ambiance(0.5);
+  };
+})();
+/*
+ * 30-regles (Course aux Capsules) : ce que l'enveloppe commune demande au jeu — boutons Sauter et Charger,
+ * croix à huit directions (le haut de l'écran, c'est vers les capsules), pseudos au-dessus des coureurs,
+ * places en direct puis trophées, entracte, sons et effets des évènements, conseils, étoiles et défis de la
+ * carrière, bilan, images du jeu.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, O = F.O, T = F.T, EV = O.EV, P = F.P, TR = F.TR, SIM = F.SIM;
+  var K = 1 / 1000;
+
+  function ntDe(L) { if (!L.eq) return L.n; var m = 0; L.eq.forEach(function (t) { if (t + 1 > m) m = t + 1; }); return m; }
+  function presente(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return true; return false; }
+  function membre(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return c; return -1; }
+  function nomDe(e, t, moi) { return e.nt === e.n ? F.nomCamp(e, membre(e, t), moi) : F.nomEquipe(e, t); }
+  function vu(cle) { if (P.vus[cle]) return true; P.vus[cle] = 1; return false; }
+  function equipes(e) { var l = []; for (var t = 0; t < e.nt; t++) if (presente(e, t)) l.push(t); return l; }
+  function secondes(ticks) { return F.duree(Math.max(0, ticks) * O.TICK); }
+
+  // Places en direct : les arrivés dans l'ordre d'arrivée, puis les autres selon leur avancée (un coureur
+  // tombé compte depuis son sas), à égalité le plus petit numéro.
+  function placesDirect(e) {
+    var Pst = O.piste(e.ca), l = [], c;
+    for (c = 0; c < e.nc; c++) if (e.ac[c]) l.push(c);
+    l.sort(function (a, b) {
+      var ra = e.ar[a] ? e.pl[a] : 99, rb = e.ar[b] ? e.pl[b] : 99;
+      if (ra !== rb) return ra - rb;
+      return O.avancee(e, Pst, b) - O.avancee(e, Pst, a) || a - b;
+    });
+    return l;
+  }
+
+  var dernierSon = {};
+  function sonLimite(nom, ms, o) {
+    var t = performance.now();
+    if (dernierSon[nom] && t - dernierSon[nom] < ms) return;
+    dernierSon[nom] = t;
+    F.jouerSon(nom, o);
+  }
+  // Étincelles là où se trouve un coureur de la simulation (repère de la scène : z = −d).
+  function etincelles(e, c, couleur, n, force, duree, h, g) {
+    F.scene.emettre(e.px[c] * K, h || 0.9, -e.pd[c] * K, couleur, n, force, duree, g === undefined ? 5 : g);
+  }
+  function popSur(e, c, texte, classe) {
+    var p = F.scene.ecranCoureur(e, c);
+    if (p) F.jeu.pop(p.x, p.y - 12, texte, classe);
+  }
+  // Le coureur est-il près de l'écran (évite d'entendre ce qui se passe à l'autre bout du couloir) ?
+  function proche(e, c, moi) { return moi >= 0 && Math.abs(e.pd[c] - e.pd[moi]) < 14000; }
+
+  // Saut possible tout de suite ? (mêmes conditions que la simulation : en course, au sol, saut reposé,
+  // ni culbute ni charge.)
+  function peutSauter(e, moi, k) {
+    return e.ph === 1 && O.enCourse(e, moi) && k >= e.sf[moi] && k >= e.sr[moi] && k >= e.cu[moi] && k >= e.ch[moi];
+  }
+  function peutCharger(e, moi, k) {
+    return e.ph === 1 && O.enCourse(e, moi) && k >= e.sf[moi] && k >= e.cr[moi] && k >= e.cu[moi] && k >= e.ch[moi];
+  }
+  // Saut demandé trop tôt (encore en l'air, juste après l'atterrissage) : la scène le relance dès que possible.
+  F.scene.sautPossible = function () {
+    var M = F.jeu.M, pa = F.partie;
+    return !!(M && pa && pa.etat && peutSauter(pa.etat, M.moi, pa.etat.k + 1));
+  };
+
+  // Boutons : Sauter (un arc au-dessus d'un fossé) et Charger (deux chevrons et un éclat).
+  var SAUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 20.5h6.5M16 20.5h6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5 17C6.5 8.5 15 6 19.2 13.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.8 9.6l-.9 6.2-5.6-2.6z" fill="currentColor"/><circle cx="5" cy="17.6" r="2.2" fill="currentColor"/></svg>';
+  var CHARGE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5l6.5 6.5-6.5 6.5M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.2 6.8l1.1 3 3-.6-2 2.5 2 2.6-3-.6-1.1 3-1-3" fill="currentColor"/></svg>';
+
+  var annonces = { man: -1, fin: false };
+
+  F.regles = {
+    actions: [
+      { id: 'saut', cle: 'action.saut', svg: SAUT, touches: ['Space'] },
+      { id: 'charge', cle: 'action.charge', svg: CHARGE, touches: ['Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyX'] },
+    ],
+    fleches: 'croix8',
+    manetteRonde: false,
+    pseudos: true,
+    musique: {
+      titre: { gamme: 'nuit', tempo: 76, base: 196, timbre: 'sine' },
+      jeu: { gamme: 'nuit', tempo: 144, base: 174.6, timbre: 'square' },
+    },
+    // Bruitages propres au jeu (outils de 40-son : note, bruit).
+    sons: {
+      // Coup d'épaule : un souffle qui monte.
+      charge: function (o, x) { x.bruit(0.2, 0.12, 'bandpass', 600, 2800); x.note('sawtooth', 150, 420, 0.14, 0.04); },
+      // Culbute : un choc mat de combinaison et une petite note qui tombe.
+      choc: function (o, x) { x.bruit(0.16, 0.2, 'lowpass', 1200, 200); x.note('square', 190, 80, 0.15, 0.07); },
+      // Chute dans le vide : un sifflement qui descend longtemps.
+      chute: function (o, x) { x.note('sine', 900, 120, 0.9, 0.1); x.bruit(0.7, 0.05, 'bandpass', 1800, 300, 0.1); },
+      // Rayon ou plaque : une décharge électrique qui grésille.
+      zap: function (o, x) { x.bruit(0.32, 0.14, 'highpass', 3500, 6000); x.note('sawtooth', 60, 55, 0.3, 0.08); x.note('square', 1600, 900, 0.08, 0.04, 0.05); },
+      // Sas franchi : deux notes claires.
+      sas: function (o, x) { x.note('triangle', 880, 880, 0.08, 0.09); x.note('triangle', 1320, 1320, 0.12, 0.08, 0.07); },
+      // Retour au sas : une nappe qui remonte (le coureur réapparaît).
+      retour: function (o, x) { x.note('sine', 220, 660, 0.35, 0.08); x.bruit(0.3, 0.04, 'bandpass', 900, 3200); },
+      // Capsule qui décolle : un grondement et un sifflement.
+      capsule: function (o, x) { x.bruit(1.1, 0.16, 'lowpass', 300, 1400); x.note('sawtooth', 70, 220, 1.0, 0.05); x.note('sine', 600, 1500, 0.8, 0.03, 0.2); },
+      // Atterrissage : un petit bruit sourd.
+      atterrit: function (o, x) { x.bruit(0.06, 0.08, 'lowpass', 500, 150); },
+    },
+
+    // La caméra regarde le couloir depuis l'arrière : le haut de l'écran, c'est vers l'arrivée (d croissant).
+    ordreDirection: function (d) {
+      var jx = Math.round(d[0] || 0), jy = Math.round(d[1] || 0);
+      if (!jx && !jy) return [1, 0, 0];
+      return [1, Math.max(-100, Math.min(100, jx)), Math.max(-100, Math.min(100, -jy))];
+    },
+    action: function (id, e, M) {
+      var moi = M.moi, k = e.k + 1;
+      if (id === 'saut') {
+        if (peutSauter(e, moi, k)) return [3];
+        if (e.ph === 1 && O.enCourse(e, moi) && F.scene.garderSaut) F.scene.garderSaut();
+        return null;
+      }
+      if (id === 'charge') return peutCharger(e, moi, k) ? [2] : null;
+      return null;
+    },
+
+    // Haut de l'écran : pendant la course, un rond par coureur, dans l'ordre de la course (place dessus) ;
+    // avant et entre les manches d'une partie en ligne, les trophées de chaque équipe.
+    scores: function (e, M) {
+      var moi = M.moi;
+      if (e.ph === 1 || e.nm === 1) {
+        return placesDirect(e).map(function (c, i) {
+          return { couleur: F.couleur(e, c), texte: String(i + 1), moi: c === moi, hors: !!e.rt[c] };
+        });
+      }
+      var me = e.eq[moi];
+      return equipes(e).map(function (t) { return { couleur: F.couleurEquipe(t), texte: String(e.pt[t]), moi: t === me, hors: false }; });
+    },
+    monScore: function (e, M) {
+      var moi = M.moi, t = e.eq[moi], l = placesDirect(e), place = l.indexOf(moi) + 1;
+      if (e.ph === 1) conseilsDeRoute(e, moi);
+      if (e.ph === 1 && annonces.man !== e.man) { annonces.man = e.man; annonces.fin = false; }
+      if (e.ph === 1 && !e.pa && !annonces.fin && e.tE - e.k <= 300 && e.tE - e.k > 0) {
+        annonces.fin = true;
+        F.jeu.annonce(T('hud.fin'), { ms: 1600, petit: true });
+      }
+      if (e.ph === 1 || e.nm === 1) {
+        var note = e.ar[moi] ? T('hud.abord') : T('hud.sur', { n: l.length });
+        return { valeur: String(Math.max(1, place)), note: note };
+      }
+      return { valeur: String(e.pt[t]), note: T('hud.trophees', { n: e.pt[t] }) };
+    },
+
+    entracte: function (e, M) {
+      var l = equipes(e), moi = e.eq[M.moi], seul = e.nt === e.n;
+      l.sort(function (a, b) { return e.rb[a] - e.rb[b] || e.rp[b] - e.rp[a] || a - b; });
+      return {
+        titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
+        lignes: l.map(function (t) {
+          return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi),
+            detail: T(seul ? 'ent.detail' : 'ent.detailEquipe', { p: e.rb[t], total: e.pt[t] }),
+            valeur: T('ent.points', { n: e.rp[t] }), moi: t === moi };
+        }),
+        suite: e.man + 1 < e.nm ? '' : T('ent.fin'),
+      };
+    },
+
+    evenement: function (ev, e, M) {
+      var type = ev[2], a = ev[3], b = ev[4], c = ev[5], moi = M.moi, S = F.scene;
+      if (type === EV.SAUT) {
+        if (a === moi) { F.jouerSon('saut'); }
+        else if (proche(e, a, moi)) sonLimite('saut', 220, { h: 0.6 });
+      } else if (type === EV.ATTERRIT) {
+        if (a === moi || proche(e, a, moi)) etincelles(e, a, 0xb8c0d0, a === moi ? 5 : 2, 0.4, 0.3, 0.1, 6);
+        if (a === moi) F.jouerSon('atterrit');
+      } else if (type === EV.CHARGE) {
+        etincelles(e, a, F.couleur(e, a), a === moi ? 8 : 4, 0.7, 0.35, 0.6);
+        if (a === moi) { F.jouerSon('charge'); F.vibrer(14); }
+        else if (proche(e, a, moi)) sonLimite('charge', 160);
+      } else if (type === EV.CHOC) {
+        // Coup d'épaule : b fait la culbute (gag de dessin animé : étoiles, et il se relève).
+        etincelles(e, b, 0xfff3a8, 12, 1.3, 0.5, 1.0);
+        S.onde(e.px[b], e.pd[b], F.couleur(e, a), 0.8);
+        if (a === moi || b === moi) { F.jouerSon('choc'); F.vibrer(a === moi ? 30 : 70); S.secouer(a === moi ? 0.1 : 0.3); }
+        else if (proche(e, a, moi)) sonLimite('choc', 140);
+        if (a === moi) { popSur(e, b, T('pop.choc'), 'gros'); if (!vu('chargeFaite')) F.jeu.coach(T('conseil.chargeFaite'), 3800); }
+        else if (b === moi && !vu('renverse')) F.jeu.coach(T('conseil.renverse'), 3800);
+      } else if (type === EV.DOUBLE) {
+        etincelles(e, a, 0xfff3a8, 8, 1.1, 0.45, 1.0); etincelles(e, b, 0xfff3a8, 8, 1.1, 0.45, 1.0);
+        if (a === moi || b === moi) {
+          F.jouerSon('choc'); F.vibrer(60); S.secouer(0.25);
+          popSur(e, a === moi ? b : a, T('pop.choc'));
+          if (!vu('doubleVu')) F.jeu.coach(T('conseil.double'), 4500);
+        } else if (proche(e, a, moi)) sonLimite('choc', 140);
+      } else if (type === EV.PROTEGE) {
+        // Charge sur un coureur qui revient de son sas : elle rebondit.
+        etincelles(e, b, 0xffffff, 6, 0.8, 0.3, 1.0);
+        if (a === moi) {
+          F.jouerSon('bloque');
+          popSur(e, b, T('pop.protege'));
+          if (!vu('protegeVu')) F.jeu.coach(T('conseil.protege'), 4500);
+        } else if (b === moi) sonLimite('bloque', 200);
+      } else if (type === EV.BOUSCULE) {
+        if (a === moi || b === moi) sonLimite('pousse', 260);
+      } else if (type === EV.RATE) {
+        // b : 1 le vide, 2 un rayon, 3 une plaque ; c − 1 : celui qui l'a poussé (0 : personne).
+        var pousseur = c - 1;
+        if (b === 1) etincelles(e, a, 0x9fb4ff, a === moi ? 6 : 3, 0.5, 0.5, 0.4, 2);
+        else etincelles(e, a, 0x8fe0ff, a === moi ? 18 : 8, 1.6, 0.45, 1.0, 3);
+        if (a === moi) {
+          F.jouerSon(b === 1 ? 'chute' : 'zap'); F.vibrer(b === 1 ? 90 : 60); S.secouer(b === 1 ? 0.2 : 0.35);
+          popSur(e, a, T('pop.rate'), 'gros');
+          if (b === 1 && pousseur >= 0 && pousseur !== moi) { if (!vu('pousseVu')) F.jeu.coach(T('conseil.pousse'), 4500); }
+          else if (b === 1) { if (!vu('videVu')) F.jeu.coach(T('conseil.vide'), 5000); }
+          else if (b === 2) { if (!vu('rayonVu')) F.jeu.coach(T('conseil.rayon'), 4500); }
+          else if (!vu('plaqueVu')) F.jeu.coach(T('conseil.plaque'), 4500);
+        } else {
+          if (proche(e, a, moi)) sonLimite(b === 1 ? 'chute' : 'zap', 300);
+          if (pousseur === moi) { popSur(e, a, T('pop.choc'), 'gros'); F.vibrer(20); }
+        }
+      } else if (type === EV.RETOUR) {
+        S.onde(e.px[a], e.pd[a], 0x5dff9a, 1.1);
+        etincelles(e, a, 0x9dffc8, a === moi ? 14 : 6, 0.9, 0.5, 1.0, -1);
+        if (a === moi) { F.jouerSon('retour'); if (b > 0 && !vu('sasVu')) F.jeu.coach(T('conseil.sas'), 4000); }
+      } else if (type === EV.SAS) {
+        if (a === moi) {
+          F.jouerSon('sas'); F.vibrer(12);
+          popSur(e, a, T('pop.sas'));
+          S.onde(e.px[a], O.piste(e.ca).sas[b], 0x5dff9a, 1.4);
+          if (!vu('sasVu')) F.jeu.coach(T('conseil.sas'), 4000);
+        }
+      } else if (type === EV.TURBO) {
+        etincelles(e, a, 0xffd23a, a === moi ? 10 : 4, 0.8, 0.35, 0.2, 4);
+        if (a === moi) {
+          F.jouerSon('turbo'); F.vibrer(16);
+          popSur(e, a, T('pop.turbo'));
+          if (!vu('turboVu')) F.jeu.coach(T('conseil.turbo'), 3500);
+        }
+      } else if (type === EV.ARRIVEE) {
+        // b : place d'arrivée. Le premier arrivé lance les 15 dernières secondes.
+        etincelles(e, a, F.couleur(e, a), a === moi ? 16 : 6, 1.2, 0.6, 1.0);
+        if (a === moi) {
+          F.jouerSon(b === 1 ? 'dore' : 'marque'); F.vibrer(40);
+          if (b === 1) F.jeu.annonce(T('hud.moiPremier'), { ms: 1800 });
+          else F.jeu.annonce(T('hud.abord'), { ms: 1400 });
+        } else {
+          sonLimite('pop', 120, { h: Math.max(0, 6 - b) });
+          if (b === 1 && moi >= 0 && !e.ar[moi]) {
+            F.jeu.annonce(T('hud.premier'), { ms: 1800, petit: true });
+            if (!vu('premierVu')) F.jeu.coach(T('conseil.premier'), 4000);
+          }
+        }
+      }
+    },
+
+    // Conseil au premier « Partez ! » : le principe, puis l'équipe ou la charge.
+    aide: function (e) {
+      if (!P.vus.aideJeu) { P.vus.aideJeu = 1; return T('aide.jeu'); }
+      if (e.nt < e.n && !vu('aideEquipe')) return T('aide.equipe');
+      if (!vu('aideCharge')) return T('aide.charge');
+      return T('aide.jeu');
+    },
+    nouvelleManche: function () { annonces.fin = false; },
+
+    // Bilan : équipes de la meilleure à la moins bonne (trophées, puis places additionnées, puis ratés :
+    // la même règle que la simulation).
+    classement: function (e) {
+      var l = equipes(e), seul = e.nt === e.n;
+      l.sort(function (a, b) { return -O.devant(e, a, b) || a - b; });
+      var r = [], rang = 0;
+      for (var i = 0; i < l.length; i++) {
+        var t = l[i], c = membre(e, t);
+        if (i === 0 || O.devant(e, l[i - 1], t) !== 0) rang = i + 1;
+        var valeur, detail;
+        if (e.nm > 1) {
+          valeur = T('bilan.points', { n: e.pt[t] });
+          detail = T(seul ? 'bilan.place' : 'bilan.places', { n: e.tt[t] });
+        } else if (seul) {
+          valeur = T('bilan.place', { n: e.pl[c] });
+          detail = e.ar[c] ? T('bilan.temps', { t: secondes(e.ar[c] - e.t0) }) : T('bilan.pasArrive');
+        } else {
+          valeur = T('bilan.places', { n: e.tt[t] });
+          detail = T('bilan.rates', { n: O.ratesEquipe(e, t) });
+        }
+        r.push({ t: t, rang: rang, valeur: valeur, detail: detail });
+      }
+      return r;
+    },
+    // Étoiles : victoire ; à bord en a secondes au plus ; à bord avec b ratés au plus.
+    etoiles: function (e, moi, L, gagne) {
+      var ar = e.ar[moi];
+      return (gagne ? 1 : 0) | (ar > 0 && ar - e.t0 <= L.a * 20 ? 2 : 0) | (ar > 0 && e.nrt[moi] <= L.b ? 4 : 0);
+    },
+    defis: function (L) {
+      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T('defi.temps', { n: L.a }), L.b ? T('defi.rates', { n: L.b }) : T('defi.sansRate')];
+    },
+    infoNiveau: function (L) {
+      var nt = ntDe(L), qui;
+      if (!L.eq) qui = T('info.chacun', { n: L.n });
+      else if (nt === 2) qui = T('info.contre', { n: L.n / 2 });
+      else qui = T('info.duos', { t: nt, n: L.n / nt });
+      return [qui, T('carte.' + O.CARTES[L.ca]), T('info.longueur', { n: Math.round(O.piste(L.ca).long / 1000) })].join(' · ');
+    },
+    texteNiveau: function (L, n) { return T('lecon.n' + n); },
+    stats: function (e, moi) {
+      var l = [];
+      if (e.nm > 1) l.push([T('st.victoires'), F.nombre(e.nv[moi])]);
+      else {
+        l.push([T('st.place'), F.nombre(e.pl[moi] || 0)]);
+        l.push([T('st.temps'), e.ar[moi] ? secondes(e.ar[moi] - e.t0) : '–']);
+      }
+      l.push([T('st.rates'), F.nombre(e.nrt[moi])]);
+      l.push([T('st.sauts'), F.nombre(e.ns[moi])]);
+      if (e.nm > 1) l.push([T('st.turbos'), F.nombre(e.nu[moi])]);
+      l.push([T('st.renverses'), F.nombre(e.nh[moi])]);
+      l.push([T('st.pousses'), F.nombre(e.nf[moi])]);
+      return l;
+    },
+
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties
+    // entre robots (outils/essais.mjs apercus) : le joueur au milieu d'un peloton devant un danger.
+    apercu: function (n) {
+      var A = [null,
+        { graine: 31, ticks: O.PREPARATION + 260, config: { niv: 8, ctl: [1, 1, 1, 1, 1, 1, 1, 1] } },
+        { graine: 12, ticks: O.PREPARATION + 420, mode: 'equipes', carte: 'labo' },
+        { graine: 5, ticks: O.PREPARATION + 380, mode: 'chacun8', carte: 'passerelles' }][n] || null;
+      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
+      if (A.mode) { A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine); if (A.carte) A.config.carte = A.carte; }
+      return { graine: A.graine, ticks: A.ticks, config: A.config };
+    },
+    apercuApres: function (n, e) {
+      var M = F.jeu.M;
+      if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; M.ne = e.ne; }
+      annonces.man = e.man; annonces.fin = true;
+      F.$('annonce').textContent = '';
+      F.montrer('coach', false);
+    },
+  };
+
+  // Capsule qui décolle (dessin de la scène) : grondement, plus fort pour la mienne.
+  F.scene.G.surDecollage = function (c) {
+    var M = F.jeu.M;
+    if (M && c === M.moi) F.jouerSon('capsule'); else sonLimite('capsule', 900);
+  };
+
+  // Conseils de route : à l'approche d'une nouveauté du parcours, une fois pour toutes.
+  var CONSEILS = { p: 'conseil.porte', g: 'conseil.gravite', v: 'conseil.vent', c: 'conseil.conduit', e: 'aide.danger', r: 'aide.danger', o: 'aide.danger' };
+  var VUS = { p: 'porteVue', g: 'graviteVue', v: 'ventVu', c: 'conduitVu', e: 'dangerVu', r: 'dangerVu', o: 'dangerVu' };
+  var routeT = 0;
+  function conseilsDeRoute(e, moi) {
+    var t = performance.now();
+    if (t - routeT < 400 || !O.enCourse(e, moi)) return;
+    routeT = t;
+    var M = F.jeu.M;
+    if (M && M.coachJusqua && t < M.coachJusqua) return;            // un conseil à la fois
+    var Pst = O.piste(e.ca), d = e.pd[moi], l = Pst.pieces;
+    for (var i = 0; i < l.length; i++) {
+      var p = l[i], cle = CONSEILS[p.s];
+      if (!cle || P.vus[VUS[p.s]]) continue;
+      var ec = p.d - p.b - d;
+      if (ec > 0 && ec < 9000) { P.vus[VUS[p.s]] = 1; F.jeu.coach(T(cle), 4500); return; }
+    }
+  }
+})();
+/*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
  * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
  * ou en remplacer dans F.regles.sons : { nom: function (o, outils) } (outils.note, outils.bruit : ceux d'ici).
@@ -10505,6 +12410,399 @@ void main() {
       JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { F.carriere = false; F.charger({ fe: { op: P.op } }); F.aller('titre'); } });
       peindreOptions();
       return partie;
+    },
+  };
+})();
+/*
+ * 70-lecons (Course aux Capsules) : petites animations de la fiche d'un niveau (dessin 2D vu du dessus, sans
+ * texte). Un tronçon de couloir de la station, l'arrivée en haut (les capsules), le départ en bas ; mon
+ * coureur porte l'anneau blanc, les autres la couleur de leur équipe.
+ *  saut    : je saute un fossé (un adversaire y tombe), puis une dalle jaune me lance.
+ *  charge  : je charge un coureur qui me double : il fait la culbute.
+ *  sas     : je passe sous un sas qui s'allume, je tombe de la passerelle, je repars du sas.
+ *  pousse  : sur une passerelle, je pousse un coureur vers le vide.
+ *  portes  : j'attends que la porte du milieu s'ouvre ; un coureur marche sur une plaque allumée.
+ *  equipe  : mon coéquipier et moi montons à bord ; je bouscule le rouge qui le rattrapait.
+ *  rayon   : un rayon balaie le sol ; je saute quand il passe sous moi, un autre se fait toucher.
+ *  depart  : huit coureurs au départ, les feux passent au vert, tout le monde s'élance.
+ *  pylone  : un bras de rayon tourne ; je passe juste derrière lui ; un autre prend le conduit.
+ *  gravite : je flotte au-dessus d'un trou ; une rafale de ventilateur pousse un coureur dans le vide.
+ * F.lecons.jouer(canvas, n) → { arreter }.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE;
+  var BLEU = 0, ROUGE = 1, VERT = 2, JAUNE = 3, VIOLET = 4, ORANGE = 5, ROSE = 6, TURQUOISE = 7;
+  var CW = 3.0;                                    // demi-largeur du couloir dessiné
+  var PI = Math.PI;
+
+  // coureurs : { c, moi, lin (vitesse constante), cles: [[t, x, y]], sauts, charges, culbutes, chutes,
+  // zaps, flotte, caches, bulles : [[t0, t1]] } ; décor : trous, dalles, blocs [x0, y0, x1, y1], sas
+  // [{ y, t }], portes [{ y, ouvertes: [[x, [[t0, t1]…]]] }], plaques [{ r: [x0, y0, x1, y1], on, alerte }],
+  // rayon { y0, y1, per, t0 }, pylone { x, y, L, w }, conduit [x0, x1, y0, y1], gravite [x0, y0, x1, y1],
+  // vent { y, de: −1|1, on: [[t0, t1]] }, feux (temps du vert) ; evts : [t, 'choc' | 'rate' | 'zap' | 'flash' | 'turbo', x, y].
+  var SCRIPTS = {
+    saut: {
+      duree: 6.6,
+      trous: [[-CW, -0.5, CW, 0.5]], dalles: [[-0.8, -2.8, 0.8, -1.8]], sas: [{ y: 2.3, t: 0.55 }],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, 0, 3.6], [1.5, 0, 1.0], [2.2, 0, -0.95], [2.75, 0, -1.85], [3.25, 0, -3.3], [3.7, 0, -4.1]], sauts: [[1.5, 2.2]], caches: [[3.8, 6.6]] },
+        { c: ROUGE, cles: [[0, 1.6, 3.9], [1.8, 1.5, 0.35], [3.6, 1.5, 0.35], [3.61, 1.4, 2.8], [6.6, 1.3, 0.9]], chutes: [[1.8, 2.9]], caches: [[2.9, 3.6]], bulles: [[3.6, 4.8]] },
+      ],
+      evts: [[1.8, 'rate', 1.5, 0.35], [2.75, 'turbo', 0, -1.85], [3.6, 'flash', 1.4, 2.8], [3.8, 'flash', 0, -4.1]],
+    },
+    charge: {
+      duree: 6.4,
+      blocs: [[-2.7, -1.6, -1.7, -0.6], [1.8, -3.4, 2.8, -2.4]],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, -0.8, 3.6], [1.4, -0.5, 1.6], [1.6, -0.35, 1.35], [1.9, 0.1, 0.9], [2.6, -0.2, 0.0], [4.6, -0.3, -2.6], [6.4, -0.3, -3.4]], charges: [[1.6, 1.9]] },
+        { c: ROUGE, cles: [[0, 0.9, 3.0], [1.6, 0.55, 1.05], [1.9, 0.5, 0.95], [2.5, 1.6, 0.6], [3.2, 1.6, 0.6], [6.4, 1.0, -2.0]], culbutes: [[1.9, 2.6]] },
+      ],
+      evts: [[1.9, 'choc', 0.4, 0.9]],
+    },
+    sas: {
+      duree: 7.2,
+      trous: [[-CW, -2.2, -0.7, 0.4], [0.7, -2.2, CW, 0.4]], sas: [{ y: 1.6, t: 1.1 }],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, 0, 3.6], [1.1, 0, 1.6], [2.0, 0, 0.2], [2.6, 0.95, -0.4], [3.9, 0.95, -0.4], [3.91, 0, 1.2], [5.0, 0, 0.0], [6.4, 0, -2.8], [7.2, 0, -3.3]],
+          chutes: [[2.6, 3.4]], caches: [[3.4, 3.9]], bulles: [[3.9, 5.1]] },
+        { c: ORANGE, cles: [[0, -0.4, 4.4], [2.4, -0.2, 1.8], [7.2, 0, -3.8]] },
+      ],
+      evts: [[1.1, 'flash', 0, 1.6], [2.6, 'rate', 0.95, -0.4], [3.9, 'flash', 0, 1.2]],
+    },
+    pousse: {
+      duree: 6.8,
+      trous: [[-CW, -2.4, -1.1, 1.4], [1.1, -2.4, CW, 1.4]],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, -0.3, 3.6], [1.6, -0.3, 1.0], [2.0, -0.1, 0.2], [2.3, 0.2, -0.1], [3.4, 0, -1.4], [6.8, 0, -3.6]], charges: [[2.0, 2.3]] },
+        { c: ROUGE, cles: [[0, 0.6, 3.2], [1.6, 0.6, 0.6], [2.0, 0.55, 0.0], [2.3, 0.8, -0.2], [2.6, 1.55, -0.4]], culbutes: [[2.3, 2.6]], chutes: [[2.6, 3.6]], caches: [[3.6, 6.8]] },
+        { c: VERT, cles: [[0, 0.2, 4.6], [6.8, -0.1, -0.6]] },
+      ],
+      evts: [[2.3, 'choc', 0.4, -0.1], [2.6, 'rate', 1.55, -0.4]],
+    },
+    portes: {
+      duree: 7.2,
+      portes: [{ y: -0.2, ouvertes: [[-2.0, [[0, 2.0], [5.6, 7.2]]], [0, [[2.6, 5.0]]], [2.0, [[0.4, 1.6], [4.4, 6.4]]]] }],
+      plaques: [{ r: [1.1, 1.3, 2.9, 2.2], on: [[0.8, 2.0], [4.0, 5.2]], alerte: [[0.3, 0.8], [3.5, 4.0]] }],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, 0, 3.6], [1.4, 0, 0.7], [2.6, 0, 0.6], [3.2, 0, -0.6], [5.0, -0.2, -2.6], [7.2, -0.2, -3.4]] },
+        { c: ROUGE, cles: [[0, 1.9, 3.6], [1.0, 1.9, 1.75]], zaps: [[1.0, 1.9]], caches: [[1.9, 7.2]] },
+        { c: JAUNE, cles: [[0, -2.0, 4.4], [1.6, -2.0, 0.6], [2.0, -2.0, 0.55], [6.0, -2.0, 0.55], [7.2, -2.0, -0.8]] },
+      ],
+      evts: [[1.0, 'zap', 1.9, 1.75]],
+    },
+    equipe: {
+      duree: 7.0,
+      capsules: true,
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, -1.2, 3.6], [1.8, -0.6, 1.2], [2.1, -0.2, 0.8], [2.4, 0.3, 0.4], [4.4, -0.6, -2.6], [5.0, -0.75, -4.1]], charges: [[2.1, 2.4]], caches: [[5.1, 7.0]] },
+        { c: BLEU, cles: [[0, 0.6, 3.4], [2.4, 0.9, 0.2], [4.4, 1.0, -3.0], [4.9, 1.1, -4.1]], caches: [[5.0, 7.0]] },
+        { c: ROUGE, cles: [[0, 1.6, 3.8], [2.1, 0.45, 0.8], [2.4, 0.45, 0.7], [3.1, 1.1, 0.6], [3.6, 1.1, 0.6], [7.0, 0.4, -3.6]], culbutes: [[2.4, 3.1]] },
+        { c: ROUGE, lin: true, cles: [[0, -2.2, 3.9], [7.0, -2.0, -3.8]] },
+      ],
+      evts: [[2.4, 'choc', 0.4, 0.6], [5.0, 'flash', -0.75, -4.1], [4.9, 'flash', 1.1, -4.1]],
+    },
+    rayon: {
+      duree: 7.2,
+      rayon: { y0: -1.6, y1: 1.2, per: 2.4 },
+      coureurs: [
+        { c: BLEU, moi: true, lin: true, cles: [[0, 0, 3.6], [3.6, 0, -2.88], [4.6, -0.2, -3.6], [7.2, -0.2, -3.6]], sauts: [[2.35, 2.9]] },
+        { c: ROUGE, lin: true, cles: [[0, 1.6, 3.0], [1.2, 1.6, 1.2]], zaps: [[1.2, 2.1]], caches: [[2.1, 7.2]] },
+      ],
+      evts: [[1.2, 'zap', 1.6, 1.2]],
+    },
+    depart: {
+      duree: 6.0,
+      feux: 1.3,
+      coureurs: (function () {
+        var cols = [JAUNE, ORANGE, BLEU, ROUGE, ROSE, VERT, TURQUOISE, VIOLET], l = [];
+        var arr = [-3.0, -2.2, -3.4, -2.8, -1.6, -2.5, -3.2, -2.0];
+        for (var i = 0; i < 8; i++) {
+          var x = -2.625 + 0.75 * i, p = { c: cols[i], moi: i === 2, lin: true, cles: [[0, x, 3.5], [1.3, x, 3.5], [1.6 + (i % 3) * 0.08, x, 3.0], [6.0, x * 0.7, arr[i]]] };
+          if (i === 4) { p.lin = false; p.cles = [[0, x, 3.5], [1.3, x, 3.5], [2.2, x - 0.1, 1.6], [2.9, x + 0.5, 1.4], [6.0, x + 0.4, -0.6]]; p.culbutes = [[2.2, 2.9]]; }
+          if (i === 5) { p.lin = false; p.cles = [[0, x, 3.5], [1.3, x, 3.5], [2.0, x - 0.3, 2.0], [2.2, x - 0.5, 1.7], [6.0, x - 0.9, -2.4]]; p.charges = [[1.95, 2.25]]; }
+          l.push(p);
+        }
+        return l;
+      })(),
+      evts: [[2.2, 'choc', 0.25, 1.6]],
+    },
+    pylone: {
+      duree: 7.0,
+      pylone: { x: 0, y: -0.4, L: 2.0, w: 1.6 },
+      conduit: [2.1, 2.85, -2.6, 2.0],
+      plaques: [{ r: [2.15, 0.3, 2.8, 1.1], on: [[1.0, 1.8], [4.0, 4.8]], alerte: [[0.6, 1.0], [3.6, 4.0]] }],
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, -1.6, 3.6], [1.6, -1.6, 1.4], [2.4, -1.6, 1.3], [3.6, -1.6, -2.1], [5.4, -1.4, -3.6], [7.0, -1.4, -3.6]] },
+        { c: ROUGE, lin: true, cles: [[0, 2.47, 3.6], [7.0, 2.47, -3.6]] },
+      ],
+      evts: [],
+    },
+    gravite: {
+      duree: 7.2,
+      trous: [[-CW, -1.8, CW, 0.6], [1.8, 1.1, CW, 2.1]], gravite: [-1.1, -1.9, 1.1, 0.7],
+      vent: { y: 1.6, de: -1, on: [[0.8, 2.4], [4.8, 6.4]] },
+      coureurs: [
+        { c: BLEU, moi: true, cles: [[0, -0.6, 3.8], [1.4, -0.4, 1.6], [2.0, 0, 0.6], [4.4, 0, -1.8], [5.4, 0, -3.2], [7.2, 0, -3.6]], flotte: [[2.0, 4.4]] },
+        { c: ROUGE, cles: [[0, 1.0, 3.6], [1.2, 1.2, 1.8], [1.8, 2.3, 1.6]], chutes: [[1.8, 2.8]], caches: [[2.8, 7.2]] },
+      ],
+      evts: [[1.8, 'rate', 2.3, 1.6]],
+    },
+  };
+  var LECONS = [null, 'saut', 'charge', 'sas', 'pousse', 'portes', 'equipe', 'rayon', 'depart', 'rayon', 'pylone',
+    'equipe', 'gravite', 'pylone', 'equipe', 'gravite', 'portes', 'equipe', 'pylone', 'equipe', 'depart'];
+
+  // Position à l'instant t (en douceur entre deux clés, ou à vitesse constante).
+  function position(cles, t, lin) {
+    if (t <= cles[0][0]) return [cles[0][1], cles[0][2]];
+    for (var i = 0; i + 1 < cles.length; i++) {
+      var a = cles[i], b = cles[i + 1];
+      if (t <= b[0]) {
+        var f = (t - a[0]) / Math.max(0.001, b[0] - a[0]);
+        if (!lin) f = f * f * (3 - 2 * f);
+        return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+      }
+    }
+    var z = cles[cles.length - 1];
+    return [z[1], z[2]];
+  }
+  function dans(l, t) { if (!l) return -1; for (var i = 0; i < l.length; i++) if (t >= l[i][0] && t < l[i][1]) return (t - l[i][0]) / (l[i][1] - l[i][0]); return -1; }
+  function cap(p, t) {
+    var q = position(p.cles, t, p.lin), d = position(p.cles, t + 0.08, p.lin), dx = d[0] - q[0], dy = d[1] - q[1];
+    if (Math.abs(dx) + Math.abs(dy) < 0.002) { var av = position(p.cles, t - 0.08, p.lin); dx = q[0] - av[0]; dy = q[1] - av[1]; }
+    return Math.abs(dx) + Math.abs(dy) < 0.002 ? -PI / 2 : Math.atan2(dy, dx);
+  }
+
+  var VIF = [];
+  function rgb(i) {
+    if (!VIF.length) F.COULEURS.forEach(function (h) { VIF.push(((h >> 16) & 255) + ',' + ((h >> 8) & 255) + ',' + (h & 255)); });
+    return VIF[i];
+  }
+  function css(i, a) { return 'rgba(' + rgb(i) + ',' + (a === undefined ? 1 : a) + ')'; }
+  function halo(ctx, x, y, r, c, a) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(' + c + ',' + a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); ctx.fill();
+  }
+  function etoile(ctx, x, y, r, couleur) {
+    ctx.fillStyle = couleur; ctx.beginPath();
+    for (var k = 0; k < 10; k++) {
+      var a = -PI / 2 + k * PI / 5, rr = k % 2 ? r * 0.45 : r;
+      if (k) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function rectT(ctx, X, Y, r) { ctx.fillRect(X(r[0]), Y(r[1]), X(r[2]) - X(r[0]), Y(r[3]) - Y(r[1])); }
+  function hash(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+  function vide(ctx, X, Y, r, s, t) {
+    // Trou : le vide et ses étoiles, bord ambré.
+    ctx.fillStyle = '#020309'; rectT(ctx, X, Y, r);
+    ctx.save(); ctx.beginPath(); ctx.rect(X(r[0]), Y(r[1]), X(r[2]) - X(r[0]), Y(r[3]) - Y(r[1])); ctx.clip();
+    for (var i = 0; i < 40; i++) {
+      var sx = X(r[0]) + hash(i * 3.1 + r[0]) * (X(r[2]) - X(r[0])), sy = Y(r[1]) + ((hash(i * 7.7 + r[1]) + t * 0.02) % 1) * (Y(r[3]) - Y(r[1]));
+      ctx.fillStyle = 'rgba(200,215,255,' + (0.3 + 0.6 * hash(i * 5.3)).toFixed(2) + ')';
+      ctx.fillRect(sx, sy, 1.6, 1.6);
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,173,58,0.85)'; ctx.lineWidth = Math.max(2, s * 0.06);
+    ctx.setLineDash([s * 0.22, s * 0.16]);
+    ctx.strokeRect(X(r[0]), Y(r[1]), X(r[2]) - X(r[0]), Y(r[3]) - Y(r[1]));
+    ctx.setLineDash([]);
+  }
+
+  function coureur(ctx, s, X, Y, p, t) {
+    if (dans(p.caches, t) >= 0) return null;
+    var q = position(p.cles, t, p.lin), a = cap(p, t), x = X(q[0]), y = Y(q[1]), r = s * 0.28;
+    var ch = dans(p.charges, t), cu = dans(p.culbutes, t), sa = dans(p.sauts, t), cht = dans(p.chutes, t), zp = dans(p.zaps, t), fl = dans(p.flotte, t);
+    var echelle = 1, alpha = 1, h = 0;
+    if (sa >= 0) { h = Math.sin(sa * PI); echelle = 1 + h * 0.35; }
+    if (fl >= 0) { h = 0.35 + Math.sin(t * 4) * 0.08; echelle = 1.12; }
+    if (cht >= 0) { echelle = Math.max(0.05, 1 - cht); alpha = 1 - cht * 0.6; }
+    if (zp >= 0) { echelle = zp > 0.7 ? Math.max(0.05, 1 - (zp - 0.7) / 0.3) : 1; }
+    // Ombre (décalée quand il est en l'air), puis anneau au sol.
+    if (cht < 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(x + s * (0.05 + h * 0.25), y + s * (0.07 + h * 0.3), r * 1.0, r * 0.85, 0, 0, PI * 2); ctx.fill();
+      halo(ctx, x, y, r * (ch >= 0 ? 3.0 : 2.0), rgb(p.c), ch >= 0 ? 0.5 : 0.25);
+      if (p.moi) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.55 + Math.sin(t * 5) * 1.5, 0, PI * 2); ctx.stroke(); }
+      else { ctx.strokeStyle = css(p.c, 0.85); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, PI * 2); ctx.stroke(); }
+    }
+    if (ch >= 0) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ctx.strokeStyle = css(p.c, 0.9); ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      for (var j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(-r * 1.3, j * r * 0.5); ctx.lineTo(-r * (2.6 + Math.abs(j) * 0.4), j * r * 0.5); ctx.stroke(); }
+      ctx.restore();
+    }
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y - h * s * 0.15);
+    ctx.rotate(a + (cu >= 0 ? cu * PI * 2 : 0) + (cht >= 0 ? cht * 5 : 0));
+    ctx.scale(echelle, echelle);
+    // Combinaison grise, épaulettes de la couleur de l'équipe, casque bulle avec son reflet.
+    ctx.fillStyle = '#3a404e'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.75, r * 1.05, 0, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = css(p.c); ctx.beginPath(); ctx.ellipse(-r * 0.05, -r * 0.82, r * 0.38, r * 0.3, 0, 0, PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-r * 0.05, r * 0.82, r * 0.38, r * 0.3, 0, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = '#d9c0a0'; ctx.beginPath(); ctx.arc(r * 0.12, 0, r * 0.42, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(190,225,255,0.35)'; ctx.beginPath(); ctx.arc(r * 0.12, 0, r * 0.6, 0, PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,245,255,0.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r * 0.12, 0, r * 0.6, 0, PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(r * 0.3, -r * 0.25, r * 0.16, r * 0.08, -0.6, 0, PI * 2); ctx.fill();
+    ctx.restore();
+    // Décharge : il clignote et grésille.
+    if (zp >= 0 && Math.sin(t * 60) > 0) {
+      ctx.strokeStyle = 'rgba(160,230,255,0.95)'; ctx.lineWidth = 2;
+      for (var z = 0; z < 4; z++) { var an = hash(z + Math.floor(t * 20)) * PI * 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * r * 1.6, y + Math.sin(an) * r * 1.6); ctx.lineTo(x + Math.cos(an + 0.4) * r * 2.1, y + Math.sin(an + 0.4) * r * 2.1); ctx.stroke(); }
+    }
+    if (cu >= 0) for (var e = 0; e < 3; e++) { var an2 = t * 6 + e * 2.1; etoile(ctx, x + Math.cos(an2) * r * 1.4, y + Math.sin(an2) * r * 1.4, r * 0.3, '#fff3a8'); }
+    if (dans(p.bulles, t) >= 0) {
+      ctx.strokeStyle = 'rgba(157,255,200,' + (0.55 + 0.25 * Math.sin(t * 12)).toFixed(2) + ')'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, PI * 2); ctx.stroke();
+    }
+    return { x: x, y: y };
+  }
+
+  function dessiner(ctx, cv, sc, t) {
+    var W = cv.width, H = cv.height, s = Math.min(W, H) / 2 / 4.6, cx = W / 2, cy = H / 2, i;
+    function X(x) { return cx + x * s; }
+    function Y(y) { return cy + y * s; }
+    // Fond : la coque de la station, puis le plancher du couloir (tôles et rivets).
+    ctx.fillStyle = '#05060b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#1c2029'; ctx.fillRect(X(-CW), 0, CW * 2 * s, H);
+    ctx.strokeStyle = 'rgba(140,150,175,0.13)'; ctx.lineWidth = 1;
+    for (var g = -4; g <= 4; g += 1) { ctx.beginPath(); ctx.moveTo(X(-CW), Y(g)); ctx.lineTo(X(CW), Y(g)); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+    // Murs et leurs bandeaux lumineux ; la lumière d'alerte balaie le couloir.
+    ctx.fillStyle = '#2c313d'; ctx.fillRect(X(-CW) - s * 0.35, 0, s * 0.35, H); ctx.fillRect(X(CW), 0, s * 0.35, H);
+    ctx.fillStyle = 'rgba(255,90,60,0.85)'; ctx.fillRect(X(-CW) - s * 0.08, 0, s * 0.05, H); ctx.fillRect(X(CW) + s * 0.03, 0, s * 0.05, H);
+    var al = Math.max(0, Math.sin(t * 3.2)); halo(ctx, X(-CW), Y(((t * 0.9) % 2) * 4.6 - 4.6), s * 2.2, '255,50,30', 0.18 * al);
+    (sc.blocs || []).forEach(function (b) {
+      ctx.fillStyle = '#0c0e14'; ctx.fillRect(X(b[0]) + s * 0.08, Y(b[1]) + s * 0.1, (b[2] - b[0]) * s, (b[3] - b[1]) * s);
+      ctx.fillStyle = '#4a5162'; rectT(ctx, X, Y, b);
+      ctx.strokeStyle = '#ffad3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(b[0]), Y(b[1])); ctx.lineTo(X(b[2]), Y(b[3])); ctx.stroke();
+    });
+    (sc.trous || []).forEach(function (r) { vide(ctx, X, Y, r, s, t); });
+    if (sc.gravite) {
+      var gz = sc.gravite;
+      ctx.fillStyle = 'rgba(80,220,255,0.16)'; rectT(ctx, X, Y, gz);
+      ctx.strokeStyle = 'rgba(120,235,255,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([s * 0.15, s * 0.12]);
+      ctx.strokeRect(X(gz[0]), Y(gz[1]), (gz[2] - gz[0]) * s, (gz[3] - gz[1]) * s); ctx.setLineDash([]);
+      for (i = 0; i < 14; i++) { var px = gz[0] + hash(i * 2.3) * (gz[2] - gz[0]), py = gz[1] + ((hash(i * 4.1) + t * 0.05) % 1) * (gz[3] - gz[1]); ctx.fillStyle = 'rgba(170,240,255,0.6)'; ctx.fillRect(X(px), Y(py), 2, 2); }
+    }
+    (sc.dalles || []).forEach(function (r) {
+      ctx.fillStyle = 'rgba(255,200,40,0.85)'; rectT(ctx, X, Y, r);
+      ctx.strokeStyle = '#1c2029'; ctx.lineWidth = Math.max(2, s * 0.08);
+      for (var k = 0; k < 3; k++) {
+        var yy = r[1] + (r[3] - r[1]) * (0.25 + k * 0.28) - ((t * 1.2) % 0.28) * (r[3] - r[1]);
+        ctx.beginPath(); ctx.moveTo(X(r[0] + 0.15), Y(yy + 0.25)); ctx.lineTo(X((r[0] + r[2]) / 2), Y(yy)); ctx.lineTo(X(r[2] - 0.15), Y(yy + 0.25)); ctx.stroke();
+      }
+    });
+    if (sc.conduit) {
+      var cd = sc.conduit;
+      ctx.fillStyle = 'rgba(40,46,60,0.9)'; ctx.fillRect(X(cd[0]), Y(cd[2]), (cd[1] - cd[0]) * s, (cd[3] - cd[2]) * s);
+      ctx.strokeStyle = 'rgba(255,173,58,0.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(X(cd[0]), Y(cd[2])); ctx.lineTo(X(cd[0]), Y(cd[3])); ctx.moveTo(X(cd[1]), Y(cd[2])); ctx.lineTo(X(cd[1]), Y(cd[3])); ctx.stroke();
+    }
+    (sc.plaques || []).forEach(function (pl) {
+      var on = dans(pl.on, t) >= 0, al2 = dans(pl.alerte, t) >= 0;
+      ctx.fillStyle = '#2a3040'; rectT(ctx, X, Y, pl.r);
+      if (on) { ctx.fillStyle = 'rgba(150,225,255,' + (0.55 + 0.3 * Math.sin(t * 40)).toFixed(2) + ')'; rectT(ctx, X, Y, pl.r); }
+      else if (al2 && Math.sin(t * 50) > 0) { ctx.fillStyle = 'rgba(255,176,32,0.45)'; rectT(ctx, X, Y, pl.r); }
+      ctx.strokeStyle = on ? '#bff0ff' : 'rgba(255,173,58,0.7)'; ctx.lineWidth = 2; ctx.strokeRect(X(pl.r[0]), Y(pl.r[1]), (pl.r[2] - pl.r[0]) * s, (pl.r[3] - pl.r[1]) * s);
+    });
+    // Sas : arche au travers du couloir, orange, puis verte une fois franchie.
+    (sc.sas || []).forEach(function (a) {
+      var fait = t >= a.t;
+      ctx.fillStyle = fait ? '#5dff9a' : '#ff8a2a';
+      ctx.fillRect(X(-CW), Y(a.y) - s * 0.07, CW * 2 * s, s * 0.14);
+      ctx.fillStyle = '#59606e'; ctx.fillRect(X(-CW) - s * 0.3, Y(a.y) - s * 0.22, s * 0.4, s * 0.44); ctx.fillRect(X(CW) - s * 0.1, Y(a.y) - s * 0.22, s * 0.4, s * 0.44);
+      if (fait) halo(ctx, cx, Y(a.y), s * 2.2, '93,255,154', 0.12);
+    });
+    // Portes blindées : un mur avec des passages qui s'ouvrent à tour de rôle.
+    (sc.portes || []).forEach(function (pt) {
+      ctx.fillStyle = '#4a5162'; ctx.fillRect(X(-CW), Y(pt.y) - s * 0.18, CW * 2 * s, s * 0.36);
+      pt.ouvertes.forEach(function (o) {
+        var ouvert = dans(o[1], t) >= 0, l = 0.6;
+        ctx.fillStyle = ouvert ? '#1c2029' : '#6b7386'; ctx.fillRect(X(o[0] - l), Y(pt.y) - s * 0.18, l * 2 * s, s * 0.36);
+        if (!ouvert) { ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(o[0]), Y(pt.y) - s * 0.18); ctx.lineTo(X(o[0]), Y(pt.y) + s * 0.18); ctx.stroke(); }
+        ctx.fillStyle = ouvert ? '#5dff9a' : '#ff3b2f'; ctx.beginPath(); ctx.arc(X(o[0] + l + 0.12), Y(pt.y), s * 0.07, 0, PI * 2); ctx.fill();
+      });
+    });
+    // Ventilateur : grille sur le mur, rafales en traits.
+    if (sc.vent) {
+      var v = sc.vent, actif = dans(v.on, t) >= 0, xm = v.de < 0 ? -CW : CW;
+      ctx.fillStyle = '#59606e'; ctx.beginPath(); ctx.arc(X(xm), Y(v.y), s * 0.42, 0, PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(X(xm), Y(v.y)); ctx.rotate(t * (actif ? 14 : 2));
+      ctx.strokeStyle = '#1c2029'; ctx.lineWidth = 3; for (var hh = 0; hh < 3; hh++) { ctx.rotate(PI * 2 / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * 0.36, 0); ctx.stroke(); }
+      ctx.restore();
+      if (actif) {
+        ctx.strokeStyle = 'rgba(220,235,255,0.55)'; ctx.lineWidth = 2;
+        for (i = 0; i < 7; i++) { var u = (t * 1.3 + hash(i) ) % 1, yy2 = v.y + (hash(i * 3.3) - 0.5) * 0.9, xa = xm - v.de * (0.4 + u * 4.6); ctx.beginPath(); ctx.moveTo(X(xa), Y(yy2)); ctx.lineTo(X(xa - v.de * 0.6), Y(yy2)); ctx.stroke(); }
+      }
+    }
+    // Rayon balayant : une ligne rouge d'un mur à l'autre, qui va et vient.
+    if (sc.rayon) {
+      var ry = sc.rayon, m = (t % ry.per) / ry.per, tri = m < 0.5 ? m * 2 : 2 - m * 2, yr = ry.y0 + (ry.y1 - ry.y0) * tri;
+      halo(ctx, cx, Y(yr), s * 1.2, '255,50,40', 0.18);
+      ctx.fillStyle = 'rgba(255,60,50,0.95)'; ctx.fillRect(X(-CW), Y(yr) - s * 0.05, CW * 2 * s, s * 0.1);
+      ctx.fillStyle = '#fff'; ctx.fillRect(X(-CW), Y(yr) - 1, CW * 2 * s, 2);
+      ctx.fillStyle = '#59606e'; ctx.fillRect(X(-CW) - s * 0.3, Y(yr) - s * 0.15, s * 0.3, s * 0.3); ctx.fillRect(X(CW), Y(yr) - s * 0.15, s * 0.3, s * 0.3);
+    }
+    // Pylône : un pied, deux bras de rayon qui tournent.
+    if (sc.pylone) {
+      var py2 = sc.pylone, an = py2.w * t;
+      ctx.save(); ctx.translate(X(py2.x), Y(py2.y)); ctx.rotate(an);
+      ctx.fillStyle = 'rgba(255,60,50,0.95)'; ctx.fillRect(-py2.L * s, -s * 0.05, py2.L * 2 * s, s * 0.1);
+      ctx.fillStyle = '#fff'; ctx.fillRect(-py2.L * s, -1, py2.L * 2 * s, 2);
+      ctx.restore();
+      ctx.fillStyle = '#59606e'; ctx.beginPath(); ctx.arc(X(py2.x), Y(py2.y), s * 0.32, 0, PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3b2f'; ctx.beginPath(); ctx.arc(X(py2.x), Y(py2.y), s * 0.12, 0, PI * 2); ctx.fill();
+    }
+    // Ligne de départ et feux.
+    if (sc.feux !== undefined) {
+      ctx.fillStyle = '#e9edf5'; ctx.fillRect(X(-CW), Y(3.0), CW * 2 * s, s * 0.06);
+      for (i = 0; i < 3; i++) {
+        var vert = t >= sc.feux, alume = vert || t >= sc.feux * (i + 1) / 3.2;
+        ctx.fillStyle = vert ? '#5dff9a' : alume ? '#ff3b2f' : '#3a2020';
+        ctx.beginPath(); ctx.arc(X(-0.5 + i * 0.5), Y(2.6), s * 0.13, 0, PI * 2); ctx.fill();
+      }
+    }
+    // Capsules au bout du couloir.
+    var capY = -4.25;
+    {
+      for (i = 0; i < 8; i++) {
+        var xc = -CW + (2 * i + 1) * CW / 8;
+        ctx.fillStyle = '#0b0d12'; ctx.beginPath(); ctx.arc(X(xc), Y(capY), s * 0.3, 0, PI * 2); ctx.fill();
+        ctx.fillStyle = '#dfe4ec'; ctx.beginPath(); ctx.arc(X(xc), Y(capY), s * 0.26, 0, PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff8a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(xc), Y(capY), s * 0.2, 0, PI * 2); ctx.stroke();
+      }
+    }
+    // Coureurs.
+    sc.coureurs.forEach(function (p) { coureur(ctx, s, X, Y, p, t); });
+    // Évènements : choc, chute, décharge, éclair, turbo.
+    sc.evts.forEach(function (ev) {
+      if (t < ev[0] || t > ev[0] + 1.0) return;
+      var u = (t - ev[0]) / 1.0, x = X(ev[2]), y = Y(ev[3]);
+      if (ev[1] === 'choc' || ev[1] === 'rate' || ev[1] === 'zap') {
+        ctx.strokeStyle = ev[1] === 'choc' ? 'rgba(255,243,168,' + (1 - u).toFixed(2) + ')' : ev[1] === 'zap' ? 'rgba(160,230,255,' + (1 - u).toFixed(2) + ')' : 'rgba(255,255,255,' + (1 - u).toFixed(2) + ')';
+        ctx.lineWidth = 3;
+        for (var a = 0; a < 8; a++) { var ang = a * PI / 4 + 0.3, r0 = s * (0.2 + u * 0.4), r1 = r0 + s * (ev[1] === 'choc' ? 0.35 : 0.2); ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0); ctx.lineTo(x + Math.cos(ang) * r1, y + Math.sin(ang) * r1); ctx.stroke(); }
+      } else if (ev[1] === 'flash') {
+        ctx.strokeStyle = 'rgba(157,255,200,' + (1 - u).toFixed(2) + ')'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y, s * (0.3 + u * 1.3), 0, PI * 2); ctx.stroke();
+      } else if (ev[1] === 'turbo') {
+        ctx.strokeStyle = 'rgba(255,210,58,' + (1 - u).toFixed(2) + ')'; ctx.lineWidth = 2.5;
+        for (var k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * s * 0.2, y + s * (0.5 + u)); ctx.lineTo(x + k * s * 0.2, y + s * (1.1 + u)); ctx.stroke(); }
+      }
+    });
+  }
+
+  F.lecons = {
+    jouer: function (cv, n) {
+      var sc = SCRIPTS[LECONS[n] || 'saut'], ctx = cv.getContext('2d'), t0 = performance.now(), id = 0, fini = false;
+      function image() {
+        if (fini) return;
+        dessiner(ctx, cv, sc, ((performance.now() - t0) / 1000) % sc.duree);
+        id = requestAnimationFrame(image);
+      }
+      image();
+      return { arreter: function () { fini = true; cancelAnimationFrame(id); } };
     },
   };
 })();
