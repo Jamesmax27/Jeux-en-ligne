@@ -9331,7 +9331,7 @@ void main() {
   S.lenteur = function (dtMs) {
     if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
     if (R.lent <= 90) return;
-    if (A.baisser()) { R.lent = 0; G.part.visible = A.qualite > 0 || G.part.visible; }
+    if (A.baisser()) R.lent = 0;
     else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
   };
   S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
@@ -9831,6 +9831,7 @@ void main() {
     if (cle !== PL.cle) { PL.cle = cle; choisirPlateau(nom, np8De(e)); cadre.cle = ''; }
   }
   function decor(maintenant, dt) {
+    G.part.visible = A.qualite > 0;                // qualité 0 (appareil lent) : pas d'étincelles
     if (G.plateau) G.plateau.maj(maintenant);
     G.salle.maj(maintenant);
     majConfettis(dt); majParticules(dt);
