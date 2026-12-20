@@ -1,7 +1,7 @@
 /*
  * 55-equipes : choix des équipes d'une partie en ligne (phase O.PH_CHOIX de la simulation : mode d'équipes,
  * au moins 3 vrais joueurs et un robot ; sinon les premiers arrivés sont déjà ensemble).
- * Une carte par équipe : sa couleur, une étiquette par place (« Toi », « Joueur », « Libre »). Une place
+ * Une carte par équipe : sa couleur, une étiquette par place (« Toi », le pseudo ou « Joueur », « Libre »). Une place
  * libre est tenue par un robot, mais on ne dit pas quel personnage : seulement combien de places sont
  * libres dans chaque équipe. Toucher une équipe (ou les touches 1 à 4) y prend une place libre ;
  * « Valider » (ou Entrée) dit qu'on est prêt : le choix s'arrête dès que tous les vrais joueurs ont validé,
@@ -29,6 +29,9 @@
     F.partie.ordre([O.ORDRE_PRET]);
   }
 
+  // Un autre vrai joueur : son pseudo si le jeu montre les pseudos (52-noms.js), sinon « Joueur ».
+  function nomJoueur(c) { return (F.noms && F.noms.nom(c)) || T('nom.joueur'); }
+
   function carte(e, t, m) {
     var mien = e.eq[m] === t, l = libres(e, t), j = 0, c;
     var b = creer('button', 'equipe-choix' + (mien ? ' mien' : ''));
@@ -43,7 +46,7 @@
     for (c = 0; c < e.nc; c++) {
       if (!e.ac[c] || e.eq[c] !== t || !O.humain(e, c)) continue;
       j++;
-      if (c !== m) places.appendChild(creer('span', 'place joueur', T('nom.joueur') + (e.chx[c] ? ' ✓' : '')));
+      if (c !== m) places.appendChild(creer('span', 'place joueur', nomJoueur(c) + (e.chx[c] ? ' ✓' : '')));
     }
     for (c = 0; c < l; c++) places.appendChild(creer('span', 'place libre', T('choix.libre')));
     b.appendChild(places);
