@@ -159,8 +159,10 @@
     // Coincé (il n'avance plus sans le vouloir) : il change d'idée.
     if (k >= e.rs[c]) {
       var mx = e.px[c] - e.rsx[c], my = e.py[c] - e.rsy[c];
-      if (e.rs[c] && e.rq[c] < 0 && mx * mx + my * my < 300 * 300) {
+      var pose = e.rq[c] >= 0 && surSocle(pl.procs[e.rq[c]], e.px[c], e.py[c]);
+      if (e.rs[c] && !pose && mx * mx + my * my < 300 * 300) {
         var m = alea(e.G * e.G);
+        e.rq[c] = -1;
         e.rex[c] = centre(e, m % e.G); e.rey[c] = centre(e, (m - m % e.G) / e.G);
         var w0 = etape(e, pl, c, e.rex[c], e.rey[c]);
         e.rwx[c] = w0[0]; e.rwy[c] = w0[1]; e.rk[c] = k + 30;

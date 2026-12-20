@@ -151,9 +151,14 @@
     var nb = 0;
     for (i = 0; i < N; i++) if (t[i] === 0) nb++;
     P = { G: G, h: h, HS: G * (CELL >> 1), t: t, ob: ob, procs: procs, P: nb, nav: null };
-    // Cases où un robot peut passer : un drone un peu aminci tient en son centre.
-    var nav = [];
-    for (j = 0; j < G; j++) for (i = 0; i < G; i++) nav.push(sansObstacle(P, (2 * i - G + 1) * (CELL >> 1), (2 * j - G + 1) * (CELL >> 1), 180) ? 1 : 0);
+    // Cases où un robot peut passer : un drone entier y tient, en son centre ou décalé d'un cinquième de
+    // cellule (un couloir de deux cellules passe, un passage d'une seule cellule non).
+    var nav = [], DEC = [0, 80, -80];
+    for (j = 0; j < G; j++) for (i = 0; i < G; i++) {
+      var cx = (2 * i - G + 1) * (CELL >> 1), cy = (2 * j - G + 1) * (CELL >> 1), tient = 0;
+      for (var oy = 0; oy < 3 && !tient; oy++) for (var ox = 0; ox < 3 && !tient; ox++) if (libre(P, cx + DEC[ox], cy + DEC[oy], PR)) tient = 1;
+      nav.push(tient);
+    }
     P.nav = nav;
     return (PLATEAUX[cle] = P);
   }

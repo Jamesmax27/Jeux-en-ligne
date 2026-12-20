@@ -27,7 +27,8 @@ const quoi = process.argv[2] || 'modes';
 const parEquipe = (e, champ) => { const r = new Array(e.nt).fill(0); for (let c = 0; c < e.nc; c++) r[e.eq[c]] += e[champ][c]; return r; };
 
 if (quoi === 'plan') {
-  // Dessin : # composant, P socle, = piste (réseau), . cuivre nu, chiffre : place de départ.
+  // Dessin : # composant, P socle, = piste (réseau), . cuivre nu (, : un robot n'y passe pas), x : hors de
+  // portée de tout drone, chiffre : place de départ.
   const n = Number(process.argv[3] || 8), cartes = process.argv[4] ? process.argv[4].split(',').map(Number) : [0, 1, 2, 3, 4, 5, 6, 7];
   for (const ca of cartes) {
     const G = O.tailleGrille(n), pl = O.plateau(ca, G), lignes = [];
@@ -36,11 +37,31 @@ if (quoi === 'plan') {
     const e = { HS: pl.HS, np8: n <= 2 ? 2 : n <= 4 ? 4 : 8 };
     const dep = new Map();
     for (let s = 0; s < n; s++) { const p = O.caseDepart(e, s); dep.set(Math.floor((p[1] + pl.HS) / O.CELL) * G + Math.floor((p[0] + pl.HS) / O.CELL), s); }
+    // Places à la demi-cellule où un drone tient, reliées au premier départ ; cuivre à portée de pinceau.
+    const m = 2 * G - 1, pas = O.CELL >> 1, X = (a) => (a - (G - 1)) * pas, at = new Uint8Array(m * m);
+    const ok = (a, b) => O.libre(pl, X(a), X(b), O.PR);
+    const d0 = O.caseDepart(e, 0), a0 = Math.round(d0[0] / pas) + G - 1, b0 = Math.round(d0[1] / pas) + G - 1, pile = [b0 * m + a0];
+    at[b0 * m + a0] = 1;
+    while (pile.length) {
+      const u = pile.pop(), ua = u % m, ub = (u - ua) / m;
+      for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const va = ua + da, vb = ub + db;
+        if (va < 0 || vb < 0 || va >= m || vb >= m || at[vb * m + va] || !ok(va, vb)) continue;
+        at[vb * m + va] = 1; pile.push(vb * m + va);
+      }
+    }
+    const portee = (i, j) => {
+      for (let b = Math.max(0, 2 * j - 3); b <= Math.min(m - 1, 2 * j + 3); b++) for (let a = Math.max(0, 2 * i - 3); a <= Math.min(m - 1, 2 * i + 3); a++) {
+        const dx = X(a) - X(2 * i), dy = X(b) - X(2 * j);
+        if (at[b * m + a] && dx * dx + dy * dy <= O.RB * O.RB) return true;
+      }
+      return false;
+    };
     for (let j = 0; j < G; j++) {
       let l = '';
       for (let i = 0; i < G; i++) {
         const c = j * G + i;
-        l += dep.has(c) ? String(dep.get(c)) : pl.t[c] === 1 ? '#' : pl.t[c] === 2 ? 'P' : net.has(c) ? '=' : pl.nav[c] ? '.' : ',';
+        l += dep.has(c) ? String(dep.get(c)) : pl.t[c] === 1 ? '#' : pl.t[c] === 2 ? 'P' : !portee(i, j) ? 'x' : net.has(c) ? '=' : pl.nav[c] ? '.' : ',';
       }
       lignes.push(l);
     }

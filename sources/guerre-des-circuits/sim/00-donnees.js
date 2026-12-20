@@ -83,32 +83,32 @@
   var FORMES = [
     // Carrefour : un processeur au centre, quatre dans les coins, quelques résistances.
     [['p', 0, 0, [[[0, 0], [560, 0]]]],
-      ['p', 640, 640, [[[640, 640], [640, 950]]]],
+      ['p', 760, 760, [[[760, 760], [760, 1000]], [[760, 760], [430, 760]]]],
       ['b', 330, 300, 400, 380, 'resistance'], ['b', 880, 0, 1000, 120, 'connecteur']],
     // Condensateurs : un gros condensateur au centre, une couronne de huit autour, quatre processeurs sur les axes.
-    [['o', 0, 0, 150, 'condensateur'], ['c', 430, 180, 95, 'condensateur'], ['c', 820, 820, 90, 'condensateur'],
+    [['o', 0, 0, 150, 'condensateur'], ['c', 520, 210, 70, 'condensateur'], ['c', 760, 760, 90, 'condensateur'],
       ['p', 0, 640, [[[0, 640], [0, 960]], [[0, 640], [300, 640]]]]],
     // Mémoire : des barrettes en croix, un processeur au centre et quatre dans les coins.
     [['b', 160, 250, 440, 310, 'barrette'], ['b', 700, 90, 960, 150, 'barrette'],
       ['p', 0, 0, [[[0, 0], [0, 620]]]],
       ['p', 700, 700, [[[700, 700], [400, 700]]]]],
     // Ventilateur : un grand ventilateur au centre, des dissipateurs, quatre processeurs sur les axes.
-    [['o', 0, 0, 230, 'ventilateur'], ['b', 380, 620, 460, 720, 'dissipateur'],
+    [['o', 0, 0, 230, 'ventilateur'], ['b', 360, 640, 430, 740, 'dissipateur'],
       ['p', 0, 560, [[[0, 560], [380, 560]], [[0, 560], [0, 950]]]],
       ['p', 760, 760, [[[760, 760], [760, 450]]]]],
     // Bus : de longues pistes parallèles qui relient quatre processeurs à des connecteurs au bord.
     [['b', 0, 860, 140, 1000, 'connecteur'], ['b', 440, 180, 500, 260, 'puce'],
       ['p', 300, 300, [[[300, 300], [300, 950]], [[300, 300], [120, 300]]]]],
     // Quartz : des cristaux épars, un processeur au centre, quatre sur les axes.
-    [['b', 240, 420, 300, 480, 'quartz'], ['b', 560, 140, 620, 200, 'quartz'], ['b', 820, 380, 880, 440, 'quartz'],
+    [['b', 260, 380, 320, 440, 'quartz'], ['b', 580, 120, 640, 180, 'quartz'], ['b', 780, 360, 840, 420, 'quartz'],
       ['p', 0, 0, [[[0, 0], [0, 300]]]],
       ['p', 0, 700, [[[0, 700], [260, 700]]]]],
-    // Labyrinthe : des puces en équerre qui font des couloirs, quatre processeurs dans les coins.
-    [['b', 260, 140, 520, 200, 'puce'], ['b', 460, 200, 520, 380, 'puce'], ['b', 760, 600, 820, 860, 'puce'],
+    // Labyrinthe : de longues puces croisées qui font des couloirs, quatre processeurs dans les coins.
+    [['b', 180, 260, 440, 320, 'puce'], ['b', 360, 650, 520, 710, 'puce'],
       ['p', 0, 0, [[[0, 0], [200, 0]]]],
-      ['p', 680, 680, [[[680, 680], [680, 380]]]]],
+      ['p', 800, 800, [[[800, 800], [800, 300]]]]],
     // Alimentation : des bobines et des piles dans les coins, quatre processeurs sur les axes.
-    [['c', 800, 800, 110, 'bobine'], ['c', 300, 160, 70, 'condensateur'], ['b', 520, 360, 600, 420, 'pile'],
+    [['c', 760, 760, 80, 'bobine'], ['c', 300, 160, 70, 'condensateur'], ['b', 520, 360, 600, 420, 'pile'],
       ['p', 0, 600, [[[0, 600], [0, 300]], [[0, 600], [250, 600], [250, 900]]]]],
   ];
   var DEPART = 720;                  // les drones partent sur un cercle à 72 % du demi-côté

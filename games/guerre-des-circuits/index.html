@@ -2521,32 +2521,32 @@
   var FORMES = [
     // Carrefour : un processeur au centre, quatre dans les coins, quelques résistances.
     [['p', 0, 0, [[[0, 0], [560, 0]]]],
-      ['p', 640, 640, [[[640, 640], [640, 950]]]],
+      ['p', 760, 760, [[[760, 760], [760, 1000]], [[760, 760], [430, 760]]]],
       ['b', 330, 300, 400, 380, 'resistance'], ['b', 880, 0, 1000, 120, 'connecteur']],
     // Condensateurs : un gros condensateur au centre, une couronne de huit autour, quatre processeurs sur les axes.
-    [['o', 0, 0, 150, 'condensateur'], ['c', 430, 180, 95, 'condensateur'], ['c', 820, 820, 90, 'condensateur'],
+    [['o', 0, 0, 150, 'condensateur'], ['c', 520, 210, 70, 'condensateur'], ['c', 760, 760, 90, 'condensateur'],
       ['p', 0, 640, [[[0, 640], [0, 960]], [[0, 640], [300, 640]]]]],
     // Mémoire : des barrettes en croix, un processeur au centre et quatre dans les coins.
     [['b', 160, 250, 440, 310, 'barrette'], ['b', 700, 90, 960, 150, 'barrette'],
       ['p', 0, 0, [[[0, 0], [0, 620]]]],
       ['p', 700, 700, [[[700, 700], [400, 700]]]]],
     // Ventilateur : un grand ventilateur au centre, des dissipateurs, quatre processeurs sur les axes.
-    [['o', 0, 0, 230, 'ventilateur'], ['b', 380, 620, 460, 720, 'dissipateur'],
+    [['o', 0, 0, 230, 'ventilateur'], ['b', 360, 640, 430, 740, 'dissipateur'],
       ['p', 0, 560, [[[0, 560], [380, 560]], [[0, 560], [0, 950]]]],
       ['p', 760, 760, [[[760, 760], [760, 450]]]]],
     // Bus : de longues pistes parallèles qui relient quatre processeurs à des connecteurs au bord.
     [['b', 0, 860, 140, 1000, 'connecteur'], ['b', 440, 180, 500, 260, 'puce'],
       ['p', 300, 300, [[[300, 300], [300, 950]], [[300, 300], [120, 300]]]]],
     // Quartz : des cristaux épars, un processeur au centre, quatre sur les axes.
-    [['b', 240, 420, 300, 480, 'quartz'], ['b', 560, 140, 620, 200, 'quartz'], ['b', 820, 380, 880, 440, 'quartz'],
+    [['b', 260, 380, 320, 440, 'quartz'], ['b', 580, 120, 640, 180, 'quartz'], ['b', 780, 360, 840, 420, 'quartz'],
       ['p', 0, 0, [[[0, 0], [0, 300]]]],
       ['p', 0, 700, [[[0, 700], [260, 700]]]]],
-    // Labyrinthe : des puces en équerre qui font des couloirs, quatre processeurs dans les coins.
-    [['b', 260, 140, 520, 200, 'puce'], ['b', 460, 200, 520, 380, 'puce'], ['b', 760, 600, 820, 860, 'puce'],
+    // Labyrinthe : de longues puces croisées qui font des couloirs, quatre processeurs dans les coins.
+    [['b', 180, 260, 440, 320, 'puce'], ['b', 360, 650, 520, 710, 'puce'],
       ['p', 0, 0, [[[0, 0], [200, 0]]]],
-      ['p', 680, 680, [[[680, 680], [680, 380]]]]],
+      ['p', 800, 800, [[[800, 800], [800, 300]]]]],
     // Alimentation : des bobines et des piles dans les coins, quatre processeurs sur les axes.
-    [['c', 800, 800, 110, 'bobine'], ['c', 300, 160, 70, 'condensateur'], ['b', 520, 360, 600, 420, 'pile'],
+    [['c', 760, 760, 80, 'bobine'], ['c', 300, 160, 70, 'condensateur'], ['b', 520, 360, 600, 420, 'pile'],
       ['p', 0, 600, [[[0, 600], [0, 300]], [[0, 600], [250, 600], [250, 900]]]]],
   ];
   var DEPART = 720;                  // les drones partent sur un cercle à 72 % du demi-côté
@@ -2576,20 +2576,20 @@
     { n: 2, ca: 0, d: 40, fo: 1, fl: F_PROC, a: 40, b: 1 },
     { n: 2, ca: 3, d: 45, fo: 1, fl: F_PROC, a: 45, b: 2 },
     { n: 4, ca: 0, d: 45, fo: 1, fl: F_PROC, a: 28, b: 2 },
-    { n: 2, ca: 1, d: 45, fo: 2, fl: F_PROC | F_SURT, a: 45, b: 2 },
+    { n: 2, ca: 1, d: 45, fo: 1, fl: F_PROC | F_SURT, a: 45, b: 2 },
     { n: 4, ca: 5, d: 50, fo: 1, fl: F_PROC | F_SURT, a: 28, b: 2 },
     { n: 4, eq: [0, 1, 0, 1], ca: 2, d: 50, fo: 2, fa: 3, fl: F_PROC | F_SURT, a: 50, b: 2 },
     { n: 2, ca: 4, d: 50, fo: 2, fl: F_PROC | F_SURT, a: 45, b: 3 },
-    { n: 4, ca: 7, d: 50, fo: 2, fl: F_TOUT, a: 25, b: 2 },
+    { n: 4, ca: 7, d: 50, fo: 1, fl: F_TOUT, a: 25, b: 2 },
     { n: 8, ca: 0, d: 55, fo: 1, fl: F_TOUT, a: 15, b: 2 },
-    { n: 4, ca: 6, d: 55, fo: 2, fl: F_TOUT, a: 25, b: 3 },
+    { n: 4, ca: 6, d: 55, fo: 2, fl: F_TOUT, a: 25, b: 2 },
     { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 1, d: 55, fo: 2, fa: 3, fl: F_TOUT, a: 50, b: 2 },
-    { n: 4, ca: 3, d: 55, fo: 2, fos: [2, 2, 3], fl: F_TOUT, a: 25, b: 3 },
+    { n: 4, ca: 3, d: 55, fo: 2, fos: [1, 2, 2], fl: F_TOUT, a: 25, b: 3 },
     { n: 2, ca: 2, d: 55, fo: 3, fl: F_TOUT, a: 45, b: 3 },
-    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 5, d: 55, fo: 2, fa: 3, fl: F_TOUT, a: 28, b: 2 },
+    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 5, d: 55, fo: 1, fa: 3, fl: F_TOUT, a: 28, b: 2 },
     { n: 4, ca: 4, d: 60, fo: 2, fos: [2, 3, 3], fl: F_TOUT, a: 25, b: 3 },
     { n: 8, ca: 7, d: 60, fo: 2, fos: [1, 1, 1, 1, 2, 2, 2], fl: F_TOUT, a: 15, b: 2 },
-    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 6, d: 60, fo: 3, fa: 3, fl: F_TOUT, a: 50, b: 2 },
+    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 6, d: 60, fo: 3, fa: 3, fl: F_TOUT, a: 45, b: 2 },
     { n: 4, ca: 1, d: 60, fo: 3, fl: F_TOUT, a: 25, b: 3 },
     { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 2, d: 60, fo: 3, fa: 4, fl: F_TOUT, a: 28, b: 2 },
     { n: 8, ca: 3, d: 60, fo: 2, fos: [2, 2, 2, 2, 2, 3, 3], fl: F_TOUT, a: 15, b: 3 },
@@ -2762,9 +2762,14 @@
     var nb = 0;
     for (i = 0; i < N; i++) if (t[i] === 0) nb++;
     P = { G: G, h: h, HS: G * (CELL >> 1), t: t, ob: ob, procs: procs, P: nb, nav: null };
-    // Cases où un robot peut passer : un drone un peu aminci tient en son centre.
-    var nav = [];
-    for (j = 0; j < G; j++) for (i = 0; i < G; i++) nav.push(sansObstacle(P, (2 * i - G + 1) * (CELL >> 1), (2 * j - G + 1) * (CELL >> 1), 180) ? 1 : 0);
+    // Cases où un robot peut passer : un drone entier y tient, en son centre ou décalé d'un cinquième de
+    // cellule (un couloir de deux cellules passe, un passage d'une seule cellule non).
+    var nav = [], DEC = [0, 80, -80];
+    for (j = 0; j < G; j++) for (i = 0; i < G; i++) {
+      var cx = (2 * i - G + 1) * (CELL >> 1), cy = (2 * j - G + 1) * (CELL >> 1), tient = 0;
+      for (var oy = 0; oy < 3 && !tient; oy++) for (var ox = 0; ox < 3 && !tient; ox++) if (libre(P, cx + DEC[ox], cy + DEC[oy], PR)) tient = 1;
+      nav.push(tient);
+    }
     P.nav = nav;
     return (PLATEAUX[cle] = P);
   }
@@ -3403,8 +3408,10 @@
     // Coincé (il n'avance plus sans le vouloir) : il change d'idée.
     if (k >= e.rs[c]) {
       var mx = e.px[c] - e.rsx[c], my = e.py[c] - e.rsy[c];
-      if (e.rs[c] && e.rq[c] < 0 && mx * mx + my * my < 300 * 300) {
+      var pose = e.rq[c] >= 0 && surSocle(pl.procs[e.rq[c]], e.px[c], e.py[c]);
+      if (e.rs[c] && !pose && mx * mx + my * my < 300 * 300) {
         var m = alea(e.G * e.G);
+        e.rq[c] = -1;
         e.rex[c] = centre(e, m % e.G); e.rey[c] = centre(e, (m - m % e.G) / e.G);
         var w0 = etape(e, pl, c, e.rex[c], e.rey[c]);
         e.rwx[c] = w0[0]; e.rwy[c] = w0[1]; e.rk[c] = k + 30;
