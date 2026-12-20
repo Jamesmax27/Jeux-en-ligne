@@ -199,7 +199,7 @@
         }
       } else if (type === EV.ANNONCE) {
         F.jouerSon('gronde');
-        F.jeu.annonce(T(a < e.nr ? 'hud.bord' : 'hud.coeur'), { ms: 1500, petit: true });
+        F.jeu.annonce(T(a < e.nr ? 'hud.bord' : 'hud.coeur'), { ms: 1500 });
         if (!vu('bordVu')) F.jeu.coach(T('conseil.bord'), 4800);
       } else if (type === EV.DISSIPE) {
         sonLimite('dissipe', 300);

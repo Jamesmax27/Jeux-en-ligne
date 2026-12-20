@@ -315,25 +315,30 @@
   // Des bancs de nuages sombres tout autour et loin dessous ; des lueurs d'éclair s'y allument (eclairer).
   D.mer = function () {
     if (!formes) fabriquer();
-    var g = new T3.Group(), l = [], b = sphere(1, 10, 6), lueurs = [];
-    for (var k = 0; k < 230; k++) {
-      var a = hash(k * 7 + 1) * PI * 2, d = 12 + Math.pow(hash(k * 13 + 2), 0.7) * 120, y = -16 - hash(k * 5 + 3) * 16 - d * 0.06;
-      var r = 4 + hash(k * 11 + 4) * 7 + d * 0.04;
-      l.push([b, M(Math.cos(a) * d, y, Math.sin(a) * d, 0, a, 0, r, r * (0.32 + hash(k) * 0.12), r * 0.8), degrade(0x15122e, 0x5d5790)]);
+    var g = new T3.Group(), l = [], b = sphere(1, 16, 9), lueurs = [];
+    // Bancs de nuages loin dessous : chacun fait de trois bouffées aplaties, sombres, au dessus à peine
+    // éclairé par la lune (le brouillard les fond dans la nuit).
+    for (var k = 0; k < 150; k++) {
+      var a = hash(k * 7 + 1) * PI * 2, d = 16 + Math.pow(hash(k * 13 + 2), 0.75) * 125, y = -30 - hash(k * 5 + 3) * 12 - d * 0.1;
+      var r = 5 + hash(k * 11 + 4) * 6 + d * 0.05, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      for (var q = 0; q < 3; q++) {
+        var aq = a + (q - 1) * 1.7, rq = r * (q === 1 ? 1 : 0.68), o = (q === 1 ? 0 : r * 0.75);
+        l.push([b, M(x + Math.cos(aq + PI / 2) * o, y - (q === 1 ? 0 : r * 0.08), z + Math.sin(aq + PI / 2) * o, 0, a, 0, rq, rq * 0.42, rq * 0.85), degrade(0x0b0a20, 0x332e66)]);
+      }
     }
     // Le dessous, droit sous le nuage : une nappe plus basse (on la voit entre les morceaux qui partent).
     for (k = 0; k < 26; k++) {
       var a2 = hash(k * 19 + 5) * PI * 2, d2 = hash(k * 23 + 6) * 11;
-      l.push([b, M(Math.cos(a2) * d2, -30 - hash(k * 3) * 5, Math.sin(a2) * d2, 0, 0, 0, 7, 2.2, 7), degrade(0x120f28, 0x4a4478)]);
+      l.push([b, M(Math.cos(a2) * d2, -40 - hash(k * 3) * 5, Math.sin(a2) * d2, 0, 0, 0, 8, 2.4, 8), degrade(0x0a0920, 0x2c2858)]);
     }
-    var mer = maille(A.fusion(l), A.matiere(0xffffff, { vertexColors: true, bord: 0.6, teinteBord: 0x9a8cff, emissive: 0x0c0a1e }));
+    var mer = maille(A.fusion(l), A.matiere(0xffffff, { vertexColors: true, bord: 0.3, teinteBord: 0x6f62d8, emissive: 0x06051a }));
     g.add(mer);
     // Lueurs d'éclair dans la mer de nuages (halos qui s'allument un instant).
     var matL = [];
     for (k = 0; k < 7; k++) {
       var a3 = (k / 7) * PI * 2 + hash(k * 5) * 0.6, d3 = 25 + hash(k * 9 + 1) * 60;
       var mat = additif(0xd6ccff, { map: A.halo(), opacity: 0, fog: false });
-      var pl = maille(formes.halo, mat, Math.cos(a3) * d3, -18 - hash(k) * 8, Math.sin(a3) * d3);
+      var pl = maille(formes.halo, mat, Math.cos(a3) * d3, -28 - hash(k) * 10, Math.sin(a3) * d3);
       pl.scale.setScalar(26 + hash(k * 3) * 18);
       g.add(pl); lueurs.push(pl); matL.push(mat);
     }
@@ -378,6 +383,13 @@
         return vacille;
       },
       eclairer: function () { etat.prochain = 0; },
+      // Affiche : un éclair figé en (x, y, z), sa lueur dans les nuages en dessous.
+      figer: function (x, y, z, s) {
+        for (var i = 0; i < traits.length; i++) traits[i].visible = i === 0;
+        traits[0].position.set(x, y, z); traits[0].scale.setScalar(s); traits[0].rotation.y = 0.3; traits[0].material.opacity = 1;
+        for (i = 0; i < lueurs.length; i++) matL[i].opacity = 0;
+        lueurs[0].position.set(x, y - 34 * s / 1.6, z); lueurs[0].scale.setScalar(60); matL[0].opacity = 0.75;
+      },
     };
   };
 

@@ -450,7 +450,7 @@
       p.anneau.material.color.setHex(estMoi ? 0xffffff : couleur);
       p.lueur.material.opacity = charge ? 0.7 : estMoi ? 0.5 : 0.32;
       p.ombre.visible = sansOmbres;
-      p.aura.material.opacity = 0.14 + (charge ? q / O.CHARGE_MAX * 0.18 : 0) + (emporte ? 0.12 : 0);
+      p.aura.material.opacity = 0.08 + (charge ? q / O.CHARGE_MAX * 0.12 : 0) + (emporte ? 0.1 : 0);
     }
   }
   // Halos tournés vers la caméra (après qu'elle a bougé).
@@ -611,51 +611,60 @@
     for (var k = 0; k < O.PREPARATION + 30; k++) s.avancer([]);
     var e = s.etat, t = 12.3, c;
     NU.cle = ''; suivreNuage(e);
-    // Places choisies à la main (mètres) : héros devant, adversaire touché au milieu, un autre qui tombe.
-    var pos = [[0.4, 3.2], [0.9, -1.6], [-3.6, -2.2], [4.2, -4.9]];
-    var dirs = [[-10, -100], [20, 100], [70, 70], [-40, 90]];
+    // Places choisies à la main (mètres) : le héros bleu de trois quarts, qui charge une grosse boule ; le
+    // rouge, touché, part en arrière dans une gerbe d'étincelles ; le vert charge plus loin ; le jaune tombe.
+    var pos = [[0.0, 2.2], [1.9, -1.2], [-1.6, -1.8], [0.6, -5.6]];
+    var dirs = [[100, 45], [-100, 20], [100, 20], [-40, 90]];
     for (c = 0; c < 4; c++) {
       e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
       e.em[c] = 0; e.tn[c] = 0; e.cr[c] = 0; e.ou[c] = 0; e.vx[c] = 0; e.vy[c] = 0;
     }
     e.ph = 1;
+    e.hs = 1;                                      // l'anneau extérieur est déjà parti
     e.st[0] = 0; e.st[1] = 5; e.st[2] = 10; e.st[3] = 15;
-    e.tn[0] = e.k - O.CHARGE_MAX;                  // pleine charge
-    e.em[1] = e.k + 8; e.vx[1] = 40; e.vy[1] = -160;  // repoussé vers le fond
-    e.tn[2] = e.k - 9;
-    e.ou[3] = e.k - 9; e.vx[3] = 80; e.vy[3] = -60;   // il tombe au loin
-    // Une boule moyenne qui vient de toucher le deuxième esprit.
-    e.bx = [600]; e.by = [-600]; e.bux = [100]; e.buy = [-1019]; e.bq = [14]; e.bc = [2]; e.bt = [e.k + 10];
+    e.tn[0] = e.k - 17;                            // boule bien chargée
+    e.em[1] = e.k + 8; e.vx[1] = 170; e.vy[1] = -40;  // repoussé vers le bord
+    e.tn[2] = e.k - 12;
+    e.ou[3] = e.k - 3; e.vx[3] = 60; e.vy[3] = -90;   // il tombe au loin
+    // La boule verte qui vient de toucher le rouge.
+    e.bx = [1450]; e.by = [-1100]; e.bux = [1010]; e.buy = [-170]; e.bq = [16]; e.bc = [2]; e.bt = [e.k + 10];
     e.an = e.hs; e.tr = e.k + 12;                  // le bord clignote
     for (c = 0; c < O.CAMPS; c++) {
       var p = G.esprits[c];
       p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1);
-      p.vitesse = c === 2 ? 1.6 : 0.4; p.phase = 1.2 + c * 0.9; p.cligne = -1;
+      p.vitesse = 0.4; p.phase = 1.2 + c * 0.9; p.cligne = -1;
     }
     majEsprits(e, null, 0, -1, t, 0.016);
-    var cam = R.camera, l = R.l || 600, hh = R.h || 800;
-    cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(1.4, 2.3, 6.6);
-    cam.lookAt(0.2, 0.7, 0.6);
-    cadre.cx = 0; cadre.cz = 0;
-    G.mer.eclairer();
-    var flash = decor(e, t, 0.02, false);
-    G.mer.maj(0.05, t);
-    majNuage(e, 0, t, Math.max(flash, 0.4));
-    majBoules(e, 0, t, 0.016);
+    decor(e, t, 0.02, false);
+    majNuage(e, 0, t, 0.5);
+    majBoules(e, 1, t, 0.016);
     // Gerbe d'étincelles figée autour de l'esprit touché.
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
-    for (var n = 0; n < 40; n++) {
-      var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.7;
-      q.x = 0.9 + Math.cos(a) * r; q.z = -1.6 + Math.sin(a) * r * 0.6; q.y = 0.3 + hasard() * 1.3;
+    for (var n = 0; n < 46; n++) {
+      var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.8;
+      q.x = 2.0 + Math.cos(a) * r; q.z = -1.2 + Math.sin(a) * r * 0.7; q.y = 0.3 + hasard() * 1.3;
       q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.7 + hasard() * 1.1;
-      G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : F.COULEURS[1]));
+      G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : F.COULEURS[2]));
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
-    face();
     if (G.pluie) G.pluie.maj(0.3, 0, 0, 6, surNuage);
     R.scene.fog.near = 30; R.scene.fog.far = 190;
+    G.eclair.intensity = 0.7; G.hemi.intensity = 1.6;   // le nuage garde la lueur de l'éclair figé
+    S.cadrerAffiche(0.6, 1.55, 4.9, 0.4, 0.7, -0.5);
+  };
+  // Caméra de l'affiche, puis la lune et un éclair placés dans le ciel qu'elle voit.
+  S.cadrerAffiche = function (x, y, z, vx, vy, vz) {
+    var cam = R.camera, l = R.l || 600, hh = R.h || 800;
+    cam.fov = l < hh ? 52 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(x, y, z); cam.lookAt(vx, vy, vz); cam.updateMatrixWorld();
+    var f = new T3.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+    var dx = -f.z, dz = f.x;                       // vers la droite de l'image
+    var L = G.etoiles;
+    L.lune.position.set(x + f.x * 150 - dx * 30, 42, z + f.z * 150 - dz * 30); L.lune.lookAt(cam.position);
+    L.disque.position.set(x + f.x * 149 - dx * 29.8, 41.7, z + f.z * 149 - dz * 29.8); L.disque.lookAt(cam.position);
+    G.mer.figer(x + f.x * 85 + dx * 26, 30, z + f.z * 85 + dz * 26, 2.2);
+    face();
   };
 })();
