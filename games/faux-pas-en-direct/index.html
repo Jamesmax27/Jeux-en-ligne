@@ -3811,6 +3811,7 @@ body.tactile #choixClavier { display: none; }
 
 /* Téléphone droit : le conseil au-dessus de la croix des flèches (le gabarit le fait pour 'croix8' seulement). */
 @media (orientation: portrait) { body.tactile.fl-croix #coach { bottom: calc(214px + var(--b)); } }
+@media (orientation: portrait) { body.tactile.fl-croix.fp-repro #coach { bottom: auto; top: calc(126px + var(--h)); } }
 
 </style>
 </head>
@@ -8645,7 +8646,7 @@ void main() {
   var ECRAN = D.ECRAN = { a: 2.15, y: 4.45, h: 2.1 };   // tambour : apothème, hauteur du centre, hauteur d'une face
   ECRAN.l = 2 * ECRAN.a * Math.tan(PI / 8);
   // Rayon du cercle des candidats selon le nombre de places (2, 4 ou 8).
-  D.rayon = function (np8) { return np8 <= 2 ? 4.7 : np8 <= 4 ? 5.3 : 6.7; };
+  D.rayon = function (np8) { return np8 <= 4 ? 5.3 : 6.7; };
 
   function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
   function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
@@ -8787,6 +8788,23 @@ void main() {
         var g = c.createLinearGradient(0, 0, 0, n);
         g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,.04)');
         c.fillStyle = g; c.fillRect(0, 0, n, n);
+      });
+    });
+  };
+  // Écran du mur de la salle : un soleil de rayons qui part du centre, grille de diodes (teint par le plateau).
+  var coulD = new T3.Color();
+  D.texPanneau = function () {
+    return garde('panneau', function () {
+      return A.toile(128, function (c, n) {
+        c.fillStyle = '#16162a'; c.fillRect(0, 0, n, n);
+        c.save(); c.translate(n / 2, n / 2);
+        for (var i = 0; i < 16; i++) { c.rotate(PI / 8); c.fillStyle = i & 1 ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(n, -n * 0.2); c.lineTo(n, n * 0.2); c.closePath(); c.fill(); }
+        c.restore();
+        var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * 0.5); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+        c.fillStyle = 'rgba(0,0,0,.35)';
+        for (var k = 0; k < n; k += 4) { c.fillRect(k, 0, 1, n); c.fillRect(0, k, n, 1); }
+        c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 4; c.strokeRect(2, 2, n - 4, n - 4);
       });
     });
   };
@@ -8962,7 +8980,8 @@ void main() {
   };
   var R_GRADINS = D.R_GRADINS = 10.8;
   D.salle = function () {
-    var g = new T3.Group(), L = [], lum = [], lampes = [], places = [], i, k;
+    var g = new T3.Group(), L = [], lum = [], pan = [], lampes = [], places = [], i, k;
+    var PANNEAU = new T3.PlaneGeometry(2.2, 2.6);
     var rangs = 6, parTour = A.qualite > 1 ? 64 : A.qualite > 0 ? 48 : 36, Rg = R_GRADINS;
     // Gradins : marches en anneau (un côté de 64 pans), rampes lumineuses au bord de chaque marche.
     for (k = 0; k < rangs; k++) {
@@ -8983,7 +9002,7 @@ void main() {
     L.push([new T3.CylinderGeometry(Rm, Rm, Hm, 64, 1, true), M(0, Hm / 2, 0), 0x15152a]);
     for (i = 0; i < 32; i++) {
       var ap = (i + 0.5) / 32 * PI * 2, cx = Math.cos(ap) * (Rm - 0.05), cz = Math.sin(ap) * (Rm - 0.05);
-      lum.push([BOITE, M(cx, 6.6, cz, 0, Math.atan2(cx, cz), 0, 2.2, 2.6, 0.05), 0xffffff]);
+      pan.push([PANNEAU, M(cx * 0.99, 6.6, cz * 0.99, 0, Math.atan2(-cx, -cz), 0), 0xffffff]);
       lampes.push([cx * 0.99, Hm - 0.5, cz * 0.99, i & 1 ? 0xfff0c2 : 0xffffff]);
     }
     var Rp = 9.2, Hp = 10.5;
@@ -8999,6 +9018,9 @@ void main() {
     g.add(murs);
     var panneaux = maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true }));
     g.add(panneaux);
+    // Écrans du mur : motif de lumière à diodes, teint aux deux couleurs du plateau (teindre).
+    var ecrans = maille(A.fusion(pan, { uv: true }), new T3.MeshBasicMaterial({ vertexColors: true, map: D.texPanneau() }));
+    g.add(ecrans);
     g.add(lueurs(lampes, 1.1));
     var sp = D.spectateur();
     var foule = A.foule(sp.corps, sp.habit, places, { matCorps: A.matiere(0xffffff, { vertexColors: true, bord: 0.3 }), matHabit: A.matiere(0xffffff, { vertexColors: true, bord: 0.2 }), saut: 0.08, sautFort: 0.42 });
@@ -9007,7 +9029,9 @@ void main() {
       teindre: function (pal) {
         // Habits du public : couleurs vives tirées de la palette ; panneaux du mur aux deux lumières.
         foule.teindre(function (p, j) { var h = hash(j * 31 + 5); return h < 0.3 ? pal[0] : h < 0.55 ? pal[1] : h < 0.75 ? 0xffffff : F.COULEURS[(j * 5) & 7]; });
-        panneaux.material.color.setHex(0xffffff);
+        var col = ecrans.geometry.attributes.color, nv = col.count / 32;
+        for (var j = 0; j < 32; j++) { coulD.setHex(j & 1 ? pal[0] : pal[1]); for (var v = 0; v < nv; v++) col.setXYZ(j * nv + v, coulD.r, coulD.g, coulD.b); }
+        col.needsUpdate = true;
       },
       maj: function (t) { foule.maj(t); } };
   };
@@ -9015,7 +9039,12 @@ void main() {
   // --- Plateau : sol, estrades en croix, décor de la carte ----------------------------------------------------
   // Positions : place s (0 à np8 − 1), direction u = (cos a, sin a), a = s × 2π / np8 ; le candidat regarde le
   // centre (f = −u), sa droite est r = (u.z, −u.x). Dalle d : 0 vers l'écran, 1 droite, 2 bas, 3 gauche.
-  D.place = function (np8, s) { var a = s * PI * 2 / np8; return [Math.cos(a), Math.sin(a)]; };
+  // En duel, les deux croix sont côte à côte (45° l'une de l'autre) : chacun voit l'autre et sa face de l'écran
+  // (face à face, l'écran géant les cacherait l'un à l'autre).
+  D.angle = function (np8, s) { return np8 <= 2 ? s * PI / 4 : s * PI * 2 / np8; };
+  D.place = function (np8, s) { var a = D.angle(np8, s); return [Math.cos(a), Math.sin(a)]; };
+  // Face de l'écran géant (0 à 7) tournée vers la place s.
+  D.face = function (np8, s) { return np8 <= 2 ? s : s * 8 / np8; };
   D.dalle = function (np8, s, d, R) {
     var u = D.place(np8, s), fx = -u[0], fz = -u[1], rx = u[1], rz = -u[0], k = PAS_DALLE, x = u[0] * R, z = u[1] * R;
     if (d === 0) { x += fx * k; z += fz * k; } else if (d === 2) { x -= fx * k; z -= fz * k; } else if (d === 1) { x += rx * k; z += rz * k; } else if (d === 3) { x -= rx * k; z -= rz * k; }
@@ -9475,6 +9504,10 @@ void main() {
       var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
       tz -= ecart * d * 0.3;
     }
+    // Dernière recherche, à la place retenue : tout doit tenir dans les bornes.
+    lo = 3; hi = 80;
+    for (it = 0; it < 26; it++) { mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+    d = hi;
     cadre.d = d; cadre.tz = tz; cadre.ty = ty; cadre.elev = elev;
   }
   var secousse = { f: 0 };
@@ -9482,9 +9515,9 @@ void main() {
     var cam = R.camera;
     if (orbite !== undefined) {
       cam.fov = R.l < R.h * 0.9 ? 56 : 42; cam.aspect = R.l / R.h; cam.updateProjectionMatrix(); cadre.cle = '';
-      var hz = R.l < R.h * 0.9 ? 19 : 16;
-      cam.position.set(Math.sin(orbite) * hz, 8.2, Math.cos(orbite) * hz);
-      cam.lookAt(0, 2.6, 0);
+      var hz = R.l < R.h * 0.9 ? 14.5 : 13.5;
+      cam.position.set(Math.sin(orbite) * hz, R.l < R.h * 0.9 ? 8.6 : 7.4, Math.cos(orbite) * hz);
+      cam.lookAt(0, 2.8, 0);
       return;
     }
     cadrer(e, u);
@@ -9502,10 +9535,21 @@ void main() {
   S.ecran = ecran;
   S.ecranCandidat = function (e, c) { var p = G.cand[c]; return ecran(p.g.position.x, p.g.position.y + 2.4, p.g.position.z); };
   // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le candidat est dessiné.
+  // Un candidat caché par l'écran géant (de l'autre côté) n'a pas d'étiquette : elle se poserait sur les flèches.
+  function derriereEcran(x, y, z) {
+    var C = R.camera.position, dx = x - C.x, dy = y - C.y, dz = z - C.z, q = dx * dx + dz * dz;
+    if (q < 1e-6) return false;
+    var t = -(C.x * dx + C.z * dz) / q;
+    if (t <= 0 || t >= 1) return false;
+    var px = C.x + t * dx, pz = C.z + t * dz, py = C.y + t * dy;
+    return px * px + pz * pz < 2.45 * 2.45 && py > EC.y - EC.h / 2 - 1.2 && py < EC.y + EC.h / 2 + 0.6;
+  }
   S.positionEcran = function (e, c) {
     var p = G.cand[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.g.position.x, p.g.position.y + 2.5, p.g.position.z);
+    var x = p.g.position.x, y = p.g.position.y + 2.5, z = p.g.position.z;
+    if (derriereEcran(x, y, z)) return null;
+    return ecran(x, y, z);
   };
 
   // --- Mes pas, dessinés tout de suite ---------------------------------------------------------------------
@@ -9643,7 +9687,8 @@ void main() {
     var nPip = Math.min(D.NPIP, e.L || 0);
     // Joueur de chaque face (−1 : aucune place en face).
     for (var f = 0; f < 8; f++) {
-      var face = E.faces[f], s = (f * np8) % 8 === 0 ? f * np8 / 8 : -1, c = -1;
+      var face = E.faces[f], s = -1, c = -1;
+      for (var q = 0; q < np8; q++) if (D.face(np8, q) === f) s = q;
       if (s >= 0) for (var x = 0; x < e.nc; x++) if (e.ac[x] && (e.sd[x] >= 0 ? e.sd[x] : x) === s) c = x;
       // Fond de la face.
       var fond;
@@ -9725,7 +9770,10 @@ void main() {
 
   // --- Partie ------------------------------------------------------------------------------------------------
   S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; predit.t = -9; if (e) suivrePlateau(e); };
-  S.quitter = function () {};
+  // Pendant qu'on refait la suite, le conseil passe en haut (classe fp-repro, style.css) : en bas, il cacherait ma croix.
+  var repro = false;
+  function marquerRepro(oui) { if (oui !== repro) { repro = oui; document.body.classList.toggle('fp-repro', oui); } }
+  S.quitter = function () { marquerRepro(false); };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
     suivrePlateau(e);
@@ -9737,7 +9785,7 @@ void main() {
     majFaisceaux(e, alpha, maintenant, 1);
     placerCamera(e, S.cote(e, moi), dt);
     decor(maintenant, dt);
-    if (F.suiteHud) F.suiteHud(e, moi, alpha, maintenant);
+    marquerRepro(e.ph === 1 && e.et >= 3);
   };
 
   // --- Menus : un plateau vivant derrière les écrans (huit robots jouent) ----------------------------------
@@ -9774,26 +9822,29 @@ void main() {
     var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun8', carte: 'plateau', camps: 8, ctl: [2, 2, 2, 2, 2, 2, 2, 2] });
     while (!(s.etat.ph === 1 && s.etat.et === 1 && O.flecheMontree(s.etat, s.etat.k) >= 0)) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000;
-    e.sq[O.flecheMontree(e, e.k)] = 0; e.ts = e.k - O.flecheMontree(e, e.k) * e.P - 3;
+    e.sq[O.flecheMontree(e, e.k)] = 1; e.ts = e.k - O.flecheMontree(e, e.k) * e.P - 3;
     PL.cle = ''; suivrePlateau(e);
-    // Le héros (camp 0) au milieu d'un saut vers sa dalle de droite ; le camp 4 dans sa trappe ouverte.
+    // Le héros (camp 0) saute vers sa dalle de droite, comme le montre l'écran ; son voisin de droite dans sa trappe ouverte.
     e.st[0] = 6; e.pk[0] = e.k - 2; e.pd[0] = 1; e.pv[0] = 1;
-    e.vi[3] = 0; e.fk[3] = e.k - 5; e.fd[3] = 2;
+    var voisin = 0;
+    for (var x = 0; x < e.nc; x++) if (e.sd[x] === (e.sd[0] + 7) % 8) voisin = x;
+    e.vi[voisin] = 0; e.fk[voisin] = e.k - 6; e.fd[voisin] = 0;
     majCandidats(e, 0, -1, maintenant, 0.016);
     majDalles(e, 0, -1, maintenant);
     majEcran(e, 0, -1, maintenant);
     majFaisceaux(e, 0, maintenant, 1.3);
     G.cand[0].brasG.rotation.set(0, 0, -2.5); G.cand[0].brasD.rotation.set(0, 0, 2.3);
+    G.cand[0].saut.position.y = 0.5; G.cand[0].jambeG.rotation.x = -0.7; G.cand[0].jambeD.rotation.x = 0.4;
     var u = D.place(8, e.sd[0]), Rr = D.rayon(8), px = -u[1], pz = u[0];
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(u[0] * (Rr + 4.2) + px * 1.4, 2.6, u[1] * (Rr + 4.2) + pz * 1.4);
-    cam.lookAt(u[0] * (Rr - 2.6), 3.2, u[1] * (Rr - 2.6));
+    cam.position.set(u[0] * (Rr + 5.4) + px * 0.9, 5.2, u[1] * (Rr + 5.4) + pz * 0.9);
+    cam.lookAt(u[0] * (Rr - 2.3) - px * 0.3, 2.6, u[1] * (Rr - 2.3) - pz * 0.3);
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     for (var n = 0; n < NC; n++) {
-      var p = CF[n], a = hasard() * PI * 2, r = 1 + hasard() * 7;
-      p.x = u[0] * (Rr - 1) + Math.cos(a) * r; p.z = u[1] * (Rr - 1) + Math.sin(a) * r; p.y = 0.5 + hasard() * 7;
+      var p = CF[n], a = hasard() * PI * 2, r = 0.5 + hasard() * 5.5;
+      p.x = u[0] * (Rr - 3) + Math.cos(a) * r; p.z = u[1] * (Rr - 3) + Math.sin(a) * r; p.y = 0.8 + hasard() * 7;
       p.vx = p.vy = p.vz = 0; p.s = 0; p.r = hasard() * 6; p.vie = 30;
     }
     majConfettis(0.0001);

@@ -23,7 +23,7 @@
   var ECRAN = D.ECRAN = { a: 2.15, y: 4.45, h: 2.1 };   // tambour : apothème, hauteur du centre, hauteur d'une face
   ECRAN.l = 2 * ECRAN.a * Math.tan(PI / 8);
   // Rayon du cercle des candidats selon le nombre de places (2, 4 ou 8).
-  D.rayon = function (np8) { return np8 <= 2 ? 4.7 : np8 <= 4 ? 5.3 : 6.7; };
+  D.rayon = function (np8) { return np8 <= 4 ? 5.3 : 6.7; };
 
   function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
   function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
@@ -165,6 +165,23 @@
         var g = c.createLinearGradient(0, 0, 0, n);
         g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,.04)');
         c.fillStyle = g; c.fillRect(0, 0, n, n);
+      });
+    });
+  };
+  // Écran du mur de la salle : un soleil de rayons qui part du centre, grille de diodes (teint par le plateau).
+  var coulD = new T3.Color();
+  D.texPanneau = function () {
+    return garde('panneau', function () {
+      return A.toile(128, function (c, n) {
+        c.fillStyle = '#16162a'; c.fillRect(0, 0, n, n);
+        c.save(); c.translate(n / 2, n / 2);
+        for (var i = 0; i < 16; i++) { c.rotate(PI / 8); c.fillStyle = i & 1 ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(n, -n * 0.2); c.lineTo(n, n * 0.2); c.closePath(); c.fill(); }
+        c.restore();
+        var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * 0.5); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+        c.fillStyle = 'rgba(0,0,0,.35)';
+        for (var k = 0; k < n; k += 4) { c.fillRect(k, 0, 1, n); c.fillRect(0, k, n, 1); }
+        c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 4; c.strokeRect(2, 2, n - 4, n - 4);
       });
     });
   };
@@ -340,7 +357,8 @@
   };
   var R_GRADINS = D.R_GRADINS = 10.8;
   D.salle = function () {
-    var g = new T3.Group(), L = [], lum = [], lampes = [], places = [], i, k;
+    var g = new T3.Group(), L = [], lum = [], pan = [], lampes = [], places = [], i, k;
+    var PANNEAU = new T3.PlaneGeometry(2.2, 2.6);
     var rangs = 6, parTour = A.qualite > 1 ? 64 : A.qualite > 0 ? 48 : 36, Rg = R_GRADINS;
     // Gradins : marches en anneau (un côté de 64 pans), rampes lumineuses au bord de chaque marche.
     for (k = 0; k < rangs; k++) {
@@ -361,7 +379,7 @@
     L.push([new T3.CylinderGeometry(Rm, Rm, Hm, 64, 1, true), M(0, Hm / 2, 0), 0x15152a]);
     for (i = 0; i < 32; i++) {
       var ap = (i + 0.5) / 32 * PI * 2, cx = Math.cos(ap) * (Rm - 0.05), cz = Math.sin(ap) * (Rm - 0.05);
-      lum.push([BOITE, M(cx, 6.6, cz, 0, Math.atan2(cx, cz), 0, 2.2, 2.6, 0.05), 0xffffff]);
+      pan.push([PANNEAU, M(cx * 0.99, 6.6, cz * 0.99, 0, Math.atan2(-cx, -cz), 0), 0xffffff]);
       lampes.push([cx * 0.99, Hm - 0.5, cz * 0.99, i & 1 ? 0xfff0c2 : 0xffffff]);
     }
     var Rp = 9.2, Hp = 10.5;
@@ -377,6 +395,9 @@
     g.add(murs);
     var panneaux = maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true }));
     g.add(panneaux);
+    // Écrans du mur : motif de lumière à diodes, teint aux deux couleurs du plateau (teindre).
+    var ecrans = maille(A.fusion(pan, { uv: true }), new T3.MeshBasicMaterial({ vertexColors: true, map: D.texPanneau() }));
+    g.add(ecrans);
     g.add(lueurs(lampes, 1.1));
     var sp = D.spectateur();
     var foule = A.foule(sp.corps, sp.habit, places, { matCorps: A.matiere(0xffffff, { vertexColors: true, bord: 0.3 }), matHabit: A.matiere(0xffffff, { vertexColors: true, bord: 0.2 }), saut: 0.08, sautFort: 0.42 });
@@ -385,7 +406,9 @@
       teindre: function (pal) {
         // Habits du public : couleurs vives tirées de la palette ; panneaux du mur aux deux lumières.
         foule.teindre(function (p, j) { var h = hash(j * 31 + 5); return h < 0.3 ? pal[0] : h < 0.55 ? pal[1] : h < 0.75 ? 0xffffff : F.COULEURS[(j * 5) & 7]; });
-        panneaux.material.color.setHex(0xffffff);
+        var col = ecrans.geometry.attributes.color, nv = col.count / 32;
+        for (var j = 0; j < 32; j++) { coulD.setHex(j & 1 ? pal[0] : pal[1]); for (var v = 0; v < nv; v++) col.setXYZ(j * nv + v, coulD.r, coulD.g, coulD.b); }
+        col.needsUpdate = true;
       },
       maj: function (t) { foule.maj(t); } };
   };
@@ -393,7 +416,12 @@
   // --- Plateau : sol, estrades en croix, décor de la carte ----------------------------------------------------
   // Positions : place s (0 à np8 − 1), direction u = (cos a, sin a), a = s × 2π / np8 ; le candidat regarde le
   // centre (f = −u), sa droite est r = (u.z, −u.x). Dalle d : 0 vers l'écran, 1 droite, 2 bas, 3 gauche.
-  D.place = function (np8, s) { var a = s * PI * 2 / np8; return [Math.cos(a), Math.sin(a)]; };
+  // En duel, les deux croix sont côte à côte (45° l'une de l'autre) : chacun voit l'autre et sa face de l'écran
+  // (face à face, l'écran géant les cacherait l'un à l'autre).
+  D.angle = function (np8, s) { return np8 <= 2 ? s * PI / 4 : s * PI * 2 / np8; };
+  D.place = function (np8, s) { var a = D.angle(np8, s); return [Math.cos(a), Math.sin(a)]; };
+  // Face de l'écran géant (0 à 7) tournée vers la place s.
+  D.face = function (np8, s) { return np8 <= 2 ? s : s * 8 / np8; };
   D.dalle = function (np8, s, d, R) {
     var u = D.place(np8, s), fx = -u[0], fz = -u[1], rx = u[1], rz = -u[0], k = PAS_DALLE, x = u[0] * R, z = u[1] * R;
     if (d === 0) { x += fx * k; z += fz * k; } else if (d === 2) { x -= fx * k; z -= fz * k; } else if (d === 1) { x += rx * k; z += rz * k; } else if (d === 3) { x -= rx * k; z -= rz * k; }

@@ -285,6 +285,10 @@
       var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
       tz -= ecart * d * 0.3;
     }
+    // Dernière recherche, à la place retenue : tout doit tenir dans les bornes.
+    lo = 3; hi = 80;
+    for (it = 0; it < 26; it++) { mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+    d = hi;
     cadre.d = d; cadre.tz = tz; cadre.ty = ty; cadre.elev = elev;
   }
   var secousse = { f: 0 };
@@ -292,9 +296,9 @@
     var cam = R.camera;
     if (orbite !== undefined) {
       cam.fov = R.l < R.h * 0.9 ? 56 : 42; cam.aspect = R.l / R.h; cam.updateProjectionMatrix(); cadre.cle = '';
-      var hz = R.l < R.h * 0.9 ? 19 : 16;
-      cam.position.set(Math.sin(orbite) * hz, 8.2, Math.cos(orbite) * hz);
-      cam.lookAt(0, 2.6, 0);
+      var hz = R.l < R.h * 0.9 ? 14.5 : 13.5;
+      cam.position.set(Math.sin(orbite) * hz, R.l < R.h * 0.9 ? 8.6 : 7.4, Math.cos(orbite) * hz);
+      cam.lookAt(0, 2.8, 0);
       return;
     }
     cadrer(e, u);
@@ -312,10 +316,21 @@
   S.ecran = ecran;
   S.ecranCandidat = function (e, c) { var p = G.cand[c]; return ecran(p.g.position.x, p.g.position.y + 2.4, p.g.position.z); };
   // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le candidat est dessiné.
+  // Un candidat caché par l'écran géant (de l'autre côté) n'a pas d'étiquette : elle se poserait sur les flèches.
+  function derriereEcran(x, y, z) {
+    var C = R.camera.position, dx = x - C.x, dy = y - C.y, dz = z - C.z, q = dx * dx + dz * dz;
+    if (q < 1e-6) return false;
+    var t = -(C.x * dx + C.z * dz) / q;
+    if (t <= 0 || t >= 1) return false;
+    var px = C.x + t * dx, pz = C.z + t * dz, py = C.y + t * dy;
+    return px * px + pz * pz < 2.45 * 2.45 && py > EC.y - EC.h / 2 - 1.2 && py < EC.y + EC.h / 2 + 0.6;
+  }
   S.positionEcran = function (e, c) {
     var p = G.cand[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.g.position.x, p.g.position.y + 2.5, p.g.position.z);
+    var x = p.g.position.x, y = p.g.position.y + 2.5, z = p.g.position.z;
+    if (derriereEcran(x, y, z)) return null;
+    return ecran(x, y, z);
   };
 
   // --- Mes pas, dessinés tout de suite ---------------------------------------------------------------------
@@ -453,7 +468,8 @@
     var nPip = Math.min(D.NPIP, e.L || 0);
     // Joueur de chaque face (−1 : aucune place en face).
     for (var f = 0; f < 8; f++) {
-      var face = E.faces[f], s = (f * np8) % 8 === 0 ? f * np8 / 8 : -1, c = -1;
+      var face = E.faces[f], s = -1, c = -1;
+      for (var q = 0; q < np8; q++) if (D.face(np8, q) === f) s = q;
       if (s >= 0) for (var x = 0; x < e.nc; x++) if (e.ac[x] && (e.sd[x] >= 0 ? e.sd[x] : x) === s) c = x;
       // Fond de la face.
       var fond;
@@ -535,7 +551,10 @@
 
   // --- Partie ------------------------------------------------------------------------------------------------
   S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; predit.t = -9; if (e) suivrePlateau(e); };
-  S.quitter = function () {};
+  // Pendant qu'on refait la suite, le conseil passe en haut (classe fp-repro, style.css) : en bas, il cacherait ma croix.
+  var repro = false;
+  function marquerRepro(oui) { if (oui !== repro) { repro = oui; document.body.classList.toggle('fp-repro', oui); } }
+  S.quitter = function () { marquerRepro(false); };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
     suivrePlateau(e);
@@ -547,7 +566,7 @@
     majFaisceaux(e, alpha, maintenant, 1);
     placerCamera(e, S.cote(e, moi), dt);
     decor(maintenant, dt);
-    if (F.suiteHud) F.suiteHud(e, moi, alpha, maintenant);
+    marquerRepro(e.ph === 1 && e.et >= 3);
   };
 
   // --- Menus : un plateau vivant derrière les écrans (huit robots jouent) ----------------------------------
@@ -584,26 +603,29 @@
     var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun8', carte: 'plateau', camps: 8, ctl: [2, 2, 2, 2, 2, 2, 2, 2] });
     while (!(s.etat.ph === 1 && s.etat.et === 1 && O.flecheMontree(s.etat, s.etat.k) >= 0)) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000;
-    e.sq[O.flecheMontree(e, e.k)] = 0; e.ts = e.k - O.flecheMontree(e, e.k) * e.P - 3;
+    e.sq[O.flecheMontree(e, e.k)] = 1; e.ts = e.k - O.flecheMontree(e, e.k) * e.P - 3;
     PL.cle = ''; suivrePlateau(e);
-    // Le héros (camp 0) au milieu d'un saut vers sa dalle de droite ; le camp 4 dans sa trappe ouverte.
+    // Le héros (camp 0) saute vers sa dalle de droite, comme le montre l'écran ; son voisin de droite dans sa trappe ouverte.
     e.st[0] = 6; e.pk[0] = e.k - 2; e.pd[0] = 1; e.pv[0] = 1;
-    e.vi[3] = 0; e.fk[3] = e.k - 5; e.fd[3] = 2;
+    var voisin = 0;
+    for (var x = 0; x < e.nc; x++) if (e.sd[x] === (e.sd[0] + 7) % 8) voisin = x;
+    e.vi[voisin] = 0; e.fk[voisin] = e.k - 6; e.fd[voisin] = 0;
     majCandidats(e, 0, -1, maintenant, 0.016);
     majDalles(e, 0, -1, maintenant);
     majEcran(e, 0, -1, maintenant);
     majFaisceaux(e, 0, maintenant, 1.3);
     G.cand[0].brasG.rotation.set(0, 0, -2.5); G.cand[0].brasD.rotation.set(0, 0, 2.3);
+    G.cand[0].saut.position.y = 0.5; G.cand[0].jambeG.rotation.x = -0.7; G.cand[0].jambeD.rotation.x = 0.4;
     var u = D.place(8, e.sd[0]), Rr = D.rayon(8), px = -u[1], pz = u[0];
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(u[0] * (Rr + 4.2) + px * 1.4, 2.6, u[1] * (Rr + 4.2) + pz * 1.4);
-    cam.lookAt(u[0] * (Rr - 2.6), 3.2, u[1] * (Rr - 2.6));
+    cam.position.set(u[0] * (Rr + 5.4) + px * 0.9, 5.2, u[1] * (Rr + 5.4) + pz * 0.9);
+    cam.lookAt(u[0] * (Rr - 2.3) - px * 0.3, 2.6, u[1] * (Rr - 2.3) - pz * 0.3);
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     for (var n = 0; n < NC; n++) {
-      var p = CF[n], a = hasard() * PI * 2, r = 1 + hasard() * 7;
-      p.x = u[0] * (Rr - 1) + Math.cos(a) * r; p.z = u[1] * (Rr - 1) + Math.sin(a) * r; p.y = 0.5 + hasard() * 7;
+      var p = CF[n], a = hasard() * PI * 2, r = 0.5 + hasard() * 5.5;
+      p.x = u[0] * (Rr - 3) + Math.cos(a) * r; p.z = u[1] * (Rr - 3) + Math.sin(a) * r; p.y = 0.8 + hasard() * 7;
       p.vx = p.vy = p.vz = 0; p.s = 0; p.r = hasard() * 6; p.vie = 30;
     }
     majConfettis(0.0001);
