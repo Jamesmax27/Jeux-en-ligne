@@ -56,7 +56,8 @@
       t = '';
       for (essai = 0; essai < 40 && !t; essai++) {
         h = suivant(h);
-        var x = (h & 1) ? T('nom.numero', { n: 1000 + (h >>> 1) % 99000 }) : PRENOMS[(h >>> 1) % PRENOMS.length];
+        // Un robot sur cinq environ porte un nom de joueur sans pseudo, comme beaucoup de vrais joueurs.
+        var x = h % 5 === 0 ? T('nom.numero', { n: 1000 + (h >>> 3) % 99000 }) : PRENOMS[(h >>> 3) % PRENOMS.length];
         if (!pris[x.toLowerCase()]) t = x;
       }
       if (!t) t = T('nom.numero', { n: c + 1 });
@@ -105,12 +106,12 @@
       var parent = document.getElementById('etiquettes');
       if (!parent) return;
       if (!couche || couche.parentNode !== parent) { vider(); couche = F.creer('div', 'noms'); parent.appendChild(couche); }
-      var cache = e.ph === O.PH_CHOIX || e.ph === 3;
-      for (var c = 0; c < e.nc; c++) {
+      var cache = e.ph === O.PH_CHOIX || e.ph === 3, vus = [], c, i, j;
+      for (c = 0; c < e.nc; c++) {
         var el = etiq[c];
-        if (!el) { el = etiq[c] = F.creer('div', 'etiq3d nom'); el.vu = ''; couche.appendChild(el); }
+        if (!el) { el = etiq[c] = F.creer('div', 'etiq3d nom'); el.vu = ''; el.dy = 0; couche.appendChild(el); }
         var p = cache || !e.ac[c] ? null : F.scene.positionEcran(e, c);
-        if (!p) { if (el.vu !== 'non') { el.style.display = 'none'; el.vu = 'non'; } continue; }
+        if (!p) { if (el.vu !== 'non') { el.style.display = 'none'; el.vu = 'non'; el.dy = 0; } continue; }
         var moi = c === M.moi, texte = moi ? T('nom.toi') : F.noms.nom(c) || F.nomCamp(e, c, M.moi);
         var cle = texte + '|' + F.couleur(e, c) + '|' + moi;
         if (el.cle !== cle) {
@@ -118,9 +119,30 @@
           el.textContent = texte;
           el.className = 'etiq3d nom' + (moi ? ' moi' : '');
           el.style.color = moi ? '' : F.css(F.couleur(e, c));
+          el.l = 0;
         }
         if (el.vu !== 'oui') { el.style.display = 'block'; el.vu = 'oui'; }
-        el.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px) translate(-50%, -100%)';
+        vus.push({ el: el, x: p.x, y: p.y, moi: moi });
+      }
+      // Personnages serrés : les étiquettes ne se recouvrent pas. « Toi » garde sa place, puis les
+      // plus proches du bas de l'écran ; une étiquette qui en touche une déjà placée monte au-dessus.
+      // Le décalage suit en douceur (pas de saut d'une image à l'autre quand l'ordre change).
+      for (i = 0; i < vus.length; i++) if (!vus[i].el.l) { vus[i].el.l = vus[i].el.offsetWidth || 60; vus[i].el.h = vus[i].el.offsetHeight || 18; }
+      vus.sort(function (a, b) { return a.moi !== b.moi ? (a.moi ? -1 : 1) : b.y - a.y; });
+      var places = [];
+      for (i = 0; i < vus.length; i++) {
+        var v = vus[i], w = v.el.l, h = v.el.h, y = v.y, bouge = true;
+        for (var tour = 0; bouge && tour < 10; tour++) {
+          bouge = false;
+          for (j = 0; j < places.length; j++) {
+            var q = places[j];
+            if (Math.abs(v.x - q.x) < (w + q.w) / 2 + 2 && y - h < q.y && q.y - q.h < y) { y = q.y - q.h - 1; bouge = true; }
+          }
+        }
+        places.push({ x: v.x, y: y, w: w, h: h });
+        v.el.dy += (y - v.y - v.el.dy) * 0.35;
+        if (Math.abs(y - v.y - v.el.dy) < 0.5) v.el.dy = y - v.y;
+        v.el.style.transform = 'translate(' + Math.round(v.x) + 'px,' + Math.round(v.y + v.el.dy) + 'px) translate(-50%, -100%)';
       }
     },
     vider: function () { vider(); table = null; },
