@@ -4,7 +4,8 @@
      plus (la recouvrir lui en retire), la sienne rien ; il divise par la distance. Il compare avec les
      processeurs prêts (leur réseau à reprendre, et la seconde à attendre dessus) et les surtensions. Les plus
      faibles hésitent entre plusieurs bonnes idées et oublient les processeurs ; les plus forts évitent la bande
-     annoncée d'un balayage. Il contourne les composants par le plus court chemin sur la grille. Sa mémoire
+     annoncée d'un balayage. Il laisse à ses coéquipiers la zone, le processeur ou la surtension qu'ils visent
+     déjà. Il contourne les composants par le plus court chemin sur la grille. Sa mémoire
      (e.rk, e.rq, e.rs, e.rex, e.rey, e.rwx, e.rwy, e.rsx, e.rsy) est dans l'état : tous les appareils le font
      jouer pareil. */
 
@@ -81,6 +82,28 @@
   }
   function bandeAnnoncee(e) { return e.bo >= 0; }
 
+  // Coéquipiers : deux alliés ne vont pas peindre la même zone. Un carré dont la meilleure cellule est à moins
+  // de ZONE_CIBLE cellules de la cible d'un coéquipier robot vaut huit fois moins ; à moins de ZONE_ALLIE
+  // cellules d'un coéquipier (robot ou joueur), deux fois moins. Un processeur ou une surtension qu'un
+  // coéquipier vise déjà (ou un processeur sur lequel il est posé) est laissé.
+  var ZONE_CIBLE = 7, ZONE_ALLIE = 5;
+  var ALLIES = new Int32Array(8 * 5);   // par coéquipier : case (i, j), case de la cible (i, j), numéro
+  // Le camp b est-il un robot qui a déjà choisi une idée dans cette manche ?
+  function robotEn(e, b) { return !!e.ctl && e.ctl[b] > 0 && e.rk[b] > 0; }
+  function allies(e, c) {
+    var nA = 0, mt = e.eq[c];
+    for (var b = 0; b < e.nc; b++) {
+      if (b === c || !e.ac[b] || e.eq[b] !== mt) continue;
+      var robot = robotEn(e, b), o = nA * 5;
+      ALLIES[o] = caseDe(e, e.px[b]); ALLIES[o + 1] = caseDe(e, e.py[b]);
+      ALLIES[o + 2] = robot && e.rq[b] < 0 ? caseDe(e, e.rex[b]) : -99;
+      ALLIES[o + 3] = robot && e.rq[b] < 0 ? caseDe(e, e.rey[b]) : -99;
+      ALLIES[o + 4] = b;
+      nA++;
+    }
+    return nA;
+  }
+
   function penser(e, c, F, alea, k) {
     var pl = plateauDe(e), G = e.G, mt = e.eq[c], x = e.px[c], y = e.py[c], ci = caseDe(e, x), cj = caseDe(e, y), p, d;
     // En train de pirater un processeur prêt : il reste dessus.
@@ -90,6 +113,7 @@
       e.rq[c] = -1;
     }
     var N = F.err + 1, R = 4, RG = G / R, enemi = 20 + Math.trunc(F.vol / 5), bande = F.fuit && bandeAnnoncee(e);
+    var nA = allies(e, c), a, o;
     IDEES.length = 0;
     // Carrés de 4 × 4 cellules : valeur de ce qu'il reste à peindre, divisée par la distance.
     for (var rj = 0; rj < RG; rj++) for (var ri = 0; ri < RG; ri++) {
@@ -104,6 +128,12 @@
         if (w && pl.nav[n]) { var di = i - ci, dj = j - cj, dd = di * di + dj * dj; if (dd < bd) { bd = dd; bi = n; } }
       }
       if (bi < 0 || !val) continue;
+      for (a = 0, o = 0; a < nA; a++, o += 5) {
+        var qi = bi % G, qj = (bi - qi) / G;
+        if (abs(qi - ALLIES[o + 2]) < ZONE_CIBLE && abs(qj - ALLIES[o + 3]) < ZONE_CIBLE) val >>= 3;
+        if (abs(qi - ALLIES[o]) < ZONE_ALLIE && abs(qj - ALLIES[o + 1]) < ZONE_ALLIE) val >>= 1;
+      }
+      if (!val) continue;
       d = TR.racineEntiere(bd);
       proposer(N, Math.trunc(val * 100 / (d + 5)), centre(e, bi % G), centre(e, (bi - bi % G) / G), -1);
     }
@@ -115,6 +145,10 @@
         d = Math.trunc(TR.racineEntiere(ex * ex + ey * ey) / CELL);
         if (F.proc < 2 && d > 10) continue;
         if (k + d * 3 < e.xr[p]) continue;
+        // Un coéquipier y va déjà, ou il est posé dessus : il le lui laisse.
+        var pris = false;
+        for (a = 0, o = 0; a < nA && !pris; a++, o += 5) { var ab = ALLIES[o + 4]; if ((robotEn(e, ab) && e.rq[ab] === p) || e.xk[p * CAMPS + ab] > 0) pris = true; }
+        if (pris) continue;
         var reste = 0, net = pr.net;
         for (var z = 0; z < net.length; z++) { var vz = e.g[net[z]]; if (vz === 0 || (vz > 0 && e.eq[vz - 1] !== mt)) reste++; }
         if (reste < 12) continue;
@@ -135,6 +169,9 @@
         var sx = e.sx[t] - x, sy = e.sy[t] - y;
         d = Math.trunc(TR.racineEntiere(sx * sx + sy * sy) / CELL);
         if (F.surt < 2 && d > 8) continue;
+        var vise = false;
+        for (a = 0, o = 0; a < nA && !vise; a++, o += 5) { var as = ALLIES[o + 4]; if (robotEn(e, as) && e.rex[as] === e.sx[t] && e.rey[as] === e.sy[t]) vise = true; }
+        if (vise) continue;
         proposer(N, Math.trunc(2400 * 100 / (d + 5)), e.sx[t], e.sy[t], -2);
       }
     }

@@ -97,6 +97,26 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`recouvrir : la trace prend la couleur de l'adversaire (${repris} cellules reprises), ses comptes baissent d'autant`);
   }
 
+  // Repeindre sur place : un drone immobile reprend les cellules qu'un adversaire vient de peindre sous lui,
+  // mais sans évènement « repris » (ni conseil, ni « Repris ! », ni bip pour un joueur qui ne joue pas).
+  {
+    const { s, e, b } = trouver('duel', 14, 2);
+    const G = e.G;
+    placer(e, 0, centre(e, b.i0 + 5), centre(e, b.j));
+    attendre(s, 3);
+    for (let dj = -2; dj <= 2; dj++) for (let i = b.i0 + 2; i < b.i0 + 9; i++) {
+      const n = (b.j + dj) * G + i, v = e.g[n];
+      if (v === 1) { e.cn[e.eq[0]]--; e.cc[0]--; }
+      if (v !== 2) { e.g[n] = 2; e.cn[1]++; e.cc[1]++; }
+    }
+    const avant = e.cc[0], k0 = tick(e);
+    attendre(s, 10);
+    const ev = evenements(e, EV.RECOUVRE).filter((v) => v[1] >= k0);
+    if (e.cc[0] <= avant) probleme('repeindre sur place', `le drone immobile n'a rien repris (${avant} → ${e.cc[0]})`);
+    else if (ev.length) probleme('repeindre sur place', `évènement « repris » pour un drone immobile : ${JSON.stringify(ev)}`);
+    else ok(`repeindre sur place : le drone immobile reprend ses ${e.cc[0] - avant} cellules sans évènement « repris »`);
+  }
+
   // Coéquipiers : la trace d'un drone ne recouvre jamais celle de son coéquipier.
   {
     const { s, e, b } = trouver('equipes', 14, 2), G = e.G;

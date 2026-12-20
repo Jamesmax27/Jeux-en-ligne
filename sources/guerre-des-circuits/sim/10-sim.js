@@ -256,9 +256,14 @@
     e.g[n] = w;
   }
   // Le drone c peint les cellules dont le centre est à moins du rayon de son pinceau. Ses propres traces et
-  // celles de ses coéquipiers ne changent pas ; celles des autres équipes sont recouvertes.
+  // celles de ses coéquipiers ne changent pas ; celles des autres équipes sont recouvertes. L'évènement
+  // « repris » ne part que si le drone s'est déplacé pendant ce tick : un drone immobile repeint sous lui
+  // les cellules qu'un autre vient de lui prendre, sans conseil ni « Repris ! » pour un joueur qui ne joue pas.
+  // Position de chaque drone au début du tick (calculée à chaque tick, hors de l'état).
+  var AVANT_X = new Int32Array(8), AVANT_Y = new Int32Array(8);
   function peindre(e, c, k) {
     var r = k < e.su[c] ? RB_SURT : RB, G = e.G, x = e.px[c], y = e.py[c], moi = e.eq[c], g = e.g, autre = -1;
+    var bouge = x !== AVANT_X[c] || y !== AVANT_Y[c];
     var i0 = Math.max(0, Math.floor((x - r + e.HS) / CELL)), i1 = Math.min(G - 1, Math.floor((x + r + e.HS) / CELL));
     var j0 = Math.max(0, Math.floor((y - r + e.HS) / CELL)), j1 = Math.min(G - 1, Math.floor((y + r + e.HS) / CELL));
     for (var j = j0; j <= j1; j++) {
@@ -268,7 +273,7 @@
         if (dx * dx + dy * dy > r * r) continue;
         var n = j * G + i, v = g[n];
         if (v < 0 || (v > 0 && e.eq[v - 1] === moi)) continue;
-        if (v > 0) { autre = e.eq[v - 1]; e.rv[c]++; }
+        if (v > 0) { if (bouge) autre = e.eq[v - 1]; e.rv[c]++; }
         changer(e, n, v, c + 1);
         e.pc[c]++;
       }
@@ -598,6 +603,7 @@
     else if (e.ph === 0) { if (k >= e.tf) commencerManche(e, k); }
     else if (e.ph === 1) {
       var pl = plateauDe(e);
+      for (c = 0; c < e.nc; c++) { AVANT_X[c] = e.px[c]; AVANT_Y[c] = e.py[c]; }
       for (c = 0; c < e.nc; c++) if (e.ac[c]) { bouger(e, c); coller(e, pl, c); }
       surtensions(e, pl, alea, k);
       processeurs(e, pl, k);

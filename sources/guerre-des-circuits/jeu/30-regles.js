@@ -258,7 +258,7 @@
     apercu: function (n) {
       var A = [null,
         { graine: 35, ticks: 864, mode: 'chacun8' },    // une bande clignote juste à côté de moi, en surtension
-        { graine: 11, ticks: 587, mode: 'equipes' },    // je suis posé sur une puce, son anneau à moitié plein
+        { graine: 17, ticks: 883, mode: 'equipes' },    // je suis posé sur une puce, son anneau à moitié plein
         { graine: 32, ticks: 978, mode: 'chacun4' }][n] || null;   // le faisceau à mi-chemin de sa bande
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
