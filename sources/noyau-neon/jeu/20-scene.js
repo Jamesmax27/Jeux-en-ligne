@@ -206,6 +206,7 @@
     if (cadre.suivi) {
       d = d * ppm / PPM_MIN; tz = 0;
       cadre.vu = l / 2 / PPM_MIN;                   // demi-largeur vue (m)
+      cadre.vp = h / 2 / (PPM_MIN * Math.sin(elev)); // demi-profondeur vue au sol (m), plus courte en paysage
     }
     cadre.d = d; cadre.tz = tz; cadre.elev = elev;
   }
@@ -224,8 +225,14 @@
       // Le point suivi : le joueur (un spectateur suit le noyau), sans sortir du toit plus qu'il ne faut.
       var cible = moi >= 0 && e.ac[moi] ? G.coureurs[moi] : null, fx, fz;
       if (cible) { fx = cible.px; fz = cible.pz; } else { fx = G.noyau.g.position.x; fz = G.noyau.g.position.z; }
-      var lim = Math.max(0, e.HS * K + 1.6 - cadre.vu * 0.85);
-      fx = borne(fx, -lim, lim); fz = borne(fz, -lim, lim);
+      // Bornes séparées sur le côté (axe p) et en profondeur (axe u) : un téléphone couché voit loin sur les
+      // côtés mais peu en profondeur ; une seule borne, tirée de la largeur, laissait sa place de départ hors de l'écran.
+      // En profondeur, on suit au moins autant que sur le côté (téléphone droit : le joueur reste au-dessus des touches).
+      var px = -u[1], pz = u[0], bord = e.HS * K + 1.6;
+      var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
+      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
+      a = borne(a, -limP, limP); b = borne(b, -limL, limL);
+      fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
       var f = Math.min(1, (dt || 0.016) * 4.5);
       cadre.fx += (fx - cadre.fx) * f; cadre.fz += (fz - cadre.fz) * f;
