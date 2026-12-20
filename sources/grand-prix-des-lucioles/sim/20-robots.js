@@ -6,7 +6,7 @@
      sur ce chemin (depuis la voie où il est) et tient la direction de ce point ; un robot faible tient
      seulement les 8 directions de la croix, réfléchit moins souvent et s'écarte davantage de la trajectoire.
      Il s'écarte des gouttes de rosée qui vont tomber quand il passera (s'il les voit venir), double un bolide
-     plus lent juste devant lui (s'il sait doubler) et, s'il n'avance plus, se remet au milieu de la piste. */
+     plus lent juste devant lui (s'il sait doubler) et, s'il n'avance plus, contourne le caillou qui le bloque (ou revient vers le milieu). */
 
   var NV = 9, VOIE = 600, PAS_S = 1000, INF = 1e12;
   var DIR8 = [[100, 0], [71, 71], [0, 100], [-71, 71], [-100, 0], [-71, -71], [0, -100], [71, -71]];
@@ -68,13 +68,39 @@
   // Voie la plus proche de l'écart d.
   function voieDe(d) { return borne(4 + Math.trunc((d + (d >= 0 ? VOIE >> 1 : -(VOIE >> 1))) / VOIE), 0, NV - 1); }
   // Angle vers le point visé : regard échantillons devant, sur la trajectoire suivie depuis la voie du bolide,
-  // décalé de dec ; dAbs (si non nul) impose l'écart visé.
-  function viser(e, P, lg, c, regard, dec, dAbs) {
-    var i = mod(Math.trunc(e.ss[c] * lg.ns / P.L), lg.ns), kk = voieDe(e.dl[c]);
-    for (var h = 0; h < regard; h++) { kk = lg.suiv[i * NV + kk]; i = (i + 1) % lg.ns; }
-    var lim = HL - RV - 250, d = borne(dAbs !== null ? dAbs : voieD(kk) + dec, -lim, lim);
-    var tx = lg.cx[i] + Math.trunc(lg.nx[i] * d / 1024), ty = lg.cy[i] + Math.trunc(lg.ny[i] * d / 1024);
+  // décalé de dec ; dAbs (si non nul) impose l'écart visé. Un écart (dec ou dAbs) qui mènerait sur un caillou
+  // d'ici là est oublié (sauf force : pour se dégager, on vise exactement dAbs). Si la ligne droite jusqu'au
+  // point visé frôle un caillou (on couperait le virage dessus), on vise plus près, sur la trajectoire.
+  var HK = [], HI = [];
+  function viser(e, P, lg, c, regard, dec, dAbs, force) {
+    var i = mod(Math.trunc(e.ss[c] * lg.ns / P.L), lg.ns), kk = voieDe(e.dl[c]), okD = 1, okA = dAbs !== null ? 1 : 0;
+    var kA = okA ? voieDe(dAbs) : 0, h;
+    for (h = 0; h < regard; h++) {
+      kk = lg.suiv[i * NV + kk]; i = (i + 1) % lg.ns; HK[h] = kk; HI[h] = i;
+      if (dec && lg.w[i * NV + voieDe(voieD(kk) + dec)] >= INF) okD = 0;
+      if (okA && !force && lg.w[i * NV + kA] >= INF) okA = 0;
+    }
+    var lim = HL - RV - 250, tx = 0, ty = 0;
+    for (h = regard - 1; h >= 0; h--) {
+      var d = borne(h < regard - 1 ? voieD(HK[h]) : okA ? dAbs : voieD(kk) + (okD ? dec : 0), -lim, lim);
+      i = HI[h]; tx = lg.cx[i] + Math.trunc(lg.nx[i] * d / 1024); ty = lg.cy[i] + Math.trunc(lg.ny[i] * d / 1024);
+      if (h === 0 || force || voieLibre(P, e.px[c], e.py[c], tx, ty)) break;
+    }
     return angleDe(tx - e.px[c], ty - e.py[c]);
+  }
+  // La ligne droite de (x0, y0) à (x1, y1) passe-t-elle loin de tous les cailloux (largeur du bolide comprise) ?
+  function voieLibre(P, x0, y0, x1, y1) {
+    var l = P.cailloux, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1;
+    for (var j = 0; j < l.length; j++) {
+      var q = l[j], R = q.r + RV + 120, px = q.x - x0, py = q.y - y0;
+      if (abs(px) > 14000 || abs(py) > 14000) continue;
+      var t = px * dx + py * dy, ex, ey;
+      if (t <= 0) continue;
+      if (t >= L2) { ex = q.x - x1; ey = q.y - y1; }
+      else { ex = px - Math.trunc(dx * t / L2); ey = py - Math.trunc(dy * t / L2); }
+      if (ex * ex + ey * ey < R * R) return false;
+    }
+    return true;
   }
 
   // Le robot voit-il venir cette chute de goutte ? (tiré une fois par robot, goutte et chute, sans état)
@@ -84,8 +110,11 @@
     return ((h >>> 0) % 100) < pct;
   }
 
-  // Écart imposé (ou null) : s'écarter d'une goutte qui tombera quand il passera dessous, ou doubler.
+  // Écart imposé (ou null) : s'écarter d'une goutte qui tombera quand il passera dessous, ou doubler. Pour
+  // une goutte, REGARD_EV dit jusqu'où viser (la goutte et un mètre de plus) : l'écart est tenu à temps.
+  var REGARD_EV = 0;
   function eviter(e, P, c, F, k) {
+    REGARD_EV = 0;
     var rel = k - e.t0, v = Math.max(220, Math.trunc(VMAX * allure(e, c) / 100)), i;
     for (i = 0; i < P.gouttes.length; i++) {
       var g = P.gouttes[i], ds = ecartS(P, g.s, e.ss[c]);
@@ -96,6 +125,7 @@
       if (!voitGoutte(e, c, i, Math.trunc((rel + danger + g.ph) / g.per), F.goutte)) continue;
       var cote = g.d >= 0 ? -1 : 1;
       if (abs(g.d) < 300) cote = e.dl[c] >= g.d ? 1 : -1;
+      REGARD_EV = Math.max(2, Math.trunc((ds + 1000) / PAS_S));
       return g.d + cote * (GOUTTE_R + RV + 350);
     }
     if (F.double) {
@@ -111,6 +141,20 @@
     return null;
   }
 
+  // Coincé : contourner le caillou le plus proche (du côté où il y a la place), sinon revenir vers le milieu.
+  // Renvoie l'écart à viser, tout près devant (une diagonale de la croix : on se dégage vraiment).
+  function degager(e, P, c) {
+    var l = P.cailloux, best = -1, bd = 3500 * 3500, i;
+    for (i = 0; i < l.length; i++) {
+      var dx = e.px[c] - l[i].x, dy = e.py[c] - l[i].y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = i; }
+    }
+    if (best < 0) return e.dl[c] > 0 ? -600 : 600;
+    var q = l[best], m = q.r + RV + 650, lim = HL - RV - 250, cote = e.dl[c] >= q.d ? 1 : -1;
+    if (abs(q.d + cote * m) > lim) cote = -cote;
+    return q.d + cote * m;
+  }
+
   function bot(e, c, niveau, alea) {
     var ordres = [];
     if (e.ph !== 1 || !enCourse(e, c)) return ordres;
@@ -124,10 +168,10 @@
     // N'avance plus (coincé) : il se remet au milieu de la piste un moment.
     if (!e.rp0[c]) { e.rp0[c] = k; e.rpr[c] = e.pr[c]; }
     if (e.pr[c] > e.rpr[c] + 1500) { e.rpr[c] = e.pr[c]; e.rp0[c] = k; }
-    else if (k - e.rp0[c] > 30) { e.rbk[c] = k + 16; e.rbs[c] = e.dl[c] > 0 ? -1 : 1; e.rp0[c] = k; e.rpr[c] = e.pr[c]; }
+    else if (k - e.rp0[c] > 30) { e.rbk[c] = k + 20; e.rbs[c] = degager(e, P, c); e.rp0[c] = k; e.rpr[c] = e.pr[c]; }
     var a;
-    if (k < e.rbk[c]) a = viser(e, P, lg, c, F.regard + 3, 0, e.rbs[c] * 600);
-    else a = viser(e, P, lg, c, F.regard, e.re[c], eviter(e, P, c, F, k));
+    if (k < e.rbk[c]) a = viser(e, P, lg, c, 2, 0, e.rbs[c], 1);
+    else { var ev = eviter(e, P, c, F, k); a = viser(e, P, lg, c, REGARD_EV ? Math.min(F.regard, REGARD_EV) : F.regard, e.re[c], ev, 0); }
     var jx, jy;
     if (F.huit || (e.niv && c === 0)) { var d8 = DIR8[mod(Math.trunc((a + 256) / 512), 8)]; jx = d8[0]; jy = d8[1]; }
     else { jx = (Math.round(cosF(a) * 20 / 1024) * 5) | 0; jy = (Math.round(sinF(a) * 20 / 1024) * 5) | 0; }

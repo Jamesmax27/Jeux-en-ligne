@@ -41,7 +41,8 @@
   function allure(e, c) {
     if (e.niv && c === 0) return 100;
     var f = forceDe(e, c);
-    return f ? FORCES[f].v : 100;
+    if (!f) return 100;
+    return FORCES[f].v + (e.niv ? NIVEAUX[e.niv - 1].dv | 0 : 0);
   }
 
   // --- Le circuit, hors de l'état ------------------------------------------------------------------
@@ -194,12 +195,14 @@
   }
 
   // Le bolide c touche un bord ou un caillou (n : normale vers l'obstacle, × 1024) : s'il pointe vers lui, il
-  // se tourne vers la tangente du côté où il regarde (face à l'obstacle : dans le sens de la piste, at). On
-  // n'est donc jamais cloué contre un bord.
+  // se tourne vers la tangente du côté où mène la flèche tenue (sinon du côté où il regarde ; face à
+  // l'obstacle : dans le sens de la piste, at). On n'est donc jamais cloué contre un bord, et l'on contourne
+  // un caillou du côté que l'on choisit (pas de coin d'où l'on ne ressort pas, entre un caillou et le bord).
   function redresser(e, c, nx, ny, at) {
     var hx = cosF(e.hd[c]), hy = sinF(e.hd[c]);
     if (hx * nx + hy * ny <= 0) return;
     var t1x = -ny, t1y = nx, p = Math.trunc((hx * t1x + hy * t1y) / 1024);
+    if (e.jt[c]) { var pj = Math.trunc((cosF(e.ja[c]) * t1x + sinF(e.ja[c]) * t1y) / 1024); if (abs(pj) >= 180) p = pj; }
     if (abs(p) < 180) p = cosF(at) * t1x + sinF(at) * t1y;
     var cible = p >= 0 ? angleDe(t1x, t1y) : angleDe(-t1x, -t1y), dif = ecartAngle(e.hd[c], cible);
     e.hd[c] = abs(dif) <= ROT_MUR ? cible : mod(e.hd[c] + signe(dif) * ROT_MUR, 4096);

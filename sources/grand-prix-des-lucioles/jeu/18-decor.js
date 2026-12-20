@@ -318,7 +318,7 @@
         nor.push(0, 1, 0); col.push(c.r, c.g, c.b);
         tx.push(d / 4, -pts[k][2] / 4);
       }
-      idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);     // face tournée vers le haut (d0 à gauche, d1 à droite)
     }
     var g = new T3.BufferGeometry();
     g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
@@ -408,7 +408,7 @@
     geoSol.setAttribute('color', new T3.Float32BufferAttribute(colS, 3));
     var sol = maille(geoSol, Mm.sol, cx, -0.02, cz); groupe.add(sol);
     // Piste : sable clair, un peu plus sombre au milieu (le passage des roues).
-    groupe.add(new T3.Mesh(ruban(E6, -HL, HL, 0.012, function (q, s) { return mel(0xffffff, 0xd8cfc0, 0.5 * A.bruit(s * 0.35, ca)); }, true), Mm.piste));
+    groupe.add(new T3.Mesh(ruban(E6, -HL, HL, 0.012, function (q, s) { return mel(0xd9c7a2, 0xb5a27e, 0.6 * A.bruit(s * 0.35, ca)); }, true), Mm.piste));
     // Traces de roues : deux bandes plus sombres.
     var traces = [];
     [-1.2, 1.2].forEach(function (d) { traces.push(ruban(E6, d - 0.45, d + 0.45, 0.016, function () { return 0x000000; })); });
@@ -466,7 +466,7 @@
       if (dist(lx2, lz2) < HL + 1.6) continue;
       var qp = O.pointPiste(G, Math.round(s0 * 1000), Math.round(cote * HL * 0.25 * 1000));
       lanternes.push({ x: lx2, z: lz2, h: 2.6 + hash(ca * 31 + i) * 0.5, ph: hash(i * 13 + ca) * 6.28, cote: cote });
-      P.push([qp.x * K, qp.y * K, 5.2, i % 3 === 0 ? 0xffe9a0 : i % 3 === 1 ? 0xe4ff9a : 0xfff4c8, 0.3]);
+      P.push([qp.x * K, qp.y * K, 5.2, i % 3 === 0 ? 0xffe9a0 : i % 3 === 1 ? 0xe4ff9a : 0xfff4c8, 0.22]);
     }
 
     // --- Grands décors du thème --------------------------------------------------------------------------
