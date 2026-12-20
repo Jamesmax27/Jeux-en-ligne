@@ -19,6 +19,8 @@
     var snap = s.instantane();
     snap.etat.ctl[0] = moi;
     F.partie.local({ graine: a.graine, config: a.config, camp: 0, snap: snap });
+    // Noms des robots tirés de la graine de l'image (la partie a été lancée hors des menus).
+    if (F.noms) F.noms.figer(F.partie.etat, false, a.graine);
     F.partie.pause(true);
     F.aller('jeu');
     if (F.regles.apercuApres) F.regles.apercuApres(n, F.partie.etat);
