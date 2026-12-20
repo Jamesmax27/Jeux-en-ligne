@@ -298,6 +298,31 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`grilles : 8 circuits, de 2 à 8 bolides, cases dans la piste et libres (quinconce à plus de 4) ; tout le monde part`);
   }
 
+  // Cases tournantes : en ligne, à chaque manche, chacun change de case de départ (les cases restent toutes
+  // prises, une par bolide) ; la partie a 3 manches sur 3 circuits différents.
+  {
+    const defauts = [], vus = [];
+    for (const [mode, n] of [['duel', 2], ['chacun4', 4], ['chacun8', 8], ['equipes', 8]]) {
+      const s = new TR.Simulation(sim, 4711 + n, { mode, camps: n, ctl: new Array(n).fill(3) }), e = s.etat;
+      const cases = [], cartes = [];
+      let man = -1;
+      while (!s.resultat && s.k() < 30000) {
+        if (e.man !== man && e.ph === 0) {
+          man = e.man; cartes.push(e.ca);
+          cases.push(Array.from({ length: n }, (_, c) => O.caseDepart(e, c)));
+        }
+        s.avancer([]);
+      }
+      if (cases.length !== 3) { defauts.push(`${mode} : ${cases.length} manches`); continue; }
+      if (new Set(cartes).size !== 3) defauts.push(`${mode} : circuits ${cartes.join(', ')}`);
+      for (const l of cases) if (new Set(l).size !== n) defauts.push(`${mode} : cases ${l.join(', ')}`);
+      for (let m = 1; m < 3; m++) for (let c = 0; c < n; c++) if (cases[m][c] === cases[m - 1][c]) defauts.push(`${mode} : le bolide ${c} garde sa case à la manche ${m + 1}`);
+      vus.push(`${mode} ${cases.map((l) => l[0]).join('→')}`);
+    }
+    if (defauts.length) probleme('cases tournantes', defauts.slice(0, 3).join(' ; '));
+    else ok(`cases tournantes : 3 manches sur 3 circuits, chacun change de case à chaque manche (case du bolide 0 : ${vus.join(', ')})`);
+  }
+
   // Robots jamais coincés : sur chaque circuit, à huit, à chaque force, tous les robots finissent (la fin de
   // manche est repoussée tant qu'il en reste) ; durée de la course.
   {

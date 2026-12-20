@@ -8,7 +8,7 @@
 //   node sources/grand-prix-des-lucioles/outils/sim.mjs cases           chaque circuit : temps d'un robot fort seul
 //                                                                      depuis chaque case de la grille
 //   node sources/grand-prix-des-lucioles/outils/sim.mjs duel            forces en duel
-//   node sources/grand-prix-des-lucioles/outils/sim.mjs niveaux [N]     chaque niveau de la carrière : victoires du
+//   node sources/grand-prix-des-lucioles/outils/sim.mjs niveaux [N] [1,5,…] chaque niveau de la carrière : victoires du
 //                                                                      joueur (robot de force 2, 3 ou 5 à sa place,
 //                                                                      à la vitesse d'un joueur), étoiles 2 et 3
 //   node sources/grand-prix-des-lucioles/outils/sim.mjs apercus         moments pour les images du jeu
@@ -209,9 +209,9 @@ export function niveau(niv, f, N, g0 = 0) {
   return { v, e2, e3 };
 }
 if (quoi === 'niveaux' || quoi === 'carriere') {
-  const N = +(process.argv[3] || 100);
+  const N = +(process.argv[3] || 100), liste = process.argv[4] ? process.argv[4].split(',').map(Number) : O.NIVEAUX.map((_, i) => i + 1);
   console.log(`niv  n  circuit       force 2   force 3   force 5   (défi temps, défi chocs : force 3)`);
-  for (let niv = 1; niv <= O.NIVEAUX.length; niv++) {
+  for (const niv of liste) {
     const L = O.NIVEAUX[niv - 1], r = [1, 2, 3].map((f) => niveau(niv, f, N));
     console.log(`${String(niv).padStart(3)} ${String(L.n).padStart(2)}  ${O.CARTES[L.ca].padEnd(12)} ${r.map((x) => pc(x.v, N).padStart(8)).join('  ')}   (${pc(r[1].e2, N)}, ${pc(r[1].e3, N)})`);
   }

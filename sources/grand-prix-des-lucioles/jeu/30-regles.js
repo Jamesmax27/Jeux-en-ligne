@@ -281,9 +281,9 @@
     // robots (outils/sim.mjs apercus) : le joueur au milieu d'un peloton, près d'un obstacle.
     apercu: function (n) {
       var A = [null,
-        { graine: 11, ticks: 330, niv: 8 },
-        { graine: 23, ticks: 420, mode: 'equipes', carte: 'mare' },
-        { graine: 5, ticks: 380, mode: 'chacun8', carte: 'grandtour' }][n] || null;
+        { graine: 1, ticks: 170, niv: 8 },
+        { graine: 1, ticks: 311, mode: 'equipes', carte: 'mare' },
+        { graine: 7, ticks: 564, mode: 'chacun8', carte: 'grandtour' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       var config;
       if (A.niv) { var L = O.NIVEAUX[A.niv - 1]; config = { niv: A.niv, camps: L.n, ctl: [0, 1, 2, 1, 2, 1, 2, 1].slice(0, L.n) }; }
