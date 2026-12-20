@@ -415,10 +415,9 @@
         for (var v = 0; v < g.voies.length; v++) {
           var V = g.voies[v];
           if (V.gr !== e.cf[i] || cache(mine, V, s)) continue;
-          // Tangage : le nez plonge dès que l'avant atteint la descente (l'arrière remonte en sortant), pour que
-          // la caisse passe sous le tablier sans le percer.
-          var pt = pointCharge(mine, V, s), yAv = D.hauteurRail(mine, V, s + 500) - pt.y, yAr = pt.y - D.hauteurRail(mine, V, s - 500);
-          var tangage = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.abs(yAv) > Math.abs(yAr) ? yAv : yAr, 0.5))), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
+          // Tangage : la pente de la voie sous le wagonnet (plongée sous une passerelle, fosse, monte-charge).
+          var pt = pointCharge(mine, V, s), y2 = D.hauteurRail(mine, V, s + 150);
+          var tangage = Math.max(-0.6, Math.min(0.6, Math.atan2(y2 - pt.y, 0.15))), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
           tmp.position.set(pt.x, pt.y + bal, pt.z); tmp.rotation.set(-tangage, cap, Math.sin(maintenant * 9 + i + v * 2) * 0.012, 'YXZ'); tmp.scale.setScalar(1); tmp.updateMatrix();
           G.wag.setMatrixAt(nW++, tmp.matrix);
           if (!(e.cm[i] & (1 << v))) continue;
@@ -552,27 +551,30 @@
     decor(maintenant);
   };
 
-  // --- Affiche (window.JEL_AFFICHE) : dans la mine des géodes, le héros attrape à bout de bras un gros cristal
-  // qui passe dans un wagonnet ; derrière lui, une rivale le charge ; un autre culbute sous ses étoiles ; une roche
-  // piège crépite dans le wagonnet suivant. Les cristaux géants des parois éclairent la scène.
+  // --- Affiche (window.JEL_AFFICHE) : dans la mine du grand puits, le héros attrape à bout de bras un gros
+  // cristal qui passe dans un wagonnet ; une rivale arrive en le chargeant ; derrière, un mineur culbute sous ses
+  // étoiles ; une roche piège crépite dans le wagonnet suivant. Vue du quai d'en face, un peu en hauteur : le
+  // héros de trois quarts face, la passerelle devant, la salle du puits et son chevalement au fond.
+  var S_GROS = 1600, S_PIEGE = 850;
   S.affiche = function () {
     S.modeAffiche = true;
-    var s = new TR.Simulation(SIM, 20261221, { mode: 'chacun4', carte: 'geodes', camps: 4, ctl: [2, 3, 3, 2] });
+    var s = new TR.Simulation(SIM, 20261221, { mode: 'chacun4', carte: 'puits', camps: 4, ctl: [2, 3, 3, 2] });
     for (var k = 0; k < O.PREPARATION + 40; k++) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000, c;
     MM.cle = ''; suivreMine(e);
     var g = O.geo(e), mine = O.MINES[e.ca], V = null, vv = 0;
     // La voie du côté x > 0 de la galerie du haut.
     for (var v = 0; v < g.voies.length; v++) if (g.voies[v].q === 0 && g.voies[v].m === 0) { V = g.voies[v]; vv = v; }
-    // Un convoi : gros cristal en face du héros, roche piège un peu derrière, moyen cristal plus loin.
+    // Un convoi : gros cristal en face du héros, roche piège derrière lui (vers le tunnel).
     for (var i = 0; i < O.CMAX; i++) { e.cs[i] = -1; e.cm[i] = 0; }
     function convoi(i, s0, objet) { e.cs[i] = s0; e.cf[i] = V.gr; e.co[i] = objet; e.cm[i] = 1 << vv; e.cid[i] = i + 1; }
-    convoi(0, 2600, 3); convoi(1, 1500, O.PIEGE); convoi(2, 3600, 2); convoi(3, 600, 1);
-    var p0 = O.pointVoie(V, 2600), ux = O.DIR[0], uy = O.DIR[1];
-    // Héros sur le quai, face à la voie ; rivale derrière lui ; un troisième qui culbute ; un quatrième au loin.
+    convoi(0, S_GROS, 3); convoi(1, S_PIEGE, O.PIEGE);
+    var p0 = O.pointVoie(V, S_GROS);
+    // Héros sur le quai, face à la voie ; rivale qui arrive en chargeant ; un troisième qui culbute derrière ;
+    // un quatrième au loin.
     var cote = Math.sign(p0[0]) || 1;
-    var pos = [[p0[0] - cote * 900, p0[1] + 150], [p0[0] - cote * 2100, p0[1] + 900], [p0[0] - cote * 1300, p0[1] - 1500], [p0[0] - cote * 2600, p0[1] - 2600]];
-    var dirs = [[cote * 100, 0], [cote * 80, -60], [0, 0], [cote * 50, 80]];
+    var pos = [[p0[0] - cote * 900, p0[1]], [p0[0] - cote * 1900, p0[1] - 750], [p0[0] - cote * 750, p0[1] - 1250], [p0[0] - cote * 2900, p0[1] + 700]];
+    var dirs = [[cote * 100, 0], [cote * 100, 60], [0, 0], [cote * 70, -60]];
     for (c = 0; c < 4; c++) {
       e.px[c] = pos[c][0]; e.py[c] = pos[c][1]; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
       e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.et[c] = 0; e.vx[c] = 0; e.vy[c] = 0;
@@ -590,15 +592,18 @@
     // Bras tendus vers le gros cristal.
     var h = G.mineurs[0]; h.brasG.rotation.set(-1.75, 0, 0.3); h.brasD.rotation.set(-1.95, 0, -0.2); h.torse.rotation.set(0.25, 0, 0);
     majWagons(e, null, 0, maintenant, 0.016);
-    // Caméra basse, derrière le héros, le long de la galerie vers la salle.
+    // Les faisceaux des lampes frontales feraient de grands voiles blancs devant l'objectif.
+    for (c = 0; c < O.CAMPS; c++) G.mineurs[c].faisceau.visible = false;
+    // Caméra sur le quai d'en face, côté tunnel, un peu en hauteur, tournée vers la salle : le gros cristal au
+    // premier plan, le héros de trois quarts face qui tend les bras, les autres derrière lui.
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
     var hx = e.px[0] * K, hz = e.py[0] * K;
-    cam.position.set(hx - cote * 2.6, 2.3, hz - 2.4);
-    cam.lookAt(hx + cote * 0.9, 0.55, hz + 0.9);
+    cam.position.set(hx + cote * 2.25, 2.6, hz + 1.85);
+    cam.lookAt(hx + cote * 0.02, 0.85, hz - 0.8);
     cadre.cx = hx; cadre.cz = hz;
     // Éclats figés : étincelles rouges de la roche, poussière de cristal autour du gros cristal pris.
-    var pg = pointCharge(mine, V, 1500), pc = pointCharge(mine, V, 2600);
+    var pg = pointCharge(mine, V, S_PIEGE), pc = pointCharge(mine, V, S_GROS);
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     for (var n = 0; n < 60; n++) {

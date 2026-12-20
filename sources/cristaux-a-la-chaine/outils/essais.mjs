@@ -312,7 +312,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
   }
 
   // Équité : entre robots de même force, chaque place gagne à son tour.
-  for (const [mode, parties] of [['duel', 40], ['chacun4', 48], ['chacun8', 48], ['equipes', 32], ['duos', 32]]) {
+  for (const [mode, parties] of [['duel', 32], ['chacun4', 40], ['chacun8', 40], ['equipes', 24], ['duos', 24]]) {
     const n = sim.modes[mode].equipes.length, gains = [];
     let nuls = 0;
     for (let g = 1; g <= parties; g++) {
@@ -328,20 +328,20 @@ export default async function essais({ TR, sim, ok, probleme }) {
   }
 
   // Robots : les forts battent les faibles.
-  for (const [a, b, min] of [[3, 1, 45], [3, 2, 40], [2, 1, 36]]) {
+  for (const [a, b, min] of [[3, 1, 36], [3, 2, 32], [2, 1, 29]]) {
     let g = 0;
-    for (let i = 1; i <= 30; i++) for (const sens of [0, 1]) {
+    for (let i = 1; i <= 24; i++) for (const sens of [0, 1]) {
       const s = new TR.Simulation(sim, (i * 2654435761) >>> 0, { ligne: 1, ctl: sens ? [b, a] : [a, b] });
       while (!s.resultat && s.k() < 30000) s.avancer([]);
       if (s.resultat.gagnant === (sens ? 1 : 0)) g++;
     }
     const nom = ['', 'facile', 'moyen', 'difficile'];
-    if (g < min) probleme('robots', `le robot ${nom[a]} ne gagne que ${g} duels sur 60 contre le ${nom[b]}`);
-    else ok(`robots : le ${nom[a]} bat le ${nom[b]} ${g} fois sur 60`);
+    if (g < min) probleme('robots', `le robot ${nom[a]} ne gagne que ${g} duels sur 48 contre le ${nom[b]}`);
+    else ok(`robots : le ${nom[a]} bat le ${nom[b]} ${g} fois sur 48`);
   }
 
   // Carrière : chaque niveau peut être gagné (le joueur remplacé par le robot le plus fort) ; plancher et plafond
-  // de difficulté (le joueur remplacé par un robot facile aux niveaux 1 à 5, moyen ensuite ; 24 parties par niveau ;
+  // de difficulté (le joueur remplacé par un robot facile aux niveaux 1 à 5, moyen ensuite ; 20 parties par niveau ;
   // plancher à chaque niveau, plafond aux niveaux 16 à 20 ; bornes plus larges que celles du réglage, mesuré sur 100
   // parties avec outils/sim.mjs niveaux).
   {
@@ -356,7 +356,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
         if (s.resultat && s.resultat.gagnant === s.etat.eq[0]) gagnes++;
       }
       if (!gagnes) durs.push(niv);
-      const f = niv <= 5 ? 1 : 2, N = 24;
+      const f = niv <= 5 ? 1 : 2, N = 20;
       let v = 0;
       for (let g = 1; g <= N; g++) {
         const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? f : 1));

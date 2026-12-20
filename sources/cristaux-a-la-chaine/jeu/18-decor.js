@@ -30,10 +30,11 @@
   function clair(c, f) { return A.melange(c, 0xffffff, f); }
 
   // Profondeurs : fond des tranchées, dessus des rails, plongée sous une passerelle.
-  // Les rails sont peu enfoncés : le haut du wagonnet et tout son chargement dépassent du quai (on les lit
-  // de haut) ; sous une passerelle, la voie plonge d'un coup, là où l'on ne peut rien prendre (sousPont).
-  var TROU = -1.85, Y_RAIL = -0.42, CREUX = 1.3, HAUT_ROCHE = 1.5, HAUT_BORD = 1.85;
-  var PLONGE_DEBUT = 900, PLONGE_FIN = 620;   // distance (millièmes) au milieu de la passerelle
+  // Le bord du wagonnet affleure le quai et tout son chargement dépasse (on le lit de haut). Sous une
+  // passerelle, la voie plonge d'un coup, seulement là où l'on ne peut rien prendre (sousPont : 650 millièmes
+  // du milieu de la passerelle ; tablier : 550) : un cristal qu'on peut attraper garde toujours sa taille.
+  var TROU = -1.85, Y_RAIL = -0.6, CREUX = 1.1, HAUT_ROCHE = 1.5, HAUT_BORD = 1.85;
+  var PLONGE_DEBUT = 660, PLONGE_FIN = 555;   // distance (millièmes) au milieu de la passerelle
   D.TROU = TROU; D.Y_RAIL = Y_RAIL;
   // Couleurs des cristaux portés (petit, moyen, gros) et de la roche piège : la taille se lit aussi à la couleur.
   D.COULEURS_CRISTAL = [0xffffff, 0x46e8ff, 0xc06bff, 0x3dff8e];
@@ -70,7 +71,7 @@
     var r = 1, i, d;
     for (i = 0; i < V.ponts.length; i++) {
       d = Math.abs(s - V.ponts[i]);
-      if (d < 800) r = Math.min(r, Math.max(0.3, (d - PLONGE_FIN) / (800 - PLONGE_FIN)));
+      if (d < PLONGE_DEBUT) r = Math.min(r, Math.max(0.3, (d - PLONGE_FIN) / (PLONGE_DEBUT - PLONGE_FIN)));
     }
     if (mine.bout === 'fosse' && V.L - s < 600) r = Math.min(r, 1 - 0.6 * (1 - (V.L - s) / 600));
     if (mine.bout === 'ascenseur' && s < 1000) r = Math.min(r, 1 - 0.6 * (1 - s / 1000));
