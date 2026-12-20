@@ -123,22 +123,27 @@ if (quoi === 'modes') {
     console.log(`${mode} (${config.camps} autos, robots forts) : ${(1000 * (performance.now() - t0) / n).toFixed(1)} µs par tick (${n} ticks)`);
   }
 } else if (quoi === 'apercus') {
-  // Moments vivants : beaucoup de boules en vol, une auto en tourbillon, des bonus à prendre.
-  for (const [mode, carte] of [['chacun4', 'stands'], ['chacun8', 'manege'], ['equipes', 'piste']]) {
+  // Moments lisibles : des boules en vol, une ou deux autos en tourbillon (pas une mêlée), les autos étalées sur
+  // la piste, le joueur (camp 0) armé et hors tourbillon, aucune vague de bonus qui vient d'être annoncée.
+  for (const [mode, carte] of [['chacun8', 'manege'], ['chacun4', 'stands'], ['equipes', 'piste'], ['duos', 'kiosque']]) {
     let meilleur = null;
     for (let g = 1; g <= 40; g++) {
       const config = TR.configMode(sim, { mode, carte, niveau: 2 }, 1, g);
       config.ctl = config.ctl.map((x) => x || 2);
       const s = new TR.Simulation(sim, g, config);
-      while (!s.resultat && s.k() < 900) {
+      let apparu = -100;
+      while (!s.resultat && s.k() < 1000) {
         s.avancer([]);
         const e = s.etat, k = s.k();
-        if (e.ph !== 1 || k < 300) continue;
-        let tour = 0; for (let c = 0; c < e.nc; c++) if (k < e.ko[c]) tour++;
-        const val = e.qi.length * 3 + tour * 4 + somme(e.bk.map((b) => (b ? 1 : 0))) + (e.mu[0] ? 2 : 0) + (k < e.ko[0] ? -10 : 0);
-        if (!meilleur || val > meilleur.val) meilleur = { val, g, k, boules: e.qi.length, tour };
+        if (e.ev.some((v) => v[2] === O.EV.APPARU && v[1] === k)) apparu = k;
+        if (e.ph !== 1 || k < 300 || k - apparu < 30 || k < e.ko[0]) continue;
+        let tour = 0, mx = 0, my = 0, ecart = 0;
+        for (let c = 0; c < e.nc; c++) { if (k < e.ko[c]) tour++; mx += e.px[c] / e.nc; my += e.py[c] / e.nc; }
+        for (let c = 0; c < e.nc; c++) ecart += Math.hypot(e.px[c] - mx, e.py[c] - my) / e.nc / e.HS;
+        const val = e.qi.length * 3 + (tour >= 1 && tour <= 2 ? 5 : tour > 3 ? -8 : 0) + ecart * 12 + (e.mu[0] ? 3 : 0) + somme(e.bk.map((b) => (b ? 0.5 : 0)));
+        if (!meilleur || val > meilleur.val) meilleur = { val, g, k, boules: e.qi.length, tour, ecart: ecart.toFixed(2) };
       }
     }
-    console.log(`${mode} / ${carte} : graine ${meilleur.g}, tick ${meilleur.k} (${meilleur.boules} boules, ${meilleur.tour} en tourbillon)`);
+    console.log(`${mode} / ${carte} : graine ${meilleur.g}, tick ${meilleur.k} (${meilleur.boules} boules, ${meilleur.tour} en tourbillon, écart moyen ${meilleur.ecart} du demi-côté)`);
   }
 }

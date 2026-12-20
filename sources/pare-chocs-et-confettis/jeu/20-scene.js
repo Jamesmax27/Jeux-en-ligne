@@ -623,8 +623,8 @@
     var e = s.etat, maintenant = performance.now() / 1000, c;
     PT.cle = ''; suivrePiste(e);
     // Places (m) et caps (pas de 1 024) choisis dans le champ de la caméra.
-    var pos = [[-1.2, 4.2], [-0.2, -0.6], [2.6, 1.4], [-4.2, -2.4]];
-    var caps = [780, 320, 560, 900];
+    var pos = [[-0.85, 4.3], [-0.2, -0.6], [2.2, 1.5], [-3.0, -2.6]];
+    var caps = [790, 320, 560, 900];
     for (c = 0; c < 4; c++) {
       e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.hd[c] = caps[c];
       e.vx[c] = 0; e.vy[c] = 0; e.ko[c] = 0; e.pr[c] = 0; e.bc[c] = 0; e.mu[c] = 0;
@@ -632,7 +632,7 @@
     e.mu[0] = 2; e.st[0] = 1;
     e.ko[1] = e.k + 30; e.bc[2] = e.k + 100; e.mu[3] = 3;
     // Une boule en vol entre mon canon et l'auto rouge.
-    e.qi = [7]; e.qx = [-0.75 * 1000]; e.qy = [1.9 * 1000]; e.qvx = [90]; e.qvy = [-410]; e.qo = [0]; e.q0 = [e.k];
+    e.qi = [7]; e.qx = [-0.6 * 1000]; e.qy = [2.4 * 1000]; e.qvx = [55]; e.qvy = [-416]; e.qo = [0]; e.q0 = [e.k];
     for (k = 0; k < 8; k++) e.bk[k] = 0;
     e.bk[1] = O.BONUS_CANON; e.ba[1] = e.k - 50; e.bv[1] = e.k + 200;
     e.bk[4] = O.BONUS_BOUCLIER; e.ba[4] = e.k - 50; e.bv[4] = e.k + 200;
@@ -641,7 +641,7 @@
     G.autos[0].recul = 0.7;
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(-2.4, 3.1, 8.6);
+    cam.position.set(0.2, 3.0, 8.4);
     cam.lookAt(0.3, 0.5, 0.4);
     cadre.cx = 0; cadre.cz = 1;
     majAutos(e, null, 0, -1, maintenant, 0.016);
@@ -653,7 +653,7 @@
     for (var n = 0; n < 160; n++) {
       var q = C[n], a = hasard() * PI * 2, r = 0.3 + hasard() * 1.5, autour = n < 110;
       if (autour) { q.x = -0.2 + Math.cos(a) * r; q.z = -0.6 + Math.sin(a) * r * 0.8; q.y = 0.3 + hasard() * 2.0; }
-      else { var f = hasard(); q.x = -1.05 + f * 0.5 + (hasard() - 0.5) * 0.5; q.z = 3.4 - f * 1.6 + (hasard() - 0.5) * 0.5; q.y = 0.6 + (hasard() - 0.3) * 0.5; }
+      else { var f = hasard(); q.x = -0.75 + f * 0.2 + (hasard() - 0.5) * 0.5; q.z = 3.3 - f * 1.4 + (hasard() - 0.5) * 0.5; q.y = 0.6 + (hasard() - 0.3) * 0.5; }
       q.vx = q.vy = q.vz = 0; q.wx = q.wy = 0; q.rx = hasard() * 6; q.ry = hasard() * 6; q.vie = q.max = 30; q.s = 1.2 + hasard() * 1.0;
       G.conf.setColorAt(n, coul.setHex(D.CONFETTIS[n % D.CONFETTIS.length]));
     }

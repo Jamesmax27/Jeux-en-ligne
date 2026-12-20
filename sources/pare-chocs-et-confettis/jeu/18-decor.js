@@ -402,7 +402,7 @@
     },
     // Cabine du forain au milieu : murs crème à panneaux de couleur, vitre allumée, toit pointu rayé.
     kiosque: function (L, x, z, a, b, P) {
-      var h = 2.1;
+      var h = 1.5;                 // cabine basse et toit peu débordant : on voit les autos qui passent derrière
       L.mat.push([boite(2 * a + 0.16, 0.5, 2 * b + 0.16), M(x, 0.25, z), GOMME]);
       L.mat.push([boite(2 * a + 0.2, 0.05, 2 * b + 0.2), M(x, 0.32, z), 0xffd23f]);
       L.mat.push([boite(2 * a, h, 2 * b), M(x, 0.5 + h / 2, z), 0xfff0d6]);
@@ -412,9 +412,9 @@
         L.lum.push([boite(2 * a * 0.6, h * 0.28, 0.03), M(x + cx * (a + 0.03), 0.5 + h * 0.72, z + cz * (b + 0.03), 0, ang, 0), P[3]]);
       }
       // Toit pyramidal à rayures, débordant.
-      var R = Math.max(a, b) * 1.6;
-      for (var i = 0; i < 8; i++) L.mat.push([new T3.ConeGeometry(R, 1.0, 4, 1, true, PI / 4 + i * PI / 4 / 2 * 0, PI / 2 / 2), M(x, 0.5 + h + 0.5, z, 0, i * PI / 4, 0), i % 2 ? P[1] : P[0]]);
-      L.lum.push([new T3.SphereGeometry(0.14, 10, 8), M(x, 0.5 + h + 1.1, z), 0xffd23f]);
+      var R = Math.max(a, b) * 1.15;
+      for (var i = 0; i < 8; i++) L.mat.push([new T3.ConeGeometry(R, 0.8, 4, 1, true, PI / 4, PI / 4), M(x, 0.5 + h + 0.4, z, 0, i * PI / 4, 0), i % 2 ? P[1] : P[0]]);
+      L.lum.push([new T3.SphereGeometry(0.14, 10, 8), M(x, 0.5 + h + 0.9, z), 0xffd23f]);
       ampoulesLigne(L, x - R * 0.7, z - R * 0.7, x + R * 0.7, z - R * 0.7, 0.5 + h + 0.02, 8);
       ampoulesLigne(L, x - R * 0.7, z + R * 0.7, x + R * 0.7, z + R * 0.7, 0.5 + h + 0.02, 8);
       ampoulesLigne(L, x - R * 0.7, z - R * 0.7, x - R * 0.7, z + R * 0.7, 0.5 + h + 0.02, 8);
@@ -433,7 +433,7 @@
       }
       // Poteaux d'angle et auvent à rayures (quatre pans).
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { L.mat.push([cyl(0.04, 0.04, 1.2, 6), M(x + c[0] * a * 0.92, 1.85, z + c[1] * b * 0.92), 0xd8dce8]); });
-      for (var k = 0; k < 8; k++) L.mat.push([new T3.ConeGeometry(Math.max(a, b) * 1.75, 0.7, 4, 1, true, PI / 4 + k * PI / 4, PI / 4), M(x, 2.7, z), k % 2 ? P[1] : P[0]]);
+      for (var k = 0; k < 8; k++) L.mat.push([new T3.ConeGeometry(Math.max(a, b) * 1.5, 0.7, 4, 1, true, PI / 4 + k * PI / 4, PI / 4), M(x, 2.7, z), k % 2 ? P[1] : P[0]]);
       ampoulesCercle(L, x, 2.36, z, Math.max(a, b) * 1.15, 12, PI / 4);
       L.reflets.push([x, z, 2 * a + 2.4, 2 * b + 2.4, P[3], 0.3]);
     },
@@ -464,10 +464,11 @@
     manege: function (L, x, z, r, b, P) {
       L.mat.push([cyl(r + 0.08, r + 0.1, 0.45, 40), M(x, 0.225, z), GOMME]);
       L.mat.push([cyl(r + 0.12, r + 0.12, 0.05, 40), M(x, 0.3, z), 0xffd23f]);
-      L.mat.push([cyl(r * 0.16, r * 0.16, 2.4, 16), M(x, 1.65, z), 0xfff0d6]);
-      rayures(L.mat, x, 2.95, z, 0.08, r * 1.12, 0.8, 16, P[0], P[1], true);
-      L.lum.push([new T3.SphereGeometry(0.18, 12, 8), M(x, 3.4, z), 0xffd23f]);
-      ampoulesCercle(L, x, 2.52, z, r * 1.1, 20);
+      L.mat.push([cyl(r * 0.16, r * 0.16, 1.8, 16), M(x, 1.35, z), 0xfff0d6]);
+      // Toit bas et sans débord : on voit les autos qui passent derrière le manège.
+      rayures(L.mat, x, 2.45, z, 0.08, r * 0.95, 0.6, 16, P[0], P[1], true);
+      L.lum.push([new T3.SphereGeometry(0.18, 12, 8), M(x, 2.85, z), 0xffd23f]);
+      ampoulesCercle(L, x, 2.17, z, r * 0.93, 20);
       L.manege.push([x, z, r]);
       L.reflets.push([x, z, 2 * r + 3, 2 * r + 3, P[3], 0.32]);
     },

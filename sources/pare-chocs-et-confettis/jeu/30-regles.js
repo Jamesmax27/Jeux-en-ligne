@@ -244,9 +244,9 @@
     // robots (outils/sim.mjs apercus) : des boules en vol, une auto en tourbillon, des bonus à prendre.
     apercu: function (n) {
       var A = [null,
-        { graine: 7, ticks: 779, mode: 'chacun8', carte: 'manege' },
-        { graine: 25, ticks: 700, mode: 'chacun4', carte: 'stands' },
-        { graine: 21, ticks: 391, mode: 'equipes', carte: 'piste' }][n] || { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4', carte: 'piste' };
+        { graine: 21, ticks: 701, mode: 'chacun4', carte: 'stands' },
+        { graine: 19, ticks: 734, mode: 'duos', carte: 'kiosque' },
+        { graine: 8, ticks: 607, mode: 'equipes', carte: 'piste' }][n] || { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4', carte: 'piste' };
       return { graine: A.graine, ticks: A.ticks, config: TR.configMode(SIM, { mode: A.mode, carte: A.carte, niveau: 2 }, 1, A.graine) };
     },
     apercuApres: function (n, e) {
