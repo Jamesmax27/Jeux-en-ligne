@@ -2912,7 +2912,7 @@
   // Longueur du chemin sûr en ligne (dalles), selon le nombre de funambules : plus on est nombreux, plus vite
   // le chemin se découvre (celui qui ouvre la voie l'allume pour les autres) ; réglée pour une manche de 40 à
   // 60 s entre robots moyens (outils/sim.mjs longueurs).
-  var LONGUEURS = [null, null, [20, 22], [21, 24], [23, 26], [24, 27], [25, 28], [25, 29], [26, 29]];
+  var LONGUEURS = [null, null, [23, 24], [23, 25], [24, 26], [25, 27], [26, 28], [27, 29], [27, 30]];
   // Masque de chaque passerelle : W, L, cases (1 dalle, 0 vide), rangée par rangée (case = y × W + x).
   for (var ip = 0; ip < PASSERELLES.length; ip++) {
     var Pp = PASSERELLES[ip], f = Pp.forme;
@@ -2935,8 +2935,8 @@
   ];
   var FORCE_CTL = [0, 2, 3, 5];
 
-  // Carrière : 20 niveaux d'une manche. n : funambules (2, 4 ou 8) ; eq : équipes (absent : chacun pour
-  // soi) ; ca : passerelle ; lo : longueur du chemin (dalles ; absent : celle de la passerelle) ; vu : chemin
+  // Carrière : 20 niveaux d'une manche. n : funambules (2 à 8) ; eq : équipes (absent : chacun pour
+  // soi) ; ca : passerelle ; lo : longueur du chemin (dalles, de… à) ; vu : chemin
   // montré (ticks) ; rp : rappel (0 : sans rappel) ; d : durée maximale (s) ; fo : force des adversaires ; fos :
   // forces des adversaires un à un (funambules 1, 2…, remplace fo) ; fa : force des alliés ; a : temps visé
   // (s, 2e étoile) ; b : chutes permises (3e étoile). Le joueur est le funambule 0.
@@ -3469,11 +3469,15 @@
       }
       return [[2, d]];
     }
-    // Dalle inconnue : on doute, on attend le rappel s'il vient bientôt, puis on tente.
-    if (!e.hs[c]) e.hs[c] = k;
+    // Dalle inconnue : on doute (chacun son temps : des robots de même force ne sautent pas tous ensemble),
+    // on attend le rappel s'il vient bientôt, puis on tente.
+    if (!e.hs[c]) e.hs[c] = k + alea(12);
     var attente = k - e.hs[c];
     if (attente < pf.doute) return [];
-    if (attente < pf.pat && prochainRappel(e, k) <= pf.pat - attente) return [];
+    // Le rappel de ce tick n'est pas encore passé (il vient après les robots) : il compte comme tout proche.
+    var pr = prochainRappel(e, k);
+    if (pr === RAPPEL && k - e.t0 >= RAPPEL) pr = 0;
+    if (attente < pf.pat && pr <= pf.pat - attente) return [];
     e.hs[c] = 0;
     return [[2, DIRS[alea(n)]]];
   }
@@ -3751,6 +3755,147 @@ body.tactile #choixClavier { display: none; }
 #clavier { position: absolute; top: calc(156px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(22, 34, 68, .94); color: #fff; padding: 9px 16px;
   border-radius: 999px; font-weight: 800; font-size: 15px; text-align: center; max-width: 92%; pointer-events: none; z-index: 6; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 
+/* Passerelles de Verre : thème de nuit sur les toits. Cartes de verre bleu nuit, liserés cyan comme les dalles
+   (ce qu'on touche), or des guirlandes et du toit d'arrivée (ce qui compte). La croix des flèches est en bas
+   au milieu (à gauche sur un écran couché) ; le rail de la traversée longe le bord droit, la jauge du rappel
+   est en bas à droite ; pendant que le chemin est montré, le compte à rebours monte en haut de l'écran pour
+   laisser voir la passerelle (classe pdv-memoire, posée par 20-scene). */
+:root {
+  --fond: #0b1030; --fond2: #1e1850; --carte: rgba(14, 18, 44, .96); --encre: #eef2ff; --titre: #ffe7a8; --accent: #8ff0ff; --accent2: #ffc857;
+  --vert: #6ff0a8; --rouge: #ff5d7a; --bleu: #5a9bff; --doux: #b8c4ff; --contour: #05071a;
+}
+#voile { background: linear-gradient(180deg, rgba(6, 8, 26, .2), rgba(6, 8, 26, .5) 70%, rgba(6, 8, 26, .82)); }
+.carte { background: var(--carte); border: 2px solid rgba(143, 240, 255, .42); box-shadow: 0 0 22px rgba(143, 240, 255, .16), 0 8px 0 rgba(0, 0, 0, .45); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(255, 200, 87, .45); }
+
+/* Boutons : verre sombre, liseré cyan ; le grand bouton est doré comme les guirlandes. */
+.btn { background: linear-gradient(#243063, #141a3c); color: #fff; border: 2px solid var(--accent); box-shadow: 0 0 12px rgba(143, 240, 255, .25), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 8px rgba(143, 240, 255, .3), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#22357a, #121c48); border-color: #7fb0ff; box-shadow: 0 0 12px rgba(90, 155, 255, .35), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#1b4a44, #0e2824); border-color: var(--vert); box-shadow: 0 0 12px rgba(111, 240, 168, .3), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#232a50, #151a36); border-color: rgba(238, 242, 255, .55); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#5a1a35, #2e0d1c); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 93, 122, .35), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ffe08a, #ffc857 45%, #ff9f4a); color: #1a1230; text-shadow: none; border-color: #fff;
+  box-shadow: 0 0 22px rgba(255, 200, 87, .5), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #8ff0ff, #5a9bff); color: #071030; text-shadow: none; border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres de verre éclairées par la ville. */
+#titre h1 { color: #f2fbff; -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 16px rgba(143, 240, 255, .85), 0 0 40px rgba(255, 200, 87, .4), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffe7a8; text-shadow: 0 0 10px rgba(255, 200, 87, .55), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#212a58, #141a3a); color: var(--encre); border: 2px solid rgba(143, 240, 255, .45); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #48507a; }
+.niv .et span { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 211, 74, .6); }
+.niv.ferme { background: #0f1430; color: #4a5078; border-color: #262c52; }
+.niv.prochain { background: linear-gradient(135deg, #ffe08a, #ffb347); color: #1a1230; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #0b1030; border: 2px solid rgba(143, 240, 255, .45); }
+#leconDefis li::before { color: #48507a; }
+#leconDefis li.fait::before { color: #ffd34a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(255, 200, 87, .6); }
+#trSieges i { background: #1e2550; border: 2px solid rgba(143, 240, 255, .5); }
+#trSieges i.pris { background: var(--accent); box-shadow: 0 0 10px rgba(143, 240, 255, .7); }
+#trNoms li { background: rgba(255, 255, 255, .07); border: 2px solid rgba(143, 240, 255, .5); color: #fff; }
+#trSaisie span { background: #0a0e26; color: var(--titre); border: 2px solid rgba(143, 240, 255, .6); }
+#trCodeMessage { color: #ff9ab0; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--titre); text-shadow: 0 0 14px rgba(255, 200, 87, .65); }
+#bilanTitre.perdu { color: var(--doux); }
+#bilanEtoiles { color: #363d66; }
+#bilanEtoiles span { color: #ffd34a; text-shadow: 0 0 12px rgba(255, 211, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .05); border: 1px solid rgba(143, 240, 255, .32); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(143, 240, 255, .14) !important; border-color: var(--accent) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #171d40; color: var(--encre); border: 2px solid rgba(143, 240, 255, .38); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(143, 240, 255, .14); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(5, 7, 24, .6); }
+
+/* Jeu */
+.plaque { background: rgba(10, 13, 36, .8); border: 2px solid rgba(143, 240, 255, .38); }
+#b-pause { background: rgba(10, 13, 36, .86); border-color: rgba(143, 240, 255, .55); }
+.score-eq { border-color: rgba(255, 255, 255, .6); min-width: 30px; padding: 2px 6px; }
+.score-eq.moi { outline: 3px solid #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#annonce { color: #f2fbff; text-shadow: 0 0 18px rgba(143, 240, 255, .85), 0 0 34px rgba(255, 200, 87, .35), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #ffe7a8; text-shadow: 0 0 12px rgba(255, 200, 87, .8); }
+.etiq3d { background: rgba(8, 10, 30, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(255, 200, 87, .6); box-shadow: 0 0 16px rgba(255, 200, 87, .18), 0 4px 0 #000; }
+#clavier { background: rgba(14, 18, 44, .94); border: 1px solid rgba(143, 240, 255, .4); }
+
+/* Croix à quatre directions : verre sombre et flèches cyan. */
+#fleches .fl { background: rgba(14, 18, 44, .72); border: 2px solid rgba(143, 240, 255, .6); box-shadow: 0 0 10px rgba(143, 240, 255, .18), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #c9f8ff; }
+#fleches .fl.appui { background: rgba(143, 240, 255, .45); }
+
+/* Rail de la traversée : du balcon (en bas) au toit d'arrivée (en haut), un point par funambule. */
+#rail { position: absolute; right: calc(5px + var(--d)); top: calc(104px + var(--h)); bottom: calc(96px + var(--b)); width: 18px; pointer-events: none; }
+#rail .rail-ligne { position: absolute; left: 7px; top: 0; bottom: 0; width: 4px; border-radius: 2px;
+  background: linear-gradient(#ffc857, rgba(143, 240, 255, .5) 14%, rgba(143, 240, 255, .25)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+#rail .rail-arrivee { position: absolute; left: 1px; top: -10px; width: 16px; height: 10px; border-radius: 8px 8px 3px 3px; background: #ffe7a8; border: 2px solid #ffc857;
+  box-shadow: 0 0 8px rgba(255, 200, 87, .7); }
+#rail .rail-depart { position: absolute; left: 2px; bottom: -3px; width: 14px; height: 4px; border-radius: 2px; background: var(--accent); }
+#rail .rail-pt { position: absolute; left: 3px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; border: 2px solid #05071a; transition: opacity .2s; }
+#rail .rail-pt.moi { left: 0; width: 18px; height: 18px; margin-top: -9px; border: 3px solid #fff; z-index: 2; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
+#rail .rail-pt.chute { opacity: .45; }
+
+/* Jauge du rappel : un anneau qui se remplit jusqu'au prochain rappel, un œil au milieu ; il brille quand le
+   chemin se rallume. */
+#rappel { position: absolute; right: calc(28px + var(--d)); bottom: calc(18px + var(--b)); width: 60px; height: 60px; border-radius: 50%; pointer-events: none;
+  background: rgba(10, 13, 36, .82); box-shadow: 0 0 0 2px rgba(143, 240, 255, .35), 0 4px 0 rgba(0, 0, 0, .4); }
+#rappel.cache { display: none; }
+#rappel svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#rappel circle { fill: none; stroke-width: 4.5; }
+#rappel .fond { stroke: rgba(255, 255, 255, .15); }
+#rappel .arc { stroke: #ffc857; stroke-linecap: round; stroke-dasharray: 100.5; stroke-dashoffset: 100.5; }
+#rappel .oeil { position: absolute; left: 50%; top: 50%; width: 26px; height: 15px; margin: -7.5px 0 0 -13px; border-radius: 50% / 60%; background: #e8ecff; }
+#rappel .oeil::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #10163a; }
+#rappel.vif { box-shadow: 0 0 0 2px #8ff0ff, 0 0 22px rgba(143, 240, 255, .9), 0 4px 0 rgba(0, 0, 0, .4); animation: pdv-vif .5s ease-in-out infinite alternate; }
+#rappel.vif .arc { stroke: #8ff0ff; stroke-dashoffset: 0 !important; }
+#rappel.vif .oeil { background: #8ff0ff; }
+@keyframes pdv-vif { to { transform: scale(1.1); } }
+
+/* « Retiens le chemin ! » pendant qu'il est montré ; le compte à rebours, plus petit, monte au-dessus. */
+#retiens { display: none; position: absolute; left: 50%; top: calc(150px + var(--h)); transform: translateX(-50%); padding: 6px 16px; border-radius: 999px;
+  background: rgba(10, 13, 36, .86); border: 2px solid #8ff0ff; color: #dffbff; font-weight: 900; font-size: 1.05rem; white-space: nowrap;
+  box-shadow: 0 0 16px rgba(143, 240, 255, .45), 0 4px 0 rgba(0, 0, 0, .4); animation: pdv-respire 1.1s ease-in-out infinite alternate; }
+@keyframes pdv-respire { from { box-shadow: 0 0 8px rgba(143, 240, 255, .3), 0 4px 0 rgba(0, 0, 0, .4); } to { box-shadow: 0 0 22px rgba(143, 240, 255, .75), 0 4px 0 rgba(0, 0, 0, .4); } }
+body.pdv-memoire #retiens { display: block; }
+body.pdv-memoire #annonce.gros { top: calc(92px + var(--h)); font-size: clamp(2.4rem, 11vw, 3.4rem); }
+
+/* Téléphone droit : la croix est en bas au milieu ; le conseil passe en haut, sous les places. */
+@media (orientation: portrait) {
+  #coach { top: calc(104px + var(--h)); bottom: auto; width: min(420px, calc(100% - 64px)); }
+}
+/* Écran couché : la croix est en bas à gauche ; le conseil passe dans la marge de gauche, au-dessus d'elle. */
+@media (orientation: landscape) {
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(210px + var(--b)); width: min(300px, 26vw); text-align: left; }
+  body:not(.tactile) #coach { bottom: calc(28px + var(--b)); }
+  #retiens { top: auto; bottom: calc(16px + var(--b)); }
+  body.pdv-memoire #annonce.gros { top: calc(96px + var(--h)); font-size: 2.6rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); font-size: .86rem; padding: 6px 10px; }
+  #rail { top: calc(60px + var(--h)); bottom: calc(86px + var(--b)); }
+  #rappel { width: 52px; height: 52px; right: calc(26px + var(--d)); bottom: calc(14px + var(--b)); }
+  #retiens { font-size: .95rem; }
+  body.pdv-memoire #annonce.gros { top: calc(50px + var(--h)); font-size: 2.3rem; }
+}
+/* Les ronds des places tiennent sur une ligne (huit funambules). */
+#hudScores { width: max-content; }
+
 </style>
 </head>
 <body>
@@ -3889,6 +4034,10 @@ body.tactile #choixClavier { display: none; }
   </div>
   <div id="hudScores"></div>
   
+<div id="rail" aria-hidden="true"><i class="rail-ligne"></i><i class="rail-arrivee"></i><i class="rail-depart"></i></div>
+  <div id="rappel" class="cache" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="fond" cx="20" cy="20" r="16"/><circle class="arc" cx="20" cy="20" r="16"/></svg><i class="oeil"></i></div>
+  <div id="retiens" data-i18n="hud.retiens"></div>
+
   <div id="annonce"></div>
   <div id="coach" class="hidden"></div>
   <div id="clavier" class="hidden" data-i18n="clavier.clic"></div>
@@ -8560,6 +8709,1826 @@ void main() {
   A.v3 = v3;
 })();
 /*
+ * 18-decor (Passerelles de Verre) : les formes de la scène 3D, fabriquées par le code (F.decor).
+ *  - funambule()  : un funambule de cirque (justaucorps à la couleur de sa place, fraise blanche, chapeau,
+ *                   balancier à petites lanternes), articulé pour tenir l'équilibre, sauter et rebondir ;
+ *  - passerelle() : la grille d'acier d'une passerelle, ses rambardes lumineuses, ses poutres, ses
+ *                   lampadaires et le décor de ses trous (piliers, puits de lumière) ;
+ *  - dalles()     : les dalles de verre (une seule forme répétée) et leur lumière (chemin, pas d'un funambule) ;
+ *  - filet()      : le grand filet lumineux tendu sous la passerelle, qui se creuse là où l'on tombe ;
+ *  - toitDepart(), toitArrivee() : les toits-terrasses des deux tours (portique, guirlandes, arche, public) ;
+ *  - ville(), ciel() : la ville illuminée tout en bas, les tours voisines, la lune et les étoiles.
+ * Repère : 1 = un mètre ; la dalle (x, y) de la simulation est en ((x − cx) × PAS, 0, −y × PAS) ; l'arrivée
+ * est vers −z ; le dessus des dalles est à y = 0. Aucune lettre ni aucun chiffre dessinés.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, A = F.atelier, O = F.O, PI = Math.PI, hash = F.hash;
+  var D = F.decor = {};
+  var PAS = 1.6, TUILE = 1.36, FILET_Y = -3.6, BORD = 0.85, PROF_TOIT = 10;
+  D.PAS = PAS; D.TUILE = TUILE; D.FILET_Y = FILET_Y; D.BORD = BORD;
+  var coul = new T3.Color();
+
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function boite(l, h, p) { return new T3.BoxGeometry(l, h, p); }
+  // r1 : rayon du haut, r2 : rayon du bas ; ouvert : sans couvercles.
+  function cyl(r1, r2, h, s, ouvert) { return new T3.CylinderGeometry(r1, r2, h, s || 12, 1, !!ouvert); }
+  function boule(r, s) { return new T3.SphereGeometry(r, s || 12, Math.max(6, Math.round((s || 12) * 0.66))); }
+  function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
+  function additif(couleur, o) {
+    return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
+  }
+  D.additif = additif;
+  // Un cylindre tendu entre deux points a et b ([x, y, z]).
+  var vA = new T3.Vector3(), vB = new T3.Vector3(), haut = new T3.Vector3(0, 1, 0), q = new T3.Quaternion(), un = new T3.Vector3(1, 1, 1);
+  function tige(r1, r2, a, b, s) {
+    vA.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    var l = vA.length();
+    vA.multiplyScalar(1 / l);
+    q.setFromUnitVectors(haut, vA);
+    vB.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    return [cyl(r1, r2, l, s || 8), new T3.Matrix4().compose(vB, q, un)];
+  }
+
+  // Couleur des lumières de chaque passerelle (rambardes, poutres, lampadaires).
+  var TEINTES = [0x7fe3ff, 0xffb45a, 0xb89bff, 0xff8fd0, 0x6fffc8, 0x7fa8ff, 0xffd36a, 0xffe2a0];
+  D.teinte = function (ip) { return TEINTES[ip & 7]; };
+
+  // --- Textures peintes par le code ------------------------------------------------------------------
+  // Dalle de verre : verre bleuté presque transparent, reflet en biais, givre léger, cadre clair.
+  var texVerre = null;
+  function textureVerre() {
+    if (texVerre) return texVerre;
+    texVerre = A.toile(128, function (c, n) {
+      c.clearRect(0, 0, n, n);
+      var g = c.createLinearGradient(0, 0, n, n);
+      g.addColorStop(0, 'rgba(190,228,255,0.50)'); g.addColorStop(0.5, 'rgba(150,200,255,0.30)'); g.addColorStop(1, 'rgba(175,215,255,0.44)');
+      c.fillStyle = g; c.fillRect(0, 0, n, n);
+      // Reflet en biais.
+      c.save(); c.globalCompositeOperation = 'lighter';
+      var r = c.createLinearGradient(n * 0.15, n * 0.85, n * 0.55, n * 0.45);
+      r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,0.32)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = r; c.beginPath(); c.moveTo(n * 0.1, n); c.lineTo(n * 0.38, n); c.lineTo(n, n * 0.38); c.lineTo(n, n * 0.1); c.closePath(); c.fill();
+      c.restore();
+      // Givre.
+      for (var i = 0; i < 90; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.05 + hash(i * 7 + 3) * 0.1).toFixed(2) + ')'; c.fillRect(hash(i * 13 + 1) * n, hash(i * 29 + 5) * n, 1.5, 1.5); }
+      // Cadre : un liseré clair, puis un trait plus fin à l'intérieur.
+      c.strokeStyle = 'rgba(235,248,255,0.95)'; c.lineWidth = 6; c.strokeRect(3, 3, n - 6, n - 6);
+      c.strokeStyle = 'rgba(200,235,255,0.45)'; c.lineWidth = 2; c.strokeRect(12, 12, n - 24, n - 24);
+    });
+    return texVerre;
+  }
+  // Lumière d'une dalle allumée : un carré doux, plus vif au bord (sur fond noir : mélange additif).
+  var texLueur = null;
+  function textureLueur() {
+    if (texLueur) return texLueur;
+    texLueur = A.toile(128, function (c, n) {
+      c.fillStyle = '#000'; c.fillRect(0, 0, n, n);
+      var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * 0.62);
+      g.addColorStop(0, 'rgba(255,255,255,0.62)'); g.addColorStop(0.75, 'rgba(255,255,255,0.78)'); g.addColorStop(1, 'rgba(255,255,255,0.2)');
+      c.fillStyle = g;
+      c.shadowColor = '#fff'; c.shadowBlur = 16;
+      c.fillRect(16, 16, n - 32, n - 32);
+      c.shadowBlur = 10; c.strokeStyle = '#fff'; c.lineWidth = 6; c.strokeRect(14, 14, n - 28, n - 28);
+    });
+    return texLueur;
+  }
+  D.textureLueur = textureLueur;
+  // Fenêtres des immeubles : 4 m × 4 m, deux étages de trois fenêtres, allumées ou non.
+  var texFenetres = null;
+  function textureFenetres() {
+    if (texFenetres) return texFenetres;
+    texFenetres = A.toile(256, function (c, n) {
+      c.fillStyle = '#000'; c.fillRect(0, 0, n, n);
+      var cols = ['255,214,150', '255,236,200', '170,210,255', '255,190,140', '200,255,240'];
+      for (var e = 0; e < 4; e++) for (var f = 0; f < 6; f++) {
+        var h = hash(e * 31 + f * 7 + 3), x = 12 + f * 40, y = 10 + e * 62;
+        if (h < 0.38) { c.fillStyle = 'rgb(12,14,26)'; c.fillRect(x, y, 26, 40); continue; }
+        var col = cols[Math.floor(hash(e * 5 + f * 11) * cols.length)], a = 0.5 + hash(f * 3 + e) * 0.5;
+        c.fillStyle = 'rgba(' + col + ',' + a.toFixed(2) + ')'; c.fillRect(x, y, 26, 40);
+        if (hash(e + f * 17) > 0.62) { c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(x, y, 26, 8 + hash(e * f + 2) * 22); }
+      }
+      c.fillStyle = '#000'; c.fillRect(0, 0, 8, 8);
+    });
+    texFenetres.wrapS = texFenetres.wrapT = 1000;
+    return texFenetres;
+  }
+  // Le sol de la ville, tout en bas : îlots sombres, rues éclairées, places, jardins (40 m de côté).
+  var texRues = null;
+  function textureRues() {
+    if (texRues) return texRues;
+    texRues = A.toile(512, function (c, n) {
+      c.fillStyle = '#05060c'; c.fillRect(0, 0, n, n);
+      var d = n / 4;
+      for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {
+        var h = hash(i * 7 + j * 13 + 1);
+        c.fillStyle = h < 0.2 ? '#0b1a12' : '#0b0d16';
+        c.fillRect(i * d + 9, j * d + 9, d - 18, d - 18);
+        // Petites lumières des cours et des jardins.
+        for (var k = 0; k < 14; k++) {
+          c.fillStyle = 'rgba(255,' + (190 + Math.floor(hash(i * 3 + j * 5 + k) * 60)) + ',140,' + (0.35 + hash(k * 3 + i) * 0.5).toFixed(2) + ')';
+          c.fillRect(i * d + 14 + hash(i * 37 + j * 11 + k * 7) * (d - 28), j * d + 14 + hash(i * 19 + j * 41 + k * 3) * (d - 28), 2, 2);
+        }
+      }
+      // Rues : une bande orangée, des réverbères en pointillés.
+      c.strokeStyle = 'rgba(255,170,90,0.55)'; c.lineWidth = 7;
+      for (i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * d, 0); c.lineTo(i * d, n); c.stroke(); c.beginPath(); c.moveTo(0, i * d); c.lineTo(n, i * d); c.stroke(); }
+      c.fillStyle = 'rgba(255,225,160,0.95)';
+      for (i = 0; i <= 4; i++) for (j = 0; j < 32; j++) { c.fillRect(i * d - 2, j * (n / 32), 4, 4); c.fillRect(j * (n / 32), i * d - 2, 4, 4); }
+    });
+    texRues.wrapS = texRues.wrapT = 1000;
+    return texRues;
+  }
+  // Enseignes : huit symboles au néon (aucune lettre), sur une planche de 4 × 2 cases.
+  var texSignes = null;
+  function textureSignes() {
+    if (texSignes) return texSignes;
+    texSignes = A.toile(512, function (c, n) {
+      c.fillStyle = '#000'; c.fillRect(0, 0, n, n);
+      var w = n / 4, h = n / 2, r = w * 0.3;
+      function tube(trace, i) {
+        c.save(); c.translate((i % 4) * w + w / 2, Math.floor(i / 4) * h + h / 2); c.lineCap = 'round'; c.lineJoin = 'round';
+        c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 18; c.shadowColor = '#fff'; c.shadowBlur = 20; c.beginPath(); trace(c); c.stroke();
+        c.strokeStyle = '#fff'; c.lineWidth = 7; c.shadowBlur = 8; c.beginPath(); trace(c); c.stroke();
+        c.restore();
+      }
+      tube(function (c) { c.arc(0, 0, r, 0, PI * 2); c.moveTo(r * 0.4, 0); c.arc(0, 0, r * 0.4, 0, PI * 2); }, 0);                                       // cercles
+      tube(function (c) { for (var k = 0; k < 10; k++) { var a = -PI / 2 + k * PI / 5, rr = k % 2 ? r * 0.42 : r; if (k) c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); }, 1);  // étoile
+      tube(function (c) { c.moveTo(-r, r * 0.4); c.quadraticCurveTo(0, -r * 1.2, r, r * 0.4); c.moveTo(-r * 0.5, r * 0.4); c.quadraticCurveTo(0, -r * 0.4, r * 0.5, r * 0.4); }, 2);   // arcs
+      tube(function (c) { c.moveTo(0, -r); c.lineTo(r * 0.8, 0); c.lineTo(0, r); c.lineTo(-r * 0.8, 0); c.closePath(); }, 3);                               // losange
+      tube(function (c) { for (var k = 0; k < 3; k++) { var y = -r * 0.5 + k * r * 0.5; c.moveTo(-r, y); for (var x = -r; x <= r; x += 5) c.lineTo(x, y + Math.sin(x / r * PI * 1.5) * r * 0.16); } }, 4);   // vagues
+      tube(function (c) { c.arc(-r * 0.1, 0, r, PI * 0.35, PI * 1.65); c.arc(r * 0.35, -r * 0.05, r * 0.78, PI * 1.45, PI * 0.55, true); }, 5);              // croissant
+      tube(function (c) { c.moveTo(-r, r * 0.6); c.lineTo(-r * 0.3, -r * 0.4); c.lineTo(r * 0.2, r * 0.2); c.lineTo(r, -r * 0.7); }, 6);                     // ligne brisée
+      tube(function (c) { c.arc(0, r * 0.15, r * 0.55, PI, 0); c.moveTo(-r * 0.55, r * 0.15); c.lineTo(0, r * 0.9); c.lineTo(r * 0.55, r * 0.15); }, 7);     // cœur
+    });
+    return texSignes;
+  }
+  function uvSigne(geo, i) {
+    var u = geo.attributes.uv, cx = (i % 4) / 4, cy = 1 - (Math.floor(i / 4) + 1) / 2;
+    for (var k = 0; k < u.count; k++) u.setXY(k, cx + u.getX(k) / 4, cy + u.getY(k) / 2);
+    return geo;
+  }
+  // Uv d'une boîte à l'échelle de la texture des fenêtres (4 m) ; dessus et dessous prennent le coin sombre.
+  function uvBoite(geo, l, h, p) {
+    var u = geo.attributes.uv;
+    for (var i = 0; i < u.count; i++) {
+      var face = Math.floor(i / 4), su, sv;
+      if (face === 2 || face === 3) { u.setXY(i, 0.005, 0.995); continue; }
+      if (face < 2) { su = p / 4; sv = h / 4; } else { su = l / 4; sv = h / 4; }
+      u.setXY(i, u.getX(i) * su, u.getY(i) * sv);
+    }
+    return geo;
+  }
+  function uvNoir(geo) { var u = geo.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, 0.005, 0.995); return geo; }
+  var matImm = null;
+  function matImmeubles() {
+    if (!matImm) matImm = new T3.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveMap: textureFenetres(), vertexColors: true });
+    return matImm;
+  }
+  D.matImmeubles = matImmeubles;
+  // Dégradé de haut en bas (puits de lumière, faisceaux) : clair en bas, éteint en haut.
+  function degrade(geo, bas, hautY) {
+    var p = geo.attributes.position, col = [];
+    for (var i = 0; i < p.count; i++) { var f = Math.max(0, Math.min(1, (p.getY(i) - bas) / (hautY - bas))); var v = Math.pow(1 - f, 1.4); col.push(v, v, v); }
+    geo.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
+    return geo;
+  }
+
+  // --- Funambule -------------------------------------------------------------------------------------
+  // Pièces faites de formes réunies ; chaque sommet garde son rôle (costume, blanc, peau…), recolorié
+  // quand le funambule change de place ou de tenue (jamais une nouvelle forme ni une nouvelle matière).
+  function piece(liste) {
+    var roles = [];
+    liste.forEach(function (x) { var n = x[0].attributes.position.count; for (var i = 0; i < n; i++) roles.push(x[2]); });
+    var g = A.fusion(liste.map(function (x) { return [x[0], x[1], 0xffffff]; }));
+    g.userData.roles = roles;
+    return g;
+  }
+  function teindre(geo, tons) {
+    var c = geo.attributes.color, r = geo.userData.roles;
+    for (var i = 0; i < r.length; i++) { coul.setHex(tons[r[i]]); c.setXYZ(i, coul.r, coul.g, coul.b); }
+    c.needsUpdate = true;
+  }
+  var PEAUX = [0xf4cba8, 0xdca37c, 0xab6d47, 0x70452f];
+  var CHEVEUX = [0x3a2418, 0x7a4a22, 0x1c1410, 0xc98a3a];
+  var CHAPEAUX = [0x24263a, 0xefe9dc, 0x6e4326, 0x34506a];
+  var matF = null;
+  D.matFunambule = function () {
+    if (!matF) matF = A.matiere(0xffffff, { vertexColors: true, bord: 0.55, teinteBord: 0xd8e6ff, emissive: 0x14141c });
+    return matF;
+  };
+  var formes = null;
+  function fabriquer() {
+    var L = {};
+    // Jambes (origine aux hanches) : collants, chaussons blancs.
+    L.jambes = [];
+    [-1, 1].forEach(function (s) {
+      L.jambes.push([cyl(0.05, 0.04, 0.42, 10), M(s * 0.066, -0.21, 0), 'c']);
+      L.jambes.push([boule(0.05, 10), M(s * 0.066, -0.43, 0.035, 0, 0, 0, 1, 0.62, 1.7), 'B']);
+    });
+    // Buste (origine aux hanches) : culotte bouffante, justaucorps, boutons, ceinture, fraise, bras qui
+    // tiennent le balancier devant la poitrine.
+    var b = [];
+    b.push([boule(0.135, 14), M(0, 0.035, 0, 0, 0, 0, 1.06, 0.78, 0.96), 'C']);
+    b.push([cyl(0.112, 0.13, 0.3, 14), M(0, 0.2, 0), 'C']);
+    b.push([new T3.TorusGeometry(0.128, 0.02, 6, 22), M(0, 0.07, 0, PI / 2, 0, 0), 'B']);
+    [0.14, 0.21, 0.28].forEach(function (y) { b.push([boule(0.019, 8), M(0, y, 0.12 - (y - 0.14) * 0.06), 'B']); });
+    b.push([new T3.TorusGeometry(0.106, 0.052, 8, 20), M(0, 0.37, 0, PI / 2, 0, 0, 1, 1, 0.55), 'B']);
+    b.push([new T3.TorusGeometry(0.12, 0.03, 6, 20), M(0, 0.345, 0, PI / 2, 0, 0, 1, 1, 0.6), 'B']);
+    b.push([cyl(0.042, 0.045, 0.08, 10), M(0, 0.41, 0), 'P']);
+    [-1, 1].forEach(function (s) {
+      b.push([boule(0.056, 10), M(s * 0.135, 0.31, 0), 'C']);
+      b.push(tige(0.044, 0.04, [s * 0.15, 0.31, 0], [s * 0.215, 0.2, 0.085], 8).concat(['C']));
+      b.push(tige(0.04, 0.036, [s * 0.215, 0.2, 0.085], [s * 0.2, 0.215, 0.19], 8).concat(['C']));
+      b.push([boule(0.042, 10), M(s * 0.2, 0.218, 0.2), 'B']);
+    });
+    b.push([cyl(0.013, 0.013, 1.5, 8), M(0, 0.218, 0.21, 0, 0, PI / 2), 'M']);
+    b.push([boule(0.022, 8), M(-0.75, 0.218, 0.21), 'M']);
+    b.push([boule(0.022, 8), M(0.75, 0.218, 0.21), 'M']);
+    L.buste = b;
+    // Tête (origine au cou) : visage de dessin animé (deux points pour les yeux, un sourire), oreilles, cheveux.
+    L.tete = [
+      [boule(0.125, 18), M(0, 0.03, 0), 'P'],
+      [boule(0.12, 14), M(0, 0.06, -0.03, 0, 0, 0, 1.02, 0.95, 1), 'h'],
+      [boule(0.019, 8), M(-0.045, 0.055, 0.113), 'N'],
+      [boule(0.019, 8), M(0.045, 0.055, 0.113), 'N'],
+      [boule(0.024, 8), M(-0.073, 0.0, 0.1, 0, 0, 0, 1, 0.7, 0.5), 'R'],
+      [boule(0.024, 8), M(0.073, 0.0, 0.1, 0, 0, 0, 1, 0.7, 0.5), 'R'],
+      [boule(0.024, 8), M(0, 0.022, 0.128), 'p'],
+      [new T3.TorusGeometry(0.034, 0.008, 5, 12, PI), M(0, -0.012, 0.114, 0, 0, PI), 'N'],
+      [boule(0.03, 8), M(-0.123, 0.03, 0), 'P'],
+      [boule(0.03, 8), M(0.123, 0.03, 0), 'P'],
+    ];
+    // Quatre chapeaux (origine au cou) : haut-de-forme, béret, bonnet à pompon, casquette plate.
+    L.chapeaux = [
+      [[cyl(0.16, 0.16, 0.016, 20), M(0, 0.135, 0), 'H'], [cyl(0.088, 0.096, 0.18, 16), M(0, 0.23, 0), 'H'], [cyl(0.098, 0.098, 0.032, 16), M(0, 0.165, 0), 'C']],
+      [[boule(0.13, 16), M(0.015, 0.13, -0.01, 0, 0, 0.22, 1.14, 0.36, 1.12), 'H'], [cyl(0.012, 0.012, 0.035, 6), M(0.02, 0.185, -0.01), 'H']],
+      [[new T3.SphereGeometry(0.134, 16, 8, 0, PI * 2, 0, PI * 0.5), M(0, 0.045, -0.005), 'H'], [new T3.TorusGeometry(0.13, 0.024, 6, 22), M(0, 0.06, -0.005, PI / 2, 0, 0), 'C'], [boule(0.046, 10), M(0, 0.19, -0.01), 'C']],
+      [[cyl(0.136, 0.13, 0.05, 16), M(0, 0.125, -0.01, -0.12, 0, 0, 1, 1, 1.06), 'H'], [boite(0.17, 0.016, 0.1), M(0, 0.115, 0.14, 0.12, 0, 0), 'H']],
+    ];
+    formes = L;
+  }
+  D.funambule = function () {
+    if (!formes) fabriquer();
+    var mat = D.matFunambule();
+    var g = new T3.Group(), dir = new T3.Group(), pivot = new T3.Group(), corps = new T3.Group();
+    g.add(dir); dir.add(pivot); pivot.add(corps);
+    pivot.position.y = 0.62; corps.position.y = -0.62;
+    var jambes = new T3.Group(); jambes.position.y = 0.46; corps.add(jambes);
+    var buste = new T3.Group(); buste.position.y = 0.46; corps.add(buste);
+    var cou = new T3.Group(); cou.position.y = 0.46; buste.add(cou);
+    var geos = [];
+    function morceau(parent, liste) { var geo = piece(liste); geos.push(geo); var m = new T3.Mesh(geo, mat); parent.add(m); return m; }
+    morceau(jambes, formes.jambes);
+    morceau(buste, formes.buste);
+    morceau(cou, formes.tete);
+    var chapeaux = formes.chapeaux.map(function (l) { return morceau(cou, l); });
+    // Extrémités du balancier (les lanternes y sont dessinées par la scène).
+    var bouts = [new T3.Object3D(), new T3.Object3D()];
+    bouts[0].position.set(-0.78, 0.218, 0.21); bouts[1].position.set(0.78, 0.218, 0.21);
+    buste.add(bouts[0]); buste.add(bouts[1]);
+    g.visible = false;
+    return { g: g, dir: dir, pivot: pivot, corps: corps, jambes: jambes, buste: buste, cou: cou, chapeaux: chapeaux, bouts: bouts, geos: geos,
+      couleur: -1, tenue: -1, px: 0, py: 0, pz: 0, cap: PI, ox: 0, oz: 0, phase: Math.random() * 6, vu: false };
+  };
+  // Tenue : couleur de la place (justaucorps, pompon, ruban), et selon st (0 à 63) le chapeau (2 bits),
+  // sa couleur (2 bits) et la peau (2 bits).
+  D.habiller = function (p, couleur, st) {
+    if (p.couleur === couleur && p.tenue === st) return;
+    p.couleur = couleur; p.tenue = st;
+    var forme = st & 3, tons = {
+      C: couleur, c: A.melange(couleur, 0x101020, 0.38), B: 0xf6f3ec, N: 0x1a1420, M: 0xd5dbe6, R: 0xff9aa4,
+      P: PEAUX[(st >> 4) & 3], p: A.melange(PEAUX[(st >> 4) & 3], 0x9a4030, 0.22), H: CHAPEAUX[(st >> 2) & 3], h: CHEVEUX[(st + (st >> 3)) & 3],
+    };
+    // Un chapeau clair sur une tenue claire : on le fonce un peu pour qu'il se détache.
+    if (tons.H === 0xefe9dc && ((couleur >> 16) & 255) * 0.3 + ((couleur >> 8) & 255) * 0.59 + (couleur & 255) * 0.11 > 170) tons.H = 0x9a8f7c;
+    p.geos.forEach(function (geo) { teindre(geo, tons); });
+    p.chapeaux.forEach(function (c, i) { c.visible = i === forme; });
+  };
+
+  // --- Dalles de verre et leur lumière ---------------------------------------------------------------------
+  // Toutes les dalles se ressemblent : rien ne dit laquelle est sûre. Une seule forme répétée (NG dalles au
+  // plus), et une seule nappe de lumière par-dessus (chemin montré, rappel, dalle foulée).
+  D.dalles = function (n) {
+    var geo = boite(TUILE, 0.07, TUILE);
+    geo.translate(0, -0.035, 0);
+    var mat = new T3.MeshLambertMaterial({ color: 0xb4dcff, map: textureVerre(), emissive: 0x2a4a72, emissiveMap: textureVerre(), transparent: true, opacity: 0.85, depthWrite: false });
+    var dalles = new T3.InstancedMesh(geo, mat, n);
+    dalles.renderOrder = 2; dalles.frustumCulled = false;
+    var lgeo = new T3.PlaneGeometry(TUILE * 1.12, TUILE * 1.12); lgeo.rotateX(-PI / 2);
+    var lueurs = new T3.InstancedMesh(lgeo, additif(0xffffff, { map: textureLueur() }), n);
+    lueurs.renderOrder = 3; lueurs.frustumCulled = false;
+    for (var i = 0; i < n; i++) lueurs.setColorAt(i, coul.setHex(0xffffff));
+    return { dalles: dalles, lueurs: lueurs };
+  };
+
+  // --- Filet lumineux ---------------------------------------------------------------------------------------
+  // Un grand filet tendu sous la passerelle : mailles en losange qui brillent, creux qui suit chaque chute
+  // (jusqu'à 8 en même temps) et ondule avant de se calmer.
+  D.filet = function () {
+    var geo = new T3.PlaneGeometry(1, 1, 48, 72); geo.rotateX(-PI / 2);
+    // Huit impacts (x, z, instant, force), à plat : le three.js réduit n'a pas Vector4.
+    var impacts = new Float32Array(32); for (var i = 0; i < 8; i++) impacts[i * 4 + 2] = -100;
+    var mat = new T3.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide, fog: false,
+      uniforms: { uT: { value: 0 }, uImp: { value: impacts }, uCol: { value: new T3.Color(0x5fe2ff) }, uFort: { value: 0.62 }, uTaille: { value: new T3.Vector2(10, 20) }, uCentre: { value: new T3.Vector2(0, 0) } },
+      vertexShader: [
+        'uniform float uT; uniform vec4 uImp[8];',
+        'varying vec2 vXZ; varying float vCreux;',
+        'void main() {',
+        '  vec4 w = modelMatrix * vec4(position, 1.0);',
+        '  float creux = 0.0;',
+        '  for (int i = 0; i < 8; i++) {',
+        '    vec4 im = uImp[i]; float age = uT - im.z;',
+        '    if (age > 0.0 && age < 3.0) {',
+        '      vec2 d = w.xz - im.xy; float r2 = dot(d, d);',
+        '      creux += im.w * exp(-r2 / 5.0) * exp(-age * 2.0) * cos(age * 8.0);',
+        '    }',
+        '  }',
+        '  w.y -= creux; vCreux = creux; vXZ = w.xz;',
+        '  gl_Position = projectionMatrix * viewMatrix * w;',
+        '}'].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uCol; uniform float uFort; uniform vec2 uTaille; uniform vec2 uCentre;',
+        'varying vec2 vXZ; varying float vCreux;',
+        'void main() {',
+        '  vec2 q = vec2(vXZ.x + vXZ.y, vXZ.x - vXZ.y) / 0.7;',
+        '  vec2 f = abs(fract(q) - 0.5);',
+        '  float l = 0.5 - max(f.x, f.y);',
+        '  float w = fwidth(l) * 1.4 + 0.012;',
+        '  float ligne = 1.0 - smoothstep(0.0, w, l);',
+        '  vec2 b = abs(vXZ - uCentre) / uTaille;',
+        '  float bord = 1.0 - smoothstep(0.55, 1.0, max(b.x, b.y));',
+        '  float c = (ligne * 0.85 + 0.05) * bord * uFort * (1.0 + abs(vCreux) * 0.9);',
+        '  gl_FragColor = vec4(uCol * c, 1.0);',
+        '  #include <colorspace_fragment>',
+        '}'].join('\n'),
+    });
+    var m = new T3.Mesh(geo, mat);
+    m.renderOrder = 1; m.frustumCulled = false;
+    var prochain = 0;
+    return {
+      mesh: m, mat: mat,
+      // Le filet d'une passerelle : un peu plus large et plus long qu'elle.
+      poser: function (x0, x1, z0, z1) {
+        var l = x1 - x0, p = z0 - z1;
+        m.scale.set(l, 1, p); m.position.set((x0 + x1) / 2, FILET_Y, (z0 + z1) / 2);
+        mat.uniforms.uTaille.value.set(l / 2, p / 2); mat.uniforms.uCentre.value.set((x0 + x1) / 2, (z0 + z1) / 2);
+      },
+      // Un funambule tombe dedans en (x, z) : le filet se creuse de f mètres.
+      impact: function (x, z, t, f) { var j = prochain * 4; impacts[j] = x; impacts[j + 1] = z; impacts[j + 2] = t; impacts[j + 3] = f === undefined ? 0.9 : f; prochain = (prochain + 1) % 8; },
+      creux: function (x, z, t) {
+        var s = 0;
+        for (var i = 0; i < 8; i++) {
+          var j = i * 4, age = t - impacts[j + 2];
+          if (age > 0 && age < 3) { var dx = x - impacts[j], dz = z - impacts[j + 1]; s += impacts[j + 3] * Math.exp(-(dx * dx + dz * dz) / 5) * Math.exp(-age * 2) * Math.cos(age * 8); }
+        }
+        return s;
+      },
+      maj: function (t) { mat.uniforms.uT.value = t; },
+    };
+  };
+
+  // --- Passerelle ---------------------------------------------------------------------------------------
+  // Grille d'acier sous les dalles, rambardes lumineuses sur tout le tour (sauf face aux deux toits), deux
+  // poutres maîtresses et leurs croisillons, lampadaires, et dans les trous : piliers ou puits de lumière.
+  D.passerelle = function (P, ip) {
+    var g = new T3.Group(), W = P.W, L = P.L, msk = P.masque, teinte = TEINTES[ip & 7], nom = O.CARTES[ip];
+    var acier = [], lumiere = [], halos = [], puits = [];
+    function X(x) { return (x - P.cx) * PAS; }
+    function Z(y) { return -y * PAS; }
+    function dans(x, y) { return x >= 0 && x < W && y >= 0 && y < L && msk[y * W + x] === 1; }
+    var ACIER = 0x2c3246, SOMBRE = 0x1c2030;
+    var vus = {}, coins = {};
+    function arete(cle, a, b, bordure) {
+      if (vus[cle]) return; vus[cle] = 1;
+      var mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, l = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), long = Math.abs(b[0] - a[0]) > 0;
+      acier.push([boite(long ? l : 0.11, 0.12, long ? 0.11 : l), M(mx, -0.1, mz), ACIER]);
+      [a, b].forEach(function (p) {
+        var k = p[0].toFixed(2) + ',' + p[1].toFixed(2);
+        if (coins[k]) return; coins[k] = 1;
+        acier.push([cyl(0.07, 0.07, 0.14, 8), M(p[0], -0.09, p[1]), SOMBRE]);
+        lumiere.push([boule(0.035, 6), M(p[0], -0.01, p[1]), A.melange(teinte, 0x000000, 0.25)]);
+      });
+      if (!bordure) return;
+      // Rambarde : poteaux, main courante lumineuse, lisse basse.
+      [a, b].forEach(function (p) {
+        var k = 'r' + p[0].toFixed(2) + ',' + p[1].toFixed(2);
+        if (coins[k]) return; coins[k] = 1;
+        acier.push([cyl(0.028, 0.034, 0.74, 8), M(p[0], 0.33, p[1]), ACIER]);
+        lumiere.push([boule(0.045, 8), M(p[0], 0.72, p[1]), teinte]);
+      });
+      lumiere.push([cyl(0.024, 0.024, l, 6), M(mx, 0.7, mz, long ? 0 : PI / 2, 0, long ? PI / 2 : 0), teinte]);
+      acier.push([cyl(0.016, 0.016, l, 6), M(mx, 0.34, mz, long ? 0 : PI / 2, 0, long ? PI / 2 : 0), 0x5a6478]);
+    }
+    var x, y, h = PAS / 2;
+    for (y = 0; y < L; y++) for (x = 0; x < W; x++) {
+      if (!dans(x, y)) continue;
+      var cx = X(x), cz = Z(y);
+      // Côtés : bordure si la voisine n'existe pas (sauf face au toit de départ, ou d'arrivée).
+      arete('h' + x + ',' + y, [cx - h, cz + h], [cx + h, cz + h], y > 0 && !dans(x, y - 1));
+      arete('h' + x + ',' + (y + 1), [cx - h, cz - h], [cx + h, cz - h], y < L - 1 && !dans(x, y + 1));
+      arete('v' + x + ',' + y, [cx - h, cz + h], [cx - h, cz - h], !dans(x - 1, y));
+      arete('v' + (x + 1) + ',' + y, [cx + h, cz + h], [cx + h, cz - h], !dans(x + 1, y));
+    }
+    // Rangées de départ et d'arrivée : bordure partout sauf là où l'on passe (milieu au départ ; à
+    // l'arrivée, tout le bord, car la dernière dalle du chemin change à chaque manche).
+    for (x = 0; x < W; x++) if (dans(x, 0) && x !== P.cx) arete('d' + x, [X(x) - h, h + 0.02], [X(x) + h, h + 0.02], true);
+    // Poutres maîtresses sous les bords, croisillons sous chaque rangée.
+    var demi = W * PAS / 2 + 0.12, z0 = BORD + 0.4, z1 = Z(L - 1) - BORD - 0.4;
+    [-1, 1].forEach(function (s) {
+      acier.push([boite(0.26, 0.42, z0 - z1), M(s * demi, -0.42, (z0 + z1) / 2), ACIER]);
+      lumiere.push([boite(0.03, 0.05, z0 - z1), M(s * (demi + 0.135), -0.42, (z0 + z1) / 2), teinte]);
+    });
+    for (y = -1; y < L; y++) {
+      var zz = Z(y) - h;
+      acier.push([boite(demi * 2, 0.1, 0.1), M(0, -0.28, zz), SOMBRE]);
+      if (y >= 0 && y % 2 === 0) {
+        var a1 = tige(0.03, 0.03, [-demi, -0.5, zz], [demi, -0.5, zz - PAS * 2], 6), a2 = tige(0.03, 0.03, [demi, -0.5, zz], [-demi, -0.5, zz - PAS * 2], 6);
+        if (zz - PAS * 2 > z1) { acier.push([a1[0], a1[1], SOMBRE]); acier.push([a2[0], a2[1], SOMBRE]); }
+      }
+    }
+    // Lampadaires sur la rambarde, toutes les trois rangées, de chaque côté.
+    for (y = 1; y < L - 1; y += 3) {
+      var gx = -1, dx = -1;
+      for (x = 0; x < W; x++) if (dans(x, y)) { if (gx < 0) gx = x; dx = x; }
+      if (gx < 0) continue;
+      [[X(gx) - h - 0.05, -1], [X(dx) + h + 0.05, 1]].forEach(function (c) {
+        acier.push([cyl(0.035, 0.05, 2.1, 8), M(c[0], 1.05, Z(y)), ACIER]);
+        acier.push(tige(0.025, 0.025, [c[0], 2.05, Z(y)], [c[0] - c[1] * 0.35, 2.2, Z(y)], 6).concat([ACIER]));
+        lumiere.push([boule(0.1, 10), M(c[0] - c[1] * 0.38, 2.12, Z(y)), 0xffe2b0]);
+        halos.push([c[0] - c[1] * 0.38, 2.12, Z(y), 1.5, 0xffc887]);
+      });
+    }
+    // Les trous de la grille : piliers dorés (la couronne), puits de lumière (fenêtres, jumelles).
+    var decor = nom === 'couronne' ? 'piliers' : nom === 'fenetres' || nom === 'jumelles' ? 'puits' : '';
+    for (y = 0; y < L; y++) for (x = 0; x < W; x++) {
+      if (dans(x, y) || !decor) continue;
+      var px = X(x), pz = Z(y);
+      if (decor === 'piliers') {
+        acier.push([cyl(0.36, 0.42, 16, 14), M(px, -7.2, pz), 0x3a3550]);
+        acier.push([cyl(0.48, 0.42, 0.22, 14), M(px, 0.86, pz), 0xb8933c]);
+        acier.push([cyl(0.38, 0.38, 0.14, 14), M(px, 0.95, pz), 0x3a3550]);
+        lumiere.push([boule(0.24, 14), M(px, 1.22, pz), 0xffe39a]);
+        lumiere.push([new T3.TorusGeometry(0.42, 0.03, 6, 24), M(px, 0.75, pz, PI / 2, 0, 0), 0xffd36a]);
+        halos.push([px, 1.22, pz, 2.2, 0xffd890]);
+      } else {
+        puits.push([cyl(0.62, 0.62, 30, 4, true), M(px, -13, pz, 0, PI / 4, 0), 0xffffff]);
+        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz + TUILE * 0.45), 0xffe7b0]);
+        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz - TUILE * 0.45), 0xffe7b0]);
+        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px + TUILE * 0.45, -0.05, pz), 0xffe7b0]);
+        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px - TUILE * 0.45, -0.05, pz), 0xffe7b0]);
+      }
+    }
+    g.add(maille(A.fusion(acier), A.matiere(0xffffff, { vertexColors: true, bord: 0.6, teinteBord: A.melange(teinte, 0xffffff, 0.4) })));
+    g.add(maille(A.fusion(lumiere), new T3.MeshBasicMaterial({ vertexColors: true })));
+    if (puits.length) {
+      var gp = A.fusion(puits); degrade(gp, -28, 2.5);
+      var mp = maille(gp, additif(0xffd9a0, { vertexColors: true, opacity: 0.34, side: T3.DoubleSide, fog: false }));
+      mp.renderOrder = 1; g.add(mp);
+    }
+    // Lanternes flottantes (les lanternes) : elles se balancent de chaque côté de la passerelle.
+    var flottants = [];
+    if (nom === 'lanternes') {
+      for (var i = 0; i < 16; i++) {
+        var s = i % 2 ? 1 : -1, yy = 1 + Math.floor(i / 2) * (L - 2) / 8;
+        flottants.push({ x: s * (W * PAS / 2 + 1.4 + hash(i * 7) * 1.6), y: 1.4 + hash(i * 13 + 2) * 2.2, z: Z(yy), ph: hash(i * 3) * 6, c: [0xffb45a, 0xff8a6a, 0xffd36a][i % 3] });
+      }
+    }
+    return { groupe: g, halos: halos, flottants: flottants, teinte: teinte,
+      x0: X(0) - h - 2.5, x1: X(W - 1) + h + 2.5, z0: BORD + 1.5, z1: Z(L - 1) - BORD - 1.5 };
+  };
+  // Lanterne de papier (forme partagée) : corps et cerclages.
+  D.lanterne = function () {
+    var geo = A.fusion([[boule(0.22, 12), M(0, 0, 0, 0, 0, 0, 1, 1.2, 1), 0xffffff], [cyl(0.1, 0.1, 0.05, 10), M(0, 0.27, 0), 0x6a4a2a], [cyl(0.1, 0.1, 0.05, 10), M(0, -0.27, 0), 0x6a4a2a]]);
+    return geo;
+  };
+
+  // --- Toits des deux tours ------------------------------------------------------------------------------
+  // Le toit-terrasse d'une tour : dalle, parapet lumineux, la tour elle-même jusqu'à la ville. sens : +1 pour
+  // le départ (le toit s'étend vers +z), −1 pour l'arrivée. Le bord du toit tourné vers la passerelle est en z = 0.
+  function tour(liste, lum, sens, teinteFacade) {
+    var l = 22, p = 16, H = 90;
+    var zc = sens * p / 2;
+    var geo = uvBoite(boite(l, H, p), l, H, p);
+    liste.push([geo, M(0, -0.3 - H / 2, zc), teinteFacade]);
+    // Corniche lumineuse, juste sous le toit.
+    lum.push([boite(l + 0.3, 0.08, 0.08), M(0, -0.42, 0), 0xffe0b0]);
+    lum.push([boite(0.08, 0.08, p), M(-l / 2 - 0.1, -0.42, zc), 0xffe0b0]);
+    lum.push([boite(0.08, 0.08, p), M(l / 2 + 0.1, -0.42, zc), 0xffe0b0]);
+  }
+  function solToit(liste, sens) {
+    var l = 18, p = PROF_TOIT;
+    // Dalle du toit en lattes de bois, bord de pierre claire.
+    liste.push([uvNoir(boite(l, 0.3, p)), M(0, -0.15, sens * p / 2), 0x4a3a30]);
+    for (var i = 0; i < 18; i++) liste.push([uvNoir(boite(0.05, 0.02, p - 0.4)), M(-l / 2 + 0.5 + i, 0.005, sens * p / 2), 0x3a2c24]);
+    liste.push([uvNoir(boite(l, 0.12, 0.3)), M(0, 0.0, sens * 0.15), 0x8a8478]);
+  }
+  function parapet(liste, lum, sens, ouverture) {
+    var l = 18, p = PROF_TOIT;
+    // Côtés et fond : un muret bas, une bande lumineuse dessus.
+    [-1, 1].forEach(function (s) {
+      liste.push([uvNoir(boite(0.3, 0.55, p)), M(s * (l / 2 - 0.15), 0.27, sens * p / 2), 0x6a6458]);
+      lum.push([boite(0.06, 0.04, p), M(s * (l / 2 - 0.15), 0.57, sens * p / 2), 0xffd9a0]);
+    });
+    liste.push([uvNoir(boite(l, 0.55, 0.3)), M(0, 0.27, sens * (p - 0.15)), 0x6a6458]);
+    lum.push([boite(l, 0.04, 0.06), M(0, 0.57, sens * (p - 0.15)), 0xffd9a0]);
+    // Devant : rambarde basse, sauf l'ouverture (largeur ouverture) au milieu.
+    var bout = l / 2, o = ouverture / 2;
+    [[-bout, -o], [o, bout]].forEach(function (seg) {
+      if (seg[1] - seg[0] < 0.1) return;
+      var m = (seg[0] + seg[1]) / 2, ln = seg[1] - seg[0];
+      liste.push([uvNoir(cyl(0.025, 0.025, ln, 6)), M(m, 0.72, sens * 0.25, 0, 0, PI / 2), 0x9aa2b0]);
+      lum.push([cyl(0.02, 0.02, ln, 6), M(m, 0.74, sens * 0.25, 0, 0, PI / 2), 0xffd9a0]);
+      for (var x = seg[0]; x <= seg[1] + 0.01; x += 1.2) liste.push([uvNoir(cyl(0.03, 0.035, 0.74, 6)), M(x, 0.37, sens * 0.25), 0x9aa2b0]);
+    });
+  }
+  // Guirlande d'ampoules entre deux points, qui pend un peu : positions des ampoules dans l.
+  function guirlande(l, a, b, n, creux) {
+    for (var i = 0; i <= n; i++) {
+      var f = i / n;
+      l.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - Math.sin(f * PI) * creux, a[2] + (b[2] - a[2]) * f]);
+    }
+  }
+  var AMPOULES = [0xffe2a0, 0xff9a7a, 0x8fe6ff, 0xffd36a, 0xffb0e0, 0xb0ffd0];
+  function ampoules(points, mat) {
+    var im = new T3.InstancedMesh(boule(0.07, 8), mat || new T3.MeshBasicMaterial({ color: 0xffffff }), points.length);
+    points.forEach(function (p, i) { im.setMatrixAt(i, M(p[0], p[1], p[2])); im.setColorAt(i, coul.setHex(AMPOULES[i % AMPOULES.length])); });
+    return im;
+  }
+  // Arbuste en pot (cône de feuillage sur un pot).
+  function arbuste(liste, x, z) {
+    liste.push([uvNoir(cyl(0.32, 0.26, 0.5, 10)), M(x, 0.25, z), 0x6a4a3a]);
+    liste.push([uvNoir(new T3.ConeGeometry(0.42, 1.3, 9)), M(x, 1.15, z), 0x2f6a46]);
+    liste.push([uvNoir(new T3.ConeGeometry(0.3, 0.9, 9)), M(x, 1.65, z), 0x3c8a58]);
+  }
+
+  D.toitDepart = function () {
+    var g = new T3.Group(), liste = [], lum = [], pts = [], halos = [];
+    tour(liste, lum, 1, 0x3c4366);
+    solToit(liste, 1);
+    parapet(liste, lum, 1, 1.9);
+    // Portique d'entrée : deux montants et un arc d'ampoules au-dessus du passage.
+    [-1, 1].forEach(function (s) {
+      liste.push([uvNoir(cyl(0.07, 0.08, 2.3, 10)), M(s * 0.95, 1.15, 0.25), 0x2c3246]);
+      lum.push([boule(0.12, 10), M(s * 0.95, 2.35, 0.25), 0xffe39a]);
+      halos.push([s * 0.95, 2.35, 0.25, 1.6, 0xffd890]);
+    });
+    for (var i = 0; i <= 12; i++) { var a = PI * i / 12; pts.push([-Math.cos(a) * 0.95, 2.3 + Math.sin(a) * 0.55, 0.25]); }
+    // Pavillon au fond du toit : fenêtres éclairées, toit en pente ; cheminée d'aération, antenne.
+    liste.push([uvBoite(boite(6, 3, 3), 6, 3, 3), M(0, 1.5, 8.2), 0x4a5070]);
+    liste.push([uvNoir(boite(6.6, 0.25, 3.6)), M(0, 3.1, 8.2), 0x3a3448]);
+    liste.push([uvNoir(cyl(0.6, 0.6, 2.2, 14)), M(-6.5, 1.1, 8), 0x7a6a5a]);
+    liste.push([uvNoir(cyl(0.65, 0.5, 0.4, 14)), M(-6.5, 2.4, 8), 0x5a4a3a]);
+    liste.push([uvNoir(cyl(0.04, 0.05, 4, 6)), M(6.5, 2, 8.5), 0x9aa2b0]);
+    lum.push([boule(0.1, 8), M(6.5, 4.05, 8.5), 0xff4a5a]);
+    arbuste(liste, -8, 1.4); arbuste(liste, 8, 1.4); arbuste(liste, -8, 6); arbuste(liste, 8, 6);
+    // Guirlandes de part et d'autre, du portique aux coins du toit.
+    guirlande(pts, [-1, 2.3, 0.3], [-8.6, 2.0, 0.6], 12, 0.45);
+    guirlande(pts, [1, 2.3, 0.3], [8.6, 2.0, 0.6], 12, 0.45);
+    guirlande(pts, [-8.6, 2.0, 0.6], [-8.6, 2.2, 9.4], 12, 0.5);
+    guirlande(pts, [8.6, 2.0, 0.6], [8.6, 2.2, 9.4], 12, 0.5);
+    [-8.6, 8.6].forEach(function (x) { liste.push([uvNoir(cyl(0.05, 0.06, 2.2, 6)), M(x, 1.1, 0.6), 0x2c3246]); liste.push([uvNoir(cyl(0.05, 0.06, 2.3, 6)), M(x, 1.15, 9.4), 0x2c3246]); });
+    g.add(maille(A.fusion(liste, { uv: true }), matImmeubles()));
+    g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    g.add(ampoules(pts));
+    return { groupe: g, halos: halos };
+  };
+
+  // Toit d'arrivée : grande arche d'ampoules au-dessus du bord, fanions des huit couleurs, gradins et public.
+  var formesPublic = null;
+  function publicFormes() {
+    if (formesPublic) return formesPublic;
+    var corps = A.fusion([
+      [cyl(0.15, 0.19, 0.6, 10), M(0, 0.3, 0), 0x3a4060],
+      [boule(0.15, 12), M(0, 0.78, 0), function () { return 0xf0c8a0; }],
+      [boule(0.025, 6), M(-0.05, 0.8, 0.135), 0x1a1420], [boule(0.025, 6), M(0.05, 0.8, 0.135), 0x1a1420],
+      [cyl(0.04, 0.04, 0.36, 6), M(-0.2, 0.75, 0.02, 0, 0, 0.5), 0x3a4060], [cyl(0.04, 0.04, 0.36, 6), M(0.2, 0.75, 0.02, 0, 0, -0.5), 0x3a4060],
+      [boule(0.05, 6), M(-0.29, 0.92, 0.03), 0xf0c8a0], [boule(0.05, 6), M(0.29, 0.92, 0.03), 0xf0c8a0],
+    ]);
+    var habit = A.fusion([[new T3.SphereGeometry(0.16, 12, 6, 0, PI * 2, 0, PI * 0.5), M(0, 0.82, 0), 0xffffff], [new T3.TorusGeometry(0.14, 0.04, 6, 14), M(0, 0.6, 0, PI / 2, 0, 0), 0xffffff]]);
+    formesPublic = { corps: corps, habit: habit };
+    return formesPublic;
+  }
+  D.toitArrivee = function () {
+    var g = new T3.Group(), liste = [], lum = [], pts = [], halos = [];
+    tour(liste, lum, -1, 0x463d68);
+    solToit(liste, -1);
+    parapet(liste, lum, -1, 15);
+    // Arche : deux piliers et un arc, couverts d'ampoules ; fanions sous l'arc.
+    var r = 6, hp = 1.2;
+    [-1, 1].forEach(function (s) {
+      liste.push([uvNoir(cyl(0.16, 0.2, hp * 2, 12)), M(s * r, hp, -0.4), 0x2c3246]);
+      lum.push([new T3.TorusGeometry(0.2, 0.03, 6, 16), M(s * r, hp * 2, -0.4, PI / 2, 0, 0), 0xffd36a]);
+    });
+    var arc = new T3.TorusGeometry(r, 0.13, 8, 48, PI);
+    liste.push([uvNoir(arc), M(0, hp * 2, -0.4), 0x2c3246]);
+    for (var i = 0; i <= 30; i++) { var a = PI * i / 30; pts.push([Math.cos(a) * r, hp * 2 + Math.sin(a) * r + 0.16, -0.4]); }
+    for (i = 0; i <= 8; i++) { pts.push([-r, hp * 2 * i / 8, -0.25]); pts.push([r, hp * 2 * i / 8, -0.25]); }
+    // Fanions des huit couleurs, sur un fil sous l'arc.
+    var fil = [];
+    guirlande(fil, [-r, hp * 2 + 0.2, -0.4], [r, hp * 2 + 0.2, -0.4], 16, 0.7);
+    for (i = 0; i < 16; i++) {
+      var f = fil[i], f2 = fil[i + 1];
+      var tri = new T3.BufferGeometry();
+      tri.setAttribute('position', new T3.Float32BufferAttribute([f[0], f[1], f[2], f2[0], f2[1], f2[2], (f[0] + f2[0]) / 2, Math.min(f[1], f2[1]) - 0.55, f[2]], 3));
+      tri.setAttribute('normal', new T3.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+      tri.setAttribute('uv', new T3.Float32BufferAttribute([0.005, 0.995, 0.005, 0.995, 0.005, 0.995], 2));
+      liste.push([tri, null, F.COULEURS[i & 7]]);
+    }
+    // Lanternes hautes aux coins, gradins et public derrière une barrière basse.
+    [-8.4, 8.4].forEach(function (x) {
+      liste.push([uvNoir(cyl(0.06, 0.08, 3, 8)), M(x, 1.5, -1), 0x2c3246]);
+      lum.push([boule(0.16, 10), M(x, 3.1, -1), 0xffe2b0]);
+      halos.push([x, 3.1, -1, 2.2, 0xffc887]);
+    });
+    liste.push([uvNoir(boite(17, 0.3, 1.2)), M(0, 0.15, -4.6), 0x5a5468]);
+    liste.push([uvNoir(boite(17, 0.6, 1.2)), M(0, 0.3, -5.8), 0x4a4458]);
+    liste.push([uvNoir(boite(17, 0.9, 1.4)), M(0, 0.45, -7.1), 0x3a3448]);
+    liste.push([uvNoir(cyl(0.03, 0.03, 16, 6)), M(0, 0.85, -3.7, 0, 0, PI / 2), 0x9aa2b0]);
+    lum.push([cyl(0.022, 0.022, 16, 6), M(0, 0.88, -3.7, 0, 0, PI / 2), 0xffd9a0]);
+    for (var x = -8; x <= 8.01; x += 1.6) liste.push([uvNoir(cyl(0.03, 0.035, 0.85, 6)), M(x, 0.42, -3.7), 0x9aa2b0]);
+    // Pavillon au fond (dôme éclairé).
+    liste.push([uvBoite(boite(5, 2.6, 2), 5, 2.6, 2), M(0, 1.3, -8.9), 0x4a5070]);
+    lum.push([new T3.SphereGeometry(1.6, 18, 9, 0, PI * 2, 0, PI / 2), M(0, 2.6, -8.9, 0, 0, 0, 1.2, 0.8, 0.9), 0x6a7ad0]);
+    arbuste(liste, -8.2, -3); arbuste(liste, 8.2, -3);
+    g.add(maille(A.fusion(liste, { uv: true }), matImmeubles()));
+    g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    var amp = ampoules(pts); g.add(amp);
+    // Public : trois rangs sur les gradins.
+    var places = [], rangs = [[-4.6, 0.3], [-5.8, 0.6], [-7.1, 0.9]], couleurs = [0xff6f8a, 0x6fd0ff, 0xffd36a, 0x9a7aff, 0x6fe0a0, 0xff9a4a];
+    rangs.forEach(function (rg, j) {
+      for (var k = 0; k < 11; k++) {
+        var px = -7.4 + k * 1.48 + (j % 2) * 0.6 + (hash(k * 7 + j * 3) - 0.5) * 0.3;
+        if (px > 7.8) continue;
+        places.push({ x: px, y: rg[1], z: rg[0] + (hash(k + j * 11) - 0.5) * 0.3, cap: 0, couleur: couleurs[(k + j * 2) % couleurs.length], taille: 0.92 + hash(k * 5 + j) * 0.16 });
+      }
+    });
+    var fp = publicFormes();
+    var foule = A.foule(fp.corps, fp.habit, places, { saut: 0.12, sautFort: 0.5 });
+    g.add(foule.groupe);
+    return { groupe: g, halos: halos, foule: foule, ampoules: amp, nAmp: pts.length };
+  };
+
+  // --- Ville illuminée, tout en bas ---------------------------------------------------------------------
+  // Immeubles bien plus bas que les deux tours tout autour, tours plus hautes au loin, enseignes (symboles),
+  // feux rouges au sommet des tours, rues éclairées et voitures (points lumineux qui roulent).
+  D.ville = function () {
+    var g = new T3.Group(), liste = [], signes = [], feux = [];
+    var SOL = -88;
+    var sol = maille(new T3.PlaneGeometry(900, 900), new T3.MeshBasicMaterial({ map: textureRues(), color: 0xffffff }), 0, SOL, -10);
+    sol.rotation.x = -PI / 2;
+    textureRues().repeat.set(900 / 40, 900 / 40);
+    g.add(sol);
+    var P = [0x2ef2ff, 0xff3bd4, 0xfff04a, 0xa06bff, 0x4dff9a, 0xff8a2a];
+    for (var gx = -14; gx <= 14; gx++) for (var gz = -16; gz <= 12; gz++) {
+      var cx = gx * 20 + 10 + (hash(gx * 31 + gz * 7) - 0.5) * 5, cz = gz * 20 + 10 + (hash(gx * 13 + gz * 17 + 1) - 0.5) * 5;
+      if (Math.abs(cx) < 22 && cz > -48 && cz < 26) continue;           // les deux tours et la place entre elles
+      var d = Math.sqrt(cx * cx + (cz + 12) * (cz + 12));
+      if (d > 280) continue;
+      var h0 = hash(gx * 101 + gz * 37 + 5), loin = Math.min(1, Math.max(0, (d - 40) / 160));
+      var hautB = SOL + 18 + h0 * 30 + loin * loin * (30 + 70 * hash(gx * 3 + gz * 11));
+      if (d < 70) hautB = Math.min(hautB, -16 - h0 * 10);
+      var w = 8 + hash(gx * 7 + gz) * 7, p = 8 + hash(gx + gz * 9) * 7, H = hautB - SOL;
+      var teinte = A.melange(0x232a48, 0x434b72, hash(gx * 5 + gz * 3));
+      liste.push([uvBoite(boite(w, H, p), w, H, p), M(cx, SOL + H / 2, cz), teinte]);
+      if (hautB > -10) feux.push([cx, hautB + 0.8, cz]);
+      if (hash(gx * 9 + gz * 21) > 0.5) liste.push([uvNoir(boite(w * 0.35, 1.6, p * 0.3)), M(cx - w * 0.15, hautB + 0.8, cz + p * 0.2), 0x30323c]);
+      // Enseigne sur la face tournée vers la passerelle.
+      if (d < 170 && hash(gx * 47 + gz * 53) > 0.6) {
+        var ang = Math.atan2(-(cz + 12), -cx), fx = Math.cos(ang), fz = Math.sin(ang);
+        var face = Math.abs(fx) > Math.abs(fz) ? [Math.sign(fx), 0] : [0, Math.sign(fz)];
+        var sx = cx + face[0] * (w / 2 + 0.1), sz = cz + face[1] * (p / 2 + 0.1), taille = 4 + hash(gx + gz) * 4;
+        var rot = Math.atan2(face[0], face[1]);
+        signes.push([uvSigne(new T3.PlaneGeometry(1, 1), Math.floor(hash(gx * 3 + gz * 7 + 2) * 8)), A.matrice(sx, hautB - 3 - taille * 0.6, sz, 0, rot, 0, taille, taille, 1), P[Math.floor(hash(gx * 11 + gz * 13) * P.length)]]);
+      }
+    }
+    // La place entre les deux tours : jardin, fontaine lumineuse, allées.
+    liste.push([uvNoir(boite(36, 0.4, 70)), M(0, SOL + 0.2, -12), 0x14301e]);
+    liste.push([uvNoir(cyl(5, 5.4, 1, 24)), M(0, SOL + 0.6, -12), 0x5a6070]);
+    var imm = maille(A.fusion(liste, { uv: true }), matImmeubles());
+    g.add(imm);
+    var lum = [];
+    lum.push([new T3.TorusGeometry(4.4, 0.25, 6, 32), M(0, SOL + 1.2, -12, PI / 2, 0, 0), 0x6fe8ff]);
+    lum.push([boule(1.6, 12), M(0, SOL + 2.2, -12, 0, 0, 0, 1, 1.6, 1), 0x9ff4ff]);
+    for (var k = 0; k < 18; k++) lum.push([boule(0.5, 6), M(-16 + (k % 2) * 32, SOL + 1, -44 + Math.floor(k / 2) * 8), 0xffd9a0]);
+    g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    if (signes.length) g.add(maille(A.fusion(signes, { uv: true }), additif(0xffffff, { map: textureSignes(), vertexColors: true })));
+    var lf = new T3.InstancedMesh(boule(0.6, 6), new T3.MeshBasicMaterial({ color: 0xff3b55 }), Math.max(1, feux.length));
+    feux.forEach(function (f, i) { lf.setMatrixAt(i, M(f[0], f[1], f[2])); });
+    lf.count = feux.length;
+    g.add(lf);
+    // Voitures : points qui roulent le long des rues (phares blancs, feux rouges).
+    var NV = 160, pos = new Float32Array(NV * 3), cols = new Float32Array(NV * 3), V = [];
+    for (var v = 0; v < NV; v++) {
+      var rue = Math.floor(hash(v * 7 + 1) * 30) - 15, axe = v % 2, sens = hash(v * 3) > 0.5 ? 1 : -1;
+      V.push({ rue: rue * 20, axe: axe, sens: sens, t: hash(v * 11) * 600 - 300, vit: 8 + hash(v * 5) * 9, voie: sens * 1.6 });
+      coul.setHex(sens > 0 ? 0xfff2d0 : 0xff5a4a); cols[v * 3] = coul.r; cols[v * 3 + 1] = coul.g; cols[v * 3 + 2] = coul.b;
+    }
+    var gv = new T3.BufferGeometry();
+    gv.setAttribute('position', new T3.BufferAttribute(pos, 3).setUsage(T3.DynamicDrawUsage));
+    gv.setAttribute('color', new T3.Float32BufferAttribute(cols, 3));
+    var voitures = new T3.Points(gv, new T3.PointsMaterial({ size: 2.2, vertexColors: true, map: A.halo(), transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    voitures.frustumCulled = false;
+    g.add(voitures);
+    function rouler(dt) {
+      for (var i = 0; i < NV; i++) {
+        var c = V[i];
+        c.t += c.sens * c.vit * dt;
+        if (c.t > 300) c.t -= 600; else if (c.t < -300) c.t += 600;
+        if (c.axe) { pos[i * 3] = c.t; pos[i * 3 + 2] = c.rue + c.voie; } else { pos[i * 3] = c.rue + c.voie; pos[i * 3 + 2] = c.t; }
+        pos[i * 3 + 1] = SOL + 0.6;
+      }
+      gv.attributes.position.needsUpdate = true;
+    }
+    rouler(0);
+    return {
+      groupe: g,
+      maj: function (t, dt) {
+        lf.material.color.setScalar(Math.sin(t * 2.4) > 0 ? 1 : 0.3);
+        if (A.qualite > 0 || ((t * 10) | 0) % 3 === 0) rouler(Math.min(dt, 0.1) * (A.qualite > 0 ? 1 : 3));
+      },
+    };
+  };
+
+  // --- Ciel : voûte du crépuscule profond, étoiles, lune et son halo -----------------------------------------
+  D.ciel = function () {
+    var g = new T3.Group();
+    g.add(A.ciel(0x060b22, 0x3b2a62, 0x0d0a1e, 520));
+    var n = 520, pos = [], i;
+    for (i = 0; i < n; i++) {
+      var a = hash(i * 7 + 1) * PI * 2, h = 0.08 + Math.pow(hash(i * 13 + 2), 0.7) * 0.9, r = 480;
+      pos.push(Math.cos(a) * Math.cos(h * PI / 2) * r, Math.sin(h * PI / 2) * r, Math.sin(a) * Math.cos(h * PI / 2) * r);
+    }
+    var ge = new T3.BufferGeometry(); ge.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
+    var etoiles = new T3.Points(ge, new T3.PointsMaterial({ size: 2.2, sizeAttenuation: false, color: 0xdfe6ff, transparent: true, opacity: 0.85, fog: false, depthWrite: false }));
+    etoiles.frustumCulled = false; etoiles.renderOrder = -9;
+    g.add(etoiles);
+    var lune = new T3.Group(); lune.position.set(-150, 170, -330);
+    var halo = maille(new T3.PlaneGeometry(130, 130), additif(0xaab8ff, { map: A.halo(), opacity: 0.55, fog: false }));
+    var disque = maille(new T3.CircleGeometry(15, 40), new T3.MeshBasicMaterial({ color: 0xf1f0ff, fog: false }));
+    var ombre = maille(new T3.CircleGeometry(15, 40), new T3.MeshBasicMaterial({ color: 0xc8c8e8, fog: false, transparent: true, opacity: 0.35 }), 4, 3, 0.1);
+    ombre.scale.setScalar(0.45);
+    lune.add(halo); lune.add(disque); lune.add(ombre);
+    g.add(lune);
+    // Halo orangé de la ville, à l'horizon.
+    var lueur = maille(new T3.PlaneGeometry(900, 160), additif(0xff8a5a, { map: A.halo(), opacity: 0.32, fog: false }), 0, -30, -420);
+    g.add(lueur);
+    return { groupe: g, lune: lune, etoiles: etoiles, maj: function (t, cam) { lune.lookAt(cam.position); etoiles.material.opacity = 0.72 + 0.13 * Math.sin(t * 1.7); } };
+  };
+
+  // Forme des éclats de verre (petit prisme plat) et des confettis.
+  D.eclat = function () { var geo = cyl(0.12, 0.12, 0.018, 3); return geo; };
+  D.confetti = function () { return boite(0.09, 0.012, 0.05); };
+})();
+/*
+ * 20-scene (Passerelles de Verre) : la scène 3D (Three.js réduit, bloc fete-three).
+ * La nuit, une passerelle de dalles de verre entre le toit de deux tours, la ville illuminée tout en bas. Vue en
+ * plongée depuis l'arrière du joueur : l'arrivée est en haut de l'écran. Pendant que le chemin est montré, la
+ * caméra recule pour montrer toute la passerelle ; puis elle suit le joueur, sans tourner. Formes dans
+ * 18-decor, outils dans 15-atelier.
+ *
+ * Le dessin place lui-même chaque funambule entre deux ticks (la simulation fournit exporter et importer :
+ * pas d'état précédent) : sauts d'une dalle, chute dans le filet, rebond jusqu'au départ, arrivée.
+ * Toutes les formes et matières sont faites au démarrage (les huit passerelles comprises) : rien n'est créé
+ * pendant une manche.
+ *
+ * Repère : la dalle (x, y) de la simulation est en ((x − cx) × PAS, 0, −y × PAS) ; y vers le haut.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, A = F.atelier, D = F.decor;
+  var S = F.scene = {};
+  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
+  var PI = Math.PI, PAS = D.PAS, FILET_Y = D.FILET_Y, BORD = D.BORD;
+  var tmp = new T3.Object3D(), coul = new T3.Color(), coul2 = new T3.Color(), v3 = new T3.Vector3();
+  var OR = 0xfff0b8;                 // lumière du chemin montré (et du rappel)
+
+  function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function lisse(f) { f = borne(f, 0, 1); return f * f * (3 - 2 * f); }
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+
+  // --- Rendu ----------------------------------------------------------------------------------------
+  S.init = function () {
+    var cv = document.getElementById('scene');
+    try {
+      R.renderer = new T3.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+    } catch (e) { R.renderer = null; return false; }
+    if (!R.renderer || !R.renderer.getContext()) return false;
+    A.rendu(R.renderer);
+    R.pr = Math.min(window.devicePixelRatio || 1, 2);
+    R.camera = new T3.PerspectiveCamera(50, 1, 0.3, 1200);
+    R.scene = new T3.Scene();
+    R.scene.background = new T3.Color(0x060a1e);
+    R.scene.fog = new T3.Fog(new T3.Color(0x1a1a3c), 70, 380);
+    construire();
+    S.taille();
+    A.prechauffer(R.scene, R.camera);
+    return true;
+  };
+  S.taille = function () {
+    if (!R.renderer) return;
+    var l = window.innerWidth || 360, h = window.innerHeight || 640;
+    if (R.l === l && R.h === h && R.prFait === R.pr) return;
+    R.l = l; R.h = h; R.prFait = R.pr;
+    R.renderer.setPixelRatio(R.pr);
+    R.renderer.setSize(l, h, false);
+    R.camera.aspect = l / h;
+    R.camera.updateProjectionMatrix();
+    cadres.cle = '';
+  };
+  // Appareil lent : voitures, public et lanternes d'abord (qualité 0), puis la finesse de l'image.
+  S.lenteur = function (dtMs) {
+    if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
+    if (R.lent <= 90) return;
+    if (A.baisser()) R.lent = 0;
+    else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
+  };
+  S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
+
+  // --- Monde fixe ------------------------------------------------------------------------------------
+  var G = S.G = {};
+  function construire() {
+    var sc = R.scene;
+    G.hemi = new T3.HemisphereLight(0x8c9ee0, 0x3a2448, 1.35); sc.add(G.hemi);
+    G.lune = new T3.DirectionalLight(0xd0daff, 1.25); G.lune.position.set(-0.45, 1, 0.35); sc.add(G.lune);
+    G.ville = new T3.DirectionalLight(0xffb07a, 0.55); G.ville.position.set(0.3, -0.6, -0.4); sc.add(G.ville);
+    G.ciel = D.ciel(); sc.add(G.ciel.groupe);
+    G.cite = D.ville(); sc.add(G.cite.groupe);
+    G.depart = D.toitDepart(); G.depart.groupe.position.z = BORD; sc.add(G.depart.groupe);
+    G.arrivee = D.toitArrivee(); sc.add(G.arrivee.groupe);
+    G.halosToits = halos(G.depart.halos.map(function (h) { return [h[0], h[1], h[2] + BORD, h[3], h[4]]; }));
+    sc.add(G.halosToits);
+    G.halosArrivee = halos(G.arrivee.halos); G.arrivee.groupe.add(G.halosArrivee);
+    // Les huit passerelles, bâties tout de suite (une seule visible).
+    G.passerelles = O.PASSERELLES.map(function (P, ip) {
+      var pa = D.passerelle(P, ip);
+      if (pa.halos.length) pa.groupe.add(halos(pa.halos));
+      pa.groupe.visible = false; sc.add(pa.groupe);
+      return pa;
+    });
+    G.passerelle = null; G.ca = -1;
+    // Lanternes flottantes (la passerelle des lanternes).
+    var fl = G.passerelles[1].flottants;
+    G.flottants = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), fl.length);
+    fl.forEach(function (f, i) { G.flottants.setColorAt(i, coul.setHex(f.c)); });
+    G.flottants.frustumCulled = false; G.flottants.visible = false; sc.add(G.flottants);
+    G.halosFlottants = pointsHalos(fl.length, 2.4); G.halosFlottants.visible = false; sc.add(G.halosFlottants);
+    fl.forEach(function (f, i) { coul.setHex(f.c); G.halosFlottants.geometry.attributes.color.setXYZ(i, coul.r, coul.g, coul.b); });
+    // Dalles de verre, leur lumière, le filet.
+    var dl = D.dalles(O.NG);
+    G.dalles = dl.dalles; G.lueurs = dl.lueurs; sc.add(G.dalles); sc.add(G.lueurs);
+    G.vis = []; G.cassee = [];
+    for (var q = 0; q < O.NG; q++) { G.vis.push(-1); G.cassee.push(false); G.dalles.setMatrixAt(q, cache()); G.lueurs.setMatrixAt(q, cache()); G.lueurs.setColorAt(q, coul.setHex(0xffffff)); }
+    G.filet = D.filet(); sc.add(G.filet.mesh);
+    // Funambules, et ce qui les accompagne (anneaux, lueurs, ombres, lanternes du balancier).
+    G.f = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.funambule(); G.f.push(p); sc.add(p.g); }
+    var ann = new T3.RingGeometry(0.42, 0.56, 36); ann.rotateX(-PI / 2);
+    G.anneaux = new T3.InstancedMesh(ann, D.additif(0xffffff, { opacity: 0.95 }), O.CAMPS);
+    var lu = new T3.CircleGeometry(0.62, 28); lu.rotateX(-PI / 2);
+    G.lueursF = new T3.InstancedMesh(lu, D.additif(0xffffff, { map: A.halo(), opacity: 0.8 }), O.CAMPS);
+    var om = new T3.CircleGeometry(0.4, 22); om.rotateX(-PI / 2);
+    G.ombres = new T3.InstancedMesh(om, new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, map: A.halo() }), O.CAMPS);
+    G.lanternes = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), O.CAMPS * 2);
+    G.halosLanternes = pointsHalos(O.CAMPS * 2, 1.3);
+    [G.anneaux, G.lueursF, G.ombres, G.lanternes].forEach(function (m, i) {
+      m.frustumCulled = false; m.renderOrder = 4 + i; sc.add(m);
+      for (var j = 0; j < m.count; j++) { m.setMatrixAt(j, cache()); m.setColorAt(j, coul.setHex(0xffffff)); }
+    });
+    G.lanternes.scale.setScalar(1);
+    sc.add(G.halosLanternes);
+    construireParticules();
+    construireOndes();
+  }
+  function cache() { tmp.position.set(0, -500, 0); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); return tmp.matrix; }
+  // Halos fixes : [x, y, z, taille, couleur] (une seule taille par groupe : la plus grande de la liste).
+  function halos(liste) {
+    var n = liste.length, pts = pointsHalos(n, liste.reduce(function (m, h) { return Math.max(m, h[3]); }, 1));
+    var pos = pts.geometry.attributes.position, col = pts.geometry.attributes.color;
+    liste.forEach(function (h, i) { pos.setXYZ(i, h[0], h[1], h[2]); coul.setHex(h[4]); col.setXYZ(i, coul.r, coul.g, coul.b); });
+    return pts;
+  }
+  function pointsHalos(n, taille) {
+    var g = new T3.BufferGeometry();
+    g.setAttribute('position', new T3.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T3.DynamicDrawUsage));
+    g.setAttribute('color', new T3.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T3.DynamicDrawUsage));
+    var p = new T3.Points(g, new T3.PointsMaterial({ size: taille, vertexColors: true, map: A.halo(), transparent: true, depthWrite: false, blending: T3.AdditiveBlending, opacity: 0.85 }));
+    p.frustumCulled = false; p.renderOrder = 8;
+    return p;
+  }
+
+  // --- Passerelle de la manche ------------------------------------------------------------------------
+  function choisirPasserelle(e) {
+    var ca = e.ca;
+    if (G.ca === ca && G.passerelle) return;
+    if (G.passerelle) G.passerelle.groupe.visible = false;
+    G.ca = ca; G.passerelle = G.passerelles[ca]; G.passerelle.groupe.visible = true;
+    var P = O.PASSERELLES[ca];
+    G.arrivee.groupe.position.z = zFinDe(P.L);
+    G.filet.poser(G.passerelle.x0, G.passerelle.x1, G.passerelle.z0, G.passerelle.z1);
+    G.filet.mat.uniforms.uCol.value.setHex(ca === 7 ? 0xffcf6a : ca === 1 ? 0xffb066 : 0x5fe2ff);
+    G.flottants.visible = G.halosFlottants.visible = O.CARTES[ca] === 'lanternes';
+    for (var q = 0; q < O.NG; q++) { G.vis[q] = -1; G.cassee[q] = false; }
+    cadres.cle = ''; cam.pret = false;
+  }
+  function zFinDe(L) { return -(L - 1) * PAS - BORD; }
+  function xCase(e, q) { return (q % e.W - e.cx) * PAS; }
+  function zCase(e, q) { return -((q / e.W) | 0) * PAS; }
+  // Place d'attente sur le toit de départ (coéquipiers côte à côte).
+  function placeDepart(e, c, o) { o.x = (e.sd[c] - (e.n - 1) / 2) * 0.74; o.z = BORD + 1.55; return o; }
+  // Place sur le toit d'arrivée, selon l'ordre d'arrivée (au milieu d'abord).
+  var RANGS_ARRIVEE = [0, -1, 1, -2, 2, -3, 3, -4];
+  function placeArrivee(e, c, o) {
+    var r = 0;
+    for (var b = 0; b < e.nc; b++) if (b !== c && e.ac[b] && e.ar[b] && (e.ar[b] < e.ar[c] || (e.ar[b] === e.ar[c] && b < c))) r++;
+    o.x = RANGS_ARRIVEE[r & 7] * 0.9; o.z = zFinDe(e.L) - 1.8;
+    return o;
+  }
+  // Bord d'arrivée, au bout de la dernière dalle du chemin.
+  function bordArrivee(e, o) { var q = e.ch[e.lp - 1]; o.x = xCase(e, q); o.z = zFinDe(e.L) - 0.6; return o; }
+  // Position de la place i du chemin (−1 : le toit de départ ; lp : l'arrivée).
+  function lieu(e, c, i, o) {
+    if (i < 0) return placeDepart(e, c, o);
+    if (i >= e.lp) return placeArrivee(e, c, o);
+    o.x = xCase(e, e.ch[i]); o.z = zCase(e, e.ch[i]); return o;
+  }
+  // Où mène le saut d'un funambule qui part de la place i dans la direction d (d'après la grille seule).
+  function destination(e, c, i, d, o) {
+    if (i < 0) { o.x = xCase(e, e.ch[0]); o.z = 0; o.genre = 1; return o; }
+    var q = e.ch[i], x = q % e.W, y = (q / e.W) | 0, nx = x + O.DX[d], ny = y + O.DY[d];
+    if (ny < 0) { placeDepart(e, c, o); o.genre = 2; return o; }
+    if (ny >= e.L) { bordArrivee(e, o); o.genre = 3; return o; }
+    o.x = (nx - e.cx) * PAS; o.z = -ny * PAS; o.genre = 0; return o;
+  }
+  // D'où vient un funambule qui vient d'atterrir à la place i par un saut dans la direction d.
+  function provenance(e, c, i, d, o) {
+    if (i < 0) { o.x = xCase(e, e.ch[0]); o.z = 0; return o; }
+    if (i >= e.lp) { o.x = xCase(e, e.ch[e.lp - 1]); o.z = zCase(e, e.ch[e.lp - 1]); return o; }
+    var q = e.ch[i], x = q % e.W - O.DX[d], y = ((q / e.W) | 0) - O.DY[d];
+    if (y < 0) return placeDepart(e, c, o);
+    o.x = (x - e.cx) * PAS; o.z = -y * PAS; return o;
+  }
+
+  // --- Particules : éclats de verre, étincelles, confettis ---------------------------------------------------
+  var NP = 260, P = [], NC = 180, PC = [];
+  function construireParticules() {
+    G.eclats = new T3.InstancedMesh(D.eclat(), D.additif(0xffffff, { opacity: 1, side: T3.DoubleSide }), NP);
+    G.confettis = new T3.InstancedMesh(D.confetti(), new T3.MeshBasicMaterial({ color: 0xffffff, side: T3.DoubleSide }), NC);
+    [G.eclats, G.confettis].forEach(function (m, j) {
+      m.frustumCulled = false; m.renderOrder = 9;
+      var n = j ? NC : NP, l = j ? PC : P;
+      for (var i = 0; i < n; i++) { l.push({ vie: 0 }); m.setMatrixAt(i, cache()); m.setColorAt(i, coul.setHex(0xffffff)); }
+      R.scene.add(m);
+    });
+  }
+  var prochaine = [0, 0];
+  function emettre(x, y, z, couleur, n, force, duree, gravite, confetti) {
+    var m = confetti ? G.confettis : G.eclats, l = confetti ? PC : P, N = confetti ? NC : NP, j = confetti ? 1 : 0;
+    if (A.qualite <= 0) n = Math.ceil(n / 2);
+    for (var k = 0; k < n; k++) {
+      var i = prochaine[j], p = l[i]; prochaine[j] = (prochaine[j] + 1) % N;
+      var a = Math.random() * PI * 2, v = force * (0.35 + Math.random() * 0.8);
+      p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = force * (0.4 + Math.random() * 1.1);
+      p.vie = p.max = duree * (0.6 + Math.random() * 0.6); p.s = 0.6 + Math.random() * 0.9; p.g = gravite === undefined ? 7 : gravite;
+      p.rx = Math.random() * 6; p.ry = Math.random() * 6; p.wr = 4 + Math.random() * 8;
+      m.setColorAt(i, coul.setHex(Array.isArray(couleur) ? couleur[k % couleur.length] : couleur));
+    }
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }
+  S.emettre = emettre;
+  function majParticules(dt) {
+    [[G.eclats, P, NP], [G.confettis, PC, NC]].forEach(function (z, j) {
+      var m = z[0], l = z[1], actif = false;
+      for (var i = 0; i < z[2]; i++) {
+        var p = l[i];
+        if (p.vie <= 0) continue;
+        actif = true;
+        p.vie -= dt;
+        p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (j) { p.vx *= 1 - dt * 1.5; p.vz *= 1 - dt * 1.5; if (p.vy < -1.6) p.vy = -1.6; }
+        var s = p.vie > 0 ? p.s * Math.min(1, p.vie / (p.max * 0.35)) : 0;
+        tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.rx + p.vie * p.wr, p.ry + p.vie * p.wr * 0.7, 0); tmp.scale.setScalar(s); tmp.updateMatrix();
+        m.setMatrixAt(i, tmp.matrix);
+      }
+      if (actif) m.instanceMatrix.needsUpdate = true;
+    });
+  }
+  var NO = 12, ONDES = [];
+  function construireOndes() {
+    var geo = new T3.RingGeometry(0.86, 1, 40);
+    for (var i = 0; i < NO; i++) {
+      var m = maille(geo, D.additif(0xffffff, { opacity: 0 }), 0, 0.03, 0);
+      m.rotation.x = -PI / 2; m.visible = false; m.renderOrder = 7; R.scene.add(m);
+      ONDES.push({ m: m, t: 9, max: 1, d: 0.55 });
+    }
+  }
+  var ondeSuivante = 0;
+  function onde(x, y, z, couleur, taille, duree) {
+    var r = ONDES[ondeSuivante]; ondeSuivante = (ondeSuivante + 1) % NO;
+    r.m.position.set(x, y, z); r.t = 0; r.max = taille || 1; r.d = duree || 0.55; r.m.visible = true; r.m.material.color.setHex(couleur === undefined ? 0xffffff : couleur);
+  }
+  function majOndes(dt) {
+    ONDES.forEach(function (r) {
+      if (!r.m.visible) return;
+      r.t += dt;
+      var f = r.t / r.d;
+      if (f >= 1) { r.m.visible = false; return; }
+      r.m.scale.setScalar((0.3 + f * 1.6) * r.max);
+      r.m.material.opacity = 0.9 * (1 - f);
+    });
+  }
+
+  // --- Dalles : verre, trous, lumières ----------------------------------------------------------------
+  // Une dalle piège cassée disparaît quand le funambule y pose le pied (et pas un tick plus tôt) : éclats,
+  // onde. Une dalle déjà cassée au moment où on la voit (reprise) disparaît sans bruit.
+  function majDalles(e, kd, t) {
+    var P = O.PASSERELLES[e.ca], n = e.W * e.L, change = false, q, c;
+    for (q = 0; q < O.NG; q++) {
+      var existe = q < n && P.masque[q] === 1, v = existe ? 1 : 0;
+      if (existe && e.g[q] === -3) {
+        if (!G.cassee[q]) {
+          var attend = false, qui = -1;
+          for (c = 0; c < e.nc; c++) {
+            if (!e.ac[c] || !e.tb[c] || e.tc[c] !== q) continue;
+            var pose = e.tb[c] - O.CHUTE;
+            if (kd < pose) attend = true; else if (kd - pose < 4) qui = c;
+          }
+          if (!attend) {
+            G.cassee[q] = true;
+            if (qui >= 0 && e.ph === 1) casser(e, q, qui);
+          }
+        }
+        if (G.cassee[q]) v = 0;
+      } else G.cassee[q] = false;
+      if (G.vis[q] === v) continue;
+      G.vis[q] = v; change = true;
+      if (v) { tmp.position.set(xCase(e, q), 0, zCase(e, q)); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); G.dalles.setMatrixAt(q, tmp.matrix); }
+      else G.dalles.setMatrixAt(q, cache());
+    }
+    if (change) G.dalles.instanceMatrix.needsUpdate = true;
+    // Lumières : le chemin montré, le rappel, la fin de manche ; la dalle foulée à la couleur du funambule.
+    var i, kr = Math.round(kd), or = 0;
+    if (e.ph === 0) {
+      var k0 = e.tf - e.vu, rel0 = kd - k0;
+      G.montre = { k0: k0, seg: Math.max(16, e.vu * 0.35), rel: rel0 };
+    } else G.montre = null;
+    var rel = kd - e.t0;
+    if (e.ph === 1 && rel < 5) or = 1 - rel / 5;
+    else if (e.ph === 1 && e.rp && rel >= O.RAPPEL) { var w = rel % O.RAPPEL; if (w < O.RAPPEL_DUREE) or = Math.pow(Math.sin(PI * w / O.RAPPEL_DUREE), 0.6); }
+    else if (e.ph === 2 || e.ph === 3) or = 0.32 + 0.06 * Math.sin(t * 2);
+    for (q = 0; q < O.NG; q++) { if (G.allume[q]) { G.allume[q] = 0; G.lueurs.setMatrixAt(q, cache()); } }
+    for (i = 0; i < e.lp; i++) {
+      q = e.ch[i];
+      var f = or;
+      if (G.montre) {
+        var m = G.montre, debut = i * m.seg / Math.max(1, e.lp);
+        f = m.rel < debut ? 0 : Math.min(1, (m.rel - debut) / 3) * (0.82 + 0.18 * Math.sin(t * 5 - i * 0.5));
+      }
+      coul.setHex(OR).multiplyScalar(f);
+      if (e.li[i] > kd && e.ph === 1) {
+        var g = (e.li[i] - kd) / O.ALLUME;
+        coul2.setHex(F.couleur(e, e.lc[i])).lerp(coul.setHex(0xffffff), 0.25).multiplyScalar(0.25 + 0.85 * g);
+        coul.setHex(OR).multiplyScalar(f).add(coul2);
+      }
+      if (coul.r + coul.g + coul.b < 0.02) continue;
+      tmp.position.set(xCase(e, q), 0.045, zCase(e, q)); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix();
+      G.lueurs.setMatrixAt(q, tmp.matrix); G.lueurs.setColorAt(q, coul); G.allume[q] = 1;
+    }
+    G.lueurs.instanceMatrix.needsUpdate = true;
+    if (G.lueurs.instanceColor) G.lueurs.instanceColor.needsUpdate = true;
+    // Le verre luit un peu plus quand le chemin est montré.
+    G.dalles.material.emissive.setHex(e.ph === 0 ? 0x34588a : 0x2a4a72);
+  }
+  G.allume = [];
+  for (var qq = 0; qq < 112; qq++) G.allume.push(0);
+  // Une dalle piège casse sous le funambule c.
+  function casser(e, q, c) {
+    var x = xCase(e, q), z = zCase(e, q);
+    emettre(x, 0, z, [0xcfeeff, 0x9fd8ff, 0xffffff, 0x7fc8ff], 22, 2.4, 0.9, 9);
+    emettre(x, 0.1, z, F.couleur(e, c), 6, 1.4, 0.5, 4);
+    onde(x, 0.05, z, 0xbfe6ff, 1.1);
+    if (c === moiCourant) secouer(0.12);
+  }
+
+  // --- Funambules --------------------------------------------------------------------------------------
+  var o1 = {}, o2 = {}, moiCourant = -1;
+  function arc(p, a, b, q, haut) {
+    q = borne(q, 0, 1);
+    p.x = a.x + (b.x - a.x) * q; p.z = a.z + (b.z - a.z) * q; p.y = Math.sin(q * PI) * haut;
+    return q;
+  }
+  function capVers(a, b, defaut) { var dx = b.x - a.x, dz = b.z - a.z; return dx * dx + dz * dz > 0.01 ? Math.atan2(dx, dz) : defaut; }
+  // Les funambules qui attendent sur la même dalle s'écartent un peu.
+  var groupes = [];
+  function majFunambules(e, kd, moi, t, dt) {
+    var c, p, i;
+    for (i = 0; i < O.NG + 1; i++) groupes[i] = 0;
+    for (c = 0; c < e.nc; c++) if (e.ac[c] && !e.ar[c] && !e.tb[c] && !e.sf[c] && e.pi[c] >= 0) groupes[e.pi[c]]++;
+    var rang = [];
+    for (i = 0; i < O.NG + 1; i++) rang[i] = 0;
+    for (c = 0; c < O.CAMPS; c++) {
+      p = G.f[c];
+      var vis = c < e.nc && !!e.ac[c] && e.ph !== O.PH_CHOIX;
+      if (!vis) { p.g.visible = false; p.vu = false; continue; }
+      D.habiller(p, F.couleur(e, c), e.st[c]);
+      var pi = e.pi[c], cap = PI, haut = 0, flip = 0, ecrase = 1, penche = 0, balance = Math.sin(t * 1.7 + p.phase) * 0.09, surFilet = false, fete = false;
+      var seul = false;
+      if (e.tb[c] && e.ph >= 1) {
+        // Chute : fin du saut vers la dalle piège, chute dans le filet, rebond jusqu'au toit de départ.
+        var pose = e.tb[c] - O.CHUTE, cx2 = xCase(e, e.tc[c]), cz2 = zCase(e, e.tc[c]);
+        lieu(e, c, pi, o1); o2.x = cx2; o2.z = cz2;
+        if (kd < pose) {
+          var qa = arc(p, o1, o2, (kd - (pose - O.SAUT)) / O.SAUT, pi < 0 ? 0.9 : 0.55);
+          cap = capVers(o1, o2, PI); ecrase = qa < 0.15 ? 0.88 : 1.05; penche = 0.2;
+        } else if (kd < pose + O.FILET) {
+          var u = (kd - pose) / O.FILET;
+          p.x = cx2; p.z = cz2; p.y = FILET_Y * u * u;
+          cap = p.cap; balance = Math.sin(t * 22 + c) * 0.5; penche = -0.3;
+        } else {
+          var v = borne((kd - pose - O.FILET) / (O.CHUTE - O.FILET), 0, 1);
+          placeDepart(e, c, o1);
+          var lv = lisse(v);
+          p.x = cx2 + (o1.x - cx2) * lv; p.z = cz2 + (o1.z - cz2) * lv;
+          p.y = FILET_Y * (1 - v) + 4.4 * v * (1 - v) * 4 * 0.6;
+          if (v < 0.08) p.y -= G.filet.creux(cx2, cz2, t) * (1 - v / 0.08);
+          cap = 0; flip = v * PI * 2; surFilet = v < 0.1;
+        }
+        // Filet : le funambule y tombe (le filet se creuse, une onde lumineuse).
+        if (kd >= pose + O.FILET && p.filet !== e.tb[c]) {
+          p.filet = e.tb[c];
+          G.filet.impact(cx2, cz2, t, 1.1);
+          onde(cx2, FILET_Y + 0.05, cz2, F.couleur(e, c), 1.6, 0.7);
+          emettre(cx2, FILET_Y + 0.2, cz2, [0x9ff4ff, 0xffffff, F.couleur(e, c)], 10, 2.2, 0.6, 6);
+        }
+      } else if (e.ar[c] && e.ph >= 1) {
+        // Arrivée : fin du saut vers le bord, puis quelques pas jusqu'à sa place sur le toit, et la fête.
+        var fin = e.ar[c];
+        if (kd < fin) {
+          lieu(e, c, e.lp - 1, o1); bordArrivee(e, o2);
+          arc(p, o1, o2, (kd - (fin - O.SAUT)) / O.SAUT, 0.7); cap = PI; ecrase = 1.05; penche = 0.2;
+        } else {
+          bordArrivee(e, o1); placeArrivee(e, c, o2);
+          var w2 = borne((kd - fin) / 14, 0, 1);
+          p.x = o1.x + (o2.x - o1.x) * lisse(w2); p.z = o1.z + (o2.z - o1.z) * lisse(w2);
+          p.y = w2 < 1 ? Math.abs(Math.sin(w2 * PI * 3)) * 0.08 : Math.max(0, Math.sin(t * 7 + p.phase)) * 0.28;
+          cap = w2 < 1 ? capVers(o1, o2, PI) : 0; fete = w2 >= 1;
+          if (p.arrivee !== fin) {
+            p.arrivee = fin;
+            if (e.ph === 1 && kd - fin < 4) {
+              emettre(o1.x, 1.2, o1.z, F.COULEURS, 26, 3, 1.4, 2.4, true);
+              onde(o1.x, 0.05, o1.z, F.couleur(e, c), 1.4);
+              G.arrivee.foule.acclamer(1, 1.6, undefined, t);
+            }
+          }
+        }
+      } else if (e.sf[c] && e.ph === 1) {
+        // Saut en cours.
+        lieu(e, c, pi, o1); destination(e, c, pi, e.jd[c], o2);
+        var qs = arc(p, o1, o2, (kd - e.sa[c]) / O.SAUT, o2.genre === 1 || o2.genre === 2 ? 0.9 : o2.genre === 3 ? 0.7 : 0.55);
+        cap = capVers(o1, o2, PI); ecrase = qs < 0.15 ? 0.86 : 1.06; penche = 0.2;
+      } else if (e.sa[c] && kd < e.sa[c] + O.SAUT && e.ph === 1) {
+        // Atterrissage tout juste fait (le dessin a un tick de retard).
+        provenance(e, c, pi, e.jd[c], o1); lieu(e, c, pi, o2);
+        arc(p, o1, o2, (kd - e.sa[c]) / O.SAUT, pi < 0 || (pi === 0 && e.jd[c] === O.HAUT) ? 0.9 : 0.55);
+        cap = capVers(o1, o2, PI); ecrase = 1.04; penche = 0.2;
+      } else {
+        // Sur place : sur sa dalle (écarté des autres qui y attendent) ou au départ.
+        lieu(e, c, pi, o1);
+        p.x = o1.x; p.z = o1.z; p.y = 0; seul = true;
+        cap = pi < 0 ? PI : p.capFixe;
+        var dep = e.sa[c] ? kd - (e.sa[c] + O.SAUT) : 99;
+        if (dep >= 0 && dep < 3) ecrase = 0.86 + dep * 0.045;
+        if (pi >= 0 && groupes[pi] > 1) {
+          var j = rang[pi]++, a = j * 2 * PI / groupes[pi] + PI / 4;
+          o2.x = Math.cos(a) * 0.3; o2.z = Math.sin(a) * 0.3;
+        } else { o2.x = 0; o2.z = 0; }
+        p.ox += (o2.x - p.ox) * Math.min(1, dt * 10); p.oz += (o2.z - p.oz) * Math.min(1, dt * 10);
+      }
+      if (!seul) { p.ox *= Math.max(0, 1 - dt * 8); p.oz *= Math.max(0, 1 - dt * 8); }
+      if (cap === undefined) cap = PI;
+      // Le cap tourne doucement (et reste quand le funambule s'arrête).
+      var ec = cap - p.cap;
+      while (ec > PI) ec -= 2 * PI; while (ec < -PI) ec += 2 * PI;
+      p.cap += ec * Math.min(1, dt * 14);
+      if (!seul) p.capFixe = cap;
+      var x = p.x + p.ox, z = p.z + p.oz;
+      p.g.visible = true; p.vu = true;
+      p.g.position.set(x, p.y, z);
+      p.dir.rotation.set(0, p.cap, 0);
+      p.pivot.rotation.set(penche + flip, 0, balance * 0.35);
+      p.buste.rotation.set(fete ? -0.25 : 0, 0, balance * (fete ? 0.2 : 1));
+      p.buste.position.y = fete ? 0.46 + 0.06 * Math.sin(t * 7 + p.phase) : 0.46;
+      p.cou.rotation.set(0, 0, -balance * 0.6);
+      p.corps.scale.set(1 + (1 - ecrase) * 0.6, ecrase, 1 + (1 - ecrase) * 0.6);
+      p.surFilet = surFilet || (e.tb[c] && kd >= e.tb[c] - O.CHUTE);
+      p.estMoi = c === moi;
+    }
+    // Anneau, lueur, ombre, lanternes du balancier.
+    for (c = 0; c < O.CAMPS; c++) {
+      p = G.f[c];
+      if (!p.vu) {
+        G.anneaux.setMatrixAt(c, cache()); G.lueursF.setMatrixAt(c, cache()); G.ombres.setMatrixAt(c, cache());
+        G.lanternes.setMatrixAt(c * 2, cache()); G.lanternes.setMatrixAt(c * 2 + 1, cache());
+        G.halosLanternes.geometry.attributes.position.setXYZ(c * 2, 0, -500, 0); G.halosLanternes.geometry.attributes.position.setXYZ(c * 2 + 1, 0, -500, 0);
+        continue;
+      }
+      var sol = p.surFilet ? null : 0;
+      var x2 = p.g.position.x, z2 = p.g.position.z, h = p.g.position.y;
+      var col = F.couleur(e, c);
+      if (sol === null || h < -0.5) { G.anneaux.setMatrixAt(c, cache()); G.ombres.setMatrixAt(c, cache()); G.lueursF.setMatrixAt(c, cache()); }
+      else {
+        var s = p.estMoi ? 1.12 + 0.08 * Math.sin(t * 5) : 0.9;
+        tmp.position.set(x2, 0.03, z2); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(s); tmp.updateMatrix();
+        G.anneaux.setMatrixAt(c, tmp.matrix); G.anneaux.setColorAt(c, coul.setHex(p.estMoi ? 0xffffff : col));
+        tmp.scale.setScalar(p.estMoi ? 1.05 : 0.85); tmp.position.y = 0.025; tmp.updateMatrix();
+        G.lueursF.setMatrixAt(c, tmp.matrix); G.lueursF.setColorAt(c, coul.setHex(col).multiplyScalar(p.estMoi ? 0.75 : 0.5));
+        tmp.position.y = 0.035; tmp.scale.setScalar(1 / Math.max(0.4, 1 + h * 0.6)); tmp.updateMatrix();
+        G.ombres.setMatrixAt(c, tmp.matrix);
+      }
+      p.g.updateMatrixWorld(true);
+      coul.setHex(col).lerp(coul2.setHex(0xffffff), 0.35);
+      for (var b = 0; b < 2; b++) {
+        p.bouts[b].getWorldPosition(v3);
+        tmp.position.copy(v3); tmp.position.y -= 0.08; tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0.42); tmp.updateMatrix();
+        G.lanternes.setMatrixAt(c * 2 + b, tmp.matrix); G.lanternes.setColorAt(c * 2 + b, coul);
+        G.halosLanternes.geometry.attributes.position.setXYZ(c * 2 + b, v3.x, v3.y - 0.08, v3.z);
+        G.halosLanternes.geometry.attributes.color.setXYZ(c * 2 + b, coul.r * 0.7, coul.g * 0.7, coul.b * 0.7);
+      }
+    }
+    [G.anneaux, G.lueursF, G.ombres, G.lanternes].forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    G.halosLanternes.geometry.attributes.position.needsUpdate = true; G.halosLanternes.geometry.attributes.color.needsUpdate = true;
+  }
+
+  // --- Caméra --------------------------------------------------------------------------------------------
+  // Deux cadrages, calculés pour chaque forme d'écran et chaque passerelle :
+  //  - vue d'ensemble (chemin montré, fin de manche, joueur arrivé) : toute la passerelle, du toit de départ
+  //    au toit d'arrivée, entre les places en haut et la croix en bas ;
+  //  - poursuite (pendant la traversée) : toute la largeur à la hauteur du joueur, le joueur au-dessus de la
+  //    croix, et assez de passerelle devant lui.
+  // La caméra glisse de l'un à l'autre (position et point visé lissés).
+  var cadres = { cle: '', ens: null, pour: null };
+  var cam = { pret: false, pos: new T3.Vector3(), vise: new T3.Vector3(), posC: new T3.Vector3(), viseC: new T3.Vector3() };
+  function tactile() { return document.body.classList.contains('tactile'); }
+  function poser(dc, z, el, x) {
+    var c = R.camera;
+    c.position.set(x || 0, Math.sin(el) * dc, z + Math.cos(el) * dc);
+    c.lookAt(x || 0, 0, z);
+    c.updateMatrixWorld();
+  }
+  function yEcran(x, y, z) { v3.set(x, y, z).project(R.camera); return (1 - v3.y) / 2; }
+  function xEcran(x, y, z) { v3.set(x, y, z).project(R.camera); return v3.x; }
+  function cadrer(e) {
+    var bf = F.manette ? F.manette.basFleches() : 0;
+    var cle = R.l + ':' + R.h + ':' + (tactile() ? 1 : 0) + ':' + bf + ':' + e.ca;
+    if (cadres.cle === cle) return;
+    cadres.cle = cle;
+    var l = R.l, h = R.h, portrait = l < h * 0.9, bas = h <= 520, Wd = e.W * PAS / 2 + 0.75, pr;
+    if (portrait) pr = { fov: 50, el: 60 * PI / 180, yP: borne(bf ? (h - bf - 36) / h : 0.66, 0.5, 0.7), bx: 1 - 2 * 12 / l, Av: 11, yHaut: (bas ? 50 : 108) / h, elE: 64 * PI / 180 };
+    else if (tactile()) { var marge = bas ? 176 : 214; pr = { fov: 46, el: (bas ? 46 : 50) * PI / 180, yP: bas ? 0.62 : 0.66, bx: borne(1 - 2 * marge / l, 0.4, 0.92), Av: 10, yHaut: (bas ? 46 : 96) / h, elE: 58 * PI / 180 }; }
+    else pr = { fov: 42, el: 52 * PI / 180, yP: 0.7, bx: 0.88, Av: 15, yHaut: (bas ? 50 : 104) / h, elE: 56 * PI / 180 };
+    // Vue d'ensemble (chemin montré) : le compte à rebours et « Retiens le chemin ! » sont en haut sur un
+    // téléphone droit, le second en bas au milieu sur un écran couché.
+    var yBas = portrait ? (bf ? 1 - (bf + 12) / h : 0.93) : 1 - 66 / h, ensHaut = portrait ? (bas ? 50 : 190) / h : (bas ? 96 : 150) / h;
+    var c = R.camera;
+    c.fov = pr.fov; c.aspect = l / h; c.updateProjectionMatrix();
+    // Poursuite : à la distance dc, le point visé est placé pour que le joueur (z = 0) soit à la hauteur yP.
+    function placer(dc, el, z0, y) {
+      var lo = z0 - dc * 2, hi = z0 + dc * 2;
+      for (var i = 0; i < 34; i++) { var mi = (lo + hi) / 2; poser(dc, mi, el); if (yEcran(0, 0, z0) < y) hi = mi; else lo = mi; }
+      poser(dc, lo, el);
+      return lo;
+    }
+    var lo = 3, hi = 200, it, mi;
+    for (it = 0; it < 30; it++) {
+      mi = (lo + hi) / 2; placer(mi, pr.el, 0, pr.yP);
+      if (xEcran(Wd, 0, 0) <= pr.bx && yEcran(0, 0, -pr.Av) >= pr.yHaut) hi = mi; else lo = mi;
+    }
+    cadres.pour = { dc: hi, el: pr.el, lead: placer(hi, pr.el, 0, pr.yP) };
+    // Vue d'ensemble : le toit de départ (places d'attente) en bas, le toit d'arrivée en haut.
+    var zD = BORD + 2.6, zA = zFinDe(e.L) - 2.6;
+    lo = 3; hi = 300;
+    for (it = 0; it < 30; it++) {
+      mi = (lo + hi) / 2; placer(mi, pr.elE, zD, yBas);
+      if (xEcran(Wd + 0.6, 0, zD) <= pr.bx && yEcran(0, 0, zA) >= ensHaut) hi = mi; else lo = mi;
+    }
+    cadres.ens = { dc: hi, el: pr.elE, vise: placer(hi, pr.elE, zD, yBas) };
+  }
+  var secousse = { f: 0 };
+  function secouer(f) { secousse.f = Math.max(secousse.f, f); }
+  S.secouer = secouer;
+  // ens : vue d'ensemble ; sinon, z suivi (joueur ou funambule le plus avancé).
+  function placerCamera(e, ens, zSuivi, dt, menu, t) {
+    cadrer(e);
+    var el, dc, zv;
+    if (ens) { el = cadres.ens.el; dc = cadres.ens.dc; zv = cadres.ens.vise; }
+    else { el = cadres.pour.el; dc = cadres.pour.dc; zv = zSuivi + cadres.pour.lead; }
+    var dx = menu ? Math.sin(t * 0.13) * 4.5 : 0;
+    cam.posC.set(dx, Math.sin(el) * dc, zv + Math.cos(el) * dc);
+    cam.viseC.set(dx * 0.3, 0, zv);
+    if (!cam.pret) { cam.pos.copy(cam.posC); cam.vise.copy(cam.viseC); cam.pret = true; }
+    var f = Math.min(1, (dt || 0.016) * (ens ? 2.6 : 5));
+    cam.pos.lerp(cam.posC, f); cam.vise.lerp(cam.viseC, f);
+    var c = R.camera;
+    c.position.copy(cam.pos);
+    if (secousse.f > 0) { c.position.x += (Math.random() - 0.5) * secousse.f; c.position.y += (Math.random() - 0.5) * secousse.f; }
+    c.lookAt(cam.vise);
+    c.updateMatrixWorld();
+    G.ciel.groupe.position.copy(c.position);
+  }
+  function ecran(x, y, z) {
+    v3.set(x, y, z).project(R.camera);
+    if (v3.z > 1) return null;
+    return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
+  }
+  S.ecran = ecran;
+  S.ecranCoureur = function (e, c) { var p = G.f[c]; return p && p.vu ? ecran(p.g.position.x, p.g.position.y + 1.5, p.g.position.z) : null; };
+  S.ecranCase = function (e, q) { return ecran(xCase(e, q), 0.2, zCase(e, q)); };
+  // Étiquette du pseudo (52-noms) : au-dessus du chapeau.
+  S.positionEcran = function (e, c) {
+    var p = G.f[c];
+    if (!p || !p.vu) return null;
+    var q = ecran(p.g.position.x, p.g.position.y + 1.62, p.g.position.z);
+    if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
+    return q;
+  };
+
+  // --- Interface : rail de la traversée, jauge du rappel -----------------------------------------------------
+  var RAIL = { el: null, points: [] };
+  function majRail(e, moi) {
+    var z = RAIL.el || (RAIL.el = document.getElementById('rail'));
+    if (!z) return;
+    for (var c = 0; c < O.CAMPS; c++) {
+      var pt = RAIL.points[c];
+      if (!pt) { pt = RAIL.points[c] = F.creer('b', 'rail-pt'); pt.f = -1; pt.cle = ''; z.appendChild(pt); }
+      var vis = c < e.nc && !!e.ac[c] && e.ph !== O.PH_CHOIX;
+      if (!vis) { if (pt.style.display !== 'none') pt.style.display = 'none'; continue; }
+      if (pt.style.display === 'none') pt.style.display = '';
+      var f = e.ar[c] ? 1 : e.lp ? borne((e.pi[c] + 1) / (e.lp + 1), 0, 1) : 0;
+      if (Math.abs(f - pt.f) > 0.002) { pt.f = f; pt.style.top = ((1 - f) * 100).toFixed(2) + '%'; }
+      var cle = F.couleur(e, c) + '|' + (c === moi) + '|' + (e.tb[c] ? 1 : 0);
+      if (pt.cle !== cle) { pt.cle = cle; pt.style.background = F.css(F.couleur(e, c)); pt.className = 'rail-pt' + (c === moi ? ' moi' : '') + (e.tb[c] ? ' chute' : ''); }
+    }
+  }
+  var JAUGE = { el: null, arc: null, etat: '', f: -1 };
+  function majJauge(e, moi, kd) {
+    var j = JAUGE.el || (JAUGE.el = document.getElementById('rappel'));
+    if (!j) return;
+    if (!JAUGE.arc) JAUGE.arc = j.querySelector('.arc');
+    var montre = !!e.rp && e.ph === 1 && moi >= 0 && !!e.ac[moi] && !e.ar[moi];
+    var etat = !montre ? 'cache' : O.rappelActif(e, Math.round(kd)) ? 'vif' : '';
+    if (JAUGE.etat !== etat) { JAUGE.etat = etat; j.className = etat; }
+    if (!montre) return;
+    var rel = kd - e.t0, f = borne((rel % O.RAPPEL) / O.RAPPEL, 0, 1);
+    if (Math.abs(f - JAUGE.f) > 0.004 && JAUGE.arc) { JAUGE.f = f; JAUGE.arc.style.strokeDashoffset = (100.5 * (1 - f)).toFixed(1); }
+  }
+  // Pendant que le chemin est montré, le compte à rebours monte en haut de l'écran (classe pdv-memoire).
+  var memoire = false;
+  function majMemoire(oui) { if (memoire !== oui) { memoire = oui; document.body.classList.toggle('pdv-memoire', oui); } }
+
+  // --- Ambiance : lanternes, lune, ville, public ------------------------------------------------------------
+  function ambiance(e, t, dt) {
+    G.ciel.maj(t, R.camera);
+    G.cite.maj(t, dt);
+    G.filet.maj(t);
+    G.arrivee.foule.maj(t);
+    if (G.flottants.visible) {
+      var fl = G.passerelles[1].flottants, pos = G.halosFlottants.geometry.attributes.position;
+      fl.forEach(function (f, i) {
+        var y = f.y + Math.sin(t * 0.8 + f.ph) * 0.25, x = f.x + Math.sin(t * 0.5 + f.ph * 2) * 0.15;
+        tmp.position.set(x, y, f.z); tmp.rotation.set(0, t * 0.3 + f.ph, Math.sin(t * 0.9 + f.ph) * 0.12); tmp.scale.setScalar(1); tmp.updateMatrix();
+        G.flottants.setMatrixAt(i, tmp.matrix); pos.setXYZ(i, x, y, f.z);
+      });
+      G.flottants.instanceMatrix.needsUpdate = true; pos.needsUpdate = true;
+    }
+    // Les ampoules de l'arche clignotent en vague.
+    var amp = G.arrivee.ampoules;
+    if (A.qualite > 0 || ((t * 20) | 0) % 4 === 0) {
+      for (var i = 0; i < G.arrivee.nAmp; i++) {
+        var f2 = 0.6 + 0.4 * Math.max(0, Math.sin(t * 4 - i * 0.45));
+        amp.setColorAt(i, coul.setHex([0xffe2a0, 0xff9a7a, 0x8fe6ff, 0xffd36a, 0xffb0e0, 0xb0ffd0][i % 6]).multiplyScalar(f2));
+      }
+      if (amp.instanceColor) amp.instanceColor.needsUpdate = true;
+    }
+  }
+
+  // --- Partie --------------------------------------------------------------------------------------------
+  function zSuivi(e, moi, kd) {
+    var c, meilleur = -1, a = -2;
+    if (moi >= 0 && e.ac[moi] && G.f[moi].vu) return Math.min(BORD + 1.5, Math.max(G.f[moi].g.position.z, zFinDe(e.L) + 2));
+    for (c = 0; c < e.nc; c++) if (e.ac[c] && !e.ar[c] && e.pi[c] > a) { a = e.pi[c]; meilleur = c; }
+    if (meilleur >= 0 && G.f[meilleur].vu) return Math.max(G.f[meilleur].g.position.z, zFinDe(e.L) + 2);
+    return 0;
+  }
+  function vueEnsemble(e, moi) {
+    if (e.ph !== 1) return true;
+    if (moi >= 0 && e.ac[moi] && e.ar[moi]) return true;
+    return false;
+  }
+  S.entrer = function (e, M) { G.ca = -1; cadres.cle = ''; cam.pret = false; if (e) choisirPasserelle(e); };
+  S.quitter = function () { majMemoire(false); };
+  S.dessiner = function (e, prec, alpha, M, dt) {
+    var t = performance.now() / 1000, moi = M ? M.moi : -1, kd = e.k - 1 + alpha;
+    moiCourant = moi;
+    choisirPasserelle(e);
+    secousse.f = Math.max(0, secousse.f - dt * 1.2);
+    majFunambules(e, kd, moi, t, dt);
+    majDalles(e, kd, t);
+    placerCamera(e, vueEnsemble(e, moi), zSuivi(e, moi, kd), dt, false, t);
+    majParticules(dt); majOndes(dt);
+    ambiance(e, t, dt);
+    majRail(e, moi);
+    majJauge(e, moi, kd);
+    majMemoire(F.ecran === 'jeu' && e.ph === 0);
+  };
+
+  // --- Menus : une traversée entre robots derrière les écrans --------------------------------------------------
+  var demo = { s: null, acc: 0, graine: 11 };
+  function nouvelleDemo() {
+    demo.graine = (demo.graine * 1103515245 + 12345) >>> 0;
+    var carte = O.CARTES[demo.graine % O.CARTES.length];
+    demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun4', carte: carte, camps: 4, ctl: [2, 3, 2, 5] });
+    for (var k = 0; k < 40; k++) demo.s.avancer([]);
+    demo.acc = 0; G.ca = -1; cam.pret = false;
+  }
+  S.menu = function (dt) {
+    if (S.modeAffiche) return;                     // affiche : image figée
+    majMemoire(false);
+    if (!demo.s || demo.s.etat.ph >= 2) nouvelleDemo();
+    var tickS = O.TICK / 1000;
+    demo.acc += Math.min(dt, 0.1);
+    while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
+    var e = demo.s.etat, t = performance.now() / 1000, alpha = demo.acc / tickS, kd = e.k - 1 + alpha;
+    moiCourant = -1;
+    choisirPasserelle(e);
+    majFunambules(e, kd, -1, t, dt);
+    majDalles(e, kd, t);
+    placerCamera(e, e.ph !== 1, zSuivi(e, -1, kd), dt, true, t);
+    majParticules(dt); majOndes(dt);
+    ambiance(e, t, dt);
+  };
+
+  // --- Affiche (window.JEL_AFFICHE) --------------------------------------------------------------------------
+  // Une traversée entre robots rejouée jusqu'au meilleur moment : un funambule en plein saut au premier plan,
+  // d'autres sur les dalles devant lui, une dalle allumée, le toit d'arrivée et la ville au fond. Caméra basse,
+  // de trois quarts, un peu derrière lui.
+  var AFFICHE = S.AFFICHE = { graine: 20261220, carte: 'lanternes' };
+  function simAffiche() {
+    return new TR.Simulation(SIM, AFFICHE.graine, { mode: 'chacun8', carte: AFFICHE.carte, camps: 8, ctl: [3, 2, 3, 2, 3, 2, 3, 2] });
+  }
+  S.affiche = function () {
+    S.modeAffiche = true;
+    var s = simAffiche(), e, best = { sc: -1, k: 0, c: 0 }, k, c, o;
+    for (k = 0; k < 2400; k++) {
+      s.avancer([]); e = s.etat;
+      if (e.ph !== 1) { if (e.ph > 1) break; continue; }
+      if (e.pa) break;
+      for (c = 0; c < e.nc; c++) {
+        if (!e.sf[c] || e.tb[c] || e.pi[c] < 2 || e.pi[c] > e.lp - 5) continue;
+        if (e.k - e.sa[c] !== 3) continue;
+        var n = 0, lum = 0;
+        for (o = 0; o < e.nc; o++) {
+          if (o === c || !e.ac[o] || e.ar[o] || e.tb[o]) continue;
+          var d = e.pi[o] - e.pi[c];
+          if (d >= 1 && d <= 6) n++;
+        }
+        for (var i = 0; i < e.lp; i++) if (e.li[i] > e.k) lum++;
+        var chute = 0;
+        for (o = 0; o < e.nc; o++) if (e.tb[o] && e.k >= e.tb[o] - O.CHUTE + O.FILET && e.k < e.tb[o] - 10) chute = 1;
+        var sc = Math.min(n, 4) + Math.min(lum, 3) * 0.5 + chute * 1.5;
+        if (sc > best.sc) best = { sc: sc, k: e.k, c: c };
+      }
+    }
+    s = simAffiche();
+    while (s.etat.k < best.k) s.avancer([]);
+    e = s.etat;
+    var t = performance.now() / 1000;
+    moiCourant = -1;
+    choisirPasserelle(e);
+    for (var j = 0; j < 14; j++) majFunambules(e, e.k - 0.4, -1, t + j * 0.1, 0.1);
+    majDalles(e, e.k - 0.4, t);
+    ambiance(e, t, 0.016);
+    var h = G.f[best.c], c2 = R.camera, V = AFFICHE.vue || [48, 3.4, 7.2, 0.6, -10, 2.2];
+    cadrer(e);
+    c2.fov = V[0]; c2.aspect = R.l / R.h; c2.updateProjectionMatrix();
+    var cote = h.g.position.x > 0 ? -1 : 1;
+    c2.position.set(h.g.position.x + cote * V[5], V[1], h.g.position.z + V[2]);
+    c2.lookAt(h.g.position.x * 0.5, V[3], h.g.position.z + V[4]);
+    c2.updateMatrixWorld();
+    G.ciel.groupe.position.copy(c2.position);
+    G.hemi.intensity = 2.3; G.lune.intensity = 1.8;
+    R.scene.fog.near = 90; R.scene.fog.far = 420;
+    S.afficheInfo = best;
+  };
+})();
+/*
+ * 30-regles (Passerelles de Verre) : ce que l'enveloppe commune demande au jeu — croix à quatre directions et
+ * aucun bouton (un appui, un saut d'une dalle), pseudos au-dessus des funambules, places en direct puis
+ * trophées, entracte, sons et effets des évènements, conseils, étoiles et défis de la carrière, bilan, images
+ * du jeu.
+ *
+ * Un appui = un saut : la direction tenue n'est jamais renvoyée (ordreDirection rend toujours null). C'est
+ * l'écran qui repère le début d'un appui (le « front », axe par axe : flèche du haut tenue et flèche de droite
+ * tapée, c'est un saut à droite) et envoie lui-même l'ordre [2, direction] ; les robots envoient le même.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, O = F.O, T = F.T, EV = O.EV, P = F.P, TR = F.TR, SIM = F.SIM;
+
+  function ntDe(L) { if (!L.eq) return L.n; var m = 0; L.eq.forEach(function (t) { if (t + 1 > m) m = t + 1; }); return m; }
+  function presente(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return true; return false; }
+  function membre(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return c; return -1; }
+  function nomDe(e, t, moi) { return e.nt === e.n ? F.nomCamp(e, membre(e, t), moi) : F.nomEquipe(e, t); }
+  function vu(cle) { if (P.vus[cle]) return true; P.vus[cle] = 1; return false; }
+  function equipes(e) { var l = []; for (var t = 0; t < e.nt; t++) if (presente(e, t)) l.push(t); return l; }
+  function secondes(ticks) { return F.duree(Math.max(0, ticks) * O.TICK); }
+
+  // Place en direct de chaque funambule : les arrivés selon leur ordre d'arrivée, puis les autres selon la
+  // dalle la plus avancée de la manche (atteinte le plus tôt) ; à égalité, la même place (jamais départagée
+  // par le numéro du funambule).
+  function placeDe(e, c) {
+    var pl = 1;
+    for (var b = 0; b < e.nc; b++) if (b !== c && e.ac[b] && O.devantSurPasserelle(e, b, c)) pl++;
+    return pl;
+  }
+  function placesDirect(e) {
+    var l = [], c;
+    for (c = 0; c < e.nc; c++) if (e.ac[c]) l.push({ c: c, pl: placeDe(e, c) });
+    l.sort(function (a, b) { return a.pl - b.pl || a.c - b.c; });
+    return l;
+  }
+
+  var dernierSon = {};
+  function sonLimite(nom, ms, o) {
+    var t = performance.now();
+    if (dernierSon[nom] && t - dernierSon[nom] < ms) return;
+    dernierSon[nom] = t;
+    F.jouerSon(nom, o);
+  }
+  function popSur(e, c, texte, classe) {
+    var p = F.scene.ecranCoureur(e, c);
+    if (p) F.jeu.pop(p.x, p.y - 8, texte, classe);
+  }
+  // Le funambule est-il près du mien (on n'entend pas tout ce qui se passe à l'autre bout de la passerelle) ?
+  function proche(e, c, moi) { return moi >= 0 && Math.abs(e.pi[c] - e.pi[moi]) <= 5; }
+
+  // --- Un appui, un saut ----------------------------------------------------------------------------
+  var K = { sx: 0, sy: 0, t: 0, attente: null };
+  function signe(v) { return v >= 50 ? 1 : v <= -50 ? -1 : 0; }
+  function jouable(e, M) {
+    return !!(e && M && F.ecran === 'jeu' && e.ph === 1 && !(F.partie.enPause && F.partie.mode === 'local'));
+  }
+  // Le joueur peut-il sauter (en jeu, ni arrivé, ni en train de tomber) ? Un saut demandé en l'air est gardé
+  // par la simulation (un seul).
+  function enPiste(e, moi) { return moi >= 0 && !!e.ac[moi] && !e.ar[moi] && !e.tb[moi]; }
+  function envoyer(d) {
+    var pa = F.partie;
+    return !!(pa && pa.ordre([2, d]));
+  }
+
+  // Sons et effets, une fois par conseil (P.vus).
+  var annonces = { man: -1, fin: false };
+
+  F.regles = {
+    actions: [],
+    fleches: 'croix',
+    manetteRonde: false,
+    pseudos: true,
+    musique: {
+      titre: { gamme: 'nuit', tempo: 72, base: 220, timbre: 'sine' },
+      jeu: { gamme: 'nuit', tempo: 108, base: 196, timbre: 'triangle' },
+    },
+    // Bruitages propres au jeu (outils de 40-son : note, bruit).
+    sons: {
+      // Le pied se pose sur le verre : un tintement clair.
+      pas: function (o, x) { var h = 1 + ((o && o.h) || 0) * 0.06; x.note('sine', 1320 * h, 1290 * h, 0.09, 0.07); x.note('triangle', 1980 * h, 1950 * h, 0.06, 0.025, 0.012); },
+      // La dalle piège casse : verre qui éclate, quelques éclats qui tintent.
+      crac: function (o, x) {
+        x.bruit(0.32, 0.2, 'highpass', 2400, 7000); x.note('triangle', 2300, 900, 0.22, 0.06);
+        x.note('sine', 3300, 3100, 0.08, 0.04, 0.07); x.note('sine', 2900, 2800, 0.07, 0.035, 0.14); x.note('sine', 3700, 3600, 0.06, 0.03, 0.21);
+      },
+      // La chute : un sifflement qui descend.
+      chute: function (o, x) { x.note('sine', 980, 300, 0.5, 0.06); },
+      // Le filet : un rebond élastique.
+      boing: function (o, x) { x.note('sine', 130, 440, 0.42, 0.14); x.note('triangle', 260, 760, 0.32, 0.05, 0.04); },
+      // Retour au départ : une petite montée.
+      retour: function (o, x) { x.note('sine', 392, 784, 0.22, 0.06); x.note('sine', 588, 1176, 0.18, 0.03, 0.05); },
+      // Le rappel : trois notes cristallines qui montent.
+      rappel: function (o, x) { x.note('sine', 1046, 1046, 0.22, 0.05); x.note('sine', 1318, 1318, 0.22, 0.05, 0.08); x.note('sine', 1568, 1568, 0.3, 0.05, 0.16); },
+      // Le chemin s'allume avant la manche : une cascade douce.
+      montre: function (o, x) { [784, 988, 1175, 1568, 1976].forEach(function (f, i) { x.note('sine', f, f, 0.35, 0.035, i * 0.07); }); },
+      // Saut refusé (le vide, un trou) : un petit « non ».
+      non: function (o, x) { x.note('square', 220, 180, 0.08, 0.04); x.note('square', 180, 150, 0.09, 0.035, 0.09); },
+    },
+
+    entrer: function () { K.sx = 0; K.sy = 0; K.t = 0; K.attente = null; },
+
+    // La caméra regarde la passerelle depuis le départ : le haut de l'écran, c'est vers l'arrivée.
+    ordreDirection: function (d, e, M) {
+      var maint = performance.now(), sx = signe(d[0] || 0), sy = signe(d[1] || 0);
+      var suivi = K.t && maint - K.t <= 600, front = 0;
+      if (suivi) {
+        var fx = sx !== 0 && sx !== K.sx, fy = sy !== 0 && sy !== K.sy;
+        if (fx && fy) front = Math.abs(d[1] || 0) >= Math.abs(d[0] || 0) ? (sy < 0 ? O.HAUT : O.BAS) : (sx > 0 ? O.DROITE : O.GAUCHE);
+        else if (fy) front = sy < 0 ? O.HAUT : O.BAS;
+        else if (fx) front = sx > 0 ? O.DROITE : O.GAUCHE;
+      }
+      K.sx = sx; K.sy = sy; K.t = maint;
+      var moi = M ? M.moi : -1;
+      if (front) {
+        if (jouable(e, M) && enPiste(e, moi)) envoyer(front);
+        // Appui juste avant le « Partez ! » : gardé un instant, puis envoyé.
+        else if (e.ph === 0) K.attente = { d: front, t: maint };
+      } else if (K.attente && jouable(e, M)) {
+        if (maint - K.attente.t < 400 && enPiste(e, moi)) envoyer(K.attente.d);
+        K.attente = null;
+      }
+      return null;
+    },
+
+    // Haut de l'écran : pendant la manche, un rond par funambule (sa place dessus) ; avant et entre les manches
+    // d'une partie en ligne, les trophées de chaque équipe.
+    scores: function (e, M) {
+      var moi = M.moi;
+      if (e.ph === 1 || e.nm === 1) {
+        return placesDirect(e).map(function (x) {
+          return { couleur: F.couleur(e, x.c), texte: String(x.pl), moi: x.c === moi, hors: !!e.tb[x.c] };
+        });
+      }
+      var me = e.eq[moi];
+      return equipes(e).map(function (t) { return { couleur: F.couleurEquipe(t), texte: String(e.pt[t]), moi: t === me, hors: false }; });
+    },
+    monScore: function (e, M) {
+      var moi = M.moi, t = e.eq[moi];
+      if (e.ph === 1 && annonces.man !== e.man) { annonces.man = e.man; annonces.fin = false; }
+      if (e.ph === 1 && !e.pa && !annonces.fin && e.tE - e.k <= 200 && e.tE - e.k > 0) {
+        annonces.fin = true;
+        if (!e.ar[moi]) F.jeu.annonce(T('hud.fin'), { ms: 1600, petit: true });
+      }
+      if (e.ph === 1 || e.nm === 1) {
+        var n = 0; for (var c = 0; c < e.nc; c++) if (e.ac[c]) n++;
+        return { valeur: String(placeDe(e, moi)), note: e.ar[moi] ? T('hud.arrive') : T('hud.sur', { n: n }) };
+      }
+      return { valeur: String(e.pt[t]), note: T('hud.trophees', { n: e.pt[t] }) };
+    },
+
+    entracte: function (e, M) {
+      var l = equipes(e), moi = e.eq[M.moi], seul = e.nt === e.n;
+      l.sort(function (a, b) { return e.rb[a] - e.rb[b] || e.rp2[b] - e.rp2[a] || a - b; });
+      return {
+        titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
+        lignes: l.map(function (t) {
+          return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi),
+            detail: T(seul ? 'ent.detail' : 'ent.detailEquipe', { p: e.rb[t], total: e.pt[t] }),
+            valeur: T('ent.points', { n: e.rp2[t] }), moi: t === moi };
+        }),
+        suite: e.man + 1 < e.nm ? '' : T('ent.fin'),
+      };
+    },
+
+    evenement: function (ev, e, M) {
+      var type = ev[2], a = ev[3], b = ev[4], c = ev[5], moi = M.moi, S = F.scene;
+      if (type === EV.POSE) {
+        if (a === moi) F.jouerSon('pas', { h: Math.min(6, b >> 2) });
+        else if (proche(e, a, moi)) sonLimite('pas', 120, { h: 2 });
+        // Quelqu'un ouvre la voie devant moi : sa dalle s'allume (une fois, le conseil).
+        if (a !== moi && c && moi >= 0 && e.ac[moi] && !e.ar[moi] && b > e.pi[moi] && b - e.pi[moi] <= 4 && !P.vus.allumeVu) {
+          var Mj = F.jeu.M;
+          if (!(Mj && Mj.coachJusqua && performance.now() < Mj.coachJusqua)) { P.vus.allumeVu = 1; F.jeu.coach(T('conseil.allume'), 4500); }
+        }
+      } else if (type === EV.CASSE) {
+        // c : 1 la dalle casse, 0 on passe par un trou déjà fait (la dalle a cassé sous un autre pendant le saut).
+        if (a === moi) {
+          F.jouerSon(c ? 'crac' : 'chute'); if (c) setTimeout(function () { F.jouerSon('chute'); }, 120);
+          F.vibrer(60);
+          if (c) popSur(e, a, T('pop.crac'), 'gros');
+          if (!vu('chuteVue')) F.jeu.coach(T('conseil.chute'), 5000);
+        } else if (proche(e, a, moi) || moi < 0) sonLimite('crac', 160, { h: 1 });
+        else sonLimite('crac', 300, { h: 0 });
+      } else if (type === EV.FILET) {
+        if (a === moi) { F.jouerSon('boing'); F.vibrer(30); popSur(e, a, T('pop.boing')); }
+        else sonLimite('boing', 260);
+      } else if (type === EV.RETOUR) {
+        if (a === moi) { F.jouerSon('retour'); if (!vu('retourVu')) F.jeu.coach(T('conseil.retour'), 4000); }
+      } else if (type === EV.REFUS) {
+        if (a === moi) {
+          sonLimite('non', 180);
+          F.vibrer(15);
+          var cle = c === 2 ? 'trou' : e.pi[moi] < 0 ? 'balcon' : 'vide';
+          if (!vu(cle + 'Vu')) F.jeu.coach(T('conseil.' + cle), 3500);
+        }
+      } else if (type === EV.RAPPEL) {
+        if (moi >= 0 && e.ac[moi] && !e.ar[moi]) {
+          F.jouerSon('rappel');
+          F.jeu.annonce(T('hud.rappel'), { ms: 900, petit: true });
+          if (!vu('rappelVu')) F.jeu.coach(T('conseil.rappel'), 4000);
+        } else sonLimite('rappel', 500, { h: 0 });
+      } else if (type === EV.ARRIVEE) {
+        if (a === moi) {
+          F.jouerSon(b === 1 ? 'dore' : 'marque'); F.vibrer(40);
+          F.jeu.annonce(T(b === 1 ? 'hud.moiPremier' : 'hud.arrive'), { ms: 1800 });
+        } else {
+          sonLimite('foule', 400, { h: 0 });
+          if (b === 1 && moi >= 0 && e.ac[moi] && !e.ar[moi]) {
+            F.jeu.annonce(T('hud.premier'), { ms: 1800, petit: true });
+            annonces.fin = true;
+            if (!vu('premierVu')) F.jeu.coach(T('conseil.premier'), 4000);
+          }
+        }
+      }
+    },
+
+    // Conseil au premier « Partez ! » : le principe, puis l'équipe, puis le rappel.
+    aide: function (e) {
+      if (!P.vus.aideJeu) { P.vus.aideJeu = 1; return T('aide.jeu'); }
+      if (e.nt < e.n && !vu('aideEquipe')) return T('aide.equipe');
+      if (e.rp && !vu('aideRappel')) return T('aide.rappel');
+      return T('aide.jeu');
+    },
+    // Avant chaque manche : le chemin s'allume (bannière « Retiens le chemin ! » de la scène).
+    nouvelleManche: function (e) {
+      annonces.fin = false; K.attente = null;
+      setTimeout(function () { if (F.ecran === 'jeu') F.jouerSon('montre'); }, 150);
+    },
+
+    // Bilan : équipes de la meilleure à la moins bonne (trophées, puis places additionnées, puis chutes :
+    // la même règle que la simulation).
+    classement: function (e) {
+      var l = equipes(e), seul = e.nt === e.n;
+      l.sort(function (a, b) { return -O.devant(e, a, b) || a - b; });
+      var r = [], rang = 0;
+      for (var i = 0; i < l.length; i++) {
+        var t = l[i], c = membre(e, t);
+        if (i === 0 || O.devant(e, l[i - 1], t) !== 0) rang = i + 1;
+        var valeur, detail;
+        if (e.nm > 1) {
+          valeur = T('bilan.points', { n: e.pt[t] });
+          detail = T(seul ? 'bilan.place' : 'bilan.places', { n: e.tt[t] });
+        } else if (seul) {
+          valeur = T('bilan.place', { n: e.pl[c] });
+          detail = e.ar[c] ? T('bilan.temps', { t: secondes(e.ar[c] - e.t0) }) : T('bilan.avance', { n: Math.max(0, e.mx[c] + 1), max: e.lp });
+        } else {
+          valeur = T('bilan.places', { n: e.tt[t] });
+          detail = T('bilan.chutes', { n: O.chutesEquipe(e, t) });
+        }
+        r.push({ t: t, rang: rang, valeur: valeur, detail: detail });
+      }
+      return r;
+    },
+    // Étoiles : victoire ; arrivé en a secondes au plus ; arrivé avec b chutes au plus.
+    etoiles: function (e, moi, L, gagne) {
+      var ar = e.ar[moi];
+      return (gagne ? 1 : 0) | (ar > 0 && ar - e.t0 <= L.a * 20 ? 2 : 0) | (ar > 0 && e.nrt[moi] <= L.b ? 4 : 0);
+    },
+    defis: function (L) {
+      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T('defi.temps', { n: L.a }), L.b ? T('defi.chutes', { n: L.b }) : T('defi.sansChute')];
+    },
+    infoNiveau: function (L) {
+      var nt = ntDe(L), qui, l;
+      if (!L.eq) qui = T('info.chacun', { n: L.n });
+      else if (nt === 2) qui = T('info.contre', { n: L.n / 2 });
+      else qui = T('info.duos', { t: nt, n: L.n / nt });
+      l = [qui, T('carte.' + O.CARTES[L.ca]), T('info.vu', { n: F.nombre(Math.round(L.vu / 10) / 2) })];
+      if (!L.rp) l.push(T('info.sansRappel'));
+      return l.join(' · ');
+    },
+    texteNiveau: function (L, n) { return T('lecon.n' + n); },
+    stats: function (e, moi) {
+      var l = [];
+      if (e.nm > 1) l.push([T('st.victoires'), F.nombre(e.nv[moi])]);
+      else {
+        l.push([T('st.place'), F.nombre(e.pl[moi] || 0)]);
+        l.push([T('st.temps'), e.ar[moi] ? secondes(e.ar[moi] - e.t0) : '–']);
+      }
+      l.push([T('st.chutes'), F.nombre(e.nrt[moi])]);
+      l.push([T('st.sauts'), F.nombre(e.ns[moi])]);
+      l.push([T('st.ouvertes'), F.nombre(e.no[moi])]);
+      l.push([T('st.cassees'), F.nombre(e.nk[moi])]);
+      return l;
+    },
+    record: function (e, moi) { return e.no[moi]; },
+
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Moments trouvés en rejouant des traversées
+    // entre robots (outils/sim.mjs apercus) : le joueur au milieu de la passerelle, d'autres autour, des trous.
+    apercu: function (n) {
+      var A = [null,
+        { graine: 31, ticks: 322, mode: 'chacun8', carte: 'lanternes' },
+        { graine: 51, ticks: 523, mode: 'chacun4', carte: 'losange' },
+        { graine: 14, ticks: 516, mode: 'duos', carte: 'jumelles' }][n] || null;
+      if (!A) A = { graine: 1, ticks: 300, mode: 'chacun4' };
+      var config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
+      if (A.carte) config.carte = A.carte;
+      return { graine: A.graine, ticks: A.ticks, config: config };
+    },
+    apercuApres: function (n, e) {
+      var M = F.jeu.M;
+      if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; M.ne = e.ne; }
+      annonces.man = e.man; annonces.fin = true;
+      F.$('annonce').textContent = '';
+      F.montrer('coach', false);
+    },
+  };
+})();
+/*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
  * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
  * ou en remplacer dans F.regles.sons : { nom: function (o, outils) } (outils.note, outils.bruit : ceux d'ici).
@@ -9950,6 +11919,353 @@ void main() {
       JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { F.carriere = false; F.charger({ fe: { op: P.op } }); F.aller('titre'); } });
       peindreOptions();
       return partie;
+    },
+  };
+})();
+/*
+ * 70-lecons (Passerelles de Verre) : petites animations de la fiche d'un niveau (dessin 2D vu du dessus, sans
+ * texte). La passerelle du niveau est couchée : le balcon de départ à gauche, le toit d'arrivée à droite, la
+ * ville et le grand filet tout en bas. Mon funambule porte l'anneau blanc, les autres la couleur de leur place
+ * (ou de leur équipe).
+ *  base    : le chemin s'allume puis s'éteint ; je traverse, une dalle piège casse, je tombe dans le filet et je
+ *            repars du balcon ; la dalle cassée reste un trou.
+ *  cotes   : le chemin tourne sur les côtés ; je tombe, un autre funambule passe à côté du trou.
+ *  rappel  : je m'arrête, la jauge se remplit, le chemin se rallume un instant, je repars.
+ *  allume  : un funambule ouvre la voie, les dalles s'allument à sa couleur, je le suis.
+ *  forme   : la forme de la passerelle du niveau, quelques funambules la traversent.
+ *  court   : le chemin est montré très vite ; je fais le début, j'attends le rappel pour la suite.
+ *  equipe  : deux équipes (ou quatre duos) ; mes coéquipiers ont ma couleur.
+ *  huit    : huit funambules partent ensemble.
+ * F.lecons.jouer(canvas, n) → { arreter }.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, O = F.O, PI = Math.PI;
+  var BLEU = 0, ROUGE = 1, VERT = 2, JAUNE = 3, VIOLET = 4, ORANGE = 5, ROSE = 6, TURQUOISE = 7;
+  var SAUT = 0.24, CHUTE = 0.7, FILET = 0.9, RETOUR = 0.45, ALLUME = 1.0;
+
+  // Un chemin sûr écrit à la main pour chaque passerelle (H : vers l'arrivée, D et G : sur les côtés), qui suit
+  // les règles du jeu (jamais deux de ses dalles côte à côte, hors la précédente).
+  var CHEMINS = ['HDDHHGGGHHDDHHGHHGH', 'HDDHHGGGGHHDDHHGGHHDDDH', 'HGGHHDDDDHHGGGHHDDHHGHHH', 'HGGHHDDDDHHGGGGHHDDHHDHHGH',
+    'HDDHHHHGGGGHHHHDHDDHH', 'HGGHHHDHHGGHHDDHHHDDDHH', 'HGGHHDDDDHHGGHHHDDHHGGGHHDHH', 'HDDHHGHHHGGHHGGHHHDDH'];
+
+  function chemin(ca) {
+    var P = O.PASSERELLES[ca], x = P.cx, y = 0, ch = [[x, y]], s = CHEMINS[ca];
+    for (var i = 0; i < s.length; i++) {
+      var m = s.charAt(i);
+      if (m === 'H') y++; else if (m === 'D') x++; else x--;
+      ch.push([x, y]);
+    }
+    return ch;
+  }
+
+  // Les leçons. Marcheur : { c (couleur), moi, t (départ), r (temps entre deux sauts), plan } ; plan : ['va', i]
+  // suivre le chemin jusqu'à la dalle i (null : jusqu'à l'arrivée), ['piege'] sauter sur une dalle piège voisine,
+  // ['jusqua', T] attendre en hésitant jusqu'à l'instant T.
+  function seul(plan, r) { return { c: BLEU, moi: true, t: 0, r: r || 0.12, plan: plan }; }
+  var LECONS = {
+    base: { ca: 0, montre: [0.3, 2.6], marcheurs: [mod(seul([['va', 5], ['piege'], ['va', null]]), { t: 3.0 })] },
+    cotes: { ca: 0, montre: [0.3, 2.3], marcheurs: [
+      mod(seul([['va', 8], ['piege'], ['va', null]]), { t: 2.7 }),
+      { c: ROUGE, t: 3.4, r: 0.28, plan: [['va', null]] },
+    ] },
+    rappel: { ca: 1, montre: [0.3, 2.2], rappels: [6.6], jauge: true, marcheurs: [mod(seul([['va', 8], ['jusqua', 7.2], ['va', null]]), { t: 2.6 })] },
+    allume: { ca: 1, montre: [0.3, 1.6], marcheurs: [
+      { c: ROUGE, t: 2.0, r: 0.16, plan: [['va', null]] },
+      mod(seul([['va', null]], 0.14), { t: 2.9 }),
+    ] },
+    court: { ca: 1, montre: [0.3, 1.0], rappels: [5.4], jauge: true, marcheurs: [mod(seul([['va', 6], ['jusqua', 5.9], ['va', null]]), { t: 1.5 })] },
+    rappel2: { ca: 6, montre: [0.3, 2.0], rappels: [5.2, 9.6], jauge: true, marcheurs: [
+      mod(seul([['va', 9], ['jusqua', 5.7], ['va', 17], ['jusqua', 10.1], ['va', null]], 0.1), { t: 2.4 }),
+      { c: ORANGE, t: 2.7, r: 0.2, plan: [['va', 6], ['piege'], ['va', 11], ['jusqua', 10.3], ['va', null]] },
+      { c: VIOLET, t: 3.0, r: 0.3, plan: [['va', null]] },
+    ] },
+  };
+  function mod(o, p) { for (var k in p) o[k] = p[k]; return o; }
+
+  // Une leçon « forme », « équipe » ou « huit » : des funambules qui partent l'un après l'autre, d'un pas un
+  // peu différent ; certains tombent une fois.
+  function groupe(ca, couleurs, moi, tombent, montre) {
+    var m = [];
+    for (var k = 0; k < couleurs.length; k++) {
+      var plan = [];
+      if (tombent.indexOf(k) >= 0) plan.push(['va', 2 + (k * 3) % 7], ['piege']);
+      plan.push(['va', null]);
+      m.push({ c: couleurs[k], moi: k === moi, t: montre[1] + 0.35 + k * 0.22, r: 0.1 + ((k * 7) % 5) * 0.045, plan: plan });
+    }
+    return { ca: ca, montre: montre, marcheurs: m };
+  }
+  var PAR_NIVEAU = [null,
+    'base', 'cotes', 'rappel', 'allume',
+    groupe(2, [BLEU, VERT, JAUNE], 0, [2], [0.3, 2.4]),
+    groupe(3, [BLEU, ROUGE, BLEU, ROUGE], 0, [1, 2], [0.3, 2.4]),
+    groupe(3, [BLEU, ROUGE], 0, [1], [0.3, 2.4]),
+    groupe(1, [BLEU, ROUGE, VERT, JAUNE, VIOLET, ORANGE, ROSE, TURQUOISE], 0, [1, 4, 6], [0.3, 2.0]),
+    groupe(4, [BLEU, VERT, ORANGE], 0, [1], [0.3, 2.4]),
+    'court',
+    groupe(1, [BLEU, ROUGE, BLEU, ROUGE, BLEU, ROUGE, BLEU, ROUGE], 0, [1, 2, 5], [0.3, 2.0]),
+    groupe(5, [BLEU, ROSE], 0, [1], [0.3, 2.4]),
+    groupe(6, [BLEU, ROUGE], 0, [0], [0.3, 2.4]),
+    groupe(7, [BLEU, BLEU, ROUGE, ROUGE, VERT, VERT, JAUNE, JAUNE], 0, [2, 3, 7], [0.3, 2.2]),
+    groupe(7, [BLEU, ROUGE, VERT, JAUNE], 0, [2], [0.3, 2.4]),
+    mod(groupe(4, [BLEU, ROUGE, VERT, JAUNE, VIOLET, ORANGE, ROSE, TURQUOISE], 0, [1, 3, 6], [0.3, 1.3]), {}),
+    groupe(5, [BLEU, ROUGE, BLEU, ROUGE, BLEU, ROUGE, BLEU, ROUGE], 0, [3, 4], [0.3, 2.2]),
+    'rappel2',
+    groupe(3, [BLEU, BLEU, ROUGE, ROUGE, VERT, VERT, JAUNE, JAUNE], 0, [1, 4], [0.3, 2.2]),
+    groupe(7, [BLEU, ROUGE, VERT, JAUNE, VIOLET, ORANGE, ROSE, TURQUOISE], 0, [2, 5, 7], [0.3, 2.0]),
+  ];
+
+  // ---- Préparation d'une leçon : chaque funambule devient une suite de mouvements datés. ----
+  function preparer(sc) {
+    var P = O.PASSERELLES[sc.ca], ch = chemin(sc.ca), n = sc.marcheurs.length, sur = {};
+    ch.forEach(function (c) { sur[c[0] + ',' + c[1]] = 1; });
+    sc.P = P; sc.ch = ch; sc.trous = []; sc.allumes = []; sc.rappels = sc.rappels || [];
+    function balcon(k) { return [P.cx + (k - (n - 1) / 2) * Math.min(0.62, 4.4 / n), -1.25]; }
+    function dalle(x, y) { return x >= 0 && x < P.W && y >= 0 && y < P.L && P.masque[y * P.W + x]; }
+    var arrivees = [];
+    sc.marcheurs.forEach(function (m, k) {
+      var segs = [], t = m.t, pos = balcon(k), i = -1, j = 0;
+      m.balcon = pos.slice();
+      function sauter(vers, g) { segs.push({ t0: t, t1: t + SAUT, de: pos, a: vers, g: g || 'saut' }); t += SAUT; pos = vers; }
+      m.plan.forEach(function (a) {
+        if (a[0] === 'va') {
+          var but = a[1] === null ? ch.length : a[1];
+          while (i < but) {
+            t += m.r; i++;
+            if (i >= ch.length) { sauter([0, P.L + 0.95], 'arrivee'); arrivees.push({ m: m, s: segs[segs.length - 1], t: t }); }
+            else { sauter([ch[i][0], ch[i][1]]); sc.allumes.push({ x: ch[i][0], y: ch[i][1], t: t, c: m.c }); }
+          }
+        } else if (a[0] === 'piege') {
+          var x = ch[i][0], y = ch[i][1], cand = [[x, y + 1], [x + 1, y], [x - 1, y]], cible = null;
+          for (j = 0; j < 3 && !cible; j++) if (dalle(cand[j][0], cand[j][1]) && !sur[cand[j][0] + ',' + cand[j][1]] && !troue(sc, cand[j][0], cand[j][1])) cible = cand[j];
+          if (!cible) return;
+          t += m.r * 2 + 0.25; sauter(cible);
+          sc.trous.push({ x: cible[0], y: cible[1], t: t });
+          segs.push({ t0: t, t1: t + CHUTE, de: pos, a: pos, g: 'chute' }); t += CHUTE;
+          segs.push({ t0: t, t1: t + FILET, de: pos, a: pos, g: 'filet' }); t += FILET;
+          pos = m.balcon; i = -1;
+          segs.push({ t0: t, t1: t + RETOUR, de: pos, a: pos, g: 'retour' }); t += RETOUR;
+        } else if (a[0] === 'jusqua') {
+          if (a[1] > t) { segs.push({ t0: t, t1: a[1], de: pos, a: pos, g: 'doute' }); t = a[1]; }
+        }
+      });
+      m.segs = segs; m.fin = t;
+    });
+    // Places sur le toit d'arrivée, dans l'ordre d'arrivée.
+    arrivees.sort(function (a, b) { return a.t - b.t; });
+    arrivees.forEach(function (a, r) {
+      a.s.a = [P.cx + (r % 4 - 1.5) * 0.85, P.L + 0.75 + ((r / 4) | 0) * 0.85];
+      a.m.rang = r;
+    });
+    sc.duree = 0;
+    sc.marcheurs.forEach(function (m) { sc.duree = Math.max(sc.duree, m.fin); });
+    sc.duree += 1.8;
+    return sc;
+  }
+  function troue(sc, x, y) { for (var i = 0; i < sc.trous.length; i++) if (sc.trous[i].x === x && sc.trous[i].y === y) return true; return false; }
+
+  // Où est un funambule à l'instant t (case, hauteur du saut, état).
+  function etat(m, t) {
+    var s = m.segs, i;
+    if (!s.length || t < s[0].t0) return { x: m.balcon[0], y: m.balcon[1], h: 0, g: 'attend', f: 0 };
+    for (i = 0; i < s.length; i++) {
+      var g = s[i];
+      if (t < g.t0) return { x: s[i - 1].a[0], y: s[i - 1].a[1], h: 0, g: 'attend', f: 0 };
+      if (t < g.t1) {
+        var f = (t - g.t0) / (g.t1 - g.t0), e = f * f * (3 - 2 * f);
+        return { x: g.de[0] + (g.a[0] - g.de[0]) * e, y: g.de[1] + (g.a[1] - g.de[1]) * e, h: g.g === 'saut' || g.g === 'arrivee' ? Math.sin(f * PI) : 0, g: g.g, f: f };
+      }
+    }
+    var z = s[s.length - 1];
+    return { x: z.a[0], y: z.a[1], h: 0, g: z.g === 'arrivee' ? 'arrive' : 'attend', f: 0 };
+  }
+
+  // ---- Dessin ----
+  var VIF = [];
+  function rgb(i) {
+    if (!VIF.length) F.COULEURS.forEach(function (h) { VIF.push(((h >> 16) & 255) + ',' + ((h >> 8) & 255) + ',' + (h & 255)); });
+    return VIF[i & 7];
+  }
+  function css(i, a) { return 'rgba(' + rgb(i) + ',' + (a === undefined ? 1 : a) + ')'; }
+  function halo(ctx, x, y, r, c, a) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(' + c + ',' + a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); ctx.fill();
+  }
+  function hash(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+  // Lumière du chemin à l'instant t (0 à 1) pour la dalle i : montré au début (il s'allume du balcon vers
+  // l'arrivée), puis éteint ; un rappel le rallume tout entier un instant.
+  function lumiereChemin(sc, i, t) {
+    var v = 0, m = sc.montre, n = sc.ch.length;
+    if (m) {
+      var ouvre = Math.max(0.3, (m[1] - m[0]) * 0.45);
+      if (t >= m[0] && t < m[1]) v = Math.min(1, Math.max(0, (t - m[0] - i * ouvre / n) / 0.25));
+      else if (t >= m[1] && t < m[1] + 0.4) v = 1 - (t - m[1]) / 0.4;
+    }
+    for (var r = 0; r < sc.rappels.length; r++) {
+      var d = t - sc.rappels[r];
+      if (d >= 0 && d < 0.9) v = Math.max(v, Math.sin(d / 0.9 * PI));
+    }
+    return v;
+  }
+
+  function dessiner(ctx, cv, sc, t) {
+    var W = cv.width, H = cv.height, P = sc.P, i, k;
+    var s = Math.min(W / (P.L + 3.6), H / (P.W + 1.9));
+    var ox = (W - (P.L + 3.6) * s) / 2 + 1.9 * s, oy = (H - P.W * s) / 2;
+    // Case (x en travers, y en long) → écran : la longueur va de gauche à droite.
+    function X(y) { return ox + (y + 0.5) * s; }
+    function Y(x) { return oy + (x + 0.5) * s; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // La ville de nuit, tout en bas : fond bleu nuit, rues dorées, fenêtres.
+    var fond = ctx.createLinearGradient(0, 0, 0, H);
+    fond.addColorStop(0, '#0b1030'); fond.addColorStop(1, '#1a1440');
+    ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,190,90,0.22)'; ctx.lineWidth = 3;
+    for (i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, H * (0.12 + i * 0.2)); ctx.lineTo(W, H * (0.08 + i * 0.21)); ctx.stroke(); }
+    for (i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(W * (0.06 + i * 0.15), 0); ctx.lineTo(W * (0.1 + i * 0.14), H); ctx.stroke(); }
+    for (i = 0; i < 140; i++) {
+      var fx = hash(i * 3.7) * W, fy = hash(i * 9.1) * H, on = 0.35 + 0.5 * Math.abs(Math.sin(t * 0.6 + i));
+      ctx.fillStyle = i % 5 ? 'rgba(255,214,140,' + on.toFixed(2) + ')' : 'rgba(150,200,255,' + on.toFixed(2) + ')';
+      ctx.fillRect(fx, fy, 2.2, 2.2);
+    }
+    // Le grand filet lumineux sous la passerelle.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(X(-0.6), Y(-0.9), (P.L + 0.2) * s, (P.W + 0.8) * s); ctx.clip();
+    ctx.strokeStyle = 'rgba(110,235,255,0.16)'; ctx.lineWidth = 1;
+    for (i = -P.W - 2; i < P.L + P.W + 2; i++) {
+      ctx.beginPath(); ctx.moveTo(X(i - 0.6), Y(-0.9)); ctx.lineTo(X(i + P.W + 1), Y(P.W + 0.4)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(i + P.W + 1), Y(-0.9)); ctx.lineTo(X(i - 0.6), Y(P.W + 0.4)); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(110,235,255,0.45)'; ctx.lineWidth = 2;
+    ctx.strokeRect(X(-0.6), Y(-0.9), (P.L + 0.2) * s, (P.W + 0.8) * s);
+    // Balcon de départ (à gauche) et toit d'arrivée (à droite), avec leurs guirlandes.
+    ctx.fillStyle = '#2a2d4a'; ctx.fillRect(0, Y(-1.2), X(-0.62), (P.W + 1.4) * s);
+    ctx.fillStyle = '#3a3460'; ctx.fillRect(X(P.L - 0.4), Y(-1.2), W - X(P.L - 0.4), (P.W + 1.4) * s);
+    halo(ctx, X(P.L + 1.2), Y(P.cx), s * 3.2, '255,210,110', 0.35);
+    for (i = 0; i < P.W + 2; i++) {
+      var a1 = 0.5 + 0.5 * Math.sin(t * 3 + i);
+      ctx.fillStyle = 'rgba(255,220,140,' + (0.4 + 0.6 * a1).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(X(-0.75), Y(i - 1), s * 0.07, 0, PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(X(P.L - 0.25), Y(i - 1), s * 0.07, 0, PI * 2); ctx.fill();
+    }
+    // Les dalles : verre clair sur un cadre d'acier ; un trou garde des éclats sur ses bords.
+    var lumiere = {};
+    for (i = 0; i < sc.ch.length; i++) lumiere[sc.ch[i][0] + ',' + sc.ch[i][1]] = lumiereChemin(sc, i, t);
+    for (var y = 0; y < P.L; y++) for (var x = 0; x < P.W; x++) {
+      if (!P.masque[y * P.W + x]) continue;
+      var cx = X(y), cy = Y(x), r = s * 0.46;
+      ctx.fillStyle = '#4a5578'; ctx.fillRect(cx - s * 0.5, cy - s * 0.5, s, s);
+      var trou = null;
+      for (k = 0; k < sc.trous.length; k++) if (sc.trous[k].x === x && sc.trous[k].y === y && t >= sc.trous[k].t) trou = sc.trous[k];
+      if (trou) {
+        ctx.fillStyle = '#0a0d22'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.strokeStyle = 'rgba(160,225,255,0.7)'; ctx.lineWidth = 1.5;
+        for (k = 0; k < 4; k++) {
+          ctx.beginPath(); ctx.moveTo(cx - r + k * r * 0.55, cy - r); ctx.lineTo(cx - r + k * r * 0.55 + r * 0.2, cy - r * 0.7); ctx.lineTo(cx - r + k * r * 0.55 + r * 0.4, cy - r); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - r + k * r * 0.55, cy + r); ctx.lineTo(cx - r + k * r * 0.55 + r * 0.2, cy + r * 0.7); ctx.lineTo(cx - r + k * r * 0.55 + r * 0.4, cy + r); ctx.stroke();
+        }
+        var dt = t - trou.t;
+        if (dt < 0.5) for (k = 0; k < 8; k++) {
+          var an = k * PI / 4 + 0.2, d0 = r * (0.3 + dt * 2.4);
+          ctx.fillStyle = 'rgba(200,240,255,' + (1 - dt * 2).toFixed(2) + ')';
+          ctx.fillRect(cx + Math.cos(an) * d0 - 2, cy + Math.sin(an) * d0 - 2, 4, 4);
+        }
+        continue;
+      }
+      ctx.fillStyle = 'rgba(160,220,255,0.2)'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      // Dalle allumée par un pas (couleur du funambule), ou par le chemin montré (cyan doré).
+      var pas = null;
+      for (k = 0; k < sc.allumes.length; k++) { var al = sc.allumes[k]; if (al.x === x && al.y === y && t >= al.t && t < al.t + ALLUME) pas = al; }
+      var lc = lumiere[x + ',' + y] || 0;
+      if (pas) {
+        var v = 1 - (t - pas.t) / ALLUME;
+        halo(ctx, cx, cy, s * 0.9, rgb(pas.c), 0.45 * v);
+        ctx.fillStyle = css(pas.c, 0.25 + 0.55 * v); ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      if (lc > 0.01) {
+        halo(ctx, cx, cy, s * 0.95, '140,245,255', 0.5 * lc);
+        ctx.fillStyle = 'rgba(170,250,255,' + (0.85 * lc).toFixed(2) + ')'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      ctx.strokeStyle = 'rgba(200,240,255,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(cx - r * 0.7, cy + r * 0.2); ctx.lineTo(cx + r * 0.2, cy - r * 0.7); ctx.stroke();
+    }
+    // Jauge du rappel (en haut à droite) : elle se remplit jusqu'au prochain rappel ; un œil au milieu.
+    if (sc.jauge) {
+      var jx = W - s * 0.95, jy = s * 0.95, jr = s * 0.55, avant = sc.montre ? sc.montre[1] : 0, apres = null;
+      for (k = 0; k < sc.rappels.length; k++) { if (sc.rappels[k] <= t) avant = sc.rappels[k]; else if (apres === null) apres = sc.rappels[k]; }
+      var fr = apres === null ? 0 : Math.min(1, Math.max(0, (t - avant) / (apres - avant)));
+      var vif = sc.rappels.some(function (r0) { return t >= r0 && t < r0 + 0.9; });
+      ctx.fillStyle = 'rgba(10,14,40,0.8)'; ctx.beginPath(); ctx.arc(jx, jy, jr * 1.25, 0, PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = jr * 0.3; ctx.beginPath(); ctx.arc(jx, jy, jr, 0, PI * 2); ctx.stroke();
+      ctx.strokeStyle = vif ? '#aaf8ff' : '#ffd36a'; ctx.beginPath(); ctx.arc(jx, jy, jr, -PI / 2, -PI / 2 + PI * 2 * (vif ? 1 : fr)); ctx.stroke();
+      ctx.fillStyle = vif ? '#aaf8ff' : '#e8ecff';
+      ctx.beginPath(); ctx.ellipse(jx, jy, jr * 0.55, jr * 0.32, 0, 0, PI * 2); ctx.fill();
+      ctx.fillStyle = '#10163a'; ctx.beginPath(); ctx.arc(jx, jy, jr * 0.2, 0, PI * 2); ctx.fill();
+    }
+    // Les funambules : ceux du toit d'arrivée d'abord, puis les autres, le mien par-dessus.
+    var ordre = sc.marcheurs.slice().sort(function (a, b) { return (a.moi ? 1 : 0) - (b.moi ? 1 : 0); });
+    ordre.forEach(function (m, n2) { funambule(ctx, s, X, Y, m, etat(m, t), t, sc); });
+  }
+
+  function funambule(ctx, s, X, Y, m, e, t, sc) {
+    if (e.g === 'filet') {
+      // Il rebondit dans le filet sous la dalle cassée : une onde lumineuse à sa couleur.
+      var fx = X(e.y), fy = Y(e.x), u = e.f;
+      ctx.strokeStyle = css(m.c, 0.8 * (1 - u)); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(fx, fy, s * (0.3 + u * 1.1), 0, PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(140,245,255,' + (0.7 * (1 - u)).toFixed(2) + ')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(fx, fy, s * (0.2 + u * 0.7), 0, PI * 2); ctx.stroke();
+      return;
+    }
+    var x = X(e.y), y = Y(e.x), r = s * 0.3, ech = 1 + e.h * 0.35, alpha = 1, rot = 0;
+    if (e.g === 'chute') { ech = Math.max(0.1, 1 - e.f * 0.85); alpha = 1 - e.f * 0.6; rot = e.f * 4; }
+    if (e.g === 'retour') { alpha = e.f; ech = 0.6 + e.f * 0.4; }
+    var hesite = e.g === 'doute' ? Math.sin(t * 9) * 0.18 : 0;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (e.g !== 'chute') {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x + s * 0.06 + e.h * s * 0.2, y + s * 0.08 + e.h * s * 0.25, r, r * 0.8, 0, 0, PI * 2); ctx.fill();
+      halo(ctx, x, y, r * 2.2, rgb(m.c), 0.3);
+      if (m.moi) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.6 + Math.sin(t * 5) * 1.5, 0, PI * 2); ctx.stroke(); }
+      else { ctx.strokeStyle = css(m.c, 0.85); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, PI * 2); ctx.stroke(); }
+    }
+    if (e.g === 'arrive' || (e.g === 'attend' && m.rang !== undefined && e.y > sc.P.L)) {
+      halo(ctx, x, y, r * 3, '255,215,110', 0.35 + 0.15 * Math.sin(t * 4));
+    }
+    ctx.translate(x, y - e.h * s * 0.15); ctx.rotate(rot + hesite); ctx.scale(ech, ech);
+    // Vu du dessus : la perche en travers (bouts lumineux), le corps à la couleur, la tête et le chapeau.
+    ctx.strokeStyle = '#d8c79a'; ctx.lineWidth = Math.max(2, s * 0.06); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -r * 2.1); ctx.lineTo(0, r * 2.1); ctx.stroke();
+    ctx.fillStyle = '#fff6c8';
+    ctx.beginPath(); ctx.arc(0, -r * 2.1, s * 0.07, 0, PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, r * 2.1, s * 0.07, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = css(m.c); ctx.beginPath(); ctx.ellipse(-r * 0.15, 0, r * 0.75, r * 0.95, 0, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8b994'; ctx.beginPath(); ctx.arc(r * 0.15, 0, r * 0.5, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = css(m.c); ctx.beginPath(); ctx.arc(r * 0.05, 0, r * 0.4, 0, PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(r * 0.18, -r * 0.14, r * 0.12, 0, PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  var PRETES = {};
+  function lecon(n) {
+    if (PRETES[n]) return PRETES[n];
+    var l = PAR_NIVEAU[n] || 'base';
+    var sc = typeof l === 'string' ? JSON.parse(JSON.stringify(LECONS[l])) : JSON.parse(JSON.stringify(l));
+    return (PRETES[n] = preparer(sc));
+  }
+
+  F.lecons = {
+    jouer: function (cv, n) {
+      var sc = lecon(n), ctx = cv.getContext('2d'), t0 = performance.now(), id = 0, fini = false;
+      function image() {
+        if (fini) return;
+        dessiner(ctx, cv, sc, ((performance.now() - t0) / 1000) % sc.duree);
+        id = requestAnimationFrame(image);
+      }
+      image();
+      return { arreter: function () { fini = true; cancelAnimationFrame(id); } };
     },
   };
 })();

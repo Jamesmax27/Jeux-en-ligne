@@ -96,7 +96,7 @@
     var dl = D.dalles(O.NG);
     G.dalles = dl.dalles; G.lueurs = dl.lueurs; sc.add(G.dalles); sc.add(G.lueurs);
     G.vis = []; G.cassee = [];
-    for (var q = 0; q < O.NG; q++) { G.vis.push(-1); G.cassee.push(false); }
+    for (var q = 0; q < O.NG; q++) { G.vis.push(-1); G.cassee.push(false); G.dalles.setMatrixAt(q, cache()); G.lueurs.setMatrixAt(q, cache()); G.lueurs.setColorAt(q, coul.setHex(0xffffff)); }
     G.filet = D.filet(); sc.add(G.filet.mesh);
     // Funambules, et ce qui les accompagne (anneaux, lueurs, ombres, lanternes du balancier).
     G.f = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.funambule(); G.f.push(p); sc.add(p.g); }
@@ -293,7 +293,7 @@
     if (e.ph === 1 && rel < 5) or = 1 - rel / 5;
     else if (e.ph === 1 && e.rp && rel >= O.RAPPEL) { var w = rel % O.RAPPEL; if (w < O.RAPPEL_DUREE) or = Math.pow(Math.sin(PI * w / O.RAPPEL_DUREE), 0.6); }
     else if (e.ph === 2 || e.ph === 3) or = 0.32 + 0.06 * Math.sin(t * 2);
-    for (q = 0; q < O.NG; q++) { if (G.vis[q] === 1 || G.allume[q]) { G.allume[q] = 0; G.lueurs.setMatrixAt(q, cache()); } }
+    for (q = 0; q < O.NG; q++) { if (G.allume[q]) { G.allume[q] = 0; G.lueurs.setMatrixAt(q, cache()); } }
     for (i = 0; i < e.lp; i++) {
       q = e.ch[i];
       var f = or;
@@ -412,7 +412,7 @@
         // Sur place : sur sa dalle (écarté des autres qui y attendent) ou au départ.
         lieu(e, c, pi, o1);
         p.x = o1.x; p.z = o1.z; p.y = 0; seul = true;
-        cap = pi < 0 && e.ph !== 1 ? PI : p.capFixe;
+        cap = pi < 0 ? PI : p.capFixe;
         var dep = e.sa[c] ? kd - (e.sa[c] + O.SAUT) : 99;
         if (dep >= 0 && dep < 3) ecrase = 0.86 + dep * 0.045;
         if (pi >= 0 && groupes[pi] > 1) {
@@ -436,7 +436,7 @@
       p.buste.rotation.set(fete ? -0.25 : 0, 0, balance * (fete ? 0.2 : 1));
       p.buste.position.y = fete ? 0.46 + 0.06 * Math.sin(t * 7 + p.phase) : 0.46;
       p.cou.rotation.set(0, 0, -balance * 0.6);
-      p.corps.scale.set(2 - ecrase > 1.1 ? 1.1 : 1 + (1 - ecrase) * 0.5, ecrase, 1 + (1 - ecrase) * 0.5);
+      p.corps.scale.set(1 + (1 - ecrase) * 0.6, ecrase, 1 + (1 - ecrase) * 0.6);
       p.surFilet = surFilet || (e.tb[c] && kd >= e.tb[c] - O.CHUTE);
       p.estMoi = c === moi;
     }
@@ -503,7 +503,9 @@
     if (portrait) pr = { fov: 50, el: 60 * PI / 180, yP: borne(bf ? (h - bf - 36) / h : 0.66, 0.5, 0.7), bx: 1 - 2 * 12 / l, Av: 11, yHaut: (bas ? 50 : 108) / h, elE: 64 * PI / 180 };
     else if (tactile()) { var marge = bas ? 176 : 214; pr = { fov: 46, el: (bas ? 46 : 50) * PI / 180, yP: bas ? 0.62 : 0.66, bx: borne(1 - 2 * marge / l, 0.4, 0.92), Av: 10, yHaut: (bas ? 46 : 96) / h, elE: 58 * PI / 180 }; }
     else pr = { fov: 42, el: 52 * PI / 180, yP: 0.7, bx: 0.88, Av: 15, yHaut: (bas ? 50 : 104) / h, elE: 56 * PI / 180 };
-    var yBas = portrait && bf ? 1 - (bf + 12) / h : tactile() && !portrait ? 0.95 : 0.93;
+    // Vue d'ensemble (chemin montré) : le compte à rebours et « Retiens le chemin ! » sont en haut sur un
+    // téléphone droit, le second en bas au milieu sur un écran couché.
+    var yBas = portrait ? (bf ? 1 - (bf + 12) / h : 0.93) : 1 - 66 / h, ensHaut = portrait ? (bas ? 50 : 190) / h : (bas ? 96 : 150) / h;
     var c = R.camera;
     c.fov = pr.fov; c.aspect = l / h; c.updateProjectionMatrix();
     // Poursuite : à la distance dc, le point visé est placé pour que le joueur (z = 0) soit à la hauteur yP.
@@ -524,7 +526,7 @@
     lo = 3; hi = 300;
     for (it = 0; it < 30; it++) {
       mi = (lo + hi) / 2; placer(mi, pr.elE, zD, yBas);
-      if (xEcran(Wd + 0.6, 0, zD) <= pr.bx && yEcran(0, 0, zA) >= pr.yHaut) hi = mi; else lo = mi;
+      if (xEcran(Wd + 0.6, 0, zD) <= pr.bx && yEcran(0, 0, zA) >= ensHaut) hi = mi; else lo = mi;
     }
     cadres.ens = { dc: hi, el: pr.elE, vise: placer(hi, pr.elE, zD, yBas) };
   }

@@ -172,7 +172,7 @@
   function uvNoir(geo) { var u = geo.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, 0.005, 0.995); return geo; }
   var matImm = null;
   function matImmeubles() {
-    if (!matImm) matImm = new T3.MeshLambertMaterial({ color: 0x1c1e2c, map: textureFenetres(), emissive: 0xffffff, emissiveMap: textureFenetres(), vertexColors: true });
+    if (!matImm) matImm = new T3.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveMap: textureFenetres(), vertexColors: true });
     return matImm;
   }
   D.matImmeubles = matImmeubles;
@@ -291,7 +291,7 @@
       P: PEAUX[(st >> 4) & 3], p: A.melange(PEAUX[(st >> 4) & 3], 0x9a4030, 0.22), H: CHAPEAUX[(st >> 2) & 3], h: CHEVEUX[(st + (st >> 3)) & 3],
     };
     // Un chapeau clair sur une tenue claire : on le fonce un peu pour qu'il se détache.
-    if (tons.H === 0xefe9dc && A.melange(couleur, 0, 0) > 0xc0c0c0) tons.H = 0x9a8f7c;
+    if (tons.H === 0xefe9dc && ((couleur >> 16) & 255) * 0.3 + ((couleur >> 8) & 255) * 0.59 + (couleur & 255) * 0.11 > 170) tons.H = 0x9a8f7c;
     p.geos.forEach(function (geo) { teindre(geo, tons); });
     p.chapeaux.forEach(function (c, i) { c.visible = i === forme; });
   };
@@ -317,10 +317,11 @@
   // (jusqu'à 8 en même temps) et ondule avant de se calmer.
   D.filet = function () {
     var geo = new T3.PlaneGeometry(1, 1, 48, 72); geo.rotateX(-PI / 2);
-    var impacts = []; for (var i = 0; i < 8; i++) impacts.push(new T3.Vector4(0, 0, -100, 0));
+    // Huit impacts (x, z, instant, force), à plat : le three.js réduit n'a pas Vector4.
+    var impacts = new Float32Array(32); for (var i = 0; i < 8; i++) impacts[i * 4 + 2] = -100;
     var mat = new T3.ShaderMaterial({
       transparent: true, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide, fog: false,
-      uniforms: { uT: { value: 0 }, uImp: { value: impacts }, uCol: { value: new T3.Color(0x5fe2ff) }, uFort: { value: 1 }, uTaille: { value: new T3.Vector2(10, 20) }, uCentre: { value: new T3.Vector2(0, 0) } },
+      uniforms: { uT: { value: 0 }, uImp: { value: impacts }, uCol: { value: new T3.Color(0x5fe2ff) }, uFort: { value: 0.62 }, uTaille: { value: new T3.Vector2(10, 20) }, uCentre: { value: new T3.Vector2(0, 0) } },
       vertexShader: [
         'uniform float uT; uniform vec4 uImp[8];',
         'varying vec2 vXZ; varying float vCreux;',
@@ -347,7 +348,7 @@
         '  float w = fwidth(l) * 1.4 + 0.012;',
         '  float ligne = 1.0 - smoothstep(0.0, w, l);',
         '  vec2 b = abs(vXZ - uCentre) / uTaille;',
-        '  float bord = 1.0 - smoothstep(0.82, 1.0, max(b.x, b.y));',
+        '  float bord = 1.0 - smoothstep(0.55, 1.0, max(b.x, b.y));',
         '  float c = (ligne * 0.85 + 0.05) * bord * uFort * (1.0 + abs(vCreux) * 0.9);',
         '  gl_FragColor = vec4(uCol * c, 1.0);',
         '  #include <colorspace_fragment>',
@@ -365,12 +366,12 @@
         mat.uniforms.uTaille.value.set(l / 2, p / 2); mat.uniforms.uCentre.value.set((x0 + x1) / 2, (z0 + z1) / 2);
       },
       // Un funambule tombe dedans en (x, z) : le filet se creuse de f mètres.
-      impact: function (x, z, t, f) { impacts[prochain].set(x, z, t, f === undefined ? 0.9 : f); prochain = (prochain + 1) % 8; },
+      impact: function (x, z, t, f) { var j = prochain * 4; impacts[j] = x; impacts[j + 1] = z; impacts[j + 2] = t; impacts[j + 3] = f === undefined ? 0.9 : f; prochain = (prochain + 1) % 8; },
       creux: function (x, z, t) {
         var s = 0;
         for (var i = 0; i < 8; i++) {
-          var im = impacts[i], age = t - im.z;
-          if (age > 0 && age < 3) { var dx = x - im.x, dz = z - im.y; s += im.w * Math.exp(-(dx * dx + dz * dz) / 5) * Math.exp(-age * 2) * Math.cos(age * 8); }
+          var j = i * 4, age = t - impacts[j + 2];
+          if (age > 0 && age < 3) { var dx = x - impacts[j], dz = z - impacts[j + 1]; s += impacts[j + 3] * Math.exp(-(dx * dx + dz * dz) / 5) * Math.exp(-age * 2) * Math.cos(age * 8); }
         }
         return s;
       },
@@ -554,7 +555,7 @@
 
   D.toitDepart = function () {
     var g = new T3.Group(), liste = [], lum = [], pts = [], halos = [];
-    tour(liste, lum, 1, 0x8a90b0);
+    tour(liste, lum, 1, 0x3c4366);
     solToit(liste, 1);
     parapet(liste, lum, 1, 1.9);
     // Portique d'entrée : deux montants et un arc d'ampoules au-dessus du passage.
@@ -565,7 +566,7 @@
     });
     for (var i = 0; i <= 12; i++) { var a = PI * i / 12; pts.push([-Math.cos(a) * 0.95, 2.3 + Math.sin(a) * 0.55, 0.25]); }
     // Pavillon au fond du toit : fenêtres éclairées, toit en pente ; cheminée d'aération, antenne.
-    liste.push([uvBoite(boite(6, 3, 3), 6, 3, 3), M(0, 1.5, 8.2), 0x9aa0c0]);
+    liste.push([uvBoite(boite(6, 3, 3), 6, 3, 3), M(0, 1.5, 8.2), 0x4a5070]);
     liste.push([uvNoir(boite(6.6, 0.25, 3.6)), M(0, 3.1, 8.2), 0x3a3448]);
     liste.push([uvNoir(cyl(0.6, 0.6, 2.2, 14)), M(-6.5, 1.1, 8), 0x7a6a5a]);
     liste.push([uvNoir(cyl(0.65, 0.5, 0.4, 14)), M(-6.5, 2.4, 8), 0x5a4a3a]);
@@ -601,7 +602,7 @@
   }
   D.toitArrivee = function () {
     var g = new T3.Group(), liste = [], lum = [], pts = [], halos = [];
-    tour(liste, lum, -1, 0x9a90b8);
+    tour(liste, lum, -1, 0x463d68);
     solToit(liste, -1);
     parapet(liste, lum, -1, 15);
     // Arche : deux piliers et un arc, couverts d'ampoules ; fanions sous l'arc.
@@ -638,7 +639,7 @@
     lum.push([cyl(0.022, 0.022, 16, 6), M(0, 0.88, -3.7, 0, 0, PI / 2), 0xffd9a0]);
     for (var x = -8; x <= 8.01; x += 1.6) liste.push([uvNoir(cyl(0.03, 0.035, 0.85, 6)), M(x, 0.42, -3.7), 0x9aa2b0]);
     // Pavillon au fond (dôme éclairé).
-    liste.push([uvBoite(boite(5, 2.6, 2), 5, 2.6, 2), M(0, 1.3, -8.9), 0x9aa0c0]);
+    liste.push([uvBoite(boite(5, 2.6, 2), 5, 2.6, 2), M(0, 1.3, -8.9), 0x4a5070]);
     lum.push([new T3.SphereGeometry(1.6, 18, 9, 0, PI * 2, 0, PI / 2), M(0, 2.6, -8.9, 0, 0, 0, 1.2, 0.8, 0.9), 0x6a7ad0]);
     arbuste(liste, -8.2, -3); arbuste(liste, 8.2, -3);
     g.add(maille(A.fusion(liste, { uv: true }), matImmeubles()));
@@ -679,7 +680,7 @@
       var hautB = SOL + 18 + h0 * 30 + loin * loin * (30 + 70 * hash(gx * 3 + gz * 11));
       if (d < 70) hautB = Math.min(hautB, -16 - h0 * 10);
       var w = 8 + hash(gx * 7 + gz) * 7, p = 8 + hash(gx + gz * 9) * 7, H = hautB - SOL;
-      var teinte = A.melange(0x7880a8, 0xffffff, hash(gx * 5 + gz * 3) * 0.45);
+      var teinte = A.melange(0x232a48, 0x434b72, hash(gx * 5 + gz * 3));
       liste.push([uvBoite(boite(w, H, p), w, H, p), M(cx, SOL + H / 2, cz), teinte]);
       if (hautB > -10) feux.push([cx, hautB + 0.8, cz]);
       if (hash(gx * 9 + gz * 21) > 0.5) liste.push([uvNoir(boite(w * 0.35, 1.6, p * 0.3)), M(cx - w * 0.15, hautB + 0.8, cz + p * 0.2), 0x30323c]);
