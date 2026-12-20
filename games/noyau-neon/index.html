@@ -3966,6 +3966,9 @@ body.tactile #fleches { display: grid; }
 #fleches.croix .gauche { grid-column: 1; grid-row: 2; } #fleches.croix .droite { grid-column: 3; grid-row: 2; }
 #fleches .gauche svg { transform: rotate(-90deg); } #fleches .droite svg { transform: rotate(90deg); }
 @media (orientation: landscape) { #fleches.croix { left: calc(12px + var(--g)); transform: none; } }
+/* Croix à 8 directions : toujours en bas à gauche (boutons d'action à droite) ; téléphone droit : le conseil passe au-dessus. */
+#fleches.croix8 { left: calc(12px + var(--g)); transform: none; }
+@media (orientation: portrait) { body.tactile.fl-croix8 #coach { bottom: calc(214px + var(--b)); } }
 @media (max-height: 520px) {
   #fleches.croix { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
   #fleches.gauche-droite { grid-template-columns: repeat(2, 72px); grid-template-rows: 72px; }
@@ -4112,14 +4115,12 @@ body.tactile #choixClavier { display: none; }
 #fleches .fl { background: rgba(16, 14, 34, .72); border: 2px solid rgba(143, 244, 255, .6); box-shadow: 0 0 10px rgba(46, 242, 255, .2), 0 4px 0 rgba(0, 0, 0, .4); }
 #fleches .fl svg path { fill: #8ff4ff; }
 #fleches .fl.appui { background: rgba(46, 242, 255, .42); }
-#fleches.croix8 { left: calc(12px + var(--g)); transform: none; }
 
 /* Flèche vers le noyau quand il est hors de l'écran (caméra qui suit). */
 .fleche-noyau { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: none; filter: drop-shadow(0 0 8px #8ff4ff); will-change: transform; }
 .fleche-noyau svg { width: 100%; height: 100%; }
 
-/* Téléphone droit : le conseil monte au-dessus de la croix. En paysage, il passe dans la marge de gauche. */
-@media (orientation: portrait) { body.tactile #coach { bottom: calc(214px + var(--b)); } }
+/* Téléphone couché : le conseil passe dans la marge de gauche, au-dessus de la croix (téléphone droit : gabarit). */
 @media (orientation: landscape) {
   #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
 }
@@ -10769,6 +10770,7 @@ void main() {
     genreFleches = genre;
     fleches = F.creer('div', genre === 'croix8' ? 'croix croix8' : genre);
     fleches.id = 'fleches';
+    document.body.classList.add('fl-' + genre);       // pour placer le reste de l'écran (gabarit)
     (genre === 'croix' || genre === 'croix8' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
       var b = F.creer('span', 'fl ' + s);
       b.setAttribute('data-dir', s);
@@ -11649,6 +11651,8 @@ void main() {
     var r = reglages();
     $('libTitre').textContent = T(libMode === 'salon' ? 'salon.reglages' : 'libre.titre');
     $('libGo').textContent = T(libMode === 'salon' ? 'salon.ouvrir' : 'libre.go');
+    // « Ouvrir le salon » : repère des essais automatiques (scripts/tester-temps-reel.mjs, test 9).
+    if (libMode === 'salon') $('libGo').setAttribute('data-tr', 'ouvrir'); else $('libGo').removeAttribute('data-tr');
     choixBoutons($('libModes'), MODES.map(function (m) { return { v: m, t: T('mode.' + m), s: T('mode.places', { n: places(m) }) }; }), r.mode, function (v) { r.mode = v; peindreLibre(); });
     $('libModeAide').textContent = T('mode.' + r.mode + '.aide');
     choixBoutons($('libRobots'), [1, 2, 3].map(function (k) { return { v: k, t: T('robots.' + k) }; }), r.niveau, function (v) { r.niveau = v; peindreLibre(); });
