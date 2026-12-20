@@ -4501,7 +4501,6 @@ body.tactile #choixClavier { display: none; }
 :root {
   --fond: #120c10; --fond2: #2b1a14; --carte: rgba(26, 17, 14, .96); --encre: #f6ead2; --titre: #ffd36a; --accent: #ffbe3d; --accent2: #ff8a3d;
   --vert: #5fe08a; --rouge: #ff5e57; --bleu: #58a6ff; --doux: #d9b98a; --contour: #120a06;
-  --neon: 0 0 0 2px rgba(255, 211, 106, .5), 0 0 16px rgba(255, 166, 61, .3);
 }
 #voile { background: linear-gradient(180deg, rgba(14, 8, 6, .25), rgba(14, 8, 6, .55) 70%, rgba(14, 8, 6, .82)); }
 .carte { background: var(--carte); border: 2px solid rgba(255, 205, 110, .5); box-shadow: 0 0 22px rgba(255, 166, 61, .16), 0 8px 0 rgba(0, 0, 0, .45); }
@@ -9663,7 +9662,7 @@ void main() {
     var chemise = A.matiere(0x3d8bff, { vertexColors: true, bord: 0.45, teinteBord: 0xffe2b0 });
     var equip = A.matiere(0xeedcb4, { vertexColors: true, bord: 0.35, teinteBord: 0xffe2b0 });
     var pantalon = A.matiere(0x4a3a2c, { bord: 0.3, teinteBord: 0xffd8a0 });
-    var neon = new T3.MeshBasicMaterial({ color: 0x3d8bff });
+    var matTeinte = new T3.MeshBasicMaterial({ color: 0x3d8bff });
     var CLAIR = 0xffffff, CUIR = 0x8a6a4c, TOILE = 0xf6eee0, BOTTE = 0x5a4434;
     function piece(parent, mat, l, ombre) {
       var m = new T3.Mesh(A.fusion(l.map(function (x) { return [x[0], x[1], x[2] === undefined ? CLAIR : x[2]]; })), mat);
@@ -9675,7 +9674,7 @@ void main() {
     piece(torse, chemise, [[formes.torse, M(0, 0.25, 0)], [formes.epaules, M(0, 0.48, 0, 0, 0, 0, 1, 0.45, 0.85)]], true);
     piece(torse, equip, [[formes.col, M(0, 0.53, 0), TOILE], [formes.ceinture, M(0, 0.03, 0), CUIR], [formes.sac, M(0, 0.28, -0.21), CUIR],
       [formes.rouleau, M(0, 0.1, -0.24, 0, 0, PI / 2), TOILE], [formes.corde, M(0.15, 0.28, -0.21, 0, PI / 2, 0), 0xd8c49c]], true);
-    piece(torse, neon, [[formes.echarpe, M(0.06, 0.25, 0.006, 0, 0, 0.62, 1, 1, 0.96)], [formes.lanterne, M(0.2, 0.03, 0.06)]]);
+    piece(torse, matTeinte, [[formes.echarpe, M(0.06, 0.25, 0.006, 0, 0, 0.62, 1, 1, 0.96)], [formes.lanterne, M(0.2, 0.03, 0.06)]]);
     // Bourse d'or posée sur le sac : elle grossit avec les scarabées portés (cachée quand il n'en a aucun).
     var bourse = maille(formes.bourse, C.or, 0, 0.5, -0.24);
     torse.add(bourse);
@@ -9683,7 +9682,7 @@ void main() {
     var tete = new T3.Group(); tete.position.y = 0.66; torse.add(tete);
     piece(tete, C.peau, [[formes.tete, M(0, 0.02, 0)]], true);
     piece(tete, equip, [[formes.foulard, M(0, -0.045, 0.004), TOILE]], true);
-    piece(tete, neon, [[formes.lunettes, M(0, 0.04, 0.008, PI / 2 + 0.04, 0, PI * 0.15)]]);
+    piece(tete, matTeinte, [[formes.lunettes, M(0, 0.04, 0.008, PI / 2 + 0.04, 0, PI * 0.15)]]);
     piece(tete, C.verre, [[formes.verre, M(0.058, 0.04, 0.138, PI / 2, 0, 0)], [formes.verre, M(-0.058, 0.04, 0.138, PI / 2, 0, 0)]]);
     var coiffes = [
       [[[formes.dome, M(0, 0.05, 0)], [formes.bord, M(0, 0.06, 0)]], [[formes.ruban, M(0, 0.085, 0)]]],
@@ -9693,7 +9692,7 @@ void main() {
     ].map(function (l) {
       var c = new T3.Group();
       piece(c, equip, l[0], true);
-      if (l[1]) piece(c, neon, l[1]);
+      if (l[1]) piece(c, matTeinte, l[1]);
       tete.add(c);
       return c;
     });
@@ -9729,13 +9728,13 @@ void main() {
     lueur.rotation.x = -PI / 2; g.add(lueur);
     g.visible = false;
     return { g: g, dir: dir, pivot: pivot, corps: corps, torse: torse, tete: tete, coiffes: coiffes, brasG: brasG, brasD: brasD, jambeG: jambeG, jambeD: jambeD,
-      chemise: chemise, equip: equip, pantalon: pantalon, neon: neon, bourse: bourse, etoiles: etoiles, trainee: trainee, matTrainee: matTrainee,
+      chemise: chemise, equip: equip, pantalon: pantalon, matTeinte: matTeinte, bourse: bourse, etoiles: etoiles, trainee: trainee, matTrainee: matTrainee,
       ombre: ombre, anneau: anneau, lueur: lueur, phase: 0, cap: 0, px: 0, pz: 0, vitesse: 0, tenue: -1, couleur: -1, sac: 0 };
   };
   D.habiller = function (p, couleur, st) {
     if (p.couleur !== couleur) {
       p.couleur = couleur;
-      p.neon.color.setHex(couleur); p.matTrainee.color.setHex(couleur); p.lueur.material.color.setHex(couleur);
+      p.matTeinte.color.setHex(couleur); p.matTrainee.color.setHex(couleur); p.lueur.material.color.setHex(couleur);
       p.chemise.color.setHex(A.melange(couleur, 0x3a2818, 0.2));
     }
     if (st !== p.tenue) {
