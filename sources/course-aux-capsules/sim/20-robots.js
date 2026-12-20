@@ -12,7 +12,7 @@
   // Le couloir est vu comme une grille de cases de CASE unités ; une case est libre quand un coureur tient en son
   // centre sans toucher de mur ni de caisse, loin du grand vide. Chaque case garde sa distance (pondérée) à la
   // ligne d'arrivée. Les portes et les trous comptent comme libres (on attend, on saute).
-  var CASE = 400, NX = Math.trunc(2 * HW / CASE), LOIN = 1 << 29;
+  var CASE = 400, NX = Math.trunc(2 * HW / CASE), LOIN = 1 << 29, MUR = -1000;  // MUR : case où l'on ne passe pas
   function centreX(i) { return -HW + i * CASE + (CASE >> 1); }
   function centreD(j) { return FOND_D + j * CASE + (CASE >> 1); }
   function caseX(x) { return borne(Math.trunc((x + HW) / CASE), 0, NX - 1); }
@@ -41,8 +41,9 @@
           if (videSous(P, cx, cd, 0) === 1) extra += 6;
           if (plaqueIci(P, cx, cd)) extra += ose ? 3 : 14;
           if (!ose && dansConduit(P, cx, cd)) extra += 30;
+          if (surTurbo(P, cx, cd)) extra -= 4;  // une dalle turbo attire (un écart de quelques mètres vaut la peine)
         }
-        cout[j * NX + i] = bloque ? -1 : extra;
+        cout[j * NX + i] = bloque ? MUR : extra;
         dist[j * NX + i] = LOIN;
       }
     }
@@ -66,7 +67,7 @@
       return r;
     }
     var jArr = caseD({ ny: ny }, P.long);
-    for (j = jArr; j < ny; j++) for (i = 0; i < NX; i++) { v = j * NX + i; if (cout[v] >= 0) { dist[v] = 0; pousser(0, v); } }
+    for (j = jArr; j < ny; j++) for (i = 0; i < NX; i++) { v = j * NX + i; if (cout[v] !== MUR) { dist[v] = 0; pousser(0, v); } }
     while (nt > 0) {
       var c0 = tasC[0], u = tirer();
       if (c0 > dist[u]) continue;
@@ -77,8 +78,8 @@
           var vx = ux + dx, vy = uy + dy;
           if (vx < 0 || vy < 0 || vx >= NX || vy >= ny) continue;
           v = vy * NX + vx;
-          if (cout[v] < 0) continue;
-          if (dx && dy && (cout[uy * NX + vx] < 0 || cout[vy * NX + ux] < 0)) continue;
+          if (cout[v] === MUR) continue;
+          if (dx && dy && (cout[uy * NX + vx] === MUR || cout[vy * NX + ux] === MUR)) continue;
           var nd = dist[u] + (dx && dy ? 14 : 10) + cout[v];
           if (nd < dist[v]) { dist[v] = nd; pousser(nd, v); }
         }
@@ -96,13 +97,14 @@
     return true;
   }
   // Prochaine étape de c : en descendant la grille, la case la plus lointaine que l'on voit d'ici.
+  var VOISINS = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]];
   function etape(e, P, C, c) {
     var x = e.px[c], d = e.pd[c], n = NX, cur = caseD(C, d) * n + caseX(x), i, v;
     if (C.dist[cur] >= LOIN) {
       // Hors de la grille (contre un mur, au bord du vide) : la case libre voisine la plus proche du but.
-      var mieux = -1, cx0 = cur % n, cy0 = (cur - cx0) / n;
-      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
-        var vx = cx0 + dx, vy = cy0 + dy;
+      var mieux = -1, cx0 = cur % n, cy0 = (cur - cx0) / n, cote = centreX(cx0) < 0 ? 1 : -1;
+      for (var dy = -2; dy <= 2; dy++) for (var a = 0; a < 5; a++) {
+        var dx = ((a + 1) >> 1) * (a & 1 ? cote : -cote), vx = cx0 + dx, vy = cy0 + dy;
         if (vx < 0 || vy < 0 || vx >= n || vy >= C.ny) continue;
         v = vy * n + vx;
         if (C.dist[v] < LOIN && (mieux < 0 || C.dist[v] < C.dist[mieux])) mieux = v;
@@ -112,9 +114,11 @@
     }
     var wx = x, wd = d + 1200, vu = false, px0 = -LOIN, pd0 = 0;
     for (var p = 0; p < 18 && C.dist[cur] > 0; p++) {
-      var ux = cur % n, uy = (cur - ux) / n, suite = -1, best = C.dist[cur];
+      var ux = cur % n, uy = (cur - ux) / n, suite = -1, best = C.dist[cur], m = centreX(ux) < 0 ? 1 : -1;
+      // Voisins dans un ordre qui ne dépend que du côté du couloir (tout droit, puis vers le milieu, puis vers
+      // le mur) : une égalité se départage pareil à gauche et à droite.
       for (i = 0; i < 8; i++) {
-        var ddx = i < 3 ? i - 1 : i < 5 ? (i === 3 ? -1 : 1) : i - 6, ddy = i < 3 ? 1 : i < 5 ? 0 : -1;
+        var ddx = VOISINS[i][0] * m, ddy = VOISINS[i][1];
         var qx = ux + ddx, qy = uy + ddy;
         if (qx < 0 || qy < 0 || qx >= n || qy >= C.ny) continue;
         v = qy * n + qx;
@@ -130,12 +134,39 @@
     return [wx, wd];
   }
   function penser(e, P, c, F, alea) {
-    var C = champ(P, e.rv[c]), w = etape(e, P, C, c), err = F.err;
+    var C = champ(P, e.rv[c]), w = choisirPorte(e, P, c) || etape(e, P, C, c), err = F.err;
     if (err) {
       var x = w[0] + alea(2 * err + 1) - err;
       if (vue(P, e.px[c], e.pd[c], x, w[1])) w[0] = x;
     }
     e.rwx[c] = w[0]; e.rwd[c] = w[1];
+  }
+  // Une rangée de portes blindées devant (à moins de 7 m) : la porte où il passera le plus tôt (trajet, puis
+  // attente qu'elle s'ouvre assez longtemps pour passer). Si ce n'est pas celle d'en face, il va se placer
+  // devant elle (résultat [x, d]) ; sinon null (la grille le mène à celle d'en face).
+  function choisirPorte(e, P, c) {
+    if (!P.portes) P.portes = P.pieces.filter(function (p) { return p.s === 'p'; });
+    var x = e.px[c], d = e.pd[c], rang = LOIN, i, q;
+    for (i = 0; i < P.portes.length; i++) {
+      q = P.portes[i];
+      if (q.d - q.b - PR > d - 100 && q.d < d + 7000 && q.d < rang) rang = q.d;
+    }
+    if (rang === LOIN) return null;
+    var k = tick(e), rel = k - e.t0, vm = vitesseMax(e, c, k, false) || 1, mieux = null, cout = LOIN, ecartMieux = LOIN, face = null, ecartFace = LOIN;
+    for (i = 0; i < P.portes.length; i++) {
+      q = P.portes[i];
+      if (q.d !== rang) continue;
+      var bord = q.a - PR - 150, ecart = abs(q.x - x) - bord, devant = q.d - q.b - PR - 100 - d;
+      if (ecart < 0) ecart = 0;
+      if (devant < 0) devant = 0;
+      if (ecart < ecartFace) { ecartFace = ecart; face = q; }
+      var t = Math.trunc(TR.racineEntiere(ecart * ecart + devant * devant) / vm) + 1, w = 0;
+      while (w < q.per && !(porteOuverte(q, rel + t + w) && porteOuverte(q, rel + t + w + 6))) w++;
+      if (t + w < cout || (t + w === cout && ecart < ecartMieux)) { cout = t + w; mieux = q; ecartMieux = ecart; }
+    }
+    if (!mieux || mieux === face) return null;
+    var cible = [mieux.x + borne(x - mieux.x, -(mieux.a - PR - 200), mieux.a - PR - 200), mieux.d - mieux.b - PR - 150];
+    return vue(P, x, d, cible[0], cible[1]) ? cible : null;
   }
   // Direction (× 100) vers le point (tx, td).
   function diriger(e, c, tx, td) {
@@ -175,11 +206,16 @@
     }
     return true;
   }
-  // Une direction de saut sûre, la plus proche de j (null : aucune).
-  var ESSAIS_SAUT = [[0, 100], [-35, 94], [35, 94], [-70, 71], [70, 71]];
+  // Une direction de saut sûre, la plus proche de j (null : aucune) ; à égalité, vers le milieu du couloir
+  // d'abord (même choix à gauche et à droite).
+  var ESSAIS_SAUT = [[0, 100], [35, 94], [-35, 94], [70, 71], [-70, 71]];
   function directionSaut(e, P, c, j, k, rel) {
     if (atterrissageSur(e, P, c, j, k, rel)) return j;
-    for (var i = 0; i < ESSAIS_SAUT.length; i++) if (atterrissageSur(e, P, c, ESSAIS_SAUT[i], k, rel)) return ESSAIS_SAUT[i];
+    var m = e.px[c] < 0 ? 1 : -1;
+    for (var i = 0; i < ESSAIS_SAUT.length; i++) {
+      var s = [ESSAIS_SAUT[i][0] * m, ESSAIS_SAUT[i][1]];
+      if (atterrissageSur(e, P, c, s, k, rel)) return s;
+    }
     return null;
   }
   // L'adversaire à bousculer : le plus proche, à portée, devant ou à côté (−1 : aucun).

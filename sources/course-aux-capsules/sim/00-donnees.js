@@ -110,9 +110,10 @@
     apesanteur: { l: 16000, p: [['g', 0, 8000, HW, 7000], ['t', 0, 8000, HW, 5200], ['m', 2600, 5600, 500, 500, 'flotte'], ['m', 0, 9600, 600, 600, 'flotte'], ['m', 4800, 11400, 500, 500, 'flotte']] },
     // Ventilateurs des murs qui soufflent, par rafales, vers un vide au milieu.
     vents: { l: 15000, p: [['T', 0, 7500, 1100, 5500], ['v', 3550, 7500, 2450, 5500, -18, 0, 56, 30]] },
-    // Conduit : deux blocs barrent le couloir ; on les contourne par les côtés, en zigzag entre des grilles,
-    // ou on file tout droit par le conduit du milieu, étroit, avec deux plaques électrifiées et une dalle turbo.
-    conduits: { l: 17000, p: [['m', 2200, 8500, 1500, 6500, 'bloc'], ['c', 0, 8500, 700, 6500], ['m', 5250, 5000, 750, 250, 'grille'], ['m', 4450, 8500, 750, 250, 'grille'], ['m', 5250, 12000, 750, 250, 'grille'],
+    // Conduit : deux blocs barrent le couloir ; on les contourne par les côtés, en zigzag entre des grilles
+    // (passages de 1,3 m), ou on file tout droit par le conduit du milieu, étroit, avec deux plaques
+    // électrifiées et une dalle turbo.
+    conduits: { l: 17000, p: [['m', 2200, 8500, 1500, 6500, 'bloc'], ['c', 0, 8500, 700, 6500], ['m', 5500, 5000, 500, 250, 'grille'], ['m', 4200, 8500, 500, 250, 'grille'], ['m', 5500, 12000, 500, 250, 'grille'],
       ['e', 0, 5600, 700, 800, 48, 22, 0], ['e', 0, 10600, 700, 800, 48, 22, 24], ['u', 0, 13400, 500, 800]] },
   };
   // Les huit parcours, du plus simple au plus mêlé ; « | » : un sas.
