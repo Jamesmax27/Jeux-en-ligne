@@ -192,13 +192,13 @@ if (quoi === 'carte') {
         const s = jouer(g * 104729 + niv, { niv, camps: L.n, ctl }), e = s.etat;
         if (s.resultat.gagnant === e.eq[0]) gagnes++;
         if (e.nok[e.eq[0]] >= L.a) e2++;
-        if (e.nf[0] >= L.b) e3++;
+        if (L.p ? e.np[0] >= L.p && !e.nmv[0] : e.nf[0] >= L.b) e3++;
         reussies.push(e.nok[e.eq[0]]); tombees.push(e.nf[0]);
       }
       ligne.push(`f${O.FORCE_CTL[f]} ${String(Math.round(gagnes * 100 / N)).padStart(3)} % ★2 ${String(Math.round(e2 * 100 / N)).padStart(3)} % ★3 ${String(Math.round(e3 * 100 / N)).padStart(3)} %`);
       if (f === 2) detail = `  [f3 commandes ${centile(reussies, 0.4)}-${centile(reussies, 0.6)}, pièces fait tomber ${centile(tombees, 0.4)}-${centile(tombees, 0.6)}]`;
     }
-    console.log(`niveau ${String(niv).padStart(2)} (${L.n}${L.eq ? ' équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a} b ${L.b}) : ${ligne.join(' · ')}${detail}`);
+    console.log(`niveau ${String(niv).padStart(2)} (${L.n}${L.eq ? ' équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a} ${L.p ? 'p ' + L.p : 'b ' + L.b}) : ${ligne.join(' · ')}${detail}`);
   }
 } else if (quoi === 'vitesse') {
   for (const mode of ['duel', 'chacun4', 'chacun8']) {

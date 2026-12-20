@@ -721,51 +721,54 @@
     for (var k = 0; k < O.PREPARATION + 200; k++) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000, c;
     TT.cle = ''; suivreAtelier(e);
-    // Places dans le champ de la caméra : héros au premier plan, charge et culbute derrière lui, quatrième au loin.
-    var pos = [[4.2, 4.4], [2.3, 3.0], [3.4, 1.5], [0.6, 0.2]];
-    var dirs = [[70, 70], [60, -80], [0, 0], [80, 60]];
+    // Le héros montre son engrenage devant son établi, où le robot fini s'allume ; à côté, un coup d'épaule fait
+    // culbuter un mécanicien qui lâche son bras de robot, un autre file avec une roue.
+    var pos = [[6500, 2500], [4600, 1700], [4750, 2400], [4300, 4300]];
+    var dirs = [[95, -35], [22, 97], [0, 0], [100, -30]];
     for (c = 0; c < 4; c++) {
-      e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
+      e.px[c] = pos[c][0]; e.py[c] = pos[c][1]; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
       e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.gk[c] = 0; e.vx[c] = 0; e.vy[c] = 0; e.pk[c] = -1;
     }
-    e.pk[0] = 0; e.st[0] = 1 | (1 << 2) | (0 << 4);    // roue dans les bras, casque de chantier jaune
-    e.pk[3] = 4;
+    e.pk[0] = 8; e.st[0] = 1 | (3 << 2) | (1 << 4);     // engrenage dans les bras, casque de chantier
+    e.pk[3] = 0;
     e.ch[1] = e.k + 5;
-    e.cu[2] = e.k + 9; e.vx[2] = 120; e.vy[2] = 120; e.cr[2] = e.cu[2] + O.ETOURDI;
+    e.cu[2] = e.k + 9; e.vx[2] = 30; e.vy[2] = 120; e.cr[2] = e.cu[2] + O.ETOURDI;
     for (var i = 0; i < O.NSOL; i++) e.sk[i] = -1;
-    e.sk[0] = 6; e.sx[0] = 3900; e.sy[0] = 2000; e.sa[0] = 0; e.sf[0] = e.k + 300;
+    e.sk[0] = 1; e.sx[0] = 4400; e.sy[0] = 2800; e.sa[0] = 0; e.sf[0] = e.k + 300;
     for (c = 0; c < O.CAMPS; c++) {
       var p = G.mecanos[c];
       p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1);
-      p.vitesse = c === 3 ? 2.0 : 3; p.phase = 1.2 + c * 0.9;
+      p.vitesse = 3.2; p.phase = [1.1, 0.4, 2.0, 2.6][c];
     }
     majMecanos(e, null, 0, -1, maintenant, 0.016);
-    // Les établis : un robot presque fini, un autre complet qui s'allume.
-    for (c = 0; c < e.nt; c++) { e.cn[c] = 5; e.bn[c] = [4, 2, 3, 1][c] || 0; }
+    // Les établis : celui du héros vient de finir son robot, les autres sont en chantier.
+    for (c = 0; c < e.nt; c++) { e.cn[c] = 5; e.bn[c] = [5, 2, 3, 1][c] || 0; }
     majEtablis(e, maintenant, 0.016);
-    var B = BANCS[1]; if (B) B.fini = maintenant - 0.25;
+    var B = BANCS[0]; if (B) B.fini = maintenant - 0.35;
     majEtablis(e, maintenant, 0.016);
     majSol(e, null, 0, maintenant);
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
-    cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(7.4, 2.5, 7.6);
-    cam.lookAt(2.6, 0.9, 2.4);
-    cadre.cx = 2; cadre.cz = 2;
-    // Gerbe d'étincelles figée autour de celui qui culbute, et confettis au-dessus du robot qui s'allume.
+    cam.fov = l < hh ? 48 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(10.6, 3.5, 0.9);
+    cam.lookAt(6.3, 1.2, 3.0);
+    cadre.cx = 6; cadre.cz = 2.5;
+    // Étincelles figées autour de celui qui culbute, confettis au-dessus du robot qui s'allume.
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
-    var C = F.pieces.COULEURS, b = G.atelier.bancs[1];
-    for (var n = 0; n < 110; n++) {
+    var C = F.pieces.COULEURS, b = G.atelier.bancs[0];
+    for (var n = 0; n < 130; n++) {
       var q = P[n], a = hasard() * PI * 2, r;
-      if (n < 40) { r = 0.25 + hasard() * 0.8; q.x = 3.4 + Math.cos(a) * r; q.z = 1.5 + Math.sin(a) * r * 0.7; q.y = 0.4 + hasard() * 1.5; }
-      else if (b) { r = 0.3 + hasard() * 1.6; q.x = b.x + Math.cos(a) * r; q.z = b.z + Math.sin(a) * r; q.y = b.y + 0.8 + hasard() * 2.2; }
-      q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = n < 40 ? 0.7 + hasard() * 0.9 : 1.2 + hasard() * 1.2;
-      G.part.setColorAt(n, coul.setHex(n < 40 ? (n % 3 ? 0xfff3a8 : 0xffffff) : C[n % 10]));
+      if (n < 36) { r = 0.2 + hasard() * 0.6; q.x = 4.75 + Math.cos(a) * r * 0.7; q.z = 2.3 + Math.sin(a) * r; q.y = 0.5 + hasard() * 1.3; }
+      else if (b) { r = 0.25 + hasard() * 1.0; q.x = b.x - 0.15 + Math.cos(a) * r * 0.6; q.z = b.z + Math.sin(a) * r; q.y = b.y + 0.7 + hasard() * 1.2; }
+      q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = n < 36 ? 0.6 + hasard() * 0.8 : 0.45 + hasard() * 0.5;
+      G.part.setColorAt(n, coul.setHex(n < 36 ? (n % 3 ? 0xfff3a8 : 0xffffff) : C[n % 10]));
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
     decor(e, maintenant, 0.016);
     for (i = 0; i < SOUD.length; i++) SOUD[i].m.material.opacity = 0.8;
+    // Une affiche plus lumineuse que la partie : ciel de l'atelier un peu plus clair, brume repoussée.
+    G.hemi.intensity = 2.1; G.chaud.intensity = 1.0;
     R.scene.fog.near = 30; R.scene.fog.far = 150;
   };
 })();

@@ -127,27 +127,28 @@
   // Carrière : 20 niveaux d'une manche. n : mécaniciens (2, 4 ou 8) ; eq : équipes (absent : chacun pour
   // soi) ; ca : atelier ; d : durée de la manche (s) ; fo : force des adversaires ; fos : forces des
   // adversaires un à un (remplace fo) ; fa : force des alliés ; a : commandes réussies par ton équipe
-  // (2e étoile) ; b : pièces que tu fais tomber (3e étoile). Le joueur est le mécanicien 0.
+  // (2e étoile) ; b : pièces que tu fais tomber (3e étoile) ; p, avant la leçon du coup d'épaule (niveau 3), à
+  // la place de b : bonnes pièces que tu poses sans jamais te tromper (3e étoile). Le joueur est le mécanicien 0.
   var NIVEAUX = [
-    { n: 2, ca: 0, d: 45, fo: 1, a: 2, b: 1 },
-    { n: 2, ca: 3, d: 45, fo: 1, a: 3, b: 1 },
+    { n: 2, ca: 0, d: 45, fo: 1, a: 2, p: 4 },
+    { n: 2, ca: 3, d: 45, fo: 1, a: 3, p: 6 },
     { n: 4, ca: 1, d: 45, fo: 1, a: 3, b: 1 },
     { n: 2, ca: 6, d: 50, fo: 2, a: 3, b: 2 },
     { n: 4, ca: 4, d: 50, fo: 1, fos: [1, 2, 1], a: 3, b: 2 },
-    { n: 4, eq: [0, 1, 0, 1], ca: 7, d: 50, fo: 2, fa: 3, a: 4, b: 2 },
+    { n: 4, eq: [0, 1, 0, 1], ca: 7, d: 50, fo: 2, fa: 2, a: 5, b: 2 },
     { n: 4, ca: 2, d: 50, fo: 2, a: 3, b: 2 },
     { n: 2, ca: 5, d: 50, fo: 2, a: 3, b: 2 },
-    { n: 8, ca: 0, d: 55, fo: 1, fos: [1, 1, 1, 2, 1, 1, 2], a: 3, b: 2 },
-    { n: 4, ca: 6, d: 55, fo: 2, a: 3, b: 3 },
-    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 1, d: 55, fo: 2, fa: 3, a: 5, b: 2 },
-    { n: 4, ca: 3, d: 55, fo: 2, fos: [2, 2, 3], a: 4, b: 3 },
-    { n: 2, ca: 4, d: 55, fo: 3, a: 3, b: 3 },
-    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 7, d: 55, fo: 2, fa: 3, a: 4, b: 2 },
-    { n: 8, ca: 2, d: 60, fo: 2, a: 4, b: 3 },
+    { n: 8, ca: 0, d: 55, fo: 1, fos: [1, 2, 1, 2, 2, 1, 2], a: 3, b: 2 },
+    { n: 4, ca: 6, d: 55, fo: 2, a: 3, b: 2 },
+    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 1, d: 55, fo: 2, fos: [2, 1, 2, 2], fa: 3, a: 4, b: 2 },
+    { n: 4, ca: 3, d: 55, fo: 2, fos: [2, 2, 2], a: 4, b: 2 },
+    { n: 2, ca: 4, d: 55, fo: 4, a: 3, b: 2 },
+    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 7, d: 55, fo: 2, fos: [2, 3, 2, 2, 2, 2], fa: 3, a: 5, b: 2 },
+    { n: 8, ca: 2, d: 60, fo: 2, fos: [2, 2, 2, 3, 2, 2, 2], a: 3, b: 3 },
     { n: 4, ca: 5, d: 60, fo: 3, a: 4, b: 3 },
     { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 6, d: 60, fo: 3, fa: 3, a: 5, b: 3 },
-    { n: 2, ca: 1, d: 60, fo: 3, a: 4, b: 4 },
-    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 3, d: 60, fo: 3, fa: 4, a: 4, b: 3 },
+    { n: 2, ca: 1, d: 60, fo: 4, a: 4, b: 3 },
+    { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 3, d: 60, fo: 3, fa: 3, a: 7, b: 3 },
     { n: 8, ca: 4, d: 60, fo: 3, fos: [2, 3, 2, 3, 3, 2, 3], a: 4, b: 3 },
   ];
 

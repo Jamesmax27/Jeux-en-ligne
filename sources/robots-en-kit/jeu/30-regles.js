@@ -222,10 +222,10 @@
     },
     // Étoiles : victoire, commandes terminées par son équipe, pièces qu'on a fait tomber.
     etoiles: function (e, moi, L, gagne) {
-      return (gagne ? 1 : 0) | (e.nok[e.eq[moi]] >= L.a ? 2 : 0) | (e.nf[moi] >= L.b ? 4 : 0);
+      return (gagne ? 1 : 0) | (e.nok[e.eq[moi]] >= L.a ? 2 : 0) | ((L.p ? e.np[moi] >= L.p && !e.nmv[moi] : e.nf[moi] >= L.b) ? 4 : 0);
     },
     defis: function (L) {
-      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T(L.eq ? 'defi.commandesEquipe' : 'defi.commandes', { n: L.a }), T('defi.tomber', { n: L.b })];
+      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T(L.eq ? 'defi.commandesEquipe' : 'defi.commandes', { n: L.a }), L.p ? T('defi.sansFaute', { n: L.p }) : T('defi.tomber', { n: L.b })];
     },
     infoNiveau: function (L) {
       var nt = ntDe(L), qui;
@@ -247,9 +247,9 @@
     // robots (outils/sim.mjs apercus) : la commande encore montrée, des porteurs qui courent, un établi rempli.
     apercu: function (n) {
       var A = [null,
-        { graine: 1, ticks: O.PREPARATION + 30, mode: 'chacun4' },
-        { graine: 2, ticks: O.PREPARATION + 400, mode: 'equipes' },
-        { graine: 3, ticks: O.PREPARATION + 500, mode: 'chacun8' }][n] || null;
+        { graine: 3, ticks: O.PREPARATION + 176, mode: 'chacun8' },
+        { graine: 31, ticks: O.PREPARATION + 162, mode: 'equipes' },
+        { graine: 9, ticks: O.PREPARATION + 393, mode: 'chacun8' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };

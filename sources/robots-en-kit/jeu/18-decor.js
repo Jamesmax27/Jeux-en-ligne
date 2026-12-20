@@ -329,14 +329,16 @@
   // par tous les établis (InstancedMesh : une instance par établi).
   var ETAPES = null;
   function fabriquerEtapes() {
-    var met = 0x9aa3b8, fon = 0x4a5064;
+    // Le robot se monte avec les couleurs des pièces : roues orange, corps de métal clair, bras bleus, tête blanche,
+    // antenne rouge.
+    var met = 0xc9d0de, fon = 0x4a5064, C = F.pieces.COULEURS;
     ETAPES = [
-      A.fusion([[boite(0.5, 0.12, 0.34), M(0, 0.06, 0), fon], [cyl(0.07, 0.07, 0.36, 12), M(-0.22, 0.07, 0, PI / 2, 0, 0), met], [cyl(0.07, 0.07, 0.36, 12), M(0.22, 0.07, 0, PI / 2, 0, 0), met]]),
-      A.fusion([[boite(0.38, 0.34, 0.28), M(0, 0.32, 0), met], [boite(0.3, 0.05, 0.3), M(0, 0.16, 0), fon]]),
-      A.fusion([[sphere(0.06), M(-0.23, 0.44, 0), fon], [cyl(0.04, 0.035, 0.26, 8), M(-0.28, 0.32, 0.04, 0.3, 0, 0.35), met], [new T3.ConeGeometry(0.04, 0.08, 8), M(-0.33, 0.2, 0.08, PI, 0, 0), fon]]),
-      A.fusion([[sphere(0.06), M(0.23, 0.44, 0), fon], [cyl(0.04, 0.035, 0.26, 8), M(0.28, 0.32, 0.04, 0.3, 0, -0.35), met], [new T3.ConeGeometry(0.04, 0.08, 8), M(0.33, 0.2, 0.08, PI, 0, 0), fon]]),
-      A.fusion([[boite(0.28, 0.22, 0.24), M(0, 0.62, 0), met], [cyl(0.05, 0.05, 0.05, 10), M(0, 0.5, 0), fon]]),
-      A.fusion([[cyl(0.015, 0.015, 0.16, 6), M(0.06, 0.8, 0), fon], [sphere(0.035), M(0.06, 0.89, 0), 0xffffff]]),
+      A.fusion([[boite(0.5, 0.12, 0.34), M(0, 0.06, 0), fon], [cyl(0.08, 0.08, 0.36, 12), M(-0.22, 0.08, 0, PI / 2, 0, 0), C[0]], [cyl(0.08, 0.08, 0.36, 12), M(0.22, 0.08, 0, PI / 2, 0, 0), C[0]]]),
+      A.fusion([[boite(0.38, 0.34, 0.28), M(0, 0.32, 0), met], [boite(0.3, 0.05, 0.3), M(0, 0.16, 0), fon], [boite(0.39, 0.04, 0.29), M(0, 0.46, 0), fon]]),
+      A.fusion([[sphere(0.065), M(-0.23, 0.44, 0), fon], [cyl(0.045, 0.04, 0.26, 8), M(-0.28, 0.32, 0.04, 0.3, 0, 0.35), C[1]], [new T3.ConeGeometry(0.045, 0.08, 8), M(-0.33, 0.2, 0.08, PI, 0, 0), fon]]),
+      A.fusion([[sphere(0.065), M(0.23, 0.44, 0), fon], [cyl(0.045, 0.04, 0.26, 8), M(0.28, 0.32, 0.04, 0.3, 0, -0.35), C[1]], [new T3.ConeGeometry(0.045, 0.08, 8), M(0.33, 0.2, 0.08, PI, 0, 0), fon]]),
+      A.fusion([[boite(0.28, 0.22, 0.24), M(0, 0.62, 0), C[2]], [cyl(0.05, 0.05, 0.05, 10), M(0, 0.5, 0), fon], [boite(0.29, 0.05, 0.25), M(0, 0.53, 0), fon]]),
+      A.fusion([[cyl(0.015, 0.015, 0.16, 6), M(0.06, 0.8, 0), fon], [sphere(0.04), M(0.06, 0.89, 0), C[3]]]),
     ];
     // Lumières : la poitrine (avec le corps) et les yeux (avec la tête), à la couleur de l'équipe.
     ETAPES.lumieres = [
