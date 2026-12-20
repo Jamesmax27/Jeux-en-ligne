@@ -10655,16 +10655,89 @@ void main() {
   };
 
   // --- Affiche (window.JEL_AFFICHE) --------------------------------------------------------------------------
+  // Une course entre robots rejouée jusqu'au meilleur moment : la fin du couloir, un cadet au premier plan
+  // et d'autres juste devant lui (un en l'air si possible), les capsules au fond. Caméra basse derrière lui.
+  var AFFICHE = S.AFFICHE = { graine: 20261220, carte: 'pont' };   // S.AFFICHE : pour les essais de cadrage
+  function simAffiche() {
+    return new TR.Simulation(SIM, AFFICHE.graine, { mode: 'chacun8', carte: AFFICHE.carte, camps: 8, ctl: [3, 2, 3, 2, 3, 2, 3, 2] });
+  }
+  // Rien entre la caméra (5 à 6 m derrière le cadet) et lui : ni porte, ni arche de sas, ni caisse ou pylône
+  // dans l'axe, et le cadet sur le sol (pas au bord d'un trou qu'on prendrait pour une chute).
+  function vueDegagee(Pst, x, d) {
+    var i, p;
+    for (i = 1; i < Pst.sas.length; i++) if (Pst.sas[i] > d - 6500 && Pst.sas[i] < d + 800) return false;
+    for (i = 0; i < Pst.pieces.length; i++) {
+      p = Pst.pieces[i];
+      if (p.d === undefined || p.b === undefined || p.d + p.b < d - 6500 || p.d - p.b > d + 600) continue;
+      if (p.s === 'p') return false;
+      if ((p.s === 'm' || p.s === 'o') && Math.abs(p.x - x) < (p.a || 0) + 1500) return false;
+    }
+    return true;
+  }
+  // Le fond du ciel de l'affiche : étoiles et une grosse planète, derrière les capsules.
+  function fondAffiche(z) {
+    if (!G.fondAffiche) {
+      var g = new T3.Group();
+      var ciel = maille(D.planSol(360, 220, 30, 30), new T3.MeshBasicMaterial({ map: D.textureEtoiles(), fog: false }), 0, 30, 0);
+      ciel.rotation.x = PI / 2; g.add(ciel);
+      var halo = maille(new T3.PlaneGeometry(110, 110), D.additif(0x7f8cff, { opacity: 0.5, map: A.halo() }), -46, 44, 18);
+      g.add(halo);
+      var planete = maille(new T3.SphereGeometry(27, 48, 32), new T3.MeshLambertMaterial({ color: 0x6a74d0, emissive: 0x141838, fog: false }), -46, 44, 20);
+      g.add(planete);
+      R.scene.add(g); G.fondAffiche = g;
+    }
+    G.fondAffiche.position.z = z;
+  }
   S.affiche = function () {
     S.modeAffiche = true;
-    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'passerelles', camps: 4, ctl: [2, 3, 3, 2] });
-    for (var k = 0; k < O.PREPARATION + 120; k++) s.avancer([]);
-    var e = s.etat, t = performance.now() / 1000;
+    var s = simAffiche(), e = s.etat, Pst = null, best = { sc: -1, k: 0, c: 0 }, k, c, o;
+    for (k = 0; k < 3000; k++) {
+      s.avancer([]); e = s.etat;
+      if (e.ph !== 1) { if (e.ph > 1) break; continue; }
+      Pst = Pst || O.piste(e.ca);
+      var fini = false;
+      for (c = 0; c < e.nc; c++) if (e.ar[c]) fini = true;
+      if (fini) break;
+      for (c = 0; c < e.nc; c++) {
+        if (!O.enCourse(e, c)) continue;
+        var reste = Pst.long - e.pd[c];
+        if (reste < 14000 || reste > 36000 || !vueDegagee(Pst, e.px[c], e.pd[c])) continue;
+        var n = 0, air = 0, cache = false;
+        for (o = 0; o < e.nc; o++) {
+          if (o === c || !O.enCourse(e, o)) continue;
+          var dd = e.pd[o] - e.pd[c], dx = Math.abs(e.px[o] - e.px[c]);
+          // Un coureur juste devant, dans l'axe, cacherait le héros ou serait caché par lui.
+          if (dd > -4000 && dd < 3000 && dx < 1100) cache = true;
+          if (dd > 1500 && dd < 10000 && dx < 4200 && dx >= 1100) { n++; if (O.enLAir(e, o, e.k)) air = 1; }
+        }
+        if (cache) continue;
+        var sc2 = n + air * 1.5 + (O.enLAir(e, c, e.k) ? 1.2 : 0) + (e.tb[c] > e.k ? 0.4 : 0);
+        if (sc2 > best.sc) best = { sc: sc2, k: e.k, c: c };
+      }
+    }
+    s = simAffiche();
+    while (s.etat.k < best.k) s.avancer([]);
+    e = s.etat;
+    var t = performance.now() / 1000;
     suivrePiste(e);
-    majCoureurs(e, null, 1, -1, t, 0.016);
-    placerCamera(zSuivi(e, -1, e.k).z, 0.016, true);
+    // Les cadets se tournent peu à peu vers leur course : on laisse passer quelques images pour qu'ils
+    // regardent bien vers les capsules.
+    for (var i = 0; i < 12; i++) majCoureurs(e, null, 1, -1, t + i * 0.1, 0.1);
     if (G.piste) G.piste.maj({ rel: relDe(e, e.k), t: t, dt: 0.016, e: e, moi: -1, kk: e.k });
+    majCapsules(e, e.k, t, 0.016);
     ambiance(0.5);
+    // Caméra de trois quarts, du côté du milieu du couloir, un peu au-dessus des casques.
+    var h = G.coureurs[best.c], cam = R.camera, V = AFFICHE.vue || [46, 2.7, 6.6, 0.9, -14, 0.8, 0.7];
+    var cote = h.px > 0 ? -1 : 1;
+    cadrer();
+    cam.fov = V[0]; cam.aspect = R.l / R.h; cam.updateProjectionMatrix();
+    cam.position.set(h.px + cote * V[5], V[1], h.pz + V[2]);
+    cam.lookAt(h.px * V[6], V[3], h.pz + V[4]);
+    cam.updateMatrixWorld();
+    fondAffiche(G.piste ? G.piste.capsules[0].z - 95 : h.pz - 120);
+    R.scene.fog.near = 14; R.scene.fog.far = 80;
+    G.hemi.intensity = 2.0; G.lampe.intensity = 1.8;
+    S.afficheInfo = best;
   };
 })();
 /*
