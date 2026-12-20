@@ -49,13 +49,13 @@ if (quoi === 'modes') {
           man = e.man; manches++;
           durees.push((e.k - e.t0) / 20); tours.push(e.to);
           if (e.dec) parDecision++;
-          if (e.gt < 0) mancheNulle++;
+          if (e.dec && e.gt < 0) mancheNulle++;      // les derniers en jeu tombent au même tick
         }
       }
       parties.push(s.k() / 20);
       if (s.resultat.gagnant < 0) nuls++; else gains[s.resultat.gagnant]++;
     }
-    console.log(`${mode.padEnd(8)} victoires par équipe ${gains.join('/')} nuls ${nuls}/${N} · manches décidées avant le temps ${parDecision}/${manches}, sans gagnant ${mancheNulle} · durée d'une manche ${centile(durees, 0.5)} s (${centile(durees, 0.1)} à ${centile(durees, 0.9)}) · dernier tour ${centile(tours, 0.5)} (${centile(tours, 0.1)} à ${centile(tours, 0.9)}) · partie ${centile(parties, 0.5)} s`);
+    console.log(`${mode.padEnd(8)} victoires par équipe ${gains.join('/')} nuls ${nuls}/${N} · manches décidées avant le temps ${parDecision}/${manches} (les autres départagées au tour puis aux pas justes), dont ${mancheNulle} où les derniers tombent ensemble · durée d'une manche ${centile(durees, 0.5)} s (${centile(durees, 0.1)} à ${centile(durees, 0.9)}) · dernier tour ${centile(tours, 0.5)} (${centile(tours, 0.1)} à ${centile(tours, 0.9)}) · partie ${centile(parties, 0.5)} s`);
   }
   for (const [a, b] of [[3, 1], [3, 2], [2, 1], [2, 2], [1, 1], [3, 3]]) {
     let g = 0, nuls = 0;
