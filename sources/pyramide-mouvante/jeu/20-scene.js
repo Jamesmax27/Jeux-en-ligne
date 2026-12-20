@@ -345,7 +345,7 @@
   }
 
   // --- Caméra ------------------------------------------------------------------------------------------
-  var cadre = { cle: '', d: 30, tz: 0, elev: 1, suivi: false, vu: 0, fx: 0, fz: 0, pret: false };
+  var cadre = { cle: '', d: 30, tz: 0, elev: 1, suivi: false, vu: 0, vp: 0, loin: 0, pres: 0, fx: 0, fz: 0, pret: false };
   var PPM_MIN = 30;                                  // un explorateur doit faire au moins 20 pixels de large
   function projeteDans(d, tz, elev, u, pts, bornes) {
     var cam = R.camera;
@@ -367,6 +367,15 @@
     v3.set(cible[0], 0, cible[1]).project(cam); var x0 = v3.x;
     v3.set(cible[0] + px, 0, cible[1] + pz).project(cam);
     return Math.abs(v3.x - x0) * R.l / 2;
+  }
+  // Où le rayon qui passe par la hauteur y de l'écran (de -1 à 1, au milieu) touche le sol, compté le long de u.
+  var v3b = new T3.Vector3();
+  function auSol(cam, y, u) {
+    v3.set(0, y, 0.5).unproject(cam);
+    v3b.copy(v3).sub(cam.position).normalize();
+    if (v3b.y > -0.001) return -1000;
+    var t = -cam.position.y / v3b.y;
+    return (cam.position.x + v3b.x * t) * u[0] + (cam.position.z + v3b.z * t) * u[1];
   }
   function cadrer(e, u) {
     var l = R.l, h = R.h, portrait = l < h * 0.9;
@@ -397,6 +406,14 @@
       d = d * ppm / PPM_MIN; tz = 0;
       cadre.vu = l / 2 / PPM_MIN;                   // demi-largeur vue (m)
       cadre.vp = h / 2 / (PPM_MIN * Math.sin(elev)); // demi-profondeur vue au sol (m), plus courte en paysage
+      // Profondeur vue au sol, de part et d'autre du point suivi : plus loin vers le haut de l'écran (perspective),
+      // sans compter le haut (scores) ni le bas (croix et bouton) de l'écran.
+      var cam2 = R.camera;
+      cam2.position.set(u[0] * Math.cos(elev) * d, Math.sin(elev) * d, u[1] * Math.cos(elev) * d);
+      cam2.lookAt(0, 0, 0); cam2.updateMatrixWorld();
+      var margeH = portrait ? 150 : (h < 520 ? 60 : 110), margeB = portrait ? 190 : (h < 520 ? 80 : 100);
+      cadre.loin = -auSol(cam2, 1 - 2 * margeH / h, u);
+      cadre.pres = auSol(cam2, -1 + 2 * margeB / h, u);
     }
     cadre.d = d; cadre.tz = tz; cadre.elev = elev;
   }
@@ -417,8 +434,10 @@
       var c = moi >= 0 && e.ac[moi] ? moi : 0, cible = G.coureurs[c], fx = cible.px, fz = cible.pz;
       var px = -u[1], pz = u[0], bord = e.N + 1.6;
       var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
-      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
-      a = borne(a, -limP, limP); b = borne(b, -limL, limL);
+      // Sur le côté, symétrique ; en profondeur, on ne montre pas plus de dehors qu'il ne faut, ni vers le haut
+      // de l'écran (on voit plus loin), ni vers le bas. Une salle moins profonde que la vue reste centrée.
+      var limL = Math.max(0, bord - cadre.vu * 0.85), lo = cadre.loin - bord, hi = bord - cadre.pres;
+      a = lo <= hi ? borne(a, lo, hi) : (lo + hi) / 2; b = borne(b, -limL, limL);
       fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
       var f = Math.min(1, (dt || 0.016) * 4.5);

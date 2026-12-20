@@ -108,7 +108,7 @@
       var moi = M.moi, t = e.eq[moi], n = tenus(e, t), note;
       if (e.nt < e.n) note = T('hud.surToi', { n: e.sc[moi] });
       else if (e.nm > 1) note = T('hud.points', { n: e.pt[t] });
-      else note = T('hud.scarabees');
+      else note = T('hud.scarabees', { n: n });
       return { valeur: String(n), note: note };
     },
 
@@ -141,7 +141,7 @@
         if (a === moi) {
           popSur(e, b, c ? T('pop.lache', { n: c }) : T('pop.choc'), c ? 'gros' : '');
           if (c && !vu('volFait')) F.jeu.coach(T('conseil.vol'), 4500);
-          else if (!vu('chargeFaite')) F.jeu.coach(T('conseil.chargeFaite'), 3800);
+          else if (!c && !vu('chargeFaite')) F.jeu.coach(T('conseil.chargeFaite'), 3800);
         } else if (b === moi) {
           if (c) popSur(e, b, T('pop.lache', { n: c }), 'gros');
           if (c && !vu('renverse')) F.jeu.coach(T('conseil.renverse'), 4500);
