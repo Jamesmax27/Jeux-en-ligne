@@ -226,7 +226,10 @@
   S.positionEcran = function (e, c) {
     var p = G.coureurs[c];
     if (!p || !p.g.visible || p.cache) return null;
-    return ecran(p.px, p.g.position.y + 2.25, p.pz);
+    var q = ecran(p.px, p.g.position.y + 2.25, p.pz);
+    // Un cadet loin devant passe sous la bande des places : son étiquette s'efface plutôt que de la couvrir.
+    if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
+    return q;
   };
 
   // --- Coureurs ------------------------------------------------------------------------------------------

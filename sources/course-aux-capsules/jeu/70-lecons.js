@@ -1,7 +1,8 @@
 /*
  * 70-lecons (Course aux Capsules) : petites animations de la fiche d'un niveau (dessin 2D vu du dessus, sans
- * texte). Un tronçon de couloir de la station, l'arrivée en haut (les capsules), le départ en bas ; mon
- * coureur porte l'anneau blanc, les autres la couleur de leur équipe.
+ * texte). Un tronçon de couloir de la station, l'arrivée en haut (les capsules), le départ en bas ; sur un
+ * canevas plus large que haut, le couloir est couché (arrivée à droite). Mon coureur porte l'anneau blanc,
+ * les autres la couleur de leur équipe.
  *  saut    : je saute un fossé (un adversaire y tombe), puis une dalle jaune me lance.
  *  charge  : je charge un coureur qui me double : il fait la culbute.
  *  sas     : je passe sous un sas qui s'allume, je tombe de la passerelle, je repars du sas.
@@ -198,7 +199,7 @@
 
   function coureur(ctx, s, X, Y, p, t) {
     if (dans(p.caches, t) >= 0) return null;
-    var q = position(p.cles, t, p.lin), a = cap(p, t), x = X(q[0]), y = Y(q[1]), r = s * 0.28;
+    var q = position(p.cles, t, p.lin), a = cap(p, t), x = X(q[0]), y = Y(q[1]), r = s * 0.32;
     var ch = dans(p.charges, t), cu = dans(p.culbutes, t), sa = dans(p.sauts, t), cht = dans(p.chutes, t), zp = dans(p.zaps, t), fl = dans(p.flotte, t);
     var echelle = 1, alpha = 1, h = 0;
     if (sa >= 0) { h = Math.sin(sa * PI); echelle = 1 + h * 0.35; }
@@ -244,18 +245,24 @@
   }
 
   function dessiner(ctx, cv, sc, t) {
-    var W = cv.width, H = cv.height, s = Math.min(W, H) / 2 / 4.6, cx = W / 2, cy = H / 2, i;
-    function X(x) { return cx + x * s; }
-    function Y(y) { return cy + y * s; }
+    // Repère centré sur le canevas. Canevas plus large que haut (téléphone couché, ordinateur) :
+    // le couloir est couché d'un quart de tour, l'arrivée à droite, pour occuper toute la place.
+    var W = cv.width, H = cv.height, couche = W > H, Wp = couche ? H : W, Hp = couche ? W : H;
+    var s = Math.min(Wp / (2 * CW + 0.9), Hp / 9.2), cx = 0, i;
+    function X(x) { return x * s; }
+    function Y(y) { return y * s; }
     // Fond : la coque de la station, puis le plancher du couloir (tôles et rivets).
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#05060b'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#1c2029'; ctx.fillRect(X(-CW), 0, CW * 2 * s, H);
+    ctx.save(); ctx.translate(W / 2, H / 2); if (couche) ctx.rotate(PI / 2);
+    var h0 = -Hp / 2;
+    ctx.fillStyle = '#1c2029'; ctx.fillRect(X(-CW), h0, CW * 2 * s, Hp);
     ctx.strokeStyle = 'rgba(140,150,175,0.13)'; ctx.lineWidth = 1;
     for (var g = -4; g <= 4; g += 1) { ctx.beginPath(); ctx.moveTo(X(-CW), Y(g)); ctx.lineTo(X(CW), Y(g)); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, h0); ctx.lineTo(cx, -h0); ctx.stroke();
     // Murs et leurs bandeaux lumineux ; la lumière d'alerte balaie le couloir.
-    ctx.fillStyle = '#2c313d'; ctx.fillRect(X(-CW) - s * 0.35, 0, s * 0.35, H); ctx.fillRect(X(CW), 0, s * 0.35, H);
-    ctx.fillStyle = 'rgba(255,90,60,0.85)'; ctx.fillRect(X(-CW) - s * 0.08, 0, s * 0.05, H); ctx.fillRect(X(CW) + s * 0.03, 0, s * 0.05, H);
+    ctx.fillStyle = '#2c313d'; ctx.fillRect(X(-CW) - s * 0.35, h0, s * 0.35, Hp); ctx.fillRect(X(CW), h0, s * 0.35, Hp);
+    ctx.fillStyle = 'rgba(255,90,60,0.85)'; ctx.fillRect(X(-CW) - s * 0.08, h0, s * 0.05, Hp); ctx.fillRect(X(CW) + s * 0.03, h0, s * 0.05, Hp);
     var al = Math.max(0, Math.sin(t * 3.2)); halo(ctx, X(-CW), Y(((t * 0.9) % 2) * 4.6 - 4.6), s * 2.2, '255,50,30', 0.18 * al);
     (sc.blocs || []).forEach(function (b) {
       ctx.fillStyle = '#0c0e14'; ctx.fillRect(X(b[0]) + s * 0.08, Y(b[1]) + s * 0.1, (b[2] - b[0]) * s, (b[3] - b[1]) * s);
@@ -376,6 +383,7 @@
         for (var k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * s * 0.2, y + s * (0.5 + u)); ctx.lineTo(x + k * s * 0.2, y + s * (1.1 + u)); ctx.stroke(); }
       }
     });
+    ctx.restore();
   }
 
   F.lecons = {
