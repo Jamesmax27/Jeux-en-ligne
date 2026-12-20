@@ -143,9 +143,10 @@
       var r = n * (0.3 - k * 0.09), rx = r * 0.55;
       c.beginPath(); c.moveTo(n / 2, n / 2 - r); c.lineTo(n / 2 + rx, n / 2); c.lineTo(n / 2, n / 2 + r); c.lineTo(n / 2 - rx, n / 2); c.closePath(); c.stroke();
     }
-    for (var s = -1; s <= 1; s += 2) for (var j = 0; j < 3; j++) {
-      var x = n / 2 + s * n * (0.24 + j * 0.06);
-      c.beginPath(); c.moveTo(x, n * 0.3); c.lineTo(x + s * n * 0.03, n / 2); c.lineTo(x, n * 0.7); c.stroke();
+    // Un losange plein dans chaque coin du cadre (pas de traits ni de chevrons : rien qui ressemble à une lettre).
+    for (var s = -1; s <= 1; s += 2) for (var t = -1; t <= 1; t += 2) {
+      var x = n / 2 + s * n * 0.3, y = n / 2 + t * n * 0.3, d = n * 0.045;
+      c.beginPath(); c.moveTo(x, y - d); c.lineTo(x + d, y); c.lineTo(x, y + d); c.lineTo(x - d, y); c.closePath(); c.fill();
     }
   }
   var texMob = null, texRainure = null;

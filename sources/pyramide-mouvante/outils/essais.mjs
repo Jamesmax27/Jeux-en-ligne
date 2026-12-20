@@ -253,6 +253,79 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`coulissements : un groupe de murs toutes les ${O.GLISSE_PERIODE / 20} s environ, annoncé ${O.GLISSE_ANNONCE / 20} s avant, jamais deux fois de suite le même`);
   }
 
+  // Apparitions : chaque volée de scarabées est symétrique (quart de tour et reflet du labyrinthe), donc aussi
+  // près de chaque départ ; un scarabée lâché, lui, n'apparaît pas (il vole d'abord).
+  {
+    const faux = [];
+    let volees = 0;
+    for (const [mode, carte] of [['duel', 'galeries'], ['chacun4', 'sanctuaire'], ['chacun8', 'dedale']]) {
+      const n = sim.modes[mode].equipes.length;
+      const s = new TR.Simulation(sim, 99, { mode, carte, camps: n, ctl: new Array(n).fill(0) });
+      const e = s.etat;
+      let avant = e.sv.slice();
+      for (let i = 0; i < 1200 && e.ph !== 2; i++) {
+        s.avancer([]);
+        const nouveaux = [];
+        for (let j = 0; j < O.POOL; j++) if (avant[j] === 0 && e.sv[j] === 1) nouveaux.push(e.sx[j] + ',' + e.sy[j]);
+        avant = e.sv.slice();
+        if (!nouveaux.length) continue;
+        volees++;
+        const ens = new Set(nouveaux);
+        for (const p of nouveaux) {
+          const [x, y] = p.split(',').map(Number);
+          if (!ens.has(-y + ',' + x) || !ens.has(y + ',' + x)) { faux.push(`${carte} : volée de ${nouveaux.length} non symétrique`); break; }
+        }
+      }
+    }
+    if (!volees) probleme('apparitions', 'aucun scarabée n\'apparaît');
+    else if (faux.length) probleme('apparitions', faux.slice(0, 3).join(' ; '));
+    else ok(`apparitions : ${volees} volées de scarabées, toutes symétriques par quart de tour et par reflet`);
+  }
+
+  // Équipes : les scarabées des coéquipiers s'additionnent ; c'est l'équipe, pas le meilleur explorateur, qui
+  // gagne la manche (4 contre 4, puis 4 équipes de 2).
+  {
+    const faux = [];
+    for (const mode of ['equipes', 'duos']) {
+      const s = salle(mode), e = s.etat, a = e.eq[0];
+      const b = e.eq.slice(0, e.nc).find((t) => t !== a);
+      const membresA = [], membresB = [];
+      for (let c = 0; c < e.nc; c++) { if (e.eq[c] === a) membresA.push(c); else if (e.eq[c] === b) membresB.push(c); }
+      for (let c = 0; c < e.nc; c++) e.sc[c] = 0;
+      // Équipe a : 3 chacun ; équipe b : un seul explorateur, avec plus que chacun d'eux mais moins que leur somme.
+      for (const c of membresA) e.sc[c] = 3;
+      const somme = 3 * membresA.length;
+      e.sc[membresB[0]] = somme - 1;
+      e.tE = tick(e);
+      attendre(s, 2);
+      if (e.ph !== 2) faux.push(`${mode} : la manche ne finit pas`);
+      else if (e.ms[a] !== somme || e.ms[b] !== somme - 1) faux.push(`${mode} : scarabées d'équipe ${e.ms[a]} et ${e.ms[b]} (attendu ${somme} et ${somme - 1})`);
+      else if (!(e.rp[a] > e.rp[b])) faux.push(`${mode} : l'équipe qui a la plus grosse somme ne passe pas devant (${e.rp[a]} contre ${e.rp[b]})`);
+    }
+    if (faux.length) probleme('équipes', faux.join(' ; '));
+    else ok('équipes : les scarabées des coéquipiers s\'additionnent et décident de la manche (4 contre 4, 4 équipes de 2)');
+  }
+
+  // En ligne : trois labyrinthes différents, celui qu'on a choisi en premier ; « au hasard » en tire trois ; la
+  // deuxième manche se joue bien sur le deuxième.
+  {
+    const faux = [];
+    for (const carte of [...O.CARTES, 'hasard']) {
+      for (const graine of [1, 2, 3]) {
+        const s = new TR.Simulation(sim, graine, { mode: 'chacun4', carte, camps: 4, ctl: [0, 0, 0, 0] });
+        const mc = s.etat.mc;
+        if (mc.length !== 3 || new Set(mc).size !== 3) faux.push(`${carte} : labyrinthes ${JSON.stringify(mc)}`);
+        else if (carte !== 'hasard' && O.CARTES[mc[0]] !== carte) faux.push(`${carte} : premier labyrinthe ${O.CARTES[mc[0]]}`);
+      }
+    }
+    const s = new TR.Simulation(simR, 5, { mode: 'chacun4', carte: 'puits', camps: 4, ctl: [1, 1, 1, 1] });
+    const e = s.etat;
+    while (e.man < 1 && e.ph !== 3) s.avancer([]);
+    if (e.ca !== e.mc[1] || O.CARTES[e.mc[0]] !== 'puits') faux.push(`deuxième manche sur ${O.CARTES[e.ca]} au lieu de ${O.CARTES[e.mc[1]]}`);
+    if (faux.length) probleme('labyrinthes en ligne', faux.slice(0, 4).join(' ; '));
+    else ok(`en ligne : trois labyrinthes différents par partie, le choisi d'abord (${O.CARTES.length} choix et « au hasard »)`);
+  }
+
   // Les huit labyrinthes, à 9, 11 et 13 cases : symétriques par les huit symétries du carré (murs fixes, murs
   // mobiles, colonnes, trappes, départs), d'un seul tenant quelle que soit la place des murs mobiles (sur leur
   // bord de départ, d'arrivée, ou à mi-chemin : les deux fermés), départs à la même distance du centre.
