@@ -113,8 +113,10 @@
       return {
         titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
         lignes: l.map(function (t) {
+          // À égalité de points, ce qui départage (bonnes pièces posées) est montré aux équipes concernées.
+          var egal = l.some(function (u) { return u !== t && e.rb[u] === e.rb[t]; });
           return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi),
-            detail: T('ent.detail', { p: e.rb[t], total: e.pt[t] }),
+            detail: egal ? T('ent.detailEgal', { p: e.rb[t], j: e.mp[t], total: e.pt[t] }) : T('ent.detail', { p: e.rb[t], total: e.pt[t] }),
             valeur: T('ent.points', { n: e.rp[t] }), moi: t === moi };
         }),
         suite: e.man + 1 < e.nm ? '' : T('ent.fin'),

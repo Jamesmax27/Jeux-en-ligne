@@ -374,7 +374,11 @@
   S.positionEcran = function (e, c) {
     var p = G.mecanos[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.px, p.g.position.y + 2.45, p.pz);
+    var q = ecran(p.px, p.g.position.y + 2.45, p.pz);
+    // Mécanicien hors de l'écran : pas d'étiquette ; près d'un bord : l'étiquette reste entière dans l'écran.
+    if (!q || q.x < -20 || q.x > R.l + 20 || q.y < 0 || q.y > R.h) return null;
+    q.x = Math.max(58, Math.min(R.l - 58, q.x));
+    return q;
   };
 
   // --- Mécaniciens -----------------------------------------------------------------------------------------
