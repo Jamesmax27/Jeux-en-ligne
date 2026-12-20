@@ -68,7 +68,9 @@
   // Texture de l'hologramme : 384 pixels (256 en qualité basse), repeinte à chaque image (une sur deux sur
   // un appareil lent) : l'hologramme vit (scintillement, battement d'ailes, flamme…).
   function texture(ho, t) {
-    var ts = R.qualite >= 2 ? 384 : 256;
+    // Taille de la texture selon la grille affichée (R.besoin, en pixels de l'écran), par paliers de 128.
+    var bes = Math.ceil((R.besoin || 384) / 128) * 128;
+    var ts = R.qualite >= 2 ? Math.max(384, Math.min(768, bes)) : Math.max(256, Math.min(384, bes));
     if (tex.ts !== ts) { tex.ts = ts; tex.cv.width = tex.cv.height = ts; tex.ho = -1; }
     if (tex.ho === ho && (R.qualite < 2 && (R.image & 1)) && tex.t >= 0) return tex.cv;
     if (tex.ho === ho && tex.t === t) return tex.cv;
@@ -162,7 +164,8 @@
       // Haut : scores (56 px) et panneau ; bas : modèle miniature à gauche, bouton Tourner à droite.
       var haut = 62 + hautPanneau + 8, barre = Math.min(122, Math.max(96, h * 0.13));
       var dispoH = h - haut - barre - bas;
-      var s = Math.floor(Math.min((l - 16) / 1.05, dispoH));
+      // La plaque déborde de 2,5 % de chaque côté (et de ses équerres) : on la fait tenir entière.
+      var s = Math.floor(Math.min(l - 16, dispoH) / 1.06);
       var y = haut + Math.max(0, (dispoH - s) * 0.4);
       dispo.g = { x: Math.round((l - s) / 2), y: Math.round(y), s: s };
       var ms = Math.min(barre - 14, 112, l * 0.3);
@@ -170,8 +173,9 @@
       dispo.p = { x: 8, y: 62, l: l - 16, colonnes: nb > 3 ? 2 : 1 };
     } else {
       var hautP = h < 520 ? 54 : 66;
-      var gauche = borne(l * 0.17, 96, 230), droite = borne(l * 0.25, 180, 330);
-      var s2 = Math.floor(Math.min(h - hautP - bas - 6, l - gauche - droite - 36));
+      // Colonne de gauche : modèle miniature, conseil et bouton Tourner ; colonne de droite : panneau.
+      var gauche = borne(l * 0.17, 96, 320), droite = borne(l * 0.25, 180, 330);
+      var s2 = Math.floor(Math.min(h - hautP - bas - 6, l - gauche - droite - 36) / 1.06);
       var x0 = gauche + 18 + (l - gauche - droite - 36 - s2) / 2;
       dispo.g = { x: Math.round(x0), y: Math.round(hautP + (h - hautP - bas - s2) / 2), s: s2 };
       var ms2 = Math.min(gauche - 20, s2 * 0.5);
@@ -459,6 +463,7 @@
     }
     var hautP = R.l < R.h * 0.9 ? Math.max(0, PA.haut) : 0;
     var d = disposer(nb, hautP);
+    R.besoin = d.g.s * R.pr;
     placerPanneau(d);
     majPanneau(e, moi);
     c.setTransform(R.pr, 0, 0, R.pr, 0, 0);
@@ -521,8 +526,11 @@
     var halo = c.createRadialGradient(l * 0.5, h * 0.46, 0, l * 0.5, h * 0.46, Math.max(l, h) * 0.7);
     halo.addColorStop(0, 'rgba(70,120,255,0.55)'); halo.addColorStop(0.5, 'rgba(150,60,220,0.3)'); halo.addColorStop(1, 'rgba(20,10,60,0.1)');
     c.globalCompositeOperation = 'lighter'; c.fillStyle = halo; c.fillRect(0, 0, l, h); c.globalCompositeOperation = 'source-over';
-    var ts = 512, src = document.createElement('canvas'); src.width = src.height = ts;
-    H.peindre(src.getContext('2d'), 2, ts, now);
+    // La méduse, recadrée pour remplir la grille (le héros de l'affiche se voit en grand).
+    var ts = 512, brut = document.createElement('canvas'); brut.width = brut.height = 640;
+    H.peindre(brut.getContext('2d'), 2, 640, now);
+    var src = document.createElement('canvas'); src.width = src.height = ts;
+    src.getContext('2d').drawImage(brut, 0.1 * 640, 0.1 * 640, 0.84 * 640, 0.84 * 640, 0, 0, ts, ts);
     var fake = { G: 4 };
     // Fragments d'autres hologrammes qui flottent dans la salle.
     var frag = [[7, 0.11, 0.12, -0.3, 0.16], [0, 0.88, 0.1, 0.25, 0.15], [10, 0.1, 0.86, 0.35, 0.13], [6, 0.9, 0.84, -0.2, 0.14], [15, 0.5, 0.92, 0.12, 0.1]];
@@ -538,12 +546,12 @@
     plaque(c, g, H.teinte(2), now, false, false);
     var cs = s / 4, hc = cs / 2 - 2;
     // Morceaux : 3 tournés, 2 échangés (dont un qui s'envole), les autres à leur place.
-    var tour = { 5: 1, 10: 3, 12: 2 }, vole = 6, cible = 9;
+    var tour = { 2: 1, 13: 3, 11: 2 }, vole = 6, cible = 9;
     for (var i = 0; i < 16; i++) {
       var p = i === cible ? vole : i === vole ? -1 : i, x = g.x + ((i % 4) + 0.5) * cs, y = g.y + (Math.floor(i / 4) + 0.5) * cs;
       if (p < 0) { c.strokeStyle = 'rgba(160,230,255,0.6)'; c.setLineDash([5, 5]); c.strokeRect(x - hc, y - hc, 2 * hc, 2 * hc); c.setLineDash([]); continue; }
-      var r = tour[i] || 0, juste = r === 0 && p === i;
-      morceau(c, src, fake, p, x, y, r * PI / 2, hc, 1, juste, 0, false);
+      var r = tour[i] || 0;
+      morceau(c, src, fake, p, x, y, r * PI / 2, hc, 1, false, 0, false);
     }
     // Le morceau 9 s'envole vers sa place (la case 6 vide), soulevé et lumineux.
     var a = { x: g.x + 2.5 * cs + cs * 0.18, y: g.y + 1.5 * cs + cs * 0.55 };

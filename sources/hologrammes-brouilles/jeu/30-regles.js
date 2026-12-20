@@ -291,14 +291,18 @@
       var A = [null,
         { graine: 31, ticks: O.PREPARATION + 380, config: { niv: 9, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
         { graine: 52, ticks: O.PREPARATION + 330, mode: 'equipes' },
-        { graine: 64, ticks: O.PREPARATION + 420, mode: 'chacun8' }][n] || null;
+        { graine: 64, ticks: O.PREPARATION + 1150, config: { niv: 20, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;
-      if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; V.sel = e.se[M.moi]; }
+      if (M) {
+        M.aideFaite = true; M.ph = e.ph; M.man = e.man; V.sel = e.se[M.moi];
+        // Un morceau soulevé montre le geste : le premier qui n'est pas à sa place.
+        if (V.sel < 0) { var t = e.eq[M.moi], o = t * O.CASES_MAX; for (var i = 0; i < e.N; i++) if (e.g[o + i] !== i) { V.sel = i; break; } }
+      }
       F.$('annonce').textContent = '';
       F.montrer('coach', false);
     },
