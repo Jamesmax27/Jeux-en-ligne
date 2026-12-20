@@ -3033,29 +3033,29 @@
 
   // Carrière : 20 niveaux d'une manche. n bolides (le joueur est le 0), eq (équipes, sinon chacun pour
   // soi), ca (circuit), m (obstacles montrés : masque de BITS), fo (force des robots adverses ; fos : une par
-  // adversaire), fa (force des coéquipiers), a (défi : à l'arrivée en a secondes au plus), b (défi : b chocs
-  // au plus).
+  // adversaire), fa (force des coéquipiers), dv (écart à la vitesse des adversaires, en points de % : réglé
+  // par outils/sim.mjs niveaux), a (défi : à l'arrivée en a secondes au plus), b (défi : b chocs au plus).
   var NIVEAUX = [
-    { n: 2, ca: 0, m: 0, fo: 1, a: 42, b: 3 },
-    { n: 3, ca: 1, m: 1, fo: 1, a: 42, b: 3 },
-    { n: 4, ca: 2, m: 3, fo: 1, a: 44, b: 3 },
-    { n: 4, ca: 3, m: 7, fo: 2, a: 46, b: 3 },
-    { n: 5, ca: 4, m: 7, fo: 2, a: 44, b: 3 },
+    { n: 2, ca: 0, m: 0, fo: 1, dv: 22, a: 42, b: 3 },
+    { n: 3, ca: 1, m: 1, fo: 1, dv: 22, a: 42, b: 3 },
+    { n: 4, ca: 2, m: 3, fo: 1, dv: 19, a: 44, b: 3 },
+    { n: 4, ca: 3, m: 7, fo: 2, dv: 8, a: 46, b: 3 },
+    { n: 5, ca: 4, m: 7, fo: 2, dv: 4, a: 44, b: 3 },
     { n: 4, eq: [0, 0, 1, 1], ca: 5, m: 7, fo: 2, fa: 2, a: 40, b: 2 },
-    { n: 5, ca: 6, m: 15, fo: 2, a: 44, b: 3 },
-    { n: 6, ca: 7, m: 31, fo: 2, a: 46, b: 3 },
-    { n: 6, ca: 0, m: 31, fo: 3, a: 40, b: 2 },
-    { n: 8, ca: 1, m: 31, fos: [2, 3, 2, 3, 2, 3, 2], a: 42, b: 3 },
+    { n: 5, ca: 6, m: 15, fo: 2, dv: 8, a: 44, b: 3 },
+    { n: 6, ca: 7, m: 31, fo: 2, dv: 7, a: 46, b: 3 },
+    { n: 6, ca: 0, m: 31, fo: 3, dv: 2, a: 40, b: 2 },
+    { n: 8, ca: 1, m: 31, fos: [2, 3, 2, 3, 2, 3, 2], dv: 3, a: 42, b: 3 },
     { n: 6, eq: [0, 0, 1, 1, 2, 2], ca: 2, m: 31, fo: 3, fa: 3, a: 42, b: 2 },
-    { n: 7, ca: 3, m: 31, fo: 3, a: 44, b: 2 },
-    { n: 8, ca: 4, m: 31, fo: 3, a: 42, b: 2 },
+    { n: 7, ca: 3, m: 31, fo: 3, dv: 2, a: 44, b: 2 },
+    { n: 8, ca: 4, m: 31, fo: 3, dv: -2, a: 42, b: 2 },
     { n: 8, eq: [0, 0, 0, 0, 1, 1, 1, 1], ca: 5, m: 31, fo: 3, fa: 3, a: 38, b: 2 },
-    { n: 8, ca: 6, m: 31, fos: [3, 3, 4, 3, 3, 4, 3], a: 42, b: 2 },
-    { n: 8, ca: 7, m: 31, fo: 4, a: 44, b: 2 },
+    { n: 8, ca: 6, m: 31, fos: [3, 3, 4, 3, 3, 4, 3], dv: -10, a: 42, b: 2 },
+    { n: 8, ca: 7, m: 31, fo: 4, dv: -9, a: 44, b: 2 },
     { n: 6, eq: [0, 0, 1, 1, 2, 2], ca: 0, m: 31, fo: 4, fa: 3, a: 38, b: 1 },
-    { n: 8, ca: 1, m: 31, fos: [4, 5, 4, 4, 5, 4, 4], a: 40, b: 1 },
+    { n: 8, ca: 1, m: 31, fos: [4, 5, 4, 4, 5, 4, 4], dv: -11, a: 40, b: 1 },
     { n: 8, eq: [0, 0, 0, 0, 1, 1, 1, 1], ca: 3, m: 31, fo: 4, fa: 4, a: 42, b: 1 },
-    { n: 8, ca: 7, m: 31, fos: [5, 4, 5, 4, 5, 4, 5], a: 42, b: 1 },
+    { n: 8, ca: 7, m: 31, fos: [5, 4, 5, 4, 5, 4, 5], dv: -11, a: 42, b: 1 },
   ];
 
   // Évènements (pour le dessin, les sons et les essais) : [numéro, tick, type, a, b, c].
@@ -3111,12 +3111,13 @@
   }
   // Vitesse de pointe (%) : un vrai joueur, et le bolide du joueur dans la carrière (même mené par un robot,
   // pour les mesures), roulent à 100 % ; les robots selon leur force (jamais selon leur place : pas de coup
-  // de pouce aux derniers).
+  // de pouce aux derniers). Dans la carrière, l'écart dv du niveau règle la vitesse des adversaires (pas
+  // celle des coéquipiers du joueur) : c'est la difficulté du niveau.
   function allure(e, c) {
     if (e.niv && c === 0) return 100;
     var f = forceDe(e, c);
     if (!f) return 100;
-    return FORCES[f].v + (e.niv ? NIVEAUX[e.niv - 1].dv | 0 : 0);
+    return FORCES[f].v + (e.niv && e.eq[c] !== e.eq[0] ? NIVEAUX[e.niv - 1].dv | 0 : 0);
   }
 
   // --- Le circuit, hors de l'état ------------------------------------------------------------------
@@ -10177,9 +10178,21 @@ void main() {
     var b = G.bolides[c];
     if (!b || !b.g.visible) return null;
     var q = ecran(b.px, 2.0, b.pz);
-    if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
+    if (q && q.y < hautLibre()) return null;
     return q;
   };
+  // Haut de l'écran où une étiquette se lit : sous la barre du haut, et sous le conseil quand il est en haut.
+  var coachVu = -1, coachBas = 0;
+  function hautLibre() {
+    var h = R.h <= 520 ? 44 : 100, M = F.jeu && F.jeu.M;
+    if (!M || !M.coachJusqua) return h;
+    if (M.coachJusqua !== coachVu) {
+      coachVu = M.coachJusqua;
+      var el = document.getElementById('coach'), r = el ? el.getBoundingClientRect() : null;
+      coachBas = r && r.height && r.top < R.h * 0.3 ? r.bottom + 4 : 0;
+    }
+    return Math.max(h, coachBas);
+  }
 
   // --- Bolides ------------------------------------------------------------------------------------------
   function majBolides(e, prec, alpha, moi, t, dt) {

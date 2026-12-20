@@ -219,22 +219,29 @@ if (quoi === 'niveaux' || quoi === 'carriere') {
 
 // --- Images du jeu ----------------------------------------------------------------------------------------
 if (quoi === 'apercus') {
-  // Le joueur (camp 0) au milieu d'un peloton, dans un virage, près d'un obstacle.
-  for (const [nom, config0] of [['niveau 8', { niv: 8 }], ['chacun8', { mode: 'chacun8' }], ['equipes', { mode: 'equipes' }]]) {
+  // Le joueur (camp 0) au milieu d'un peloton, près d'un obstacle devant lui. Même configuration que
+  // F.regles.apercu (30-regles.js) : le joueur est mené par un robot de niveau 2, comme dans 90-fin.js.
+  const ICI_OBST = (P, s) => {
+    let n = 0;
+    for (const nom of ['turbos', 'brindilles', 'cailloux', 'flaques', 'gouttes']) for (const o of P[nom]) { const d = ((o.s - s) % P.L + P.L) % P.L; if (d > 1500 && d < 9000) n++; }
+    return n;
+  };
+  for (const [nom, spec, t0, t1] of [['image 1 (niveau 8)', { niv: 8 }, 90, 400], ['image 2 (4 contre 4, mare)', { mode: 'equipes', carte: 'mare' }, 250, 650], ['image 3 (8, grand tour)', { mode: 'chacun8', carte: 'grandtour' }, 300, 700]]) {
     let best = null;
-    for (let g = 1; g <= 60; g++) {
+    for (let g = 1; g <= 40; g++) {
       let config;
-      if (config0.niv) { const L = O.NIVEAUX[config0.niv - 1]; config = { niv: config0.niv, camps: L.n, ctl: Array.from({ length: L.n }, (_, c) => (c === 0 ? 2 : 1 + (c % 2))) }; }
-      else { config = TR.configMode(sim, { mode: config0.mode, niveau: 2 }, 1, g); config.ctl = config.ctl.map((x, i) => (i === 0 ? 2 : 1 + (i % 3))); }
+      if (spec.niv) { const L = O.NIVEAUX[spec.niv - 1]; config = { niv: spec.niv, camps: L.n, ctl: [2, 1, 2, 1, 2, 1, 2, 1].slice(0, L.n) }; }
+      else { config = TR.configMode(sim, { mode: spec.mode, niveau: 2 }, 1, g); config.carte = spec.carte; config.ctl = config.ctl.map((x) => x || 2); }
       const s = new TR.Simulation(sim, g, config);
       while (s.etat.ph !== 1) s.avancer([]);
-      for (let t = 0; t < 900 && s.etat.ph === 1; t++) {
+      const P = O.piste(s.etat.ca, s.etat.om);
+      for (let t = 0; t < t1 && s.etat.ph === 1; t++) {
         s.avancer([]);
-        const e = s.etat; if (e.ar[0] || t < 140) continue;
+        const e = s.etat; if (e.ar[0] || t < t0 || e.cu[0] > e.k) continue;
         let n = 0;
         for (let c = 1; c < e.nc; c++) if (e.ac[c] && !e.ar[c] && Math.hypot(e.px[c] - e.px[0], e.py[c] - e.py[0]) < 6000) n++;
-        const sc = n;
-        if (!best || sc > best.sc) best = { sc, g, ticks: s.k(), config };
+        const sc = Math.min(n, 5) * 2 + Math.min(ICI_OBST(P, e.ss[0]), 2) * 3;
+        if (!best || sc > best.sc) best = { sc, graine: g, ticks: s.k(), proches: n };
       }
     }
     console.log(nom, JSON.stringify(best));

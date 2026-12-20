@@ -260,9 +260,21 @@
     var b = G.bolides[c];
     if (!b || !b.g.visible) return null;
     var q = ecran(b.px, 2.0, b.pz);
-    if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
+    if (q && q.y < hautLibre()) return null;
     return q;
   };
+  // Haut de l'écran où une étiquette se lit : sous la barre du haut, et sous le conseil quand il est en haut.
+  var coachVu = -1, coachBas = 0;
+  function hautLibre() {
+    var h = R.h <= 520 ? 44 : 100, M = F.jeu && F.jeu.M;
+    if (!M || !M.coachJusqua) return h;
+    if (M.coachJusqua !== coachVu) {
+      coachVu = M.coachJusqua;
+      var el = document.getElementById('coach'), r = el ? el.getBoundingClientRect() : null;
+      coachBas = r && r.height && r.top < R.h * 0.3 ? r.bottom + 4 : 0;
+    }
+    return Math.max(h, coachBas);
+  }
 
   // --- Bolides ------------------------------------------------------------------------------------------
   function majBolides(e, prec, alpha, moi, t, dt) {

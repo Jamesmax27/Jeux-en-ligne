@@ -37,12 +37,13 @@
   }
   // Vitesse de pointe (%) : un vrai joueur, et le bolide du joueur dans la carrière (même mené par un robot,
   // pour les mesures), roulent à 100 % ; les robots selon leur force (jamais selon leur place : pas de coup
-  // de pouce aux derniers).
+  // de pouce aux derniers). Dans la carrière, l'écart dv du niveau règle la vitesse des adversaires (pas
+  // celle des coéquipiers du joueur) : c'est la difficulté du niveau.
   function allure(e, c) {
     if (e.niv && c === 0) return 100;
     var f = forceDe(e, c);
     if (!f) return 100;
-    return FORCES[f].v + (e.niv ? NIVEAUX[e.niv - 1].dv | 0 : 0);
+    return FORCES[f].v + (e.niv && e.eq[c] !== e.eq[0] ? NIVEAUX[e.niv - 1].dv | 0 : 0);
   }
 
   // --- Le circuit, hors de l'état ------------------------------------------------------------------
