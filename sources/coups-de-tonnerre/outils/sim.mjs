@@ -139,7 +139,7 @@ if (quoi === 'modes') {
     const trouves = [];
     for (let g = 1; g <= 30; g++) {
       const config = TR.configMode(sim, { mode, niveau: 2 }, 1, g);
-      config.ctl = config.ctl.map((x, c) => (c === 0 ? 3 : 2));
+      config.ctl = config.ctl.map((x) => x || 2);         // comme F.figer : le joueur tenu par un robot de niveau 2
       const s = new TR.Simulation(sim, g, config);
       while (!s.resultat && s.k() < 1600) {
         s.avancer([]);
