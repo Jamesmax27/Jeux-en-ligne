@@ -351,3 +351,48 @@ Mesures (20 décembre 2026, `node sources/hologrammes-brouilles/outils/sim.mjs`,
 Contrôles du 20 décembre 2026 : `tester-jeux-de-fete.mjs hologrammes-brouilles` (mélange : 144 grilles d'un seul cycle ; bloc des équipes identique aux autres jeux de fête), `tester-temps-reel.mjs hologrammes-brouilles`, `check-i18n`, `regles-seo`, `verifier-seo`, `controle-taxonomie`, `tests-jeux.mjs` (réassemblage identique).
 
 Images du jeu : niveau 9 à 8 joueurs en pleine partie, 4 contre 4 sur une grille de 5 × 5 avec un coéquipier, 5 × 5 à 8 joueurs vers la fin ; graines et ticks dans `apercu` de `jeu/30-regles.js`.
+
+## 18. Dix nouveaux jeux de fête (décisions du propriétaire du 20 décembre 2026, second lot)
+
+Demande : dix nouveaux jeux qui reprennent **seulement le principe** de dix fiches de mini-jeux de fête (fiches 1 à 10). Univers, décors, dessins, personnages et noms sont inventés : aucun nom, objet ni décor des mini-jeux d'origine, ni dans les jeux, ni dans la documentation, ni dans les textes des pages. Faciles à comprendre, parties rapides et très courtes, très détaillés, très jolis, très dynamiques, à plusieurs. Toutes les questions ont été posées avant le développement (huit séries de listes à cocher) ; voici les réponses.
+
+### 18.1 Communes aux dix jeux
+
+- **Socle des six jeux du 20 décembre repris tel quel** (section 11.1) : 3D vue en plongée ; modes 1 contre 1, chacun pour soi à 4 et à 8, 4 contre 4, 4 équipes de 2 ; pseudos du profil, robots au prénom inventé dévoilés au bilan ; croix de flèches et boutons d'action sur téléphone ; carrière de 20 niveaux (60 étoiles, leçons animées) ; partie libre ; partie rapide et partie privée par code ; hors connexion contre des robots.
+- En ligne : **3 manches de 40 à 60 s**, puis podium.
+- Ambiance : **de nuit, lumières vives, 10 ans et plus, sans horreur**, pour les dix.
+- Visée : **tir droit devant soi** (un bouton). Conduite : **le véhicule avance seul et va vers la flèche pressée**.
+- Carrière **« entre les deux »** : progression douce jusqu'au niveau 15, puis une vraie montée, jamais sous une victoire sur trois pour un joueur moyen.
+- Dix agents en même temps, relus et contrôlés par Claude ; rien n'est montré au propriétaire avant la fin (un seul bilan, avec les captures des dix jeux) ; **une seule pull request pour les dix**, fusionnée seulement avec son accord écrit ; un jeu qui n'est pas au niveau sort de la pull request et finit dans la sienne.
+- Règles sobres : peu de nouveautés retenues, rien d'ajouté sans l'accord du propriétaire.
+
+### 18.2 Par jeu
+
+| Jeu | Décor | Principe | Ajouts retenus | Écarté par le propriétaire |
+| --- | --- | --- | --- | --- |
+| **Cristaux à la Chaîne** (`cristaux-a-la-chaine`) | Mine de cristaux, wagonnets | Des objets défilent, on attrape les bons, on évite le piège ; ça accélère | Bousculade | Objet en or rare, série sans faute |
+| **Cache-Cache Laser** (`cache-cache-laser`) | Salle de jeu laser, gilets lumineux | On se cherche entre des cloisons ; un tir, une vie par manche | Vision limitée | Salle qui se ferme, tirs qui rebondissent |
+| **Minuit Pile** (`minuit-pile`) | Cadran d'une horloge géante, aiguilles | Sauter par-dessus ce qui balaie le sol, dernier en jeu | Bousculade, barres hautes (se baisser) | Trois vies |
+| **Coups de Tonnerre** (`coups-de-tonnerre`) | Esprits du tonnerre sur un nuage d'orage | Plateforme qui rétrécit, tirs qui repoussent | Tir chargé | Points de vie, esquive |
+| **Robots en Kit** (`robots-en-kit`) | Atelier de robots, établis | Liste à mémoriser, aller chercher, rapporter | Bousculade | Revoir sa liste, ordre imposé |
+| **Grand Prix des Lucioles** (`grand-prix-des-lucioles`) | Jardin la nuit, à l'échelle des insectes | Course de tout petits véhicules, obstacles | Dalles turbo | Raccourcis, coup de pouce aux derniers |
+| **Pyramide Mouvante** (`pyramide-mouvante`) | Pyramide aux torches, scarabées d'or | Labyrinthe qui change, objets à ramasser, bousculer fait lâcher 3 objets | Dalle qui fait tout bouger, passages secrets | Trésor rare |
+| **Faux Pas en Direct** (`faux-pas-en-direct`) | Plateau de jeu télévisé, trappes | Suite de flèches à mémoriser puis refaire, dernier en jeu | Flèches pièges (faire le contraire) | Trois vies, suite à l'envers |
+| **Pare-Chocs et Confettis** (`pare-chocs-et-confettis`) | Autos tamponneuses, fête foraine de nuit | Combat de véhicules, bonus de tir, le plus de mises hors course | Bonus bouclier | Piège à déposer, prime sur le premier |
+| **Passerelles de Verre** (`passerelles-de-verre`) | Dalles de verre entre deux tours, la nuit | Chemin montré puis invisible, premier au but | Rappel du chemin (toutes les 10 s) | Points de passage, bousculade |
+
+### 18.3 Choix de conception de Claude (signalés au propriétaire avec le plan)
+
+- Joueur sorti de la manche (Cache-Cache Laser, Minuit Pile, Coups de Tonnerre, Faux Pas en Direct) : spectateur jusqu'à la manche suivante, rien à faire.
+- Équipes : points additionnés (Cristaux, Robots en Kit, Pyramide, Pare-Chocs ; dans Robots en Kit, même établi et même commande) ; dernière équipe en jeu (Cache-Cache, Minuit Pile, Tonnerre, Faux Pas) ; places additionnées (Lucioles, Passerelles). Jamais d'effet d'un tir ou d'une charge sur un coéquipier.
+- Cache-Cache Laser : on voit tout autour de soi ce que les cloisons ne cachent pas (pas un cône) et les coéquipiers partagent ce qu'ils voient ; rien ne situe un joueur caché (étiquette, son, effet) ; les robots ne visent que ce que leur équipe voit. Comme les rôles de « Qui a jeté le sort ? », chaque appareil connaît toute la partie et cache seulement à l'affichage (limite acceptée par le propriétaire).
+- Minuit Pile : trois boutons (Sauter, Se baisser, Charger) ; un joueur en culbute ne peut ni sauter ni se baisser ; aucun endroit sûr sur le cadran.
+- Coups de Tonnerre : le tir grossit tant que le bouton est tenu (1,2 s au plus), part au relâchement ou tout seul à pleine charge ; on est lent pendant la charge ; la charge repart de zéro à chaque manche. L'enveloppe ne transmet que l'appui d'un bouton : le jeu écoute lui-même le relâchement.
+- Robots en Kit : même commande pour tous, de 3 pièces puis une de plus (6 au plus), montrée 4 s en grandes images ; boutons « Prendre / Poser » et « Charger » ; une pièce utile toujours en rayon ; l'établi dit combien de pièces manquent, pas lesquelles.
+- Grand Prix des Lucioles : circuits en boucle, 2 tours courts ; la manche s'arrête 10 s après le premier ; caméra qui suit sans tourner (« vers la flèche » se lit dans le repère de l'écran).
+- Pyramide Mouvante : un groupe de murs coulisse toutes les 6 s environ, annoncé, jamais d'enfermement.
+- Faux Pas en Direct : chacun sa croix de 5 dalles ; un appui = un pas, retour au centre ; suite de 3 flèches puis une de plus à chaque tour, au rythme de plus en plus vite ; flèches à 4 directions, aucun bouton.
+- Passerelles de Verre : un appui = un saut d'une dalle ; chemin tiré de la graine, le même pour tous, nouveau à chaque manche ; la dalle sûre où quelqu'un marche se rallume une seconde ; grille large (5 dalles de front au moins), personnages et tenues inventés, pour ne rappeler aucune scène connue.
+- « Un appui = un pas » (Faux Pas, Passerelles) : la direction tenue est rappelée par l'enveloppe toutes les 400 ms ; ces deux jeux envoient eux-mêmes un ordre de pas à chaque nouvel appui (comme le curseur d'Hologrammes Brouillés), et la simulation fait un pas par ordre.
+- Organisation : un worktree par jeu (les tests comparent le bloc des équipes de tous les jeux de `sources/`, et `tester-temps-reel.mjs` réécrit `multijoueur/src/jeux.js`), branche d'intégration `dix-jeux-de-fete` ; chaque jeu s'inscrit au registre `scripts/tests-jeux.json` à son intégration. Aucun changement de l'enveloppe commune, du moteur, des lanceurs ni du Worker.
+- Taille du Worker avant le lot (20 décembre 2026, `wrangler deploy --dry-run`) : 2 452 Kio, 578 Kio compressés ; plafond donné aux agents : 90 Ko de simulation par jeu.
