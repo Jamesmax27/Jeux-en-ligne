@@ -2899,7 +2899,7 @@
   var APPARITION = 40;               // une volée de scarabées toutes les 2 s environ…
   var APPARITION_ALEA = 11;          // … à ± 0,25 s près…
   var LOIN = 1500;                   // … jamais à moins de 1,5 m d'un explorateur
-  var POOL = 72;                     // scarabées au sol, au plus (places de l'état)
+  var POOL = 48;                     // scarabées au sol, au plus (places de l'état)
   var GLISSE_PAS = 100;              // un mur mobile fait son chemin en 10 ticks (0,5 s)
   var GLISSE_PREMIER = 100;          // premier coulissement 5 s après « Partez ! »…
   var GLISSE_PERIODE = 120;          // … puis toutes les 6 s…
@@ -3453,6 +3453,8 @@
       e.vy[c] += Math.trunc((cy - e.vy[c]) * INERTIE / 16);
       if (!e.jx[c] && !e.jy[c] && abs(e.vx[c]) < 6 && abs(e.vy[c]) < 6) { e.vx[c] = 0; e.vy[c] = 0; }
     }
+    // Jamais plus vite que la ruée, sur chaque axe (un explorateur ne traverse jamais un mur : voir chocs).
+    e.vx[c] = borne(e.vx[c], -CHARGE_VIT, CHARGE_VIT); e.vy[c] = borne(e.vy[c], -CHARGE_VIT, CHARGE_VIT);
     e.px[c] += e.vx[c]; e.py[c] += e.vy[c];
   }
   // Direction voulue (× 100) : celle de la croix, sinon celle où il regarde.
@@ -3722,19 +3724,24 @@
       toucher(e, L, a, cible, k, alea);
     }
     e.rcible = -1;
-    // Puis on écarte ceux qui se chevauchent (bousculade molle, sans culbute).
+    // Puis on écarte ceux qui se chevauchent (bousculade molle, sans culbute). L'écart d'un tick est borné à
+    // ECART par explorateur : avec la ruée, un explorateur ne se déplace jamais de plus de 48 cm en un tick, si
+    // bien qu'aucune poussée ne le fait passer de l'autre côté d'un mur (il faudrait 108 cm).
     var R2 = 4 * PR * PR;
+    for (a = 0; a < e.nc; a++) { SX[a] = 0; SY[a] = 0; }
     for (a = 0; a < e.nc; a++) {
       if (!e.ac[a]) continue;
       for (b = a + 1; b < e.nc; b++) {
         if (!e.ac[b]) continue;
         var dx = e.px[b] - e.px[a], dy = e.py[b] - e.py[a], d2 = dx * dx + dy * dy;
         if (d2 >= R2) continue;
+        // Une charge traverse un coéquipier sans le pousser (jamais d'effet sur lui).
+        if (e.eq[a] === e.eq[b] && (enCharge(e, a, k) || enCharge(e, b, k))) continue;
         var d = TR.racineEntiere(d2), nx, ny, rec;
-        if (d < 1) { nx = 0; ny = 1024; rec = PR; }
+        if (d < 1) { nx = a & 1 ? 1024 : 0; ny = a & 1 ? 0 : 1024; rec = PR; }
         else { nx = Math.trunc(dx * 1024 / d); ny = Math.trunc(dy * 1024 / d); rec = (2 * PR - d + 1) >> 1; }
-        e.px[a] -= Math.trunc(nx * rec / 1024); e.py[a] -= Math.trunc(ny * rec / 1024);
-        e.px[b] += Math.trunc(nx * rec / 1024); e.py[b] += Math.trunc(ny * rec / 1024);
+        SX[a] -= Math.trunc(nx * rec / 1024); SY[a] -= Math.trunc(ny * rec / 1024);
+        SX[b] += Math.trunc(nx * rec / 1024); SY[b] += Math.trunc(ny * rec / 1024);
         var rv = Math.trunc(((e.vx[b] - e.vx[a]) * nx + (e.vy[b] - e.vy[a]) * ny) / 1024);
         if (rv >= 0) continue;
         var J = Math.trunc(-rv / 2);
@@ -3743,7 +3750,10 @@
         if (-rv > 120) evenement(e, EV_BOUSCULE, a, b, 0);
       }
     }
+    for (a = 0; a < e.nc; a++) { e.px[a] += borne(SX[a], -ECART, ECART); e.py[a] += borne(SY[a], -ECART, ECART); }
   }
+  // Tables de calcul (hors de l'état : remises à zéro à chaque usage).
+  var SX = [0, 0, 0, 0, 0, 0, 0, 0], SY = [0, 0, 0, 0, 0, 0, 0, 0], ECART = 100;
 
   // Places de départ : coéquipiers côte à côte (par équipe, puis par numéro).
   function placer(e) {
@@ -3883,7 +3893,9 @@
     else if (e.ph === 1) {
       var L = lab(e);
       programme(e, L, alea, k);
-      for (c = 0; c < e.nc; c++) if (e.ac[c]) bouger(e, c, k);
+      // Les murs d'abord (une charge ne touche jamais à travers un mur), puis les coups et les écarts, puis
+      // les murs encore (un écart pousse un peu).
+      for (c = 0; c < e.nc; c++) if (e.ac[c]) { bouger(e, c, k); coller(e, L, c); }
       chocs(e, L, k, alea);
       for (c = 0; c < e.nc; c++) if (e.ac[c]) coller(e, L, c);
       avancerMurs(e, L, k);
@@ -3941,6 +3953,7 @@
 
   var DI = new Int16Array(256), PAR = new Int16Array(256), ENT = new Int16Array(256), FI = new Int16Array(256), CHEMIN = new Int16Array(256);
   var VOIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var DIR8 = [[100, 0], [71, 71], [0, 100], [-71, 71], [-100, 0], [-71, -71], [0, -100], [71, -71]];
 
   // Le bord n est-il fermé pour ce robot ? Les plus forts (prevoit) tiennent pour fermé un mur annoncé qui
   // va se fermer.
@@ -3991,6 +4004,8 @@
     var wx = centreX(L, s), wy = centreY(L, s), vu = false;
     for (var i = n - 1; i >= 0 && i >= n - 6; i--) {
       var q = CHEMIN[i], tele = ENT[q] !== q, cx = centreX(L, ENT[q]), cy = centreY(L, ENT[q]);
+      // Une trappe sous ses pieds (il vient d'en sortir) : il faut d'abord en descendre pour la reprendre.
+      if (tele && ENT[q] === s) break;
       if (!i && !tele) { cx = tx; cy = ty; }
       if (!vue(e, L, x, y, cx, cy, PR - 60)) break;
       wx = cx; wy = cy; vu = true;
@@ -4059,8 +4074,12 @@
     }
     var genre = 4, q = -1, tx, ty;
     if (IDEES.length) {
+      // Le but en cours garde la préférence (moitié de note en plus) : sans elle, le robot hésiterait d'une idée
+      // à l'autre entre deux scarabées. Il ne tire au hasard (parmi ses err + 1 meilleures) qu'un nouveau but.
+      for (i = 0; i < IDEES.length; i++) if (IDEES[i][1] === e.rc[c] && IDEES[i][2] === e.rq[c]) IDEES[i][0] = (IDEES[i][0] * 3) >> 1;
       IDEES.sort(function (p1, p2) { return p2[0] - p1[0] || p1[1] - p2[1] || p1[2] - p2[2]; });
-      var choix = IDEES[alea(Math.min(IDEES.length, F.err + 1))];
+      var garde = IDEES[0][1] === e.rc[c] && IDEES[0][2] === e.rq[c];
+      var choix = garde ? IDEES[0] : IDEES[alea(Math.min(IDEES.length, F.err + 1))];
       genre = choix[1]; q = choix[2]; tx = choix[3]; ty = choix[4];
     } else {
       // Rien à faire : une place des scarabées au hasard (on attend qu'il en apparaisse).
@@ -4126,12 +4145,21 @@
       var ax = e.rwx[c] - e.px[c], ay = e.rwy[c] - e.py[c];
       if (ax * ax + ay * ay < 260 * 260) { reprendre(e, L, c, F); final = e.rwx[c] === e.rex[c] && e.rwy[c] === e.rey[c]; }
     }
-    // Coincé (il veut avancer mais n'avance plus depuis 1,5 s) : il revient au centre de sa case.
+    // Coincé (il veut avancer mais n'avance plus depuis 1,5 s ; par exemple dans le recoin que laissent deux
+    // murs mobiles arrêtés à mi-chemin à cause de lui) : un pas de 70 cm dans une direction libre tirée au
+    // hasard, puis il repense.
     if (k >= e.rs[c]) {
       var mx = e.px[c] - e.rsx[c], my = e.py[c] - e.rsy[c];
       if ((e.jx[c] || e.jy[c]) && mx * mx + my * my < 350 * 350) {
-        e.rwx[c] = caseDe(L, e.px[c]) * CELLULE; e.rwy[c] = caseDe(L, e.py[c]) * CELLULE; final = false;
-        e.rk[c] = k + 12;
+        var depart = alea(8), libre = -1;
+        for (var i8 = 0; i8 < 8 && libre < 0; i8++) {
+          var dd = (depart + i8) & 7;
+          if (vue(e, L, e.px[c], e.py[c], e.px[c] + DIR8[dd][0] * 7, e.py[c] + DIR8[dd][1] * 7, PR - 20)) libre = dd;
+        }
+        if (libre >= 0) { e.rwx[c] = e.px[c] + DIR8[libre][0] * 7; e.rwy[c] = e.py[c] + DIR8[libre][1] * 7; }
+        else { e.rwx[c] = caseDe(L, e.px[c]) * CELLULE; e.rwy[c] = caseDe(L, e.py[c]) * CELLULE; }
+        final = false;
+        e.rk[c] = k + 14;
       }
       e.rs[c] = k + 30; e.rsx[c] = e.px[c]; e.rsy[c] = e.py[c];
     }
@@ -4148,7 +4176,8 @@
       if (cible >= 0) {
         var dx = e.px[cible] + e.vx[cible] * 3 - e.px[c], dy = e.py[cible] + e.vy[cible] * 3 - e.py[c];
         var d = TR.racineEntiere(dx * dx + dy * dy) || 1;
-        if (vue(e, L, e.px[c], e.py[c], e.px[cible], e.py[cible], PR - 40)) {
+        // Au contact, la charge touche à coup sûr (aucun mur ne peut être entre deux explorateurs si proches).
+        if (mieux < (2 * PR + TOUCHE) * (2 * PR + TOUCHE) || vue(e, L, e.px[c], e.py[c], e.px[cible], e.py[cible], PR - 40)) {
           j = [Math.trunc(dx * 100 / d), Math.trunc(dy * 100 / d)]; charge = true;
         }
       }
@@ -4179,7 +4208,7 @@
     // Pour l'appareil (dessin, carrière, bilan) : rien de ceci n'est appelé par le moteur.
     outils: {
       PH_CHOIX: PH_CHOIX, CHOIX: CHOIX, CHOIX_JOUEURS: CHOIX_JOUEURS, ORDRE_EQUIPE: ORDRE_EQUIPE, ORDRE_PRET: ORDRE_PRET, robotDEquipe: robotDEquipe, humain: humain,
-      TICK: TICK, CAMPS: CAMPS, CELLULE: CELLULE, MT: MT, PR: PR, VMAX: VMAX, POOL: POOL, PRISE: PRISE, LACHE: LACHE, VOL: VOL,
+      TICK: TICK, CAMPS: CAMPS, CELLULE: CELLULE, MT: MT, PR: PR, VMAX: VMAX, POOL: POOL, PRISE: PRISE, LACHE: LACHE, VOL: VOL, LOIN: LOIN,
       MODES: MODES, MODES_MENU: MODES_MENU, EQUIPES: EQUIPES, CARTES: CARTES, FORMES: FORMES, NIVEAUX: NIVEAUX, FORCES: FORCES, FORCE_CTL: FORCE_CTL,
       PREPARATION: PREPARATION, ENTRACTE: ENTRACTE, FIN_PARTIE: FIN_PARTIE, RANG_POINTS: RANG_POINTS, DUREE_EN_LIGNE: DUREE_EN_LIGNE, MANCHES_EN_LIGNE: MANCHES_EN_LIGNE,
       CHARGE_DUREE: CHARGE_DUREE, CHARGE_RECHARGE: CHARGE_RECHARGE, CULBUTE: CULBUTE, ETOURDI: ETOURDI, TOUCHE: TOUCHE,

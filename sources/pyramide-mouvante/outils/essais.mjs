@@ -1,346 +1,424 @@
-// Noyau Néon : règles du jeu vérifiées sur la simulation (appelé par scripts/tester-jeux-de-fete.mjs).
-// La plupart des essais préparent un toit où tous les coureurs sont de vrais joueurs immobiles, sans zone de
-// puissance ni fin de manche, placent les coureurs et le noyau à la main, puis font avancer le temps (et bouger
-// les coureurs avec de vrais ordres). Les derniers font jouer des robots : chemins, équité, forces, carrière.
+// Pyramide Mouvante : règles du jeu vérifiées sur la simulation (appelé par scripts/tester-jeux-de-fete.mjs).
+// Les premiers essais préparent une manche où tous les explorateurs sont de vrais joueurs immobiles, sans fin
+// de manche, sans scarabée qui apparaît ni mur qui coulisse tout seul, placent explorateurs et scarabées à la
+// main, puis font avancer le temps (et bouger les explorateurs avec de vrais ordres). Viennent ensuite les huit
+// labyrinthes (symétries, jamais d'enfermement), puis des parties entre robots : murs jamais traversés,
+// chemins, équité, forces, carrière et difficulté.
 export default async function essais({ TR, sim, ok, probleme }) {
-  const O = sim.outils, EV = O.EV;
+  const O = sim.outils, EV = O.EV, C = O.CELLULE;
+  // Pour les parties entre robots : la même simulation, sans la copie de l'état à chaque tick (elle ne sert
+  // qu'au dessin) ; les règles et les robots sont exactement ceux du jeu.
+  const simR = Object.assign({}, sim, { exporter: (e) => JSON.parse(JSON.stringify(e)), importer: (d) => d });
 
-  // Un toit en pleine manche, sans zone ni chrono ; tous les coureurs sont rangés loin du milieu.
-  function toit(mode, carte = 'heliport') {
+  // Une manche en cours : vrais joueurs immobiles, sans fin, sans apparition, sans coulissement programmé.
+  function salle(mode, carte = 'vestibule') {
     const n = sim.modes[mode].equipes.length;
     const s = new TR.Simulation(sim, 4242, { mode, carte, camps: n, ctl: new Array(n).fill(0) });
     while (s.etat.ph !== 1) s.avancer([]);
     const e = s.etat;
-    e.tE = 1e9; e.zt = 0; e.zi = -1; e.zn = -1; e.na = 1e9;
-    for (let c = 0; c < e.nc; c++) placer(e, c, ...coin(e, c));
+    e.tE = 1e9; e.sn = 1e9; e.gk = 1e9; e.ga = -1;
+    for (let i = 0; i < O.POOL; i++) e.sv[i] = 0;
     return s;
   }
-  // Une place libre loin du milieu pour le coureur c (sur un cercle à 80 % du demi-côté, chacun la sienne).
-  function coin(e, c) {
-    for (let i = 0; i < 64; i++) {
-      const d = (c * 8 + i) % 64, r = Math.trunc(e.HS * 80 / 100);
-      const x = Math.trunc(TR.cosinus(d) * r / 1024), y = Math.trunc(TR.sinus(d) * r / 1024);
-      if (O.libre(e, x, y, O.PR + 50)) return [x, y];
-    }
-    return [0, 0];
+  function placer(e, c, x, y) {
+    e.px[c] = x; e.py[c] = y; e.vx[c] = 0; e.vy[c] = 0; e.jx[c] = 0; e.jy[c] = 0;
+    e.ch[c] = 0; e.cu[c] = 0; e.cr[c] = 0; e.pz[c] = -1; e.dz[c] = 0;
   }
-  function placer(e, c, x, y) { deplacer(e, c, x, y); e.jx[c] = 0; e.jy[c] = 0; e.ch[c] = 0; e.cu[c] = 0; e.cr[c] = 0; }
-  // Déplace le coureur c sans toucher à ses chronos (culbute, recharge).
-  function deplacer(e, c, x, y) { e.px[c] = x; e.py[c] = y; e.vx[c] = 0; e.vy[c] = 0; }
-  // Le coureur c porte le noyau (sans bouclier).
-  function donner(e, c) { e.nq = c; e.im[c] = 0; e.nx = e.px[c]; e.ny = e.py[c]; e.nvx = 0; e.nvy = 0; e.ns = 0; }
+  // Une ligne droite libre de longueur long, vers +x, depuis le centre d'une case (loin de la dalle, sans
+  // trappe, sans explorateur garé près d'elle).
+  function couloir(e, long, garer = []) {
+    const L = O.lab(e);
+    for (let v = -L.h; v <= L.h; v++) for (let u = -L.h; u <= L.h; u++) {
+      if (!v) continue;
+      const x = u * C, y = v * C;
+      if (!O.vue(e, L, x, y, x + long, y, O.PR + 10)) continue;
+      let mauvais = false;
+      for (let t = 0; t <= long; t += 200) if (O.trappeSous(L, x + t, y) >= 0) mauvais = true;
+      for (const c of garer) if (Math.abs(e.py[c] - y) < 1500 && e.px[c] > x - 1500 && e.px[c] < x + long + 1500) mauvais = true;
+      if (!mauvais) return [x, y];
+    }
+    return null;
+  }
   let seq = 0;
   const o = (camp, ...ordre) => [camp, ++seq, ...ordre];
   function attendre(s, n, ordres = []) { s.avancer(ordres); for (let i = 1; i < n; i++) s.avancer([]); }
   const evenements = (e, type) => e.ev.filter((v) => v[2] === type);
   const tick = (e) => e.k + 1;
+  const enVol = (e) => { let n = 0; for (let i = 0; i < O.POOL; i++) if (e.sv[i] === 2) n++; return n; };
+  const auSol = (e) => { let n = 0; for (let i = 0; i < O.POOL; i++) if (e.sv[i] === 1) n++; return n; };
 
-  // Charge : ruée de CHARGE_DUREE ticks, puis recharge de CHARGE_RECHARGE avant la suivante.
+  // Ramasser : on prend un scarabée posé en passant dessus ; un scarabée en vol ne se prend qu'une fois posé.
   {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, -3000, 0);
-    attendre(s, 1, [o(0, 1, 100, 0), o(0, 2)]);
-    const v1 = e.vx[0], debut = e.ev.filter((v) => v[2] === EV.CHARGE).length;
-    attendre(s, O.CHARGE_DUREE + 14);
-    const v2 = e.vx[0];
-    attendre(s, 2, [o(0, 2)]);
-    const tropTot = e.nb[0];
-    attendre(s, O.CHARGE_RECHARGE, []);
-    attendre(s, 1, [o(0, 2)]);
-    if (debut !== 1 || v1 < 300) probleme('charge', `départ : ${debut} charge, vitesse ${v1}`);
-    else if (v2 > O.VMAX + 10) probleme('charge', `la ruée dure trop : vitesse ${v2} après ${O.CHARGE_DUREE + 14} ticks`);
-    else if (tropTot !== 1) probleme('charge', 'une deuxième charge part avant la recharge');
-    else if (e.nb[0] !== 2) probleme('charge', 'la charge ne revient pas après la recharge');
-    else ok(`charge : ruée de ${O.CHARGE_DUREE * 50} ms, recharge de ${O.CHARGE_RECHARGE / 20} s`);
-  }
-
-  // Coup d'épaule sur le porteur : culbute d'une seconde, noyau lâché qui roule, personne ne l'attrape tout de
-  // suite ; le coureur relevé est étourdi (sa charge revient ETOURDI ticks plus tard).
-  {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, -1200, 0); placer(e, 1, 200, 0); donner(e, 1);
-    attendre(s, 1, [o(0, 1, 100, 0), o(0, 2)]);
-    let k0 = -1;
-    for (let i = 0; i < 10 && k0 < 0; i++) { s.avancer([]); const c = evenements(e, EV.CHOC); if (c.length) k0 = c[0][1]; }
-    const choc = evenements(e, EV.CHOC)[0];
-    const lache = e.nq === -1, roule = e.nvx > 0, culbute = O.enCulbute(e, 1, tick(e)), attente = e.na - k0;
-    if (!choc || choc[3] !== 0 || choc[4] !== 1 || choc[5] !== 1) probleme('coup d\'épaule', `choc ${JSON.stringify(choc)}`);
-    else if (!lache || !roule) probleme('coup d\'épaule', `noyau : porteur ${e.nq}, vitesse ${e.nvx}, ${e.nvy}`);
-    else if (!culbute || e.cu[1] - k0 !== O.CULBUTE) probleme('coup d\'épaule', `culbute de ${e.cu[1] - k0} ticks`);
-    else if (attente !== O.PRISE_ATTENTE) probleme('coup d\'épaule', `noyau attrapable après ${attente} ticks`);
-    else if (e.nf[0] !== 1 || e.nh[0] !== 1) probleme('coup d\'épaule', `compteurs du chargeur : ${e.nf[0]} noyau fait lâcher, ${e.nh[0]} coup`);
-    else {
-      // Le noyau roule puis s'arrête ; les deux coureurs sont écartés pour qu'il reste libre.
-      deplacer(e, 0, -5000, 0); deplacer(e, 1, -5000, 3000);
-      const x0 = e.nx;
-      let n = 0, debout = false;
-      const avancer = () => { s.avancer([]); if (evenements(e, EV.DEBOUT).some((v) => v[3] === 1)) debout = true; };
-      while ((e.nvx || e.nvy) && n < 60) { avancer(); n++; }
-      const roulee = e.nx - x0;
-      // Relevé à k0 + CULBUTE, étourdi jusqu'à k0 + CULBUTE + ETOURDI.
-      const avant = e.nb[1];
-      while (tick(e) < k0 + O.CULBUTE + O.ETOURDI - 2) avancer();
-      attendre(s, 1, [o(1, 2)]);
-      const etourdi = e.nb[1] === avant;
-      while (tick(e) < k0 + O.CULBUTE + O.ETOURDI + 1) s.avancer([]);
-      attendre(s, 1, [o(1, 2)]);
-      if (n >= 60 || roulee < 500) probleme('noyau', `il roule ${roulee} unités en ${n} ticks`);
-      else if (!debout) probleme('culbute', 'le coureur ne se relève pas');
-      else if (!etourdi || e.nb[1] !== avant + 1) probleme('étourdi', `charges du coureur relevé : ${e.nb[1] - avant} (une attendue, après ${O.ETOURDI / 20} s)`);
-      else ok(`coup d'épaule : culbute de ${O.CULBUTE / 20} s, noyau qui roule ${(roulee / 1000).toFixed(1)} m en ${(n / 20).toFixed(1)} s, attrapable après ${O.PRISE_ATTENTE * 50} ms, charge revenue ${O.ETOURDI / 20} s après la culbute`);
-    }
-  }
-
-  // Le noyau libre : le coureur le plus proche l'attrape ; un vol compte pour le voleur.
-  {
-    const s = toit('chacun4'), e = s.etat;
-    e.nq = -1; e.nx = 0; e.ny = 0; e.nvx = 0; e.nvy = 0; e.na = 0; e.ns = 0; e.nd = 1;
-    placer(e, 0, 500, 0); placer(e, 2, -560, 0);
+    const s = salle('duel'), e = s.etat, p = couloir(e, 3000);
+    placer(e, 0, p[0], p[1]);
+    e.sv[0] = 1; e.sx[0] = p[0] + O.PRISE + 40; e.sy[0] = p[1];
+    attendre(s, 2);
+    const loin = e.sv[0] === 1 && e.sc[0] === 0;
+    e.px[0] = p[0] + 100;
     attendre(s, 1);
-    const p = evenements(e, EV.PRIS).pop();
-    if (e.nq !== 0 || !p || p[3] !== 0 || p[4] !== 1 || p[5] !== 1) probleme('prise', `porteur ${e.nq}, évènement ${JSON.stringify(p)}`);
-    else if (e.npr[0] !== 1 || e.nvo[0] !== 1) probleme('prise', `prises ${e.npr[0]}, vols ${e.nvo[0]}`);
-    else ok('noyau libre : le coureur le plus proche l\'attrape, la prise et le vol sont comptés');
+    const pris = evenements(e, EV.PRIS).pop();
+    e.sv[1] = 2; e.sx[1] = e.px[0]; e.sy[1] = e.py[0]; e.so[1] = tick(e) + 4;
+    attendre(s, 3);
+    const vole = e.sv[1] === 2 && e.sc[0] === 1;
+    attendre(s, 2);
+    if (!loin) probleme('ramasser', 'un scarabée est pris de trop loin');
+    else if (!pris || pris[3] !== 0 || e.pk[0] < 1) probleme('ramasser', `rien de pris en passant dessus (${JSON.stringify(pris)})`);
+    else if (!vole) probleme('ramasser', 'un scarabée en vol est pris avant de se poser');
+    else if (e.sc[0] !== 2 || e.sv[1] !== 0) probleme('ramasser', `le scarabée posé n'est pas pris (${e.sc[0]})`);
+    else ok(`ramasser : on prend un scarabée à moins de ${O.PRISE / 10} cm, un scarabée lâché seulement une fois posé`);
   }
 
-  // Bouclier : qui vient d'attraper le noyau ne peut pas le perdre pendant IMMUNITE ticks.
-  {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, -1200, 0); placer(e, 1, 200, 0); donner(e, 1); e.im[1] = tick(e) + O.IMMUNITE;
-    attendre(s, 8, [o(0, 1, 100, 0), o(0, 2)]);
-    if (!evenements(e, EV.BOUCLIER).length || e.nq !== 1 || O.enCulbute(e, 1, tick(e))) probleme('bouclier', `porteur ${e.nq}, culbute ${O.enCulbute(e, 1, tick(e))}`);
-    else ok(`bouclier : le noyau ne se perd pas pendant ${O.IMMUNITE / 20} s après l'avoir attrapé`);
-  }
-
-  // Le porteur ne charge pas, et court à PORTEUR % de sa vitesse.
-  {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, -4000, 0); donner(e, 0);
-    attendre(s, 30, [o(0, 1, 100, 0), o(0, 2)]);
-    const vp = e.vx[0], charges = e.nb[0];
-    e.nq = -1; e.na = 1e9; e.nx = 0; e.ny = 4000;
-    placer(e, 1, -4000, 1500);
-    attendre(s, 30, [o(1, 1, 100, 0)]);
-    const v = e.vx[1], attendu = Math.trunc(O.VMAX * O.PORTEUR / 100);
-    if (charges) probleme('porteur', 'le porteur a pu charger');
-    else if (Math.abs(vp - attendu) > 3 || Math.abs(v - O.VMAX) > 3) probleme('porteur', `vitesses ${vp} (porteur) et ${v} (attendu ${attendu} et ${O.VMAX})`);
-    else ok(`porteur : il ne charge pas, il court à ${O.PORTEUR} % de sa vitesse`);
-  }
-
-  // Points : 1 par tick au porteur, le double dans la zone de puissance.
-  {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, 0, 0); donner(e, 0);
-    e.zp = [0, 0, 4000, 0]; e.zi = 1; e.zt = 1e9;
-    attendre(s, 10);
-    const dehors = e.sc[0];
-    e.zi = 0;
-    attendre(s, 10);
-    if (dehors !== 10 || e.sc[0] - dehors !== 20 || e.pz[0] !== 10 || e.ps[0] !== 20) probleme('points', `dehors ${dehors}, dedans ${e.sc[0] - dehors}, zone ${e.pz[0]}, possession ${e.ps[0]}`);
-    else if (e.ms[e.eq[0]] !== 30) probleme('points', `points de l'équipe ${e.ms[e.eq[0]]}`);
-    else ok('points : 1 par seconde (au 20e de seconde) pour le porteur, 2 dans la zone de puissance');
-  }
-
-  // Zone de puissance : la première s'allume ZONE_PREMIERE ticks après « Partez ! », chacune est annoncée
-  // ZONE_ANNONCE ticks avant, dure ZONE_DUREE, et la suivante n'est jamais à la même place.
-  {
-    const s = new TR.Simulation(sim, 777, { mode: 'chacun4', carte: 'terrasse', camps: 4, ctl: [0, 0, 0, 0] });
-    while (s.etat.ph !== 1) s.avancer([]);
-    const e = s.etat, t0 = e.t0, annonces = [], zones = [];
-    e.tE = 1e9;
-    while (zones.length < 6) {
-      s.avancer([]);
-      for (const v of e.ev) {
-        if (v[2] === EV.ANNONCE && !annonces.some((a) => a[0] === v[0])) annonces.push([v[0], v[1], v[3]]);
-        if (v[2] === EV.ZONE && !zones.some((a) => a[0] === v[0])) zones.push([v[0], v[1], v[3]]);
-      }
-    }
-    const faux = [];
-    if (zones[0][1] - t0 !== O.ZONE_PREMIERE) faux.push(`première zone au tick ${zones[0][1] - t0}`);
-    for (let i = 0; i < zones.length; i++) {
-      if (!annonces[i] || zones[i][1] - annonces[i][1] !== O.ZONE_ANNONCE) faux.push(`zone ${i} annoncée ${annonces[i] ? zones[i][1] - annonces[i][1] : '?'} ticks avant`);
-      if (annonces[i] && annonces[i][2] !== zones[i][2]) faux.push(`zone ${i} pas à la place annoncée`);
-      if (i && zones[i][1] - zones[i - 1][1] !== O.ZONE_DUREE) faux.push(`zone ${i} après ${zones[i][1] - zones[i - 1][1]} ticks`);
-      if (i && zones[i][2] === zones[i - 1][2]) faux.push(`zone ${i} à la même place que la précédente`);
-    }
-    if (faux.length) probleme('zone', faux.join(' ; '));
-    else ok(`zone de puissance : annoncée ${O.ZONE_ANNONCE / 20} s avant, ${O.ZONE_DUREE / 20} s chacune, jamais deux fois de suite au même endroit`);
-  }
-
-  // Équipes : charger son coéquipier porteur lui prend le noyau sans culbute (et ne compte pas comme une prise) ;
-  // un coéquipier qui ne porte pas n'arrête pas la charge.
-  {
-    const s = toit('equipes'), e = s.etat;
-    placer(e, 0, -1200, 0); placer(e, 1, 200, 0); donner(e, 1);
-    attendre(s, 8, [o(0, 1, 100, 0), o(0, 2)]);
-    const passe = evenements(e, EV.PASSE)[0];
-    if (!passe || e.nq !== 0 || O.enCulbute(e, 1, tick(e))) probleme('passe', `porteur ${e.nq}, évènement ${JSON.stringify(passe)}`);
-    else if (e.npr[0] !== 0) probleme('passe', 'reprendre le noyau à un coéquipier compte comme une prise');
-    else {
-      const s2 = toit('equipes'), f = s2.etat;
-      placer(f, 0, -2500, 0); placer(f, 2, -1200, 0); placer(f, 4, 1000, 0); donner(f, 4);
-      attendre(s2, 14, [o(0, 1, 100, 0), o(0, 2)]);
-      const chocs = evenements(f, EV.CHOC);
-      if (chocs.some((v) => v[4] === 2) || O.enCulbute(f, 2, tick(f))) probleme('équipes', 'un coéquipier qui ne porte pas le noyau est bousculé par la charge');
-      else ok('équipes : on prend le noyau à son coéquipier sans le faire tomber, et la charge ne le renverse jamais');
-    }
-  }
-
-  // Deux charges de face : les deux coureurs culbutent.
-  {
-    const s = toit('duel'), e = s.etat;
-    placer(e, 0, -1100, 0); placer(e, 1, 1100, 0);
-    attendre(s, 8, [o(0, 1, 100, 0), o(0, 2), o(1, 1, -100, 0), o(1, 2)]);
-    const d = evenements(e, EV.DOUBLE)[0];
-    if (!d || !O.enCulbute(e, 0, tick(e)) || !O.enCulbute(e, 1, tick(e))) probleme('face à face', `évènement ${JSON.stringify(d)}`);
-    else ok('face à face : deux charges qui se rencontrent font culbuter les deux coureurs');
-  }
-
-  // Parapet : le noyau lâché près du bord reste sur le toit.
-  {
-    const s = toit('duel'), e = s.etat, H = e.HS;
-    placer(e, 0, H - 2600, 2500); placer(e, 1, H - 1300, 2500); donner(e, 1);
+  // Charger : la victime culbute une seconde et lâche 3 scarabées (ou tous s'il en a moins), qui volent
+  // VOL ticks puis se posent dans sa case ou une case voisine ouverte, hors des murs ; le chargeur ne gagne rien.
+  for (const [avait, lache] of [[5, 3], [2, 2], [0, 0]]) {
+    const s = salle('duel'), e = s.etat, p = couloir(e, 3000), L = O.lab(e);
+    placer(e, 0, p[0], p[1]); placer(e, 1, p[0] + 1300, p[1]); e.sc[1] = avait;
     attendre(s, 1, [o(0, 1, 100, 0), o(0, 2)]);
-    let dehors = 0, choc = false, rebond = false;
-    for (let i = 0; i < 80; i++) {
-      s.avancer([]);
-      if (Math.abs(e.nx) > H - O.NR || Math.abs(e.ny) > H - O.NR) dehors++;
-      if (evenements(e, EV.CHOC).length) choc = true;
-      if (evenements(e, EV.REBOND).length) rebond = true;
+    let choc = null;
+    for (let i = 0; i < 10 && !choc; i++) { choc = evenements(e, EV.CHOC)[0]; if (!choc) s.avancer([]); }
+    const k0 = choc ? choc[1] : 0, vol = enVol(e), cu = e.cu[1] - k0, gagne = e.sc[0];
+    while (tick(e) <= k0 + O.VOL) s.avancer([]);
+    // Les scarabées lâchés se ramassent : le chargeur, resté tout près, peut en prendre une fois posés.
+    const poses = evenements(e, EV.POSE).length, faux = [], total = e.sc[0] + e.sc[1] + auSol(e);
+    for (let i = 0; i < O.POOL; i++) {
+      if (e.sv[i] !== 1) continue;
+      if (O.dansMur(e, L, e.sx[i], e.sy[i], 150)) faux.push(`scarabée dans un mur en (${e.sx[i]}, ${e.sy[i]})`);
+      if (!O.vue(e, L, e.sx[i], e.sy[i], e.px[1], e.py[1], 1) && Math.abs(e.sx[i] - e.px[1]) + Math.abs(e.sy[i] - e.py[1]) > 2 * C + 1000) faux.push('scarabée trop loin');
     }
-    if (!choc || !rebond || dehors) probleme('parapet', `choc ${choc}, rebond ${rebond}, noyau hors du toit ${dehors} fois`);
-    else ok('parapet : le noyau rebondit sur le bord et reste sur le toit');
+    if (!choc || choc[3] !== 0 || choc[4] !== 1 || choc[5] !== lache) probleme('charger', `${avait} scarabées : choc ${JSON.stringify(choc)}`);
+    else if (cu !== O.CULBUTE) probleme('charger', `culbute de ${cu} ticks`);
+    else if (e.sc[1] !== avait - lache || vol !== lache || poses !== lache) probleme('charger', `${avait} scarabées : il en garde ${e.sc[1]}, ${vol} en vol, ${poses} posés`);
+    else if (gagne !== 0 || e.nh[0] !== 1) probleme('charger', 'le chargeur gagne des scarabées en bousculant');
+    else if (total !== avait) probleme('charger', `${avait} scarabées avant, ${total} après`);
+    else if (faux.length) probleme('charger', faux.join(' ; '));
+    else ok(`charger : avec ${avait} scarabées, culbute d'une seconde, ${lache} lâché${lache > 1 ? 's' : ''}, posé${lache > 1 ? 's' : ''} hors des murs après ${O.VOL * 50} ms`);
   }
 
-  // Toits : départs libres et à la même distance du milieu, milieu libre, places de zone libres, et tout le toit
-  // d'un seul tenant : de chaque départ on rejoint le milieu ; partout où le noyau peut s'arrêter, un coureur
-  // peut venir l'attraper.
+  // La charge revient après CHARGE_RECHARGE ; l'explorateur bousculé est étourdi (sa charge revient plus tard).
+  {
+    const s = salle('duel'), e = s.etat, p = couloir(e, 4000);
+    placer(e, 0, p[0], p[1]);
+    attendre(s, 1, [o(0, 1, 100, 0), o(0, 2)]);
+    attendre(s, 3, [o(0, 2)]);
+    const tropTot = e.nb[0];
+    while (tick(e) < e.cr[0]) s.avancer([]);
+    attendre(s, 1, [o(0, 2)]);
+    if (tropTot !== 1) probleme('recharge', 'une deuxième charge part avant la recharge');
+    else if (e.nb[0] !== 2) probleme('recharge', 'la charge ne revient pas');
+    else ok(`charge : ruée de ${O.CHARGE_DUREE * 50} ms, puis ${O.CHARGE_RECHARGE / 20} s avant la suivante`);
+  }
+
+  // Équipes : la charge traverse un coéquipier sans effet (ni culbute, ni scarabée lâché, ni poussée).
+  {
+    const s = salle('equipes'), e = s.etat, garer = [2, 3, 4, 5, 6, 7], p = couloir(e, 3000, garer);
+    placer(e, 0, p[0], p[1]); placer(e, 1, p[0] + 1300, p[1]); e.sc[1] = 5;
+    attendre(s, 12, [o(0, 1, 100, 0), o(0, 2)]);
+    if (!p) probleme('équipes', 'pas de couloir libre');
+    else if (evenements(e, EV.CHOC).length || O.enCulbute(e, 1, tick(e)) || e.sc[1] !== 5) probleme('équipes', `coéquipier bousculé : ${e.sc[1]} scarabées`);
+    else if (Math.abs(e.px[1] - (p[0] + 1300)) > 250 || Math.abs(e.py[1] - p[1]) > 250) probleme('équipes', 'le coéquipier est poussé par la charge');
+    else ok('équipes : la charge passe à travers un coéquipier, sans culbute, sans scarabée lâché');
+  }
+
+  // Deux charges de face : les deux culbutent et lâchent leurs scarabées.
+  {
+    const s = salle('duel'), e = s.etat, p = couloir(e, 3000);
+    placer(e, 0, p[0], p[1]); placer(e, 1, p[0] + 2200, p[1]); e.sc[0] = 4; e.sc[1] = 4;
+    attendre(s, 6, [o(0, 1, 100, 0), o(0, 2), o(1, 1, -100, 0), o(1, 2)]);
+    const d = evenements(e, EV.DOUBLE)[0];
+    if (!d || !O.enCulbute(e, 0, tick(e)) || !O.enCulbute(e, 1, tick(e)) || e.sc[0] !== 1 || e.sc[1] !== 1) probleme('face à face', `évènement ${JSON.stringify(d)}, scarabées ${e.sc[0]} et ${e.sc[1]}`);
+    else ok('face à face : deux charges qui se rencontrent font culbuter les deux explorateurs');
+  }
+
+  // Un mur entre deux explorateurs : la charge ne le traverse pas et ne touche pas l'autre côté.
+  {
+    const s = salle('duel'), e = s.etat, L = O.lab(e);
+    let trouve = null;
+    for (let v = -L.h + 1; v <= L.h - 1 && !trouve; v++) for (let u = -L.h; u < L.h && !trouve; u++) {
+      if (!v || !L.m[O.idBord(L, 2 * u + 1, 2 * v)]) continue;
+      const xm = u * C + (C >> 1);
+      if (O.dansMur(e, L, xm - 545, v * C, O.PR) || O.dansMur(e, L, xm + 545, v * C, O.PR)) continue;
+      trouve = [xm, v * C];
+    }
+    placer(e, 0, trouve[0] - 545, trouve[1]); placer(e, 1, trouve[0] + 545, trouve[1]); e.sc[1] = 5;
+    let traverse = false;
+    s.avancer([o(0, 1, 100, 0), o(0, 2)]);
+    for (let i = 0; i < 12; i++) { s.avancer([]); if (e.px[0] > trouve[0] - O.MT - O.PR + 5) traverse = true; }
+    if (evenements(e, EV.CHOC).length || e.sc[1] !== 5) probleme('mur', 'une charge touche à travers un mur');
+    else if (traverse) probleme('mur', `la charge entre dans le mur (${e.px[0]} pour un mur en ${trouve[0]})`);
+    else ok('mur : une charge contre un mur s\'y arrête et ne touche pas l\'explorateur de l\'autre côté');
+  }
+
+  // Un mur mobile ne se ferme jamais sur un explorateur : il attend qu'il s'en aille, puis finit son chemin.
   {
     const faux = [];
-    for (const [mode, n] of [['duel', 2], ['chacun4', 4], ['chacun8', 8]]) {
-      for (const carte of O.CARTES) {
-        const s = new TR.Simulation(sim, 99, { mode, carte, camps: n, ctl: new Array(n).fill(0) }), e = s.etat;
-        const r = Math.trunc(O.DEPART * e.HS / 1000), nom = `${carte} à ${n}`;
-        if (!O.libre(e, 0, 0, O.NR + 100)) faux.push(`${nom} : milieu occupé`);
-        if ((e.zp.length >> 1) < 4) faux.push(`${nom} : ${e.zp.length >> 1} places de zone`);
-        const g = O.grille(e), centre = O.caseDe(e, g.n, 0) * g.n + O.caseDe(e, g.n, 0);
-        // Cases atteintes depuis le milieu.
-        const atteinte = new Uint8Array(g.n * g.n), file = [centre];
-        atteinte[centre] = 1;
-        while (file.length) {
-          const u = file.pop(), ux = u % g.n, uy = (u - ux) / g.n;
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const vx = ux + dx, vy = uy + dy, v = vy * g.n + vx;
-            if (vx < 0 || vy < 0 || vx >= g.n || vy >= g.n || atteinte[v] || !g.l[v]) continue;
-            atteinte[v] = 1; file.push(v);
-          }
-        }
-        const proche = (x, y) => {
-          const i = O.caseDe(e, g.n, x), j = O.caseDe(e, g.n, y);
-          for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
-            const a = i + di, b = j + dj;
-            if (a >= 0 && b >= 0 && a < g.n && b < g.n && atteinte[b * g.n + a]) return true;
-          }
-          return false;
-        };
-        for (let c = 0; c < n; c++) {
-          const [x, y] = O.caseDepart(e, e.sd[c]), d = Math.round(Math.sqrt(x * x + y * y));
-          if (!O.libre(e, x, y, O.PR + 100)) faux.push(`${nom} : départ ${c} contre un obstacle`);
-          if (Math.abs(d - r) > 20) faux.push(`${nom} : départ ${c} à ${d} du milieu (et non ${r})`);
-          if (!proche(x, y)) faux.push(`${nom} : départ ${c} coupé du milieu`);
-        }
-        for (let z = 0; z < e.zp.length; z += 2) if (!proche(e.zp[z], e.zp[z + 1])) faux.push(`${nom} : place de zone ${z >> 1} coupée du milieu`);
-        // Le noyau : chaque place où il peut rouler depuis le milieu (grille de 10 cm) doit avoir, à moins de PR + NR,
-        // une place de coureur reliée au milieu.
-        const P = 100, m = Math.trunc(2 * e.HS / P), roule = new Uint8Array(m * m), pile = [];
-        const cel = (v) => Math.min(m - 1, Math.max(0, Math.trunc((v + e.HS) / P))), centreP = (i) => -e.HS + i * P + (P >> 1);
-        roule[cel(0) * m + cel(0)] = 1; pile.push(cel(0) * m + cel(0));
-        while (pile.length) {
-          const u = pile.pop(), ux = u % m, uy = (u - ux) / m;
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const vx = ux + dx, vy = uy + dy, v = vy * m + vx;
-            if (vx < 0 || vy < 0 || vx >= m || vy >= m || roule[v] || !O.libre(e, centreP(vx), centreP(vy), O.NR)) continue;
-            roule[v] = 1; pile.push(v);
-          }
-        }
-        let coince = 0;
-        for (let j = 0; j < m && coince < 3; j += 2) {
-          for (let i = 0; i < m && coince < 3; i += 2) {
-            if (!roule[j * m + i]) continue;
-            const x = centreP(i), y = centreP(j);
-            let trouve = false;
-            for (let d = 0; d < 64 && !trouve; d++) {
-              for (const rr of [0, 100, 200, 300, 400, 500, 580]) {
-                const cx = x + Math.trunc(TR.cosinus(d) * rr / 1024), cy = y + Math.trunc(TR.sinus(d) * rr / 1024);
-                if (O.libre(e, cx, cy, O.PR) && proche(cx, cy)) { trouve = true; break; }
-              }
-            }
-            if (!trouve) { coince++; faux.push(`${nom} : noyau hors d'atteinte en (${x}, ${y})`); }
-          }
-        }
-      }
+    for (const [mode, carte] of [['duel', 'galeries'], ['chacun4', 'vestibule'], ['chacun8', 'dedale']]) {
+      const s = salle(mode, carte), e = s.etat, L = O.lab(e);
+      const w = 0, g = L.mg[w], T = 1000 - e.gt[g], porte = O.centreMobile(L, w, T);
+      placer(e, 0, porte[0], porte[1]);
+      e.gt[g] = T; e.gv++;
+      attendre(s, 30);
+      const arrete = e.wp[w] !== T, dedans = O.dansMur(e, L, e.px[0], e.py[0], O.PR - 5);
+      const autres = L.mg.every((gg, ww) => gg !== g || ww === w || e.wp[ww] === T);
+      // Il s'en va : le mur finit son chemin.
+      const u = O.caseDe(L, porte[0]), v = O.caseDe(L, porte[1]);
+      placer(e, 0, u * C, v * C);
+      if (O.dansMur(e, L, u * C, v * C, O.PR)) placer(e, 0, ...O.caseDepart(e, e.sd[0]));
+      attendre(s, 14);
+      if (!arrete || dedans) faux.push(`${carte} : le mur se ferme sur l'explorateur (place ${e.wp[w]}, dans le mur : ${dedans})`);
+      else if (e.wp[w] !== T) faux.push(`${carte} : le mur ne repart pas (place ${e.wp[w]})`);
+      else if (!autres) faux.push(`${carte} : les autres murs du groupe ne bougent pas`);
     }
-    if (faux.length) probleme('toits', faux.slice(0, 8).join(' ; ') + (faux.length > 8 ? ` (et ${faux.length - 8} autres)` : ''));
-    else ok(`toits : ${O.CARTES.length} toits à 2, 4 et 8, départs libres et à égale distance du milieu, toit d'un seul tenant, noyau toujours atteignable`);
+    if (faux.length) probleme('mur mobile', faux.join(' ; '));
+    else ok('murs mobiles : un mur qui coulisse s\'arrête devant un explorateur et repart quand il s\'en va');
   }
 
-  // Chemins des robots : sur chaque toit, un robot seul part de sa place et attrape le noyau au milieu en moins de
-  // 8 s (les autres coureurs, de vrais joueurs, restent immobiles à leur place).
+  // Passages secrets : entrer sur une trappe fait ressortir sur celle d'en face ; pas de retour tant qu'on y
+  // reste ; pas pendant une culbute.
+  {
+    const s = salle('duel', 'sanctuaire'), e = s.etat, L = O.lab(e);
+    const a = L.pas[0], b = L.pas[1];
+    placer(e, 0, a[0] * C, a[1] * C);
+    attendre(s, 1);
+    const p1 = evenements(e, EV.PASSAGE)[0], arrive = e.px[0] === b[0] * C && e.py[0] === b[1] * C;
+    attendre(s, 20);
+    const reste = e.px[0] === b[0] * C && e.py[0] === b[1] * C && e.np[0] === 1;
+    placer(e, 0, ...O.caseDepart(e, e.sd[0])); attendre(s, 1);
+    placer(e, 0, b[0] * C, b[1] * C); attendre(s, 1);
+    const retour = e.px[0] === a[0] * C && e.py[0] === a[1] * C && e.np[0] === 2;
+    placer(e, 0, ...O.caseDepart(e, e.sd[0])); attendre(s, 1);
+    placer(e, 0, a[0] * C, a[1] * C); e.cu[0] = tick(e) + 10;
+    attendre(s, 1);
+    const pasEnCulbute = e.np[0] === 2;
+    if (!p1 || !arrive) probleme('passages', `pas de passage (${JSON.stringify(p1)})`);
+    else if (!reste) probleme('passages', 'l\'explorateur repart aussitôt par la trappe de sortie');
+    else if (!retour) probleme('passages', 'le passage ne marche pas dans l\'autre sens');
+    else if (!pasEnCulbute) probleme('passages', 'un explorateur en culbute passe par la trappe');
+    else ok('passages secrets : on ressort sur la trappe d\'en face, sans repartir tant qu\'on y reste');
+  }
+
+  // Dalle : y entrer fait coulisser tous les murs mobiles d'un coup (et annule le coulissement annoncé), ne
+  // rapporte rien, puis elle remonte DALLE_RECHARGE ticks plus tard.
+  {
+    const s = salle('chacun4', 'colonnade'), e = s.etat, L = O.lab(e), dep = O.caseDepart(e, e.sd[0]);
+    placer(e, 0, ...dep); attendre(s, 1);
+    e.ga = 0; e.gk = tick(e) + 8;
+    const avant = e.gt.slice();
+    placer(e, 0, 0, 0); attendre(s, 1);
+    const k0 = tick(e) - 1, d1 = evenements(e, EV.DALLE)[0];
+    const tous = e.gt.every((t, g) => t === 1000 - avant[g]), annule = e.ga === -1 && e.gk === k0 + O.GLISSE_PERIODE;
+    e.gk = 1e9;
+    placer(e, 0, ...dep); attendre(s, 1); placer(e, 0, 0, 0); attendre(s, 1);
+    const tropTot = e.nd[0] === 1 && e.gt.every((t, g) => t === 1000 - avant[g]);
+    placer(e, 0, ...dep);
+    let prete = false;
+    while (tick(e) <= k0 + O.DALLE_RECHARGE) { s.avancer([]); if (evenements(e, EV.DALLE_PRETE).length) prete = true; }
+    e.gk = 1e9;
+    placer(e, 0, 0, 0); attendre(s, 1);
+    if (!d1 || d1[3] !== 0 || !tous) probleme('dalle', `murs ${avant.join(',')} → ${e.gt.join(',')}, évènement ${JSON.stringify(d1)}`);
+    else if (!annule) probleme('dalle', 'le coulissement annoncé a lieu quand même');
+    else if (!tropTot) probleme('dalle', 'la dalle marche encore avant de remonter');
+    else if (!prete || e.nd[0] !== 2 || !e.gt.every((t, g) => t === avant[g])) probleme('dalle', `la dalle ne remonte pas (prête ${prete}, ${e.nd[0]} fois, murs ${avant.join(',')} → ${e.gt.join(',')})`);
+    else if (e.sc[0] !== 0) probleme('dalle', 'la dalle rapporte des scarabées');
+    else ok(`dalle : tous les murs mobiles coulissent d'un coup, la dalle remonte ${O.DALLE_RECHARGE / 20} s plus tard, sans rien rapporter`);
+  }
+
+  // Coulissements programmés : le premier 5 s après « Partez ! », puis toutes les 6 s à une demi-seconde près,
+  // chacun annoncé 1 s avant, jamais le même groupe deux fois de suite ; le mur fait son chemin en 0,5 s.
+  {
+    const faux = [];
+    for (const [mode, carte] of [['duel', 'urnes'], ['chacun8', 'puits']]) {
+      const n = sim.modes[mode].equipes.length;
+      const s = new TR.Simulation(sim, 777, { mode, carte, camps: n, ctl: new Array(n).fill(0) });
+      while (s.etat.ph !== 1) s.avancer([]);
+      const e = s.etat, t0 = e.t0, L = O.lab(e), annonces = [], glisses = [];
+      e.tE = 1e9;
+      let duree = 0;
+      while (glisses.length < 8) {
+        s.avancer([]);
+        for (const v of e.ev) {
+          if (v[2] === EV.ANNONCE && !annonces.some((x) => x[0] === v[0])) annonces.push([v[0], v[1], v[3]]);
+          if (v[2] === EV.GLISSE && !glisses.some((x) => x[0] === v[0])) { glisses.push([v[0], v[1], v[3]]); duree = -1; }
+        }
+        if (duree < 0 && e.wp.every((p, w) => p === e.gt[L.mg[w]])) duree = tick(e) - 1 - glisses[glisses.length - 1][1];
+      }
+      if (glisses[0][1] - t0 !== 100) faux.push(`${carte} : premier coulissement au tick ${glisses[0][1] - t0}`);
+      for (let i = 0; i < glisses.length; i++) {
+        if (!annonces[i] || glisses[i][1] - annonces[i][1] !== O.GLISSE_ANNONCE || annonces[i][2] !== glisses[i][2]) faux.push(`${carte} : coulissement ${i} mal annoncé`);
+        if (i && Math.abs(glisses[i][1] - glisses[i - 1][1] - O.GLISSE_PERIODE) > 10) faux.push(`${carte} : coulissement ${i} après ${glisses[i][1] - glisses[i - 1][1]} ticks`);
+        if (i && glisses[i][2] === glisses[i - 1][2]) faux.push(`${carte} : le même groupe deux fois de suite`);
+      }
+      if (duree > 1000 / O.GLISSE_PAS + 1) faux.push(`${carte} : un mur met ${duree} ticks à coulisser`);
+    }
+    if (faux.length) probleme('coulissements', faux.join(' ; '));
+    else ok(`coulissements : un groupe de murs toutes les ${O.GLISSE_PERIODE / 20} s environ, annoncé ${O.GLISSE_ANNONCE / 20} s avant, jamais deux fois de suite le même`);
+  }
+
+  // Les huit labyrinthes, à 9, 11 et 13 cases : symétriques par les huit symétries du carré (murs fixes, murs
+  // mobiles, colonnes, trappes, départs), d'un seul tenant quelle que soit la place des murs mobiles (sur leur
+  // bord de départ, d'arrivée, ou à mi-chemin : les deux fermés), départs à la même distance du centre.
+  {
+    const faux = [];
+    let configs = 0;
+    for (let ca = 0; ca < O.CARTES.length; ca++) for (const N of [9, 11, 13]) {
+      const L = O.labyrinthe(ca, N), h = L.h, nom = `${O.CARTES[ca]} à ${N}`;
+      const voulus = N <= 9 ? 2 : 3;
+      if (L.G < voulus) faux.push(`${nom} : ${L.G} groupes de murs mobiles`);
+      // Murs fixes.
+      for (let b = -N; b <= N; b++) for (let a = -N; a <= N; a++) {
+        if (!((a ^ b) & 1) || !L.m[O.idBord(L, a, b)]) continue;
+        for (let g = 1; g < 8; g++) { const p = O.image(g, a, b); if (!L.m[O.idBord(L, p[0], p[1])]) { faux.push(`${nom} : mur fixe (${a}, ${b}) sans son image`); g = 8; } }
+      }
+      // Murs mobiles : chaque mur a ses images dans le même groupe.
+      const cle = (w) => `${L.mob[w * 5]},${L.mob[w * 5 + 1]}>${L.mob[w * 5 + 2]},${L.mob[w * 5 + 3]}`, groupe = {};
+      for (let w = 0; w < L.M; w++) groupe[cle(w)] = L.mg[w];
+      for (let w = 0; w < L.M; w++) for (let g = 1; g < 8; g++) {
+        const p = O.image(g, L.mob[w * 5], L.mob[w * 5 + 1]), q = O.image(g, L.mob[w * 5 + 2], L.mob[w * 5 + 3]);
+        if (groupe[`${p[0]},${p[1]}>${q[0]},${q[1]}`] !== L.mg[w]) { faux.push(`${nom} : mur mobile ${w} sans son image`); break; }
+      }
+      // Colonnes, trappes, départs.
+      const ens = (l) => new Set(l.map((p) => p.join(',')));
+      const cols = []; for (let i = 0; i < L.cols.length; i += 2) cols.push([L.cols[i], L.cols[i + 1]]);
+      // Les deux départs du duel se correspondent par le demi-tour et la diagonale (symétries 3, 4 et 7).
+      for (const [nomL, l, demi, syms] of [['colonne', cols, 1, [1, 2, 3, 4, 5, 6, 7]], ['trappe', L.pas, 2, [1, 2, 3, 4, 5, 6, 7]], ['départ', L.dep, 2, N <= 9 ? [3, 4, 7] : [1, 2, 3, 4, 5, 6, 7]]]) {
+        const s = ens(l);
+        for (const p of l) for (const g of syms) {
+          const q = O.image(g, p[0] * demi, p[1] * demi);
+          if (!s.has(`${q[0] / demi},${q[1] / demi}`)) { faux.push(`${nom} : ${nomL} (${p}) sans son image ${g}`); break; }
+        }
+      }
+      for (let t = 0; t < L.pas.length; t++) if (L.pas[t ^ 1][0] !== -L.pas[t][0] || L.pas[t ^ 1][1] !== -L.pas[t][1]) faux.push(`${nom} : trappes ${t} mal appariées`);
+      const nd = N <= 9 ? 2 : N <= 11 ? 4 : 8;
+      if (ens(L.dep).size !== nd || L.dep.length !== nd) faux.push(`${nom} : ${L.dep.length} départs`);
+      for (const d of L.dep) {
+        if (!d[0] && !d[1]) faux.push(`${nom} : départ sur la dalle`);
+        if (L.pasCase[O.indiceCase(L, d[0], d[1])] >= 0) faux.push(`${nom} : départ sur une trappe`);
+      }
+      // Toutes les places des murs mobiles, groupe par groupe : 0 (départ), 1 (arrivée), 2 (à mi-chemin).
+      const NC = N * N;
+      for (let combi = 0; combi < 3 ** L.G; combi++) {
+        configs++;
+        const etat = [];
+        for (let g = 0, x = combi; g < L.G; g++, x = Math.trunc(x / 3)) etat.push(x % 3);
+        const e = { wp: L.mg.map((g) => (etat[g] === 0 ? 0 : etat[g] === 1 ? 1000 : 500)) };
+        const dist = new Array(NC).fill(-1), file = [O.indiceCase(L, 0, 0)];
+        dist[file[0]] = 0;
+        for (let i = 0; i < file.length; i++) {
+          const w = file[i], u = (w % N) - h, v = Math.trunc(w / N) - h;
+          for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nu = u + du, nv = v + dv;
+            if (nu < -h || nu > h || nv < -h || nv > h) continue;
+            if (O.bordFerme(e, L, O.idBord(L, 2 * u + du, 2 * v + dv))) continue;
+            const n2 = O.indiceCase(L, nu, nv);
+            if (dist[n2] < 0) { dist[n2] = dist[w] + 1; file.push(n2); }
+          }
+        }
+        if (file.length !== NC) { faux.push(`${nom} : ${NC - file.length} cases enfermées (murs ${etat.join('')})`); continue; }
+        const dd = new Set(L.dep.map((d) => dist[O.indiceCase(L, d[0], d[1])]));
+        if (dd.size !== 1) faux.push(`${nom} : départs à des distances différentes du centre (${[...dd]})`);
+      }
+    }
+    if (faux.length) probleme('labyrinthes', faux.slice(0, 8).join(' ; ') + (faux.length > 8 ? ` (et ${faux.length - 8} autres)` : ''));
+    else ok(`labyrinthes : ${O.CARTES.length} labyrinthes à 9, 11 et 13 cases, symétriques, jamais d'enfermement (${configs} places des murs mobiles essayées), départs équivalents`);
+  }
+
+  // Parties entre robots forts (ils chargent beaucoup) : à chaque tick, personne dans un mur, aucun passage à
+  // travers un mur (hors passage secret), aucun coup à travers un mur, scarabées au sol hors des murs et des
+  // trappes, scarabées apparus loin des explorateurs ; aucun robot immobile longtemps.
+  {
+    const faux = [];
+    let ticks = 0, coups = 0, coince = 0;
+    const MODES = [['chacun8', 'dedale'], ['chacun4', 'colonnade'], ['duel', 'sanctuaire'], ['equipes', 'obelisques'], ['duos', 'galeries'], ['chacun8', 'urnes']];
+    for (let m = 0; m < MODES.length; m++) {
+      const [mode, carte] = MODES[m], n = sim.modes[mode].equipes.length;
+      const s = new TR.Simulation(simR, 900 + m, { mode, carte, camps: n, ctl: new Array(n).fill(3) });
+      const e = s.etat;
+      e.nm = 1;
+      const immobile = new Array(n).fill(0), garde = [];
+      let vus = 0;
+      while (!s.resultat && s.k() < 3000) {
+        const L = O.lab(e), avant = { wp: e.wp.slice() }, cases = [], svAvant = e.sv.slice();
+        for (let c = 0; c < n; c++) cases.push([O.caseDe(L, e.px[c]), O.caseDe(L, e.py[c]), e.px[c], e.py[c]]);
+        s.avancer([]);
+        if (e.ph !== 1) continue;
+        ticks++;
+        const nouveaux = e.ev.filter((v) => v[0] > vus);
+        if (e.ev.length) vus = e.ev[e.ev.length - 1][0];
+        const teleporte = new Set(nouveaux.filter((v) => v[2] === EV.PASSAGE).map((v) => v[3]));
+        for (let c = 0; c < n; c++) {
+          if (O.dansMur(e, L, e.px[c], e.py[c], O.PR - 40)) faux.push(`${carte} : explorateur ${c} dans un mur`);
+          // Le chemin du centre pendant le tick ne passe jamais dans un mur : deux centres hors des murs (à un
+          // rayon au moins) reliés par moins de 50 cm restent à plus de 10 cm de tout mur, sauf à travers lui.
+          const [, , x0, y0] = cases[c];
+          if (!teleporte.has(c)) {
+            for (let t = 1; t < 8; t++) {
+              const x = x0 + Math.trunc((e.px[c] - x0) * t / 8), y = y0 + Math.trunc((e.py[c] - y0) * t / 8);
+              if (O.dansMur(e, L, x, y, 100) && (avant.wp === e.wp || O.dansMur(Object.assign({}, e, { wp: avant.wp }), L, x, y, 100))) { faux.push(`${carte} : explorateur ${c} traverse un mur en (${x}, ${y})`); break; }
+            }
+          }
+          // Robot immobile : il ne bouge pas de plus de 20 cm en 4 s, hors culbute.
+          if (garde[c] === undefined || s.k() % 20 === 0) {
+            if (garde[c] && Math.abs(e.px[c] - garde[c][0]) + Math.abs(e.py[c] - garde[c][1]) < 200 && !O.enCulbute(e, c, tick(e))) immobile[c] += 20; else immobile[c] = 0;
+            garde[c] = [e.px[c], e.py[c]];
+            if (immobile[c] >= 80) { coince++; immobile[c] = 0; }
+          }
+        }
+        for (const v of nouveaux) {
+          if (v[2] === EV.CHOC || v[2] === EV.DOUBLE) {
+            coups++;
+            if (!O.vue(e, L, e.px[v[3]], e.py[v[3]], e.px[v[4]], e.py[v[4]], 1)) faux.push(`${carte} : coup à travers un mur`);
+          }
+        }
+        // Scarabées apparus (places passées de libre à posé : les lâchés passent par le vol).
+        for (let i = 0; i < O.POOL; i++) {
+          if (svAvant[i] !== 0 || e.sv[i] !== 1) continue;
+          for (let c = 0; c < n; c++) {
+            const dx = e.sx[i] - e.px[c], dy = e.sy[i] - e.py[c];
+            if (dx * dx + dy * dy < O.LOIN * O.LOIN) faux.push(`${carte} : scarabée apparu à ${Math.round(Math.sqrt(dx * dx + dy * dy))} d'un explorateur`);
+          }
+        }
+        for (let i = 0; i < O.POOL; i++) {
+          if (e.sv[i] !== 1) continue;
+          if (O.dansMur(e, L, e.sx[i], e.sy[i], 150)) faux.push(`${carte} : scarabée dans un mur`);
+          if (O.trappeSous(L, e.sx[i], e.sy[i]) >= 0) faux.push(`${carte} : scarabée sur une trappe`);
+        }
+        if (faux.length > 20) break;
+      }
+      if (!s.resultat) faux.push(`${carte} : la manche ne finit pas`);
+    }
+    if (faux.length) probleme('murs et coups', faux.slice(0, 8).join(' ; ') + (faux.length > 8 ? ` (et ${faux.length - 8} autres)` : ''));
+    else if (coince > 2) probleme('robots coincés', `${coince} fois un robot immobile 4 s`);
+    else ok(`murs et coups : ${ticks} ticks entre robots forts, ${coups} coups, personne dans un mur ni à travers, scarabées hors des murs et des trappes ; robots immobiles 4 s : ${coince} fois`);
+  }
+
+  // Chemins des robots : sur chaque labyrinthe, un robot moyen seul (les autres, de vrais joueurs immobiles à
+  // leur départ) ramasse des scarabées dans les 30 premières secondes, murs mobiles, dalle et passages compris.
   {
     const lents = [];
-    let pire = 0;
+    let pire = 1e9;
     for (const [mode, n] of [['duel', 2], ['chacun4', 4], ['chacun8', 8]]) {
       for (const carte of O.CARTES) {
-        for (const robot of n === 8 ? [0, 1] : [0]) {
-          const ctl = new Array(n).fill(0);
-          ctl[robot] = 2;
-          const s = new TR.Simulation(sim, 31 + robot, { mode, carte, camps: n, ctl }), e = s.etat;
-          while (e.ph !== 1) s.avancer([]);
-          const t0 = e.t0;
-          while (e.nq !== robot && tick(e) - t0 < 300) s.avancer([]);
-          const t = tick(e) - t0;
-          if (t > pire) pire = t;
-          if (e.nq !== robot || t > 160) lents.push(`${carte} à ${n} (place ${robot}) : ${e.nq === robot ? (t / 20).toFixed(1) + ' s' : 'jamais'}`);
-        }
+        const ctl = new Array(n).fill(0);
+        ctl[n - 1] = 2;
+        const s = new TR.Simulation(simR, 31 + n, { mode, carte, camps: n, ctl }), e = s.etat;
+        while (e.ph !== 1) s.avancer([]);
+        const t0 = e.t0;
+        while (tick(e) - t0 < 600) s.avancer([]);
+        if (e.pk[n - 1] < pire) pire = e.pk[n - 1];
+        if (e.pk[n - 1] < 6) lents.push(`${carte} à ${n} : ${e.pk[n - 1]} ramassés`);
       }
     }
     if (lents.length) probleme('chemins', lents.join(' ; '));
-    else ok(`chemins : sur chaque toit, un robot rejoint le noyau en ${(pire / 20).toFixed(1)} s au plus`);
+    else ok(`chemins : sur chaque labyrinthe, un robot moyen seul ramasse au moins ${pire} scarabées en 30 s`);
   }
 
-  // Chemins des robots (suite) : un robot attrape et fait tomber un porteur immobile placé n'importe où.
-  {
-    const rates = [];
-    for (const carte of O.CARTES) {
-      for (let essai = 0; essai < 6; essai++) {
-        const s = new TR.Simulation(sim, 1000 + essai, { mode: 'duel', carte, camps: 2, ctl: [0, 2] }), e = s.etat;
-        while (e.ph !== 1) s.avancer([]);
-        e.tE = 1e9; e.zt = 0; e.zi = -1; e.zn = -1;
-        // Une place libre tirée de la graine.
-        let x = 0, y = 0, a = 12345 + essai * 977 + carte.length * 31;
-        for (let i = 0; i < 200; i++) {
-          a = (a * 1103515245 + 12345) & 0x7fffffff;
-          x = (a % (2 * e.HS - 1600)) - e.HS + 800;
-          a = (a * 1103515245 + 12345) & 0x7fffffff;
-          y = (a % (2 * e.HS - 1600)) - e.HS + 800;
-          if (O.libre(e, x, y, O.PR + 200) && Math.abs(x - e.px[1]) + Math.abs(y - e.py[1]) > 3000) break;
-        }
-        placer(e, 0, x, y); donner(e, 0);
-        const t0 = tick(e);
-        while (e.nq === 0 && tick(e) - t0 < 400) s.avancer([]);
-        if (e.nq === 0) rates.push(`${carte} (${x}, ${y})`);
-      }
-    }
-    if (rates.length) probleme('chasse', `porteur immobile jamais renversé en 20 s : ${rates.join(' ; ')}`);
-    else ok(`chasse : sur chaque toit, un robot renverse un porteur immobile placé n'importe où (${O.CARTES.length * 6} essais)`);
-  }
-
-  // Équité : entre robots de même force, chaque place gagne à son tour.
-  for (const [mode, parties] of [['duel', 60], ['chacun4', 80], ['chacun8', 80], ['equipes', 60]]) {
+  // Équité : entre robots de même force, chaque place gagne à son tour (une manche par partie, labyrinthe tiré
+  // de la graine).
+  for (const [mode, parties] of [['duel', 80], ['chacun4', 60], ['chacun8', 48], ['equipes', 40], ['duos', 40]]) {
     const n = sim.modes[mode].equipes.length, gains = [];
     let nuls = 0;
     for (let g = 1; g <= parties; g++) {
-      const s = new TR.Simulation(sim, g * 104729, { mode, camps: n, ctl: new Array(n).fill(2) });
+      const s = new TR.Simulation(simR, g * 104729, { mode, camps: n, ctl: new Array(n).fill(2) });
+      s.etat.nm = 1;
       while (!s.resultat && s.k() < 30000) s.avancer([]);
       const r = s.resultat.gagnant;
       if (r < 0) nuls++; else gains[r] = (gains[r] || 0) + 1;
@@ -348,19 +426,20 @@ export default async function essais({ TR, sim, ok, probleme }) {
     const nt = Math.max(...sim.modes[mode].equipes) + 1, juste = (parties - nuls) / nt;
     const liste = Array.from({ length: nt }, (_, t) => gains[t] || 0), max = Math.max(...liste);
     if (max > juste * 2.2) probleme(`équité (${mode})`, `victoires ${liste.join(', ')} sur ${parties}`);
-    else ok(`équité (${mode}) : victoires ${liste.join(', ')} sur ${parties} (nuls ${nuls})`);
+    else ok(`équité (${mode}) : victoires ${liste.join(', ')} sur ${parties} manches (nuls ${nuls})`);
   }
 
-  // Robots : les forts battent les faibles.
-  for (const [a, b, min] of [[3, 1, 54], [3, 2, 45], [2, 1, 45]]) {
+  // Robots : les forts battent les faibles (en duel, une manche).
+  for (const [a, b, min] of [[3, 1, 48], [3, 2, 36], [2, 1, 40]]) {
     let g = 0;
     for (let i = 1; i <= 30; i++) for (const sens of [0, 1]) {
-      const s = new TR.Simulation(sim, (i * 2654435761) >>> 0, { ligne: 1, ctl: sens ? [b, a] : [a, b] });
+      const s = new TR.Simulation(simR, (i * 2654435761) >>> 0, { ligne: 1, ctl: sens ? [b, a] : [a, b] });
+      s.etat.nm = 1;
       while (!s.resultat && s.k() < 30000) s.avancer([]);
       if (s.resultat.gagnant === (sens ? 1 : 0)) g++;
     }
     const nom = ['', 'facile', 'moyen', 'difficile'];
-    if (g < min) probleme('robots', `le robot ${nom[a]} ne gagne que ${g} duels sur 60 contre le ${nom[b]}`);
+    if (g < min) probleme('robots', `le robot ${nom[a]} ne gagne que ${g} manches sur 60 contre le ${nom[b]}`);
     else ok(`robots : le ${nom[a]} bat le ${nom[b]} ${g} fois sur 60`);
   }
 
@@ -372,7 +451,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
       let gagnes = 0;
       for (let g = 1; g <= 20 && !gagnes; g++) {
         const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 3 : 1));
-        const s = new TR.Simulation(sim, g * 7919 + niv, { niv, camps: L.n, ctl });
+        const s = new TR.Simulation(simR, g * 7919 + niv, { niv, camps: L.n, ctl });
         while (!s.resultat && s.k() < 30000) s.avancer([]);
         if (s.resultat && s.resultat.gagnant === s.etat.eq[0]) gagnes++;
       }
@@ -380,5 +459,28 @@ export default async function essais({ TR, sim, ok, probleme }) {
     }
     if (durs.length) probleme('carrière', `niveaux jamais gagnés par le robot le plus fort sur 20 parties : ${durs.join(', ')}`);
     else ok('carrière : chaque niveau est gagné par le robot le plus fort (20 essais au plus)');
+  }
+
+  // Difficulté (peu de graines ; la mesure complète est dans outils/sim.mjs niveaux) : le joueur remplacé par
+  // un robot de force 2 gagne souvent les niveaux 1 à 5 ; un robot de force 3 ni toujours ni jamais les
+  // niveaux 16 à 20.
+  {
+    const faux = [], lignes = [];
+    const taux = (niv, f, N) => {
+      const L = O.NIVEAUX[niv - 1];
+      let g = 0;
+      for (let i = 1; i <= N; i++) {
+        const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 3 : 1));
+        const s = new TR.Simulation(simR, i * 104729 + niv, { niv, camps: L.n, ctl });
+        s.etat.fo[0] = f;
+        while (!s.resultat && s.k() < 30000) s.avancer([]);
+        if (s.resultat.gagnant === s.etat.eq[0]) g++;
+      }
+      return Math.round(g * 100 / N);
+    };
+    for (let niv = 1; niv <= 5; niv++) { const t = taux(niv, 2, 16); lignes.push(`${niv}:${t}`); if (t < 45) faux.push(`niveau ${niv} : ${t} % (force 2)`); }
+    for (let niv = 16; niv <= 20; niv++) { const t = taux(niv, 3, 16); lignes.push(`${niv}:${t}`); if (t < 20 || t > 85) faux.push(`niveau ${niv} : ${t} % (force 3)`); }
+    if (faux.length) probleme('difficulté', faux.join(' ; '));
+    else ok(`difficulté (16 graines) : niveaux 1 à 5 en force 2, 16 à 20 en force 3 : ${lignes.join(' ')} %`);
   }
 }

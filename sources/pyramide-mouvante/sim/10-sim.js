@@ -414,6 +414,8 @@
       e.vy[c] += Math.trunc((cy - e.vy[c]) * INERTIE / 16);
       if (!e.jx[c] && !e.jy[c] && abs(e.vx[c]) < 6 && abs(e.vy[c]) < 6) { e.vx[c] = 0; e.vy[c] = 0; }
     }
+    // Jamais plus vite que la ruée, sur chaque axe (un explorateur ne traverse jamais un mur : voir chocs).
+    e.vx[c] = borne(e.vx[c], -CHARGE_VIT, CHARGE_VIT); e.vy[c] = borne(e.vy[c], -CHARGE_VIT, CHARGE_VIT);
     e.px[c] += e.vx[c]; e.py[c] += e.vy[c];
   }
   // Direction voulue (× 100) : celle de la croix, sinon celle où il regarde.
@@ -683,19 +685,24 @@
       toucher(e, L, a, cible, k, alea);
     }
     e.rcible = -1;
-    // Puis on écarte ceux qui se chevauchent (bousculade molle, sans culbute).
+    // Puis on écarte ceux qui se chevauchent (bousculade molle, sans culbute). L'écart d'un tick est borné à
+    // ECART par explorateur : avec la ruée, un explorateur ne se déplace jamais de plus de 48 cm en un tick, si
+    // bien qu'aucune poussée ne le fait passer de l'autre côté d'un mur (il faudrait 108 cm).
     var R2 = 4 * PR * PR;
+    for (a = 0; a < e.nc; a++) { SX[a] = 0; SY[a] = 0; }
     for (a = 0; a < e.nc; a++) {
       if (!e.ac[a]) continue;
       for (b = a + 1; b < e.nc; b++) {
         if (!e.ac[b]) continue;
         var dx = e.px[b] - e.px[a], dy = e.py[b] - e.py[a], d2 = dx * dx + dy * dy;
         if (d2 >= R2) continue;
+        // Une charge traverse un coéquipier sans le pousser (jamais d'effet sur lui).
+        if (e.eq[a] === e.eq[b] && (enCharge(e, a, k) || enCharge(e, b, k))) continue;
         var d = TR.racineEntiere(d2), nx, ny, rec;
-        if (d < 1) { nx = 0; ny = 1024; rec = PR; }
+        if (d < 1) { nx = a & 1 ? 1024 : 0; ny = a & 1 ? 0 : 1024; rec = PR; }
         else { nx = Math.trunc(dx * 1024 / d); ny = Math.trunc(dy * 1024 / d); rec = (2 * PR - d + 1) >> 1; }
-        e.px[a] -= Math.trunc(nx * rec / 1024); e.py[a] -= Math.trunc(ny * rec / 1024);
-        e.px[b] += Math.trunc(nx * rec / 1024); e.py[b] += Math.trunc(ny * rec / 1024);
+        SX[a] -= Math.trunc(nx * rec / 1024); SY[a] -= Math.trunc(ny * rec / 1024);
+        SX[b] += Math.trunc(nx * rec / 1024); SY[b] += Math.trunc(ny * rec / 1024);
         var rv = Math.trunc(((e.vx[b] - e.vx[a]) * nx + (e.vy[b] - e.vy[a]) * ny) / 1024);
         if (rv >= 0) continue;
         var J = Math.trunc(-rv / 2);
@@ -704,7 +711,10 @@
         if (-rv > 120) evenement(e, EV_BOUSCULE, a, b, 0);
       }
     }
+    for (a = 0; a < e.nc; a++) { e.px[a] += borne(SX[a], -ECART, ECART); e.py[a] += borne(SY[a], -ECART, ECART); }
   }
+  // Tables de calcul (hors de l'état : remises à zéro à chaque usage).
+  var SX = [0, 0, 0, 0, 0, 0, 0, 0], SY = [0, 0, 0, 0, 0, 0, 0, 0], ECART = 100;
 
   // Places de départ : coéquipiers côte à côte (par équipe, puis par numéro).
   function placer(e) {
@@ -844,7 +854,9 @@
     else if (e.ph === 1) {
       var L = lab(e);
       programme(e, L, alea, k);
-      for (c = 0; c < e.nc; c++) if (e.ac[c]) bouger(e, c, k);
+      // Les murs d'abord (une charge ne touche jamais à travers un mur), puis les coups et les écarts, puis
+      // les murs encore (un écart pousse un peu).
+      for (c = 0; c < e.nc; c++) if (e.ac[c]) { bouger(e, c, k); coller(e, L, c); }
       chocs(e, L, k, alea);
       for (c = 0; c < e.nc; c++) if (e.ac[c]) coller(e, L, c);
       avancerMurs(e, L, k);

@@ -17,6 +17,7 @@
 
   var DI = new Int16Array(256), PAR = new Int16Array(256), ENT = new Int16Array(256), FI = new Int16Array(256), CHEMIN = new Int16Array(256);
   var VOIS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var DIR8 = [[100, 0], [71, 71], [0, 100], [-71, 71], [-100, 0], [-71, -71], [0, -100], [71, -71]];
 
   // Le bord n est-il fermé pour ce robot ? Les plus forts (prevoit) tiennent pour fermé un mur annoncé qui
   // va se fermer.
@@ -67,6 +68,8 @@
     var wx = centreX(L, s), wy = centreY(L, s), vu = false;
     for (var i = n - 1; i >= 0 && i >= n - 6; i--) {
       var q = CHEMIN[i], tele = ENT[q] !== q, cx = centreX(L, ENT[q]), cy = centreY(L, ENT[q]);
+      // Une trappe sous ses pieds (il vient d'en sortir) : il faut d'abord en descendre pour la reprendre.
+      if (tele && ENT[q] === s) break;
       if (!i && !tele) { cx = tx; cy = ty; }
       if (!vue(e, L, x, y, cx, cy, PR - 60)) break;
       wx = cx; wy = cy; vu = true;
@@ -135,8 +138,12 @@
     }
     var genre = 4, q = -1, tx, ty;
     if (IDEES.length) {
+      // Le but en cours garde la préférence (moitié de note en plus) : sans elle, le robot hésiterait d'une idée
+      // à l'autre entre deux scarabées. Il ne tire au hasard (parmi ses err + 1 meilleures) qu'un nouveau but.
+      for (i = 0; i < IDEES.length; i++) if (IDEES[i][1] === e.rc[c] && IDEES[i][2] === e.rq[c]) IDEES[i][0] = (IDEES[i][0] * 3) >> 1;
       IDEES.sort(function (p1, p2) { return p2[0] - p1[0] || p1[1] - p2[1] || p1[2] - p2[2]; });
-      var choix = IDEES[alea(Math.min(IDEES.length, F.err + 1))];
+      var garde = IDEES[0][1] === e.rc[c] && IDEES[0][2] === e.rq[c];
+      var choix = garde ? IDEES[0] : IDEES[alea(Math.min(IDEES.length, F.err + 1))];
       genre = choix[1]; q = choix[2]; tx = choix[3]; ty = choix[4];
     } else {
       // Rien à faire : une place des scarabées au hasard (on attend qu'il en apparaisse).
@@ -202,12 +209,21 @@
       var ax = e.rwx[c] - e.px[c], ay = e.rwy[c] - e.py[c];
       if (ax * ax + ay * ay < 260 * 260) { reprendre(e, L, c, F); final = e.rwx[c] === e.rex[c] && e.rwy[c] === e.rey[c]; }
     }
-    // Coincé (il veut avancer mais n'avance plus depuis 1,5 s) : il revient au centre de sa case.
+    // Coincé (il veut avancer mais n'avance plus depuis 1,5 s ; par exemple dans le recoin que laissent deux
+    // murs mobiles arrêtés à mi-chemin à cause de lui) : un pas de 70 cm dans une direction libre tirée au
+    // hasard, puis il repense.
     if (k >= e.rs[c]) {
       var mx = e.px[c] - e.rsx[c], my = e.py[c] - e.rsy[c];
       if ((e.jx[c] || e.jy[c]) && mx * mx + my * my < 350 * 350) {
-        e.rwx[c] = caseDe(L, e.px[c]) * CELLULE; e.rwy[c] = caseDe(L, e.py[c]) * CELLULE; final = false;
-        e.rk[c] = k + 12;
+        var depart = alea(8), libre = -1;
+        for (var i8 = 0; i8 < 8 && libre < 0; i8++) {
+          var dd = (depart + i8) & 7;
+          if (vue(e, L, e.px[c], e.py[c], e.px[c] + DIR8[dd][0] * 7, e.py[c] + DIR8[dd][1] * 7, PR - 20)) libre = dd;
+        }
+        if (libre >= 0) { e.rwx[c] = e.px[c] + DIR8[libre][0] * 7; e.rwy[c] = e.py[c] + DIR8[libre][1] * 7; }
+        else { e.rwx[c] = caseDe(L, e.px[c]) * CELLULE; e.rwy[c] = caseDe(L, e.py[c]) * CELLULE; }
+        final = false;
+        e.rk[c] = k + 14;
       }
       e.rs[c] = k + 30; e.rsx[c] = e.px[c]; e.rsy[c] = e.py[c];
     }
@@ -224,7 +240,8 @@
       if (cible >= 0) {
         var dx = e.px[cible] + e.vx[cible] * 3 - e.px[c], dy = e.py[cible] + e.vy[cible] * 3 - e.py[c];
         var d = TR.racineEntiere(dx * dx + dy * dy) || 1;
-        if (vue(e, L, e.px[c], e.py[c], e.px[cible], e.py[cible], PR - 40)) {
+        // Au contact, la charge touche à coup sûr (aucun mur ne peut être entre deux explorateurs si proches).
+        if (mieux < (2 * PR + TOUCHE) * (2 * PR + TOUCHE) || vue(e, L, e.px[c], e.py[c], e.px[cible], e.py[cible], PR - 40)) {
           j = [Math.trunc(dx * 100 / d), Math.trunc(dy * 100 / d)]; charge = true;
         }
       }

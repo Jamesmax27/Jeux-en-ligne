@@ -20,9 +20,11 @@ const dossier = path.join(ICI, '..', 'sim');
 const texte = readdirSync(dossier).filter((f) => f.endsWith('.js')).sort().map((f) => readFileSync(path.join(dossier, f), 'utf8')).join('\n');
 const sim = new Function('window', `"use strict";\n${texte}\nreturn window.JEL_SIM;`)({ JEL_TR: TR });
 const O = sim.outils;
+// Parties entre robots sans la copie de l'état à chaque tick (elle ne sert qu'au dessin) : mêmes règles, plus vite.
+const simR = Object.assign({}, sim, { exporter: (e) => JSON.parse(JSON.stringify(e)), importer: (d) => d });
 
 function jouer(graine, config, avant) {
-  const s = new TR.Simulation(sim, graine, config);
+  const s = new TR.Simulation(simR, graine, config);
   if (avant) avant(s.etat);
   while (!s.resultat && s.k() < 40000) s.avancer([]);
   return s;
