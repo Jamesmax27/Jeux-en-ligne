@@ -46,6 +46,47 @@ function jouer(graine, config) {
 const quoi = process.argv[2] || 'modes';
 const N = Number(process.argv[3]) || 40;
 
+// node sim.mjs apercus : cherche, pour chaque image du jeu (regles.apercu), la graine et le tick où il se passe le
+// plus de choses près du joueur (tarte, tomate et petits pois en vol, machines allumées, un renvoi), tous debout.
+if (quoi === 'apercus') {
+  const IMAGES = [
+    { nom: 1, config: () => ({ niv: 5, camps: 4, ctl: [0, 1, 1, 1] }) },
+    { nom: 2, config: (g) => TR.configMode(sim, { mode: 'equipes', niveau: 2 }, 1, g) },
+    { nom: 3, config: (g) => TR.configMode(sim, { mode: 'chacun8', niveau: 2 }, 1, g) },
+  ];
+  const note = (e) => {
+    if (e.ph !== 1 || e.vi[0] !== O.V_PISTE || e.to[0] < 2) return -1;
+    const loin = e.nc >= 8 ? 6500 : 1e9, px = e.px[0], py = e.py[0];
+    const pres = (x, y) => Math.abs(x - px) < loin && Math.abs(y - py) < loin * 0.8;
+    let tar = 0, tom = 0, poi = 0, ret = 0, lit = 0, deb = 0;
+    for (let i = 0; i < e.qi.length; i++) {
+      const k = e.qk[i], x = k === O.TARTE ? e.qtx[i] : e.qx[i], y = k === O.TARTE ? e.qty[i] : e.qy[i];
+      if (!pres(x, y)) continue;
+      if (k === O.TARTE) tar++; else if (k === O.TOMATE) tom++; else if (k === O.POIS) poi++;
+      if (e.qn[i] > 0 || k === O.PLATE) ret++;
+    }
+    for (let m = 0; m < e.ma.length; m++) if (e.ma[m] > e.k) lit++;
+    for (let c = 0; c < e.nc; c++) if (e.vi[c] === O.V_PISTE) deb++;
+    const sortes = (tar > 0) + (tom > 0) + (poi > 0);
+    return sortes * 3 + Math.min(tar, 3) + Math.min(tom, 2) + Math.min(poi, 5) * 0.3 + Math.min(lit, 4) * 0.6 + (ret ? 3 : 0) - (e.nc - deb) * 1.5;
+  };
+  for (const im of IMAGES) {
+    const meilleurs = [];
+    for (let g = 1; g <= N; g++) {
+      const cfg = im.config(g); cfg.ctl = cfg.ctl.map((x) => x || 2);
+      const s = new TR.Simulation(sim, g, cfg);
+      while (!s.resultat && s.k() < O.PREPARATION + 700) {
+        s.avancer([]);
+        if (s.k() < O.PREPARATION + 120 || s.k() % 2) continue;
+        const v = note(s.etat);
+        if (v > 0) meilleurs.push([v, g, s.k() - O.PREPARATION]);
+      }
+    }
+    meilleurs.sort((x, y) => y[0] - x[0]);
+    console.log('image ' + im.nom + ' : ' + meilleurs.slice(0, 6).map((m) => 'graine ' + m[1] + ' PREPARATION + ' + m[2] + ' (' + m[0].toFixed(1) + ')').join(' · '));
+  }
+  process.exit(0);
+}
 if (quoi === 'modes') {
   for (const mode of O.MODES) {
     const n = sim.modes[mode].equipes.length, nt = Math.max(...sim.modes[mode].equipes) + 1, gains = new Array(nt).fill(0);

@@ -96,7 +96,7 @@
     },
     monScore: function (e, M) {
       var moi = M.moi, t = e.eq[moi], n = O.debout(e, moi) || e.ph !== 1 ? e.to[moi] : 0;
-      var note = e.ph === 1 && !O.debout(e, moi) ? T('hud.sorti') : e.nm > 1 ? T('hud.points', { n: e.pt[t] }) : T('hud.toques', { n: n });
+      var note = e.ph === 1 && !O.debout(e, moi) ? T('hud.sorti') : e.nm > 1 ? T('hud.toques', { n: n }) + ' · ' + T('hud.points', { n: e.pt[t] }) : T('hud.toques', { n: n });
       return { valeur: String(n), note: note };
     },
 
@@ -233,9 +233,9 @@
     // robots (outils/sim.mjs apercus) : projectiles en vol, machines allumées, marmitons bien répartis.
     apercu: function (n) {
       var A = [null,
-        { graine: 9, ticks: O.PREPARATION + 260, config: { niv: 5, camps: 4, ctl: [0, 1, 1, 1] } },
-        { graine: 31, ticks: O.PREPARATION + 330, mode: 'equipes' },
-        { graine: 57, ticks: O.PREPARATION + 300, mode: 'chacun8' }][n] || null;
+        { graine: 34, ticks: O.PREPARATION + 490, config: { niv: 5, camps: 4, ctl: [0, 1, 1, 1] } },
+        { graine: 25, ticks: O.PREPARATION + 310, mode: 'equipes' },
+        { graine: 28, ticks: O.PREPARATION + 184, mode: 'chacun8' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };

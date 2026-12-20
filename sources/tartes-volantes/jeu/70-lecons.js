@@ -176,7 +176,7 @@
     var bord = p.bord !== undefined && t >= p.bord, h = 0;
     if (bord) { var u = Math.min(1, (t - p.bord) / 0.7); h = Math.sin(u * Math.PI) * 0.5 + (u >= 1 ? Math.abs(Math.sin(t * 7)) * 0.12 : 0); cap = Math.PI / 2; }
     var sonne = dans(p.sonne ? [p.sonne] : null, t), poele = dans(p.poele, t);
-    var x = X(q[0]), y = Y(q[1]), r = s * 0.36, nt = valeurA(p.toques, t, 3);
+    var x = X(q[0]), y = Y(q[1]), r = s * 0.5, nt = valeurA(p.toques, t, 3);
     // Ombre.
     ctx.fillStyle = 'rgba(90,60,40,0.25)';
     ctx.beginPath(); ctx.ellipse(x + s * 0.06, y + s * 0.08, r, r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
@@ -259,13 +259,13 @@
     // Machines sur le comptoir.
     sc.machines.forEach(function (m) {
       var x = X(m[0]), y = Y(m[1]), allumee = dans(m[3], t) >= 0, couleur = ['#ffc2d4', '#ff6b6b', '#8ee06a'][m[2]];
-      disque(ctx, x, y, s * 0.42, '#8a8f99'); disque(ctx, x, y, s * 0.34, couleur);
+      disque(ctx, x, y, s * 0.55, '#8a8f99'); disque(ctx, x, y, s * 0.45, couleur);
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(m[4][1], m[4][0]));
-      ctx.fillStyle = '#fff1d6'; ctx.fillRect(s * 0.1, -s * 0.1, s * 0.42, s * 0.2);
+      ctx.fillStyle = '#fff1d6'; ctx.fillRect(s * 0.12, -s * 0.13, s * 0.58, s * 0.26);
       ctx.restore();
       var on = allumee && Math.sin(t * 26) > -0.2;
       if (on) { var g = ctx.createRadialGradient(x, y, 0, x, y, s * 0.8); g.addColorStop(0, 'rgba(255,194,51,0.85)'); g.addColorStop(1, 'rgba(255,194,51,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s * 0.8, 0, Math.PI * 2); ctx.fill(); }
-      disque(ctx, x, y, s * 0.13, on ? '#ffb000' : '#fff6d8');
+      disque(ctx, x, y, s * 0.17, on ? '#ffb000' : '#fff6d8');
     });
     // Marmitons, puis projectiles par-dessus.
     sc.marmitons.forEach(function (p) { marmiton(ctx, s, X, Y, p, t); });
@@ -279,7 +279,7 @@
         ctx.fillStyle = 'rgba(90,60,40,' + (0.15 + 0.3 * cl).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(X(fin[0]), Y(fin[1]), s * (0.15 + 0.35 * cl), 0, Math.PI * 2); ctx.fill();
       }
       var assiette = pr.plate !== undefined && t >= pr.plate;
-      var r = s * (pr.s === 0 ? 0.55 : 0.5) * (1 + h * 0.25);
+      var r = s * (pr.s === 0 ? 0.72 : 0.66) * (1 + h * 0.25);
       if (assiette) {
         ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2;
         var av = position(pr.cles, t - 0.12, true); ctx.beginPath(); ctx.moveTo(X(av[0]), Y(av[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke();

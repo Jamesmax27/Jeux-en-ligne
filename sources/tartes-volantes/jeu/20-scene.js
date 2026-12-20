@@ -768,55 +768,82 @@
     for (var k = 0; k < O.PREPARATION + 40; k++) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000, c, K0 = e.k;
     CU.cle = ''; suivreCuisine(e);
-    // Héros près de nous, face à la caméra ; les autres derrière lui, dans la cuisine.
-    var pos = [[1.2, 4.9], [-1.6, 1.4], [2.9, 0.4], [-3.4, -2.4]];
-    var dirs = [[-30, 95], [40, 90], [-90, 30], [60, 80]];
+    // Héros au premier plan, de trois quarts, qui renvoie une tarte d'un coup de poêle ; au fond, un marmiton
+    // barbouillé de crème et deux autres qui courent.
+    var pos = AFFICHE.pos, dirs = AFFICHE.dirs;
     for (c = 0; c < 4; c++) {
       e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
       e.vi[c] = O.V_PISTE; e.to[c] = 3; e.im[c] = 0; e.ba[c] = -1; e.bk[c] = 0; e.pk[c] = 1; e.pw[c] = 0;
     }
     e.st[0] = 6; e.st[1] = 21; e.st[2] = 42; e.st[3] = 13;
-    e.pk[0] = K0 - 1; e.pw[0] = K0 + 6;                         // poêle levée
-    e.to[1] = 2; e.ba[1] = TARTE; e.bk[1] = K0 - 2; e.im[1] = K0 + 20;   // barbouillé de crème
-    e.to[2] = 1;
-    // Projectiles : une assiette renvoyée qui part, une tomate qui file, des petits pois.
-    e.qi = [1, 2, 3, 4]; e.qk = [PLATE, TOMATE, POIS, POIS]; e.qn = [1, 0, 0, 0]; e.qo = [0, -1, -1, -1];
-    e.qx = [900, 1900, -2600, -2300]; e.qy = [4000, -600, 600, 900]; e.qvx = [-300, 500, 300, 300]; e.qvy = [-400, 100, 0, 60];
-    e.qsx = [900, 3500, -7800, -7800]; e.qsy = [4000, -1000, 600, 600]; e.qtx = e.qsx.slice(); e.qty = e.qsy.slice(); e.q0 = [0, 0, 0, 0]; e.q1 = [0, 0, 0, 0];
-    // Deux machines allumées sur le comptoir du fond.
+    e.to[1] = 1; e.ba[1] = TARTE; e.bk[1] = K0 - 30; e.im[1] = K0 + 2;   // barbouillé de crème
+    e.to[2] = 2;
+    // Projectiles : une tomate qui file au milieu, des petits pois en éventail au fond.
+    e.qi = [2, 3, 4, 5]; e.qk = [TOMATE, POIS, POIS, POIS]; e.qn = [0, 0, 0, 0]; e.qo = [-1, -1, -1, -1];
+    e.qx = AFFICHE.qx; e.qy = AFFICHE.qy; e.qvx = [-400, 60, 0, -60]; e.qvy = [60, 300, 300, 300];
+    e.qsx = [7800, 0, 0, 0]; e.qsy = [1500, -7800, -7800, -7800]; e.qtx = e.qsx.slice(); e.qty = e.qsy.slice(); e.q0 = [0, 0, 0, 0]; e.q1 = [0, 0, 0, 0];
+    // Machines du fond allumées.
     for (var m = 0; m < e.mx.length; m++) { e.ma[m] = 0; e.mr[m] = 0; }
-    var fond = [];
-    for (m = 0; m < e.mx.length; m++) if (e.my[m] < -e.HS) fond.push(m);
-    fond.forEach(function (m, i) { if (i !== 1) { e.ma[m] = K0 + 4; e.mtx[m] = e.px[i ? 3 : 1]; e.mty[m] = e.py[i ? 3 : 1]; e.mcb[m] = i ? 3 : 1; } });
+    for (m = 0; m < e.mx.length; m++) if (e.my[m] < -e.HS || e.mx[m] > e.HS) { e.ma[m] = K0 + 6; e.mtx[m] = e.px[1]; e.mty[m] = e.py[1]; e.mcb[m] = 1; }
     for (c = 0; c < O.CAMPS; c++) {
       var p = G.marmitons[c];
       p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1);
-      p.vitesse = c === 2 ? 2.4 : 0.6; p.phase = 1.2 + c * 0.9; p.man = e.man; p.nt = e.to[c]; p.vi = e.vi[c];
+      p.vitesse = c >= 2 ? 2.4 : 0.3; p.phase = 1.2 + c * 0.9; p.man = e.man; p.nt = e.to[c]; p.vi = e.vi[c];
     }
-    moiPoele = maintenant - 0.05;
-    majMarmitons(e, null, 0, 0, maintenant, 0.016);
+    majMarmitons(e, null, 0, -1, maintenant, 0.016);
+    // Pose du héros : bras levé, poêle tournée vers la tarte qu'il vient de frapper.
+    var h = G.marmitons[0], b = AFFICHE.bras;
+    h.bras[1].rotation.set(b[0], b[1], b[2]); h.corps.rotation.y = h.cap + AFFICHE.torse;
+    h.bras[0].rotation.set(-0.9, 0, 0.7);
+    G.marmitons.forEach(function (q) { q.anneau.visible = false; q.chevron.visible = false; q.souffle.visible = false; });
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(2.6, 2.3, 8.6);
-    cam.lookAt(0.2, 1.05, 2.0);
+    cam.position.set(AFFICHE.cam[0], AFFICHE.cam[1], AFFICHE.cam[2]);
+    cam.lookAt(AFFICHE.vise[0], AFFICHE.vise[1], AFFICHE.vise[2]);
     cadre.cx = 0.5; cadre.cz = 2;
     majMachines(e, K0, maintenant, 0.5);
     majAlertes(e, K0 + 0.5, -1, maintenant);
+    G.bandes.forEach(function (bd) { bd.visible = false; });
     majProjectiles(e, null, 0, K0, maintenant);
-    // Gerbe de crème figée autour du marmiton barbouillé, étoiles blanches au coup de poêle.
-    var graine = 4242;
-    function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
-    for (var n = 0; n < 60; n++) {
-      var q = P[n], a = hasard() * PI * 2, r = 0.2 + hasard() * 0.7, autour = n < 34;
-      q.x = (autour ? -1.6 : 1.05) + Math.cos(a) * r; q.z = (autour ? 1.4 : 4.35) + Math.sin(a) * r * 0.7; q.y = (autour ? 0.9 : 1.6) + hasard() * (autour ? 1.1 : 0.8);
-      q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.7 + hasard() * 0.9;
-      G.part.setColorAt(n, coul.setHex(autour ? (n % 3 ? 0xfff6e6 : 0xffd0dc) : (n % 2 ? 0xffffff : 0xfff3a8)));
+    // La tarte, juste partie de la poêle, et sa traînée d'étincelles.
+    R.scene.updateMatrixWorld(true);
+    var pp = new T3.Vector3(); h.poele.getWorldPosition(pp);
+    var tarte = new T3.Mesh(G.qTarte.geometry, G.qTarte.material), d = AFFICHE.tarte;
+    tarte.position.set(pp.x + d[0], pp.y + d[1], pp.z + d[2]); tarte.rotation.set(d[3], d[4], d[5]); tarte.scale.setScalar(d[6]);
+    R.scene.add(tarte);
+    // Une tomate et des petits pois qui volent au fond.
+    AFFICHE.volants.forEach(function (v) {
+      var mv = new T3.Mesh(v[0] ? G.qPois.geometry : G.qTomate.geometry, G.qTarte.material);
+      mv.position.set(v[1], v[2], v[3]); mv.rotation.set(v[4], v[4] * 2, 0); mv.scale.setScalar(v[5]); R.scene.add(mv);
+    });
+    for (var n = 0; n < 8; n++) {
+      var q = P[n], u = (n + 3) / 11;
+      q.x = pp.x + d[0] * u + Math.sin(n * 2.1) * 0.08; q.y = pp.y + d[1] * u + Math.cos(n * 1.7) * 0.08; q.z = pp.z + d[2] * u;
+      q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.35 + (n % 3) * 0.12;
+      G.part.setColorAt(n, coul.setHex(0xffffff));
+    }
+    // Gouttes de crème autour du marmiton barbouillé.
+    for (n = 8; n < 24; n++) {
+      var q2 = P[n], a = n * 2.4;
+      q2.x = pos[1][0] + Math.cos(a) * (0.3 + (n % 4) * 0.12); q2.z = pos[1][1] + Math.sin(a) * 0.3; q2.y = 0.8 + (n % 5) * 0.18;
+      q2.vx = q2.vy = q2.vz = 0; q2.g = 0; q2.vie = q2.max = 30; q2.s = 0.6;
+      G.part.setColorAt(n, coul.setHex(0xfff6e6));
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
-    S.eclabousser(e, -2200, 2400, TARTE, 0); S.eclabousser(e, 3600, -1500, TOMATE, 0);
+    S.eclabousser(e, pos[1][0] * 1000 + 600, pos[1][1] * 1000 + 300, TARTE, 0); S.eclabousser(e, 3600, -1500, TOMATE, 0);
     majTaches(maintenant + 1);
     S.acclamer(0.9, 999, undefined, maintenant); decor(maintenant);
     R.scene.fog.near = 30; R.scene.fog.far = 150;
+  };
+  // Réglages de l'affiche (positions en m, angles en radians).
+  var AFFICHE = {
+    pos: [[0.5, 0.6], [-3.2, -1.8], [3.0, -2.4], [0.8, -4.6]],
+    dirs: [[-90, 30], [60, 80], [-70, 60], [40, 90]],
+    qx: [2200, -1800, -600, 600], qy: [-1200, -3800, -4100, -3800],
+    bras: [-1.8, 0.2, -1.15], torse: 0.3,
+    tarte: [-1.3, 0.62, 0.05, 0.6, 0.4, -0.35, 1.3],
+    volants: [[0, 2.6, 2.3, -2.6, 0.6, 1.3], [1, -2.4, 1.35, -3.4, 0.2, 1.6], [1, -1.7, 1.5, -3.7, 1.1, 1.6], [1, -1.0, 1.4, -3.9, 2.0, 1.6]],
+    cam: [-2.0, 1.3, 3.05], vise: [-0.15, 1.05, 0.3],
   };
 })();

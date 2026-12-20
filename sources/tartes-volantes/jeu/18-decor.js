@@ -16,7 +16,7 @@
   var F = window.FETE, T3 = F.T3, A = F.atelier, O = F.O, PI = Math.PI, hash = F.hash;
   var D = F.decor = {};
   var M = A.matrice, mel = A.melange, K = 1 / 1000;
-  var SPHERE = new T3.SphereGeometry(1, 20, 14), BOULE = new T3.SphereGeometry(1, 10, 7), RONDE = new T3.SphereGeometry(1, 8, 5);
+  var SPHERE = new T3.SphereGeometry(1, 20, 14), BOULE = new T3.SphereGeometry(1, 10, 7), RONDE = new T3.SphereGeometry(1, 8, 5), MIETTE = new T3.SphereGeometry(1, 5, 3);
   var BOITE = new T3.BoxGeometry(1, 1, 1), CYL = new T3.CylinderGeometry(1, 1, 1, 18), CYL8 = new T3.CylinderGeometry(1, 1, 1, 8);
   var CONE = new T3.ConeGeometry(1, 1, 10), TORE = new T3.TorusGeometry(1, 0.22, 8, 20);
   var DEMI = new T3.SphereGeometry(1, 18, 8, 0, PI * 2, 0, PI / 2);
@@ -317,18 +317,18 @@
     var corps = A.fusion([
       [RONDE, M(0, 0.34, 0, 0, 0, 0, 0.27, 0.32, 0.25), veste],
       [RONDE, M(0, 0.72, 0, 0, 0, 0, 0.19, 0.18, 0.18), 0xffd7b5],
-      [RONDE, M(-0.065, 0.75, 0.16, 0, 0, 0, 0.028, 0.032, 0.02), 0x2a2a33],
-      [RONDE, M(0.065, 0.75, 0.16, 0, 0, 0, 0.028, 0.032, 0.02), 0x2a2a33],
-      [RONDE, M(0, 0.9, 0, 0, 0, 0, 0.17, 0.05, 0.17), 0xffffff],
+      [MIETTE, M(-0.065, 0.75, 0.16, 0, 0, 0, 0.028, 0.032, 0.02), 0x2a2a33],
+      [MIETTE, M(0.065, 0.75, 0.16, 0, 0, 0, 0.028, 0.032, 0.02), 0x2a2a33],
+      [MIETTE, M(0, 0.9, 0, 0, 0, 0, 0.17, 0.05, 0.17), 0xffffff],
       [RONDE, M(0, 1.0, 0, 0, 0, 0, 0.18, 0.12, 0.18), 0xffffff],
-      [RONDE, M(-0.29, 0.6, 0, 0, 0, 0.6, 0.06, 0.18, 0.06), veste],
-      [RONDE, M(0.29, 0.6, 0, 0, 0, -0.6, 0.06, 0.18, 0.06), veste],
-      [RONDE, M(-0.36, 0.76, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffd7b5],
-      [RONDE, M(0.36, 0.76, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffd7b5],
+      [MIETTE, M(-0.29, 0.6, 0, 0, 0, 0.6, 0.06, 0.18, 0.06), veste],
+      [MIETTE, M(0.29, 0.6, 0, 0, 0, -0.6, 0.06, 0.18, 0.06), veste],
+      [MIETTE, M(-0.36, 0.76, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffd7b5],
+      [MIETTE, M(0.36, 0.76, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffd7b5],
     ]);
     var habit = A.fusion([
-      [new T3.TorusGeometry(0.15, 0.045, 6, 12), M(0, 0.56, 0.01, PI / 2, 0, 0), 0xffffff],
-      [new T3.SphereGeometry(1, 10, 6, -0.9, 1.8, PI * 0.45, PI * 0.42), M(0, 0.34, 0, 0, 0, 0, 0.285, 0.34, 0.265), 0xffffff],
+      [new T3.TorusGeometry(0.15, 0.045, 4, 9), M(0, 0.56, 0.01, PI / 2, 0, 0), 0xffffff],
+      [new T3.SphereGeometry(1, 6, 4, -0.9, 1.8, PI * 0.45, PI * 0.42), M(0, 0.34, 0, 0, 0, 0, 0.285, 0.34, 0.265), 0xffffff],
     ]);
     return { corps: corps, habit: habit };
   };
@@ -369,12 +369,12 @@
           var xb = -lm / 2 + 0.6 + i * 0.55 + hash(i * 3 + et * 17 + q * 51) * 0.15, h0 = hash(i * 11 + et * 5 + q * 29), zb = -FOND + 0.15;
           if (h0 < 0.45) {
             var cb = [0xff6f8a, 0xffa23a, 0x7bd84f, 0x9b5de5, 0xffd23d][Math.floor(h0 * 11) % 5], hb = 0.24 + h0 * 0.3;
-            L.l.push([CYL, pose(Bq, M(xb, ye + 0.03 + hb / 2, zb, 0, 0, 0, 0.12, hb, 0.12)), function (x, y) { return mel(cb, 0xffffff, 0.12); }]);
-            L.l.push([CYL, pose(Bq, M(xb, ye + 0.06 + hb, zb, 0, 0, 0, 0.13, 0.05, 0.13)), [0xff5a5f, 0xffffff, 0x4fa6e8][i % 3]]);
+            L.l.push([CYL8, pose(Bq, M(xb, ye + 0.03 + hb / 2, zb, 0, 0, 0, 0.12, hb, 0.12)), function (x, y) { return mel(cb, 0xffffff, 0.12); }]);
+            L.l.push([CYL8, pose(Bq, M(xb, ye + 0.06 + hb, zb, 0, 0, 0, 0.13, 0.05, 0.13)), [0xff5a5f, 0xffffff, 0x4fa6e8][i % 3]]);
           } else if (h0 < 0.7) {
-            L.l.push([SPHERE, pose(Bq, M(xb, ye + 0.2, zb, 0, 0, 0, 0.17, 0.17, 0.15)), [0xffffff, 0x8fd6c0, 0xffc2d4][i % 3]]);
+            L.l.push([BOULE, pose(Bq, M(xb, ye + 0.2, zb, 0, 0, 0, 0.17, 0.17, 0.15)), [0xffffff, 0x8fd6c0, 0xffc2d4][i % 3]]);
           } else if (h0 < 0.85) {
-            for (k = 0; k < 4; k++) L.l.push([CYL, pose(Bq, M(xb, ye + 0.05 + k * 0.035, zb, 0, 0, 0, 0.19, 0.03, 0.19)), k % 2 ? 0xffffff : 0xdff3ff]);
+            for (k = 0; k < 4; k++) L.l.push([CYL8, pose(Bq, M(xb, ye + 0.05 + k * 0.035, zb, 0, 0, 0, 0.19, 0.03, 0.19)), k % 2 ? 0xffffff : 0xdff3ff]);
           }
         }
       }
@@ -421,7 +421,7 @@
     var lisse = maille(A.fusion(L.l), A.matiere(0xffffff, { vertexColors: true, bord: 0.2 }));
     var facettes = maille(A.fusion(L.f), A.matiere(0xffffff, { vertexColors: true, bord: 0.08 }));
     var loin = maille(A.fusion(dehors), A.matiere(0xffffff, { vertexColors: true, bord: 0.25, teinteBord: 0xfffbe0 }));
-    facettes.receiveShadow = lisse.receiveShadow = true; facettes.castShadow = lisse.castShadow = A.qualite > 1;
+    facettes.receiveShadow = lisse.receiveShadow = true; facettes.castShadow = A.qualite > 1;   // bocaux et casseroles : sans ombre portée
     g.add(lisse); g.add(facettes); g.add(loin);
 
     // Les commis, sur les marches (deux rangées sur téléphone), tournés vers la cuisine.
