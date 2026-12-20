@@ -11225,6 +11225,8 @@ void main() {
     var r = reglages();
     $('libTitre').textContent = T(libMode === 'salon' ? 'salon.reglages' : 'libre.titre');
     $('libGo').textContent = T(libMode === 'salon' ? 'salon.ouvrir' : 'libre.go');
+    // « Ouvrir le salon » : repère des essais automatiques (scripts/tester-temps-reel.mjs, test 9).
+    if (libMode === 'salon') $('libGo').setAttribute('data-tr', 'ouvrir'); else $('libGo').removeAttribute('data-tr');
     choixBoutons($('libModes'), MODES.map(function (m) { return { v: m, t: T('mode.' + m), s: T('mode.places', { n: places(m) }) }; }), r.mode, function (v) { r.mode = v; peindreLibre(); });
     $('libModeAide').textContent = T('mode.' + r.mode + '.aide');
     choixBoutons($('libRobots'), [1, 2, 3].map(function (k) { return { v: k, t: T('robots.' + k) }; }), r.niveau, function (v) { r.niveau = v; peindreLibre(); });
