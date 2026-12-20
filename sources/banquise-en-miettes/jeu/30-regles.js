@@ -33,6 +33,7 @@
   var GLISSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5h7M1.5 12h9M2.5 15.5h7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12.5 5.5 22 12l-9.5 6.5z" fill="currentColor"/></svg>';
 
   F.regles = {
+    pseudos: true,                    // pseudos du profil et prénoms des robots (enveloppe, 52-noms)
     actions: [
       { id: 'saut', cle: 'action.saut', svg: SAUT, touches: ['Space'] },
       { id: 'glisse', cle: 'action.glisse', svg: GLISSE, touches: ['Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyX'] },

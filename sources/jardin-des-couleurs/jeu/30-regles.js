@@ -27,6 +27,7 @@
   }
 
   F.regles = {
+    pseudos: true,                    // pseudos du profil et prénoms des robots (enveloppe, 52-noms)
     actions: [],
     fleches: 'croix',                 // flèches à l'écran (écran tactile) : haut, bas, gauche, droite
     musique: {
