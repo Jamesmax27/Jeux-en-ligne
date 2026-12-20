@@ -564,7 +564,19 @@
   S.acclamer = function (f, s, couleur) { G.salle.foule.acclamer(f, s, couleur); };
 
   // --- Partie ------------------------------------------------------------------------------------------------
-  S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; predit.t = -9; if (e) suivrePlateau(e); };
+  // Les plateaux des manches à venir sont bâtis (et leurs programmes de dessin préparés) dès l'entrée dans la
+  // partie : rien n'est créé au passage d'une manche à l'autre.
+  function preparerPlateaux(e) {
+    var np8 = np8De(e), neuf = false;
+    for (var m = 0; m < (e.mc ? e.mc.length : 0); m++) {
+      var nom = O.CARTES[e.mc[m]] || 'plateau', cle = nom + ':' + np8;
+      if (G.plateaux[cle]) continue;
+      G.plateaux[cle] = D.plateau(nom, np8); G.plateaux[cle].groupe.visible = false; R.scene.add(G.plateaux[cle].groupe);
+      neuf = true;
+    }
+    if (neuf) A.prechauffer();
+  }
+  S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; predit.t = -9; if (e) { preparerPlateaux(e); suivrePlateau(e); } };
   // Pendant qu'on refait la suite, le conseil passe en haut (classe fp-repro, style.css) : en bas, il cacherait ma croix.
   var repro = false;
   function marquerRepro(oui) { if (oui !== repro) { repro = oui; document.body.classList.toggle('fp-repro', oui); } }
