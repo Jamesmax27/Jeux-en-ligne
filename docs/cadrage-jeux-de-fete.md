@@ -194,5 +194,7 @@ Demande : six nouveaux jeux qui reprennent **seulement le principe** de sept min
   - flèches à **8 directions** (`F.regles.fleches = 'croix8'` : diagonale quand le doigt est entre deux flèches) ;
   - **manette ronde coupée** (`F.regles.manetteRonde = false`) et toucher direct de la scène (`F.regles.toucher`, pour le puzzle et les éliminés farceurs) ;
   - **pseudos** (`F.regles.pseudos = true`, `jeu/52-noms.js`) : étiquettes au-dessus des personnages d'après `F.scene.positionEcran(e, camp)`, noms des joueurs réunis dans le salon, prénoms des robots tirés de la graine de la partie (mêmes noms sur tous les appareils ; certains robots s'appellent « Joueur <nombre> » comme un vrai joueur sans pseudo), robots dévoilés au bilan ;
-  - 1 contre 1 proposé dans les menus quand le jeu le met dans `MODES_MENU`.
+  - 1 contre 1 proposé dans les menus quand le jeu le met dans `MODES_MENU` ;
+  - étiquettes des pseudos qui ne se recouvrent jamais : « Toi » garde sa place, une étiquette qui en touche une autre monte au-dessus (décalage qui suit en douceur) ; pseudos jamais coupés ; un robot sur cinq environ s'appelle « Joueur <nombre> » ;
+  - bruitages propres à un jeu (`F.regles.sons`, avec les outils `note` et `bruit` de `jeu/40-son.js`) et gamme « nuit » pour la musique.
 - **Limite connue** : le salon montre les pseudos des vrais joueurs réunis ; un joueur attentif peut donc en déduire, en partie, quels personnages sont des robots (comme l'écran « Choisis ton équipe » dit déjà combien de places de chaque équipe sont libres).
