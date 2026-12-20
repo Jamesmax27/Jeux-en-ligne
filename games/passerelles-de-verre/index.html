@@ -9200,7 +9200,12 @@ void main() {
   };
   // Lanterne de papier (forme partagée) : corps et cerclages.
   D.lanterne = function () {
-    var geo = A.fusion([[boule(0.22, 12), M(0, 0, 0, 0, 0, 0, 1, 1.2, 1), 0xffffff], [cyl(0.1, 0.1, 0.05, 10), M(0, 0.27, 0), 0x6a4a2a], [cyl(0.1, 0.1, 0.05, 10), M(0, -0.27, 0), 0x6a4a2a]]);
+    // Lanterne de papier : plus claire au milieu, côtes un peu plus sombres, chapeau et fond de bois.
+    var papier = function (x, y, z, nx, ny) {
+      var cote = Math.abs(Math.sin(Math.atan2(x, z) * 4)) < 0.18 ? 0.72 : 1, v = (0.5 + 0.5 * (1 - Math.abs(ny))) * cote;
+      var n = Math.round(255 * v); return (n << 16) | (Math.round(n * 0.96) << 8) | Math.round(n * 0.9);
+    };
+    var geo = A.fusion([[boule(0.22, 14), M(0, 0, 0, 0, 0, 0, 1, 1.2, 1), papier], [cyl(0.1, 0.1, 0.05, 10), M(0, 0.27, 0), 0x3a2a1a], [cyl(0.1, 0.1, 0.05, 10), M(0, -0.27, 0), 0x3a2a1a]]);
     return geo;
   };
 
@@ -9348,9 +9353,11 @@ void main() {
     liste.push([uvNoir(cyl(0.03, 0.03, 16, 6)), M(0, 0.85, -3.7, 0, 0, PI / 2), 0x9aa2b0]);
     lum.push([cyl(0.022, 0.022, 16, 6), M(0, 0.88, -3.7, 0, 0, PI / 2), 0xffd9a0]);
     for (var x = -8; x <= 8.01; x += 1.6) liste.push([uvNoir(cyl(0.03, 0.035, 0.85, 6)), M(x, 0.42, -3.7), 0x9aa2b0]);
-    // Pavillon au fond (dôme éclairé).
+    // Pavillon au fond : sa porte éclairée et une corniche dorée.
     liste.push([uvBoite(boite(5, 2.6, 2), 5, 2.6, 2), M(0, 1.3, -8.9), 0x4a5070]);
-    lum.push([new T3.SphereGeometry(1.6, 18, 9, 0, PI * 2, 0, PI / 2), M(0, 2.6, -8.9, 0, 0, 0, 1.2, 0.8, 0.9), 0x6a7ad0]);
+    liste.push([uvNoir(boite(5.4, 0.25, 2.4)), M(0, 2.72, -8.9), 0x2c3246]);
+    lum.push([boite(1.3, 1.9, 0.05), M(0, 0.95, -7.88), 0xffd9a0]);
+    lum.push([boite(5.42, 0.06, 0.06), M(0, 2.6, -7.68), 0xffd36a]);
     arbuste(liste, -8.2, -3); arbuste(liste, 8.2, -3);
     g.add(maille(A.fusion(liste, { uv: true }), matImmeubles()));
     g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
@@ -9570,7 +9577,7 @@ void main() {
     G.passerelle = null; G.ca = -1;
     // Lanternes flottantes (la passerelle des lanternes).
     var fl = G.passerelles[1].flottants;
-    G.flottants = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), fl.length);
+    G.flottants = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), fl.length);
     fl.forEach(function (f, i) { G.flottants.setColorAt(i, coul.setHex(f.c)); });
     G.flottants.frustumCulled = false; G.flottants.visible = false; sc.add(G.flottants);
     G.halosFlottants = pointsHalos(fl.length, 2.4); G.halosFlottants.visible = false; sc.add(G.halosFlottants);
@@ -9589,7 +9596,7 @@ void main() {
     G.lueursF = new T3.InstancedMesh(lu, D.additif(0xffffff, { map: A.halo(), opacity: 0.8 }), O.CAMPS);
     var om = new T3.CircleGeometry(0.4, 22); om.rotateX(-PI / 2);
     G.ombres = new T3.InstancedMesh(om, new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, map: A.halo() }), O.CAMPS);
-    G.lanternes = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), O.CAMPS * 2);
+    G.lanternes = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), O.CAMPS * 2);
     G.halosLanternes = pointsHalos(O.CAMPS * 2, 1.3);
     [G.anneaux, G.lueursF, G.ombres, G.lanternes].forEach(function (m, i) {
       m.frustumCulled = false; m.renderOrder = 4 + i; sc.add(m);
@@ -10207,12 +10214,12 @@ void main() {
     for (var j = 0; j < 14; j++) majFunambules(e, e.k - 0.4, -1, t + j * 0.1, 0.1);
     majDalles(e, e.k - 0.4, t);
     ambiance(e, t, 0.016);
-    var h = G.f[best.c], c2 = R.camera, V = AFFICHE.vue || [48, 3.4, 7.2, 0.6, -10, 2.2];
+    var h = G.f[best.c], c2 = R.camera, V = AFFICHE.vue || [50, 2.1, 4.4, 0.7, -7, 1.5];
     cadrer(e);
     c2.fov = V[0]; c2.aspect = R.l / R.h; c2.updateProjectionMatrix();
     var cote = h.g.position.x > 0 ? -1 : 1;
-    c2.position.set(h.g.position.x + cote * V[5], V[1], h.g.position.z + V[2]);
-    c2.lookAt(h.g.position.x * 0.5, V[3], h.g.position.z + V[4]);
+    c2.position.set(h.g.position.x + cote * V[5], h.g.position.y + V[1], h.g.position.z + V[2]);
+    c2.lookAt(h.g.position.x - cote * 0.4, V[3], h.g.position.z + V[4]);
     c2.updateMatrixWorld();
     G.ciel.groupe.position.copy(c2.position);
     G.hemi.intensity = 2.3; G.lune.intensity = 1.8;
@@ -10511,9 +10518,9 @@ void main() {
     // entre robots (outils/sim.mjs apercus) : le joueur au milieu de la passerelle, d'autres autour, des trous.
     apercu: function (n) {
       var A = [null,
-        { graine: 31, ticks: 322, mode: 'chacun8', carte: 'lanternes' },
-        { graine: 51, ticks: 523, mode: 'chacun4', carte: 'losange' },
-        { graine: 14, ticks: 516, mode: 'duos', carte: 'jumelles' }][n] || null;
+        { graine: 7, ticks: 704, mode: 'chacun8', carte: 'lanternes' },
+        { graine: 18, ticks: 610, mode: 'chacun4', carte: 'losange' },
+        { graine: 26, ticks: 690, mode: 'duos', carte: 'jumelles' }][n] || null;
       if (!A) A = { graine: 1, ticks: 300, mode: 'chacun4' };
       var config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       if (A.carte) config.carte = A.carte;

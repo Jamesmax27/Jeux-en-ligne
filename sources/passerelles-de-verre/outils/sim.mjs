@@ -170,7 +170,9 @@ if (quoi === 'modes') {
         let trous = 0, surGrille = 0, enChute = 0;
         for (let q = 0; q < O.NG; q++) if (e.g[q] === -3) trous++;
         for (let c = 0; c < e.nc; c++) { if (e.pi[c] >= 0 && e.pi[c] < e.lp) surGrille++; if (e.tb[c]) enChute++; }
-        const score = surGrille * 2 + Math.min(trous, 5) * 2 + enChute * 3 + (e.pi[0] >= 4 && e.pi[0] < e.lp - 2 ? 6 : 0) + (O.rappelActif(e, e.k) ? 4 : 0);
+        // Une image lisible : beaucoup de funambules sur la passerelle, quelques trous, une ou deux chutes (pas toutes),
+        // le joueur au milieu de la traversée, debout.
+        const score = surGrille * 3 + Math.min(trous, 5) * 2 + Math.min(enChute, 2) * 3 - Math.max(0, enChute - 3) * 3 + (e.pi[0] >= 4 && e.pi[0] < e.lp - 2 && !e.tb[0] ? 8 : 0) + (O.rappelActif(e, e.k) ? 4 : 0);
         res.push({ g, ticks: e.k, score, rel, trous, surGrille, enChute, moi: e.pi[0] });
       }
     }

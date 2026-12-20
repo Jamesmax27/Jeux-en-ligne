@@ -87,7 +87,7 @@
     G.passerelle = null; G.ca = -1;
     // Lanternes flottantes (la passerelle des lanternes).
     var fl = G.passerelles[1].flottants;
-    G.flottants = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), fl.length);
+    G.flottants = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), fl.length);
     fl.forEach(function (f, i) { G.flottants.setColorAt(i, coul.setHex(f.c)); });
     G.flottants.frustumCulled = false; G.flottants.visible = false; sc.add(G.flottants);
     G.halosFlottants = pointsHalos(fl.length, 2.4); G.halosFlottants.visible = false; sc.add(G.halosFlottants);
@@ -106,7 +106,7 @@
     G.lueursF = new T3.InstancedMesh(lu, D.additif(0xffffff, { map: A.halo(), opacity: 0.8 }), O.CAMPS);
     var om = new T3.CircleGeometry(0.4, 22); om.rotateX(-PI / 2);
     G.ombres = new T3.InstancedMesh(om, new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, map: A.halo() }), O.CAMPS);
-    G.lanternes = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff }), O.CAMPS * 2);
+    G.lanternes = new T3.InstancedMesh(D.lanterne(), new T3.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), O.CAMPS * 2);
     G.halosLanternes = pointsHalos(O.CAMPS * 2, 1.3);
     [G.anneaux, G.lueursF, G.ombres, G.lanternes].forEach(function (m, i) {
       m.frustumCulled = false; m.renderOrder = 4 + i; sc.add(m);
@@ -724,12 +724,12 @@
     for (var j = 0; j < 14; j++) majFunambules(e, e.k - 0.4, -1, t + j * 0.1, 0.1);
     majDalles(e, e.k - 0.4, t);
     ambiance(e, t, 0.016);
-    var h = G.f[best.c], c2 = R.camera, V = AFFICHE.vue || [48, 3.4, 7.2, 0.6, -10, 2.2];
+    var h = G.f[best.c], c2 = R.camera, V = AFFICHE.vue || [50, 2.1, 4.4, 0.7, -7, 1.5];
     cadrer(e);
     c2.fov = V[0]; c2.aspect = R.l / R.h; c2.updateProjectionMatrix();
     var cote = h.g.position.x > 0 ? -1 : 1;
-    c2.position.set(h.g.position.x + cote * V[5], V[1], h.g.position.z + V[2]);
-    c2.lookAt(h.g.position.x * 0.5, V[3], h.g.position.z + V[4]);
+    c2.position.set(h.g.position.x + cote * V[5], h.g.position.y + V[1], h.g.position.z + V[2]);
+    c2.lookAt(h.g.position.x - cote * 0.4, V[3], h.g.position.z + V[4]);
     c2.updateMatrixWorld();
     G.ciel.groupe.position.copy(c2.position);
     G.hemi.intensity = 2.3; G.lune.intensity = 1.8;

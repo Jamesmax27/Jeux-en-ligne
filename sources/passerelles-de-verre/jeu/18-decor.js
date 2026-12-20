@@ -490,7 +490,12 @@
   };
   // Lanterne de papier (forme partagée) : corps et cerclages.
   D.lanterne = function () {
-    var geo = A.fusion([[boule(0.22, 12), M(0, 0, 0, 0, 0, 0, 1, 1.2, 1), 0xffffff], [cyl(0.1, 0.1, 0.05, 10), M(0, 0.27, 0), 0x6a4a2a], [cyl(0.1, 0.1, 0.05, 10), M(0, -0.27, 0), 0x6a4a2a]]);
+    // Lanterne de papier : plus claire au milieu, côtes un peu plus sombres, chapeau et fond de bois.
+    var papier = function (x, y, z, nx, ny) {
+      var cote = Math.abs(Math.sin(Math.atan2(x, z) * 4)) < 0.18 ? 0.72 : 1, v = (0.5 + 0.5 * (1 - Math.abs(ny))) * cote;
+      var n = Math.round(255 * v); return (n << 16) | (Math.round(n * 0.96) << 8) | Math.round(n * 0.9);
+    };
+    var geo = A.fusion([[boule(0.22, 14), M(0, 0, 0, 0, 0, 0, 1, 1.2, 1), papier], [cyl(0.1, 0.1, 0.05, 10), M(0, 0.27, 0), 0x3a2a1a], [cyl(0.1, 0.1, 0.05, 10), M(0, -0.27, 0), 0x3a2a1a]]);
     return geo;
   };
 
@@ -638,9 +643,11 @@
     liste.push([uvNoir(cyl(0.03, 0.03, 16, 6)), M(0, 0.85, -3.7, 0, 0, PI / 2), 0x9aa2b0]);
     lum.push([cyl(0.022, 0.022, 16, 6), M(0, 0.88, -3.7, 0, 0, PI / 2), 0xffd9a0]);
     for (var x = -8; x <= 8.01; x += 1.6) liste.push([uvNoir(cyl(0.03, 0.035, 0.85, 6)), M(x, 0.42, -3.7), 0x9aa2b0]);
-    // Pavillon au fond (dôme éclairé).
+    // Pavillon au fond : sa porte éclairée et une corniche dorée.
     liste.push([uvBoite(boite(5, 2.6, 2), 5, 2.6, 2), M(0, 1.3, -8.9), 0x4a5070]);
-    lum.push([new T3.SphereGeometry(1.6, 18, 9, 0, PI * 2, 0, PI / 2), M(0, 2.6, -8.9, 0, 0, 0, 1.2, 0.8, 0.9), 0x6a7ad0]);
+    liste.push([uvNoir(boite(5.4, 0.25, 2.4)), M(0, 2.72, -8.9), 0x2c3246]);
+    lum.push([boite(1.3, 1.9, 0.05), M(0, 0.95, -7.88), 0xffd9a0]);
+    lum.push([boite(5.42, 0.06, 0.06), M(0, 2.6, -7.68), 0xffd36a]);
     arbuste(liste, -8.2, -3); arbuste(liste, 8.2, -3);
     g.add(maille(A.fusion(liste, { uv: true }), matImmeubles()));
     g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));

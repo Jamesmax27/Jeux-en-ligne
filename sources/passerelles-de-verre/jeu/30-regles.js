@@ -289,9 +289,9 @@
     // entre robots (outils/sim.mjs apercus) : le joueur au milieu de la passerelle, d'autres autour, des trous.
     apercu: function (n) {
       var A = [null,
-        { graine: 31, ticks: 322, mode: 'chacun8', carte: 'lanternes' },
-        { graine: 51, ticks: 523, mode: 'chacun4', carte: 'losange' },
-        { graine: 14, ticks: 516, mode: 'duos', carte: 'jumelles' }][n] || null;
+        { graine: 7, ticks: 704, mode: 'chacun8', carte: 'lanternes' },
+        { graine: 18, ticks: 610, mode: 'chacun4', carte: 'losange' },
+        { graine: 26, ticks: 690, mode: 'duos', carte: 'jumelles' }][n] || null;
       if (!A) A = { graine: 1, ticks: 300, mode: 'chacun4' };
       var config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       if (A.carte) config.carte = A.carte;
