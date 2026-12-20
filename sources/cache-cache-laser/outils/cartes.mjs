@@ -2,7 +2,9 @@
 // Cache-Cache Laser : aide au dessin des labyrinthes (à la main, rien de bloquant). Tire au hasard des plans
 // symétriques par les huit symétries du carré, les juge à 7, 9 et 11 pièces de côté (toutes les pièces libres
 // atteignables, aucune vue entre deux places de départ, ouverture, vue la plus longue) et affiche les meilleurs,
-// prêts à recopier dans sim/00-donnees.js.
+// prêts à recopier dans sim/00-donnees.js. Le jeu n'utilise plus que 9 et 11 pièces (la place de départ à 7,
+// d[0] des plans, n'est jamais lue) ; la marche avant de voir un adversaire se mesure ensuite avec
+// node sources/cache-cache-laser/outils/sim.mjs depart (3 m au moins, contrôlé par essais.mjs).
 //   node sources/cache-cache-laser/outils/cartes.mjs <thème> [essais] [graine]
 // Thèmes : colonnes, cellules, cloisons, mixte.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -45,7 +47,7 @@ function tirer() {
 }
 
 const DEPARTS = { 7: [[6, 2], [6, 4], [4, 2]], 9: [[8, 2], [8, 4], [8, 6], [6, 2], [6, 4]], 11: [[10, 2], [10, 4], [10, 6], [10, 8], [8, 2], [8, 4], [8, 6]] };
-// Paires de places qui partent ensemble : 2 joueurs à 7 pièces, 3 ou 4 à 9, de 5 à 8 à 11.
+// Paires de places qui partent ensemble : de 2 à 4 joueurs à 9 pièces, de 5 à 8 à 11 (7 : ancienne taille).
 const PAIRES = { 7: [[0, 4]], 9: [[0, 2], [0, 4], [0, 6], [2, 4], [2, 6], [4, 6], [0, 3], [0, 5], [3, 5]], 11: [] };
 for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) PAIRES[11].push([i, j]);
 const CIBLE = { 7: 0.2, 9: 0.15, 11: 0.12 };

@@ -2,6 +2,8 @@
 // Cache-Cache Laser : outil d'équilibre et de mesure (à la main, rien de bloquant). Fait jouer des robots :
 //   node sources/cache-cache-laser/outils/sim.mjs cartes [n°]   labyrinthes dessinés en lettres, pièces
 //                                                               atteignables, vues entre places de départ
+//   node sources/cache-cache-laser/outils/sim.mjs depart [N]    chaque plan : mètres à marcher avant de voir un
+//                                                               adversaire ; chaque mode : moment des touches
 //   node sources/cache-cache-laser/outils/sim.mjs modes         modes en ligne (victoires par place, durée,
 //                                                               manches finies au chrono, touches)
 //   node sources/cache-cache-laser/outils/sim.mjs duels         robots forts contre faibles (duel)
@@ -12,6 +14,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paires, revele, touchesAuDepart } from './depart.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..', '..', '..');
@@ -31,21 +34,20 @@ function jouer(graine, config, max = 40000) {
 const quoi = process.argv[2] || 'modes';
 
 function paireUtile(N, i, j) {
-  if (N === 7) return i === 0 && j === 4;
   if (N === 9) return [0, 2, 4, 6].includes(i) && [0, 2, 4, 6].includes(j) || [0, 3, 5].includes(i) && [0, 3, 5].includes(j);
   return true;
 }
 if (quoi === 'cartes') {
-  // node sim.mjs cartes [n°] [N] : chaque labyrinthe, à 7, 9 et 11 pièces de côté ; dessin du N demandé
+  // node sim.mjs cartes [n°] [N] : chaque labyrinthe, à 9 et 11 pièces de côté ; dessin du N demandé
   // (11 par défaut). ouverture : part moyenne de l'arène vue d'un point (cases sûres) ; vue la plus longue.
   const seul = process.argv[3] !== undefined ? Number(process.argv[3]) : -1, taille = Number(process.argv[4]) || 11;
   for (let ca = 0; ca < O.CARTES.length; ca++) {
     if (seul >= 0 && ca !== seul) continue;
-    for (const N of [7, 9, 11]) {
+    for (const N of [9, 11]) {
       const G = O.grilleDe(ca, N), places = [];
       for (let i = 0; i < 8; i++) places.push(O.placeAnneau(ca, N, i));
       const vues = [];
-      // Seules comptent les places qui partent ensemble : 2 joueurs à 7 pièces, 3 ou 4 à 9, de 5 à 8 à 11.
+      // Seules comptent les places qui partent ensemble : de 2 à 4 joueurs à 9 pièces, de 5 à 8 à 11.
       for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) if (paireUtile(N, i, j) && O.voit(G, places[i][0], places[i][1], places[j][0], places[j][1])) vues.push(i + '-' + j);
       let nlibres = 0;
       for (let v = -N + 1; v < N; v += 2) for (let u = -N + 1; u < N; u += 2) if (G.sur[2 * (v + N) * G.NF + 2 * (u + N)]) nlibres++;
@@ -73,6 +75,25 @@ if (quoi === 'cartes') {
         console.log(lignes.join('\n'));
       }
     }
+  }
+} else if (quoi === 'depart') {
+  // Pour chaque plan : mètres que deux joueurs partis ensemble doivent marcher (chacun) avant de pouvoir se
+  // voir, paire la plus proche à 9 et à 11 pièces. Puis, pour chaque mode et chaque plan, entre robots de
+  // force 2 : part des touches dans les 3 premières secondes d'une manche et médiane de la première touche.
+  const G = Number(process.argv[3]) || 24;
+  for (let ca = 0; ca < O.CARTES.length; ca++) {
+    const l = [];
+    for (const N of [9, 11]) {
+      let min = Infinity, ou = '';
+      for (const [i, j] of paires(N)) { const m = revele(O, ca, N, i, j); if (m < min) { min = m; ou = i + '-' + j; } }
+      l.push(`${N} pièces : ${min.toFixed(1)} m (${ou})`);
+    }
+    console.log(`${O.CARTES[ca].padEnd(9)} ${l.join(' · ')}`);
+  }
+  for (const mode of O.MODES) {
+    const r = touchesAuDepart(TR, sim, mode, { graines: G, force: 2 }), parCarte = [];
+    for (const carte of O.CARTES) { const c = touchesAuDepart(TR, sim, mode, { graines: Math.max(4, G >> 2), force: 2, carte }); parCarte.push(`${carte} ${Math.round(c.avant3 * 100)} %/${c.mediane.toFixed(1)} s`); }
+    console.log(`${mode.padEnd(8)} touches avant 3 s ${(r.avant3 * 100).toFixed(1)} %, 1re touche médiane ${r.mediane.toFixed(1)} s (${r.manches} manches) · ${parCarte.join(', ')}`);
   }
 } else if (quoi === 'modes') {
   const N = Number(process.argv[3]) || 40;

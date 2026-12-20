@@ -1,7 +1,8 @@
 // Cache-Cache Laser : règles du jeu vérifiées sur la simulation (appelé par scripts/tester-jeux-de-fete.mjs).
 // Les premiers essais préparent une manche où tous les joueurs sont de vrais joueurs immobiles, sans fin au
 // chrono, les placent à la main, puis font avancer le temps (avec de vrais ordres). Les derniers font jouer des
-// robots : labyrinthes, chemins, équité par place, forces, carrière.
+// robots : labyrinthes, départ, chemins, équité par place, forces, carrière.
+import { reveleMin, touchesAuDepart } from './depart.mjs';
 export default async function essais({ TR, sim, ok, probleme, jouer }) {
   const O = sim.outils, EV = O.EV;
 
@@ -291,6 +292,26 @@ export default async function essais({ TR, sim, ok, probleme, jouer }) {
     else ok(`labyrinthes : ${O.CARTES.length} plans symétriques par quart de tour, toutes les pièces atteignables, départs libres et hors de vue au « Partez »`);
   }
 
+  // Pas de face-à-face dès le « Partez » : deux joueurs qui partent ensemble doivent marcher au moins 3 m
+  // chacun avant de pouvoir se voir (chaque plan, 9 et 11 pièces), et, entre robots faciles, peu de touches
+  // dans les 3 premières secondes d'une manche (au plus 15 %, à 2, à 4 et à 8).
+  {
+    const fautes = [], mins = [];
+    for (let ca = 0; ca < O.CARTES.length; ca++) for (const N of [9, 11]) {
+      const r = reveleMin(O, ca, N);
+      mins.push(r.min);
+      if (r.min < 3) fautes.push(`${O.CARTES[ca]} ${N} : les places ${r.ou.join(' et ')} se voient après ${r.min} m`);
+    }
+    const mesures = [];
+    for (const mode of ['duel', 'chacun4', 'chacun8']) {
+      const r = touchesAuDepart(TR, sim, mode, { graines: 16, force: 2 });
+      mesures.push(`${mode} ${Math.round(r.avant3 * 100)} % (1re touche : médiane ${r.mediane.toFixed(1)} s)`);
+      if (r.avant3 > 0.15) fautes.push(`${mode} : ${Math.round(r.avant3 * 100)} % des touches avant 3 s`);
+    }
+    if (fautes.length) probleme('départ', fautes.slice(0, 4).join(' ; '));
+    else ok(`départ : au moins ${Math.min(...mins)} m de marche avant de voir un adversaire ; touches avant 3 s : ${mesures.join(', ')}`);
+  }
+
   // Robots jamais coincés : en partie, un robot en jeu ne reste pas plus de 8 s sur place (pauses comprises).
   {
     let coinces = 0, parties = 0;
@@ -319,7 +340,7 @@ export default async function essais({ TR, sim, ok, probleme, jouer }) {
   // Équité : chaque place gagne autant que les autres entre robots égaux (duel, 4, 8, 4 contre 4, 4 équipes de 2).
   {
     const lignes = [], fautes = [];
-    for (const [mode, N] of [['duel', 80], ['chacun4', 80], ['chacun8', 64], ['equipes', 60], ['duos', 64]]) {
+    for (const [mode, N] of [['duel', 80], ['chacun4', 80], ['chacun8', 160], ['equipes', 60], ['duos', 64]]) {
       const eqs = sim.modes[mode].equipes, nt = Math.max(...eqs) + 1, gains = new Array(nt).fill(0);
       let nuls = 0;
       for (let g = 1; g <= N; g++) {
