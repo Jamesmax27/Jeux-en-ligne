@@ -3,8 +3,9 @@
 //   node scripts/tester-jeux-de-fete.mjs [id…]
 //
 // Un jeu de fête est un dossier sources/<id>/ dont l'assembleur utilise sources/fete-commun/. Pour chacun :
-//   - contrat : mode caché à 2 places en premier (mode par défaut du moteur), modes proposés au joueur
-//     de 2 à 8 places, cartes, 20 niveaux au moins, fiche game.json d'accord (niveaux, étoiles, places) ;
+//   - contrat : mode à 2 places en premier (mode par défaut du moteur ; caché dans les trois premiers jeux,
+//     proposé dans les suivants), modes proposés au joueur de 2 à 8 places, cartes, 20 niveaux au moins,
+//     fiche game.json d'accord (niveaux, étoiles, places) ;
 //   - chaque mode en ligne joué entre robots jusqu'au bout (gagnant valide), rejoué à l'identique, et
 //     repris depuis un instantané pris en cours de partie (même fin) ; état fait seulement d'entiers ;
 //   - équipes en ligne : premiers arrivés dans la même équipe, choix des équipes (échange avec un robot,
@@ -178,7 +179,6 @@ async function testerJeu(TR, id) {
   if (!modes.length || places(modes[0]) !== 2) defauts.push(`le premier mode (${modes[0]}) doit avoir 2 places : c'est le mode par défaut du moteur`);
   if (!menu.length) defauts.push('outils.MODES_MENU manque');
   for (const m of menu) if (!sim.modes[m] || places(m) < 2 || places(m) > 8) defauts.push(`mode proposé « ${m} » absent ou hors de 2 à 8 places`);
-  if (menu.includes(modes[0])) defauts.push(`le mode « ${modes[0]} » est caché : il ne doit pas être proposé`);
   const max = Math.max(...menu.map(places));
   if (fiche.places !== max) defauts.push(`game.json « places » vaut ${fiche.places}, ${max} attendu`);
   if (!Array.isArray(sim.cartes) || sim.cartes.length < 2) defauts.push('au moins deux cartes (sim.cartes) : le serveur groupe les joueurs par carte');
@@ -188,7 +188,7 @@ async function testerJeu(TR, id) {
   if (fiche.etoiles !== 3 * niveaux) defauts.push(`game.json « etoiles » vaut ${fiche.etoiles}, ${3 * niveaux} attendu`);
   if (fiche.temps_reel !== true) defauts.push('game.json : « temps_reel » manque');
   if (defauts.length) probleme('contrat', defauts.join(' ; '));
-  else ok(`contrat : mode caché « ${modes[0]} », ${menu.length} modes proposés (${menu.map((m) => `${m} ${places(m)}`).join(', ')}), ${sim.cartes.length} cartes, ${niveaux} niveaux`);
+  else ok(`contrat : mode par défaut « ${modes[0]} »${menu.includes(modes[0]) ? '' : ' (caché)'}, ${menu.length} modes proposés (${menu.map((m) => `${m} ${places(m)}`).join(', ')}), ${sim.cartes.length} cartes, ${niveaux} niveaux`);
 
   // 2. Modes en ligne entre robots : fin, gagnant, rejeu, reprise, entiers.
   for (const m of menu) {

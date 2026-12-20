@@ -103,7 +103,12 @@
   // --- Noms ----------------------------------------------------------------------------------------
   // Pendant la partie, chacun n'est qu'une couleur (on ne sait pas qui est un robot) ; « Toi » pour soi.
   // En chacun pour soi, la couleur d'un camp est celle de son équipe (une équipe par joueur).
-  F.nomCamp = function (e, c, moi) { return c === moi ? T('nom.toi') : T('couleur.' + (e.eq[c] & 7)); };
+  // Jeu avec pseudos (F.regles.pseudos, jeu/52-noms.js) : le pseudo, ou le prénom inventé d'un robot.
+  F.nomCamp = function (e, c, moi) {
+    if (c === moi) return T('nom.toi');
+    var nm = F.noms && F.noms.actif() ? F.noms.nom(c) : '';
+    return nm || T('couleur.' + (e.eq[c] & 7));
+  };
   F.nomEquipe = function (e, t) { return e.nt === e.n ? T('couleur.' + (t & 7)) : T('equipe.' + (t & 7)); };
   // Au bilan, on dévoile qui était un robot (en ligne) ou un vrai joueur.
   F.quiEst = function (e, c, moi, enLigne) {

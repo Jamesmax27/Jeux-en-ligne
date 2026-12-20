@@ -158,3 +158,44 @@ Contrôle des décors à la main (18 décembre 2026, navigateur ; outils gardés
 - Fluidité non mesurée sur de vrais téléphones, surtout depuis les nouveaux décors du 18 décembre 2026 (trois niveaux de qualité : 2 sur ordinateur, 1 sur téléphone, 0 sur appareil lent : plus d'ombres portées, spectateurs animés une image sur quatre, animaux du Jardin figés ; la descente est automatique : `A.baisser` de l'atelier commun quand les images dépassent 40 ms (`S.lenteur` de chaque jeu, puis netteté réduite), et, sur téléphone comme sur ordinateur, quand plus de la moitié des images dépassent 25 ms pendant 240 images de suite (`A.rythme` : grand écran sur une carte graphique intégrée ou téléphone moyen, où le jeu resterait à 30 images par seconde avec ses ombres ; seules les ombres sont alors coupées, la foule et les animaux restent animés) ; depuis le 19 décembre 2026, une coupure des ombres décidée en pleine manche attend le moment calme suivant, section 8.1). Sur le PC du propriétaire (Intel Iris Xe), les trois jeux tiennent 60 images par seconde jusqu'en 1920 × 1080.
 - Pas de pseudo pendant la partie (robots cachés, aucune modification du lanceur).
 - Une partie en ligne s'arrête sur le serveur au bout de 20 minutes (moteur commun) : une partie de 3 manches dure environ 3 min 30 (2 minutes dans le Jardin, où la manche finit quand tout est fleuri).
+
+## 11. Six nouveaux jeux de fête (décisions du propriétaire du 20 décembre 2026)
+
+Demande : six nouveaux jeux qui reprennent **seulement le principe** de sept mini-jeux de fête (deux principes d'esquive réunis en un seul jeu). Univers, décors, dessins, personnages et noms sont inventés : aucun nom, objet ni décor des mini-jeux d'origine, ni dans les jeux, ni dans la documentation, ni dans les textes des pages. Réactifs, compris tout de suite, très détaillés, complets et beaux. Toutes les questions ont été posées avant le développement (listes à cocher) ; voici les réponses.
+
+### 11.1 Communes aux six jeux
+
+- **3D, comme les trois premiers** (le puzzle reste à plat). Référence visuelle : Banquise en Miettes, version 5.
+- **Modes** : 1 contre 1 (**proposé dans les menus**, nouveau), chacun pour soi à 4, chacun pour soi à 8, 4 contre 4, 4 équipes de 2. Format inchangé : carrière de 20 niveaux (60 étoiles, leçons animées), partie libre, en ligne en 3 manches avec podium, partie rapide et partie privée par code, hors connexion contre des robots.
+- **Pseudos du profil** au-dessus des vrais joueurs (`noms: 1`, `docs/cadrage-temps-reel.md`, section 26) ; les robots portent un **prénom inventé** et ne sont dévoilés qu'au bilan.
+- **Téléphone : croix de flèches et boutons d'action**, pas de manette ronde au doigt.
+- « Bousculer » est une **bousculade de dessin animé**, accessible dès 6 ans : coup d'épaule par un bouton, culbute, étoiles, relevé au bout d'une seconde.
+- Jeu 1 clair, **6 ans et plus** ; jeux 2 à 6 **plus sombres, 10 ans et plus, sans horreur**.
+- **Une pull request par jeu**, tous d'une traite, sans validation intermédiaire ; un jeu modèle (Noyau Néon) d'abord, puis les cinq autres en parallèle. Aucune fusion sans l'accord écrit du propriétaire.
+- Les trois premiers jeux recevront aussi les pseudos et le 1 contre 1 à la fin, dans une pull request à part. À savoir pour celle-ci : la première lettre d'un code de salon donne le mode (`modeDuCode` de `jeu/60-menus.js`, modulo le nombre de modes proposés) ; passer de 4 à 5 modes change le mode lu dans un même code entre deux versions du jeu (sans effet sur une partie déjà réunie : les joueurs d'un salon ont la même version du jeu, ou tombent dans des salons différents).
+- Règles sobres : rien d'ajouté sans l'accord du propriétaire.
+
+### 11.2 Par jeu
+
+| Jeu | Univers | Règles retenues | Écarté par le propriétaire |
+| --- | --- | --- | --- |
+| **Tartes Volantes** (`tartes-volantes`, 6+) | Cuisine en folie : marmitons, machines de pâtissier tout autour qui lancent tartes à la crème, tomates et rafales de petits pois | 3 toques = 3 vies ; dernier debout, ou le plus de toques au chrono ; **renvoi vers un adversaire** (bouton poêle) | roulade, vie à rattraper, éliminés aux lanceurs |
+| **Noyau Néon** (`noyau-neon`, 10+) | Toits d'une ville de nuit, pluie, néons, coureurs masqués, noyau d'énergie qui grésille | Version simple : on prend le noyau d'une **charge** (un bouton) ; le porteur marque chaque seconde, va moins vite et ne charge pas ; noyau lâché qui roule ; **zone de pouvoir** qui compte double | possession qui monte, passe lancée, 2e noyau à 8 |
+| **Guerre des Circuits** (`guerre-des-circuits`, 10+) | Carte électronique géante dans le noir, drones | Trace de couleur qui recouvre celle des autres, processeurs à pirater, points chaque seconde selon la surface ; **surtension** (trace triple 4 s), **balayage de sécurité** | charge, finale qui compte double |
+| **Alerte Virus** (`alerte-virus`, 10+) | Avatars dans un serveur ; à zéro, l'infecté se défait en pixels | L'infecté refile le virus d'une charge avant la purge ; dernier debout ; **arène qui rétrécit** ; **éliminés farceurs** (pièges qui ralentissent) | deux virus à 8, compte à rebours caché |
+| **Course aux Capsules** (`course-aux-capsules`, 10+) | Station spatiale en alerte : portes blindées, rayons, gravité qui se coupe | Premier à l'arrivée, points de passage ; caméra **en plongée qui suit** ; **bousculade**, **raccourcis risqués**, **dalles turbo** | parcours assemblé au hasard |
+| **Hologrammes Brouillés** (`hologrammes-brouilles`, 10+) | Hologrammes dans une salle noire | **Échanger et tourner** des morceaux (grilles de 3 × 3 à 5 × 5), le premier qui reconstitue l'image gagne ; **même puzzle en équipe** ; **image qui bouge** | bouton indice, brouillage des adversaires |
+
+### 11.3 Organisation du code (choix de Claude)
+
+- Chaque jeu suit la structure de `sources/banquise-en-miettes/` et s'inscrit au registre `scripts/tests-jeux.json` (`"fichiers": ["sources/fete-commun/"]`).
+- Le bloc « Choix des équipes en ligne » reste **recopié** dans le `sim/10-sim.js` de chaque jeu : `tester-jeux-de-fete.mjs` vérifie que toutes les copies sont identiques. Pas de morceaux de simulation partagés au moment de l'assemblage : il faudrait changer l'assembleur, le test commun et l'outil `outils/sim.mjs` de chaque jeu, pour un gain faible.
+- Ajouts à l'enveloppe (`sources/fete-commun/jeu/`), sans effet sur un jeu qui ne les demande pas :
+  - flèches à **8 directions** (`F.regles.fleches = 'croix8'` : diagonale quand le doigt est entre deux flèches) ;
+  - **manette ronde coupée** (`F.regles.manetteRonde = false`) et toucher direct de la scène (`F.regles.toucher`, pour le puzzle et les éliminés farceurs) ;
+  - **pseudos** (`F.regles.pseudos = true`, `jeu/52-noms.js`) : étiquettes au-dessus des personnages d'après `F.scene.positionEcran(e, camp)`, noms des joueurs réunis dans le salon, prénoms des robots tirés de la graine de la partie (mêmes noms sur tous les appareils ; certains robots s'appellent « Joueur <nombre> » comme un vrai joueur sans pseudo), robots dévoilés au bilan ;
+  - 1 contre 1 proposé dans les menus quand le jeu le met dans `MODES_MENU` ;
+  - étiquettes des pseudos qui ne se recouvrent jamais : « Toi » garde sa place, une étiquette qui en touche une autre monte au-dessus (décalage qui suit en douceur) ; pseudos jamais coupés ; un robot sur cinq environ s'appelle « Joueur <nombre> » ;
+  - bruitages propres à un jeu (`F.regles.sons`, avec les outils `note` et `bruit` de `jeu/40-son.js`) et gamme « nuit » pour la musique.
+  - bouton « Ouvrir le salon » des réglages d'une partie privée repéré par `data-tr="ouvrir"` : le test 9 de `scripts/tester-temps-reel.mjs` (partie privée à deux par code, obligatoire pour les jeux ajoutés depuis le 19 décembre 2026) le touche après « Créer une partie privée ». Avant, il attendait le code tout de suite et échouait sur les jeux de fête, qui font d'abord choisir le mode et les robots.
+- **Limite connue** : le salon montre les pseudos des vrais joueurs réunis ; un joueur attentif peut donc en déduire, en partie, quels personnages sont des robots (comme l'écran « Choisis ton équipe » dit déjà combien de places de chaque équipe sont libres).
