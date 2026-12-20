@@ -564,6 +564,9 @@
   S.positionEcran = function (e, c) {
     var p = G.f[c];
     if (!p || !p.vu) return null;
+    // Pendant que le chemin est montré, tout le monde attend sur le toit : la pile des pseudos cacherait les
+    // premières dalles du chemin. Seule l'étiquette « Toi » reste.
+    if (e.ph === 0 && c !== moiCourant) return null;
     var q = ecran(p.g.position.x, p.g.position.y + 1.62, p.g.position.z);
     if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
     return q;

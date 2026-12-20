@@ -463,18 +463,21 @@
         lumiere.push([new T3.TorusGeometry(0.42, 0.03, 6, 24), M(px, 0.75, pz, PI / 2, 0, 0), 0xffd36a]);
         halos.push([px, 1.22, pz, 2.2, 0xffd890]);
       } else {
+        // Puits sombre, liseré à la teinte de la passerelle : jamais blanc ni doré, pour qu'on ne le prenne
+        // pas pour le chemin allumé.
+        var lisere = A.melange(teinte, 0x000000, 0.35);
         puits.push([cyl(0.62, 0.62, 30, 4, true), M(px, -13, pz, 0, PI / 4, 0), 0xffffff]);
-        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz + TUILE * 0.45), 0xffe7b0]);
-        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz - TUILE * 0.45), 0xffe7b0]);
-        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px + TUILE * 0.45, -0.05, pz), 0xffe7b0]);
-        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px - TUILE * 0.45, -0.05, pz), 0xffe7b0]);
+        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz + TUILE * 0.45), lisere]);
+        lumiere.push([boite(TUILE * 0.9, 0.03, 0.06), M(px, -0.05, pz - TUILE * 0.45), lisere]);
+        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px + TUILE * 0.45, -0.05, pz), lisere]);
+        lumiere.push([boite(0.06, 0.03, TUILE * 0.9), M(px - TUILE * 0.45, -0.05, pz), lisere]);
       }
     }
     g.add(maille(A.fusion(acier), A.matiere(0xffffff, { vertexColors: true, bord: 0.6, teinteBord: A.melange(teinte, 0xffffff, 0.4) })));
     g.add(maille(A.fusion(lumiere), new T3.MeshBasicMaterial({ vertexColors: true })));
     if (puits.length) {
       var gp = A.fusion(puits); degrade(gp, -28, 2.5);
-      var mp = maille(gp, additif(0xffd9a0, { vertexColors: true, opacity: 0.34, side: T3.DoubleSide, fog: false }));
+      var mp = maille(gp, additif(A.melange(teinte, 0x000000, 0.45), { vertexColors: true, opacity: 0.08, side: T3.DoubleSide, fog: false }));
       mp.renderOrder = 1; g.add(mp);
     }
     // Lanternes flottantes (les lanternes) : elles se balancent de chaque côté de la passerelle.

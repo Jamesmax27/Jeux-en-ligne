@@ -140,7 +140,7 @@
       if (e.ph === 1 && annonces.man !== e.man) { annonces.man = e.man; annonces.fin = false; }
       if (e.ph === 1 && !e.pa && !annonces.fin && e.tE - e.k <= 200 && e.tE - e.k > 0) {
         annonces.fin = true;
-        if (!e.ar[moi]) F.jeu.annonce(T('hud.fin'), { ms: 1600, petit: true });
+        if (!e.ar[moi]) F.jeu.annonce(T('hud.fin'), { ms: 1600 });
       }
       if (e.ph === 1 || e.nm === 1) {
         var n = 0; for (var c = 0; c < e.nc; c++) if (e.ac[c]) n++;
@@ -197,7 +197,8 @@
       } else if (type === EV.RAPPEL) {
         if (moi >= 0 && e.ac[moi] && !e.ar[moi]) {
           F.jouerSon('rappel');
-          F.jeu.annonce(T('hud.rappel'), { ms: 900, petit: true });
+          // Petit mot au-dessus du funambule : une annonce au milieu cacherait le chemin rallumé.
+          popSur(e, moi, T('hud.rappel'));
           if (!vu('rappelVu')) F.jeu.coach(T('conseil.rappel'), 4000);
         } else sonLimite('rappel', 500, { h: 0 });
       } else if (type === EV.ARRIVEE) {
@@ -207,9 +208,10 @@
         } else {
           sonLimite('foule', 400, { h: 0 });
           if (b === 1 && moi >= 0 && e.ac[moi] && !e.ar[moi]) {
-            F.jeu.annonce(T('hud.premier'), { ms: 1800, petit: true });
             annonces.fin = true;
+            // La première fois, le conseil le dit (un seul message à la fois) ; ensuite, l'annonce.
             if (!vu('premierVu')) F.jeu.coach(T('conseil.premier'), 4000);
+            else F.jeu.annonce(T('hud.premier'), { ms: 1800 });
           }
         }
       }
