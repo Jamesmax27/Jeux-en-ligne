@@ -315,7 +315,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
   }
 
   // Équité : sur 60 parties entre robots de même force, chaque place gagne à son tour.
-  for (const mode of ['chacun4', 'equipes']) {
+  for (const mode of ['duel', 'chacun4', 'equipes']) {
     const n = sim.modes[mode].equipes.length, gains = [];
     let nuls = 0;
     for (let g = 1; g <= 60; g++) {

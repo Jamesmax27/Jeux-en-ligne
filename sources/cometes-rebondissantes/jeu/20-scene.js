@@ -340,6 +340,14 @@
   }
   S.ecran = ecran;
   S.ecranRobot = function (e, c) { var ro = G.robots[c]; return ecran(ro.px, 1.2, ro.pz); };
+  // Étiquette du pseudo (52-noms) : derrière le robot, sur sa porte, comme « Toi » (au-dessus, elle cacherait
+  // le bouclier). Le point donné est le bas de l'étiquette.
+  S.positionEcran = function (e, c) {
+    var ro = G.robots[c];
+    if (!ro || !ro.g.visible || e.sd[c] < 0) return null;
+    var a = axe(e.S, e.sd[c]), p = ecran(ro.px + a.ox * 0.75, 0, ro.pz + a.oz * 0.75);
+    return p ? { x: p.x, y: p.y + 20 } : null;
+  };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
   S.ecranPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K, 0); return ecran(p[0], 1.1, p[1]); };
   S.pointPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K + 0.2, 0); return p; };
@@ -584,7 +592,8 @@
     if (etiq.textContent !== F.T('nom.toi')) { etiq.textContent = F.T('nom.toi'); hautEtiq = 0; }
     var ro = G.robots[moi], a = axe(e.S, e.sd[moi]), p = ecran(ro.px + a.ox * 0.75, 0, ro.pz + a.oz * 0.75);
     if (!p) { etiq.style.display = 'none'; return; }
-    etiq.style.display = 'block';
+    // Avec les pseudos (52-noms), « Toi » est déjà écrit avec les noms des autres : celle-ci se cache.
+    etiq.style.display = F.noms && F.noms.actif() ? 'none' : 'block';
     if (!hautEtiq) hautEtiq = etiq.offsetHeight || 20;
     etiq.style.left = p.x + 'px'; etiq.style.top = (p.y + hautEtiq) + 'px';
   }

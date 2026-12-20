@@ -368,6 +368,8 @@
   S.ecran = ecran;
   S.ecranCase = function (e, t) { var i = t % e.W, j = (t - i) / e.W; return ecran(cx(i, e.W), 0.4, cx(j, e.W)); };
   S.ecranJardinier = function (e, c) { var j = G.jardiniers[c]; return ecran(j.px, 1.75, j.pz); };
+  // Étiquette du pseudo (52-noms) : au-dessus de la tête, à la hauteur de « Toi ».
+  S.positionEcran = function (e, c) { var j = G.jardiniers[c]; return j && j.g.visible ? ecran(j.px, 1.72, j.pz) : null; };
 
   // --- Bonus ------------------------------------------------------------------------------------------
   var bonusMeshes = {};
@@ -454,7 +456,8 @@
     etiq.textContent = F.T('nom.toi');
     var j = G.jardiniers[moi], p = ecran(j.px, 1.72, j.pz);
     if (!p) { etiq.style.display = 'none'; return; }
-    etiq.style.display = 'block';
+    // Avec les pseudos (52-noms), « Toi » est déjà écrit avec les noms des autres : celle-ci se cache.
+    etiq.style.display = F.noms && F.noms.actif() ? 'none' : 'block';
     etiq.style.left = p.x + 'px'; etiq.style.top = p.y + 'px';
     var milieu = ecran(j.px, 0.9, j.pz);
     if (milieu) majCote(milieu.y);

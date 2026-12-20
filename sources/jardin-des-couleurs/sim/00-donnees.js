@@ -37,14 +37,14 @@
   var D_ROCHER = 1, D_EAU = 2, D_HAIE = 3, D_ARBRE = 4, D_KIOSQUE = 5;
 
   // Modes (ordre du moteur : le premier sert par défaut et à la partie rapide).
-  // Le premier mode est celui du moteur par défaut (1 contre 1 : un groupe de 2 est complet) ; les menus
-  // proposent les quatre autres (MODES_MENU), la partie rapide demande le premier d'entre eux.
+  // Le premier mode est celui du moteur par défaut (1 contre 1 : un groupe de 2 est complet). Les menus les
+  // proposent tous (MODES_MENU), dans l'ordre des autres jeux de fête ; la partie rapide demande le premier.
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
-  var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  var MODES_MENU = ['chacun8', 'chacun4', 'duel', 'equipes', 'duos'];
   // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
   // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
-    duel: [0, 1],                          // 1 contre 1 (moteur par défaut, pas dans les menus)
+    duel: [0, 1],                          // 1 contre 1 (moteur par défaut)
     chacun8: [0, 1, 2, 3, 4, 5, 6, 7],    // chacun pour soi à 8
     chacun4: [0, 1, 2, 3],                // chacun pour soi à 4
     equipes: [0, 0, 0, 0, 1, 1, 1, 1],    // 4 contre 4

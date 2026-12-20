@@ -2745,14 +2745,14 @@
   var D_ROCHER = 1, D_EAU = 2, D_HAIE = 3, D_ARBRE = 4, D_KIOSQUE = 5;
 
   // Modes (ordre du moteur : le premier sert par défaut et à la partie rapide).
-  // Le premier mode est celui du moteur par défaut (1 contre 1 : un groupe de 2 est complet) ; les menus
-  // proposent les quatre autres (MODES_MENU), la partie rapide demande le premier d'entre eux.
+  // Le premier mode est celui du moteur par défaut (1 contre 1 : un groupe de 2 est complet). Les menus les
+  // proposent tous (MODES_MENU), dans l'ordre des autres jeux de fête ; la partie rapide demande le premier.
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
-  var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  var MODES_MENU = ['chacun8', 'chacun4', 'duel', 'equipes', 'duos'];
   // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
   // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
-    duel: [0, 1],                          // 1 contre 1 (moteur par défaut, pas dans les menus)
+    duel: [0, 1],                          // 1 contre 1 (moteur par défaut)
     chacun8: [0, 1, 2, 3, 4, 5, 6, 7],    // chacun pour soi à 8
     chacun4: [0, 1, 2, 3],                // chacun pour soi à 4
     equipes: [0, 0, 0, 0, 1, 1, 1, 1],    // 4 contre 4
@@ -9760,6 +9760,8 @@ void main() {
   S.ecran = ecran;
   S.ecranCase = function (e, t) { var i = t % e.W, j = (t - i) / e.W; return ecran(cx(i, e.W), 0.4, cx(j, e.W)); };
   S.ecranJardinier = function (e, c) { var j = G.jardiniers[c]; return ecran(j.px, 1.75, j.pz); };
+  // Étiquette du pseudo (52-noms) : au-dessus de la tête, à la hauteur de « Toi ».
+  S.positionEcran = function (e, c) { var j = G.jardiniers[c]; return j && j.g.visible ? ecran(j.px, 1.72, j.pz) : null; };
 
   // --- Bonus ------------------------------------------------------------------------------------------
   var bonusMeshes = {};
@@ -9846,7 +9848,8 @@ void main() {
     etiq.textContent = F.T('nom.toi');
     var j = G.jardiniers[moi], p = ecran(j.px, 1.72, j.pz);
     if (!p) { etiq.style.display = 'none'; return; }
-    etiq.style.display = 'block';
+    // Avec les pseudos (52-noms), « Toi » est déjà écrit avec les noms des autres : celle-ci se cache.
+    etiq.style.display = F.noms && F.noms.actif() ? 'none' : 'block';
     etiq.style.left = p.x + 'px'; etiq.style.top = p.y + 'px';
     var milieu = ecran(j.px, 0.9, j.pz);
     if (milieu) majCote(milieu.y);
@@ -10010,6 +10013,7 @@ void main() {
   }
 
   F.regles = {
+    pseudos: true,                    // pseudos du profil et prénoms des robots (enveloppe, 52-noms)
     actions: [],
     fleches: 'croix',                 // flèches à l'écran (écran tactile) : haut, bas, gauche, droite
     musique: {
@@ -10154,7 +10158,7 @@ void main() {
       var graine = [0, 20261217, 7310, 99173][n] || 1;
       if (n === 1) return { graine: graine, ticks: O.PREPARATION + 240, config: { niv: 9, camps: 4, ctl: [0, 1, 1, 1] } };
       var mode = n === 2 ? 'chacun8' : 'equipes';
-      return { graine: graine, ticks: O.PREPARATION + (n === 2 ? 330 : 310), config: TR.configMode(SIM, { mode: mode, niveau: 2 }, 1, graine) };
+      return { graine: graine, ticks: O.PREPARATION + (n === 2 ? 330 : 230), config: TR.configMode(SIM, { mode: mode, niveau: 2 }, 1, graine) };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;

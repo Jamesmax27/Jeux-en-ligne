@@ -2831,10 +2831,10 @@
   // Obstacles : [x, y, rayon, sorte]. Sortes : 1 astéroïde, 2 planète, 3 pilier, 4 poteau, 5 lune (en orbite).
   var O_ASTEROIDE = 1, O_PLANETE = 2, O_PILIER = 3, O_POTEAU = 4, O_LUNE = 5;
 
-  // Modes (ordre du moteur : le premier sert par défaut). Le premier (1 contre 1) n'est que celui du
-  // moteur par défaut (un groupe de 2 est complet) ; les menus proposent les quatre autres (MODES_MENU).
+  // Modes (ordre du moteur : le premier sert par défaut, 1 contre 1 : un groupe de 2 est complet). Les menus
+  // les proposent tous (MODES_MENU), dans l'ordre des autres jeux de fête ; la partie rapide demande le premier.
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
-  var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  var MODES_MENU = ['chacun8', 'chacun4', 'duel', 'equipes', 'duos'];
   // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
   // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
@@ -9513,6 +9513,14 @@ void main() {
   }
   S.ecran = ecran;
   S.ecranRobot = function (e, c) { var ro = G.robots[c]; return ecran(ro.px, 1.2, ro.pz); };
+  // Étiquette du pseudo (52-noms) : derrière le robot, sur sa porte, comme « Toi » (au-dessus, elle cacherait
+  // le bouclier). Le point donné est le bas de l'étiquette.
+  S.positionEcran = function (e, c) {
+    var ro = G.robots[c];
+    if (!ro || !ro.g.visible || e.sd[c] < 0) return null;
+    var a = axe(e.S, e.sd[c]), p = ecran(ro.px + a.ox * 0.75, 0, ro.pz + a.oz * 0.75);
+    return p ? { x: p.x, y: p.y + 20 } : null;
+  };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
   S.ecranPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K, 0); return ecran(p[0], 1.1, p[1]); };
   S.pointPorte = function (e, c) { var g = O.geom(e), a = axe(e.S, e.sd[c]), p = pointCote(a, g.R * K + 0.2, 0); return p; };
@@ -9757,7 +9765,8 @@ void main() {
     if (etiq.textContent !== F.T('nom.toi')) { etiq.textContent = F.T('nom.toi'); hautEtiq = 0; }
     var ro = G.robots[moi], a = axe(e.S, e.sd[moi]), p = ecran(ro.px + a.ox * 0.75, 0, ro.pz + a.oz * 0.75);
     if (!p) { etiq.style.display = 'none'; return; }
-    etiq.style.display = 'block';
+    // Avec les pseudos (52-noms), « Toi » est déjà écrit avec les noms des autres : celle-ci se cache.
+    etiq.style.display = F.noms && F.noms.actif() ? 'none' : 'block';
     if (!hautEtiq) hautEtiq = etiq.offsetHeight || 20;
     etiq.style.left = p.x + 'px'; etiq.style.top = (p.y + hautEtiq) + 'px';
   }
@@ -9906,6 +9915,7 @@ void main() {
   var ECLAIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5h6l-1.5 8.5 10-12.5h-6.2z" fill="currentColor"/></svg>';
 
   F.regles = {
+    pseudos: true,                    // pseudos du profil et prénoms des robots (enveloppe, 52-noms)
     fleches: 'gauche-droite',         // flèches à l'écran (écran tactile), en bas à gauche
     actions: [{ id: 'fort', cle: 'action.fort', svg: ECLAIR, touches: ['Space', 'Enter', 'NumpadEnter', 'KeyE'] }],
     musique: {

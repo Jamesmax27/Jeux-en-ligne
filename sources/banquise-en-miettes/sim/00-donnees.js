@@ -64,10 +64,10 @@
   // États d'un pingouin.
   var V_ABSENT = 0, V_GLACE = 1, V_EAU = 2, V_RIVE = 3;
 
-  // Modes (ordre du moteur : le premier sert par défaut). Le premier (1 contre 1) n'est que celui du
-  // moteur par défaut (un groupe de 2 est complet) ; les menus proposent les quatre autres (MODES_MENU).
+  // Modes (ordre du moteur : le premier sert par défaut, 1 contre 1 : un groupe de 2 est complet). Les menus
+  // les proposent tous (MODES_MENU), dans l'ordre des autres jeux de fête ; la partie rapide demande le premier.
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
-  var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  var MODES_MENU = ['chacun8', 'chacun4', 'duel', 'equipes', 'duos'];
   // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
   // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
