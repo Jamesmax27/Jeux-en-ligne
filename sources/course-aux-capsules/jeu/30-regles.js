@@ -313,10 +313,13 @@
     // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties
     // entre robots (outils/essais.mjs apercus) : le joueur au milieu d'un peloton devant un danger.
     apercu: function (n) {
+      // Moments trouvés en rejouant des courses entre robots : le joueur 3e ou 4e, au milieu d'un peloton,
+      // devant un danger (portes blindées au début de la carrière, labo en équipes, rayons du pont à huit).
+      var L6 = O.NIVEAUX[5];
       var A = [null,
-        { graine: 31, ticks: O.PREPARATION + 260, config: { niv: 8, ctl: [1, 1, 1, 1, 1, 1, 1, 1] } },
-        { graine: 12, ticks: O.PREPARATION + 420, mode: 'equipes', carte: 'labo' },
-        { graine: 5, ticks: O.PREPARATION + 380, mode: 'chacun8', carte: 'passerelles' }][n] || null;
+        { graine: 2, ticks: 217, config: { niv: 6, camps: L6.n, ctl: [0, 1, 2, 1, 2, 1, 2, 1].slice(0, L6.n) } },
+        { graine: 18, ticks: 340, mode: 'equipes', carte: 'labo' },
+        { graine: 7, ticks: 460, mode: 'chacun8', carte: 'pont' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) { A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine); if (A.carte) A.config.carte = A.carte; }
       return { graine: A.graine, ticks: A.ticks, config: A.config };
