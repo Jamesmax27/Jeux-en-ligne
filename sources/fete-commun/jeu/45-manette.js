@@ -130,6 +130,7 @@
     genreFleches = genre;
     fleches = F.creer('div', genre === 'croix8' ? 'croix croix8' : genre);
     fleches.id = 'fleches';
+    document.body.classList.add('fl-' + genre);       // pour placer le reste de l'écran (gabarit)
     (genre === 'croix' || genre === 'croix8' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
       var b = F.creer('span', 'fl ' + s);
       b.setAttribute('data-dir', s);
