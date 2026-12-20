@@ -137,9 +137,9 @@ if (quoi === 'modes') {
   // image 3 (ordinateur) : 4 contre 4 en fin de manche, les wagonnets rapides. On cherche le tick où le plus de
   // cristaux sont en route près du joueur.
   const cas = [
-    { nom: 'image 1', config: { niv: 3, camps: 2, ctl: [3, 1] }, de: 500, a: 700 },
-    { nom: 'image 2', config: { mode: 'chacun8', camps: 8, ctl: [3, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' }, de: 420, a: 700 },
-    { nom: 'image 3', config: { mode: 'equipes', camps: 8, ctl: [3, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' }, de: 750, a: 1000 },
+    { nom: 'image 1', config: { niv: 3, camps: 2, ctl: [2, 1] }, de: 500, a: 700 },
+    { nom: 'image 2', config: { mode: 'chacun8', camps: 8, ctl: [2, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' }, de: 420, a: 700 },
+    { nom: 'image 3', config: { mode: 'equipes', camps: 8, ctl: [2, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' }, de: 750, a: 1000 },
   ];
   for (const c of cas) {
     let mieux = null;
