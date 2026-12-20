@@ -177,12 +177,16 @@
       etoile: new T3.IcosahedronGeometry(0.055, 0),
     };
   }
+  var ECHELLE = 1.2;
+  D.ECHELLE = ECHELLE;
   var VESTES = [0x2b2f3a, 0x3a2b45, 0x1f3340, 0x45302c];
   var PANTALONS = [0x1b1d26, 0x23202e, 0x1c2630, 0x2a2424];
   D.coureur = function () {
     if (!formes) fabriquer();
     var g = new T3.Group(), dir = new T3.Group(), pivot = new T3.Group(), corps = new T3.Group();
     g.add(dir); dir.add(pivot); pivot.add(corps);
+    // Un peu plus grand que nature : on le lit mieux de loin (sa place sur le toit reste celle de la simulation).
+    dir.scale.setScalar(ECHELLE);
     pivot.position.y = 0.75; corps.position.y = -0.75;
     // Trois matières par coureur : la veste (teinte de la tenue ; masque, gants, sac en sombre par la
     // couleur des sommets), le pantalon (chaussures en sombre), et le néon à la couleur de l'équipe.
@@ -236,7 +240,7 @@
     }
     var brasG = bras(-0.25), brasD = bras(0.25), jambeG = jambe(-0.1), jambeD = jambe(0.1);
     // Étoiles de la culbute, qui tournent au-dessus de la tête.
-    var etoiles = new T3.Group(); etoiles.position.y = 1.62;
+    var etoiles = new T3.Group(); etoiles.position.y = 1.98;
     var matEtoile = new T3.MeshBasicMaterial({ color: 0xfff3a8 });
     for (var s = 0; s < 4; s++) etoiles.add(maille(formes.etoile, matEtoile, Math.cos(s * PI / 2) * 0.24, 0, Math.sin(s * PI / 2) * 0.24));
     etoiles.visible = false; g.add(etoiles);
@@ -246,7 +250,7 @@
     for (var t = 0; t < 2; t++) { var pl = maille(new T3.PlaneGeometry(0.7, 2.2), matTrainee, (t ? 0.16 : -0.16), 0.75 + t * 0.12, -1.1); pl.rotation.x = -PI / 2; trainee.add(pl); }
     trainee.visible = false; dir.add(trainee);
     // Bulle du porteur qui vient d'attraper le noyau (on ne peut pas le lui prendre).
-    var bulle = maille(new T3.SphereGeometry(0.72, 20, 14), additif(0xffffff, { opacity: 0.16 }), 0, 0.8, 0);
+    var bulle = maille(new T3.SphereGeometry(0.86, 20, 14), additif(0xffffff, { opacity: 0.16 }), 0, 0.96, 0);
     bulle.visible = false; g.add(bulle);
     // Ombre ronde (appareil sans ombres portées) et anneau à la couleur de l'équipe.
     var ombre = maille(new T3.CircleGeometry(0.34, 18), new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }), 0, 0.006, 0);
@@ -456,13 +460,15 @@
     projecteur: function (L, x, z, r, b, P) {
       L.mat.push([cyl(r, r * 1.1, 0.35, 18), M(x, 0.175, z), 0x2c2f39]);
       L.mat.push([cyl(r * 0.25, r * 0.3, 0.9, 10), M(x, 0.8, z), 0x4a4e5b]);
-      // Tête tournée vers le ciel, au-dessus de la ville.
-      var an = Math.atan2(z, x);
-      var ux = Math.cos(an), uz = Math.sin(an);
-      L.mat.push([cyl(r * 0.55, r * 0.45, 0.5, 18), M(x + ux * 0.1, 1.35, z + uz * 0.1, 0, 0, 0), 0x3a3e4a]);
-      L.lum.push([cyl(r * 0.5, r * 0.5, 0.02, 18), M(x + ux * 0.1, 1.61, z + uz * 0.1), 0xf4f7ff]);
-      L.faisceaux.push([x + ux * 0.1, 1.62, z + uz * 0.1, ux, uz, r * 0.5]);
-      L.reflets.push([x, z, r * 4, r * 4, 0xbfe0ff, 0.3]);
+      // Tête penchée vers l'extérieur et le ciel (Euler : on penche autour de z, puis on tourne vers u),
+      // pour qu'on ne voie pas la vitre de face depuis la caméra.
+      var an = Math.atan2(z, x), th = 0.95;
+      var ux = Math.cos(an), uz = Math.sin(an), nx = Math.sin(th) * ux, ny = Math.cos(th), nz = Math.sin(th) * uz;
+      var hx = x + ux * 0.1, hy = 1.3, hz = z + uz * 0.1;
+      L.mat.push([cyl(r * 0.55, r * 0.45, 0.5, 18), M(hx, hy, hz, 0, PI - an, th), 0x3a3e4a]);
+      L.lum.push([cyl(r * 0.4, r * 0.4, 0.02, 18), M(hx + nx * 0.26, hy + ny * 0.26, hz + nz * 0.26, 0, PI - an, th), 0xbcd4ff]);
+      L.faisceaux.push([hx + nx * 0.27, hy + ny * 0.27, hz + nz * 0.27, ux, uz, r * 0.4]);
+      L.reflets.push([x, z, r * 3, r * 3, 0xbfe0ff, 0.18]);
     },
     balise: function (L, x, z, a, b, P) {
       L.mat.push([boite(2 * a, 0.35, 2 * b), M(x, 0.175, z), 0x2a2c34]);

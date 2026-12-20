@@ -187,7 +187,7 @@
     var cam = R.camera;
     cam.fov = portrait ? 48 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
     var elev = portrait ? 1.1 : 0.95;
-    var hautPx = portrait ? (l < 520 ? 104 : 90) : (h < 520 ? 52 : 80), basPx = portrait ? 30 : 14;
+    var hautPx = portrait ? (l < 520 ? 118 : 104) : (h < 520 ? 52 : 100), basPx = portrait ? 30 : 14;
     var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
     var H = e.HS * K + 0.35, pts = [];
     for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) { pts.push([i * H, 0, j * H]); pts.push([i * H, 0.7, j * H]); }
@@ -245,14 +245,14 @@
     return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
   }
   S.ecran = ecran;
-  S.ecranCoureur = function (e, c) { var p = G.coureurs[c]; return ecran(p.px, p.g.position.y + 1.7, p.pz); };
+  S.ecranCoureur = function (e, c) { var p = G.coureurs[c]; return ecran(p.px, p.g.position.y + 2.05, p.pz); };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
   S.ecranNoyau = function () { var g = G.noyau.g; return ecran(g.position.x, G.noyau.boule.position.y + 0.5, g.position.z); };
   // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le coureur est dessiné.
   S.positionEcran = function (e, c) {
     var p = G.coureurs[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.px, p.g.position.y + 1.95, p.pz);
+    return ecran(p.px, p.g.position.y + 2.3, p.pz);
   };
 
   // --- Coureurs ------------------------------------------------------------------------------------------
@@ -316,7 +316,7 @@
       p.g.position.set(wx, hy, wz);
       // Étoiles de la culbute, qui tournent encore un instant après.
       p.etoiles.visible = culbute || etourdi;
-      if (p.etoiles.visible) { p.etoiles.rotation.y += dt * 7; p.etoiles.position.y = 1.62 + (culbute ? 0.1 : 0); }
+      if (p.etoiles.visible) { p.etoiles.rotation.y += dt * 7; p.etoiles.position.y = 1.98 + (culbute ? 0.1 : 0); }
       // Traînée de la charge.
       p.trainee.visible = charge;
       if (charge) p.matTrainee.opacity = 0.75 * borne((e.ch[c] - kk) / O.CHARGE_DUREE, 0, 1) + 0.15;
@@ -347,7 +347,7 @@
     if (c >= 0 && e.ac[c]) {
       // Porté : devant la poitrine, dans les mains.
       var p = G.coureurs[c], cap = p.cap;
-      x = p.px + Math.sin(cap) * 0.42; z = p.pz + Math.cos(cap) * 0.42; y = p.g.position.y + 0.98;
+      x = p.px + Math.sin(cap) * 0.5; z = p.pz + Math.cos(cap) * 0.5; y = p.g.position.y + 1.15;
     } else {
       var nx = e.nx, ny = e.ny;
       if (prec && prec.man === e.man && prec.ph === e.ph && Math.abs(nx - prec.nx) < 1500 && Math.abs(ny - prec.ny) < 1500) { nx = prec.nx + (nx - prec.nx) * alpha; ny = prec.ny + (ny - prec.ny) * alpha; }
@@ -507,47 +507,58 @@
     decor(e, maintenant, dt);
   };
 
-  // --- Affiche (window.JEL_AFFICHE) : le porteur file vers nous, un coureur le charge, un autre culbute ---
+  // --- Affiche (window.JEL_AFFICHE) : le porteur file vers nous dans la zone de puissance, un coureur le
+  // charge par derrière, un autre fait une culbute, un quatrième accourt ; derrière, les enseignes et la ville.
+  // Toit des enseignes, vu le long de sa diagonale (aucun panneau entre la caméra et la scène).
   S.affiche = function () {
     S.modeAffiche = true;
     var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'enseignes', camps: 4, ctl: [2, 3, 3, 2] });
     for (var k = 0; k < O.PREPARATION + 120; k++) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000, c;
     TT.cle = ''; suivreToit(e);
-    // Le héros (0) court vers nous avec le noyau, dans la zone de puissance ; le 1 le charge par derrière ;
-    // le 2 fait une culbute ; le 3 arrive au loin.
-    var pos = [[0.2, 2.6], [1.7, 0.6], [-1.9, 0.2], [0.9, -2.8]];
-    for (c = 0; c < 4; c++) { e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.im[c] = 0; e.vx[c] = 0; e.vy[c] = 0; }
-    e.nq = 0; e.dx[0] = -10; e.dy[0] = 100;
-    e.ch[1] = e.k + 5; e.dx[1] = -60; e.dy[1] = 80;
-    e.cu[2] = e.k + 9; e.vx[2] = -150; e.vy[2] = 40; e.cr[2] = e.cu[2] + O.ETOURDI;
-    e.dx[3] = -20; e.dy[3] = 100;
-    e.zi = 0; e.zp[0] = 200; e.zp[1] = 2400; e.zn = -1; e.zt = e.k + 200;
-    for (c = 0; c < O.CAMPS; c++) { var p = G.coureurs[c]; p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 0, e.dy[c] || 1); p.vitesse = c === 3 ? 2 : 3; p.phase = 1.3 + c; }
+    // Places calculées dans le champ de la caméra (profondeur, décalage à droite) : héros à 3,6 m au milieu,
+    // poursuivant derrière lui à gauche, culbute à droite, quatrième coureur au loin.
+    var pos = [[2.75, 2.96], [0.95, 2.5], [2.75, 0.98], [-0.47, -0.75]];
+    var dirs = [[68, 72], [97, 25], [0, 0], [65, 75]];
+    for (c = 0; c < 4; c++) {
+      e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
+      e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.im[c] = 0; e.vx[c] = 0; e.vy[c] = 0;
+    }
+    e.nq = 0; e.st[0] = 4;                       // capuche, veste violette
+    e.ch[1] = e.k + 5;
+    e.cu[2] = e.k + 9; e.vx[2] = 120; e.vy[2] = -120; e.cr[2] = e.cu[2] + O.ETOURDI;
+    e.zi = 0; e.zp[0] = 2400; e.zp[1] = 2600; e.zn = -1; e.zt = e.k + 200;
+    for (c = 0; c < O.CAMPS; c++) {
+      var p = G.coureurs[c];
+      p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1);
+      p.vitesse = c === 3 ? 2.2 : 3; p.phase = 1.2 + c * 0.9;
+    }
     majCoureurs(e, null, 0, -1, maintenant, 0.016);
-    G.coureurs[1].cap = Math.atan2(-60, 80); G.coureurs[1].dir.rotation.y = G.coureurs[1].cap;
     ZO.zi = 0; ZO.depuis = maintenant - 5;
     majZone(e, 0, maintenant);
+    G.zone.rideau.visible = false;              // le rideau de la zone voilerait toute l'image
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
-    // Caméra basse, devant le héros : derrière lui, les enseignes, les tours et leurs fenêtres.
-    cam.fov = l < hh ? 44 : 36; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(-0.2, 1.75, 6.4);
-    cam.lookAt(0.35, 1.25, 0.2);
-    cadre.cx = 0; cadre.cz = 2;
+    cam.fov = l < hh ? 46 : 38; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(5.4, 1.35, 5.4);
+    cam.lookAt(2.85, 1.25, 2.85);
+    cadre.cx = 2; cadre.cz = 2;
     majNoyau(e, null, 0, maintenant, 0.016);
-    // Gerbe d'étincelles figée autour de celui qui culbute, pluie figée.
-    var graine = 4242, n = 0;
+    // De près, le faisceau passerait devant le visage et le halo couvrirait le héros.
+    G.noyau.faisceau.visible = false;
+    G.noyau.halo.scale.setScalar(0.45); G.noyau.halo.material.opacity = 0.6;
+    // Gerbe d'étincelles figée autour de celui qui culbute, et quelques gouttes sur le porteur.
+    var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
-    for (n = 0; n < 40; n++) {
-      var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.7;
-      q.x = -1.9 + Math.cos(a) * r; q.z = 0.2 + Math.sin(a) * r * 0.6; q.y = 0.3 + hasard() * 1.2;
+    for (var n = 0; n < 46; n++) {
+      var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.8;
+      q.x = 2.75 + Math.cos(a) * r; q.z = 0.98 + Math.sin(a) * r * 0.7; q.y = 0.4 + hasard() * 1.5;
       q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.7 + hasard() * 0.9;
       G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : F.COULEURS[2]));
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
-    if (G.pluie) G.pluie.maj(0.3, 0, 2, e.HS * K);
+    if (G.pluie) G.pluie.maj(0.3, 2, 2, e.HS * K);
     decor(e, maintenant, 0.016);
-    R.scene.fog.near = 30; R.scene.fog.far = 170;
+    R.scene.fog.near = 22; R.scene.fog.far = 140;
   };
 })();
