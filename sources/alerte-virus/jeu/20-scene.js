@@ -525,7 +525,9 @@
   function majBouton(e, moi) {
     var b = bouton || (bouton = document.getElementById('act-charge'));
     if (!b || moi < 0) return;
-    var k = e.k + 1, farceur = !!e.ac[moi] && !e.vi[moi] && e.ph === 1;
+    // Farceur : seulement quand les pièges sont permis (carrière à partir du niveau 4, toujours en ligne) ; sinon le
+    // bouton reste « Charger », grisé.
+    var k = e.k + 1, farceur = !!e.ac[moi] && !e.vi[moi] && e.ph === 1 && !!(e.fl & O.F_PIEGE);
     var genre = farceur ? 'piege' : 'charge';
     if (genre !== etatBouton) {
       etatBouton = genre;
@@ -537,7 +539,7 @@
       b.setAttribute('data-i18n-aria', cle); b.setAttribute('aria-label', F.T(cle));
       b.classList.toggle('farceur', farceur);
     }
-    var attente = farceur ? (!(e.fl & O.F_PIEGE) || e.pr[moi] > k) : (e.ph !== 1 || !e.vi[moi] || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k);
+    var attente = farceur ? e.pr[moi] > k : (e.ph !== 1 || !e.vi[moi] || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k);
     if (b.classList.contains('attente') !== attente) b.classList.toggle('attente', attente);
     var virus = e.ph === 1 && e.iq === moi;
     if (b.classList.contains('virus') !== virus) b.classList.toggle('virus', virus);

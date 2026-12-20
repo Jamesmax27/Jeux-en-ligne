@@ -4311,7 +4311,10 @@ body.tactile #choixClavier { display: none; }
   #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  #coach { bottom: auto; top: calc(64px + var(--h)); }
+  /* Conseil plus large et plus petit : il tient au-dessus de la croix. */
+  #coach { bottom: auto; top: calc(64px + var(--h)); width: min(330px, 33vw); font-size: .86rem; line-height: 1.25; padding: 6px 10px; }
+  /* Téléphone couché : la phrase d'alerte se range à droite du conseil (marge de gauche) au lieu de passer dessous. */
+  #annonce.alerte { font-size: clamp(1.8rem, 5.2vw, 2.8rem); padding: 0 16px 0 calc(min(330px, 33vw) + 30px + var(--g)); }
 }
 
 </style>
@@ -10293,7 +10296,9 @@ void main() {
   function majBouton(e, moi) {
     var b = bouton || (bouton = document.getElementById('act-charge'));
     if (!b || moi < 0) return;
-    var k = e.k + 1, farceur = !!e.ac[moi] && !e.vi[moi] && e.ph === 1;
+    // Farceur : seulement quand les pièges sont permis (carrière à partir du niveau 4, toujours en ligne) ; sinon le
+    // bouton reste « Charger », grisé.
+    var k = e.k + 1, farceur = !!e.ac[moi] && !e.vi[moi] && e.ph === 1 && !!(e.fl & O.F_PIEGE);
     var genre = farceur ? 'piege' : 'charge';
     if (genre !== etatBouton) {
       etatBouton = genre;
@@ -10305,7 +10310,7 @@ void main() {
       b.setAttribute('data-i18n-aria', cle); b.setAttribute('aria-label', F.T(cle));
       b.classList.toggle('farceur', farceur);
     }
-    var attente = farceur ? (!(e.fl & O.F_PIEGE) || e.pr[moi] > k) : (e.ph !== 1 || !e.vi[moi] || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k);
+    var attente = farceur ? e.pr[moi] > k : (e.ph !== 1 || !e.vi[moi] || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k);
     if (b.classList.contains('attente') !== attente) b.classList.toggle('attente', attente);
     var virus = e.ph === 1 && e.iq === moi;
     if (b.classList.contains('virus') !== virus) b.classList.toggle('virus', virus);
