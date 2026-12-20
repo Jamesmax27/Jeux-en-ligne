@@ -8383,7 +8383,8 @@ void main() {
  * - fusion() : plusieurs formes simples réunies en une seule, teintées sommet par sommet (un décor entier
  *   ou un personnage en un seul appel de dessin) ;
  * - matiere() : matière mate avec un liseré de lumière sur les bords (les formes rondes se détachent) ;
- * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser()) ;
+ * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser(), rythme()),
+ *   jamais en pleine manche (calme()) ;
  * - ciel() : voûte en dégradé ; toile() : image peinte par le code ; bruit(), relief() : hasard lissé ;
  * - foule() : des spectateurs par dizaines (deux formes répétées), qui sautillent et acclament.
  * Rien ici ne touche à la simulation : tout est de l'habillage, identique d'un appareil à l'autre ou non.
@@ -8494,6 +8495,7 @@ void main() {
 
   // Ombres portées : à régler une fois sur le moteur de rendu, puis sur le soleil de la scène.
   A.rendu = function (renderer) {
+    A._rendu = renderer;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = 1;                    // PCFShadowMap : bord adouci
   };
@@ -8502,19 +8504,50 @@ void main() {
     o = o || {};
     var t = A.qualite > 1 ? 2048 : 1024, c = lum.shadow.camera, loin = o.distance || demi * 3;
     lum.position.normalize().multiplyScalar(loin);
-    lum.castShadow = A.qualite > 0 && A.ombres;
+    if (A._soleil !== lum) lum.castShadow = ombresVoulues();      // soleil déjà réglé : voir majOmbres()
     lum.shadow.mapSize.set(t, t);
     c.left = c.bottom = -demi; c.right = c.top = demi; c.near = 0.5; c.far = loin * 2 + demi; c.updateProjectionMatrix();
     lum.shadow.bias = -0.0006; lum.shadow.normalBias = o.normalBias === undefined ? 0.03 : o.normalBias;
     if (lum.shadow.map) { lum.shadow.map.dispose(); lum.shadow.map = null; }
     A._soleil = lum;
+    majOmbres();
     return lum;
   };
-  // Appareil lent : on coupe d'abord les ombres (true si quelque chose a été coupé).
+  // Allumer ou couper les ombres portées change le programme de dessin de toutes les matières éclairées :
+  // la carte graphique les recompile toutes d'un coup, et l'image gèle (0,2 s sur un ordinateur, une
+  // seconde ou plus sur un téléphone). On ne le fait donc jamais pendant qu'on joue : la coupure décidée
+  // en pleine manche attend un moment calme (menus, pause contre les robots, entracte, bilan), que
+  // l'enveloppe signale à chaque image (calme()). Tout le reste des économies (foule, finesse de l'image)
+  // s'applique tout de suite : rien n'y est recompilé.
+  var calme = true, enAttente = false;
+  function ombresVoulues() { return A.qualite > 0 && A.ombres; }
+  function majOmbres() {
+    var s = A._soleil;
+    if (!s || s.castShadow === ombresVoulues()) { enAttente = false; return; }
+    if (!calme) { enAttente = true; return; }
+    enAttente = false;
+    s.castShadow = ombresVoulues();
+    A.prechauffer();
+  }
+  A.calme = function (oui) { calme = !!oui; if (calme && enAttente) majOmbres(); };
+  // Prépare d'avance les programmes de dessin de toute la scène, objets cachés compris : appelé une fois la
+  // scène bâtie, puis après chaque changement des ombres. Une forme qui n'apparaît qu'en pleine manche
+  // (comète, bonus) n'est ainsi jamais compilée à ce moment-là, à condition que la scène en garde un
+  // exemplaire caché (sinon ses programmes sont libérés quand la dernière disparaît).
+  var prepa = { scene: null, camera: null };
+  A.prechauffer = function (scene, camera) {
+    if (scene) { prepa.scene = scene; prepa.camera = camera; }
+    if (!A._rendu || !prepa.scene || !prepa.camera) return;
+    try { A._rendu.compile(prepa.scene, prepa.camera); } catch (e) { /* tant pis : compilé au premier dessin */ }
+  };
+  // Les ombres portées sont-elles dessinées en ce moment ? (sinon : petites ombres rondes sous les personnages)
+  A.sansOmbres = function () { return !(A._soleil && A._soleil.castShadow); };
+  // Appareil lent : moins d'animations tout de suite, plus d'ombres portées au prochain moment calme
+  // (true si quelque chose a été baissé).
   A.baisser = function () {
     if (A.qualite <= 0) return false;
     A.qualite = 0;
-    if (A._soleil) A._soleil.castShadow = false;
+    majOmbres();
     return true;
   };
 
@@ -8528,7 +8561,7 @@ void main() {
     if (A.qualite < 1 || !A.ombres) return;
     rythme.vues++; if (dtMs > 25) rythme.lentes++;
     if (rythme.vues < 240) return;
-    if (rythme.lentes > 120) { A.ombres = false; if (A._soleil) A._soleil.castShadow = false; }
+    if (rythme.lentes > 120) { A.ombres = false; majOmbres(); }
     rythme.vues = rythme.lentes = 0;
   };
 
@@ -9097,6 +9130,7 @@ void main() {
     R.scene.fog = new T3.Fog(new T3.Color(0xbfe3f6), 40, 120);
     construire();
     S.taille();
+    A.prechauffer(R.scene, R.camera);
     return true;
   };
   S.taille = function () {
@@ -9431,7 +9465,7 @@ void main() {
   // --- Pingouins à l'écran ------------------------------------------------------------------------------
   function pointRive(e, c) { var u = dirPlace(e, e.sd[c]), r = rayonRive(e) + 0.85; return [u[0] * r, u[1] * r]; }
   function majPingouins(e, prec, alpha, moi, maintenant, dt) {
-    var k = e.k, kk = k + alpha;
+    var k = e.k, kk = k + alpha, sansOmbres = A.sansOmbres();
     for (var c = 0; c < O.CAMPS; c++) {
       var p = G.pingouins[c], vis = c < e.nc && !!e.ac[c] && e.vi[c] !== V.ABSENT;
       p.g.visible = vis;
@@ -9486,7 +9520,7 @@ void main() {
       if (etourdi) p.etoiles.rotation.y += dt * 8;
       var estMoi = c === moi;
       p.anneau.visible = sur && !enLAir;
-      p.ombre.visible = sur && A.qualite <= 0;        // ombre ronde seulement sans ombres portées
+      p.ombre.visible = sur && sansOmbres;            // ombre ronde seulement sans ombres portées
       p.ombre.position.y = enLAir ? -hy + HAUT + 0.005 : 0.005;
       p.anneau.scale.setScalar(estMoi ? 1.12 + 0.1 * Math.sin(maintenant * 5) : 0.95);
       p.anneau.material.color.setHex(estMoi ? 0xffffff : F.couleur(e, c));
@@ -10063,7 +10097,12 @@ void main() {
  *  - Au doigt (ou à la souris) : on pose le doigt n'importe où sur l'écran de jeu, une manette apparaît
  *    sous lui ; on glisse dans la direction voulue. Direction arrondie à 32 directions, pleine vitesse
  *    dès qu'on sort de la petite zone morte (les petits enfants n'ont pas à doser).
+ *    Plusieurs doigts peuvent être posés (main qui tient le téléphone, paume, doigt qui tape à côté du
+ *    bouton) : dirige le dernier doigt posé si celui qui dirigeait était immobile, ou le doigt qui glisse
+ *    franchement (PRISE). Un doigt immobile ne prend jamais la main à un doigt qui dirige.
  *  - Au clavier : flèches, ZQSD ou WASD ; Espace ou Entrée pour l'action du jeu (saut, renvoi puissant…).
+ *    Deux touches opposées tenues ensemble : la dernière appuyée l'emporte. Un doigt ou une souris
+ *    immobiles n'empêchent pas le clavier de diriger.
  *    On lit la place de la touche (e.code) : AZERTY, QWERTY et QWERTZ se jouent pareil. Jamais Maj, Ctrl
  *    ni Alt : cinq appuis sur Maj ouvrent les « touches rémanentes » de Windows, qui prennent le clavier.
  *  - Boutons d'action (F.regles.actions) à droite de l'écran.
@@ -10074,10 +10113,13 @@ void main() {
 (function () {
   'use strict';
   var F = window.FETE, $ = F.$;
-  var doigt = null;                 // { id, x0, y0, x, y }
-  var touches = {};
+  var doigts = [];                  // doigts posés sur l'écran de jeu : { id, x0, y0, x, y }
+  var doigt = null;                 // celui qui dirige (un de doigts[])
+  var touches = {};                 // touche → numéro de son appui (0 : relâchée)
+  var appuis = 0;
   var dirClavier = [0, 0];
   var ZONE_MORTE = 12, RAYON = 56;
+  var PRISE = 30;                   // un doigt posé qui ne dirige pas prend la main en glissant de PRISE pixels
   var socle = null, bouton = null;
 
   var HAUT = { ArrowUp: 1, KeyW: 1, KeyZ: 1 }, BAS = { ArrowDown: 1, KeyS: 1 }, GAUCHE = { ArrowLeft: 1, KeyA: 1, KeyQ: 1 }, DROITE = { ArrowRight: 1, KeyD: 1 };
@@ -10116,15 +10158,34 @@ void main() {
     var pasA = Math.PI * 2 / 32, a = Math.round(Math.atan2(dy, dx) / pasA) * pasA;
     return [Math.round(Math.cos(a) * 100), Math.round(Math.sin(a) * 100)];
   }
+  // Sur chaque axe, la touche tenue appuyée en dernier l'emporte (gauche tenue puis droite : droite).
   function majClavier() {
-    var x = 0, y = 0;
+    var g = 0, d = 0, h = 0, b = 0;
     Object.keys(touches).forEach(function (k) {
-      if (!touches[k]) return;
-      if (HAUT[k]) y -= 1; if (BAS[k]) y += 1; if (GAUCHE[k]) x -= 1; if (DROITE[k]) x += 1;
+      var n = touches[k];
+      if (!n) return;
+      if (HAUT[k]) h = Math.max(h, n); if (BAS[k]) b = Math.max(b, n);
+      if (GAUCHE[k]) g = Math.max(g, n); if (DROITE[k]) d = Math.max(d, n);
     });
-    x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
+    var x = d > g ? 1 : g > d ? -1 : 0, y = b > h ? 1 : h > b ? -1 : 0;
     dirClavier = x && y ? [x * 71, y * 71] : [x * 100, y * 100];
   }
+  function ecart(p, r) { var dx = p.x - p.x0, dy = p.y - p.y0; return dx * dx + dy * dy >= r * r; }
+  function penche(p) { return ecart(p, ZONE_MORTE); }
+  function trouver(id) { for (var i = 0; i < doigts.length; i++) if (doigts[i].id === id) return doigts[i]; return null; }
+  // Un doigt se lève (ou est perdu) : s'il dirigeait, le dernier doigt encore posé prend la main, la
+  // manette replacée sous lui (s'il avait un peu glissé, le joueur ne part pas tout seul).
+  function retirer(id) {
+    var p = trouver(id);
+    if (!p) return;
+    doigts.splice(doigts.indexOf(p), 1);
+    if (doigt === p) {
+      doigt = doigts.length ? doigts[doigts.length - 1] : null;
+      if (doigt) { doigt.x0 = doigt.x; doigt.y0 = doigt.y; }
+    }
+    peindre();
+  }
+  function toutLacher() { doigts = []; doigt = null; peindre(); }
   function peindre() {
     if (!socle) return;
     var vis = !!doigt;
@@ -10140,26 +10201,36 @@ void main() {
     var zone = $('zoneJeu');
     socle = $('manette'); bouton = socle ? socle.querySelector('i') : null;
     zone.addEventListener('pointerdown', function (e) {
-      if (doigt) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;          // clic droit : menu du navigateur
       F.demarrerSon();
       reprendre();
-      doigt = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+      retirer(e.pointerId);                                             // même doigt resté noté : on repart
+      var p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+      doigts.push(p);
+      // Le nouveau doigt dirige, sauf si un autre doigt est déjà en train de diriger.
+      if (!doigt || !penche(doigt)) doigt = p;
       try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
       peindre();
       e.preventDefault();
     });
     zone.addEventListener('pointermove', function (e) {
-      if (!doigt || e.pointerId !== doigt.id) return;
-      doigt.x = e.clientX; doigt.y = e.clientY;
+      var p = trouver(e.pointerId);
+      if (!p) return;
+      p.x = e.clientX; p.y = e.clientY;
       // La manette suit le doigt qui va trop loin : on peut changer de direction sans revenir au centre.
-      var dx = doigt.x - doigt.x0, dy = doigt.y - doigt.y0, l = Math.sqrt(dx * dx + dy * dy);
-      if (l > RAYON * 1.6) { doigt.x0 = doigt.x - dx * RAYON * 1.6 / l; doigt.y0 = doigt.y - dy * RAYON * 1.6 / l; }
-      peindre();
+      var dx = p.x - p.x0, dy = p.y - p.y0, l = Math.sqrt(dx * dx + dy * dy);
+      if (l > RAYON * 1.6) { p.x0 = p.x - dx * RAYON * 1.6 / l; p.y0 = p.y - dy * RAYON * 1.6 / l; }
+      // Un doigt qui glisse franchement prend la main (celui qui dirigeait est peut-être resté posé).
+      if (p !== doigt && ecart(p, PRISE)) doigt = p;
+      if (p === doigt) peindre();
     });
-    function lacher(e) { if (doigt && e.pointerId === doigt.id) { doigt = null; peindre(); } }
+    function lacher(e) { retirer(e.pointerId); }
     zone.addEventListener('pointerup', lacher);
     zone.addEventListener('pointercancel', lacher);
     zone.addEventListener('lostpointercapture', lacher);
+    // Filet : un doigt levé dont l'écran de jeu n'a pas eu la nouvelle (capture refusée) est oublié quand même.
+    window.addEventListener('pointerup', lacher, true);
+    window.addEventListener('pointercancel', lacher, true);
     // Boutons d'action du jeu.
     var actions = (F.regles && F.regles.actions) || [];
     var conteneur = $('actions');
@@ -10179,7 +10250,10 @@ void main() {
     if (F.ecran !== 'jeu') return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;       // raccourcis du navigateur : on n'y touche pas
     var code = codeDe(e);
-    if (HAUT[code] || BAS[code] || GAUCHE[code] || DROITE[code]) { touches[code] = true; auClavier = performance.now(); majClavier(); e.preventDefault(); return; }
+    if (HAUT[code] || BAS[code] || GAUCHE[code] || DROITE[code]) {
+      if (!touches[code]) touches[code] = ++appuis;       // une touche tenue (répétition) garde son rang
+      auClavier = performance.now(); majClavier(); e.preventDefault(); return;
+    }
     var actions = (F.regles && F.regles.actions) || [];
     for (var i = 0; i < actions.length; i++) {
       if ((actions[i].touches || []).indexOf(code) >= 0) {
@@ -10192,22 +10266,23 @@ void main() {
   });
   document.addEventListener('keyup', function (e) {
     var code = codeDe(e);
-    if (touches[code]) { touches[code] = false; majClavier(); }
+    if (touches[code]) { touches[code] = 0; majClavier(); }
     var actions = (F.regles && F.regles.actions) || [];
     for (var i = 0; i < actions.length; i++) if ((actions[i].touches || []).indexOf(code) >= 0) { var b = $('act-' + actions[i].id); if (b) b.classList.remove('appui'); }
   });
   // Le cadre perd le clavier : plus aucune touche n'est « enfoncée » (son relâchement ne nous parviendrait pas).
-  window.addEventListener('blur', function () { touches = {}; majClavier(); doigt = null; peindre(); setTimeout(direPerte, 400); });
+  window.addEventListener('blur', function () { touches = {}; majClavier(); toutLacher(); setTimeout(direPerte, 400); });
   window.addEventListener('focus', direRetour);
 
   F.manette = {
     init: init,
+    // Le doigt qui dirige, s'il est penché ; sinon le clavier (un doigt ou une souris immobiles ne le bloquent pas).
     direction: function () {
-      if (doigt) return quantifier(doigt.x - doigt.x0, doigt.y - doigt.y0);
+      if (doigt) { var q = quantifier(doigt.x - doigt.x0, doigt.y - doigt.y0); if (q[0] || q[1]) return q; }
       return dirClavier.slice();
     },
     actif: function () { return !!doigt || dirClavier[0] !== 0 || dirClavier[1] !== 0; },
-    lacher: function () { doigt = null; touches = {}; majClavier(); peindre(); },
+    lacher: function () { toutLacher(); touches = {}; majClavier(); },
     reprendre: function () { reprendre(); direRetour(); },
   };
 })();
@@ -10286,7 +10361,10 @@ void main() {
   function envoyer(o) {
     var pa = partie();
     if (!pa || !o) return false;
-    return pa.ordre(o);
+    var parti = pa.ordre(o);
+    // La scène peut dessiner le joueur un peu en avance d'après ses ordres (Comètes : son bouclier).
+    if (parti && F.scene.ordreEnvoye) { try { F.scene.ordreEnvoye(o, performance.now()); } catch (er) { /* dessin */ } }
+    return parti;
   }
   function suivreManette(e, maintenant) {
     if (!M || e.ph === 3) return;
@@ -10411,13 +10489,16 @@ void main() {
     F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
+    // Moment calme (ni compte à rebours, ni manche en cours) : l'atelier peut y changer les ombres.
+    F.atelier.calme(!enJeu || pa.etat.ph >= 2 || (pa.enPause && pa.mode === 'local'));
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
-    if (F.ecran === 'jeu' && !pa.enPause) suivreManette(e, maintenant);
+    // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).
+    if (F.ecran === 'jeu' && !(pa.enPause && pa.mode === 'local')) suivreManette(e, maintenant);
     suivreEvenements(e);
     suivrePhases(e, maintenant);
     peindreScores(e);
-    var alpha = pa.enPause ? 1 : pa.alpha ? pa.alpha() : 1;
+    var alpha = pa.enPause && pa.mode === 'local' ? 1 : pa.alpha ? pa.alpha() : 1;
     F.scene.dessiner(e, pa.prec, alpha, M, dt);
     F.scene.rendre();
   }
@@ -10526,6 +10607,7 @@ void main() {
     peindreSieges(1);
     $('trCompte').textContent = '';
     montrer('trLancer', false);
+    if (partie.enPause) partie.pause(false);
     partie.chercher({ config: choix, repli: { graine: graine, config: configLibre(r, graine), camp: 0 } });
   }
   function peindreSieges(n) {
@@ -10549,7 +10631,9 @@ void main() {
   function quitterPartie() {
     arreterDepartAuto();
     if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
-    try { partie.quitter(); } catch (e) { /* déjà arrêtée */ }
+    // Une partie quittée depuis la pause ne doit pas y rester : le moteur garde enPause d'une partie à
+    // l'autre, et la manette d'une partie en ligne lancée ensuite resterait muette.
+    try { if (partie.enPause) partie.pause(false); partie.quitter(); } catch (e) { /* déjà arrêtée */ }
     F.jeu.quitter();
     oublierReseau();
     F.musique('titre');

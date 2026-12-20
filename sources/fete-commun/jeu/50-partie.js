@@ -73,7 +73,10 @@
   function envoyer(o) {
     var pa = partie();
     if (!pa || !o) return false;
-    return pa.ordre(o);
+    var parti = pa.ordre(o);
+    // La scène peut dessiner le joueur un peu en avance d'après ses ordres (Comètes : son bouclier).
+    if (parti && F.scene.ordreEnvoye) { try { F.scene.ordreEnvoye(o, performance.now()); } catch (er) { /* dessin */ } }
+    return parti;
   }
   function suivreManette(e, maintenant) {
     if (!M || e.ph === 3) return;
@@ -198,13 +201,16 @@
     F.atelier.rythme(dt * 1000);
     var pa = partie();
     var enJeu = M && pa && pa.etat && (F.ecran === 'jeu' || F.ecran === 'pause');
+    // Moment calme (ni compte à rebours, ni manche en cours) : l'atelier peut y changer les ombres.
+    F.atelier.calme(!enJeu || pa.etat.ph >= 2 || (pa.enPause && pa.mode === 'local'));
     if (!enJeu) { try { F.scene.menu(dt); } catch (er) { /* rien */ } F.scene.rendre(); return; }
     var e = pa.etat, maintenant = performance.now();
-    if (F.ecran === 'jeu' && !pa.enPause) suivreManette(e, maintenant);
+    // La pause n'arrête que la partie contre les robots (en ligne, elle continue : on dirige toujours).
+    if (F.ecran === 'jeu' && !(pa.enPause && pa.mode === 'local')) suivreManette(e, maintenant);
     suivreEvenements(e);
     suivrePhases(e, maintenant);
     peindreScores(e);
-    var alpha = pa.enPause ? 1 : pa.alpha ? pa.alpha() : 1;
+    var alpha = pa.enPause && pa.mode === 'local' ? 1 : pa.alpha ? pa.alpha() : 1;
     F.scene.dessiner(e, pa.prec, alpha, M, dt);
     F.scene.rendre();
   }

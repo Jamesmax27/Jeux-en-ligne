@@ -3,7 +3,8 @@
  * - fusion() : plusieurs formes simples réunies en une seule, teintées sommet par sommet (un décor entier
  *   ou un personnage en un seul appel de dessin) ;
  * - matiere() : matière mate avec un liseré de lumière sur les bords (les formes rondes se détachent) ;
- * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser()) ;
+ * - rendu(), soleil() : ombres portées, coupées d'elles-mêmes sur un appareil lent (baisser(), rythme()),
+ *   jamais en pleine manche (calme()) ;
  * - ciel() : voûte en dégradé ; toile() : image peinte par le code ; bruit(), relief() : hasard lissé ;
  * - foule() : des spectateurs par dizaines (deux formes répétées), qui sautillent et acclament.
  * Rien ici ne touche à la simulation : tout est de l'habillage, identique d'un appareil à l'autre ou non.
@@ -114,6 +115,7 @@
 
   // Ombres portées : à régler une fois sur le moteur de rendu, puis sur le soleil de la scène.
   A.rendu = function (renderer) {
+    A._rendu = renderer;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = 1;                    // PCFShadowMap : bord adouci
   };
@@ -122,19 +124,50 @@
     o = o || {};
     var t = A.qualite > 1 ? 2048 : 1024, c = lum.shadow.camera, loin = o.distance || demi * 3;
     lum.position.normalize().multiplyScalar(loin);
-    lum.castShadow = A.qualite > 0 && A.ombres;
+    if (A._soleil !== lum) lum.castShadow = ombresVoulues();      // soleil déjà réglé : voir majOmbres()
     lum.shadow.mapSize.set(t, t);
     c.left = c.bottom = -demi; c.right = c.top = demi; c.near = 0.5; c.far = loin * 2 + demi; c.updateProjectionMatrix();
     lum.shadow.bias = -0.0006; lum.shadow.normalBias = o.normalBias === undefined ? 0.03 : o.normalBias;
     if (lum.shadow.map) { lum.shadow.map.dispose(); lum.shadow.map = null; }
     A._soleil = lum;
+    majOmbres();
     return lum;
   };
-  // Appareil lent : on coupe d'abord les ombres (true si quelque chose a été coupé).
+  // Allumer ou couper les ombres portées change le programme de dessin de toutes les matières éclairées :
+  // la carte graphique les recompile toutes d'un coup, et l'image gèle (0,2 s sur un ordinateur, une
+  // seconde ou plus sur un téléphone). On ne le fait donc jamais pendant qu'on joue : la coupure décidée
+  // en pleine manche attend un moment calme (menus, pause contre les robots, entracte, bilan), que
+  // l'enveloppe signale à chaque image (calme()). Tout le reste des économies (foule, finesse de l'image)
+  // s'applique tout de suite : rien n'y est recompilé.
+  var calme = true, enAttente = false;
+  function ombresVoulues() { return A.qualite > 0 && A.ombres; }
+  function majOmbres() {
+    var s = A._soleil;
+    if (!s || s.castShadow === ombresVoulues()) { enAttente = false; return; }
+    if (!calme) { enAttente = true; return; }
+    enAttente = false;
+    s.castShadow = ombresVoulues();
+    A.prechauffer();
+  }
+  A.calme = function (oui) { calme = !!oui; if (calme && enAttente) majOmbres(); };
+  // Prépare d'avance les programmes de dessin de toute la scène, objets cachés compris : appelé une fois la
+  // scène bâtie, puis après chaque changement des ombres. Une forme qui n'apparaît qu'en pleine manche
+  // (comète, bonus) n'est ainsi jamais compilée à ce moment-là, à condition que la scène en garde un
+  // exemplaire caché (sinon ses programmes sont libérés quand la dernière disparaît).
+  var prepa = { scene: null, camera: null };
+  A.prechauffer = function (scene, camera) {
+    if (scene) { prepa.scene = scene; prepa.camera = camera; }
+    if (!A._rendu || !prepa.scene || !prepa.camera) return;
+    try { A._rendu.compile(prepa.scene, prepa.camera); } catch (e) { /* tant pis : compilé au premier dessin */ }
+  };
+  // Les ombres portées sont-elles dessinées en ce moment ? (sinon : petites ombres rondes sous les personnages)
+  A.sansOmbres = function () { return !(A._soleil && A._soleil.castShadow); };
+  // Appareil lent : moins d'animations tout de suite, plus d'ombres portées au prochain moment calme
+  // (true si quelque chose a été baissé).
   A.baisser = function () {
     if (A.qualite <= 0) return false;
     A.qualite = 0;
-    if (A._soleil) A._soleil.castShadow = false;
+    majOmbres();
     return true;
   };
 
@@ -148,7 +181,7 @@
     if (A.qualite < 1 || !A.ombres) return;
     rythme.vues++; if (dtMs > 25) rythme.lentes++;
     if (rythme.vues < 240) return;
-    if (rythme.lentes > 120) { A.ombres = false; if (A._soleil) A._soleil.castShadow = false; }
+    if (rythme.lentes > 120) { A.ombres = false; majOmbres(); }
     rythme.vues = rythme.lentes = 0;
   };
 
