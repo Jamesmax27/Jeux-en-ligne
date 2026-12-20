@@ -100,9 +100,9 @@
   }
 
   // --- La vue --------------------------------------------------------------------------------------
-  // Ligne de vue de (x0, y0) à (x1, y1) : aucune case de cloison traversée. Parcours exact de la grille, en
-  // entiers ; au passage exact par un coin, les deux cases voisines doivent être libres. Entre deux joueurs,
-  // on l'appelle toujours du plus petit numéro vers le plus grand (même réponse dans les deux sens).
+  // Parcours de (x0, y0) vers (x1, y1) : faux s'il traverse une case de cloison (et le point d'arrêt dans
+  // impact, s'il est donné). Parcours exact de la grille, en entiers ; au passage exact par un coin, les deux
+  // cases voisines doivent être libres.
   function parcours(G, x0, y0, x1, y1, impact) {
     var NF = G.NF, mur = G.mur, X0 = x0 + G.OFF, Y0 = y0 + G.OFF, X1 = x1 + G.OFF, Y1 = y1 + G.OFF;
     var cx = Math.floor(X0 / CASE), cy = Math.floor(Y0 / CASE), ex = Math.floor(X1 / CASE), ey = Math.floor(Y1 / CASE);
@@ -124,10 +124,11 @@
     if (impact) { impact[0] = x1; impact[1] = y1; }
     return true;
   }
-  function voit(G, x0, y0, x1, y1) { return parcours(G, x0, y0, x1, y1, null); }
-  function voitCamps(e, G, a, b) {
-    if (a > b) { var t = a; a = b; b = t; }
-    return voit(G, e.px[a], e.py[a], e.px[b], e.py[b]);
+  // Ligne de vue entre deux points : toujours parcourue dans le même sens (du point le plus à gauche, puis le
+  // plus haut), pour que A voie B si et seulement si B voit A.
+  function voit(G, x0, y0, x1, y1) {
+    if (x0 > x1 || x0 === x1 && y0 > y1) return parcours(G, x1, y1, x0, y0, null);
+    return parcours(G, x0, y0, x1, y1, null);
   }
   // Qui voit qui (e.lv, par joueur en jeu) puis ce que voit chaque équipe (e.vu : adversaires en jeu vus
   // par au moins un de ses joueurs en jeu ; les coéquipiers se voient toujours).
