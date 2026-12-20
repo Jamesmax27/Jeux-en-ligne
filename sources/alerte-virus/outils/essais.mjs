@@ -262,23 +262,41 @@ export default async function essais({ TR, sim, ok, probleme }) {
         const r = Math.trunc(O.DEPART * e.HT0 * O.DALLE / 1000);
         for (let HT = e.HT0; HT >= Math.max(O.DEMI_MIN, e.HT0 - (n - 2)); HT--) {
           e.HT = HT; e.HS = HT * O.DALLE;
-          // Cases où un programme tient tout entier (meubles et murs), sur la grille des robots.
-          const g = O.grille(e), N = g.n * g.n, l = new Uint8Array(N);
-          let libres = 0, premier = -1;
-          for (let i = 0; i < N; i++) if (g.l[i] && O.libre(e, O.centreCase(e, i % g.n), O.centreCase(e, Math.trunc(i / g.n)), O.PR)) { l[i] = 1; libres++; if (premier < 0) premier = i; }
-          const vu = new Uint8Array(N), pile = [premier];
-          vu[premier] = 1;
-          let atteintes = 1;
-          while (pile.length) {
-            const u = pile.pop(), ux = u % g.n, uy = (u - ux) / g.n;
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-              const vx = ux + dx, vy = uy + dy, v = vy * g.n + vx;
-              if (vx < 0 || vy < 0 || vx >= g.n || vy >= g.n || vu[v] || !l[v]) continue;
-              vu[v] = 1; atteintes++; pile.push(v);
-            }
+          // Cases où un programme tient tout entier (meubles et murs), sur la grille des robots. On compte
+          // seulement les cases dont le centre peut porter celui d'un programme (à un rayon des murs au moins).
+          const g = O.grille(e), N = g.n * g.n, l = new Uint8Array(N), H = HT * O.DALLE - O.PR;
+          let libres = 0, dedans = 0;
+          for (let i = 0; i < N; i++) {
+            const cx = O.centreCase(e, i % g.n), cy = O.centreCase(e, Math.trunc(i / g.n));
+            if (Math.abs(cx) > H || Math.abs(cy) > H) continue;
+            dedans++;
+            if (g.l[i] && O.libre(e, cx, cy, O.PR)) { l[i] = 1; libres++; }
           }
-          if (atteintes !== libres) faux.push(`${nom} à ${n}, ${HT * 2} dalles : ${libres - atteintes} cases coupées du reste`);
-          if (libres < N * 0.6) faux.push(`${nom} à ${n}, ${HT * 2} dalles : seulement ${Math.round(libres * 100 / N)} % de place libre`);
+          // Parties d'un seul tenant (quatre voisins) : la plus grande est la salle ; un coin de quelques cases
+          // fermé par un meuble posé contre les deux murs (on n'y entre ni n'en sort) est permis, plus grand
+          // c'est un défaut.
+          const partie = new Int32Array(N).fill(-1), tailles = [];
+          for (let i = 0; i < N; i++) {
+            if (!l[i] || partie[i] >= 0) continue;
+            const p = tailles.length, pile = [i];
+            partie[i] = p; let t = 1;
+            while (pile.length) {
+              const u = pile.pop(), ux = u % g.n, uy = (u - ux) / g.n;
+              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const vx = ux + dx, vy = uy + dy, v = vy * g.n + vx;
+                if (vx < 0 || vy < 0 || vx >= g.n || vy >= g.n || partie[v] >= 0 || !l[v]) continue;
+                partie[v] = p; t++; pile.push(v);
+              }
+            }
+            tailles.push(t);
+          }
+          const salleP = tailles.indexOf(Math.max(...tailles)), atteintes = tailles[salleP];
+          const vu = new Uint8Array(N);
+          for (let i = 0; i < N; i++) if (partie[i] === salleP) vu[i] = 1;
+          const autres = tailles.filter((t, p) => p !== salleP), grande = autres.length ? Math.max(...autres) : 0;
+          if (grande > 4) faux.push(`${nom} à ${n}, ${HT * 2} dalles : une partie de ${grande} cases coupée du reste`);
+          if (libres < dedans * 0.6) faux.push(`${nom} à ${n}, ${HT * 2} dalles : seulement ${Math.round(libres * 100 / dedans)} % de place libre`);
+          if (libres - atteintes > 16) faux.push(`${nom} à ${n}, ${HT * 2} dalles : ${libres - atteintes} cases dans des coins fermés`);
           if (HT === e.HT0) {
             for (let c = 0; c < n; c++) {
               const [x, y] = O.caseDepart(e, e.sd[c]), d = Math.round(Math.sqrt(x * x + y * y));
@@ -291,7 +309,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
       }
     }
     if (faux.length) probleme('salles', faux.slice(0, 8).join(' ; ') + (faux.length > 8 ? ` (et ${faux.length - 8} autres)` : ''));
-    else ok(`salles : ${O.CARTES.length} salles à 2, 4 et 8, départs libres et à égale distance du milieu, d'un seul tenant à chaque taille`);
+    else ok(`salles : ${O.CARTES.length} salles à 2, 4 et 8, départs libres et à égale distance du milieu, d'un seul tenant à chaque taille (hors coins fermés de 4 cases au plus)`);
   }
 
   // Chasse : sur chaque salle, un robot infecté (le plus fort) donne le virus à un programme immobile placé

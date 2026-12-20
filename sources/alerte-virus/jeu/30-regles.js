@@ -280,9 +280,9 @@
     // robots : l'infecté fonce sur quelqu'un, la jauge bien entamée, d'autres s'enfuient ; un farceur au-dessus.
     apercu: function (n) {
       var A = [null,
-        { graine: 11, ticks: 680, mode: 'chacun4' },     // face-à-face final : deux culbutes, deux farceurs, un piège
-        { graine: 76, ticks: 440, mode: 'equipes' },     // j'ai le virus et je charge, entouré de six programmes
-        { graine: 36, ticks: 1020, mode: 'chacun8' }][n] || null;   // salle rétrécie, farceurs, trois pièges
+        { graine: 66, ticks: 1580, mode: 'chacun4' },    // face-à-face final : deux culbutes, deux farceurs, un piège
+        { graine: 78, ticks: 2225, mode: 'equipes' },    // j'ai le virus et je charge, entouré de cinq programmes
+        { graine: 80, ticks: 1190, mode: 'chacun8' }][n] || null;   // salle rétrécie, j'ai le virus, cinq farceurs, trois pièges
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };

@@ -27,11 +27,18 @@
   // l'état sous cette clé, comme une table. Les cartes de fuite (distances depuis la case de l'infecté) le
   // sont aussi, sous la clé « salle:taille:case », 24 au plus (calculées de nouveau si elles manquent :
   // le résultat ne dépend que de la clé).
-  var CASE = 250, GRILLES = {}, DIST = new Int32Array(6400), FILE = new Int32Array(6400);
+  // Une case a son centre au milieu exact de la salle (nombre impair de cases) et l'on va à la case la plus
+  // proche, de la même façon des deux côtés du milieu : la grille est la même vue de chaque place. (Avec un
+  // nombre pair de cases, le milieu tombait sur un bord de case : un programme sur l'axe comptait du côté
+  // positif, et les robots chassaient plus souvent les places de ce côté.)
+  var CASE = 250, GRILLES = {}, DIST = new Int32Array(81 * 81), FILE = new Int32Array(81 * 81);
   var FUITES = {}, FUITES_ORDRE = [];
   function demiGrille(e) { return e.HT * DALLE; }
-  function centreCase(e, i) { return -demiGrille(e) + i * CASE + (CASE >> 1); }
-  function caseDe(e, n, v) { var i = Math.trunc((v + demiGrille(e)) / CASE); return i < 0 ? 0 : i >= n ? n - 1 : i; }
+  function centreCase(e, i) { return (i - Math.trunc(demiGrille(e) / CASE)) * CASE; }
+  function caseDe(e, n, v) {
+    var a = Math.trunc((abs(v) + (CASE >> 1)) / CASE), i = ((n - 1) >> 1) + (v < 0 ? -a : a);
+    return i < 0 ? 0 : i >= n ? n - 1 : i;
+  }
   // Meubles de la salle de demi-côté e.HT (ceux de l'anneau qui va s'éteindre ne comptent plus).
   function sansMeubleGrille(e, x, y, r) {
     var ob = e.ob;
@@ -47,7 +54,7 @@
   function grille(e) {
     var cle = e.ca + ':' + e.HT, g = GRILLES[cle];
     if (g) return g;
-    var n = Math.trunc(2 * demiGrille(e) / CASE), l = new Uint8Array(n * n);
+    var n = 2 * Math.trunc(demiGrille(e) / CASE) + 1, l = new Uint8Array(n * n);
     for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) l[j * n + i] = sansMeubleGrille(e, centreCase(e, i), centreCase(e, j), PR - 40) ? 1 : 0;
     return (GRILLES[cle] = { n: n, l: l, cle: cle });
   }

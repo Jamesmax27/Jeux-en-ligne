@@ -3657,11 +3657,18 @@
   // l'état sous cette clé, comme une table. Les cartes de fuite (distances depuis la case de l'infecté) le
   // sont aussi, sous la clé « salle:taille:case », 24 au plus (calculées de nouveau si elles manquent :
   // le résultat ne dépend que de la clé).
-  var CASE = 250, GRILLES = {}, DIST = new Int32Array(6400), FILE = new Int32Array(6400);
+  // Une case a son centre au milieu exact de la salle (nombre impair de cases) et l'on va à la case la plus
+  // proche, de la même façon des deux côtés du milieu : la grille est la même vue de chaque place. (Avec un
+  // nombre pair de cases, le milieu tombait sur un bord de case : un programme sur l'axe comptait du côté
+  // positif, et les robots chassaient plus souvent les places de ce côté.)
+  var CASE = 250, GRILLES = {}, DIST = new Int32Array(81 * 81), FILE = new Int32Array(81 * 81);
   var FUITES = {}, FUITES_ORDRE = [];
   function demiGrille(e) { return e.HT * DALLE; }
-  function centreCase(e, i) { return -demiGrille(e) + i * CASE + (CASE >> 1); }
-  function caseDe(e, n, v) { var i = Math.trunc((v + demiGrille(e)) / CASE); return i < 0 ? 0 : i >= n ? n - 1 : i; }
+  function centreCase(e, i) { return (i - Math.trunc(demiGrille(e) / CASE)) * CASE; }
+  function caseDe(e, n, v) {
+    var a = Math.trunc((abs(v) + (CASE >> 1)) / CASE), i = ((n - 1) >> 1) + (v < 0 ? -a : a);
+    return i < 0 ? 0 : i >= n ? n - 1 : i;
+  }
   // Meubles de la salle de demi-côté e.HT (ceux de l'anneau qui va s'éteindre ne comptent plus).
   function sansMeubleGrille(e, x, y, r) {
     var ob = e.ob;
@@ -3677,7 +3684,7 @@
   function grille(e) {
     var cle = e.ca + ':' + e.HT, g = GRILLES[cle];
     if (g) return g;
-    var n = Math.trunc(2 * demiGrille(e) / CASE), l = new Uint8Array(n * n);
+    var n = 2 * Math.trunc(demiGrille(e) / CASE) + 1, l = new Uint8Array(n * n);
     for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) l[j * n + i] = sansMeubleGrille(e, centreCase(e, i), centreCase(e, j), PR - 40) ? 1 : 0;
     return (GRILLES[cle] = { n: n, l: l, cle: cle });
   }
@@ -10720,9 +10727,9 @@ void main() {
     // robots : l'infecté fonce sur quelqu'un, la jauge bien entamée, d'autres s'enfuient ; un farceur au-dessus.
     apercu: function (n) {
       var A = [null,
-        { graine: 11, ticks: 680, mode: 'chacun4' },     // face-à-face final : deux culbutes, deux farceurs, un piège
-        { graine: 76, ticks: 440, mode: 'equipes' },     // j'ai le virus et je charge, entouré de six programmes
-        { graine: 36, ticks: 1020, mode: 'chacun8' }][n] || null;   // salle rétrécie, farceurs, trois pièges
+        { graine: 66, ticks: 1580, mode: 'chacun4' },    // face-à-face final : deux culbutes, deux farceurs, un piège
+        { graine: 78, ticks: 2225, mode: 'equipes' },    // j'ai le virus et je charge, entouré de cinq programmes
+        { graine: 80, ticks: 1190, mode: 'chacun8' }][n] || null;   // salle rétrécie, j'ai le virus, cinq farceurs, trois pièges
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };
