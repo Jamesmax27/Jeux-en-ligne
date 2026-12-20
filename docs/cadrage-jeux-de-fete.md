@@ -197,6 +197,7 @@ Demande : six nouveaux jeux qui reprennent **seulement le principe** de sept min
   - 1 contre 1 proposé dans les menus quand le jeu le met dans `MODES_MENU` ;
   - étiquettes des pseudos qui ne se recouvrent jamais : « Toi » garde sa place, une étiquette qui en touche une autre monte au-dessus (décalage qui suit en douceur) ; pseudos jamais coupés ; un robot sur cinq environ s'appelle « Joueur <nombre> » ;
   - bruitages propres à un jeu (`F.regles.sons`, avec les outils `note` et `bruit` de `jeu/40-son.js`) et gamme « nuit » pour la musique.
+  - bouton « Ouvrir le salon » des réglages d'une partie privée repéré par `data-tr="ouvrir"` : le test 9 de `scripts/tester-temps-reel.mjs` (partie privée à deux par code, obligatoire pour les jeux ajoutés depuis le 19 décembre 2026) le touche après « Créer une partie privée ». Avant, il attendait le code tout de suite et échouait sur les jeux de fête, qui font d'abord choisir le mode et les robots.
 - **Limite connue** : le salon montre les pseudos des vrais joueurs réunis ; un joueur attentif peut donc en déduire, en partie, quels personnages sont des robots (comme l'écran « Choisis ton équipe » dit déjà combien de places de chaque équipe sont libres).
 
 ## 16. Course aux Capsules (`games/course-aux-capsules/`)
