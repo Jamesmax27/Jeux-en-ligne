@@ -98,7 +98,7 @@
     geo.setAttribute('position', new T3.BufferAttribute(pos, 3).setUsage(T3.DynamicDrawUsage));
     geo.setAttribute('color', new T3.BufferAttribute(col, 3).setUsage(T3.DynamicDrawUsage));
     geo.setDrawRange(0, 0);
-    G.halo = new T3.Points(geo, new T3.PointsMaterial({ size: 1.25, map: A.halo(), vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    G.halo = new T3.Points(geo, new T3.PointsMaterial({ size: 1.75, map: A.halo(), vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
     G.halo.frustumCulled = false; G.halo.renderOrder = 7; sc.add(G.halo);
   }
 
@@ -293,7 +293,12 @@
   S.positionEcran = function (e, c) {
     var p = G.mineurs[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.px, p.g.position.y + 2.4, p.pz);
+    // Au bord de l'écran (téléphone, caméra qui suit), l'étiquette reste entière : elle est ramenée dedans.
+    var r = ecran(p.px, p.g.position.y + 2.4, p.pz);
+    if (!r) return r;
+    if (r.x < -60 || r.x > R.l + 60) return null;
+    r.x = Math.max(46, Math.min(R.l - 46, r.x));
+    return r;
   };
 
   // --- Mineurs ------------------------------------------------------------------------------------------
@@ -410,26 +415,29 @@
         for (var v = 0; v < g.voies.length; v++) {
           var V = g.voies[v];
           if (V.gr !== e.cf[i] || cache(mine, V, s)) continue;
-          var pt = pointCharge(mine, V, s), y2 = D.hauteurRail(mine, V, s + 150);
-          var tangage = Math.atan2(y2 - pt.y, 0.15), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
+          // Tangage : le nez plonge dès que l'avant atteint la descente (l'arrière remonte en sortant), pour que
+          // la caisse passe sous le tablier sans le percer.
+          var pt = pointCharge(mine, V, s), yAv = D.hauteurRail(mine, V, s + 500) - pt.y, yAr = pt.y - D.hauteurRail(mine, V, s - 500);
+          var tangage = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.abs(yAv) > Math.abs(yAr) ? yAv : yAr, 0.5))), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
           tmp.position.set(pt.x, pt.y + bal, pt.z); tmp.rotation.set(-tangage, cap, Math.sin(maintenant * 9 + i + v * 2) * 0.012, 'YXZ'); tmp.scale.setScalar(1); tmp.updateMatrix();
           G.wag.setMatrixAt(nW++, tmp.matrix);
           if (!(e.cm[i] & (1 << v))) continue;
-          var o = e.co[i], yc = pt.y + bal + D.HAUT_CHARGE + Math.sin(tangage) * 0.0;
-          tmp.position.set(pt.x, yc, pt.z); tmp.rotation.set(0, cap + i * 1.3 + maintenant * 0.6, 0, 'YXZ');
+          // Sous une passerelle ou dans une fosse, le chargement rapetisse (D.echelleCharge) ; il se balance un peu.
+          var o = e.co[i], yc = pt.y + bal + D.HAUT_CHARGE, rf = D.echelleCharge(mine, V, s);
+          tmp.position.set(pt.x, yc, pt.z); tmp.rotation.set(0, cap + 0.18 * Math.sin(maintenant * 1.7 + i * 1.3), 0, 'YXZ');
           var c, ha;
           if (o === O.PIEGE) {
-            tmp.position.y = yc + 0.14; tmp.scale.setScalar(1 + 0.04 * Math.sin(maintenant * 17 + i)); tmp.updateMatrix();
+            tmp.position.y = yc + 0.22 * rf; tmp.scale.setScalar(rf * (1 + 0.04 * Math.sin(maintenant * 17 + i))); tmp.updateMatrix();
             G.roc.setMatrixAt(nR++, tmp.matrix);
             c = D.COULEUR_PIEGE; ha = 0.75 + 0.25 * (Math.sin(maintenant * 23 + i * 3) > 0 ? 1 : 0.3);
             if (Math.random() < dt * 9) emettre(pt.x, yc + 0.25, pt.z, Math.random() < 0.5 ? D.COULEUR_PIEGE : 0xffa070, 1, 0.9, 0.3, 5);
           } else {
-            tmp.scale.setScalar(1); tmp.updateMatrix();
+            tmp.scale.setScalar(rf); tmp.updateMatrix();
             G.cri[o].setMatrixAt(nC[o]++, tmp.matrix);
             c = D.COULEURS_CRISTAL[o]; ha = [0, 0.55, 0.75, 1][o] * (0.88 + 0.12 * Math.sin(maintenant * 4 + i));
           }
-          coul.setHex(c);
-          hp.setXYZ(nH, pt.x, yc + 0.25, pt.z); hc.setXYZ(nH, coul.r * ha, coul.g * ha, coul.b * ha); nH++;
+          coul.setHex(c); ha *= rf;
+          hp.setXYZ(nH, pt.x, yc + 0.45 * rf, pt.z); hc.setXYZ(nH, coul.r * ha, coul.g * ha, coul.b * ha); nH++;
         }
       }
     }

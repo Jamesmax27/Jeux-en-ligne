@@ -9218,7 +9218,10 @@ void main() {
   function clair(c, f) { return A.melange(c, 0xffffff, f); }
 
   // Profondeurs : fond des tranchées, dessus des rails, plongée sous une passerelle.
-  var TROU = -1.45, Y_RAIL = -0.5, CREUX = 0.75, HAUT_ROCHE = 1.5, HAUT_BORD = 1.85;
+  // Les rails sont peu enfoncés : le haut du wagonnet et tout son chargement dépassent du quai (on les lit
+  // de haut) ; sous une passerelle, la voie plonge d'un coup, là où l'on ne peut rien prendre (sousPont).
+  var TROU = -1.85, Y_RAIL = -0.42, CREUX = 1.3, HAUT_ROCHE = 1.5, HAUT_BORD = 1.85;
+  var PLONGE_DEBUT = 900, PLONGE_FIN = 620;   // distance (millièmes) au milieu de la passerelle
   D.TROU = TROU; D.Y_RAIL = Y_RAIL;
   // Couleurs des cristaux portés (petit, moyen, gros) et de la roche piège : la taille se lit aussi à la couleur.
   D.COULEURS_CRISTAL = [0xffffff, 0x46e8ff, 0xc06bff, 0x3dff8e];
@@ -9239,14 +9242,27 @@ void main() {
 
   // Hauteur (m) du dessus des rails de la voie V à l'abscisse s (millièmes). mine : MINES[ca].
   D.hauteurRail = function (mine, V, s) {
-    var y = Y_RAIL, i, d, f;
+    // La plus forte des plongées (deux passerelles proches ne s'additionnent pas).
+    var creux = 0, i, d, f;
     for (i = 0; i < V.ponts.length; i++) {
       d = Math.abs(s - V.ponts[i]);
-      if (d < 1150) { f = Math.min(1, (1150 - d) / 500); y -= CREUX * f * f * (3 - 2 * f); }
+      if (d < PLONGE_DEBUT) { f = Math.min(1, (PLONGE_DEBUT - d) / (PLONGE_DEBUT - PLONGE_FIN)); creux = Math.max(creux, CREUX * f * f * (3 - 2 * f)); }
     }
-    if (mine.bout === 'fosse' && V.L - s < 500) { f = 1 - (V.L - s) / 500; y -= 1.4 * f * f; }
-    if (mine.bout === 'ascenseur' && s < 900) { f = 1 - s / 900; y -= 1.2 * f * f; }
-    return y;
+    if (mine.bout === 'fosse' && V.L - s < 600) { f = 1 - (V.L - s) / 600; creux = Math.max(creux, 1.9 * f * f); }
+    if (mine.bout === 'ascenseur' && s < 1000) { f = 1 - s / 1000; creux = Math.max(creux, 1.7 * f * f); }
+    return Y_RAIL - creux;
+  };
+  // Taille du chargement (1 : entière) : il rapetisse en entrant sous une passerelle (pour ne pas percer le
+  // tablier) ou en descendant dans une fosse, jamais ailleurs (on lit sa valeur à sa taille).
+  D.echelleCharge = function (mine, V, s) {
+    var r = 1, i, d;
+    for (i = 0; i < V.ponts.length; i++) {
+      d = Math.abs(s - V.ponts[i]);
+      if (d < 800) r = Math.min(r, Math.max(0.3, (d - PLONGE_FIN) / (800 - PLONGE_FIN)));
+    }
+    if (mine.bout === 'fosse' && V.L - s < 600) r = Math.min(r, 1 - 0.6 * (1 - (V.L - s) / 600));
+    if (mine.bout === 'ascenseur' && s < 1000) r = Math.min(r, 1 - 0.6 * (1 - s / 1000));
+    return r;
   };
 
   // --- Textures peintes par le code ------------------------------------------------------------------
@@ -9363,12 +9379,18 @@ void main() {
     2: [[0, 0, 0, 0.1, 0.44], [0.1, -0.03, 0.35, 0.075, 0.3], [-0.09, -0.02, -0.4, 0.07, 0.27]],
     3: [[0, 0, 0, 0.14, 0.62], [0.13, -0.03, 0.4, 0.1, 0.44], [-0.13, -0.03, -0.35, 0.1, 0.42], [0.05, -0.04, -0.15, 0.085, 0.34], [-0.06, -0.04, 0.12, 0.085, 0.32]],
   };
+  // Le chargement est agrandi (ECHELLE_CHARGE) pour se lire de loin, vu d'en haut.
+  var ECHELLE_CHARGE = 1.7;
   D.geoCristal = function (taille) {
     var l = AMAS[taille] || AMAS[1];
-    return A.fusion(l.map(function (p, i) {
+    // Les cristaux s'écartent en travers du wagonnet (x), presque pas dans sa longueur (z) : le chargement
+    // reste court le long de la voie et passe sous les passerelles.
+    var g = A.fusion(l.map(function (p, i) {
       var a = i * 2.4 + 0.5, inc = i ? 0.45 : 0.08;
-      return [prisme(), matPrisme(p[0], p[1], 0, Math.sin(a) * inc + p[0] * 0.8, 1, Math.cos(a) * inc + p[2] * 0.3, p[3], p[4]), 0xffffff];
+      return [prisme(), matPrisme(p[0], p[1], p[2] * 0.25, Math.sin(a) * inc + p[0] * 1.6, 1, Math.cos(a) * inc * 0.25 + p[2] * 0.12, p[3], p[4]), 0xffffff];
     }));
+    g.scale(ECHELLE_CHARGE, ECHELLE_CHARGE, ECHELLE_CHARGE);
+    return g;
   };
   // Roche piège : bloc noir et bosselé, veiné de rouge qui luit (matière sans lumière : le rouge brille dans le noir).
   D.geoRoche = function () {
@@ -9378,16 +9400,18 @@ void main() {
       p.setXYZ(i, x * f, y * f * 0.85, z * f);
     }
     g.computeVertexNormals();
-    return A.fusion([[g, null, function (x, y, z) {
+    var f = A.fusion([[g, null, function (x, y, z) {
       var v = A.relief(x * 14 + y * 5, z * 14 - y * 6, 2), fil = Math.abs(v - 0.5);
       if (fil < 0.045) return 0xff4a1e;
       if (fil < 0.08) return 0x7a1408;
       return y > 0.1 ? 0x2a2228 : 0x161216;
     }]]);
+    f.scale(ECHELLE_CHARGE, ECHELLE_CHARGE, ECHELLE_CHARGE);
+    return f;
   };
   // Wagonnet : caisse de bois cerclée de fer, ouverte dessus, quatre roues ; origine sur le dessus des rails,
   // z local = sens de la marche. Un tas de gravier au fond (on y pose ce qu'il porte).
-  D.HAUT_CHARGE = 0.38;
+  D.HAUT_CHARGE = 0.44;
   D.geoWagon = function () {
     var BOIS = 0x8a5a34, BOIS2 = 0x6e4426, FER = 0x4a4f5c, FER2 = 0x30333c, l = [];
     l.push([boite(0.62, 0.05, 0.86), M(0, 0.17, 0), BOIS2]);
@@ -9413,7 +9437,10 @@ void main() {
       }
       l.push([boite(0.08, 0.06, 0.12), M(0, 0.2, r * 0.5), FER]);
     }
-    return A.fusion(l);
+    // Agrandi pour se lire de haut : plus long, un peu plus large (il tient dans la tranchée de 0,86 m).
+    var g = A.fusion(l);
+    g.scale(1.2, 1.15, 1.4);
+    return g;
   };
 
   // --- Mineur -----------------------------------------------------------------------------------------
@@ -9446,7 +9473,7 @@ void main() {
       sac: boite(0.26, 0.3, 0.13),
       manche: cyl(0.018, 0.018, 0.7, 6),
       pic: boite(0.42, 0.04, 0.035),
-      etoile: new T3.OctahedronGeometry ? new T3.OctahedronGeometry(0.06, 0) : new T3.IcosahedronGeometry(0.055, 0),
+      etoile: new T3.IcosahedronGeometry(0.058, 0),
     };
   }
   var ECHELLE = 1.2;
@@ -9578,9 +9605,10 @@ void main() {
       L.lueurs.push([x, y, z, couleur || P[2]]);
       if (sol !== false) L.taches.push([x, z, 2.6, 2.6, couleur || P[2], 0.32]);
     }
-    // Amas de cristaux géants (pied en x, y, z ; penchés vers dx, dz), couleur c.
+    // Amas de cristaux géants (pied en x, y, z ; penchés vers dx, dz), couleur c. Leur éclat est voilé :
+    // les cristaux des wagonnets, purs et entourés d'un halo, doivent ressortir sur ceux du décor.
     function amas(x, y, z, dx, dz, taille, c, n) {
-      n = n || 4;
+      n = n || 4; c = A.melange(c, 0x4a4060, 0.48);
       for (var j = 0; j < n; j++) {
         var a = j * 2.3 + x * 3 + z * 5, inc = j ? 0.5 + hash(j + x * 7) * 0.5 : 0.15;
         var r = taille * (j ? 0.55 + hash(j * 3 + z) * 0.3 : 1) * 0.18, l = taille * (j ? 0.5 + hash(j * 5 + x) * 0.35 : 1);
@@ -9633,8 +9661,8 @@ void main() {
         L.noirs.push([boite(ax ? 0.04 : 2 * tw, -bas, ax ? 2 * tw : 0.04), M(pb[0] * K + ux * sg, bas / 2, pb[1] * K + uz * sg)]);
       });
       for (var c = -1; c <= 1; c += 2) {
-        for (var la = 0; la < 3; la++) {
-          var yy = TROU + 0.25 + la * 0.45, teinte = la & 1 ? BOIS : BOIS2;
+        for (var la = 0; TROU + 0.04 + la * 0.45 < -0.05; la++) {
+          var yy = Math.min(TROU + 0.25 + la * 0.45, -0.21), teinte = la & 1 ? BOIS : BOIS2;
           L.solide.push([boite(ax ? Lm : 0.05, 0.42, ax ? 0.05 : Lm), M(mx + px * c * (tw - 0.025), yy, mz + pz * c * (tw - 0.025)), teinte]);
         }
         for (var q = 0; q <= Lm; q += 1.2) {
@@ -9649,7 +9677,7 @@ void main() {
       for (var s = 0; s <= V.L + 1; s += 250) { var ss = Math.min(s, V.L), pp = O.pointVoie(V, ss); pts.push([pp[0] * K, D.hauteurRail(mine, V, ss), pp[1] * K]); }
       for (k = 0; k + 1 < pts.length; k++) {
         var a = pts[k], b = pts[k + 1];
-        for (var r = -1; r <= 1; r += 2) L.solide.push(barre(a[0] + px * r * 0.27, a[1] - 0.03, a[2] + pz * r * 0.27, b[0] + px * r * 0.27, b[1] - 0.03, b[2] + pz * r * 0.27, 0.05, 0.06, FER));
+        for (var r = -1; r <= 1; r += 2) L.solide.push(barre(a[0] + px * r * 0.32, a[1] - 0.03, a[2] + pz * r * 0.32, b[0] + px * r * 0.32, b[1] - 0.03, b[2] + pz * r * 0.32, 0.05, 0.06, FER));
         L.solide.push(barre(a[0], a[1] - 0.17, a[2], b[0], b[1] - 0.17, b[2], 0.78, 0.16, BALLAST));
         if (k % 2 === 0) {
           var t2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
@@ -9731,7 +9759,7 @@ void main() {
     for (i = 0; i < 46; i++) {
       var an = hash(i * 13 + e.ca) * PI * 2, d = H + 1.2 + hash(i * 7 + 3) * 9, sx = Math.cos(an) * d, sz = Math.sin(an) * d;
       if (Math.max(Math.abs(sx), Math.abs(sz)) < H + 0.8) continue;
-      if (hash(i * 5) > 0.45) amas(sx, HAUT_BORD - 0.05, sz, (hash(i) - 0.5) * 0.6, (hash(i * 3) - 0.5) * 0.6, 0.6 + hash(i * 17) * 1.1, i & 1 ? P[0] : P[1], 5);
+      if (hash(i * 5) > 0.45) amas(sx, HAUT_BORD - 0.05, sz, (hash(i) - 0.5) * 0.6, (hash(i * 3) - 0.5) * 0.6, 0.6 + hash(i * 17) * 1.1, A.melange(i & 1 ? P[0] : P[1], 0x3a3050, 0.3), 5);
       else L.roche.push([new T3.IcosahedronGeometry(1, 0), M(sx, HAUT_BORD, sz, i, i * 2, 0, 0.5 + hash(i) * 0.6, 0.35, 0.5 + hash(i * 9) * 0.5), 0x8c8296]);
     }
     // Sur les blocs de roche de la mine : quelques cristaux posés sur le dessus.
@@ -9906,7 +9934,7 @@ void main() {
         var n = Math.round(4 + a * 6);
         for (j = 0; j < n; j++) {
           var ag = j * 2.39, rg = a * 0.55 * Math.sqrt((j + 0.5) / n);
-          L.lum.push([prisme(), matPrisme(X + Math.cos(ag) * rg, 0, Z + Math.sin(ag) * rg, Math.cos(ag) * 0.5, 1, Math.sin(ag) * 0.5, 0.06 + a * 0.08, 0.35 + a * 0.5 * (1 - rg / a)), j % 3 ? P[0] : clair(P[1], 0.2)]);
+          L.lum.push([prisme(), matPrisme(X + Math.cos(ag) * rg, 0, Z + Math.sin(ag) * rg, Math.cos(ag) * 0.5, 1, Math.sin(ag) * 0.5, 0.06 + a * 0.08, 0.35 + a * 0.5 * (1 - rg / a)), A.melange(j % 3 ? P[0] : clair(P[1], 0.2), 0x4a4060, 0.3)]);
         }
         L.lueursG.push([X, a * 0.4, Z, P[0]]);
         L.taches.push([X, Z, 3 * a + 1, 3 * a + 1, P[0], 0.45]);
@@ -10001,7 +10029,7 @@ void main() {
       pts.renderOrder = 6; grp.add(pts);
       return pts;
     }
-    var lueurs = nuage(L.lueurs, 1.3, 0.9), lueursG = nuage(L.lueursG, 2.6, 0.55);
+    var lueurs = nuage(L.lueurs, 1.3, 0.9), lueursG = nuage(L.lueursG, 2.6, 0.4);
     var matAnim = A.matiere(0xffffff, { vertexColors: true, bord: 0.3, teinteBord: P[2] });
     [].concat(anim.roues, anim.cages, anim.seaux, anim.engrenages).forEach(function (m) { m.material = matAnim; m.castShadow = A.qualite > 1; grp.add(m); });
     var t0 = hash(e.ca + 3) * 10, q0 = new T3.Quaternion();
@@ -10022,7 +10050,7 @@ void main() {
         var f = 0.9 + 0.1 * Math.sin(u * 2.1) * Math.sin(u * 3.7);
         lum.material.color.setScalar(f);
         if (lueurs) lueurs.material.opacity = 0.75 + 0.15 * Math.sin(u * 5.3) * Math.sin(u * 2.9);
-        if (lueursG) lueursG.material.opacity = 0.45 + 0.12 * Math.sin(u * 1.3);
+        if (lueursG) lueursG.material.opacity = 0.32 + 0.08 * Math.sin(u * 1.3);
       },
     };
   };
@@ -10163,7 +10191,7 @@ void main() {
     geo.setAttribute('position', new T3.BufferAttribute(pos, 3).setUsage(T3.DynamicDrawUsage));
     geo.setAttribute('color', new T3.BufferAttribute(col, 3).setUsage(T3.DynamicDrawUsage));
     geo.setDrawRange(0, 0);
-    G.halo = new T3.Points(geo, new T3.PointsMaterial({ size: 1.25, map: A.halo(), vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    G.halo = new T3.Points(geo, new T3.PointsMaterial({ size: 1.75, map: A.halo(), vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
     G.halo.frustumCulled = false; G.halo.renderOrder = 7; sc.add(G.halo);
   }
 
@@ -10358,7 +10386,12 @@ void main() {
   S.positionEcran = function (e, c) {
     var p = G.mineurs[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.px, p.g.position.y + 2.4, p.pz);
+    // Au bord de l'écran (téléphone, caméra qui suit), l'étiquette reste entière : elle est ramenée dedans.
+    var r = ecran(p.px, p.g.position.y + 2.4, p.pz);
+    if (!r) return r;
+    if (r.x < -60 || r.x > R.l + 60) return null;
+    r.x = Math.max(46, Math.min(R.l - 46, r.x));
+    return r;
   };
 
   // --- Mineurs ------------------------------------------------------------------------------------------
@@ -10475,26 +10508,29 @@ void main() {
         for (var v = 0; v < g.voies.length; v++) {
           var V = g.voies[v];
           if (V.gr !== e.cf[i] || cache(mine, V, s)) continue;
-          var pt = pointCharge(mine, V, s), y2 = D.hauteurRail(mine, V, s + 150);
-          var tangage = Math.atan2(y2 - pt.y, 0.15), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
+          // Tangage : le nez plonge dès que l'avant atteint la descente (l'arrière remonte en sortant), pour que
+          // la caisse passe sous le tablier sans le percer.
+          var pt = pointCharge(mine, V, s), yAv = D.hauteurRail(mine, V, s + 500) - pt.y, yAr = pt.y - D.hauteurRail(mine, V, s - 500);
+          var tangage = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.abs(yAv) > Math.abs(yAr) ? yAv : yAr, 0.5))), cap = Math.atan2(pt.ux, pt.uz), bal = Math.sin(maintenant * 13 + i * 1.7 + v) * 0.012;
           tmp.position.set(pt.x, pt.y + bal, pt.z); tmp.rotation.set(-tangage, cap, Math.sin(maintenant * 9 + i + v * 2) * 0.012, 'YXZ'); tmp.scale.setScalar(1); tmp.updateMatrix();
           G.wag.setMatrixAt(nW++, tmp.matrix);
           if (!(e.cm[i] & (1 << v))) continue;
-          var o = e.co[i], yc = pt.y + bal + D.HAUT_CHARGE + Math.sin(tangage) * 0.0;
-          tmp.position.set(pt.x, yc, pt.z); tmp.rotation.set(0, cap + i * 1.3 + maintenant * 0.6, 0, 'YXZ');
+          // Sous une passerelle ou dans une fosse, le chargement rapetisse (D.echelleCharge) ; il se balance un peu.
+          var o = e.co[i], yc = pt.y + bal + D.HAUT_CHARGE, rf = D.echelleCharge(mine, V, s);
+          tmp.position.set(pt.x, yc, pt.z); tmp.rotation.set(0, cap + 0.18 * Math.sin(maintenant * 1.7 + i * 1.3), 0, 'YXZ');
           var c, ha;
           if (o === O.PIEGE) {
-            tmp.position.y = yc + 0.14; tmp.scale.setScalar(1 + 0.04 * Math.sin(maintenant * 17 + i)); tmp.updateMatrix();
+            tmp.position.y = yc + 0.22 * rf; tmp.scale.setScalar(rf * (1 + 0.04 * Math.sin(maintenant * 17 + i))); tmp.updateMatrix();
             G.roc.setMatrixAt(nR++, tmp.matrix);
             c = D.COULEUR_PIEGE; ha = 0.75 + 0.25 * (Math.sin(maintenant * 23 + i * 3) > 0 ? 1 : 0.3);
             if (Math.random() < dt * 9) emettre(pt.x, yc + 0.25, pt.z, Math.random() < 0.5 ? D.COULEUR_PIEGE : 0xffa070, 1, 0.9, 0.3, 5);
           } else {
-            tmp.scale.setScalar(1); tmp.updateMatrix();
+            tmp.scale.setScalar(rf); tmp.updateMatrix();
             G.cri[o].setMatrixAt(nC[o]++, tmp.matrix);
             c = D.COULEURS_CRISTAL[o]; ha = [0, 0.55, 0.75, 1][o] * (0.88 + 0.12 * Math.sin(maintenant * 4 + i));
           }
-          coul.setHex(c);
-          hp.setXYZ(nH, pt.x, yc + 0.25, pt.z); hc.setXYZ(nH, coul.r * ha, coul.g * ha, coul.b * ha); nH++;
+          coul.setHex(c); ha *= rf;
+          hp.setXYZ(nH, pt.x, yc + 0.45 * rf, pt.z); hc.setXYZ(nH, coul.r * ha, coul.g * ha, coul.b * ha); nH++;
         }
       }
     }
