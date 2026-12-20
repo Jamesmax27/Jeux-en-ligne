@@ -3567,7 +3567,8 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
   border: 2px solid currentColor; white-space: nowrap; text-shadow: 0 1px 1px #000; }
 .etiq3d.moi { font-size: .82rem; background: rgba(255, 213, 92, .95); color: var(--encre) !important; border-color: var(--contour); text-shadow: none; }
 /* Pseudos au-dessus des personnages (jeu/52-noms.js) : placés par transform, à la couleur du camp. */
-.etiq3d.nom { left: 0; top: 0; will-change: transform; max-width: 9em; overflow: hidden; text-overflow: clip; }
+.etiq3d.nom { left: 0; top: 0; will-change: transform; }
+.etiq3d.nom.moi { z-index: 2; }
 #actions { position: absolute; right: calc(12px + var(--d)); bottom: calc(14px + var(--b)); display: flex; gap: 10px; align-items: flex-end; }
 .action { pointer-events: auto; width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--contour); background: radial-gradient(circle at 40% 35%, #fff3b0, var(--accent2));
   color: var(--encre); font-weight: 900; font-size: .8rem; box-shadow: var(--ombre); display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
@@ -10161,7 +10162,8 @@ void main() {
 })();
 /*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
- * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux trois jeux.
+ * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
+ * ou en remplacer dans F.regles.sons : { nom: function (o, outils) } (outils.note, outils.bruit : ceux d'ici).
  * Le son ne démarre qu'après un geste du joueur (règle des navigateurs).
  */
 (function () {
@@ -10259,8 +10261,11 @@ void main() {
     etoile: function (o) { var n = (o && o.n) || 1; for (var i = 0; i < n; i++) { note('sine', 1175 + i * 300, 1760 + i * 300, 0.25, 0.14, i * 0.35); } },
   };
 
+  var OUTILS = { note: note, bruit: bruit };
+
   // --- Musique : petite boucle joyeuse sur une gamme pentatonique ----------------------------------
-  var GAMMES = { majeure: [0, 2, 4, 7, 9, 12, 14, 16], douce: [0, 3, 5, 7, 10, 12, 15, 17] };
+  // nuit : mineure, sixte bémol (jeux sombres de 10 ans et plus).
+  var GAMMES = { majeure: [0, 2, 4, 7, 9, 12, 14, 16], douce: [0, 3, 5, 7, 10, 12, 15, 17], nuit: [0, 2, 3, 7, 8, 12, 14, 15] };
   function lancerMusique(nom) {
     musiqueEnCours = nom;
     clearInterval(minuterie); minuterie = 0;
@@ -10289,7 +10294,11 @@ void main() {
   F.son = {
     demarrer: demarrer,
     regler: regler,
-    jouer: function (nom, o) { if (!ctx || !reglage.son) return; var s = SONS[nom]; if (s) s(o); },
+    jouer: function (nom, o) {
+      if (!ctx || !reglage.son) return;
+      var propres = F.regles && F.regles.sons, s = (propres && propres[nom]) || SONS[nom];
+      if (s) s(o, OUTILS);
+    },
     musique: function (nom) {
       musiqueVoulue = nom;
       if (nom === musiqueEnCours) return;
@@ -10898,7 +10907,8 @@ void main() {
       t = '';
       for (essai = 0; essai < 40 && !t; essai++) {
         h = suivant(h);
-        var x = (h & 1) ? T('nom.numero', { n: 1000 + (h >>> 1) % 99000 }) : PRENOMS[(h >>> 1) % PRENOMS.length];
+        // Un robot sur cinq environ porte un nom de joueur sans pseudo, comme beaucoup de vrais joueurs.
+        var x = h % 5 === 0 ? T('nom.numero', { n: 1000 + (h >>> 3) % 99000 }) : PRENOMS[(h >>> 3) % PRENOMS.length];
         if (!pris[x.toLowerCase()]) t = x;
       }
       if (!t) t = T('nom.numero', { n: c + 1 });
@@ -10947,12 +10957,12 @@ void main() {
       var parent = document.getElementById('etiquettes');
       if (!parent) return;
       if (!couche || couche.parentNode !== parent) { vider(); couche = F.creer('div', 'noms'); parent.appendChild(couche); }
-      var cache = e.ph === O.PH_CHOIX || e.ph === 3;
-      for (var c = 0; c < e.nc; c++) {
+      var cache = e.ph === O.PH_CHOIX || e.ph === 3, vus = [], c, i, j;
+      for (c = 0; c < e.nc; c++) {
         var el = etiq[c];
-        if (!el) { el = etiq[c] = F.creer('div', 'etiq3d nom'); el.vu = ''; couche.appendChild(el); }
+        if (!el) { el = etiq[c] = F.creer('div', 'etiq3d nom'); el.vu = ''; el.dy = 0; couche.appendChild(el); }
         var p = cache || !e.ac[c] ? null : F.scene.positionEcran(e, c);
-        if (!p) { if (el.vu !== 'non') { el.style.display = 'none'; el.vu = 'non'; } continue; }
+        if (!p) { if (el.vu !== 'non') { el.style.display = 'none'; el.vu = 'non'; el.dy = 0; } continue; }
         var moi = c === M.moi, texte = moi ? T('nom.toi') : F.noms.nom(c) || F.nomCamp(e, c, M.moi);
         var cle = texte + '|' + F.couleur(e, c) + '|' + moi;
         if (el.cle !== cle) {
@@ -10960,9 +10970,30 @@ void main() {
           el.textContent = texte;
           el.className = 'etiq3d nom' + (moi ? ' moi' : '');
           el.style.color = moi ? '' : F.css(F.couleur(e, c));
+          el.l = 0;
         }
         if (el.vu !== 'oui') { el.style.display = 'block'; el.vu = 'oui'; }
-        el.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px) translate(-50%, -100%)';
+        vus.push({ el: el, x: p.x, y: p.y, moi: moi });
+      }
+      // Personnages serrés : les étiquettes ne se recouvrent pas. « Toi » garde sa place, puis les
+      // plus proches du bas de l'écran ; une étiquette qui en touche une déjà placée monte au-dessus.
+      // Le décalage suit en douceur (pas de saut d'une image à l'autre quand l'ordre change).
+      for (i = 0; i < vus.length; i++) if (!vus[i].el.l) { vus[i].el.l = vus[i].el.offsetWidth || 60; vus[i].el.h = vus[i].el.offsetHeight || 18; }
+      vus.sort(function (a, b) { return a.moi !== b.moi ? (a.moi ? -1 : 1) : b.y - a.y; });
+      var places = [];
+      for (i = 0; i < vus.length; i++) {
+        var v = vus[i], w = v.el.l, h = v.el.h, y = v.y, bouge = true;
+        for (var tour = 0; bouge && tour < 10; tour++) {
+          bouge = false;
+          for (j = 0; j < places.length; j++) {
+            var q = places[j];
+            if (Math.abs(v.x - q.x) < (w + q.w) / 2 + 2 && y - h < q.y && q.y - q.h < y) { y = q.y - q.h - 1; bouge = true; }
+          }
+        }
+        places.push({ x: v.x, y: y, w: w, h: h });
+        v.el.dy += (y - v.y - v.el.dy) * 0.35;
+        if (Math.abs(y - v.y - v.el.dy) < 0.5) v.el.dy = y - v.y;
+        v.el.style.transform = 'translate(' + Math.round(v.x) + 'px,' + Math.round(v.y + v.el.dy) + 'px) translate(-50%, -100%)';
       }
     },
     vider: function () { vider(); table = null; },
@@ -11718,6 +11749,8 @@ void main() {
     var snap = s.instantane();
     snap.etat.ctl[0] = moi;
     F.partie.local({ graine: a.graine, config: a.config, camp: 0, snap: snap });
+    // Noms des robots tirés de la graine de l'image (la partie a été lancée hors des menus).
+    if (F.noms) F.noms.figer(F.partie.etat, false, a.graine);
     F.partie.pause(true);
     F.aller('jeu');
     if (F.regles.apercuApres) F.regles.apercuApres(n, F.partie.etat);
