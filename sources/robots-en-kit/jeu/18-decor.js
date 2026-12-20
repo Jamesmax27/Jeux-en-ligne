@@ -5,8 +5,8 @@
  *                  son équipe), articulé pour courir, porter une pièce, charger et culbuter ;
  *  - atelier(e)  : l'atelier d'une manche (sol, barrière, étagères et bacs, établis et leurs robots en
  *                  construction, obstacles de la carte, flaques de lumière) ;
- *  - hangar(R)   : le grand hangar de nuit autour (robots géants à moitié montés, soudeurs, pont roulant,
- *                  grands rayonnages, verrières sur le ciel étoilé).
+ *  - hangar(R)   : le grand hangar de nuit autour (robots géants à moitié montés, soudeurs, projecteurs,
+ *                  chariots, robots de livraison, grands rayonnages, verrières sur le ciel étoilé).
  * Repère : 1 = un mètre ; x et z au sol (z = y de la simulation), y vers le haut ; le sol est à y = 0.
  * Aucune lettre ni aucun chiffre dessinés.
  */
@@ -594,8 +594,8 @@
 
   // --- Le grand hangar autour --------------------------------------------------------------------------------
   // R : demi-côté de l'atelier. Murs à verrières loin autour ; entre eux et l'atelier, des robots géants sur leurs
-  // bâtis (des soudeurs les assemblent : points d'étincelles rendus à la scène), de hauts rayonnages, un pont
-  // roulant qui va et vient, des chariots, des lampes sur pied.
+  // bâtis (des soudeurs les assemblent : points d'étincelles rendus à la scène), de hauts rayonnages, des
+  // projecteurs sur trépied, des chariots élévateurs garés et de petits robots de livraison qui font le tour.
   D.hangar = function (R) {
     var g = new T3.Group(), mat = [], lum = [], reflets = [], soudures = [], gyros = [];
     var W = R + 16;
