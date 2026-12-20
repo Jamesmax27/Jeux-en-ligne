@@ -235,13 +235,13 @@
     },
     record: function (e, moi) { return points(e.sc[moi]); },
 
-    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Graines et instants choisis pour qu'un coureur
-    // porte le noyau, la zone de puissance allumée, d'autres coureurs lancés vers lui.
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties entre
+    // robots : un coureur porte le noyau près de la zone allumée, d'autres lancés vers lui, peu de coureurs collés.
     apercu: function (n) {
       var A = [null,
-        { graine: 7, ticks: O.PREPARATION + 180, config: { niv: 16, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
-        { graine: 40, ticks: O.PREPARATION + 230, mode: 'equipes' },
-        { graine: 3, ticks: O.PREPARATION + 260, mode: 'chacun8' }][n] || null;
+        { graine: 174, ticks: O.PREPARATION + 915, config: { niv: 16, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
+        { graine: 112, ticks: O.PREPARATION + 496, mode: 'equipes' },
+        { graine: 68, ticks: O.PREPARATION + 523, mode: 'chacun8' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };
