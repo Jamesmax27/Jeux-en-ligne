@@ -508,7 +508,7 @@
     geoP.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geoP.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); geoP.setAttribute('uv', new T3.Float32BufferAttribute(uvs, 2)); geoP.setIndex(idx);
     g.add(maille(geoP, new T3.MeshLambertMaterial({ map: textureParoi(), color: P.paroi, emissive: 0x2a1a10 })));
     // Sol de dalles (labyrinthe et salle), joints sur les bords des cases.
-    var E = W + 4, sol = new T3.PlaneGeometry(2 * E, 2 * E), us = sol.attributes.uv, ps = sol.attributes.position;
+    var E = W + 60, sol = new T3.PlaneGeometry(2 * E, 2 * E), us = sol.attributes.uv, ps = sol.attributes.position;
     for (i = 0; i < us.count; i++) us.setXY(i, (ps.getX(i) + 1) / 8, (ps.getY(i) + 1) / 8);
     var mSol = maille(sol, new T3.MeshLambertMaterial({ map: textureSol(), color: P.sol }));
     mSol.rotation.x = -PI / 2; mSol.receiveShadow = true; g.add(mSol);

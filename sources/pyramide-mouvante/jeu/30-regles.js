@@ -259,17 +259,16 @@
     },
     record: function (e, moi) { return e.pkt[moi]; },
 
-    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés par « outils/sim.mjs apercus » :
-    // beaucoup de scarabées au sol, le joueur en porte, un groupe de murs annoncé.
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés par « outils/sim.mjs apercus »
+    // (le joueur joué par un robot moyen, les autres par des robots faciles) : beaucoup de scarabées au sol, le
+    // joueur en porte plusieurs, un groupe de murs annoncé.
     apercu: function (n) {
       var A = [null,
-        { graine: 3, ticks: 0, niv: 4 },
-        { graine: 5, ticks: 0, niv: 9 },
-        { graine: 7, ticks: 0, niv: 16 }][n] || null;
-      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
-      var config;
-      if (A.niv) { var L = O.NIVEAUX[A.niv - 1]; config = { niv: A.niv, camps: L.n, ctl: L.eq ? L.eq.map(function (x, c) { return c ? 1 : 3; }) : Array.apply(null, Array(L.n)).map(function (x, c) { return c ? 1 : 3; }) }; }
-      else config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
+        { graine: 6, ticks: 612, niv: 4 },
+        { graine: 8, ticks: 371, niv: 11 },
+        { graine: 5, ticks: 852, niv: 20 }][Math.max(1, Math.min(3, n | 0))];
+      var L = O.NIVEAUX[A.niv - 1];
+      var config = { niv: A.niv, camps: L.n, ctl: Array.apply(null, Array(L.n)).map(function (x, c) { return c ? 1 : 0; }) };
       return { graine: A.graine, ticks: A.ticks, config: config };
     },
     apercuApres: function (n, e) {

@@ -140,19 +140,27 @@ if (quoi === 'labys') {
     console.log(`niveau ${String(niv).padStart(2)} (${L.n}${L.eq ? ' équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a}${L.m ? ' m ' + L.m : ' b ' + L.b}) : ${ligne.join(' · ')}${detail}`);
   }
 } else if (quoi === 'apercus') {
-  // Moments où beaucoup de scarabées sont au sol et des explorateurs proches les uns des autres.
-  for (const [niv, graine] of [[4, 3], [9, 5], [16, 7]]) {
-    const L = O.NIVEAUX[niv - 1], ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 3 : 1));
-    const s = new TR.Simulation(sim, graine, { niv, camps: L.n, ctl });
-    let mieux = -1, quand = 0;
-    while (!s.resultat && s.k() < 2000) {
-      s.avancer([]);
-      const e = s.etat;
-      if (e.ph !== 1) continue;
-      let sol = 0; for (let i = 0; i < O.POOL; i++) if (e.sv[i]) sol++;
-      const note = sol + e.sc[0] * 2 + (e.ga >= 0 ? 6 : 0);
-      if (note > mieux) { mieux = note; quand = s.k(); }
+  // Images du jeu : comme l'enveloppe (90-fin), le joueur (ctl 0) est tenu par un robot moyen (2) et les autres
+  // par des robots faciles (1). On cherche l'instant où beaucoup de scarabées sont au sol, où le joueur en porte
+  // plusieurs et où un groupe de murs est annoncé, sur quelques graines.
+  for (const niv of [4, 11, 20]) {
+    const L = O.NIVEAUX[niv - 1];
+    let meilleur = null;
+    for (let graine = 1; graine <= 8; graine++) {
+      const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 2 : 1));
+      const s = new TR.Simulation(simR, graine, { niv, camps: L.n, ctl });
+      while (!s.resultat && s.k() < 1400) {
+        s.avancer([]);
+        const e = s.etat;
+        if (e.ph !== 1 || e.k - e.t0 < 120 || e.tE - e.k < 240) continue;
+        let sol = 0; for (let i = 0; i < O.POOL; i++) if (e.sv[i]) sol++;
+        // Le joueur loin des bords (la caméra le suit) et d'autres explorateurs autour de lui.
+        let proches = 0; for (let c = 1; c < e.nc; c++) if (Math.abs(e.px[c] - e.px[0]) < 5000 && Math.abs(e.py[c] - e.py[0]) < 6000) proches++;
+        const bord = Math.max(Math.abs(e.px[0]), Math.abs(e.py[0])) > (e.N - 4) * 1000 ? 12 : 0;
+        const note = sol + Math.min(e.sc[0], 8) * 2 + (e.ga >= 0 ? 6 : 0) + Math.min(proches, 3) * 4 - bord;
+        if (!meilleur || note > meilleur.note) meilleur = { note, graine, ticks: s.k(), sc: e.sc[0], sol };
+      }
     }
-    console.log(`niveau ${niv} graine ${graine} : meilleur moment au tick ${quand} (note ${mieux})`);
+    console.log(`niveau ${niv} : graine ${meilleur.graine}, tick ${meilleur.ticks} (note ${meilleur.note}, ${meilleur.sc} portés, ${meilleur.sol} au sol)`);
   }
 }

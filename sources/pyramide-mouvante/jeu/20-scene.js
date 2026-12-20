@@ -38,7 +38,7 @@
     R.pr = Math.min(window.devicePixelRatio || 1, 2);
     R.camera = new T3.PerspectiveCamera(46, 1, 0.3, 300);
     R.scene = new T3.Scene();
-    R.scene.background = new T3.Color(0x0e0a10);
+    R.scene.background = new T3.Color(0x1e130c);
     R.scene.fog = new T3.Fog(new T3.Color(0x1e130c), 30, 120);
     construire();
     S.taille();
