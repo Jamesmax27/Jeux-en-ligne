@@ -1,0 +1,133 @@
+/* Hologrammes Brouillés : une salle noire, des projections de lumière. Cartes de verre bleu nuit cerclées
+   de bleu-vert, reflets roses ; ce qu'on touche brille en bleu-vert, ce qui compte en rose, les étoiles en or.
+   Le panneau d'avancée (#avancee) est placé par la scène (20-scene) : bande au-dessus de la grille sur un
+   téléphone tenu droit, colonne à droite sinon. */
+:root {
+  --fond: #06051a; --fond2: #120c34; --carte: rgba(9, 10, 32, .95); --encre: #e8f2ff; --titre: #9ff6ff; --accent: #5ff2ff; --accent2: #ff5ad8;
+  --vert: #5cf2b4; --rouge: #ff5f7e; --bleu: #5a8cff; --doux: #a9b8ff; --contour: #03030c; --or: #ffe27a;
+  --lueur: 0 0 0 1px rgba(159, 246, 255, .35), 0 0 18px rgba(95, 242, 255, .22);
+}
+html, body { background: var(--fond); }
+#voile { background: radial-gradient(ellipse at 50% 40%, rgba(6, 5, 26, .15), rgba(6, 5, 26, .72) 75%); }
+.carte { background: var(--carte); border: 1.5px solid rgba(159, 246, 255, .55); box-shadow: 0 0 26px rgba(95, 242, 255, .16), inset 0 0 24px rgba(255, 90, 216, .06), 0 8px 0 rgba(0, 0, 0, .5); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 12px rgba(95, 242, 255, .55); letter-spacing: .5px; }
+
+/* Boutons : verre sombre, liseré bleu-vert, reflet en haut. */
+.btn { background: linear-gradient(180deg, #232a5c 0%, #121436 55%, #0c0d28 100%); color: #fff; border: 1.5px solid var(--accent);
+  box-shadow: 0 0 14px rgba(95, 242, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 0 #000; text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 8px rgba(95, 242, 255, .3), 0 1px 0 #000; }
+.btn.bleu { border-color: #7aa4ff; background: linear-gradient(180deg, #24346e, #111a42); box-shadow: 0 0 14px rgba(90, 140, 255, .35), 0 4px 0 #000; }
+.btn.vert { border-color: var(--vert); background: linear-gradient(180deg, #154a44, #0b2624); box-shadow: 0 0 14px rgba(92, 242, 180, .3), 0 4px 0 #000; }
+.btn.clair { border-color: rgba(232, 242, 255, .5); background: linear-gradient(180deg, #1e2142, #121329); box-shadow: 0 4px 0 #000; }
+.btn.rouge { border-color: var(--rouge); background: linear-gradient(180deg, #55193a, #2b0c1d); box-shadow: 0 0 14px rgba(255, 95, 126, .35), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(120deg, #2ad8ff, #7a5aff 48%, #ff5ad8); border-color: #fff; color: #fff; box-shadow: 0 0 24px rgba(122, 90, 255, .55), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(120deg, #2ad8ff, #7a5aff); border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres de lumière, un double décalé rose comme une projection qui tremble. */
+#titre h1 { color: #dffcff; -webkit-text-stroke: 2px var(--contour);
+  text-shadow: -2px 0 0 rgba(255, 90, 216, .75), 2px 0 0 rgba(95, 242, 255, .75), 0 0 22px rgba(95, 242, 255, .8), 0 0 46px rgba(122, 90, 255, .5), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffd6f5; text-shadow: 0 0 10px rgba(255, 90, 216, .6), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(180deg, #1a1d48, #0f1030); color: var(--encre); border: 1.5px solid rgba(159, 246, 255, .5); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #3d4170; }
+.niv .et span { color: var(--or); text-shadow: 0 0 6px rgba(255, 226, 122, .6); }
+.niv.ferme { background: #0b0c22; color: #4a4d70; border-color: #23264a; }
+.niv.prochain { background: linear-gradient(120deg, #2ad8ff, #7a5aff 55%, #ff5ad8); color: #fff; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #05041a; border: 1.5px solid rgba(159, 246, 255, .5); }
+#leconDefis li::before { color: #3d4170; }
+#leconDefis li.fait::before { color: var(--or); }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(95, 242, 255, .7); }
+#trSieges i { background: #1b1d42; border: 1.5px solid rgba(159, 246, 255, .5); }
+#trSieges i.pris { background: var(--vert); box-shadow: 0 0 10px rgba(92, 242, 180, .6); }
+#trNoms li { background: rgba(255, 255, 255, .06); border: 1.5px solid rgba(159, 246, 255, .55); color: #fff; }
+#trSaisie span { background: #090a24; color: var(--titre); border: 1.5px solid rgba(159, 246, 255, .6); }
+#trCodeMessage { color: #ff9ab0; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--vert); text-shadow: 0 0 14px rgba(92, 242, 180, .6); }
+#bilanTitre.perdu { color: var(--rouge); }
+#bilanEtoiles { color: #2e3158; }
+#bilanEtoiles span { color: var(--or); text-shadow: 0 0 12px rgba(255, 226, 122, .7); }
+.stats div { background: rgba(255, 255, 255, .04); border: 1px solid rgba(159, 246, 255, .35); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(255, 90, 216, .16) !important; border-color: var(--accent2) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #12143a; color: var(--encre); border: 1.5px solid rgba(159, 246, 255, .4); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(255, 90, 216, .16); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(4, 3, 16, .62); }
+
+/* Jeu */
+.plaque { background: rgba(8, 9, 30, .8); border: 1.5px solid rgba(159, 246, 255, .4); }
+#b-pause { background: rgba(8, 9, 30, .85); border-color: rgba(159, 246, 255, .55); }
+#hudMoi b { color: var(--titre); text-shadow: 0 0 10px rgba(95, 242, 255, .5); }
+#annonce { color: #dffcff; text-shadow: -2px 0 0 rgba(255, 90, 216, .7), 2px 0 0 rgba(95, 242, 255, .7), 0 0 20px rgba(95, 242, 255, .8), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: var(--titre); text-shadow: 0 0 12px rgba(95, 242, 255, .8); }
+.etiq3d { background: rgba(6, 6, 22, .88); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; }
+#coach { background: var(--carte); color: var(--encre); border: 1.5px solid rgba(255, 90, 216, .6); box-shadow: 0 0 16px rgba(255, 90, 216, .25), 0 4px 0 #000; }
+#clavier { background: rgba(9, 10, 32, .94); border: 1px solid rgba(159, 246, 255, .4); }
+
+/* Bouton Tourner : disque de lumière bleu-vert ; grisé hors de la manche. Le bouton « choisir » ne sert
+   qu'au clavier (Espace, Entrée) : au doigt, on touche le morceau lui-même. */
+.action { background: radial-gradient(circle at 40% 35%, #e6fdff, #2bc4e6 62%, #3b4bd8); border: 2px solid #e6fdff; color: var(--contour);
+  box-shadow: 0 0 22px rgba(95, 242, 255, .6), 0 4px 0 rgba(0, 0, 0, .5); }
+.action.attente { filter: grayscale(.8) brightness(.55); box-shadow: 0 4px 0 rgba(0, 0, 0, .5); }
+#act-choisir { display: none !important; }
+
+/* Panneau d'avancée : une ligne par équipe (petite grille, noms en entier, barre, morceaux justes). */
+.avancee { position: absolute; display: grid; gap: 4px; pointer-events: none; z-index: 1; }
+.avancee.deux { grid-template-columns: 1fr 1fr; }
+.av-ligne { --teinte: #5ff2ff; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 7px; min-height: 32px; padding: 3px 7px 3px 4px;
+  background: rgba(7, 8, 28, .78); border: 1px solid rgba(159, 246, 255, .22); border-left: 4px solid var(--teinte); border-radius: 10px; transition: background .3s, border-color .3s; }
+.av-ligne.moi { background: rgba(40, 24, 70, .85); border-color: rgba(255, 90, 216, .7); border-left-color: var(--teinte); }
+.av-ligne.tete { box-shadow: 0 0 12px rgba(255, 226, 122, .35); border-color: rgba(255, 226, 122, .6); border-left-color: var(--teinte); }
+.av-ligne.presque .av-barre i { animation: av-presque .6s ease-in-out infinite alternate; }
+.av-ligne.fini { background: rgba(70, 58, 10, .82); border-color: var(--or); border-left-color: var(--teinte); }
+.av-mini { width: 26px; height: 26px; border-radius: 4px; display: block; box-shadow: 0 0 6px rgba(159, 246, 255, .25); }
+.av-texte { min-width: 0; }
+.av-nom { font-size: .74rem; font-weight: 800; line-height: 1.12; color: #fff; overflow-wrap: anywhere; }
+.av-nom small { display: block; font-weight: 700; font-size: .66rem; color: var(--doux); }
+.av-ligne.moi .av-nom { color: #ffd6f5; }
+.av-barre { height: 5px; margin-top: 3px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.av-barre i { display: block; height: 100%; width: 0; background: var(--teinte); box-shadow: 0 0 6px var(--teinte); transition: width .25s; }
+.av-n { font-size: .8rem; font-weight: 900; color: var(--titre); font-variant-numeric: tabular-nums; }
+@keyframes av-presque { from { filter: brightness(1); } to { filter: brightness(1.8); } }
+/* Colonne (téléphone couché, ordinateur) : lignes plus hautes, petite grille plus grande. */
+.avancee.colonne { gap: 6px; }
+.avancee.colonne .av-ligne { min-height: 40px; }
+.avancee.colonne .av-mini { width: 34px; height: 34px; }
+@media (min-height: 640px) and (min-width: 900px) {
+  .avancee.colonne .av-ligne { min-height: 50px; padding: 5px 10px 5px 6px; }
+  .avancee.colonne .av-mini { width: 42px; height: 42px; }
+  .av-nom { font-size: .86rem; } .av-nom small { font-size: .74rem; } .av-n { font-size: .95rem; } .av-barre { height: 7px; }
+}
+
+/* Le conseil ne cache pas ma ligne : téléphone droit, juste sous le panneau (--coach-y, posé par la scène) ; couché, à gauche. */
+@media (orientation: portrait) {
+  #coach { top: calc(var(--coach-y, 64px) + var(--h)); bottom: auto; z-index: 3; }
+}
+/* Couché : le bouton Tourner passe sous le modèle, à gauche (la colonne de droite reste au panneau), et le
+   conseil se pose entre les deux. */
+@media (orientation: landscape) {
+  #actions { right: auto; left: calc(12px + var(--g)); }
+  #coach { left: calc(10px + var(--g)); right: auto; transform: none; top: auto; bottom: calc(122px + var(--b)); width: min(300px, 17vw); min-width: 132px; text-align: left; font-size: .86rem; }
+}
+@media (orientation: landscape) and (max-height: 519px) {
+  #coach { bottom: calc(100px + var(--b)); font-size: .78rem; padding: 6px 9px; }
+  .avancee.colonne { gap: 3px; }
+  .avancee.colonne .av-ligne { min-height: 30px; padding: 2px 6px 2px 4px; }
+  .avancee.colonne .av-mini { width: 24px; height: 24px; }
+}
+#pause { z-index: 12; background: rgba(4, 3, 16, .55); }
+#erreur { z-index: 20; }
