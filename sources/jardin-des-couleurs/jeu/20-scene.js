@@ -293,7 +293,11 @@
   S.vague = function (centre) { J.vagueT = performance.now() / 1000; J.vagueC = centre; };
 
   // --- Caméra : cadre tout le jardin dans la place libre de l'écran -----------------------------------
-  var cadre = { cle: '', d: 30, tz: 0, elev: 0.95 };
+  // Téléphone tenu droit, en partie : le jardin remplit la hauteur libre (entre le haut de l'écran et les
+  // flèches), plus large que l'écran ; la caméra glisse de côté pour garder le joueur au milieu, jamais
+  // plus loin que le bord du jardin (cadre.max : glissement permis de chaque côté, en mètres).
+  var cadre = { cle: '', d: 30, tz: 0, elev: 0.95, max: 0 };
+  var suivi = { x: 0, pret: false };
   function projeteDans(d, tz, elev, W, bornes) {
     var cam = R.camera, m = W / 2 + 0.6;
     cam.position.set(0, Math.sin(elev) * d, tz + Math.cos(elev) * d);
@@ -309,16 +313,18 @@
     if (ymin < bornes.bas || ymax > bornes.haut) ok = false;
     return { ok: ok, ymin: ymin, ymax: ymax };
   }
-  function cadrer(W) {
-    var l = R.l, h = R.h, portrait = l < h * 0.9;
-    var cle = W + ':' + l + ':' + h;
+  function cadrer(W, suivre) {
+    var l = R.l, h = R.h, portrait = l < h * 0.9, large = !!suivre && portrait;
+    var fl = large && F.manette && F.manette.basFleches ? F.manette.basFleches() : 0;
+    var cle = W + ':' + l + ':' + h + ':' + large + ':' + fl;
     if (cadre.cle === cle) return;
     cadre.cle = cle;
     var cam = R.camera;
     cam.fov = portrait ? 46 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
     var elev = portrait ? 1.17 : 0.95;
-    var hautPx = portrait ? (l < 520 ? 104 : 90) : (h < 520 ? 52 : 80), basPx = portrait ? 26 : 14;
-    var bornes = { x: 1 - 2 * 8 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
+    var hautPx = portrait ? (l < 520 ? 104 : 90) : (h < 520 ? 52 : 80), basPx = portrait ? Math.max(26, fl + 10) : 14;
+    // Cadrage « large » : seule la hauteur compte (le jardin peut déborder à gauche et à droite).
+    var bornes = { x: large ? 99 : 1 - 2 * 8 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
     var tz = 0, d = 30;
     for (var passe = 0; passe < 4; passe++) {
       var lo = 4, hi = 220;
@@ -329,12 +335,26 @@
       tz -= ecart * d * 0.32;          // trop haut à l'écran (écart > 0) : la cible recule, le jardin descend
     }
     cadre.d = d; cadre.tz = tz; cadre.elev = elev;
+    // Demi-largeur vue au point visé ; ce qui dépasse du jardin est le glissement permis.
+    var demi = d * Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
+    cadre.max = large ? Math.max(0, W / 2 + 0.6 - demi) : 0;
+    if (cadre.max < 0.3) cadre.max = 0;
   }
-  function placerCamera(W, orbite) {
-    cadrer(W);
+  // suivre : { x (place du joueur, en mètres), dt } en partie ; rien dans les menus.
+  function placerCamera(W, orbite, suivre) {
+    cadrer(W, suivre);
     var cam = R.camera, d = cadre.d, el = cadre.elev;
     R.scene.fog.near = 80; R.scene.fog.far = 260;
-    if (orbite === undefined) { cam.position.set(0, Math.sin(el) * d, cadre.tz + Math.cos(el) * d); cam.lookAt(0, 0, cadre.tz); return; }
+    if (orbite === undefined) {
+      var cible = suivre && cadre.max ? Math.max(-cadre.max, Math.min(cadre.max, suivre.x)) : 0;
+      // Glissement doux ; d'un coup à l'arrivée dans un jardin (ou après un saut de plus de deux cases).
+      if (!suivi.pret || Math.abs(cible - suivi.x) > 2.5) suivi.x = cible;
+      else suivi.x += (cible - suivi.x) * Math.min(1, (suivre ? suivre.dt : 0) * 5);
+      suivi.pret = true;
+      cam.position.set(suivi.x, Math.sin(el) * d, cadre.tz + Math.cos(el) * d); cam.lookAt(suivi.x, 0, cadre.tz);
+      return;
+    }
+    suivi.pret = false;
     var dd = d * 0.95, hz = Math.cos(el * 0.92) * dd;
     cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.92) * dd, Math.cos(orbite) * hz);
     cam.lookAt(0, 0, 0);
@@ -436,9 +456,27 @@
     if (!p) { etiq.style.display = 'none'; return; }
     etiq.style.display = 'block';
     etiq.style.left = p.x + 'px'; etiq.style.top = p.y + 'px';
+    var milieu = ecran(j.px, 0.9, j.pz);
+    if (milieu) majCote(milieu.y);
   }
+  // Téléphone tenu droit : le jardin remplit l'écran, et le panneau des bonus et les conseils le recouvrent
+  // en partie. Ils se mettent du côté où n'est pas mon jardinier (classe moi-bas : en haut, sous les scores ;
+  // style.css). Entre 41 et 47 % de la hauteur, aucun des deux côtés ne le cache : on n'y change rien, et
+  // jamais deux fois en moins d'une seconde.
+  var cote = { bas: false, depuis: -9 };
+  function majCote(y) {
+    var h = R.h || 1, bas = cote.bas, t = performance.now() / 1000;
+    if (!bas && y > h * 0.47) bas = true;
+    else if (bas && y < h * 0.41) bas = false;
+    if (bas === cote.bas || t - cote.depuis < 1) return;
+    cote.bas = bas; cote.depuis = t;
+    document.body.classList.toggle('moi-bas', bas);
+  }
+  function oublierCote() { cote.bas = false; cote.depuis = -9; document.body.classList.remove('moi-bas'); }
 
-  function cleJardin(e) { return e.man + ':' + e.jd + ':' + e.W + ':' + e.ma.join(','); }
+  // Pendant le choix des équipes (en ligne), rien n'est refait à chaque échange : le jardin est refait une
+  // seule fois à la fin du choix, aux couleurs et aux places des équipes choisies.
+  function cleJardin(e) { return e.man + ':' + e.jd + ':' + e.W + ':' + e.ma.join(',') + ':' + (e.ph === O.PH_CHOIX ? 'choix' : e.eq.slice(0, e.nc).join(',')); }
   function suivreJardin(e, maintenant) {
     var cle = cleJardin(e);
     if (cle !== J.cle) { J.cle = cle; viderBonus(); nouveauJardin(e, maintenant); }
@@ -455,13 +493,16 @@
   }
 
   // --- Partie ------------------------------------------------------------------------------------------
-  S.entrer = function (e) { J.cle = ''; cadre.cle = ''; if (e) suivreJardin(e, performance.now() / 1000); };
-  S.quitter = function () { if (etiq) etiq.style.display = 'none'; };
+  S.entrer = function (e) { J.cle = ''; cadre.cle = ''; suivi.pret = false; if (e) suivreJardin(e, performance.now() / 1000); };
+  S.quitter = function () { if (etiq) etiq.style.display = 'none'; oublierCote(); };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000;
     suivreJardin(e, maintenant);
-    placerCamera(e.W);
-    majJardiniers(e, prec, alpha, M ? M.moi : -1, maintenant, dt);
+    // La caméra suit mon jardinier (sa place dessinée à l'image d'avant ; sinon celle de la simulation).
+    var moi = M ? M.moi : -1, j = moi >= 0 ? G.jardiniers[moi] : null;
+    var mx = j && j.g.visible ? j.px : moi >= 0 && e.x ? px(e.x[moi], e.W) : 0;
+    placerCamera(e.W, undefined, { x: mx, dt: dt });
+    majJardiniers(e, prec, alpha, moi, maintenant, dt);
     majBonus(e, maintenant);
     majParticules(dt);
     vivre(maintenant, dt);
@@ -485,6 +526,7 @@
     while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
     var e = demo.s.etat, maintenant = performance.now() / 1000;
     if (etiq) etiq.style.display = 'none';
+    if (cote.bas) oublierCote();
     suivreJardin(e, maintenant);
     demo.angle += dt * 0.06;
     placerCamera(e.W, Math.sin(demo.angle) * 0.5);

@@ -40,7 +40,7 @@
     M = null; F.jeu.M = null;
     F.manette.lacher();
     try { F.scene.quitter(); } catch (er) { /* rien */ }
-    montrer('entracte', false); montrer('coach', false);
+    montrer('entracte', false); montrer('coach', false); montrer('choix', false);
   }
 
   // --- Messages ------------------------------------------------------------------------------------
@@ -79,7 +79,7 @@
     return parti;
   }
   function suivreManette(e, maintenant) {
-    if (!M || e.ph === 3) return;
+    if (!M || e.ph === 3 || e.ph === O.PH_CHOIX) return;   // choix des équipes : on ne dirige pas
     var d = F.manette.direction();
     var o = F.regles.ordreDirection ? F.regles.ordreDirection(d, e, M) : [1, d[0], d[1]];
     if (!o) return;
@@ -96,7 +96,7 @@
   }
   function action(id) {
     var pa = partie();
-    if (!M || !pa || !pa.etat || F.ecran !== 'jeu') return;
+    if (!M || !pa || !pa.etat || F.ecran !== 'jeu' || pa.etat.ph === O.PH_CHOIX) return;
     var o = F.regles.action ? F.regles.action(id, pa.etat, M) : null;
     if (o) envoyer(o);
   }
@@ -147,6 +147,9 @@
       M.ph = e.ph; M.man = e.man;
       M.dirEnvoyee = '';                                   // la simulation repart de zéro : direction à renvoyer
       if (e.ph === 1) F.manette.reprendre();               // le clavier revient au jeu au « Partez ! »
+      // Choix des équipes (en ligne) : la carte des équipes ; à la fin, la couleur du joueur a pu changer.
+      F.equipes.montrer(e.ph === O.PH_CHOIX);
+      if (ancienne === O.PH_CHOIX) peindreMoi(e);
       if (e.ph === 0) { montrer('entracte', false); M.compte = -1; if (F.regles.nouvelleManche) F.regles.nouvelleManche(e, M); }
       if (e.ph === 1) {
         annonce(T('hud.go'), { gros: true, ms: 900 });
@@ -156,7 +159,11 @@
       if (e.ph === 2 && ancienne === 1) { F.jouerSon('manche'); peindreEntracte(e); }
       if (e.ph === 3) montrer('entracte', false);
     }
-    if (e.ph === 0) {
+    if (e.ph === O.PH_CHOIX) {
+      F.equipes.peindre(e);
+      peindreMoi(e);
+      $('hudChrono').textContent = F.duree(e.dur * TICK);
+    } else if (e.ph === 0) {
       var reste = Math.ceil((e.tf - k) * TICK / 1000);
       if (reste !== M.compte && reste > 0) {
         M.compte = reste;

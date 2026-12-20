@@ -233,7 +233,9 @@
 
   // --- La banquise d'une manche ---------------------------------------------------------------------
   var B = { cle: '', NG: 0, vu: [], depuis: [], visibles: [] };
-  function cleBanquise(e) { return e.man + ':' + e.ca + ':' + e.NG + ':' + e.mc.join(','); }
+  // Pendant le choix des équipes (en ligne), rien n'est refait à chaque échange : la banquise (foule aux
+  // couleurs des joueurs, places) est refaite une seule fois à la fin du choix.
+  function cleBanquise(e) { return e.man + ':' + e.ca + ':' + e.NG + ':' + e.mc.join(',') + ':' + (e.ph === O.PH_CHOIX ? 'choix' : e.eq.slice(0, e.nc).join(',') + ':' + e.sd.join(',')); }
   function nouvelleBanquise(e, maintenant) {
     var N = e.NG * e.NG;
     if (B.NG !== e.NG) { B.NG = e.NG; choisirRive(e); }

@@ -12,6 +12,10 @@
  *    On lit la place de la touche (e.code) : AZERTY, QWERTY et QWERTZ se jouent pareil. Jamais Maj, Ctrl
  *    ni Alt : cinq appuis sur Maj ouvrent les « touches rémanentes » de Windows, qui prennent le clavier.
  *  - Boutons d'action (F.regles.actions) à droite de l'écran.
+ *  - Flèches à l'écran (F.regles.fleches : 'croix' ou 'gauche-droite'), sur un écran tactile seulement :
+ *    un doigt posé sur les flèches dirige comme les touches du clavier, et peut glisser d'une flèche à
+ *    l'autre sans se lever. Il ne passe jamais par l'écran de jeu : la manette au doigt ne le voit pas,
+ *    et les flèches l'emportent sur elle. Le reste de l'écran garde la manette au doigt.
  *  - Le jeu vit dans un cadre : s'il perd le clavier (clic ailleurs, autre fenêtre), il le reprend au
  *    « Partez ! » et au premier clic sur le jeu, et le dit au joueur qui jouait au clavier.
  * F.manette.direction() → [jx, jy] (entiers de −100 à 100, longueur 100 ou 0), lue à chaque image.
@@ -27,6 +31,9 @@
   var ZONE_MORTE = 12, RAYON = 56;
   var PRISE = 30;                   // un doigt posé qui ne dirige pas prend la main en glissant de PRISE pixels
   var socle = null, bouton = null;
+  var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix' ou 'gauche-droite')
+  var doigtFleches = null, dirFleches = [0, 0];
+  var FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
   var HAUT = { ArrowUp: 1, KeyW: 1, KeyZ: 1 }, BAS = { ArrowDown: 1, KeyS: 1 }, GAUCHE = { ArrowLeft: 1, KeyA: 1, KeyQ: 1 }, DROITE = { ArrowRight: 1, KeyD: 1 };
   // Touche sans « code » (vieux navigateur, clavier virtuel, télécommande) : on se rabat sur ce qu'elle écrit.
@@ -91,7 +98,58 @@
     }
     peindre();
   }
-  function toutLacher() { doigts = []; doigt = null; peindre(); }
+  function toutLacher() { doigts = []; doigt = null; peindre(); lacherFleches(); }
+
+  // --- Flèches à l'écran ---------------------------------------------------------------------------
+  // Direction d'après la place du doigt par rapport au centre des flèches (il peut en sortir en glissant).
+  function directionFleches(x, y) {
+    var r = fleches.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    if (genreFleches === 'gauche-droite') return Math.abs(dx) < r.width * 0.05 ? [0, 0] : [dx < 0 ? -100 : 100, 0];
+    if (dx * dx + dy * dy < r.width * r.width * 0.02) return [0, 0];          // milieu de la croix : arrêt
+    return Math.abs(dx) >= Math.abs(dy) ? [dx < 0 ? -100 : 100, 0] : [0, dy < 0 ? -100 : 100];
+  }
+  function peindreFleches() {
+    if (!fleches) return;
+    var d = dirFleches;
+    fleches.querySelectorAll('.fl').forEach(function (b) {
+      var s = b.getAttribute('data-dir');
+      b.classList.toggle('appui', (s === 'gauche' && d[0] < 0) || (s === 'droite' && d[0] > 0) || (s === 'haut' && d[1] < 0) || (s === 'bas' && d[1] > 0));
+    });
+  }
+  function lacherFleches() { doigtFleches = null; dirFleches = [0, 0]; peindreFleches(); }
+  function creerFleches(genre) {
+    genreFleches = genre;
+    fleches = F.creer('div', genre);
+    fleches.id = 'fleches';
+    (genre === 'croix' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
+      var b = F.creer('span', 'fl ' + s);
+      b.setAttribute('data-dir', s);
+      b.innerHTML = FLECHE;
+      fleches.appendChild(b);
+    });
+    fleches.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      F.demarrerSon();
+      reprendre();
+      doigtFleches = e.pointerId;
+      dirFleches = directionFleches(e.clientX, e.clientY);
+      try { fleches.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      peindreFleches();
+    });
+    fleches.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== doigtFleches) return;
+      var d = directionFleches(e.clientX, e.clientY);
+      if (d[0] !== dirFleches[0] || d[1] !== dirFleches[1]) { dirFleches = d; peindreFleches(); }
+    });
+    function lever(e) { if (e.pointerId === doigtFleches) lacherFleches(); }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { fleches.addEventListener(n, lever); });
+    window.addEventListener('pointerup', lever, true);
+    window.addEventListener('pointercancel', lever, true);
+    fleches.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    $('hud').appendChild(fleches);
+  }
+  // Écran tactile : les flèches se montrent (au chargement si l'écran l'est, sinon au premier toucher).
+  function tactile() { document.body.classList.add('tactile'); }
   function peindre() {
     if (!socle) return;
     var vis = !!doigt;
@@ -137,6 +195,9 @@
     // Filet : un doigt levé dont l'écran de jeu n'a pas eu la nouvelle (capture refusée) est oublié quand même.
     window.addEventListener('pointerup', lacher, true);
     window.addEventListener('pointercancel', lacher, true);
+    if (F.regles && F.regles.fleches) creerFleches(F.regles.fleches);
+    try { if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) tactile(); } catch (er) { /* rien */ }
+    document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') tactile(); }, true);
     // Boutons d'action du jeu.
     var actions = (F.regles && F.regles.actions) || [];
     var conteneur = $('actions');
@@ -182,12 +243,20 @@
 
   F.manette = {
     init: init,
-    // Le doigt qui dirige, s'il est penché ; sinon le clavier (un doigt ou une souris immobiles ne le bloquent pas).
+    // Les flèches à l'écran tenues, puis le doigt qui dirige, s'il est penché ; sinon le clavier (un doigt
+    // ou une souris immobiles ne le bloquent pas).
     direction: function () {
+      if (doigtFleches !== null && (dirFleches[0] || dirFleches[1])) return dirFleches.slice();
       if (doigt) { var q = quantifier(doigt.x - doigt.x0, doigt.y - doigt.y0); if (q[0] || q[1]) return q; }
       return dirClavier.slice();
     },
-    actif: function () { return !!doigt || dirClavier[0] !== 0 || dirClavier[1] !== 0; },
+    actif: function () { return !!doigt || doigtFleches !== null || dirClavier[0] !== 0 || dirClavier[1] !== 0; },
+    // Hauteur (px) que les flèches prennent en bas de l'écran, pour que la scène se cadre au-dessus (0 sans flèches).
+    basFleches: function () {
+      if (!fleches || !document.body.classList.contains('tactile')) return 0;
+      var r = fleches.getBoundingClientRect();
+      return r.height ? Math.max(0, window.innerHeight - r.top) : 0;
+    },
     lacher: function () { toutLacher(); touches = {}; majClavier(); },
     reprendre: function () { reprendre(); direRetour(); },
   };

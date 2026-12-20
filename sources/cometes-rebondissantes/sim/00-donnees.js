@@ -57,12 +57,14 @@
   // moteur par défaut (un groupe de 2 est complet) ; les menus proposent les quatre autres (MODES_MENU).
   var MODES = ['duel', 'chacun8', 'chacun4', 'equipes', 'duos'];
   var MODES_MENU = ['chacun8', 'chacun4', 'equipes', 'duos'];
+  // Les vrais joueurs prennent les camps 0, 1, 2… dans l'ordre d'arrivée (moteur) : rangées ainsi, les
+  // équipes les mettent ensemble (2 joueurs en duo : la même équipe ; jusqu'à 4 : la même moitié en 4 contre 4).
   var EQUIPES = {
     duel: [0, 1],
     chacun8: [0, 1, 2, 3, 4, 5, 6, 7],
     chacun4: [0, 1, 2, 3],
-    equipes: [0, 1, 0, 1, 0, 1, 0, 1],
-    duos: [0, 1, 2, 3, 0, 1, 2, 3],
+    equipes: [0, 0, 0, 0, 1, 1, 1, 1],
+    duos: [0, 0, 1, 1, 2, 2, 3, 3],
   };
 
   // Arènes (cartes du moteur) : chacune a ses obstacles, posés de la même façon devant chaque porte.

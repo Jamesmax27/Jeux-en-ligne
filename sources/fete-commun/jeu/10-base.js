@@ -51,7 +51,7 @@
     var enJeu = nom === 'jeu' || nom === 'pause';
     montrer('hud', enJeu);
     montrer('zoneJeu', nom === 'jeu');
-    if (!enJeu) { montrer('entracte', false); montrer('clavier', false); }
+    if (!enJeu) { montrer('entracte', false); montrer('choix', false); montrer('clavier', false); }
     document.body.classList.toggle('en-jeu', enJeu);
     if (F.surEcran) F.surEcran(nom);
   };

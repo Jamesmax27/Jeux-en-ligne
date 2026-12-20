@@ -320,6 +320,51 @@
     evenement(e, EV_APPARU, type, tuile, 0);
   }
 
+  // Places de départ : preparerManche les donne par équipe (coéquipiers côte à côte), rien à garder.
+  function placer(e) { /* rien */ }
+
+  // --- Choix des équipes en ligne (bloc identique dans les trois jeux de fête : tester-jeux-de-fete le vérifie) ---
+  // En ligne, dans un mode d'équipes (4 contre 4, 4 équipes de 2), avec au moins CHOIX_JOUEURS vrais joueurs
+  // et au moins un robot, la partie commence par un court choix (phase PH_CHOIX, CHOIX ticks au plus) :
+  // chaque joueur peut prendre la place d'un robot d'une autre équipe ([ORDRE_EQUIPE, équipe]) ou se dire
+  // prêt ([ORDRE_PRET]). Quand tous les vrais joueurs sont prêts, ou au bout du temps, les places sont
+  // refaites (placer) et la première manche se prépare. À 2 joueurs, pas de choix : les équipes (EQUIPES)
+  // les mettent déjà ensemble. Les camps ne changent jamais (le moteur sait qui tient quel camp) : seules
+  // les équipes (e.eq) s'échangent, entre un joueur et un robot, jamais entre deux joueurs.
+  var PH_CHOIX = 4, CHOIX = 200, CHOIX_JOUEURS = 3, ORDRE_EQUIPE = 9, ORDRE_PRET = 10;
+  function humain(e, c) { return !!e.ac[c] && !!e.ctl && e.ctl[c] === 0; }
+  // Au départ (config.ctl : 0 pour un vrai joueur) : faut-il un choix ? Sans ctl, jamais.
+  function choixAuDepart(e, config) {
+    e.chx = [0, 0, 0, 0, 0, 0, 0, 0];
+    if (e.niv || e.nt >= e.n || !Array.isArray(config.ctl)) return;
+    var h = 0;
+    for (var c = 0; c < e.nc; c++) if (config.ctl[c] === 0) h++;
+    if (h >= CHOIX_JOUEURS && h < e.nc) { e.ph = PH_CHOIX; e.tf = CHOIX; }
+  }
+  // Le robot de l'équipe t qui cède sa place (le plus haut numéro), ou −1 si elle n'a que de vrais joueurs.
+  function robotDEquipe(e, t) {
+    for (var c = e.nc - 1; c >= 0; c--) if (e.ac[c] && e.eq[c] === t && !humain(e, c)) return c;
+    return -1;
+  }
+  function choisirEquipe(e, camp, t) {
+    if (e.ph !== PH_CHOIX || !humain(e, camp) || e.eq[camp] === t) return;
+    var r = robotDEquipe(e, t);
+    if (r < 0) return;
+    e.eq[r] = e.eq[camp]; e.eq[camp] = t; e.chx[camp] = 0;
+  }
+  function direPret(e, camp) { if (e.ph === PH_CHOIX && humain(e, camp)) e.chx[camp] = 1; }
+  function ordreChoixValide(e, o) {
+    if (o[0] === ORDRE_EQUIPE) return o.length === 2 && Number.isInteger(o[1]) && o[1] >= 0 && o[1] < e.nt;
+    return o.length === 1;
+  }
+  // Un pas de la phase de choix : fin quand tous les vrais joueurs sont prêts (un joueur parti est un robot).
+  function pasChoix(e, k) {
+    var h = 0, p = 0;
+    for (var c = 0; c < e.nc; c++) if (humain(e, c)) { h++; if (e.chx[c]) p++; }
+    if (k >= e.tf || p >= h) { placer(e); preparerManche(e, k); }
+  }
+  // --- Fin du choix des équipes ---
+
   // --- Contrat jel-sim -------------------------------------------------------------------------------
   function depart(graine, config) {
     config = config || {};
@@ -370,6 +415,7 @@
     for (c = 0; c < CAMPS; c++) e.st[c] = alea(64);
     if (Number.isInteger(config.st) && config.st >= 0 && config.st < 64) e.st[0] = config.st;
     preparerManche(e, 0);
+    choixAuDepart(e, config);
     return e;
   }
 
@@ -379,17 +425,21 @@
       return o.length === 3 && o[1] >= -100 && o[1] <= 100 && o[2] >= -100 && o[2] <= 100 && o[1] * o[1] + o[2] * o[2] <= 10100;
     }
     if (o[0] === 2) return o.length === 2 && o[1] >= 0 && o[1] < 64;
+    if (o[0] === ORDRE_EQUIPE || o[0] === ORDRE_PRET) return ordreChoixValide(e, o);
     return false;
   }
 
   function ordre(e, camp, o) {
     if (o[0] === 1) { e.jx[camp] = o[1]; e.jy[camp] = o[2]; }
     else if (o[0] === 2) e.st[camp] = o[1];
+    else if (o[0] === ORDRE_EQUIPE) choisirEquipe(e, camp, o[1]);
+    else if (o[0] === ORDRE_PRET) direPret(e, camp);
   }
 
   function pas(e, alea) {
     var k = tick(e);
-    if (e.ph === 0) { if (k >= e.tf) commencerManche(e, k); }
+    if (e.ph === PH_CHOIX) pasChoix(e, k);
+    else if (e.ph === 0) { if (k >= e.tf) commencerManche(e, k); }
     else if (e.ph === 1) {
       var n = e.nc, debut = k % n;
       for (var s = 0; s < n; s++) { var c = (debut + s) % n; if (e.ac[c]) deplacer(e, alea, c, k); }
