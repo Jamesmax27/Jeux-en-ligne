@@ -7,7 +7,10 @@
  * salon privé est donc écrit dans la première lettre de son code (rang dans l'alphabet du moteur, modulo le
  * nombre de modes) : celui qui rejoint avec le code arrive dans le bon mode sans rien choisir.
  * Partie rapide et partie privée : le mode choisi sur l'écran « Jouer en ligne » (P.prive.mode, gardé dans la sauvegarde).
- * Le premier mode de la simulation (O.MODES[0], 1 contre 1) n'est que celui du moteur par défaut.
+ * Le premier mode de la simulation (O.MODES[0], 1 contre 1) est celui du moteur par défaut : caché dans les
+ * trois premiers jeux, proposé dans les suivants (dans O.MODES_MENU).
+ * Jeu avec pseudos (F.regles.pseudos) : la recherche les demande (noms: 1), le salon montre les joueurs réunis,
+ * le bilan dévoile les robots sous leur prénom (jeu/52-noms.js).
  */
 (function () {
   'use strict';
@@ -15,7 +18,7 @@
   var TR = F.TR, SIM = F.SIM, JEL_SAVE = window.JEL_SAVE, JEU = F.JEU;
   var NIVEAUX = O.NIVEAUX, MODES = F.MODES, NIV = F.NIV;
   var partie = null;
-  var ctx = { genre: '', niv: 0, salon: null };
+  var ctx = { genre: '', niv: 0, salon: null, graine: 0 };
   var recherche = { salon: null, creer: false, retour: false, hote: false, mode: MODES[0], auto: 0, minuterie: 0, n: 1 };
   var DEPART_AUTO_MS = 30000;
   var saisie = '';
@@ -45,12 +48,13 @@
   function lancerNiveau(n) {
     var L = NIVEAUX[n - 1], ctl = [];
     for (var c = 0; c < L.n; c++) ctl.push(c === 0 ? 0 : 1);
-    ctx = { genre: 'carriere', niv: n, salon: null };
-    partie.local({ graine: F.graineNeuve(), config: { niv: n, camps: L.n, ctl: ctl }, camp: 0 });
+    var graine = F.graineNeuve();
+    ctx = { genre: 'carriere', niv: n, salon: null, graine: graine };
+    partie.local({ graine: graine, config: { niv: n, camps: L.n, ctl: ctl }, camp: 0 });
   }
   function lancerLibre() {
     var graine = F.graineNeuve();
-    ctx = { genre: 'libre', niv: 0, salon: null };
+    ctx = { genre: 'libre', niv: 0, salon: null, graine: graine };
     partie.local({ graine: graine, config: configLibre(P.lib, graine), camp: 0 });
   }
   function arreterDepartAuto() { if (recherche.minuterie) clearInterval(recherche.minuterie); recherche.minuterie = 0; recherche.auto = 0; }
@@ -79,8 +83,10 @@
     var r = { mode: mode, niveau: hote ? P.prive.niveau : 2 };
     var choix = { mode: mode, niveau: r.niveau };
     if (prive) { choix.salon = recherche.salon; if (creerSalon) choix.creer = 1; }
+    if (F.noms.actif()) choix.noms = 1;               // pseudos des joueurs (jeu/52-noms.js)
+    F.noms.oublier();
     var graine = F.graineNeuve();
-    ctx = { genre: 'ligne', niv: 0, salon: recherche.salon };
+    ctx = { genre: 'ligne', niv: 0, salon: recherche.salon, graine: graine };
     F.aller('salon');
     $('salonTitre').textContent = T(prive ? (hote ? 'tr.salonCree' : 'tr.salonRejoint') : 'tr.recherche');
     montrer('trCode', prive); montrer('trCodeAide', hote);
@@ -96,7 +102,13 @@
     $('trJoueurs').textContent = T('tr.joueurs', { n: n });
     var z = $('trSieges'); vider(z);
     for (var i = 0; i < places(recherche.mode); i++) z.appendChild(creer('i', i < n ? 'pris' : ''));
+    // Jeu avec pseudos : les joueurs réunis, par leur nom (les places libres iront à des robots).
+    var l = $('trNoms'), noms = F.noms.salon(n);
+    vider(l);
+    montrer(l, !!noms);
+    if (noms) noms.forEach(function (x, j) { l.appendChild(creer('li', j === n - 1 && j > 0 ? 'arrive' : '', x)); });
   }
+  F.noms.surSalon = function () { if (F.ecran === 'salon') peindreSieges(recherche.n); };
   function bandeauReseau(texte) {
     var el = $("reseau");
     $("reseauTexte").textContent = texte || "";
@@ -138,6 +150,7 @@
       oublierReseau();
       arreterDepartAuto();
       if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
+      F.noms.figer(partie.etat, enLigne, ctx.graine);
       F.jeu.entrer({ genre: ctx.genre, niv: ctx.niv, enLigne: enLigne });
       if (ctx.genre === 'ligne' && enLigne) P.stats.enLigne++;
       if (ctx.genre === 'ligne' && !enLigne && ev.raison !== 'choix' && F.jeu.M) {
@@ -312,7 +325,7 @@
         var q = F.quiEst(e, c0, moi, info.enLigne); if (q) nom.appendChild(creer('small', '', ' · ' + q));
       } else {
         nom.appendChild(document.createTextNode(F.nomEquipe(e, x.t)));
-        var noms = membres.map(function (c) { return c === moi ? T('nom.toi') : F.quiEst(e, c, moi, info.enLigne); });
+        var noms = membres.map(function (c) { return F.noms.actif() ? F.noms.devoile(e, c, moi, info.enLigne) : c === moi ? T('nom.toi') : F.quiEst(e, c, moi, info.enLigne); });
         nom.appendChild(creer('small', 'membres', noms.join(', ')));
       }
       l.appendChild(nom);

@@ -12,10 +12,14 @@
  *    On lit la place de la touche (e.code) : AZERTY, QWERTY et QWERTZ se jouent pareil. Jamais Maj, Ctrl
  *    ni Alt : cinq appuis sur Maj ouvrent les « touches rémanentes » de Windows, qui prennent le clavier.
  *  - Boutons d'action (F.regles.actions) à droite de l'écran.
- *  - Flèches à l'écran (F.regles.fleches : 'croix' ou 'gauche-droite'), sur un écran tactile seulement :
- *    un doigt posé sur les flèches dirige comme les touches du clavier, et peut glisser d'une flèche à
- *    l'autre sans se lever. Il ne passe jamais par l'écran de jeu : la manette au doigt ne le voit pas,
- *    et les flèches l'emportent sur elle. Le reste de l'écran garde la manette au doigt.
+ *  - Flèches à l'écran (F.regles.fleches : 'croix', 'croix8' ou 'gauche-droite'), sur un écran tactile
+ *    seulement : un doigt posé sur les flèches dirige comme les touches du clavier, et peut glisser d'une
+ *    flèche à l'autre sans se lever. Il ne passe jamais par l'écran de jeu : la manette au doigt ne le voit
+ *    pas, et les flèches l'emportent sur elle. Le reste de l'écran garde la manette au doigt.
+ *    'croix8' : la même croix, mais un doigt posé entre deux flèches va en diagonale (8 directions).
+ *  - F.regles.manetteRonde === false : pas de manette au doigt sur l'écran de jeu (flèches et boutons
+ *    seulement). Un toucher de l'écran de jeu va alors à F.regles.toucher(genre, x, y, id), s'il existe
+ *    (genre 'bas', 'glisse' ou 'haut' ; x et y en pixels de la fenêtre) : puzzle, curseur…
  *  - Le jeu vit dans un cadre : s'il perd le clavier (clic ailleurs, autre fenêtre), il le reprend au
  *    « Partez ! » et au premier clic sur le jeu, et le dit au joueur qui jouait au clavier.
  * F.manette.direction() → [jx, jy] (entiers de −100 à 100, longueur 100 ou 0), lue à chaque image.
@@ -31,7 +35,7 @@
   var ZONE_MORTE = 12, RAYON = 56;
   var PRISE = 30;                   // un doigt posé qui ne dirige pas prend la main en glissant de PRISE pixels
   var socle = null, bouton = null;
-  var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix' ou 'gauche-droite')
+  var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix', 'croix8' ou 'gauche-droite')
   var doigtFleches = null, dirFleches = [0, 0];
   var FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
@@ -106,6 +110,11 @@
     var r = fleches.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
     if (genreFleches === 'gauche-droite') return Math.abs(dx) < r.width * 0.05 ? [0, 0] : [dx < 0 ? -100 : 100, 0];
     if (dx * dx + dy * dy < r.width * r.width * 0.02) return [0, 0];          // milieu de la croix : arrêt
+    if (genreFleches === 'croix8') {
+      // Huit secteurs de 45° : entre deux flèches, la diagonale (comme deux touches du clavier).
+      var s = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+      return [[100, 0], [71, 71], [0, 100], [-71, 71], [-100, 0], [-71, -71], [0, -100], [71, -71]][(s + 8) % 8];
+    }
     return Math.abs(dx) >= Math.abs(dy) ? [dx < 0 ? -100 : 100, 0] : [0, dy < 0 ? -100 : 100];
   }
   function peindreFleches() {
@@ -119,9 +128,9 @@
   function lacherFleches() { doigtFleches = null; dirFleches = [0, 0]; peindreFleches(); }
   function creerFleches(genre) {
     genreFleches = genre;
-    fleches = F.creer('div', genre);
+    fleches = F.creer('div', genre === 'croix8' ? 'croix croix8' : genre);
     fleches.id = 'fleches';
-    (genre === 'croix' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
+    (genre === 'croix' || genre === 'croix8' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
       var b = F.creer('span', 'fl ' + s);
       b.setAttribute('data-dir', s);
       b.innerHTML = FLECHE;
@@ -161,10 +170,35 @@
     bouton.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   }
 
+  // Manette ronde coupée (F.regles.manetteRonde === false) : le toucher de l'écran de jeu va au jeu.
+  var toucherJeu = null;
+  function versJeu(genre, e) {
+    if (!toucherJeu) return;
+    try { toucherJeu(genre, e.clientX, e.clientY, e.pointerId); } catch (er) { /* un geste raté n'arrête rien */ }
+  }
   function init() {
     var zone = $('zoneJeu');
     socle = $('manette'); bouton = socle ? socle.querySelector('i') : null;
-    zone.addEventListener('pointerdown', function (e) {
+    var ronde = !(F.regles && F.regles.manetteRonde === false);
+    if (!ronde) {
+      toucherJeu = F.regles.toucher || null;
+      var tenus = {};
+      zone.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        F.demarrerSon();
+        reprendre();
+        tenus[e.pointerId] = 1;
+        try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+        versJeu('bas', e);
+        e.preventDefault();
+      });
+      zone.addEventListener('pointermove', function (e) { if (tenus[e.pointerId]) versJeu('glisse', e); });
+      var lever = function (e) { if (!tenus[e.pointerId]) return; delete tenus[e.pointerId]; versJeu('haut', e); };
+      zone.addEventListener('pointerup', lever);
+      zone.addEventListener('pointercancel', lever);
+      zone.addEventListener('lostpointercapture', lever);
+    }
+    if (ronde) zone.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;          // clic droit : menu du navigateur
       F.demarrerSon();
       reprendre();
@@ -177,7 +211,7 @@
       peindre();
       e.preventDefault();
     });
-    zone.addEventListener('pointermove', function (e) {
+    if (ronde) zone.addEventListener('pointermove', function (e) {
       var p = trouver(e.pointerId);
       if (!p) return;
       p.x = e.clientX; p.y = e.clientY;
@@ -189,9 +223,11 @@
       if (p === doigt) peindre();
     });
     function lacher(e) { retirer(e.pointerId); }
-    zone.addEventListener('pointerup', lacher);
-    zone.addEventListener('pointercancel', lacher);
-    zone.addEventListener('lostpointercapture', lacher);
+    if (ronde) {
+      zone.addEventListener('pointerup', lacher);
+      zone.addEventListener('pointercancel', lacher);
+      zone.addEventListener('lostpointercapture', lacher);
+    }
     // Filet : un doigt levé dont l'écran de jeu n'a pas eu la nouvelle (capture refusée) est oublié quand même.
     window.addEventListener('pointerup', lacher, true);
     window.addEventListener('pointercancel', lacher, true);

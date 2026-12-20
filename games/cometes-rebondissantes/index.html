@@ -27,6 +27,7 @@
   "robots.1": "Facile",
   "robots.2": "Moyen",
   "robots.3": "Fort",
+  "mode.duel": "1 contre 1",
   "mode.chacun8": "Chacun pour soi à 8",
   "mode.chacun4": "Chacun pour soi à 4",
   "mode.equipes": "4 contre 4",
@@ -91,6 +92,7 @@
   "nom.toi": "Toi",
   "nom.robot": "Robot",
   "nom.joueur": "Joueur",
+  "nom.numero": "Joueur {n}",
   "couleur.0": "Bleu",
   "couleur.1": "Rouge",
   "couleur.2": "Vert",
@@ -232,6 +234,7 @@
   "robots.1": "Easy",
   "robots.2": "Medium",
   "robots.3": "Strong",
+  "mode.duel": "1 vs 1",
   "mode.chacun8": "8-player free-for-all",
   "mode.chacun4": "4-player free-for-all",
   "mode.equipes": "4 vs 4",
@@ -296,6 +299,7 @@
   "nom.toi": "You",
   "nom.robot": "Robot",
   "nom.joueur": "Player",
+  "nom.numero": "Player {n}",
   "couleur.0": "Blue",
   "couleur.1": "Red",
   "couleur.2": "Green",
@@ -437,6 +441,7 @@
   "robots.1": "Fácil",
   "robots.2": "Medio",
   "robots.3": "Difícil",
+  "mode.duel": "1 contra 1",
   "mode.chacun8": "Todos contra todos (8)",
   "mode.chacun4": "Todos contra todos (4)",
   "mode.equipes": "4 contra 4",
@@ -501,6 +506,7 @@
   "nom.toi": "Tú",
   "nom.robot": "Robot",
   "nom.joueur": "Jugador",
+  "nom.numero": "Jugador {n}",
   "couleur.0": "Azul",
   "couleur.1": "Rojo",
   "couleur.2": "Verde",
@@ -642,6 +648,7 @@
   "robots.1": "Fácil",
   "robots.2": "Médio",
   "robots.3": "Forte",
+  "mode.duel": "1 contra 1",
   "mode.chacun8": "Cada um por si, com 8",
   "mode.chacun4": "Cada um por si, com 4",
   "mode.equipes": "4 contra 4",
@@ -706,6 +713,7 @@
   "nom.toi": "Você",
   "nom.robot": "Robô",
   "nom.joueur": "Jogador",
+  "nom.numero": "Jogador {n}",
   "couleur.0": "Azul",
   "couleur.1": "Vermelho",
   "couleur.2": "Verde",
@@ -847,6 +855,7 @@
   "robots.1": "Leicht",
   "robots.2": "Mittel",
   "robots.3": "Stark",
+  "mode.duel": "1 gegen 1",
   "mode.chacun8": "Jeder für sich zu acht",
   "mode.chacun4": "Jeder für sich zu viert",
   "mode.equipes": "4 gegen 4",
@@ -911,6 +920,7 @@
   "nom.toi": "Du",
   "nom.robot": "Roboter",
   "nom.joueur": "Spieler",
+  "nom.numero": "Spieler {n}",
   "couleur.0": "Blau",
   "couleur.1": "Rot",
   "couleur.2": "Grün",
@@ -3569,6 +3579,11 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
 #trSieges { display: flex; gap: 8px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
 #trSieges i { width: 26px; height: 26px; border-radius: 50%; border: var(--bord); background: #d9ccaa; }
 #trSieges i.pris { background: var(--vert); }
+/* Jeu avec pseudos (jeu/52-noms.js) : les joueurs réunis dans le salon. */
+#trNoms { list-style: none; margin: 4px auto 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 420px; }
+#trNoms li { padding: 3px 10px; border-radius: 12px; background: rgba(255, 255, 255, .55); border: 2px solid var(--contour); font-weight: 800; font-size: .9rem; overflow-wrap: anywhere; }
+#trNoms li.arrive { animation: arrive .5s ease-out; }
+@keyframes arrive { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 #trJoueurs, #trCompte { text-align: center; font-weight: 700; }
 #trSaisie { display: flex; gap: 8px; justify-content: center; margin: 6px 0 10px; }
 #trSaisie span { width: 52px; height: 62px; border: var(--bord); border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; }
@@ -3628,6 +3643,8 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
 .etiq3d { position: absolute; transform: translate(-50%, -100%); font-size: .72rem; font-weight: 800; padding: 1px 6px; border-radius: 8px; background: rgba(20, 30, 50, .75);
   border: 2px solid currentColor; white-space: nowrap; text-shadow: 0 1px 1px #000; }
 .etiq3d.moi { font-size: .82rem; background: rgba(255, 213, 92, .95); color: var(--encre) !important; border-color: var(--contour); text-shadow: none; }
+/* Pseudos au-dessus des personnages (jeu/52-noms.js) : placés par transform, à la couleur du camp. */
+.etiq3d.nom { left: 0; top: 0; will-change: transform; max-width: 9em; overflow: hidden; text-overflow: clip; }
 #actions { position: absolute; right: calc(12px + var(--d)); bottom: calc(14px + var(--b)); display: flex; gap: 10px; align-items: flex-end; }
 .action { pointer-events: auto; width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--contour); background: radial-gradient(circle at 40% 35%, #fff3b0, var(--accent2));
   color: var(--encre); font-weight: 900; font-size: .8rem; box-shadow: var(--ombre); display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
@@ -3805,6 +3822,7 @@ body.tactile #choixClavier { display: none; }
     <p id="trCodeAide" class="note hidden" data-i18n="tr.codeAide"></p>
     <p id="salonMode" class="note"></p>
     <div id="trSieges"></div>
+    <ul id="trNoms" class="hidden"></ul>
     <p id="trJoueurs"></p>
     <p id="trCompte" class="note"></p>
     <div class="pile" style="margin:8px auto 0">
@@ -8256,7 +8274,12 @@ void main() {
   // --- Noms ----------------------------------------------------------------------------------------
   // Pendant la partie, chacun n'est qu'une couleur (on ne sait pas qui est un robot) ; « Toi » pour soi.
   // En chacun pour soi, la couleur d'un camp est celle de son équipe (une équipe par joueur).
-  F.nomCamp = function (e, c, moi) { return c === moi ? T('nom.toi') : T('couleur.' + (e.eq[c] & 7)); };
+  // Jeu avec pseudos (F.regles.pseudos, jeu/52-noms.js) : le pseudo, ou le prénom inventé d'un robot.
+  F.nomCamp = function (e, c, moi) {
+    if (c === moi) return T('nom.toi');
+    var nm = F.noms && F.noms.actif() ? F.noms.nom(c) : '';
+    return nm || T('couleur.' + (e.eq[c] & 7));
+  };
   F.nomEquipe = function (e, t) { return e.nt === e.n ? T('couleur.' + (t & 7)) : T('equipe.' + (t & 7)); };
   // Au bilan, on dévoile qui était un robot (en ligne) ou un vrai joueur.
   F.quiEst = function (e, c, moi, enLigne) {
@@ -10191,10 +10214,14 @@ void main() {
  *    On lit la place de la touche (e.code) : AZERTY, QWERTY et QWERTZ se jouent pareil. Jamais Maj, Ctrl
  *    ni Alt : cinq appuis sur Maj ouvrent les « touches rémanentes » de Windows, qui prennent le clavier.
  *  - Boutons d'action (F.regles.actions) à droite de l'écran.
- *  - Flèches à l'écran (F.regles.fleches : 'croix' ou 'gauche-droite'), sur un écran tactile seulement :
- *    un doigt posé sur les flèches dirige comme les touches du clavier, et peut glisser d'une flèche à
- *    l'autre sans se lever. Il ne passe jamais par l'écran de jeu : la manette au doigt ne le voit pas,
- *    et les flèches l'emportent sur elle. Le reste de l'écran garde la manette au doigt.
+ *  - Flèches à l'écran (F.regles.fleches : 'croix', 'croix8' ou 'gauche-droite'), sur un écran tactile
+ *    seulement : un doigt posé sur les flèches dirige comme les touches du clavier, et peut glisser d'une
+ *    flèche à l'autre sans se lever. Il ne passe jamais par l'écran de jeu : la manette au doigt ne le voit
+ *    pas, et les flèches l'emportent sur elle. Le reste de l'écran garde la manette au doigt.
+ *    'croix8' : la même croix, mais un doigt posé entre deux flèches va en diagonale (8 directions).
+ *  - F.regles.manetteRonde === false : pas de manette au doigt sur l'écran de jeu (flèches et boutons
+ *    seulement). Un toucher de l'écran de jeu va alors à F.regles.toucher(genre, x, y, id), s'il existe
+ *    (genre 'bas', 'glisse' ou 'haut' ; x et y en pixels de la fenêtre) : puzzle, curseur…
  *  - Le jeu vit dans un cadre : s'il perd le clavier (clic ailleurs, autre fenêtre), il le reprend au
  *    « Partez ! » et au premier clic sur le jeu, et le dit au joueur qui jouait au clavier.
  * F.manette.direction() → [jx, jy] (entiers de −100 à 100, longueur 100 ou 0), lue à chaque image.
@@ -10210,7 +10237,7 @@ void main() {
   var ZONE_MORTE = 12, RAYON = 56;
   var PRISE = 30;                   // un doigt posé qui ne dirige pas prend la main en glissant de PRISE pixels
   var socle = null, bouton = null;
-  var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix' ou 'gauche-droite')
+  var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix', 'croix8' ou 'gauche-droite')
   var doigtFleches = null, dirFleches = [0, 0];
   var FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="#1d2433" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
@@ -10285,6 +10312,11 @@ void main() {
     var r = fleches.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
     if (genreFleches === 'gauche-droite') return Math.abs(dx) < r.width * 0.05 ? [0, 0] : [dx < 0 ? -100 : 100, 0];
     if (dx * dx + dy * dy < r.width * r.width * 0.02) return [0, 0];          // milieu de la croix : arrêt
+    if (genreFleches === 'croix8') {
+      // Huit secteurs de 45° : entre deux flèches, la diagonale (comme deux touches du clavier).
+      var s = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+      return [[100, 0], [71, 71], [0, 100], [-71, 71], [-100, 0], [-71, -71], [0, -100], [71, -71]][(s + 8) % 8];
+    }
     return Math.abs(dx) >= Math.abs(dy) ? [dx < 0 ? -100 : 100, 0] : [0, dy < 0 ? -100 : 100];
   }
   function peindreFleches() {
@@ -10298,9 +10330,9 @@ void main() {
   function lacherFleches() { doigtFleches = null; dirFleches = [0, 0]; peindreFleches(); }
   function creerFleches(genre) {
     genreFleches = genre;
-    fleches = F.creer('div', genre);
+    fleches = F.creer('div', genre === 'croix8' ? 'croix croix8' : genre);
     fleches.id = 'fleches';
-    (genre === 'croix' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
+    (genre === 'croix' || genre === 'croix8' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
       var b = F.creer('span', 'fl ' + s);
       b.setAttribute('data-dir', s);
       b.innerHTML = FLECHE;
@@ -10340,10 +10372,35 @@ void main() {
     bouton.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   }
 
+  // Manette ronde coupée (F.regles.manetteRonde === false) : le toucher de l'écran de jeu va au jeu.
+  var toucherJeu = null;
+  function versJeu(genre, e) {
+    if (!toucherJeu) return;
+    try { toucherJeu(genre, e.clientX, e.clientY, e.pointerId); } catch (er) { /* un geste raté n'arrête rien */ }
+  }
   function init() {
     var zone = $('zoneJeu');
     socle = $('manette'); bouton = socle ? socle.querySelector('i') : null;
-    zone.addEventListener('pointerdown', function (e) {
+    var ronde = !(F.regles && F.regles.manetteRonde === false);
+    if (!ronde) {
+      toucherJeu = F.regles.toucher || null;
+      var tenus = {};
+      zone.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        F.demarrerSon();
+        reprendre();
+        tenus[e.pointerId] = 1;
+        try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+        versJeu('bas', e);
+        e.preventDefault();
+      });
+      zone.addEventListener('pointermove', function (e) { if (tenus[e.pointerId]) versJeu('glisse', e); });
+      var lever = function (e) { if (!tenus[e.pointerId]) return; delete tenus[e.pointerId]; versJeu('haut', e); };
+      zone.addEventListener('pointerup', lever);
+      zone.addEventListener('pointercancel', lever);
+      zone.addEventListener('lostpointercapture', lever);
+    }
+    if (ronde) zone.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;          // clic droit : menu du navigateur
       F.demarrerSon();
       reprendre();
@@ -10356,7 +10413,7 @@ void main() {
       peindre();
       e.preventDefault();
     });
-    zone.addEventListener('pointermove', function (e) {
+    if (ronde) zone.addEventListener('pointermove', function (e) {
       var p = trouver(e.pointerId);
       if (!p) return;
       p.x = e.clientX; p.y = e.clientY;
@@ -10368,9 +10425,11 @@ void main() {
       if (p === doigt) peindre();
     });
     function lacher(e) { retirer(e.pointerId); }
-    zone.addEventListener('pointerup', lacher);
-    zone.addEventListener('pointercancel', lacher);
-    zone.addEventListener('lostpointercapture', lacher);
+    if (ronde) {
+      zone.addEventListener('pointerup', lacher);
+      zone.addEventListener('pointercancel', lacher);
+      zone.addEventListener('lostpointercapture', lacher);
+    }
     // Filet : un doigt levé dont l'écran de jeu n'a pas eu la nouvelle (capture refusée) est oublié quand même.
     window.addEventListener('pointerup', lacher, true);
     window.addEventListener('pointercancel', lacher, true);
@@ -10482,6 +10541,7 @@ void main() {
     M = null; F.jeu.M = null;
     F.manette.lacher();
     try { F.scene.quitter(); } catch (er) { /* rien */ }
+    F.noms.vider();
     montrer('entracte', false); montrer('coach', false); montrer('choix', false);
   }
 
@@ -10661,6 +10721,7 @@ void main() {
     peindreScores(e);
     var alpha = pa.enPause && pa.mode === 'local' ? 1 : pa.alpha ? pa.alpha() : 1;
     F.scene.dessiner(e, pa.prec, alpha, M, dt);
+    F.noms.peindre(e, M);
     F.scene.rendre();
   }
 
@@ -10676,6 +10737,134 @@ void main() {
     reprise: function () { if (M && partie().etat) { M.ne = partie().etat.ne; M.dirEnvoyee = ''; } },
   };
   window.addEventListener('resize', function () { F.scene.taille(); });
+})();
+/*
+ * 52-noms : pseudos des joueurs, pour un jeu qui les demande (F.regles.pseudos = true ; rien sinon).
+ *  - En ligne, la recherche demande les pseudos (noms: 1 dans partie.chercher : 60-menus). Le lanceur les
+ *    fait suivre dans ses messages jel-tr (docs/cadrage-temps-reel.md, section 26) : « attente » (joueurs
+ *    réunis dans le salon : noms, moi) et « trouve » (un nom par camp, null pour un robot ou un joueur sans
+ *    pseudo, et la graine de la partie). Le moteur ignore ces champs : on les lit ici.
+ *  - Au début de la partie (figer), chaque camp reçoit son nom pour toute la partie : le pseudo reçu, sinon
+ *    un prénom inventé tiré de la graine (le même sur tous les appareils), parfois « Joueur <nombre> » comme
+ *    un vrai joueur sans pseudo. Un joueur qui s'en va garde son nom (le robot qui le remplace aussi) : on ne
+ *    regarde jamais e.ctl ici. Les robots ne sont dévoilés qu'au bilan (devoile).
+ *  - Pendant la partie, une étiquette suit chaque personnage, à l'endroit que donne la scène :
+ *    F.scene.positionEcran(e, camp) → { x, y } (pixels de la fenêtre, au-dessus de la tête) ou null (caché).
+ * Aucun texte libre : un pseudo est un texte court affiché par textContent.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T = F.T, O = F.O;
+
+  // Prénoms des robots : courts, lisibles dans les cinq langues, aucun personnage connu.
+  var PRENOMS = ['Lilo', 'Tibo', 'Nino', 'Maé', 'Kenzo', 'Zoé', 'Timéo', 'Lina', 'Noa', 'Sacha', 'Milo', 'Inès',
+    'Malo', 'Romy', 'Eliot', 'Jade', 'Gabin', 'Nour', 'Sohan', 'Lou', 'Basile', 'Alba', 'Ilyes', 'Cléo',
+    'Yanis', 'Elsa', 'Loan', 'Mila', 'Robin', 'Selma', 'Hugo', 'Anouk', 'Nael', 'Iris', 'Axel', 'Lya',
+    'Pixel', 'Zigzag', 'Comète', 'Tornade', 'Fusée', 'Volt', 'Ninja77', 'Kiwi', 'Grizzli', 'Orbit',
+    'Nova', 'Ricochet', 'Turbo', 'Mistral', 'Galet', 'Flash', 'Pépite', 'Lynx', 'Zéphyr', 'Cosmo'];
+
+  function actif() { return !!(F.regles && F.regles.pseudos); }
+  function pseudo(x) { return typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) : ''; }
+  // Mélangeur entier (hasard du dessin, jamais celui de la simulation).
+  function suivant(h) { h = (h + 0x6d2b79f5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; }
+
+  var salon = { noms: [], moi: -1 };          // joueurs réunis (message « attente »)
+  var recu = { noms: null, graine: 0 };       // message « trouve »
+  var table = null;                            // noms de la partie, un par camp
+  var couche = null, etiq = [];               // étiquettes au-dessus des personnages
+
+  window.addEventListener('message', function (ev) {
+    if (!actif() || ev.source !== window.parent) return;
+    var d = ev.data;
+    if (!d || d.type !== 'jel-tr') return;
+    if (d.etat === 'attente') {
+      salon.noms = Array.isArray(d.noms) ? d.noms.slice(0, 8).map(pseudo) : [];
+      salon.moi = Array.isArray(d.noms) && Number.isInteger(d.moi) ? d.moi : -1;
+      if (F.noms.surSalon) F.noms.surSalon();
+    } else if (d.etat === 'trouve') {
+      recu.noms = Array.isArray(d.noms) ? d.noms.slice(0, 8).map(pseudo) : null;
+      recu.graine = d.graine >>> 0;
+    }
+  });
+
+  // Noms de n camps : pseudos reçus, sinon des noms inventés tirés de la graine, sans doublon.
+  function inventer(graine, noms, n) {
+    var pris = {}, out = [], h = (graine >>> 0) ^ 0x5bd1e995, c, essai, t;
+    for (c = 0; c < n; c++) if (noms[c]) pris[noms[c].toLowerCase()] = 1;
+    for (c = 0; c < n; c++) {
+      if (noms[c]) { out.push(noms[c]); continue; }
+      t = '';
+      for (essai = 0; essai < 40 && !t; essai++) {
+        h = suivant(h);
+        var x = (h & 1) ? T('nom.numero', { n: 1000 + (h >>> 1) % 99000 }) : PRENOMS[(h >>> 1) % PRENOMS.length];
+        if (!pris[x.toLowerCase()]) t = x;
+      }
+      if (!t) t = T('nom.numero', { n: c + 1 });
+      pris[t.toLowerCase()] = 1;
+      out.push(t);
+    }
+    return out;
+  }
+
+  function vider() {
+    for (var i = 0; i < etiq.length; i++) if (etiq[i] && etiq[i].parentNode) etiq[i].parentNode.removeChild(etiq[i]);
+    etiq = [];
+    if (couche && couche.parentNode) couche.parentNode.removeChild(couche);
+    couche = null;
+  }
+
+  F.noms = {
+    actif: actif,
+    // Nouvelle recherche : on oublie le salon et la partie d'avant.
+    oublier: function () { salon = { noms: [], moi: -1 }; recu = { noms: null, graine: 0 }; },
+    // Début d'une partie (évènement « debut ») : graine et pseudos reçus en ligne, sinon graine locale.
+    figer: function (e, enLigne, graineLocale) {
+      table = null;
+      if (!actif() || !e) return;
+      var noms = [], n = e.nc || 0;
+      for (var c = 0; c < n; c++) noms.push(enLigne && recu.noms && recu.noms[c] ? recu.noms[c] : '');
+      table = inventer(enLigne ? recu.graine : (graineLocale >>> 0), noms, n);
+    },
+    nom: function (c) { return table && table[c] ? table[c] : ''; },
+    // Bilan : le nom, et ce qu'il était (robot ou vrai joueur, en ligne seulement).
+    devoile: function (e, c, moi, enLigne) {
+      if (c === moi) return T('nom.toi');
+      var q = F.quiEst(e, c, moi, enLigne), nm = F.noms.nom(c);
+      return nm ? (q ? nm + ' · ' + q : nm) : q;
+    },
+    // Salon : un texte par joueur réuni (moi : « Toi »).
+    salon: function (n) {
+      var l = [];
+      for (var i = 0; i < n; i++) l.push(i === salon.moi ? T('nom.toi') : salon.noms[i] || T('nom.joueur'));
+      return salon.noms.length ? l : null;
+    },
+    surSalon: null,
+    // Étiquettes, à chaque image (50-partie).
+    peindre: function (e, M) {
+      if (!actif() || !e || !M || !F.scene.positionEcran) return;
+      var parent = document.getElementById('etiquettes');
+      if (!parent) return;
+      if (!couche || couche.parentNode !== parent) { vider(); couche = F.creer('div', 'noms'); parent.appendChild(couche); }
+      var cache = e.ph === O.PH_CHOIX || e.ph === 3;
+      for (var c = 0; c < e.nc; c++) {
+        var el = etiq[c];
+        if (!el) { el = etiq[c] = F.creer('div', 'etiq3d nom'); el.vu = ''; couche.appendChild(el); }
+        var p = cache || !e.ac[c] ? null : F.scene.positionEcran(e, c);
+        if (!p) { if (el.vu !== 'non') { el.style.display = 'none'; el.vu = 'non'; } continue; }
+        var moi = c === M.moi, texte = moi ? T('nom.toi') : F.noms.nom(c) || F.nomCamp(e, c, M.moi);
+        var cle = texte + '|' + F.couleur(e, c) + '|' + moi;
+        if (el.cle !== cle) {
+          el.cle = cle;
+          el.textContent = texte;
+          el.className = 'etiq3d nom' + (moi ? ' moi' : '');
+          el.style.color = moi ? '' : F.css(F.couleur(e, c));
+        }
+        if (el.vu !== 'oui') { el.style.display = 'block'; el.vu = 'oui'; }
+        el.style.transform = 'translate(' + Math.round(p.x) + 'px,' + Math.round(p.y) + 'px) translate(-50%, -100%)';
+      }
+    },
+    vider: function () { vider(); table = null; },
+  };
 })();
 /*
  * 55-equipes : choix des équipes d'une partie en ligne (phase O.PH_CHOIX de la simulation : mode d'équipes,
@@ -10775,7 +10964,10 @@ void main() {
  * salon privé est donc écrit dans la première lettre de son code (rang dans l'alphabet du moteur, modulo le
  * nombre de modes) : celui qui rejoint avec le code arrive dans le bon mode sans rien choisir.
  * Partie rapide et partie privée : le mode choisi sur l'écran « Jouer en ligne » (P.prive.mode, gardé dans la sauvegarde).
- * Le premier mode de la simulation (O.MODES[0], 1 contre 1) n'est que celui du moteur par défaut.
+ * Le premier mode de la simulation (O.MODES[0], 1 contre 1) est celui du moteur par défaut : caché dans les
+ * trois premiers jeux, proposé dans les suivants (dans O.MODES_MENU).
+ * Jeu avec pseudos (F.regles.pseudos) : la recherche les demande (noms: 1), le salon montre les joueurs réunis,
+ * le bilan dévoile les robots sous leur prénom (jeu/52-noms.js).
  */
 (function () {
   'use strict';
@@ -10783,7 +10975,7 @@ void main() {
   var TR = F.TR, SIM = F.SIM, JEL_SAVE = window.JEL_SAVE, JEU = F.JEU;
   var NIVEAUX = O.NIVEAUX, MODES = F.MODES, NIV = F.NIV;
   var partie = null;
-  var ctx = { genre: '', niv: 0, salon: null };
+  var ctx = { genre: '', niv: 0, salon: null, graine: 0 };
   var recherche = { salon: null, creer: false, retour: false, hote: false, mode: MODES[0], auto: 0, minuterie: 0, n: 1 };
   var DEPART_AUTO_MS = 30000;
   var saisie = '';
@@ -10813,12 +11005,13 @@ void main() {
   function lancerNiveau(n) {
     var L = NIVEAUX[n - 1], ctl = [];
     for (var c = 0; c < L.n; c++) ctl.push(c === 0 ? 0 : 1);
-    ctx = { genre: 'carriere', niv: n, salon: null };
-    partie.local({ graine: F.graineNeuve(), config: { niv: n, camps: L.n, ctl: ctl }, camp: 0 });
+    var graine = F.graineNeuve();
+    ctx = { genre: 'carriere', niv: n, salon: null, graine: graine };
+    partie.local({ graine: graine, config: { niv: n, camps: L.n, ctl: ctl }, camp: 0 });
   }
   function lancerLibre() {
     var graine = F.graineNeuve();
-    ctx = { genre: 'libre', niv: 0, salon: null };
+    ctx = { genre: 'libre', niv: 0, salon: null, graine: graine };
     partie.local({ graine: graine, config: configLibre(P.lib, graine), camp: 0 });
   }
   function arreterDepartAuto() { if (recherche.minuterie) clearInterval(recherche.minuterie); recherche.minuterie = 0; recherche.auto = 0; }
@@ -10847,8 +11040,10 @@ void main() {
     var r = { mode: mode, niveau: hote ? P.prive.niveau : 2 };
     var choix = { mode: mode, niveau: r.niveau };
     if (prive) { choix.salon = recherche.salon; if (creerSalon) choix.creer = 1; }
+    if (F.noms.actif()) choix.noms = 1;               // pseudos des joueurs (jeu/52-noms.js)
+    F.noms.oublier();
     var graine = F.graineNeuve();
-    ctx = { genre: 'ligne', niv: 0, salon: recherche.salon };
+    ctx = { genre: 'ligne', niv: 0, salon: recherche.salon, graine: graine };
     F.aller('salon');
     $('salonTitre').textContent = T(prive ? (hote ? 'tr.salonCree' : 'tr.salonRejoint') : 'tr.recherche');
     montrer('trCode', prive); montrer('trCodeAide', hote);
@@ -10864,7 +11059,13 @@ void main() {
     $('trJoueurs').textContent = T('tr.joueurs', { n: n });
     var z = $('trSieges'); vider(z);
     for (var i = 0; i < places(recherche.mode); i++) z.appendChild(creer('i', i < n ? 'pris' : ''));
+    // Jeu avec pseudos : les joueurs réunis, par leur nom (les places libres iront à des robots).
+    var l = $('trNoms'), noms = F.noms.salon(n);
+    vider(l);
+    montrer(l, !!noms);
+    if (noms) noms.forEach(function (x, j) { l.appendChild(creer('li', j === n - 1 && j > 0 ? 'arrive' : '', x)); });
   }
+  F.noms.surSalon = function () { if (F.ecran === 'salon') peindreSieges(recherche.n); };
   function bandeauReseau(texte) {
     var el = $("reseau");
     $("reseauTexte").textContent = texte || "";
@@ -10906,6 +11107,7 @@ void main() {
       oublierReseau();
       arreterDepartAuto();
       if (finMinuterie) { clearTimeout(finMinuterie); finMinuterie = 0; }
+      F.noms.figer(partie.etat, enLigne, ctx.graine);
       F.jeu.entrer({ genre: ctx.genre, niv: ctx.niv, enLigne: enLigne });
       if (ctx.genre === 'ligne' && enLigne) P.stats.enLigne++;
       if (ctx.genre === 'ligne' && !enLigne && ev.raison !== 'choix' && F.jeu.M) {
@@ -11080,7 +11282,7 @@ void main() {
         var q = F.quiEst(e, c0, moi, info.enLigne); if (q) nom.appendChild(creer('small', '', ' · ' + q));
       } else {
         nom.appendChild(document.createTextNode(F.nomEquipe(e, x.t)));
-        var noms = membres.map(function (c) { return c === moi ? T('nom.toi') : F.quiEst(e, c, moi, info.enLigne); });
+        var noms = membres.map(function (c) { return F.noms.actif() ? F.noms.devoile(e, c, moi, info.enLigne) : c === moi ? T('nom.toi') : F.quiEst(e, c, moi, info.enLigne); });
         nom.appendChild(creer('small', 'membres', noms.join(', ')));
       }
       l.appendChild(nom);

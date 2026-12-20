@@ -40,6 +40,7 @@
     M = null; F.jeu.M = null;
     F.manette.lacher();
     try { F.scene.quitter(); } catch (er) { /* rien */ }
+    F.noms.vider();
     montrer('entracte', false); montrer('coach', false); montrer('choix', false);
   }
 
@@ -219,6 +220,7 @@
     peindreScores(e);
     var alpha = pa.enPause && pa.mode === 'local' ? 1 : pa.alpha ? pa.alpha() : 1;
     F.scene.dessiner(e, pa.prec, alpha, M, dt);
+    F.noms.peindre(e, M);
     F.scene.rendre();
   }
 
