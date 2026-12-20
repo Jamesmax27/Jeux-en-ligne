@@ -378,7 +378,14 @@
   S.ecran = ecran;
   S.ecranPingouin = function (e, c) { var p = G.pingouins[c]; return ecran(p.px, 1.5, p.pz); };
   // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le pingouin est dessiné (même hauteur que « Toi »).
-  S.positionEcran = function (e, c) { var p = G.pingouins[c]; return p && p.g.visible ? ecran(p.px, p.g.position.y + 1.45, p.pz) : null; };
+  // Arrivé sur la rive, le pingouin est sorti de la manche : plus de nom (choix du propriétaire du 20 décembre 2026 ;
+  // au bord de l'écran, il était coupé ou caché par la barre du haut et le conseil du bas). Une manche qui finit pendant
+  // la nage laisse le pingouin « dans l'eau » alors qu'il est dessiné sur la rive : sa nage finie compte aussi.
+  S.positionEcran = function (e, c) {
+    var p = G.pingouins[c];
+    if (!p || !p.g.visible || e.vi[c] === V.RIVE || (e.vi[c] === V.EAU && e.k >= e.fk[c] + O.NAGE)) return null;
+    return ecran(p.px, p.g.position.y + 1.45, p.pz);
+  };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
 
   // --- Pingouins à l'écran ------------------------------------------------------------------------------
