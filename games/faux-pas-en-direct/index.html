@@ -11785,18 +11785,18 @@ void main() {
   function dessiner(ctx, cv, sc, t) {
     var W = cv.width, H = cv.height, plusieurs = sc.croix.length > 1;
     fond(ctx, W, H, t);
-    var E = plusieurs ? { x: W / 2 - 120, y: 20, l: 240, h: 118 } : { x: 40, y: 70, l: 250, h: 196 };
+    var E = plusieurs ? { x: W / 2 - 115, y: 18, l: 230, h: 112 } : { x: 34, y: 62, l: 260, h: 220 };
     ecran(ctx, E, sc, t);
-    var s = plusieurs ? 32 : 60, places = [];
+    var s = plusieurs ? 40 : 74, places = [];
     sc.croix.forEach(function (p, i) {
-      var x = plusieurs ? W * (0.125 + i * 0.25) : 470, y = plusieurs ? 262 : 186;
+      var x = plusieurs ? W * (0.125 + i * 0.25) : 466, y = plusieurs ? 268 : 182;
       places.push([x, y]);
       croix(ctx, x, y, s, p, t, sc);
     });
     // Indice de la flèche piège : la flèche montrée, petite, et la bonne dalle (le sens opposé) qui clignote.
     if (sc.indice && t >= sc.indice[0] && t < sc.indice[1]) {
       var pl = places[0], k = s * 1.08, on = Math.sin(t * 10) > 0;
-      fleche(ctx, pl[0] + 2.1 * k, pl[1] - 1.1 * k, 34, 4, 1);
+      fleche(ctx, pl[0] + 1.75 * k, pl[1] - 1.25 * k, 44, 4, 1);
       ctx.strokeStyle = on ? '#ffd84a' : 'rgba(255,216,74,0.35)'; ctx.lineWidth = 4;
       arrondi(ctx, pl[0] - s * 0.55, pl[1] + k - s * 0.55, s * 1.1, s * 1.1, 10); ctx.stroke();
     }
