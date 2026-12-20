@@ -37,7 +37,7 @@
   var PREPARATION = 60;              // compte à rebours avant chaque manche (3 s) : l'image se montre entière
   var ENTRACTE = 130;                // résultat d'une manche (6,5 s)
   var FIN_PARTIE = 20;
-  var DUREE_EN_LIGNE = 1800;         // en ligne : manches de 90 s au plus (elles finissent dès qu'une image est faite)
+  var DUREE_EN_LIGNE = 1200;         // en ligne : manches de 60 s au plus (elles finissent dès qu'une image est faite)
   var MANCHES_EN_LIGNE = 3;
   var RANG_POINTS = 2;               // trophées d'une manche : 2 par équipe devancée
 
@@ -78,11 +78,11 @@
   // Niveaux du moteur (ctl 1 à 3 : Facile, Moyen, Fort) → forces 2, 3 et 4.
   var FORCES = [
     null,
-    { rech: 80, tape: 21, err: 20 },   // 1 tout petit
-    { rech: 64, tape: 16, err: 12 },   // 2 facile : 4 × 4 tourné en 100 s environ
-    { rech: 45, tape: 11, err: 6 },    // 3 moyen : 70 s
-    { rech: 29, tape: 7, err: 3 },     // 4 fort : 45 s
-    { rech: 19, tape: 5, err: 0 },     // 5 très fort : 30 s
+    { rech: 64, tape: 16, err: 20 },   // 1 tout petit : 4 × 4 tourné en 100 s environ
+    { rech: 48, tape: 12, err: 12 },   // 2 facile : 75 s
+    { rech: 32, tape: 8, err: 6 },     // 3 moyen : 50 s
+    { rech: 22, tape: 6, err: 3 },     // 4 fort : 35 s
+    { rech: 15, tape: 4, err: 0 },     // 5 très fort : 24 s
   ];
   var FORCE_CTL = [0, 2, 3, 4];
 

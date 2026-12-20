@@ -2405,7 +2405,7 @@
   var PREPARATION = 60;              // compte à rebours avant chaque manche (3 s) : l'image se montre entière
   var ENTRACTE = 130;                // résultat d'une manche (6,5 s)
   var FIN_PARTIE = 20;
-  var DUREE_EN_LIGNE = 1800;         // en ligne : manches de 90 s au plus (elles finissent dès qu'une image est faite)
+  var DUREE_EN_LIGNE = 1200;         // en ligne : manches de 60 s au plus (elles finissent dès qu'une image est faite)
   var MANCHES_EN_LIGNE = 3;
   var RANG_POINTS = 2;               // trophées d'une manche : 2 par équipe devancée
 
@@ -2446,11 +2446,11 @@
   // Niveaux du moteur (ctl 1 à 3 : Facile, Moyen, Fort) → forces 2, 3 et 4.
   var FORCES = [
     null,
-    { rech: 80, tape: 21, err: 20 },   // 1 tout petit
-    { rech: 64, tape: 16, err: 12 },   // 2 facile : 4 × 4 tourné en 100 s environ
-    { rech: 45, tape: 11, err: 6 },    // 3 moyen : 70 s
-    { rech: 29, tape: 7, err: 3 },     // 4 fort : 45 s
-    { rech: 19, tape: 5, err: 0 },     // 5 très fort : 30 s
+    { rech: 64, tape: 16, err: 20 },   // 1 tout petit : 4 × 4 tourné en 100 s environ
+    { rech: 48, tape: 12, err: 12 },   // 2 facile : 75 s
+    { rech: 32, tape: 8, err: 6 },     // 3 moyen : 50 s
+    { rech: 22, tape: 6, err: 3 },     // 4 fort : 35 s
+    { rech: 15, tape: 4, err: 0 },     // 5 très fort : 24 s
   ];
   var FORCE_CTL = [0, 2, 3, 4];
 
@@ -2784,6 +2784,17 @@
     return false;
   }
 
+  // Un vrai joueur de l'équipe de c a-t-il choisi la case i ? (Pour un robot qui joue à la place d'un joueur,
+  // le robot de contrôle du site : seulement un joueur de plus petit numéro, pour que deux d'entre eux ne
+  // s'attendent pas l'un l'autre.)
+  function caseDuJoueur(e, c, i) {
+    for (var d = 0; d < e.nc; d++) {
+      if (d === c || !e.ac[d] || e.eq[d] !== e.eq[c] || e.se[d] !== i) continue;
+      if (e.ctl && e.ctl[d] === 0 && (e.ctl[c] > 0 || d < c)) return true;
+    }
+    return false;
+  }
+
   function bot(e, c, niveau, alea) {
     if (e.ph !== 1) return [];
     var k = tick(e), t = e.eq[c];
@@ -2795,8 +2806,9 @@
 
     // 1. Il tient un morceau qui n'est pas à sa place : il le pose (ou, raté, ailleurs).
     j = e.se[c];
-    // (Pas si un coéquipier tient ce morceau ou la case où il va : il choisira un autre morceau.)
-    if (j >= 0 && j < N && e.g[o + j] !== j && !prisParAutre(e, c, -1, j) && !prisParAutre(e, c, -1, e.g[o + j])) {
+    // Pas si un coéquipier tient ce morceau, ni si un vrai joueur a choisi la case où il va (il choisira un
+    // autre morceau ; deux robots se croisent sans s'attendre : le second voit le coup du premier).
+    if (j >= 0 && j < N && e.g[o + j] !== j && !prisParAutre(e, c, -1, j) && !caseDuJoueur(e, c, e.g[o + j])) {
       i = e.g[o + j];
       var cible = i;
       if (F.err && alea(100) < F.err) {

@@ -20,6 +20,17 @@
     return false;
   }
 
+  // Un vrai joueur de l'équipe de c a-t-il choisi la case i ? (Pour un robot qui joue à la place d'un joueur,
+  // le robot de contrôle du site : seulement un joueur de plus petit numéro, pour que deux d'entre eux ne
+  // s'attendent pas l'un l'autre.)
+  function caseDuJoueur(e, c, i) {
+    for (var d = 0; d < e.nc; d++) {
+      if (d === c || !e.ac[d] || e.eq[d] !== e.eq[c] || e.se[d] !== i) continue;
+      if (e.ctl && e.ctl[d] === 0 && (e.ctl[c] > 0 || d < c)) return true;
+    }
+    return false;
+  }
+
   function bot(e, c, niveau, alea) {
     if (e.ph !== 1) return [];
     var k = tick(e), t = e.eq[c];
@@ -31,8 +42,9 @@
 
     // 1. Il tient un morceau qui n'est pas à sa place : il le pose (ou, raté, ailleurs).
     j = e.se[c];
-    // (Pas si un coéquipier tient ce morceau ou la case où il va : il choisira un autre morceau.)
-    if (j >= 0 && j < N && e.g[o + j] !== j && !prisParAutre(e, c, -1, j) && !prisParAutre(e, c, -1, e.g[o + j])) {
+    // Pas si un coéquipier tient ce morceau, ni si un vrai joueur a choisi la case où il va (il choisira un
+    // autre morceau ; deux robots se croisent sans s'attendre : le second voit le coup du premier).
+    if (j >= 0 && j < N && e.g[o + j] !== j && !prisParAutre(e, c, -1, j) && !caseDuJoueur(e, c, e.g[o + j])) {
       i = e.g[o + j];
       var cible = i;
       if (F.err && alea(100) < F.err) {
