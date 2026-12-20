@@ -72,13 +72,14 @@ if (quoi === 'plan') {
 } else if (quoi === 'modes') {
   for (const mode of O.MODES) {
     const n = sim.modes[mode].equipes.length, nt = Math.max(...sim.modes[mode].equipes) + 1, gains = new Array(nt).fill(0);
-    let nuls = 0, pirates = 0, surt = 0, ticks = 0, efface = 0;
+    let nuls = 0, pirates = 0, surt = 0, ticks = 0, efface = 0, ms = 0;
     const parts = new Array(nt).fill(0);
     const N = Number(process.argv[3] || 30);
     for (let g = 1; g <= N; g++) {
       const config = TR.configMode(sim, { mode, niveau: 2 }, 0, g * 7919);
       config.ctl = config.ctl.map(() => 2);
-      const s = jouer(g * 7919, config), e = s.etat;
+      const t0 = performance.now(), s = jouer(g * 7919, config), e = s.etat;
+      ms += performance.now() - t0;
       if (s.resultat.gagnant < 0) nuls++; else gains[s.resultat.gagnant]++;
       for (let c = 0; c < e.nc; c++) { pirates += e.nh[c]; surt += e.ns[c]; efface += e.bz[c]; }
       for (let t = 0; t < nt; t++) parts[t] += e.tt[t];
@@ -86,7 +87,7 @@ if (quoi === 'plan') {
     }
     const parManche = (x) => (x / N / 3).toFixed(1);
     const moy = parts.map((p) => (p / N / 3 / 1000).toFixed(0)).join('/');
-    console.log(`${mode.padEnd(8)} victoires ${gains.join('/')} nuls ${nuls} · par manche : pirates ${parManche(pirates)}, surtensions ${parManche(surt)}, effacées ${parManche(efface)} · points ${moy} · partie ${(ticks / N / 20).toFixed(0)} s`);
+    console.log(`${mode.padEnd(8)} victoires ${gains.join('/')} nuls ${nuls} · par manche : pirates ${parManche(pirates)}, surtensions ${parManche(surt)}, effacées ${parManche(efface)} · points ${moy} · partie ${(ticks / N / 20).toFixed(0)} s · ${(ms * 1000 / ticks).toFixed(0)} µs par tick (robots compris)`);
   }
   for (const [a, b] of [[3, 1], [3, 2], [2, 1]]) {
     let g = 0;
