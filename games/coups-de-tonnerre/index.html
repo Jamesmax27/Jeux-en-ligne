@@ -11729,7 +11729,7 @@ void main() {
  *  trous   : un nuage percé ; ma boule pousse le rouge dans un trou.
  *  equipe  : ma boule traverse mon coéquipier sans lui rien faire et repousse le rouge.
  *  pierres : ma boule se brise sur une pierre de foudre ; je contourne, et cette fois je touche.
- *  ponts   : des îlots reliés par des ponts ; je pousse le rouge hors de son pont.
+ *  ponts   : un îlot au milieu, un anneau autour, une douve et quatre ponts ; je pousse le rouge hors de son pont.
  *  credit  : ma grosse boule envoie le rouge sur le jaune : ils tombent tous les deux, à mon compte.
  * F.lecons.jouer(canvas, n) → { arreter }.
  */
@@ -11802,11 +11802,11 @@ void main() {
     ponts: {
       duree: 6.4, forme: 'archipel',
       esprits: [
-        { c: BLEU, moi: true, cles: [[0, -0.4, 0.6], [0.8, 0.8, -1.0], [6.4, 0.8, -1.0]], charges: [[1.0, 1.7]] },
-        { c: ROUGE, cles: [[0, 3.4, 0.1], [1.6, 2.1, 0.0], [2.1, 2.0, 0.0], [2.6, 2.7, 0.9], [2.9, 2.85, 1.1]], tombe: 2.7 },
+        { c: BLEU, moi: true, cles: [[0, 1.2, -3.4], [0.8, 2.3, -2.4], [6.4, 2.3, -2.4]], charges: [[1.0, 1.7]] },
+        { c: ROUGE, cles: [[0, 3.4, -0.2], [1.6, 2.4, 0.0], [2.1, 2.3, 0.0], [2.6, 2.3, 0.85], [2.9, 2.3, 1.0]], tombe: 2.65 },
       ],
-      boules: [[BLEU, 1.7, 2.1, 1.1, -0.7, 2.0, 0.0, 0.7]],
-      evts: [[2.1, 'zap', 2.0, 0.0, BLEU], [2.7, 'dehors', 2.8, 1.0]],
+      boules: [[BLEU, 1.7, 2.1, 2.3, -2.0, 2.3, -0.05, 0.7]],
+      evts: [[2.1, 'zap', 2.3, 0.0, BLEU], [2.7, 'dehors', 2.3, 0.95]],
     },
     credit: {
       duree: 6.8, forme: 'rond',
@@ -11841,10 +11841,10 @@ void main() {
   function sol(forme, x, y) {
     var d = Math.sqrt(x * x + y * y);
     if (forme === 'archipel') {
-      if (d <= 1.6) return true;
-      if ((Math.abs(y) <= 0.5 && Math.abs(x) > 1.3 && Math.abs(x) < 2.6) || (Math.abs(x) <= 0.5 && Math.abs(y) > 1.3 && Math.abs(y) < 2.6)) return true;
-      var ix = Math.abs(x) > Math.abs(y) ? (x > 0 ? 3.4 : -3.4) : 0, iy = ix ? 0 : (y > 0 ? 3.4 : -3.4);
-      return Math.hypot(x - ix, y - iy) <= 1.05;
+      // Comme le nuage du jeu : un disque, une douve en anneau, un anneau extérieur, quatre ponts sur les axes.
+      if (d > R_NUAGE) return false;
+      if (d <= 1.9 || d >= 2.7) return true;
+      return Math.abs(x) <= 0.55 || Math.abs(y) <= 0.55;
     }
     if (d > R_NUAGE) return false;
     if (forme === 'perce') return Math.hypot(Math.abs(x) - 2.1, Math.abs(y) - 2.1) > 0.95;
