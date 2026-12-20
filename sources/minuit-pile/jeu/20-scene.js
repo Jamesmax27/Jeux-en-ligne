@@ -255,7 +255,6 @@
       cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.9) * dd, Math.cos(orbite) * hz);
       cam.lookAt(0, 0, 0);
       cadre.cx = 0; cadre.cz = 0;
-    G.chaud.position.set(-0.85, 0.7, 0.35); G.chaud.intensity = 1.1;   // lanternes de notre côté : le visage du héros est éclairé
       return;
     }
     if (cadre.suivi) {
@@ -637,6 +636,7 @@
     cam.position.set(-4.3, 1.75, 4.5);
     cam.lookAt(0.2, 1.28, 3.75);
     cadre.cx = 0; cadre.cz = 0;
+    G.chaud.position.set(-0.85, 0.7, 0.35); G.chaud.intensity = 1.1;   // lanternes de notre côté : le visage du héros est éclairé
     // La lune, au-dessus du rebord, face à nous.
     G.ville.lune.position.set(195, 46, 14); G.ville.lune.lookAt(cam.position);
     // Étoiles de la culbute et poussière dorée autour du héros.

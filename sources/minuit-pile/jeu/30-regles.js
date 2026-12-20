@@ -168,6 +168,9 @@
         S.acclamer(1.6);
         if (a === moi) {
           F.jouerSon('touche'); F.vibrer(90); S.secouer(0.35);
+          // Touché par la dernière aiguille de la manche : le tableau de fin de manche s'ouvre aussitôt et dit
+          // tout ; ni annonce ni conseil par-dessous.
+          if (e.ph !== 1) return;
           F.jeu.annonce(T('hud.touche'), { ms: 1700, petit: T(e.man + 1 < e.nm ? 'hud.touchePetitSuite' : 'hud.touchePetit') });
           if (pousse >= 0 && !vu('renverseSorti')) F.jeu.coach(T('conseil.renverse'), 4500);
           else if (e.gT[b] && !vu('hauteRatee')) F.jeu.coach(T('conseil.haute'), 4500);
@@ -177,15 +180,16 @@
           popSur(e, a, T(pousse === moi ? 'pop.pousse' : 'pop.sorti'), pousse === moi ? 'gros' : '');
           if (pousse === moi && !vu('pousseVu')) F.jeu.coach(T('conseil.pousse'), 4200);
           var reste = deboutTous(e);
-          if (e.vi[moi] && e.eq[a] === e.eq[moi] && e.nt < e.n) F.jeu.annonce(T('hud.sortiAutre', { nom: F.nomCamp(e, a, moi) }), { ms: 1300, petit: true });
-          else if (e.vi[moi] && reste > 1 && reste <= 3 && e.nc > 3) F.jeu.annonce(T('hud.reste', { n: reste }), { ms: 1300, petit: true });
+          if (e.ph !== 1) return;
+          if (e.vi[moi] && e.eq[a] === e.eq[moi] && e.nt < e.n) F.jeu.annonce(T('hud.sortiAutre', { nom: F.nomCamp(e, a, moi) }), { ms: 1300 });
+          else if (e.vi[moi] && reste > 1 && reste <= 3 && e.nc > 3) F.jeu.annonce(T('hud.reste', { n: reste }), { ms: 1300 });
         }
       } else if (type === EV.ANNONCE) {
         // a : 2 nouvelle aiguille (b), 3 demi-tour (b : anneau), 4 minuit.
         F.jouerSon('cloche'); S.cloche(0.8);
-        if (a === 2) F.jeu.annonce(T(e.gT[b] ? 'hud.nouvelleHaute' : 'hud.nouvelle'), { ms: 1500, petit: true });
-        else if (a === 3) F.jeu.annonce(T('hud.sensBientot'), { ms: 1500, petit: true });
-        else if (a === 4) F.jeu.annonce(T('hud.minuitBientot'), { ms: 1600, petit: true });
+        if (a === 2) F.jeu.annonce(T(e.gT[b] ? 'hud.nouvelleHaute' : 'hud.nouvelle'), { ms: 1500 });
+        else if (a === 3) F.jeu.annonce(T('hud.sensBientot'), { ms: 1500 });
+        else if (a === 4) F.jeu.annonce(T('hud.minuitBientot'), { ms: 1600 });
       } else if (type === EV.AIGUILLE) {
         F.jouerSon('aiguille');
       } else if (type === EV.SENS) {

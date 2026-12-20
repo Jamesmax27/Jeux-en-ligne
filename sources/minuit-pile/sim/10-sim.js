@@ -338,6 +338,9 @@
   function preparerManche(e, k) {
     var c, alea = TR.aleaDe(e);
     e.ca = e.mc[e.man];
+    // En ligne, les places de départ tournent à chaque manche (de 3 crans à 8, d'un cran à 4 et à 2) : sur les
+    // trois manches, chacun part de trois côtés différents du cadran ; les coéquipiers restent côte à côte.
+    if (e.man > 0) { var crans = e.n === 8 ? 3 : 1; for (c = 0; c < e.n; c++) e.sd[c] = (e.sd[c] + crans) % e.n; }
     batirProgramme(e, alea);
     for (c = 0; c < CAMPS; c++) {
       e.vx[c] = 0; e.vy[c] = 0; e.jx[c] = 0; e.jy[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.cu[c] = 0;

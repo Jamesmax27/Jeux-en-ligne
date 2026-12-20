@@ -3455,6 +3455,9 @@
   function preparerManche(e, k) {
     var c, alea = TR.aleaDe(e);
     e.ca = e.mc[e.man];
+    // En ligne, les places de départ tournent à chaque manche (de 3 crans à 8, d'un cran à 4 et à 2) : sur les
+    // trois manches, chacun part de trois côtés différents du cadran ; les coéquipiers restent côte à côte.
+    if (e.man > 0) { var crans = e.n === 8 ? 3 : 1; for (c = 0; c < e.n; c++) e.sd[c] = (e.sd[c] + crans) % e.n; }
     batirProgramme(e, alea);
     for (c = 0; c < CAMPS; c++) {
       e.vx[c] = 0; e.vy[c] = 0; e.jx[c] = 0; e.jy[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.cu[c] = 0;
@@ -4297,6 +4300,8 @@ body.tactile #choixClavier { display: none; }
 #b-pause { background: rgba(10, 12, 32, .86); border-color: rgba(231, 176, 74, .55); }
 .score-eq { border-color: rgba(255, 255, 255, .6); }
 #annonce { color: #fff3d0; text-shadow: 0 0 18px rgba(255, 190, 80, .85), 0 5px 0 rgba(0, 0, 0, .5); }
+/* Les annonces (demi-tour, nouvelle aiguille…) couvrent moins le cadran : on doit voir les aiguilles. */
+#annonce:not(.gros) { font-size: clamp(1.6rem, 6.5vw, 2.8rem); }
 .pop.gros { color: #ffe08a; text-shadow: 0 0 12px rgba(255, 190, 80, .8); }
 .etiq3d { background: rgba(8, 9, 26, .84); }
 .etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
@@ -10012,7 +10017,6 @@ void main() {
       cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.9) * dd, Math.cos(orbite) * hz);
       cam.lookAt(0, 0, 0);
       cadre.cx = 0; cadre.cz = 0;
-    G.chaud.position.set(-0.85, 0.7, 0.35); G.chaud.intensity = 1.1;   // lanternes de notre côté : le visage du héros est éclairé
       return;
     }
     if (cadre.suivi) {
@@ -10394,6 +10398,7 @@ void main() {
     cam.position.set(-4.3, 1.75, 4.5);
     cam.lookAt(0.2, 1.28, 3.75);
     cadre.cx = 0; cadre.cz = 0;
+    G.chaud.position.set(-0.85, 0.7, 0.35); G.chaud.intensity = 1.1;   // lanternes de notre côté : le visage du héros est éclairé
     // La lune, au-dessus du rebord, face à nous.
     G.ville.lune.position.set(195, 46, 14); G.ville.lune.lookAt(cam.position);
     // Étoiles de la culbute et poussière dorée autour du héros.
@@ -10581,6 +10586,9 @@ void main() {
         S.acclamer(1.6);
         if (a === moi) {
           F.jouerSon('touche'); F.vibrer(90); S.secouer(0.35);
+          // Touché par la dernière aiguille de la manche : le tableau de fin de manche s'ouvre aussitôt et dit
+          // tout ; ni annonce ni conseil par-dessous.
+          if (e.ph !== 1) return;
           F.jeu.annonce(T('hud.touche'), { ms: 1700, petit: T(e.man + 1 < e.nm ? 'hud.touchePetitSuite' : 'hud.touchePetit') });
           if (pousse >= 0 && !vu('renverseSorti')) F.jeu.coach(T('conseil.renverse'), 4500);
           else if (e.gT[b] && !vu('hauteRatee')) F.jeu.coach(T('conseil.haute'), 4500);
@@ -10590,15 +10598,16 @@ void main() {
           popSur(e, a, T(pousse === moi ? 'pop.pousse' : 'pop.sorti'), pousse === moi ? 'gros' : '');
           if (pousse === moi && !vu('pousseVu')) F.jeu.coach(T('conseil.pousse'), 4200);
           var reste = deboutTous(e);
-          if (e.vi[moi] && e.eq[a] === e.eq[moi] && e.nt < e.n) F.jeu.annonce(T('hud.sortiAutre', { nom: F.nomCamp(e, a, moi) }), { ms: 1300, petit: true });
-          else if (e.vi[moi] && reste > 1 && reste <= 3 && e.nc > 3) F.jeu.annonce(T('hud.reste', { n: reste }), { ms: 1300, petit: true });
+          if (e.ph !== 1) return;
+          if (e.vi[moi] && e.eq[a] === e.eq[moi] && e.nt < e.n) F.jeu.annonce(T('hud.sortiAutre', { nom: F.nomCamp(e, a, moi) }), { ms: 1300 });
+          else if (e.vi[moi] && reste > 1 && reste <= 3 && e.nc > 3) F.jeu.annonce(T('hud.reste', { n: reste }), { ms: 1300 });
         }
       } else if (type === EV.ANNONCE) {
         // a : 2 nouvelle aiguille (b), 3 demi-tour (b : anneau), 4 minuit.
         F.jouerSon('cloche'); S.cloche(0.8);
-        if (a === 2) F.jeu.annonce(T(e.gT[b] ? 'hud.nouvelleHaute' : 'hud.nouvelle'), { ms: 1500, petit: true });
-        else if (a === 3) F.jeu.annonce(T('hud.sensBientot'), { ms: 1500, petit: true });
-        else if (a === 4) F.jeu.annonce(T('hud.minuitBientot'), { ms: 1600, petit: true });
+        if (a === 2) F.jeu.annonce(T(e.gT[b] ? 'hud.nouvelleHaute' : 'hud.nouvelle'), { ms: 1500 });
+        else if (a === 3) F.jeu.annonce(T('hud.sensBientot'), { ms: 1500 });
+        else if (a === 4) F.jeu.annonce(T('hud.minuitBientot'), { ms: 1600 });
       } else if (type === EV.AIGUILLE) {
         F.jouerSon('aiguille');
       } else if (type === EV.SENS) {
