@@ -29,7 +29,8 @@
 //    robot en attendant après une longue coupure puis retour dans la vraie partie,
 //    en relais et en pair-à-pair (coupure de chacun des deux pairs) ; test 9 (jeu
 //    d'affrontement) : partie privée à deux par code de salon (bouton
-//    data-tr="creer", pavé data-touche, code dans #trCode, code inconnu refusé dans
+//    data-tr="creer", puis data-tr="ouvrir" si le jeu fait d'abord régler le salon,
+//    pavé data-touche, code dans #trCode, code inconnu refusé dans
 //    #trCodeMessage), obligatoire pour les jeux ajoutés depuis PRIVEE_DEPUIS ;
 //    test 10 (jeu à rôles cachés) : salon qui reste ouvert (un ami attend pendant
 //    la partie des autres, départ automatique ; --salon : retour après la partie, long).
@@ -108,6 +109,14 @@ function ok(texte) { lignes.push(texte); console.log(`  ✓  ${texte}`); }
 function attention(sujet, texte) { console.log(`  ⚠  ${sujet} : ${texte}`); }
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+// « Créer une partie privée » : certains jeux montrent d'abord les réglages du salon (mode, robots ; jeux de
+// fête) et l'ouvrent par un bouton data-tr="ouvrir". Sans ce bouton, le code doit venir tout seul.
+async function creerSalon(cadre) {
+  await cadre.click('[data-tr="creer"]');
+  await attendre(400);
+  const ouvrir = await cadre.$('[data-tr="ouvrir"]');
+  if (ouvrir && await ouvrir.isVisible()) await ouvrir.click();
+}
 
 // --------------------------------------------------------------------------
 // Jeux temps réel du dépôt
@@ -1690,7 +1699,7 @@ async function testerNavigateur(jeux) {
         for (let i = 0; i < 3; i++) { ctx.push(await navigateur.newContext({ viewport: i === 2 ? { width: 844, height: 390 } : { width: 390, height: 844 }, hasTouch: true, isMobile: true })); js.push(await ouvrirJeu(ctx[i], `&multi=ws://localhost:${portWorker}`)); }
         const taper = async (cadre, code) => { for (const lettre of code) await cadre.click(`[data-touche="${lettre}"]`); };
         await js[0].cadre.click('[data-tr="jouer"]');
-        await js[0].cadre.click('[data-tr="creer"]');
+        await creerSalon(js[0].cadre);
         await js[0].cadre.waitForFunction(() => { const el = document.getElementById('trCode'); return el && /^[A-Z2-9]{4}$/.test(el.textContent.trim()); }, null, { timeout: 8000 });
         const code = (await js[0].cadre.evaluate(() => document.getElementById('trCode').textContent)).trim();
         await js[0].page.screenshot({ path: path.join(dossierCaptures, 'salon-prive-hote.png') });
@@ -1760,7 +1769,7 @@ async function testerNavigateur(jeux) {
           else attention(sujet, 'pas de partie privée (data-tr="creer") : contrôle sauté');
         } else {
           const taper = async (cadre, code) => { for (const lettre of code) await cadre.click(`[data-touche="${lettre}"]`, { timeout: 5000 }); };
-          await js[0].cadre.click('[data-tr="creer"]');
+          await creerSalon(js[0].cadre);
           await js[0].cadre.waitForFunction(() => { const el = document.getElementById('trCode'); return el && /^[A-Z2-9]{4}$/.test(el.textContent.trim()); }, null, { timeout: 8000 });
           const code = (await js[0].cadre.evaluate(() => document.getElementById('trCode').textContent)).trim();
           await js[0].page.screenshot({ path: path.join(dossierCaptures, 'prive-hote.png') });
@@ -1816,7 +1825,7 @@ async function testerNavigateur(jeux) {
         const reunis = (cadre, n) => cadre.waitForFunction((k) => { const el = document.getElementById('trJoueurs'); return el && el.offsetParent && String(el.textContent).includes(String(k)); }, n, { timeout: 10000 });
         const enLigne = (j, ms) => j.cadre.waitForFunction(() => window.JEL_TR.derniere && window.JEL_TR.derniere.mode === 'en-ligne', null, { timeout: ms });
         await js[0].cadre.click('[data-tr="jouer"]');
-        await js[0].cadre.click('[data-tr="creer"]');
+        await creerSalon(js[0].cadre);
         await js[0].cadre.waitForFunction(() => { const el = document.getElementById('trCode'); return el && /^[A-Z2-9]{4}$/.test(el.textContent.trim()); }, null, { timeout: 8000 });
         const code = (await js[0].cadre.evaluate(() => document.getElementById('trCode').textContent)).trim();
         await js[1].cadre.click('[data-tr="jouer"]');
