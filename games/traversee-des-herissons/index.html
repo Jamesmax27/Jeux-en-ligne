@@ -3084,6 +3084,45 @@ window.JEL_NIVEAUX = NIVEAUX.length;
     }
   }
 
+  // Image du jeu n° 3 (écran d'ordinateur, window.JEL_APERCU = 3 seulement) : le jardin continue
+  // autour du plateau jusqu'aux bords (pelouse en cases, décor du thème, feuilles), au lieu de
+  // deux bandes unies. Rien de ce décor ne compte dans la partie.
+  function dessinerAbords(g, W, H, theme) {
+    const th = THEMES[theme], c = geo.c, f = P.fixe;
+    const x0 = geo.ox - Math.ceil(geo.ox / c) * c, y0 = geo.oy - Math.ceil(geo.oy / c) * c;
+    for (let py = y0, j = 0; py < H; py += c, j++) {
+      for (let px = x0, i = 0; px < W; px += c, i++) {
+        const sx = Math.round((px - geo.ox) / c), sy = Math.round((py - geo.oy) / c);
+        g.fillStyle = (sx + sy) % 2 ? th.herbe2 : th.herbe; g.fillRect(px, py, c + 1, c + 1);
+        if (hasard(sx * 31 + sy * 17 + 5) > 0.5) {
+          g.strokeStyle = th.touffe; g.lineWidth = Math.max(1, c * 0.03);
+          const tx = px + c * (0.2 + hasard(sx + sy * 9 + 1) * 0.6), ty = py + c * (0.3 + hasard(sx * 5 + sy + 2) * 0.5);
+          g.beginPath(); g.moveTo(tx - c * 0.06, ty - c * 0.08); g.lineTo(tx, ty); g.lineTo(tx + c * 0.06, ty - c * 0.09); g.moveTo(tx, ty); g.lineTo(tx, ty - c * 0.11); g.stroke();
+        }
+      }
+    }
+    // Léger voile : le plateau reste le sujet de l'image.
+    g.fillStyle = 'rgba(40,30,10,.16)'; g.fillRect(0, 0, W, H);
+    // Décor du thème, hors du plateau et de sa marge d'une case.
+    for (let py = y0; py < H; py += c) {
+      for (let px = x0; px < W; px += c) {
+        const sx = Math.round((px - geo.ox) / c), sy = Math.round((py - geo.oy) / c);
+        if (sx >= -1 && sx <= f.l && sy >= -1 && sy <= f.h) continue;
+        const r = hasard(sx * 53 + sy * 29 + 11);
+        if (r < 0.34) dessinerObstacle(g, px, py, c, theme, sx, sy);
+        else if (r < 0.39) dessinerPot(g, px + c / 2, py + c / 2, c);
+        else if (r < 0.43) dessinerPomme(g, px + c / 2, py + c / 2, c, 0);
+        else if (r < 0.47) dessinerTas(g, px + c / 2, py + c / 2, c, prog.nid, 0, false);
+      }
+    }
+    // Feuilles tombées sur la pelouse
+    for (let i = 0; i < 60; i++) {
+      const x = W * hasard(i * 7 + 3), y = H * hasard(i * 11 + 5);
+      if (x > geo.ox - c * 0.3 && x < geo.ox + f.l * c + c * 0.3 && y > geo.oy - c * 0.3 && y < geo.oy + f.h * c + c * 0.3) continue;
+      g.fillStyle = NIDS[0].couleurs[i % 4]; ellipse(g, x, y, c * 0.1, c * 0.05, hasard(i + 40) * 6); g.fill();
+    }
+  }
+
   // ------------------------------------------------------------------
   // Boucle d'affichage
   // ------------------------------------------------------------------
@@ -3098,6 +3137,7 @@ window.JEL_NIVEAUX = NIVEAUX.length;
       const W = canvas.width / dpr, H = canvas.height / dpr;
       g.clearRect(0, 0, W, H);
       g.fillStyle = THEMES[NIVEAUX[P.index].theme].fond; g.fillRect(0, 0, W, H);
+      if (apercu === 3) dessinerAbords(g, W, H, NIVEAUX[P.index].theme);
       const p = P.avant ? Math.min(1, (horloge - P.t0) / P.duree) : 1;
       let dx = 0;
       if (secousse > 0 && !enPause) { secousse -= dt; dx = Math.sin(horloge * 70) * 6 * Math.max(0, secousse) / 0.4; }
