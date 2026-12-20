@@ -3717,6 +3717,101 @@ body.tactile #choixClavier { display: none; }
 #clavier { position: absolute; top: calc(156px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(22, 34, 68, .94); color: #fff; padding: 9px 16px;
   border-radius: 999px; font-weight: 800; font-size: 15px; text-align: center; max-width: 92%; pointer-events: none; z-index: 6; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 
+/* Faux Pas en Direct : thème de plateau de télévision, la nuit. Cartes de verre violet sombre, cadres dorés
+   comme les rampes de lampes du plateau, rose vif pour ce qui compte. La croix des flèches (pas de bouton
+   d'action) : au milieu en bas sur un téléphone droit, à gauche sur un téléphone couché (gabarit). */
+:root {
+  --fond: #0c0820; --fond2: #22114a; --carte: rgba(22, 12, 46, .96); --encre: #f4eeff; --titre: #ffd84a; --accent: #ffd84a; --accent2: #ff4fc8;
+  --vert: #3fe08a; --rouge: #ff4f5e; --bleu: #3d8bff; --doux: #c9b8ff; --contour: #0a0614;
+  --neon: 0 0 0 2px rgba(255, 216, 74, .5), 0 0 16px rgba(255, 79, 200, .3);
+}
+#voile { background: linear-gradient(180deg, rgba(8, 4, 22, .2), rgba(8, 4, 22, .5) 70%, rgba(8, 4, 22, .78)); }
+.carte { background: var(--carte); border: 2px solid rgba(255, 216, 74, .55); box-shadow: 0 0 22px rgba(255, 79, 200, .2), 0 8px 0 rgba(0, 0, 0, .45); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(255, 216, 74, .5); }
+
+/* Boutons : verre sombre, liseré doré. */
+.btn { background: linear-gradient(#35205e, #1b1036); color: #fff; border: 2px solid var(--accent); box-shadow: 0 0 12px rgba(255, 216, 74, .25), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 8px rgba(255, 216, 74, .3), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#22327a, #121a44); border-color: #6aa8ff; box-shadow: 0 0 12px rgba(61, 139, 255, .35), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#1c4a3a, #0f281f); border-color: var(--vert); box-shadow: 0 0 12px rgba(63, 224, 138, .3), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#2c1f4c, #1a1130); border-color: rgba(244, 238, 255, .55); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#5e1a3a, #300d1e); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 79, 94, .35), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ff4fc8, #8a3bff 55%, #ffb020); border-color: #fff; box-shadow: 0 0 22px rgba(255, 79, 200, .45), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #ff4fc8, #8a3bff); border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres dorées sous les projecteurs. */
+#titre h1 { color: var(--titre); -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 18px rgba(255, 216, 74, .8), 0 0 42px rgba(255, 79, 200, .5), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffe0f6; text-shadow: 0 0 10px rgba(255, 79, 200, .6), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#2a1a50, #180f33); color: var(--encre); border: 2px solid rgba(255, 216, 74, .5); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #4f4478; }
+.niv .et span { color: #ffd84a; text-shadow: 0 0 6px rgba(255, 216, 74, .6); }
+.niv.ferme { background: #120c24; color: #4f4a6a; border-color: #2c2448; }
+.niv.prochain { background: linear-gradient(135deg, #ff4fc8, #8a3bff); color: #fff; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #0c0820; border: 2px solid rgba(255, 216, 74, .5); }
+#leconDefis li::before { color: #4f4478; }
+#leconDefis li.fait::before { color: #ffd84a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(255, 216, 74, .7); }
+#trSieges i { background: #2a1d4a; border: 2px solid rgba(255, 216, 74, .5); }
+#trSieges i.pris { background: var(--vert); box-shadow: 0 0 10px rgba(63, 224, 138, .6); }
+#trNoms li { background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 216, 74, .55); color: #fff; }
+#trSaisie span { background: #120a26; color: var(--titre); border: 2px solid rgba(255, 216, 74, .6); }
+#trCodeMessage { color: #ff8aa0; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--vert); text-shadow: 0 0 14px rgba(63, 224, 138, .6); }
+#bilanTitre.perdu { color: var(--rouge); }
+#bilanEtoiles { color: #3c3460; }
+#bilanEtoiles span { color: #ffd84a; text-shadow: 0 0 12px rgba(255, 216, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 216, 74, .35); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(255, 79, 200, .18) !important; border-color: var(--accent2) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #1f1440; color: var(--encre); border: 2px solid rgba(255, 216, 74, .4); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(255, 79, 200, .18); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(8, 4, 22, .6); }
+
+/* Jeu */
+.plaque { background: rgba(14, 8, 30, .8); border: 2px solid rgba(255, 216, 74, .42); }
+#b-pause { background: rgba(14, 8, 30, .86); border-color: rgba(255, 216, 74, .6); }
+.score-eq { border-color: rgba(255, 255, 255, .6); }
+.score-eq.hors { opacity: .35; filter: grayscale(.8); }
+#annonce { color: var(--titre); text-shadow: 0 0 18px rgba(255, 216, 74, .8), 0 0 36px rgba(255, 79, 200, .45), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #ffd84a; text-shadow: 0 0 12px rgba(255, 216, 74, .8), 0 2px 0 #000; }
+.etiq3d { background: rgba(12, 6, 26, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(255, 79, 200, .65); box-shadow: 0 0 16px rgba(255, 79, 200, .25), 0 4px 0 #000; }
+#clavier { background: rgba(22, 12, 46, .94); border: 1px solid rgba(255, 216, 74, .4); }
+
+/* Croix des quatre flèches : grosses flèches dorées sur verre sombre ; un appui = un pas. */
+#fleches .fl { background: rgba(22, 12, 46, .74); border: 2px solid rgba(255, 216, 74, .7); box-shadow: 0 0 10px rgba(255, 216, 74, .22), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #ffe27a; }
+#fleches .fl.appui { background: rgba(255, 216, 74, .5); }
+#fleches .fl.appui svg path { fill: #fff; }
+
+/* Téléphone couché : le conseil passe dans la marge de gauche, au-dessus de la croix (téléphone droit : gabarit). */
+@media (orientation: landscape) {
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); }
+}
+
+/* Téléphone droit : le conseil au-dessus de la croix des flèches (le gabarit le fait pour 'croix8' seulement). */
+@media (orientation: portrait) { body.tactile.fl-croix #coach { bottom: calc(214px + var(--b)); } }
+
 </style>
 </head>
 <body>
@@ -8526,6 +8621,1467 @@ void main() {
   A.v3 = v3;
 })();
 /*
+ * 18-decor (Faux Pas en Direct) : les formes de la scène 3D, fabriquées par le code (F.decor).
+ *  - candidat()  : un candidat de dessin animé (grosse tête ronde, yeux en points, combinaison à la couleur
+ *                  de son équipe, coiffe selon sa tenue), articulé pour sauter, tomber et fêter ;
+ *  - ecran()     : l'écran géant, un tambour à huit faces suspendu au-dessus du plateau ; chaque face montre
+ *                  la flèche du moment (flèche normale ou flèche piège) et une rangée de pastilles ;
+ *  - salle()     : les gradins et leur public, le mur de lumières du fond, la ceinture de projecteurs ;
+ *  - plateau()   : le sol d'un plateau (un dessin par carte), les estrades en croix des candidats et le
+ *                  décor propre à la carte (fontaines, toits de la ville, rideaux, boule à facettes, lasers…) ;
+ *  - textures    : dalles (avec la flèche de leur sens), trou de la trappe, flèches de l'écran, faisceaux.
+ * Repère : 1 = un mètre ; x et z au sol, y vers le haut ; le dessus des estrades est à y = HAUT_ESTRADE.
+ * Aucune lettre ni aucun chiffre dessinés : flèches, ronds, étoiles et motifs seulement.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, A = F.atelier, PI = Math.PI;
+  var D = F.decor = {};
+  var hash = F.hash;
+
+  var HAUT_ESTRADE = D.HAUT_ESTRADE = 0.6;          // dessus des dalles
+  var PAS_DALLE = D.PAS_DALLE = 1.12;               // d'une dalle à sa voisine
+  var DALLE = D.DALLE = 1.02;                       // côté d'une dalle
+  var ECRAN = D.ECRAN = { a: 2.15, y: 4.45, h: 2.1 };   // tambour : apothème, hauteur du centre, hauteur d'une face
+  ECRAN.l = 2 * ECRAN.a * Math.tan(PI / 8);
+  // Rayon du cercle des candidats selon le nombre de places (2, 4 ou 8).
+  D.rayon = function (np8) { return np8 <= 2 ? 4.7 : np8 <= 4 ? 5.3 : 6.7; };
+
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
+  function pose(B, m) { return B.clone().multiply(m); }
+  var BOITE = new T3.BoxGeometry(1, 1, 1), RONDE = new T3.SphereGeometry(1, 16, 12), CYL = new T3.CylinderGeometry(1, 1, 1, 16);
+  var CYL6 = new T3.CylinderGeometry(1, 1, 1, 6), CYL8 = new T3.CylinderGeometry(1, 1, 1, 8, 1);
+  D.BOITE = BOITE; D.RONDE = RONDE; D.CYL = CYL;
+  function additif(couleur, o) {
+    return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
+  }
+  D.additif = additif;
+  function mel(a, b, f) { return A.melange(a, b, f); }
+  // Petites lueurs rondes (lampes, ampoules) : un seul nuage de points.
+  function lueurs(pts, taille) {
+    var pos = [], col = [], c = new T3.Color();
+    pts.forEach(function (p) { pos.push(p[0], p[1], p[2]); c.setHex(p[3]); col.push(c.r, c.g, c.b); });
+    var geo = new T3.BufferGeometry();
+    geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
+    var m = new T3.Points(geo, new T3.PointsMaterial({ map: A.halo(), size: taille, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    m.frustumCulled = false; m.renderOrder = 4;
+    return m;
+  }
+  D.lueurs = lueurs;
+  var gardees = {};
+  function garde(cle, fab) { return gardees[cle] || (gardees[cle] = fab()); }
+
+  // Couleurs de chaque plateau : lumière principale, seconde lumière, sol, lampes chaudes, ciel.
+  var PALETTES = {
+    plateau: [0x6f7bff, 0xff5fd2, 0x24204a, 0xfff0c2, 0x1a1050],
+    etoile: [0xffc844, 0xff4fa3, 0x2a1d3d, 0xfff2b0, 0x2a0f3e],
+    damier: [0x37e1ff, 0xff8a3d, 0x1d2240, 0xffffff, 0x0f1840],
+    fontaines: [0x3cc8ff, 0x7dffd6, 0x14304a, 0xe6fbff, 0x07264a],
+    toits: [0xff9a3c, 0x5fa8ff, 0x2a2438, 0xffd58a, 0x1c2a5c],
+    cabaret: [0xffb43c, 0xff3b4e, 0x3a1622, 0xffe2a0, 0x2a0a18],
+    facettes: [0xff7ad9, 0xb8c6ff, 0x2b1d40, 0xffffff, 0x220a3a],
+    lasers: [0x4dff7a, 0xff3bd4, 0x161a2c, 0xd8ffe0, 0x0a0f24],
+  };
+  D.palette = function (nom) { return PALETTES[nom] || PALETTES.plateau; };
+
+  // --- Textures ---------------------------------------------------------------------------------------
+  function arrondi(c, x, y, l, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + l - r, y); c.quadraticCurveTo(x + l, y, x + l, y + r); c.lineTo(x + l, y + h - r);
+    c.quadraticCurveTo(x + l, y + h, x + l - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+  // Contour d'une flèche vers le haut, dans un carré de côté n (tête large, tige épaisse).
+  function cheminFleche(c, n, f) {
+    f = f || 1;
+    var cx = n / 2, h0 = n * 0.12, tete = n * 0.5, l = n * 0.4 * f, t = n * 0.17 * f;
+    c.beginPath();
+    c.moveTo(cx, h0); c.lineTo(cx + l, tete); c.lineTo(cx + t, tete); c.lineTo(cx + t, n - h0); c.lineTo(cx - t, n - h0); c.lineTo(cx - t, tete); c.lineTo(cx - l, tete);
+    c.closePath();
+  }
+  // Même flèche, bords en dents de scie (la flèche piège : sa forme se reconnaît même sans les couleurs).
+  function cheminPiege(c, n) {
+    var cx = n / 2, h0 = n * 0.1, tete = n * 0.5, l = n * 0.43, t = n * 0.18, d = n * 0.045, pts = [], i;
+    function seg(x0, y0, x1, y1, k) {
+      var nx = -(y1 - y0), ny = x1 - x0, L = Math.sqrt(nx * nx + ny * ny) || 1; nx /= L; ny /= L;
+      for (i = 0; i < k; i++) {
+        var a = i / k, b = (i + 0.5) / k;
+        pts.push([x0 + (x1 - x0) * a, y0 + (y1 - y0) * a]);
+        pts.push([x0 + (x1 - x0) * b + nx * d, y0 + (y1 - y0) * b + ny * d]);
+      }
+    }
+    seg(cx, h0, cx + l, tete, 5); seg(cx + l, tete, cx + t, tete, 2); seg(cx + t, tete, cx + t, n - h0, 4);
+    seg(cx + t, n - h0, cx - t, n - h0, 2); seg(cx - t, n - h0, cx - t, tete, 4); seg(cx - t, tete, cx - l, tete, 2); seg(cx - l, tete, cx, h0, 5);
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath();
+  }
+  D.cheminFleche = cheminFleche; D.cheminPiege = cheminPiege;
+  // Flèche normale de l'écran : blanche, cœur bleu-vert, halo.
+  D.texFleche = function () {
+    return garde('fleche', function () {
+      return A.toile(256, function (c, n) {
+        var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+        g.addColorStop(0, 'rgba(90,240,255,0.55)'); g.addColorStop(1, 'rgba(90,240,255,0)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+        c.shadowColor = '#5ef0ff'; c.shadowBlur = 22;
+        cheminFleche(c, n); c.fillStyle = '#e9feff'; c.fill();
+        c.shadowBlur = 0;
+        c.lineWidth = n * 0.035; c.strokeStyle = '#33d9ff'; c.stroke();
+        cheminFleche(c, n, 0.55); c.fillStyle = '#ffffff'; c.fill();
+      });
+    });
+  };
+  // Flèche piège : rouge et jaune à rayures obliques, bord en dents de scie cerné de noir, halo rouge.
+  D.texPiege = function () {
+    return garde('piege', function () {
+      return A.toile(256, function (c, n) {
+        var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+        g.addColorStop(0, 'rgba(255,60,40,0.7)'); g.addColorStop(1, 'rgba(255,60,40,0)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+        c.save(); cheminPiege(c, n); c.clip();
+        c.fillStyle = '#ff2a2a'; c.fillRect(0, 0, n, n);
+        c.fillStyle = '#ffd400';
+        for (var x = -n; x < n * 2; x += n * 0.16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + n * 0.08, 0); c.lineTo(x + n * 0.08 - n, n); c.lineTo(x - n, n); c.closePath(); c.fill(); }
+        c.restore();
+        cheminPiege(c, n); c.lineWidth = n * 0.04; c.strokeStyle = '#1a0606'; c.stroke();
+        c.lineWidth = n * 0.014; c.strokeStyle = '#fff2c0'; c.stroke();
+      });
+    });
+  };
+  // Dalle (vue du dessus, sa flèche vers le haut de l'image) : verre sombre, cadre lumineux, flèche ou rond.
+  D.texDalle = function (avecFleche) {
+    return garde('dalle' + (avecFleche ? 1 : 0), function () {
+      return A.toile(128, function (c, n) {
+        c.fillStyle = '#05060c'; c.fillRect(0, 0, n, n);
+        var g = c.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#3a3f5c'); g.addColorStop(1, '#1a1c2c');
+        arrondi(c, 5, 5, n - 10, n - 10, 12); c.fillStyle = g; c.fill();
+        c.lineWidth = 7; c.strokeStyle = '#ffffff'; c.stroke();
+        arrondi(c, 15, 15, n - 30, n - 30, 8); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.35)'; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(n / 2 - 1, 8, 2, n - 16);       // joint des deux battants
+        if (avecFleche) {
+          c.save(); c.translate(n * 0.18, n * 0.16); c.scale(0.64, 0.64); cheminFleche(c, n); c.restore();
+          c.fillStyle = '#ffffff'; c.fill();
+        } else { c.beginPath(); c.arc(n / 2, n / 2, n * 0.1, 0, PI * 2); c.fillStyle = '#ffffff'; c.fill(); }
+      });
+    });
+  };
+  // Trou sous une trappe ouverte : noir au fond, parois qui s'enfoncent, lueur rouge au bord.
+  D.texTrou = function () {
+    return garde('trou', function () {
+      return A.toile(128, function (c, n) {
+        c.fillStyle = '#ff3a2a'; c.fillRect(0, 0, n, n);
+        for (var i = 0; i < 9; i++) {
+          var m = 4 + i * 6, v = Math.round(110 * (1 - i / 8));
+          c.fillStyle = 'rgb(' + v + ',' + Math.round(v * 0.18) + ',' + Math.round(v * 0.22) + ')'; c.fillRect(m, m, n - 2 * m, n - 2 * m);
+        }
+        c.fillStyle = '#000'; c.fillRect(56, 56, n - 112, n - 112);
+      });
+    });
+  };
+  // Faisceau de projecteur : clair près de la lampe (haut de l'image), qui s'efface vers le sol.
+  D.texFaisceau = function () {
+    return garde('faisceau', function () {
+      return A.toile(64, function (c, n) {
+        var g = c.createLinearGradient(0, 0, 0, n);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,.04)');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+      });
+    });
+  };
+  // Fond d'une face de l'écran : grille de diodes et vignette.
+  D.texFond = function () {
+    return garde('fond', function () {
+      return A.toile(128, function (c, n) {
+        var g = c.createRadialGradient(n / 2, n * 0.45, 0, n / 2, n / 2, n * 0.72);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#6c6c88');
+        c.fillStyle = g; c.fillRect(0, 0, n, n);
+        c.fillStyle = 'rgba(0,0,0,.28)';
+        for (var i = 0; i < n; i += 4) { c.fillRect(i, 0, 1, n); c.fillRect(0, i, n, 1); }
+      });
+    });
+  };
+
+  // --- Candidat --------------------------------------------------------------------------------------------
+  var formes = null;
+  function fabriquer() {
+    formes = {
+      corps: A.fusion([
+        [CYL, M(0, 0.62, 0, 0, 0, 0, 0.27, 0.5, 0.25), 0xffffff],
+        [RONDE, M(0, 0.4, 0, 0, 0, 0, 0.3, 0.2, 0.28), 0xffffff],
+        [RONDE, M(0, 0.86, 0, 0, 0, 0, 0.28, 0.14, 0.26), 0xffffff],
+        [new T3.TorusGeometry(0.27, 0.045, 6, 18), M(0, 0.5, 0, PI / 2, 0, 0), 0x22202c],           // ceinture
+        [BOITE, M(0, 0.5, 0.27, 0, 0, 0, 0.1, 0.07, 0.03), 0xffd84a],                                  // boucle
+        [BOITE, M(0, 0.7, 0.24, 0, 0, 0, 0.06, 0.32, 0.03), 0xffffff],                                  // fermeture
+        [new T3.TorusGeometry(0.15, 0.04, 6, 14), M(0, 0.95, 0, PI / 2, 0, 0), 0xffffff],              // col
+      ]),
+      tete: A.fusion([
+        [RONDE, M(0, 0, 0, 0, 0, 0, 0.33, 0.31, 0.31), 0xffffff],
+        [RONDE, M(-0.315, 0, 0, 0, 0, 0, 0.06, 0.09, 0.07), 0xffffff],
+        [RONDE, M(0.315, 0, 0, 0, 0, 0, 0.06, 0.09, 0.07), 0xffffff],
+      ]),
+      yeux: A.fusion([
+        [RONDE, M(-0.11, 0.04, 0.28, 0, 0, 0, 0.055, 0.075, 0.04), 0x1a1424],
+        [RONDE, M(0.11, 0.04, 0.28, 0, 0, 0, 0.055, 0.075, 0.04), 0x1a1424],
+        [RONDE, M(-0.095, 0.07, 0.315, 0, 0, 0, 0.018, 0.022, 0.01), 0xffffff],
+        [RONDE, M(0.125, 0.07, 0.315, 0, 0, 0, 0.018, 0.022, 0.01), 0xffffff],
+        [RONDE, M(-0.2, -0.07, 0.24, 0, 0, 0, 0.06, 0.035, 0.03), 0xff8aa8],
+        [RONDE, M(0.2, -0.07, 0.24, 0, 0, 0, 0.06, 0.035, 0.03), 0xff8aa8],
+        [new T3.TorusGeometry(0.07, 0.016, 5, 10, PI), M(0, -0.08, 0.29, PI, 0, 0), 0x5a1a2a],    // sourire
+      ]),
+      bras: A.fusion([[CYL, M(0, -0.2, 0, 0, 0, 0, 0.065, 0.4, 0.065), 0xffffff]]),
+      gant: A.fusion([[RONDE, M(0, -0.43, 0, 0, 0, 0, 0.09, 0.09, 0.09), 0xffffff]]),
+      jambe: A.fusion([[CYL, M(0, -0.16, 0, 0, 0, 0, 0.085, 0.32, 0.085), 0xffffff]]),
+      chaussure: A.fusion([[RONDE, M(0, -0.34, 0.05, 0, 0, 0, 0.12, 0.08, 0.17), 0xffffff]]),
+      coiffes: [
+        A.fusion([[RONDE, M(0, 0.27, -0.02, 0.3, 0, 0, 0.16, 0.12, 0.1), 0xffffff], [RONDE, M(0.08, 0.3, 0.05, 0, 0, 0.4, 0.1, 0.08, 0.07), 0xffffff]]),       // mèche
+        A.fusion([[CYL, M(0, 0.25, 0, 0, 0, 0, 0.29, 0.09, 0.29), 0xffffff], [BOITE, M(0, 0.22, 0.3, 0.15, 0, 0, 0.36, 0.03, 0.2), 0xffffff]]),                    // casquette
+        A.fusion([[CYL6, M(0, 0.4, 0, 0, 0, 0, 0.018, 0.22, 0.018), 0xdddddd], [RONDE, M(0, 0.54, 0, 0, 0, 0, 0.075, 0.075, 0.075), 0xffffff]]),                   // antenne
+        A.fusion([[RONDE, M(-0.11, 0.3, 0, 0, 0, 0.6, 0.12, 0.08, 0.06), 0xffffff], [RONDE, M(0.11, 0.3, 0, 0, 0, -0.6, 0.12, 0.08, 0.06), 0xffffff],
+          [RONDE, M(0, 0.3, 0, 0, 0, 0, 0.05, 0.05, 0.05), 0xffffff]]),                                                                                          // nœud
+      ],
+      micro: A.fusion([[new T3.TorusGeometry(0.33, 0.018, 4, 16, PI), M(0, 0.06, 0, 0, 0, 0), 0x2a2a34],
+        [CYL6, M(-0.25, -0.12, 0.14, 0.9, 0.5, 0, 0.012, 0.22, 0.012), 0x2a2a34], [RONDE, M(-0.17, -0.2, 0.26, 0, 0, 0, 0.035, 0.035, 0.035), 0x2a2a34]]),
+    };
+  }
+  // Teintes des têtes : personnages inventés (pas de visage humain réaliste) ; coiffes et chaussures.
+  var PEAUX = [0xffd2b8, 0xb9e6ff, 0xd8c4ff, 0xbff2c8, 0xffe6a0, 0xffc6dc, 0xc4b097, 0xa8ecec];
+  var COIFFES = [0x2a2032, 0xffffff, 0xffd84a, 0xff6fa8, 0x6a3cff, 0x2bd1ff, 0xff8a2a, 0x7a4a2a];
+  D.candidat = function () {
+    if (!formes) fabriquer();
+    var g = new T3.Group(), dir = new T3.Group(), saut = new T3.Group(), corpsG = new T3.Group();
+    g.add(dir); dir.add(saut); saut.add(corpsG);
+    corpsG.position.y = 0.36;
+    var tenue = A.matiere(0x3d8bff, { vertexColors: true, bord: 0.45 });
+    var peau = A.matiere(0xffd2b8, { vertexColors: true, bord: 0.35, teinteBord: 0xfff0e0 });
+    var detail = A.matiere(0xffffff, { vertexColors: true, bord: 0.2 });
+    var coiffe = A.matiere(0x2a2032, { vertexColors: true, bord: 0.4 });
+    var blanc = A.matiere(0xffffff, { bord: 0.3 });
+    function piece(parent, geo, mat, ombre) { var m = new T3.Mesh(geo, mat); m.castShadow = !!ombre; parent.add(m); return m; }
+    piece(corpsG, formes.corps, tenue, true);
+    var tete = new T3.Group(); tete.position.y = 1.27; corpsG.add(tete);
+    piece(tete, formes.tete, peau, true); piece(tete, formes.yeux, detail); piece(tete, formes.micro, detail);
+    var coiffes = formes.coiffes.map(function (f) { var m = piece(tete, f, coiffe, true); m.visible = false; return m; });
+    function bras(x) {
+      var m = new T3.Group(); m.position.set(x, 0.88, 0); corpsG.add(m);
+      piece(m, formes.bras, tenue, true); piece(m, formes.gant, blanc);
+      return m;
+    }
+    function jambe(x) {
+      var m = new T3.Group(); m.position.set(x, 0.36, 0); corpsG.add(m);
+      piece(m, formes.jambe, tenue, true); piece(m, formes.chaussure, coiffe);
+      return m;
+    }
+    var brasG = bras(-0.31), brasD = bras(0.31), jambeG = jambe(-0.12), jambeD = jambe(0.12);
+    var ombre = maille(new T3.CircleGeometry(0.36, 18), new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }), 0, 0.006, 0);
+    ombre.rotation.x = -PI / 2; g.add(ombre);
+    g.visible = false;
+    return { g: g, dir: dir, saut: saut, corps: corpsG, tete: tete, brasG: brasG, brasD: brasD, jambeG: jambeG, jambeD: jambeD, coiffes: coiffes,
+      tenue: tenue, peau: peau, coiffe: coiffe, ombre: ombre, couleur: -1, st: -1 };
+  };
+  D.habiller = function (p, couleur, st) {
+    if (p.couleur !== couleur) { p.couleur = couleur; p.tenue.color.setHex(couleur); }
+    if (p.st !== st) {
+      p.st = st;
+      p.coiffes.forEach(function (c, i) { c.visible = i === (st & 3); });
+      p.peau.color.setHex(PEAUX[(st >> 2) & 7]);
+      p.coiffe.color.setHex(COIFFES[(st >> 3) & 7]);
+    }
+  };
+
+  // --- Écran géant : tambour à huit faces ---------------------------------------------------------------
+  // Face f : centre à l'apothème dans la direction de l'angle f × 45°, tournée vers l'extérieur. Repère de
+  // la face : x vers la droite de qui la regarde, y vers le haut. Les flèches et pastilles des huit faces
+  // sont des formes répétées (InstancedMesh) : on les place à chaque image sans rien créer.
+  var NPIP = D.NPIP = 20;
+  D.ecran = function () {
+    var g = new T3.Group(), a = ECRAN.a, h = ECRAN.h, l = ECRAN.l, y = ECRAN.y, L = [], lum = [], lampes = [], i;
+    var demiCadre = h / 2 + 0.22;
+    // Corps : prisme à huit pans, sombre, bordé de lumière en haut et en bas ; câbles vers le plafond.
+    L.push([new T3.CylinderGeometry(a / Math.cos(PI / 8) + 0.05, a / Math.cos(PI / 8) + 0.05, h + 0.44, 8, 1), M(0, y, 0, 0, PI / 8, 0), 0x1b1a2a]);
+    L.push([new T3.CylinderGeometry(a * 0.7, a / Math.cos(PI / 8) + 0.1, 0.5, 8, 1), M(0, y + demiCadre + 0.25, 0, 0, PI / 8, 0), 0x2a2840]);
+    L.push([new T3.CylinderGeometry(a / Math.cos(PI / 8) + 0.1, a * 0.6, 0.6, 8, 1), M(0, y - demiCadre - 0.3, 0, 0, PI / 8, 0), 0x2a2840]);
+    L.push([CYL8, M(0, y - demiCadre - 0.75, 0, 0, 0, 0, 0.55, 0.4, 0.55), 0x3a3858]);
+    for (i = 0; i < 4; i++) {
+      var ac = i * PI / 2 + PI / 4;
+      L.push([CYL6, M(Math.cos(ac) * a * 0.62, y + demiCadre + 4, Math.sin(ac) * a * 0.62, 0, 0, 0, 0.04, 8, 0.04), 0x55536c]);
+    }
+    lum.push([new T3.TorusGeometry(a / Math.cos(PI / 8) + 0.1, 0.05, 6, 8), M(0, y + demiCadre, 0, PI / 2, 0, PI / 8), 0xffffff]);
+    lum.push([new T3.TorusGeometry(a / Math.cos(PI / 8) + 0.1, 0.05, 6, 8), M(0, y - demiCadre, 0, PI / 2, 0, PI / 8), 0xffffff]);
+    for (i = 0; i < 8; i++) {
+      var af = i * PI / 4, ux = Math.cos(af), uz = Math.sin(af);
+      for (var k = 0; k < 9; k++) {
+        var xx = (k - 4) / 4 * (l / 2 - 0.08);
+        lampes.push([ux * (a + 0.1) - uz * xx, y + demiCadre, uz * (a + 0.1) + ux * xx, k & 1 ? 0xffe9a8 : 0xffffff]);
+        lampes.push([ux * (a + 0.1) - uz * xx, y - demiCadre, uz * (a + 0.1) + ux * xx, k & 1 ? 0xffffff : 0xffe9a8]);
+      }
+    }
+    var corps = maille(A.fusion(L), A.matiere(0xffffff, { vertexColors: true, flatShading: true, bord: 0.25, teinteBord: 0xb9c6ff }));
+    g.add(corps);
+    g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    g.add(lueurs(lampes, 0.5));
+    // Faces : fond (couleur par face), flèches normales et pièges, pastilles.
+    var fond = new T3.InstancedMesh(new T3.PlaneGeometry(l - 0.06, h), new T3.MeshBasicMaterial({ map: D.texFond() }), 8);
+    var fleches = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), new T3.MeshBasicMaterial({ map: D.texFleche(), transparent: true, depthWrite: false }), 8);
+    var pieges = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), new T3.MeshBasicMaterial({ map: D.texPiege(), transparent: true, depthWrite: false }), 8);
+    var pips = new T3.InstancedMesh(new T3.CircleGeometry(0.5, 16), new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }), 8 * NPIP);
+    var pipFond = new T3.InstancedMesh(new T3.CircleGeometry(0.62, 16), new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }), 8 * NPIP);
+    [fond, fleches, pieges, pips, pipFond].forEach(function (m, j) { m.frustumCulled = false; m.renderOrder = 6 + j; g.add(m); });
+    fleches.renderOrder = 9; pieges.renderOrder = 9; pipFond.renderOrder = 7; pips.renderOrder = 8;
+    var faces = [], o = new T3.Object3D();
+    for (i = 0; i < 8; i++) {
+      var an = i * PI / 4, f = new T3.Object3D();
+      f.position.set(Math.cos(an) * (a + 0.02), y, Math.sin(an) * (a + 0.02));
+      f.rotation.y = Math.atan2(Math.cos(an), Math.sin(an));
+      f.updateMatrixWorld(true);
+      faces.push(f);
+      o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix();
+      fond.setMatrixAt(i, f.matrixWorld.clone().multiply(o.matrix));
+      fond.setColorAt(i, new T3.Color(0x2a3060));
+    }
+    return { g: g, faces: faces, fond: fond, fleches: fleches, pieges: pieges, pips: pips, pipFond: pipFond };
+  };
+
+  // --- Salle : gradins, public, mur de lumières, projecteurs ------------------------------------------------
+  D.spectateur = function () {
+    var corps = A.fusion([
+      [RONDE, M(0, 0.56, 0, 0, 0, 0, 0.17, 0.16, 0.16), 0xffd6c0],
+      [RONDE, M(-0.06, 0.58, 0.14, 0, 0, 0, 0.025, 0.035, 0.02), 0x1a1424],
+      [RONDE, M(0.06, 0.58, 0.14, 0, 0, 0, 0.025, 0.035, 0.02), 0x1a1424],
+      [RONDE, M(0, 0.7, -0.02, 0, 0, 0, 0.15, 0.07, 0.14), 0x3a2a30],
+    ]);
+    var habit = A.fusion([
+      [CYL6, M(0, 0.24, 0, 0, 0, 0, 0.17, 0.34, 0.15), 0xffffff],
+      [BOITE, M(-0.22, 0.5, 0, 0, 0, 0.5, 0.06, 0.26, 0.06), 0xffffff],
+      [BOITE, M(0.22, 0.5, 0, 0, 0, -0.5, 0.06, 0.26, 0.06), 0xffffff],
+      [RONDE, M(-0.29, 0.64, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffe0c8],
+      [RONDE, M(0.29, 0.64, 0, 0, 0, 0, 0.055, 0.055, 0.055), 0xffe0c8],
+    ]);
+    return { corps: corps, habit: habit };
+  };
+  var R_GRADINS = D.R_GRADINS = 10.8;
+  D.salle = function () {
+    var g = new T3.Group(), L = [], lum = [], lampes = [], places = [], i, k;
+    var rangs = 6, parTour = A.qualite > 1 ? 64 : A.qualite > 0 ? 48 : 36, Rg = R_GRADINS;
+    // Gradins : marches en anneau (un côté de 64 pans), rampes lumineuses au bord de chaque marche.
+    for (k = 0; k < rangs; k++) {
+      var r0 = Rg + k * 1.15, hk = 0.45 + k * 0.62;
+      L.push([new T3.CylinderGeometry(r0 + 1.15, r0 + 1.15, hk, 64, 1, true), M(0, hk / 2, 0), mel(0x2a2c44, 0x3a3456, k / rangs)]);
+      L.push([new T3.RingGeometry(r0, r0 + 1.15, 64, 1), M(0, hk, 0, -PI / 2, 0, 0), mel(0x34365a, 0x433a66, k / rangs)]);
+      L.push([new T3.CylinderGeometry(r0, r0, hk, 64, 1, true), M(0, hk / 2, 0), 0x1c1d30]);
+      lum.push([new T3.TorusGeometry(r0 + 0.02, 0.025, 4, 96), M(0, hk + 0.01, 0, PI / 2, 0, 0), 0xffffff]);
+      for (var q = 0; q < parTour; q++) {
+        if (hash(k * 97 + q * 13) < 0.12) continue;
+        var aq = (q + (k & 1) * 0.5) / parTour * PI * 2, rq = r0 + 0.55;
+        places.push({ x: Math.cos(aq) * rq, y: hk, z: Math.sin(aq) * rq, cap: Math.atan2(-Math.cos(aq), -Math.sin(aq)), couleur: 0xffffff,
+          taille: 1.05 + hash(k * 7 + q * 3) * 0.3 });
+      }
+    }
+    var Rm = Rg + rangs * 1.15 + 0.4, Hm = 9.5;
+    // Mur du fond : panneaux de diodes, une rangée de lampes en haut ; plafond sombre, ceinture de projecteurs.
+    L.push([new T3.CylinderGeometry(Rm, Rm, Hm, 64, 1, true), M(0, Hm / 2, 0), 0x15152a]);
+    for (i = 0; i < 32; i++) {
+      var ap = (i + 0.5) / 32 * PI * 2, cx = Math.cos(ap) * (Rm - 0.05), cz = Math.sin(ap) * (Rm - 0.05);
+      lum.push([BOITE, M(cx, 6.6, cz, 0, Math.atan2(cx, cz), 0, 2.2, 2.6, 0.05), 0xffffff]);
+      lampes.push([cx * 0.99, Hm - 0.5, cz * 0.99, i & 1 ? 0xfff0c2 : 0xffffff]);
+    }
+    var Rp = 9.2, Hp = 10.5;
+    lum.push([new T3.TorusGeometry(Rp, 0.08, 6, 64), M(0, Hp, 0, PI / 2, 0, 0), 0x8a8aa8]);
+    L.push([new T3.TorusGeometry(Rp, 0.16, 6, 64), M(0, Hp + 0.25, 0, PI / 2, 0, 0), 0x2e2e44]);
+    for (i = 0; i < 24; i++) {
+      var ar = i / 24 * PI * 2, px = Math.cos(ar) * Rp, pz = Math.sin(ar) * Rp;
+      L.push([CYL, M(px, Hp - 0.25, pz, 0.5, 0, 0, 0.18, 0.4, 0.18), 0x26263a]);
+      lampes.push([px, Hp - 0.5, pz, 0xffffff]);
+    }
+    var murs = maille(A.fusion(L), A.matiere(0xffffff, { vertexColors: true, bord: 0.15, side: T3.DoubleSide }));
+    murs.receiveShadow = false;
+    g.add(murs);
+    var panneaux = maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true }));
+    g.add(panneaux);
+    g.add(lueurs(lampes, 1.1));
+    var sp = D.spectateur();
+    var foule = A.foule(sp.corps, sp.habit, places, { matCorps: A.matiere(0xffffff, { vertexColors: true, bord: 0.3 }), matHabit: A.matiere(0xffffff, { vertexColors: true, bord: 0.2 }), saut: 0.08, sautFort: 0.42 });
+    g.add(foule.groupe);
+    return { groupe: g, foule: foule, panneaux: panneaux, n: places.length,
+      teindre: function (pal) {
+        // Habits du public : couleurs vives tirées de la palette ; panneaux du mur aux deux lumières.
+        foule.teindre(function (p, j) { var h = hash(j * 31 + 5); return h < 0.3 ? pal[0] : h < 0.55 ? pal[1] : h < 0.75 ? 0xffffff : F.COULEURS[(j * 5) & 7]; });
+        panneaux.material.color.setHex(0xffffff);
+      },
+      maj: function (t) { foule.maj(t); } };
+  };
+
+  // --- Plateau : sol, estrades en croix, décor de la carte ----------------------------------------------------
+  // Positions : place s (0 à np8 − 1), direction u = (cos a, sin a), a = s × 2π / np8 ; le candidat regarde le
+  // centre (f = −u), sa droite est r = (u.z, −u.x). Dalle d : 0 vers l'écran, 1 droite, 2 bas, 3 gauche.
+  D.place = function (np8, s) { var a = s * PI * 2 / np8; return [Math.cos(a), Math.sin(a)]; };
+  D.dalle = function (np8, s, d, R) {
+    var u = D.place(np8, s), fx = -u[0], fz = -u[1], rx = u[1], rz = -u[0], k = PAS_DALLE, x = u[0] * R, z = u[1] * R;
+    if (d === 0) { x += fx * k; z += fz * k; } else if (d === 2) { x -= fx * k; z -= fz * k; } else if (d === 1) { x += rx * k; z += rz * k; } else if (d === 3) { x -= rx * k; z -= rz * k; }
+    return [x, z];
+  };
+  // Dessin du sol, selon la carte (vu du dessus, le centre de l'image au centre du plateau).
+  function texSol(nom, pal, np8) {
+    return A.toile(1024, function (c, n) {
+      var cx = n / 2, cs = '#' + ('00000' + pal[2].toString(16)).slice(-6), l1 = '#' + ('00000' + pal[0].toString(16)).slice(-6), l2 = '#' + ('00000' + pal[1].toString(16)).slice(-6);
+      c.fillStyle = cs; c.fillRect(0, 0, n, n);
+      var g = c.createRadialGradient(cx, cx, 0, cx, cx, cx);
+      g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(0.6, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
+      c.fillStyle = g; c.fillRect(0, 0, n, n);
+      c.lineCap = 'round';
+      var i, k, a;
+      if (nom === 'damier') {
+        var cote = n / 16;
+        for (i = 0; i < 16; i++) for (k = 0; k < 16; k++) {
+          var hh = hash(i * 17 + k * 5);
+          c.fillStyle = (i + k) & 1 ? (hh < 0.33 ? l1 : hh < 0.66 ? l2 : '#ffe66a') : 'rgba(10,12,30,.9)';
+          c.globalAlpha = (i + k) & 1 ? 0.55 : 1; c.fillRect(i * cote + 2, k * cote + 2, cote - 4, cote - 4);
+        }
+        c.globalAlpha = 1;
+      } else if (nom === 'etoile') {
+        for (k = 0; k < 2; k++) {
+          c.beginPath();
+          for (i = 0; i < 16; i++) { a = i * PI / 8 - PI / 2 + k * PI / 8; var r = (i & 1 ? 0.2 : 0.48) * n * (k ? 0.7 : 1); c.lineTo(cx + Math.cos(a) * r, cx + Math.sin(a) * r); }
+          c.closePath(); c.fillStyle = k ? 'rgba(255,79,163,.35)' : 'rgba(255,200,68,.35)'; c.fill(); c.lineWidth = 8; c.strokeStyle = k ? l2 : l1; c.stroke();
+        }
+      } else if (nom === 'cabaret') {
+        for (i = 0; i < 36; i++) { a = i / 36 * PI * 2; c.fillStyle = i & 1 ? 'rgba(255,180,60,.22)' : 'rgba(255,59,78,.18)'; c.beginPath(); c.moveTo(cx, cx); c.arc(cx, cx, n / 2, a, a + PI / 18); c.closePath(); c.fill(); }
+        c.lineWidth = 10; c.strokeStyle = l1; c.beginPath(); c.arc(cx, cx, n * 0.47, 0, PI * 2); c.stroke();
+      } else if (nom === 'lasers') {
+        c.strokeStyle = l1; c.globalAlpha = 0.5; c.lineWidth = 3;
+        for (i = 0; i <= 32; i++) { c.beginPath(); c.moveTo(i * n / 32, 0); c.lineTo(i * n / 32, n); c.stroke(); c.beginPath(); c.moveTo(0, i * n / 32); c.lineTo(n, i * n / 32); c.stroke(); }
+        c.globalAlpha = 1;
+      } else if (nom === 'facettes') {
+        for (i = 0; i < 400; i++) { var x = hash(i * 3) * n, y = hash(i * 7 + 1) * n; c.fillStyle = 'rgba(255,255,255,' + (0.1 + hash(i) * 0.4).toFixed(2) + ')'; c.fillRect(x, y, 6, 6); }
+      } else if (nom === 'fontaines') {
+        for (i = 0; i < 10; i++) { c.lineWidth = 5; c.strokeStyle = i & 1 ? l1 : l2; c.globalAlpha = 0.5; c.beginPath(); c.arc(cx, cx, n * (0.1 + i * 0.04), 0, PI * 2); c.stroke(); }
+        c.globalAlpha = 1;
+      } else if (nom === 'toits') {
+        c.fillStyle = 'rgba(255,255,255,.05)';
+        for (i = 0; i < 32; i++) for (k = 0; k < 32; k++) if ((i + k) & 1) c.fillRect(i * n / 32, k * n / 32, n / 32, n / 32);
+        c.strokeStyle = '#ffd84a'; c.lineWidth = 10; c.setLineDash([40, 30]); c.beginPath(); c.arc(cx, cx, n * 0.44, 0, PI * 2); c.stroke(); c.setLineDash([]);
+      } else {
+        for (i = 0; i < 6; i++) { c.lineWidth = 6; c.strokeStyle = i & 1 ? l2 : l1; c.globalAlpha = 0.55; c.beginPath(); c.arc(cx, cx, n * (0.16 + i * 0.06), 0, PI * 2); c.stroke(); }
+        c.globalAlpha = 1;
+        for (i = 0; i < 24; i++) { a = i / 24 * PI * 2; c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + Math.cos(a) * n * 0.16, cx + Math.sin(a) * n * 0.16); c.lineTo(cx + Math.cos(a) * n * 0.48, cx + Math.sin(a) * n * 0.48); c.stroke(); }
+      }
+      // Rond de lumière sous chaque estrade.
+      var R = D.rayon(np8), ech = n / 2 / 10.6;
+      for (i = 0; i < np8; i++) {
+        var u = D.place(np8, i), gx = cx + u[0] * R * ech, gz = cx + u[1] * R * ech, gr = c.createRadialGradient(gx, gz, 0, gx, gz, 2.6 * ech);
+        gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gr; c.beginPath(); c.arc(gx, gz, 2.6 * ech, 0, PI * 2); c.fill();
+      }
+      c.lineWidth = 14; c.strokeStyle = l1; c.beginPath(); c.arc(cx, cx, n / 2 - 9, 0, PI * 2); c.stroke();
+    });
+  }
+  // Décor propre à chaque carte : liste de formes (L.f opaques, L.lum lumineuses), lampes, et pièces animées.
+  function decorCarte(nom, pal, g, L, lampes, anime) {
+    var i, k, a, x, z;
+    if (nom === 'toits') {
+      // Toits de la ville derrière les gradins : immeubles, fenêtres allumées, châteaux d'eau, lune.
+      for (i = 0; i < 46; i++) {
+        a = i / 46 * PI * 2 + hash(i) * 0.05; var rr = 22 + hash(i * 3) * 6, hb = 9 + hash(i * 5) * 12, lb = 3 + hash(i * 7) * 3.5;
+        x = Math.cos(a) * rr; z = Math.sin(a) * rr;
+        L.f.push([BOITE, M(x, hb / 2, z, 0, -a, 0, lb, hb, lb), mel(0x2a2c4a, 0x3c3456, hash(i * 11))]);
+        for (k = 0; k < 10; k++) {
+          if (hash(i * 13 + k) < 0.45) continue;
+          var wy = 2 + hash(i * 17 + k * 3) * (hb - 3), wo = (hash(i * 19 + k) - 0.5) * lb * 0.8;
+          L.lum.push([BOITE, M(x - Math.cos(a) * lb * 0.51 - Math.sin(a) * wo, wy, z - Math.sin(a) * lb * 0.51 + Math.cos(a) * wo, 0, -a, 0, 0.05, 0.6, 0.5), hash(i + k) < 0.5 ? 0xffd27a : 0xbfe4ff]);
+        }
+        if (i % 5 === 0) { L.f.push([CYL, M(x, hb + 1.2, z, 0, 0, 0, 1, 1.6, 1), 0x4a3a32]); L.f.push([new T3.ConeGeometry(1.15, 0.9, 12), M(x, hb + 2.45, z), 0x3a2c28]); }
+        if (i % 7 === 2) lampes.push([x, hb + 0.6, z, 0xff4040]);
+      }
+      L.lum.push([RONDE, M(-30, 34, -40, 0, 0, 0, 4, 4, 4), 0xfff4d6]);
+      lampes.push([-30, 34, -40, 0xfff0c0]);
+    } else if (nom === 'cabaret') {
+      // Rideaux rouges plissés sur le mur du fond, arches dorées garnies d'ampoules.
+      for (i = 0; i < 120; i++) {
+        a = i / 120 * PI * 2; var rp = 18.6 + (i & 1) * 0.3;
+        L.f.push([CYL6, M(Math.cos(a) * rp, 5.2, Math.sin(a) * rp, 0, 0, 0, 0.42, 10, 0.42), i & 1 ? 0xb0182a : 0xd8243a]);
+      }
+      for (i = 0; i < 8; i++) {
+        a = (i + 0.5) / 8 * PI * 2; var B = M(Math.cos(a) * 17.6, 0, Math.sin(a) * 17.6, 0, -a + PI / 2, 0);
+        L.f.push([new T3.TorusGeometry(2.6, 0.16, 8, 24, PI), pose(B, M(0, 6.5, 0)), 0xffc23c]);
+        L.f.push([CYL, pose(B, M(-2.6, 3.2, 0, 0, 0, 0, 0.18, 6.5, 0.18)), 0xffc23c]);
+        L.f.push([CYL, pose(B, M(2.6, 3.2, 0, 0, 0, 0, 0.18, 6.5, 0.18)), 0xffc23c]);
+        for (k = 0; k <= 10; k++) { var ab = k / 10 * PI; var v = new T3.Vector3(Math.cos(ab) * 2.6, 6.5 + Math.sin(ab) * 2.6, 0.2).applyMatrix4(B); lampes.push([v.x, v.y, v.z, 0xffe6a0]); }
+      }
+    } else if (nom === 'fontaines') {
+      // Bassin en anneau autour du plateau, jets d'eau qui montent et descendent (animés).
+      L.lum.push([new T3.RingGeometry(9.3, 10.4, 64, 1), M(0, 0.06, 0, -PI / 2, 0, 0), 0x2a8fd8]);
+      var jets = new T3.InstancedMesh(new T3.CylinderGeometry(0.05, 0.16, 1, 8, 1, true), additif(0x9fe8ff, { opacity: 0.55, side: T3.DoubleSide }), 24);
+      jets.frustumCulled = false; g.add(jets);
+      var tmp = new T3.Object3D();
+      anime.push(function (t) {
+        for (var j = 0; j < 24; j++) {
+          var aj = j / 24 * PI * 2, hj = 1.2 + 2.8 * Math.max(0, Math.sin(t * 2.1 + j * 0.9)) * (0.6 + 0.4 * Math.sin(t * 0.7 + j));
+          tmp.position.set(Math.cos(aj) * 9.85, hj / 2 + 0.05, Math.sin(aj) * 9.85); tmp.scale.set(1, hj, 1); tmp.rotation.set(0, 0, 0); tmp.updateMatrix(); jets.setMatrixAt(j, tmp.matrix);
+        }
+        jets.instanceMatrix.needsUpdate = true;
+      });
+      for (i = 0; i < 24; i++) { a = i / 24 * PI * 2; lampes.push([Math.cos(a) * 9.85, 0.2, Math.sin(a) * 9.85, i & 1 ? 0x7dffd6 : 0x3cc8ff]); }
+    } else if (nom === 'facettes') {
+      // Grande boule à facettes sous l'écran, qui tourne ; taches de lumière qui glissent sur la salle.
+      var boule = maille(new T3.IcosahedronGeometry(1.25, 2), A.matiere(0xdde4ff, { flatShading: true, bord: 0.9, teinteBord: 0xffffff }), 0, 8.6, 0);
+      g.add(boule);
+      var tach = [];
+      for (i = 0; i < 90; i++) { a = hash(i * 5) * PI * 2; var rt = 11 + hash(i * 9) * 7; tach.push([Math.cos(a) * rt, 1 + hash(i * 13) * 8, Math.sin(a) * rt, hash(i) < 0.5 ? 0xffffff : 0xff9ae6]); }
+      var taches = lueurs(tach, 0.9);
+      g.add(taches);
+      anime.push(function (t) { boule.rotation.y = t * 0.6; taches.rotation.y = t * 0.12; });
+    } else if (nom === 'lasers') {
+      // Rayons laser fins qui balaient la salle depuis le mur du fond.
+      var ray = new T3.InstancedMesh(new T3.BoxGeometry(0.05, 0.05, 1), additif(0xffffff, { opacity: 0.85 }), 16);
+      ray.frustumCulled = false; g.add(ray);
+      var c3 = new T3.Color(), tmp2 = new T3.Object3D();
+      for (i = 0; i < 16; i++) ray.setColorAt(i, c3.setHex(i & 1 ? pal[0] : pal[1]));
+      anime.push(function (t) {
+        for (var j = 0; j < 16; j++) {
+          var aj = j / 16 * PI * 2, sx = Math.cos(aj) * 18, sz = Math.sin(aj) * 18;
+          var cible = aj + PI + Math.sin(t * 0.9 + j * 1.7) * 0.7, tx = Math.cos(cible) * 9, tz = Math.sin(cible) * 9, ty = 0.2 + 1.5 * (0.5 + 0.5 * Math.sin(t * 1.3 + j));
+          var dx = tx - sx, dy = ty - 7, dz = tz - sz, lg = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          tmp2.position.set((sx + tx) / 2, (7 + ty) / 2, (sz + tz) / 2); tmp2.scale.set(1, 1, lg);
+          tmp2.lookAt(tx, ty, tz); tmp2.updateMatrix(); ray.setMatrixAt(j, tmp2.matrix);
+        }
+        ray.instanceMatrix.needsUpdate = true;
+      });
+      for (i = 0; i < 16; i++) { a = i / 16 * PI * 2; lampes.push([Math.cos(a) * 18, 7, Math.sin(a) * 18, i & 1 ? pal[0] : pal[1]]); }
+    } else if (nom === 'etoile') {
+      // Étoiles dorées suspendues au-dessus du plateau.
+      for (i = 0; i < 10; i++) {
+        a = i / 10 * PI * 2; x = Math.cos(a) * 8.2; z = Math.sin(a) * 8.2;
+        L.lum.push([new T3.CircleGeometry(0.7, 5), M(x, 8.4 + (i & 1) * 0.8, z, 0, -a + PI / 2, 0), i & 1 ? pal[1] : pal[0]]);
+        L.f.push([CYL6, M(x, 10.2, z, 0, 0, 0, 0.02, 2.6, 0.02), 0x888899]);
+      }
+    } else if (nom === 'damier') {
+      // Cubes lumineux aux quatre coins de la scène.
+      for (i = 0; i < 8; i++) { a = (i + 0.5) / 8 * PI * 2; L.lum.push([BOITE, M(Math.cos(a) * 9.6, 0.5, Math.sin(a) * 9.6, 0, a, 0, 0.9, 0.9, 0.9), [pal[0], pal[1], 0xffe66a, 0xffffff][i & 3]]); }
+    } else {
+      // Grand plateau : arche d'ampoules au-dessus de la scène.
+      for (i = 0; i < 64; i++) { a = i / 64 * PI * 2; lampes.push([Math.cos(a) * 9.4, 0.25, Math.sin(a) * 9.4, i & 1 ? pal[0] : 0xffffff]); }
+    }
+  }
+  D.plateau = function (nom, np8) {
+    var g = new T3.Group(), pal = D.palette(nom), R = D.rayon(np8), L = { f: [], lum: [] }, lampes = [], anime = [], i, d;
+    // Sol : disque dessiné, bord lumineux.
+    var sol = maille(new T3.CircleGeometry(10.6, 72), A.matiere(0xffffff, { map: texSol(nom, pal, np8), bord: 0 }), 0, 0, 0);
+    sol.rotation.x = -PI / 2; sol.receiveShadow = true; g.add(sol);
+    L.lum.push([new T3.TorusGeometry(10.62, 0.06, 6, 96), M(0, 0.03, 0, PI / 2, 0, 0), pal[0]]);
+    // Estrades en croix : socle sombre, liseré lumineux, petites marches à l'arrière.
+    var ep = HAUT_ESTRADE, k = PAS_DALLE;
+    for (var s = 0; s < np8; s++) {
+      var u = D.place(np8, s), ang = Math.atan2(u[0], u[1]), B = M(u[0] * R, 0, u[1] * R, 0, ang, 0);       // z local : vers l'extérieur
+      L.f.push([BOITE, pose(B, M(0, ep / 2 - 0.01, 0, 0, 0, 0, k * 3 + 0.14, ep, k + 0.14)), 0x2c2c40]);
+      L.f.push([BOITE, pose(B, M(0, ep / 2 - 0.01, 0, 0, 0, 0, k + 0.14, ep, k * 3 + 0.14)), 0x2c2c40]);
+      L.f.push([BOITE, pose(B, M(0, ep * 0.35, k * 1.5 + 0.5, 0, 0, 0, 1.2, ep * 0.7, 0.8)), 0x3a3a54]);
+      L.lum.push([BOITE, pose(B, M(0, 0.07, 0, 0, 0, 0, k * 3 + 0.2, 0.05, k + 0.2)), pal[1]]);
+      L.lum.push([BOITE, pose(B, M(0, 0.07, 0, 0, 0, 0, k + 0.2, 0.05, k * 3 + 0.2)), pal[1]]);
+      for (d = 0; d < 4; d++) { var ad = d * PI / 2; lampes.push(new T3.Vector3(Math.sin(ad) * (k * 1.5 + 0.07), ep + 0.02, Math.cos(ad) * (k * 1.5 + 0.07)).applyMatrix4(B).toArray().concat([0xffffff])); }
+    }
+    decorCarte(nom, pal, g, L, lampes, anime);
+    if (L.f.length) { var f = maille(A.fusion(L.f), A.matiere(0xffffff, { vertexColors: true, flatShading: true, bord: 0.2 })); f.receiveShadow = true; f.castShadow = false; g.add(f); }
+    if (L.lum.length) g.add(maille(A.fusion(L.lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    if (lampes.length) g.add(lueurs(lampes, 0.7));
+    g.visible = false;
+    return { groupe: g, pal: pal, R: R, np8: np8, nom: nom, maj: function (t) { for (var j = 0; j < anime.length; j++) anime[j](t); } };
+  };
+})();
+/*
+ * 20-scene (Faux Pas en Direct) : la scène 3D (Three.js réduit, bloc fete-three).
+ * Un plateau de jeu télévisé, la nuit : au centre, l'écran géant (tambour à huit faces) suspendu ; autour,
+ * les candidats debout sur leur croix de cinq dalles (trappes dessous) ; plus loin, les gradins et leur
+ * public, le mur de lumières, la ceinture de projecteurs (un faisceau suit chaque candidat).
+ *
+ * Caméra : derrière ma croix, en plongée, tournée vers l'écran : la dalle « vers l'écran » est en haut de
+ * l'image, ma droite à droite. Elle cadre ma croix au-dessus des flèches tactiles et la face de l'écran sous
+ * les scores (recherche par dichotomie, comme les autres jeux de fête).
+ *
+ * Mes pas sont dessinés tout de suite (S.pasPredit, appelé par 30-regles à chaque appui envoyé) : le saut et
+ * la dalle allumée n'attendent pas l'ordre ; ceux des autres viennent de l'état (e.pk, e.pd).
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, A = F.atelier, D = F.decor;
+  var S = F.scene = {};
+  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
+  var PI = Math.PI, HE = D.HAUT_ESTRADE, PAS = D.PAS_DALLE, EC = D.ECRAN;
+  var tmp = new T3.Object3D(), coul = new T3.Color(), coul2 = new T3.Color(), v3 = new T3.Vector3(), haut = new T3.Vector3(0, 1, 0);
+  var HOP = 8;                                       // durée d'un saut aller-retour (ticks)
+
+  function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function lisse(f) { f = borne(f, 0, 1); return f * f * (3 - 2 * f); }
+
+  // --- Rendu ----------------------------------------------------------------------------------------
+  S.init = function () {
+    var cv = document.getElementById('scene');
+    try {
+      R.renderer = new T3.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+    } catch (e) { R.renderer = null; return false; }
+    if (!R.renderer || !R.renderer.getContext()) return false;
+    A.rendu(R.renderer);
+    R.pr = Math.min(window.devicePixelRatio || 1, 2);
+    R.camera = new T3.PerspectiveCamera(48, 1, 0.3, 260);
+    R.scene = new T3.Scene();
+    R.scene.background = new T3.Color(0x0a0820);
+    R.scene.fog = new T3.Fog(new T3.Color(0x1a1040), 34, 120);
+    construire();
+    S.taille();
+    A.prechauffer(R.scene, R.camera);
+    return true;
+  };
+  S.taille = function () {
+    if (!R.renderer) return;
+    var l = window.innerWidth || 360, h = window.innerHeight || 640;
+    if (R.l === l && R.h === h && R.prFait === R.pr) return;
+    R.l = l; R.h = h; R.prFait = R.pr;
+    R.renderer.setPixelRatio(R.pr);
+    R.renderer.setSize(l, h, false);
+    R.camera.aspect = l / h;
+    R.camera.updateProjectionMatrix();
+    cadre.cle = '';
+  };
+  // Appareil lent : le public et les ombres d'abord (atelier), puis la finesse de l'image.
+  S.lenteur = function (dtMs) {
+    if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
+    if (R.lent <= 90) return;
+    if (A.baisser()) { R.lent = 0; G.part.visible = A.qualite > 0 || G.part.visible; }
+    else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
+  };
+  S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
+
+  // --- Monde fixe -----------------------------------------------------------------------------------
+  var G = S.G = {};
+  function construire() {
+    var sc = R.scene;
+    G.hemi = new T3.HemisphereLight(0xc8ccff, 0x3a2850, 1.65); sc.add(G.hemi);
+    // Grand projecteur de face (il porte les ombres) et contre-jour coloré des lumières de la salle.
+    G.face = new T3.DirectionalLight(0xfff4e8, 1.7); G.face.position.set(0.3, 1, 0.45); sc.add(G.face);
+    A.soleil(G.face, 9.5);
+    G.contre = new T3.DirectionalLight(0xff6fd8, 0.8); G.contre.position.set(-0.5, 0.6, -0.7); sc.add(G.contre);
+    G.ciel = A.ciel(0x05041a, 0x2a1450, 0x0d0820, 200); sc.add(G.ciel);
+    G.salle = D.salle(); sc.add(G.salle.groupe);
+    G.ecran = D.ecran(); sc.add(G.ecran.g);
+    G.plateaux = {}; G.plateau = null;
+    G.cand = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.candidat(); G.cand.push(p); sc.add(p.g); }
+    construireDalles();
+    construireAnneaux();
+    construireFaisceaux();
+    construireConfettis();
+    construireParticules();
+  }
+
+  // Plateau d'une carte et d'un nombre de places : bâti une fois, gardé ensuite.
+  function choisirPlateau(nom, np8) {
+    var cle = nom + ':' + np8;
+    if (G.plateau) G.plateau.groupe.visible = false;
+    if (!G.plateaux[cle]) { G.plateaux[cle] = D.plateau(nom, np8); R.scene.add(G.plateaux[cle].groupe); A.prechauffer(); }
+    G.plateau = G.plateaux[cle]; G.plateau.groupe.visible = true;
+    var pal = G.plateau.pal;
+    G.salle.teindre(pal);
+    G.contre.color.setHex(pal[1]);
+    R.scene.fog.color.setHex(A.melange(pal[4], 0x000000, 0.2));
+    G.ciel.material.uniforms.uM.value.setHex(pal[4]);
+  }
+
+  // --- Dalles et trappes : quatre formes répétées (demi-dalles gauche et droite, avec ou sans flèche) ----------
+  // Index : dalle de côté (place s, sens d) = s × 4 + d ; dalle du centre = s. Chaque demi-dalle tourne autour
+  // de son bord extérieur (charnière) pour s'ouvrir vers le bas ; le trou dessous est une image posée au ras.
+  function demiDalle(cote) {
+    var l = D.DALLE / 2, geo = new T3.PlaneGeometry(l, D.DALLE);
+    geo.rotateX(-PI / 2);
+    var uv = geo.attributes.uv;
+    for (var i = 0; i < uv.count; i++) uv.setX(i, cote < 0 ? uv.getX(i) * 0.5 : 0.5 + uv.getX(i) * 0.5);
+    geo.translate(cote < 0 ? l / 2 : -l / 2, 0, 0);
+    return geo;
+  }
+  function construireDalles() {
+    var gG = demiDalle(-1), gD = demiDalle(1);
+    function im(geo, tex, n) {
+      var m = new T3.InstancedMesh(geo, new T3.MeshBasicMaterial({ map: tex }), n);
+      m.frustumCulled = false; R.scene.add(m);
+      for (var i = 0; i < n; i++) { m.setColorAt(i, coul.setHex(0x444444)); tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix); }
+      return m;
+    }
+    G.cG = im(gG, D.texDalle(true), 32); G.cD = im(gD, D.texDalle(true), 32);
+    G.mG = im(gG, D.texDalle(false), 8); G.mD = im(gD, D.texDalle(false), 8);
+    var trou = new T3.PlaneGeometry(D.DALLE * 0.98, D.DALLE * 0.98); trou.rotateX(-PI / 2);
+    G.trous = new T3.InstancedMesh(trou, new T3.MeshBasicMaterial({ map: D.texTrou() }), 40);
+    G.trous.frustumCulled = false; R.scene.add(G.trous);
+  }
+  // Anneau du temps, sur la dalle du centre : il se vide ; le pas suivant doit venir avant qu'il soit vide.
+  function construireAnneaux() {
+    G.anneaux = [];
+    var geo = new T3.PlaneGeometry(1, 1); geo.rotateX(-PI / 2);
+    for (var c = 0; c < O.CAMPS; c++) {
+      var m = new T3.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uF: { value: 1 }, uC: { value: new T3.Color(0xffffff) }, uA: { value: 1 } },
+        vertexShader: 'varying vec2 vU;\nvoid main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform float uF; uniform vec3 uC; uniform float uA;\nvarying vec2 vU;\nvoid main() {\n' +
+          '  vec2 p = vU - 0.5; float r = length(p);\n  if (r > 0.5 || r < 0.38) discard;\n' +
+          '  float a = atan(p.x, p.y) / 6.2831853; a = a < 0.0 ? a + 1.0 : a;\n' +
+          '  float bord = smoothstep(0.38, 0.4, r) * (1.0 - smoothstep(0.48, 0.5, r));\n' +
+          '  vec3 c = a < uF ? uC : vec3(0.12, 0.1, 0.2);\n  float al = a < uF ? 1.0 : 0.55;\n' +
+          '  gl_FragColor = vec4(c, bord * al * uA);\n  #include <colorspace_fragment>\n}',
+      });
+      var a = maille(geo, m, 0, -50, 0); a.renderOrder = 12; a.scale.setScalar(1.05); a.visible = false;
+      R.scene.add(a); G.anneaux.push(a);
+    }
+  }
+  // Faisceaux des projecteurs : un par candidat (sa couleur), quatre qui balaient la salle.
+  var NF = O.CAMPS + 4;
+  function construireFaisceaux() {
+    G.fais = new T3.InstancedMesh(new T3.ConeGeometry(1, 1, 28, 1, true), D.additif(0xffffff, { map: D.texFaisceau(), opacity: 0.32, side: T3.DoubleSide }), NF);
+    G.fais.frustumCulled = false; G.fais.renderOrder = 3; R.scene.add(G.fais);
+    for (var i = 0; i < NF; i++) G.fais.setColorAt(i, coul.setHex(0xffffff));
+  }
+  var qf = new T3.Quaternion();
+  function poserFaisceau(i, sx, sy, sz, tx, ty, tz, rayon, couleur, force) {
+    var dx = sx - tx, dy = sy - ty, dz = sz - tz, lg = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    v3.set(dx / lg, dy / lg, dz / lg); qf.setFromUnitVectors(haut, v3);
+    tmp.position.set((sx + tx) / 2, (sy + ty) / 2, (sz + tz) / 2); tmp.quaternion.copy(qf);
+    var r = force > 0 ? rayon : 0; tmp.scale.set(r, lg, r); tmp.updateMatrix();
+    G.fais.setMatrixAt(i, tmp.matrix);
+    G.fais.setColorAt(i, coul.setHex(couleur).multiplyScalar(borne(force, 0, 1.4)));
+    tmp.quaternion.identity();
+  }
+
+  // --- Confettis et étincelles --------------------------------------------------------------------------
+  var NC = A.qualite > 1 ? 320 : 200, CF = [];
+  function construireConfettis() {
+    G.conf = new T3.InstancedMesh(new T3.PlaneGeometry(0.16, 0.1), new T3.MeshBasicMaterial({ side: T3.DoubleSide }), NC);
+    G.conf.frustumCulled = false; R.scene.add(G.conf);
+    for (var i = 0; i < NC; i++) {
+      CF.push({ vie: 0, x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, r: 0, s: 0 });
+      tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); G.conf.setMatrixAt(i, tmp.matrix);
+      G.conf.setColorAt(i, coul.setHex([0xffd84a, 0xff5fd2, 0x37e1ff, 0xffffff, 0x7dff7a, 0xff8a3d][i % 6]));
+    }
+  }
+  var confSuivant = 0;
+  function confettis(x, z, rayon, n, haut0) {
+    for (var k = 0; k < n; k++) {
+      var p = CF[confSuivant]; confSuivant = (confSuivant + 1) % NC;
+      var a = Math.random() * PI * 2, r = Math.sqrt(Math.random()) * rayon;
+      p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; p.y = (haut0 || 8.5) + Math.random() * 2;
+      p.vx = (Math.random() - 0.5) * 1.2; p.vz = (Math.random() - 0.5) * 1.2; p.vy = -0.6 - Math.random() * 0.8;
+      p.r = Math.random() * 6; p.s = 2 + Math.random() * 6; p.vie = 6 + Math.random() * 2;
+    }
+  }
+  S.confettis = function (x, z, rayon, n) { confettis(x, z, rayon, n); };
+  function majConfettis(dt) {
+    var actif = false;
+    for (var i = 0; i < NC; i++) {
+      var p = CF[i];
+      if (p.vie <= 0) continue;
+      actif = true; p.vie -= dt;
+      p.vy = Math.max(-1.6, p.vy - dt * 0.8); p.x += (p.vx + Math.sin(p.r * 0.7) * 0.5) * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.s * dt;
+      if (p.y < 0.03) { p.y = 0.03; p.vx = p.vz = 0; p.s = 0; }
+      tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.r, p.r * 0.7, p.r * 0.3); tmp.scale.setScalar(p.vie > 0 ? Math.min(1, p.vie) : 0); tmp.updateMatrix();
+      G.conf.setMatrixAt(i, tmp.matrix);
+    }
+    if (actif) G.conf.instanceMatrix.needsUpdate = true;
+  }
+  var NP = 200, P = [];
+  function construireParticules() {
+    G.part = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.05, 0), D.additif(0xffffff, { opacity: 1 }), NP);
+    G.part.frustumCulled = false;
+    for (var i = 0; i < NP; i++) { P.push({ vie: 0 }); tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); G.part.setMatrixAt(i, tmp.matrix); G.part.setColorAt(i, coul.setHex(0xffffff)); }
+    R.scene.add(G.part);
+  }
+  var prochaine = 0;
+  function emettre(x, y, z, couleur, n, force, duree, gravite) {
+    for (var k = 0; k < n; k++) {
+      var i = prochaine, p = P[i]; prochaine = (prochaine + 1) % NP;
+      var a = Math.random() * PI * 2, v = force * (0.4 + Math.random() * 0.8);
+      p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = force * (0.6 + Math.random() * 1.2);
+      p.vie = p.max = duree * (0.6 + Math.random() * 0.6); p.s = 0.6 + Math.random() * 1.0; p.g = gravite === undefined ? 7 : gravite;
+      G.part.setColorAt(i, coul.setHex(couleur));
+    }
+    if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
+  }
+  S.emettre = emettre;
+  function majParticules(dt) {
+    var actif = false;
+    for (var i = 0; i < NP; i++) {
+      var p = P[i];
+      if (p.vie <= 0) continue;
+      actif = true; p.vie -= dt;
+      p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y < HE) { p.y = HE; p.vy = -p.vy * 0.3; }
+      var s = p.vie > 0 ? p.s * Math.min(1, p.vie / (p.max * 0.4)) : 0;
+      tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.vie * 7, p.vie * 5, 0); tmp.scale.setScalar(s); tmp.updateMatrix();
+      G.part.setMatrixAt(i, tmp.matrix);
+    }
+    if (actif) G.part.instanceMatrix.needsUpdate = true;
+  }
+
+  // --- Places --------------------------------------------------------------------------------------------
+  function np8De(e) { return e.np8 || 2; }
+  function rayon(e) { return D.rayon(np8De(e)); }
+  function place(e, c) { return D.place(np8De(e), e.sd[c] >= 0 ? e.sd[c] : c); }
+  // Côté de la caméra (vers le bas de l'écran) pour le joueur moi.
+  S.cote = function (e, moi) { return place(e, moi >= 0 ? moi : 0); };
+  function dalleDe(e, c, d) { return D.dalle(np8De(e), e.sd[c] >= 0 ? e.sd[c] : c, d, rayon(e)); }
+  S.dalle = function (e, c, d) { var q = dalleDe(e, c, d); return { x: q[0], z: q[1] }; };
+
+  // --- Caméra ------------------------------------------------------------------------------------------
+  var cadre = { cle: '', d: 14, tz: 8, ty: 1.5, elev: 0.5 };
+  function projeteDans(d, tz, ty, elev, u, pts, bornes) {
+    var cam = R.camera, cx = u[0] * (tz + Math.cos(elev) * d), cz = u[1] * (tz + Math.cos(elev) * d);
+    cam.position.set(cx, ty + Math.sin(elev) * d, cz);
+    cam.lookAt(u[0] * tz, ty, u[1] * tz);
+    cam.updateMatrixWorld();
+    var ymin = 9, ymax = -9, ok = true;
+    for (var k = 0; k < pts.length; k++) {
+      v3.set(pts[k][0], pts[k][1], pts[k][2]).project(cam);
+      if (v3.x < -bornes.x || v3.x > bornes.x) ok = false;
+      if (v3.y < ymin) ymin = v3.y; if (v3.y > ymax) ymax = v3.y;
+    }
+    if (ymin < bornes.bas || ymax > bornes.haut) ok = false;
+    return { ok: ok, ymin: ymin, ymax: ymax };
+  }
+  // Bornes (pixels) : sous les scores et la rangée de mes pastilles en haut, au-dessus des flèches tactiles.
+  S.bornesPx = function () {
+    var l = R.l, h = R.h, portrait = l < h * 0.9;
+    var fl = portrait && F.manette && F.manette.basFleches ? F.manette.basFleches() : 0;
+    return { haut: portrait ? (l < 520 ? 150 : 136) : (h < 520 ? 70 : 128), bas: portrait ? Math.max(28, fl + 8) : 18, portrait: portrait };
+  };
+  function cadrer(e, u) {
+    var l = R.l, h = R.h, b = S.bornesPx(), portrait = b.portrait;
+    var cle = np8De(e) + ':' + l + ':' + h + ':' + b.bas + ':' + u[0].toFixed(3) + ':' + u[1].toFixed(3);
+    if (cadre.cle === cle) return;
+    cadre.cle = cle;
+    var cam = R.camera;
+    cam.fov = portrait ? 50 : 38; cam.aspect = l / h; cam.updateProjectionMatrix();
+    var elev = portrait ? 0.5 : 0.42;
+    var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * b.haut / h, bas: -1 + 2 * b.bas / h };
+    // Points à voir : ma croix entière (coins des dalles, tête du candidat) et la face de l'écran tournée vers moi.
+    var Rr = rayon(e), ext = PAS + D.DALLE / 2, px = -u[1], pz = u[0], pts = [];
+    [[ext, 0], [-ext, 0], [0, ext], [0, -ext], [D.DALLE / 2, ext], [-D.DALLE / 2, ext], [D.DALLE / 2, -ext], [-D.DALLE / 2, -ext]].forEach(function (q) {
+      pts.push([u[0] * (Rr + q[1]) + px * q[0], HE, u[1] * (Rr + q[1]) + pz * q[0]]);
+    });
+    pts.push([u[0] * Rr, HE + 2.1, u[1] * Rr]);
+    var yH = EC.y + EC.h / 2 + 0.3, demi = EC.l / 2;
+    pts.push([u[0] * EC.a + px * demi, yH, u[1] * EC.a + pz * demi]); pts.push([u[0] * EC.a - px * demi, yH, u[1] * EC.a - pz * demi]);
+    var tz = Rr * 0.55, ty = 1.6, d = 14;
+    for (var passe = 0; passe < 5; passe++) {
+      var lo = 3, hi = 80;
+      for (var it = 0; it < 26; it++) { var mi = (lo + hi) / 2; if (projeteDans(mi, tz, ty, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+      d = hi;
+      var r = projeteDans(d, tz, ty, elev, u, pts, bornes);
+      var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
+      tz -= ecart * d * 0.3;
+    }
+    cadre.d = d; cadre.tz = tz; cadre.ty = ty; cadre.elev = elev;
+  }
+  var secousse = { f: 0 };
+  function placerCamera(e, u, dt, orbite) {
+    var cam = R.camera;
+    if (orbite !== undefined) {
+      cam.fov = R.l < R.h * 0.9 ? 56 : 42; cam.aspect = R.l / R.h; cam.updateProjectionMatrix(); cadre.cle = '';
+      var hz = R.l < R.h * 0.9 ? 19 : 16;
+      cam.position.set(Math.sin(orbite) * hz, 8.2, Math.cos(orbite) * hz);
+      cam.lookAt(0, 2.6, 0);
+      return;
+    }
+    cadrer(e, u);
+    var d = cadre.d, el = cadre.elev, tz = cadre.tz;
+    cam.position.set(u[0] * (tz + Math.cos(el) * d), cadre.ty + Math.sin(el) * d, u[1] * (tz + Math.cos(el) * d));
+    cam.lookAt(u[0] * tz, cadre.ty, u[1] * tz);
+    if (secousse.f > 0) { cam.position.x += (Math.random() - 0.5) * secousse.f; cam.position.y += (Math.random() - 0.5) * secousse.f; }
+  }
+  S.secouer = function (f) { secousse.f = Math.max(secousse.f, f); };
+  function ecran(x, y, z) {
+    v3.set(x, y, z).project(R.camera);
+    if (v3.z > 1) return null;
+    return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
+  }
+  S.ecran = ecran;
+  S.ecranCandidat = function (e, c) { var p = G.cand[c]; return ecran(p.g.position.x, p.g.position.y + 2.4, p.g.position.z); };
+  // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le candidat est dessiné.
+  S.positionEcran = function (e, c) {
+    var p = G.cand[c];
+    if (!p || !p.g.visible) return null;
+    return ecran(p.g.position.x, p.g.position.y + 2.5, p.g.position.z);
+  };
+
+  // --- Mes pas, dessinés tout de suite ---------------------------------------------------------------------
+  var predit = { t: -9, d: -1, k: -9 };
+  S.pasPredit = function (d, e) { predit.t = performance.now() / 1000; predit.d = d; predit.k = e ? e.k : -9; };
+  // Saut en cours du candidat c : [avancement 0..1, sens] ou null.
+  function sautDe(e, c, kk, moi, maintenant) {
+    if (c === moi && maintenant - predit.t < HOP * O.TICK / 1000) return [(maintenant - predit.t) / (HOP * O.TICK / 1000), predit.d];
+    if (c === moi && maintenant - predit.t < 0.6) return null;          // mon pas prédit : l'état ne le rejoue pas
+    var q = (kk - e.pk[c]) / HOP;
+    if (e.pd[c] >= 0 && q >= 0 && q < 1 && e.pv[c]) return [q, e.pd[c]];
+    return null;
+  }
+
+  // --- Candidats ------------------------------------------------------------------------------------------
+  function majCandidats(e, alpha, moi, maintenant, dt) {
+    var kk = e.k + alpha, np8 = np8De(e), Rr = rayon(e), sansOmbres = A.sansOmbres();
+    for (var c = 0; c < O.CAMPS; c++) {
+      var p = G.cand[c], vis = c < e.nc && !!e.ac[c] && e.ph !== O.PH_CHOIX;
+      if (vis && !e.vi[c] && e.ph >= 1 && kk - e.fk[c] > 14) vis = false;            // tombé : spectateur
+      p.g.visible = vis;
+      if (!vis) continue;
+      D.habiller(p, F.couleur(e, c), e.st[c]);
+      var u = place(e, c), fx = -u[0], fz = -u[1], x = u[0] * Rr, z = u[1] * Rr, y = HE;
+      p.dir.rotation.y = Math.atan2(fx, fz);
+      var regarde = e.ph === 1 && (e.et === 0 || e.et === 1);
+      var s = sautDe(e, c, kk, moi, maintenant), hy = 0, bras = 0;
+      if (s) {
+        var q = s[0], aller = q < 0.5 ? lisse(q * 2) : 1 - lisse((q - 0.5) * 2), arc = Math.sin(((q * 2) % 1) * PI);
+        var t2 = D.dalle(np8, e.sd[c] >= 0 ? e.sd[c] : c, s[1], Rr);
+        x += (t2[0] - x) * aller; z += (t2[1] - z) * aller; hy = arc * 0.42; bras = 1;
+      }
+      // Chute : il glisse au-dessus de la trappe ouverte et s'enfonce, bras en l'air.
+      var chute = !e.vi[c] && e.ph >= 1 ? kk - e.fk[c] : -1;
+      if (chute >= 0) {
+        if (e.fd[c] >= 0 && e.fd[c] < 4) { var t3 = D.dalle(np8, e.sd[c] >= 0 ? e.sd[c] : c, e.fd[c], Rr); x = t3[0]; z = t3[1]; }
+        var f = borne((chute - 2) / 10, 0, 1);
+        hy = chute < 2 ? 0.25 * chute : -f * f * 2.6; bras = 2;
+      }
+      var fini = e.ph === 1 && e.fi[c] && e.vi[c] && (e.et === 3 || e.et === 4);
+      var gagnant = (e.ph >= 2 || (e.ph === 1 && e.dec)) && e.vi[c] && e.eq[c] === e.gt;
+      if (!s && chute < 0 && (fini || gagnant)) { hy = Math.abs(Math.sin(maintenant * 7 + c)) * 0.18; bras = 2; }
+      p.g.position.set(x, y, z);
+      p.saut.position.y = hy + (s || chute >= 0 ? 0 : Math.sin(maintenant * 2.6 + c * 1.7) * 0.02);
+      var ph = maintenant * 3 + c;
+      if (bras === 2) { p.brasG.rotation.set(0, 0, -2.6 + Math.sin(ph * 3) * 0.25); p.brasD.rotation.set(0, 0, 2.6 - Math.sin(ph * 3) * 0.25); }
+      else if (bras === 1) { p.brasG.rotation.set(0, 0, -1.2); p.brasD.rotation.set(0, 0, 1.2); }
+      else { p.brasG.rotation.set(Math.sin(ph) * 0.08, 0, -0.18); p.brasD.rotation.set(-Math.sin(ph) * 0.08, 0, 0.18); }
+      p.jambeG.rotation.x = s ? -0.5 : 0; p.jambeD.rotation.x = s ? 0.3 : 0;
+      p.tete.rotation.x = regarde ? -0.32 : chute >= 0 ? 0.3 : 0;
+      p.tete.rotation.z = chute >= 0 ? Math.sin(maintenant * 14) * 0.3 : 0;
+      p.ombre.visible = sansOmbres && chute < 0;
+      p.ombre.position.y = 0.006 - hy;
+    }
+  }
+
+  // --- Dalles, trappes, anneaux ----------------------------------------------------------------------------
+  var BLANC = 0xffffff;
+  function majDalles(e, alpha, moi, maintenant) {
+    var kk = e.k + alpha, np8 = np8De(e), Rr = rayon(e), cG = G.cG, cD = G.cD, mG = G.mG, mD = G.mD, nt = 0;
+    var demi = D.DALLE / 2;
+    for (var s = 0; s < 8; s++) {
+      var c = -1;
+      for (var x = 0; x < e.nc; x++) if (e.ac[x] && (e.sd[x] >= 0 ? e.sd[x] : x) === s && s < np8) c = x;
+      for (var d = 0; d <= 4; d++) {
+        var mL = d < 4 ? cG : mG, mR = d < 4 ? cD : mD, i = d < 4 ? s * 4 + d : s;
+        if (c < 0) { cacher(mL, i); cacher(mR, i); cacherTrou(s * 5 + d); continue; }
+        var q = d < 4 ? D.dalle(np8, s, d, Rr) : [D.place(np8, s)[0] * Rr, D.place(np8, s)[1] * Rr];
+        // Orientation : la flèche de la dalle vers l'extérieur de la croix (vers l'écran pour la dalle 0).
+        var u = D.place(np8, s), dirX, dirZ;
+        if (d === 0 || d === 4) { dirX = -u[0]; dirZ = -u[1]; } else if (d === 2) { dirX = u[0]; dirZ = u[1]; }
+        else if (d === 1) { dirX = u[1]; dirZ = -u[0]; } else { dirX = -u[1]; dirZ = u[0]; }
+        var lacet = Math.atan2(-dirX, -dirZ), rx = Math.cos(lacet), rz = -Math.sin(lacet);
+        // Trappe : ouverte sous le candidat tombé (vite), refermée au bout de deux secondes.
+        var ouvert = 0;
+        if (!e.vi[c] && e.ph >= 1 && (e.fd[c] === d)) {
+          var tc = kk - e.fk[c];
+          ouvert = tc < 0 ? 0 : tc < 3 ? tc / 3 : tc < 40 ? 1 : tc < 48 ? 1 - (tc - 40) / 8 : 0;
+        }
+        var angle = ouvert * PI * 0.47;
+        tmp.rotation.order = 'YZX';
+        tmp.position.set(q[0] - rx * demi, HE + 0.004, q[1] - rz * demi); tmp.rotation.set(0, lacet, -angle); tmp.scale.setScalar(1); tmp.updateMatrix(); mL.setMatrixAt(i, tmp.matrix);
+        tmp.position.set(q[0] + rx * demi, HE + 0.004, q[1] + rz * demi); tmp.rotation.set(0, lacet, angle); tmp.updateMatrix(); mR.setMatrixAt(i, tmp.matrix);
+        tmp.rotation.order = 'XYZ';
+        if (ouvert > 0) { tmp.position.set(q[0], HE + 0.002, q[1]); tmp.rotation.set(0, lacet, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); G.trous.setMatrixAt(s * 5 + d, tmp.matrix); nt++; }
+        else cacherTrou(s * 5 + d);
+        // Couleur : celle de l'équipe ; la dalle visée s'allume ; tout s'éteint pour un candidat tombé.
+        var base = F.couleur(e, c), f = c === moi ? 0.62 : 0.42, lum = 0;
+        var sa = sautDe(e, c, kk, moi, maintenant);
+        if (sa && sa[1] === d) lum = 1 - Math.abs(sa[0] - 0.5) * 1.4;
+        var allume = e.ph === 1 && e.vi[c] && e.fi[c] && (e.et === 3 || e.et === 4);
+        if (allume) f = 0.85 + 0.15 * Math.sin(maintenant * 8 + d);
+        if (d === 4 && e.ph === 1 && e.et === 3 && e.vi[c] && !e.fi[c]) f += 0.18 * (0.5 + 0.5 * Math.sin(maintenant * 6));
+        if (!e.vi[c] && e.ph >= 1) { coul.setHex(0x30303c); f = 1; lum = 0; } else coul.setHex(base);
+        coul.multiplyScalar(f);
+        if (lum > 0) coul.lerp(coul2.setHex(BLANC), borne(lum, 0, 1));
+        if (ouvert > 0) coul.setHex(0xff5a4a).multiplyScalar(0.7);
+        mL.setColorAt(i, coul); mR.setColorAt(i, coul);
+      }
+    }
+    [cG, cD, mG, mD, G.trous].forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    function cacher(m, i) { tmp.position.set(0, -50, 0); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix); }
+    function cacherTrou(i) { cacher(G.trous, i); }
+    return nt;
+  }
+  // Mon anneau (et celui des autres, plus discret) : temps qui reste pour le pas suivant. On le dessine contre
+  // dl − délai d'entrée : un appui fait quand l'anneau n'est pas vide arrive encore à temps.
+  function majAnneaux(e, alpha, moi, maintenant) {
+    var kk = e.k + alpha, Rr = rayon(e), delai = (SIM.reglages && SIM.reglages.delaiEntree) || 2, R0 = O.RYTHMES[e.ry] || O.RYTHMES[1];
+    for (var c = 0; c < O.CAMPS; c++) {
+      var a = G.anneaux[c], voir = c < e.nc && e.ac[c] && e.ph === 1 && e.et === 3 && e.vi[c] && !e.fi[c];
+      a.visible = voir;
+      if (!voir) continue;
+      var u = place(e, c), total = e.pr[c] === 0 ? e.W + R0.premier : e.W, dl = e.dl[c];
+      // Mon pas prédit remet l'anneau à plein tout de suite (l'ordre arrive deux ticks plus tard).
+      if (c === moi && predit.k >= 0 && maintenant - predit.t < 0.6 && predit.k + delai + e.W > dl) { dl = predit.k + delai + e.W; total = e.W; }
+      var fr = borne((dl - delai - kk) / total, 0, 1);
+      a.position.set(u[0] * Rr, HE + 0.03, u[1] * Rr);
+      a.rotation.y = Math.atan2(-u[0], -u[1]) + PI;
+      a.material.uniforms.uF.value = fr;
+      a.material.uniforms.uC.value.setHex(fr > 0.5 ? 0xffffff : fr > 0.25 ? 0xffd84a : 0xff4a4a);
+      a.material.uniforms.uA.value = c === moi ? 1 : 0.55;
+      a.scale.setScalar(c === moi ? 1.36 : 1.2);
+    }
+  }
+
+  // --- Écran géant ------------------------------------------------------------------------------------------
+  var ANGLE_SENS = [0, -PI / 2, PI, PI / 2];
+  var mFace = new T3.Matrix4();
+  function majEcran(e, alpha, moi, maintenant) {
+    var E = G.ecran, kk = e.k + alpha, k = e.k, np8 = np8De(e), pal = G.plateau ? G.plateau.pal : D.palette('plateau');
+    var iF = e.ph === 1 ? O.flecheMontree(e, k) : -1, v = iF >= 0 ? e.sq[iF] : -1;
+    var pop = iF >= 0 ? borne((kk - e.ts - iF * e.P) / 3, 0, 1) : 0;
+    var taille = 1.45 * (0.7 + 0.3 * lisse(pop));
+    var nPip = Math.min(D.NPIP, e.L || 0);
+    // Joueur de chaque face (−1 : aucune place en face).
+    for (var f = 0; f < 8; f++) {
+      var face = E.faces[f], s = (f * np8) % 8 === 0 ? f * np8 / 8 : -1, c = -1;
+      if (s >= 0) for (var x = 0; x < e.nc; x++) if (e.ac[x] && (e.sd[x] >= 0 ? e.sd[x] : x) === s) c = x;
+      // Fond de la face.
+      var fond;
+      if (e.ph === 1 && e.et === 1) fond = A.melange(0x182060, pal[0], 0.25);
+      else if (e.ph === 1 && e.et === 0) fond = A.melange(0x182060, pal[1], 0.35 + 0.25 * Math.sin(maintenant * 6));
+      else if (e.ph === 1 && e.et === 3) fond = c >= 0 ? (!e.vi[c] ? 0x401018 : e.fi[c] ? A.melange(F.couleur(e, c), 0xffffff, 0.35) : A.melange(0x101830, F.couleur(e, c), 0.45)) : 0x14182c;
+      else if (e.ph === 1 && e.et === 4) fond = A.melange(pal[0], 0xffffff, 0.5 + 0.5 * Math.sin(maintenant * 14));
+      else if ((e.ph === 1 && e.et === 5) || e.ph >= 2) fond = e.gt >= 0 ? A.melange(F.couleurEquipe(e.gt), 0xffffff, 0.25 + 0.2 * Math.sin(maintenant * 5)) : 0x402040;
+      else fond = A.melange(pal[0], pal[1], 0.5 + 0.5 * Math.sin(maintenant * 1.2 + f));
+      E.fond.setColorAt(f, coul.setHex(fond));
+      // Flèche du moment, tournée selon son sens (une flèche piège garde le sens montré : on fait l'inverse).
+      var montre = v >= 0;
+      tmp.position.set(0, 0.14, 0.03); tmp.rotation.set(0, 0, montre ? ANGLE_SENS[v & 3] : 0); tmp.scale.setScalar(montre ? taille : 0); tmp.updateMatrix();
+      mFace.copy(face.matrixWorld).multiply(tmp.matrix);
+      if (montre && v >= 4) { E.pieges.setMatrixAt(f, mFace); E.fleches.setMatrixAt(f, cache()); }
+      else { E.fleches.setMatrixAt(f, montre ? mFace : cache()); E.pieges.setMatrixAt(f, cache()); }
+      // Pastilles : la suite montrée (allumées une à une), puis le chemin fait par le candidat d'en face.
+      var esp = Math.min(0.24, (EC.l - 0.24) / Math.max(1, nPip)), r = esp * 0.8;
+      for (var j = 0; j < D.NPIP; j++) {
+        var idx = f * D.NPIP + j;
+        if (j >= nPip || e.ph !== 1 || e.et === 5) { E.pips.setMatrixAt(idx, cache()); E.pipFond.setMatrixAt(idx, cache()); continue; }
+        tmp.position.set((j - (nPip - 1) / 2) * esp, -EC.h / 2 + 0.2, 0.04); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(r); tmp.updateMatrix();
+        mFace.copy(face.matrixWorld).multiply(tmp.matrix); E.pipFond.setMatrixAt(idx, mFace);
+        var on = 0.18, teinte = 0xffffff;
+        if (e.et === 1) on = j < (iF >= 0 ? iF + 1 : Math.min(e.L, Math.trunc((k - e.ts) / Math.max(1, e.P)) + 1)) ? 1 : 0.18;
+        else if (e.et === 0) on = 0.35;
+        else if (e.et === 4) { on = 1; teinte = 0xffd84a; }
+        else if (e.et === 3 && c >= 0) {
+          var fait = Math.min(nPip, Math.round(e.pr[c] * nPip / Math.max(1, e.L)));
+          if (e.fi[c]) { on = 1; teinte = 0xffd84a; }
+          else if (!e.vi[c]) { on = 0.25; teinte = 0xff4a4a; }
+          else if (j < fait) { on = 1; teinte = A.melange(F.couleur(e, c), 0xffffff, 0.35); }
+          else if (j === fait) { on = 0.55 + 0.45 * Math.sin(maintenant * 9); }
+        }
+        tmp.scale.setScalar(r * (on > 0.5 ? 0.78 : 0.6)); tmp.updateMatrix();
+        mFace.copy(face.matrixWorld).multiply(tmp.matrix); E.pips.setMatrixAt(idx, mFace);
+        E.pips.setColorAt(idx, coul.setHex(teinte).multiplyScalar(on));
+      }
+    }
+    [E.fond, E.fleches, E.pieges, E.pips, E.pipFond].forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  }
+  var mCache = null;
+  function cache() { if (!mCache) { tmp.position.set(0, -60, 0); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); mCache = tmp.matrix.clone(); } return mCache; }
+
+  // --- Projecteurs ------------------------------------------------------------------------------------------
+  var RP = 9.2, HP = 10.2;
+  function majFaisceaux(e, alpha, maintenant, eclat) {
+    var kk = e.k + alpha, Rr = rayon(e), pal = G.plateau ? G.plateau.pal : D.palette('plateau'), i = 0;
+    var montre = e.ph === 1 && (e.et === 0 || e.et === 1);
+    for (var c = 0; c < O.CAMPS; c++, i++) {
+      if (c >= e.nc || !e.ac[c] || e.ph === O.PH_CHOIX) { poserFaisceau(i, 0, 0, 0, 0, -1, 0, 0, 0, 0); continue; }
+      var u = place(e, c), a = Math.atan2(u[1], u[0]), sx = Math.cos(a + 0.12) * RP, sz = Math.sin(a + 0.12) * RP, coulF = F.couleur(e, c), force = montre ? 0.35 : 0.7;
+      if (!e.vi[c] && e.ph >= 1) { var tc = kk - e.fk[c]; coulF = 0xff2a1a; force = tc < 20 ? 1.2 * (1 - tc / 20) : 0; }
+      else if (e.ph === 1 && e.fi[c] && e.et === 3) force = 1.1;
+      else if (e.gt >= 0 && e.eq[c] === e.gt && (e.dec || e.ph >= 2)) force = 1.2;
+      poserFaisceau(i, sx, HP, sz, u[0] * Rr, 0, u[1] * Rr, 1.1, coulF, force * eclat);
+    }
+    // Quatre balayeurs aux couleurs du plateau.
+    for (var b = 0; b < 4; b++, i++) {
+      var ab = b * PI / 2 + PI / 4, sw = maintenant * 0.35 + b * 1.7;
+      var tx = Math.cos(ab + Math.sin(sw) * 0.9) * (7 + 4 * Math.sin(sw * 0.7)), tz = Math.sin(ab + Math.sin(sw) * 0.9) * (7 + 4 * Math.sin(sw * 0.7));
+      poserFaisceau(i, Math.cos(ab) * RP, HP + 0.2, Math.sin(ab) * RP, tx, 0, tz, 1.5, b & 1 ? pal[0] : pal[1], (montre ? 0.25 : 0.55) * eclat);
+    }
+    G.fais.instanceMatrix.needsUpdate = true; if (G.fais.instanceColor) G.fais.instanceColor.needsUpdate = true;
+  }
+
+  // --- Plateau de la manche -----------------------------------------------------------------------------------
+  var PL = { cle: '' };
+  function suivrePlateau(e) {
+    var nom = O.CARTES[e.ca] || 'plateau', cle = nom + ':' + np8De(e);
+    if (cle !== PL.cle) { PL.cle = cle; choisirPlateau(nom, np8De(e)); cadre.cle = ''; }
+  }
+  function decor(maintenant, dt) {
+    if (G.plateau) G.plateau.maj(maintenant);
+    G.salle.maj(maintenant);
+    majConfettis(dt); majParticules(dt);
+  }
+  S.acclamer = function (f, s, couleur) { G.salle.foule.acclamer(f, s, couleur); };
+
+  // --- Partie ------------------------------------------------------------------------------------------------
+  S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; predit.t = -9; if (e) suivrePlateau(e); };
+  S.quitter = function () {};
+  S.dessiner = function (e, prec, alpha, M, dt) {
+    var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
+    suivrePlateau(e);
+    secousse.f = Math.max(0, secousse.f - dt * 1.4);
+    majCandidats(e, alpha, moi, maintenant, dt);
+    majDalles(e, alpha, moi, maintenant);
+    majAnneaux(e, alpha, moi, maintenant);
+    majEcran(e, alpha, moi, maintenant);
+    majFaisceaux(e, alpha, maintenant, 1);
+    placerCamera(e, S.cote(e, moi), dt);
+    decor(maintenant, dt);
+    if (F.suiteHud) F.suiteHud(e, moi, alpha, maintenant);
+  };
+
+  // --- Menus : un plateau vivant derrière les écrans (huit robots jouent) ----------------------------------
+  var demo = { s: null, acc: 0, angle: 0.4, graine: 7 };
+  function nouvelleDemo() {
+    demo.graine = (demo.graine * 1103515245 + 12345) >>> 0;
+    var carte = O.CARTES[demo.graine % O.CARTES.length];
+    demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun8', carte: carte, camps: 8, ctl: [2, 3, 2, 3, 2, 3, 2, 3] });
+    for (var k = 0; k < O.PREPARATION + 30; k++) demo.s.avancer([]);
+    demo.acc = 0; PL.cle = ''; cadre.cle = '';
+  }
+  S.menu = function (dt) {
+    if (S.modeAffiche) return;                     // affiche : image figée
+    if (!demo.s || demo.s.etat.ph >= 2) nouvelleDemo();
+    var tickS = O.TICK / 1000;
+    demo.acc += Math.min(dt, 0.1);
+    while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
+    var e = demo.s.etat, maintenant = performance.now() / 1000, alpha = demo.acc / tickS;
+    suivrePlateau(e);
+    majCandidats(e, alpha, -1, maintenant, dt);
+    majDalles(e, alpha, -1, maintenant);
+    majAnneaux(e, alpha, -1, maintenant);
+    majEcran(e, alpha, -1, maintenant);
+    majFaisceaux(e, alpha, maintenant, 1);
+    demo.angle += dt * 0.05;
+    placerCamera(e, [0, 1], dt, demo.angle);
+    decor(maintenant, dt);
+  };
+
+  // --- Affiche (window.JEL_AFFICHE) : un candidat saute sur une dalle allumée devant l'écran géant qui montre
+  // une grande flèche ; derrière lui, un autre candidat tombe dans une trappe ; projecteurs et confettis.
+  S.affiche = function () {
+    S.modeAffiche = true;
+    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun8', carte: 'plateau', camps: 8, ctl: [2, 2, 2, 2, 2, 2, 2, 2] });
+    while (!(s.etat.ph === 1 && s.etat.et === 1 && O.flecheMontree(s.etat, s.etat.k) >= 0)) s.avancer([]);
+    var e = s.etat, maintenant = performance.now() / 1000;
+    e.sq[O.flecheMontree(e, e.k)] = 0; e.ts = e.k - O.flecheMontree(e, e.k) * e.P - 3;
+    PL.cle = ''; suivrePlateau(e);
+    // Le héros (camp 0) au milieu d'un saut vers sa dalle de droite ; le camp 4 dans sa trappe ouverte.
+    e.st[0] = 6; e.pk[0] = e.k - 2; e.pd[0] = 1; e.pv[0] = 1;
+    e.vi[3] = 0; e.fk[3] = e.k - 5; e.fd[3] = 2;
+    majCandidats(e, 0, -1, maintenant, 0.016);
+    majDalles(e, 0, -1, maintenant);
+    majEcran(e, 0, -1, maintenant);
+    majFaisceaux(e, 0, maintenant, 1.3);
+    G.cand[0].brasG.rotation.set(0, 0, -2.5); G.cand[0].brasD.rotation.set(0, 0, 2.3);
+    var u = D.place(8, e.sd[0]), Rr = D.rayon(8), px = -u[1], pz = u[0];
+    var cam = R.camera, l = R.l || 600, hh = R.h || 800;
+    cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(u[0] * (Rr + 4.2) + px * 1.4, 2.6, u[1] * (Rr + 4.2) + pz * 1.4);
+    cam.lookAt(u[0] * (Rr - 2.6), 3.2, u[1] * (Rr - 2.6));
+    var graine = 4242;
+    function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
+    for (var n = 0; n < NC; n++) {
+      var p = CF[n], a = hasard() * PI * 2, r = 1 + hasard() * 7;
+      p.x = u[0] * (Rr - 1) + Math.cos(a) * r; p.z = u[1] * (Rr - 1) + Math.sin(a) * r; p.y = 0.5 + hasard() * 7;
+      p.vx = p.vy = p.vz = 0; p.s = 0; p.r = hasard() * 6; p.vie = 30;
+    }
+    majConfettis(0.0001);
+    decor(maintenant, 0.016);
+  };
+})();
+/*
+ * 30-regles (Faux Pas en Direct) : ce que l'enveloppe commune demande au jeu — croix de quatre flèches,
+ * pas d'un appui, pseudos au-dessus des candidats, tours réussis de chaque équipe, entracte, sons et effets
+ * des évènements, conseils, étoiles et défis de la carrière, bilan, images du jeu.
+ *
+ * Un appui = un pas. La manette de l'enveloppe envoie une direction tenue (elle la rappelle tant qu'on la
+ * tient) : ici, ordreDirection ne renvoie jamais rien. Le jeu écoute lui-même l'appui d'une touche (jamais la
+ * répétition d'une touche tenue) et le doigt posé sur une flèche, et envoie un ordre [2, sens] à chaque appui :
+ * deux appuis rapides font deux pas, une touche tenue n'en fait qu'un. Les robots envoient le même ordre.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, O = F.O, T = F.T, EV = O.EV, P = F.P, TR = F.TR, SIM = F.SIM;
+
+  function ntDe(L) { if (!L.eq) return L.n; var m = 0; L.eq.forEach(function (t) { if (t + 1 > m) m = t + 1; }); return m; }
+  function presente(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return true; return false; }
+  function membre(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return c; return -1; }
+  function nomDe(e, t, moi) { return e.nt === e.n ? F.nomCamp(e, membre(e, t), moi) : F.nomEquipe(e, t); }
+  function vu(cle) { if (P.vus[cle]) return true; P.vus[cle] = 1; return false; }
+  function equipes(e) { var l = []; for (var t = 0; t < e.nt; t++) if (presente(e, t)) l.push(t); return l; }
+
+  var dernierSon = {};
+  function sonLimite(nom, ms, o) {
+    var t = performance.now();
+    if (dernierSon[nom] && t - dernierSon[nom] < ms) return;
+    dernierSon[nom] = t;
+    F.jouerSon(nom, o);
+  }
+  function popSur(e, c, texte, classe) {
+    var p = F.scene.ecranCandidat(e, c);
+    if (p) F.jeu.pop(p.x, p.y - 10, texte, classe);
+  }
+  function auPied(e, c) { var u = F.scene.cote(e, c), R = F.decor.rayon(e.np8 || 2); return [u[0] * R, u[1] * R]; }
+
+  // --- Un appui = un pas -----------------------------------------------------------------------------------
+  // Sens : 0 vers l'écran géant (haut de l'écran), 1 droite, 2 bas, 3 gauche (la caméra est derrière moi).
+  var SENS_TOUCHE = { ArrowUp: 0, KeyW: 0, KeyZ: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3, KeyQ: 3 };
+  var SENS_LETTRE = { arrowup: 0, up: 0, z: 0, w: 0, arrowright: 1, right: 1, d: 1, arrowdown: 2, down: 2, s: 2, arrowleft: 3, left: 3, a: 3, q: 3 };
+  function sensTouche(ev) {
+    if (ev.code && ev.code !== 'Unidentified' && SENS_TOUCHE[ev.code] !== undefined) return SENS_TOUCHE[ev.code];
+    var l = SENS_LETTRE[String(ev.key || '').toLowerCase()];
+    return l === undefined ? -1 : l;
+  }
+  // Peut-on faire un pas maintenant ? (pendant que la suite se refait, debout, la suite pas encore finie)
+  function peutMarcher() {
+    var pa = F.partie, M = F.jeu && F.jeu.M;
+    if (!pa || !pa.etat || !M || F.ecran !== 'jeu') return null;
+    if (pa.enPause && pa.mode === 'local') return null;
+    var e = pa.etat, moi = M.moi;
+    if (e.ph !== 1 || e.et !== 3 || !e.vi[moi] || e.fi[moi]) return null;
+    return e;
+  }
+  function marcher(d) {
+    var e = peutMarcher();
+    if (!e) return false;
+    var ok = F.partie.ordre([2, d]);
+    if (ok) { F.scene.pasPredit(d, e); F.jouerSon('pas', { d: d }); F.vibrer(8); }
+    return ok;
+  }
+  F.marcher = marcher;                       // pour les essais dans le navigateur
+  var branche = false;
+  function brancher() {
+    if (branche) return;
+    branche = true;
+    document.addEventListener('keydown', function (ev) {
+      if (F.ecran !== 'jeu' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      var d = sensTouche(ev);
+      if (d >= 0) marcher(d);
+    });
+    // Doigt posé sur une flèche à l'écran (écoute avant celle de l'enveloppe, qui arrête l'évènement).
+    document.addEventListener('pointerdown', function (ev) {
+      var z = ev.target && ev.target.closest ? ev.target.closest('#fleches') : null;
+      if (!z || F.ecran !== 'jeu') return;
+      var r = z.getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+      if (dx * dx + dy * dy < r.width * r.width * 0.015) return;         // milieu de la croix : rien
+      marcher(Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 3 : 1) : (dy < 0 ? 0 : 2));
+    }, true);
+  }
+
+  // Tours réussis par le meilleur de l'équipe dans la manche.
+  function toursEquipe(e, t) { var n = 0; for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t && e.tr[c] > n) n = e.tr[c]; return n; }
+  function justesManche(e, t) { var n = 0; for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) n += e.pj[c]; return n; }
+
+  F.regles = {
+    actions: [],
+    fleches: 'croix',
+    manetteRonde: false,
+    pseudos: true,
+    musique: {
+      titre: { gamme: 'nuit', tempo: 88, base: 220, timbre: 'sine' },
+      jeu: { gamme: 'nuit', tempo: 116, base: 196, timbre: 'triangle' },
+    },
+    // Bruitages propres au jeu (outils de 40-son : note, bruit).
+    sons: {
+      // Une flèche s'allume sur l'écran géant : un bip dont la hauteur dit le sens.
+      fleche: function (o, x) { var f = [880, 740, 523, 622][(o && o.d) | 0] || 740; x.note('square', f, f, 0.11, 0.05); x.note('sine', f * 2, f * 2, 0.09, 0.025, 0.01); },
+      // Flèche piège : un bourdonnement qui descend, bien différent.
+      piege: function (o, x) { x.note('sawtooth', 330, 220, 0.2, 0.06); x.note('square', 165, 150, 0.22, 0.04); },
+      // Un pas sur une dalle : un petit choc de verre.
+      pas: function (o, x) { var h = 1 + ((o && o.d) | 0) * 0.07; x.note('triangle', 520 * h, 780 * h, 0.06, 0.08); x.bruit(0.04, 0.05, 'highpass', 4000); },
+      // Piège déjoué : deux notes qui montent.
+      dejoue: function (o, x) { x.note('triangle', 660, 660, 0.08, 0.08); x.note('triangle', 990, 990, 0.12, 0.08, 0.08); },
+      // Suite finie : un petit arpège joyeux.
+      fini: function (o, x) { x.note('sine', 523, 523, 0.09, 0.08); x.note('sine', 659, 659, 0.09, 0.08, 0.08); x.note('sine', 784, 784, 0.16, 0.08, 0.16); },
+      // La trappe s'ouvre : un déclic, puis une glissade vers le bas.
+      trappe: function (o, x) { x.bruit(0.08, 0.16, 'bandpass', 1800, 900); x.note('sine', 700, 90, 0.55, 0.09, 0.05); x.note('triangle', 350, 60, 0.5, 0.05, 0.08); },
+      // Nouveau tour : un jingle de plateau.
+      tour: function (o, x) { x.note('triangle', 392, 392, 0.1, 0.06); x.note('triangle', 523, 523, 0.1, 0.06, 0.1); x.note('triangle', 659, 659, 0.18, 0.06, 0.2); },
+      // À vous : un coup de gong clair.
+      avous: function (o, x) { x.note('sine', 988, 988, 0.25, 0.08); x.note('sine', 1976, 1976, 0.12, 0.03); },
+    },
+
+    // Rien n'est envoyé pour une direction tenue : chaque appui envoie son pas (brancher).
+    ordreDirection: function () { return null; },
+    entrer: function () { brancher(); },
+
+    // Haut de l'écran : tours réussis par chaque équipe dans la manche (grisée quand elle est tombée).
+    scores: function (e, M) {
+      var moi = e.eq[M.moi];
+      return equipes(e).map(function (t) {
+        var n = e.ph >= 2 && e.nm > 1 ? e.pt[t] : toursEquipe(e, t);
+        return { couleur: F.couleurEquipe(t), texte: String(n), moi: t === moi, hors: e.ph === 1 && !O.equipeEnJeu(e, t) };
+      });
+    },
+    monScore: function (e, M) {
+      var moi = M.moi, n = e.tr[moi], note;
+      if (e.ph === 1 && !e.vi[moi]) note = T('hud.spectateur');
+      else if (e.ph === 1 && e.et === 3 && e.fi[moi]) note = T('hud.attends');
+      else note = T('hud.tours', { n: n });
+      return { valeur: String(n), note: note };
+    },
+
+    entracte: function (e, M) {
+      var l = equipes(e), moi = e.eq[M.moi];
+      l.sort(function (a, b) { return e.rb[b] - e.rb[a] || e.rp[b] - e.rp[a] || a - b; });
+      return {
+        titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
+        lignes: l.map(function (t) {
+          var detail = T('ent.detail', { n: toursEquipe(e, t), p: justesManche(e, t) });
+          if (O.equipeEnJeu(e, t)) detail += ' · ' + T('ent.enJeu');
+          return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi), detail: detail, valeur: T('ent.points', { n: e.rp[t] }), moi: t === moi };
+        }),
+        suite: e.man + 1 < e.nm ? '' : T('ent.fin'),
+      };
+    },
+
+    evenement: function (ev, e, M) {
+      var type = ev[2], a = ev[3], b = ev[4], c = ev[5], moi = M.moi, S = F.scene;
+      if (type === EV.TOUR) {
+        F.jouerSon('tour');
+        F.jeu.annonce(T('hud.tour', { n: a, l: b }), { ms: 1300, petit: T('hud.regardez') });
+        S.acclamer(0.25, 0.8);
+      } else if (type === EV.FLECHE) {
+        if (b >= 4) {
+          F.jouerSon('piege'); S.secouer(0.05);
+          if (e.vi[moi] && !vu('piegeVu')) F.jeu.coach(T('aide.piege'), 4500);
+        } else F.jouerSon('fleche', { d: b & 3 });
+      } else if (type === EV.AVOUS) {
+        F.jouerSon('avous');
+        if (e.vi[moi]) {
+          F.jeu.annonce(T('hud.avous'), { gros: true, ms: 800 });
+          if (!vu('avousVu')) F.jeu.coach(T('conseil.avous'), 4500);
+          else if (!vu('rythmeVu')) F.jeu.coach(T('conseil.rythme'), 4500);
+        }
+      } else if (type === EV.PAS) {
+        if (a === moi) {
+          if (c === 2) { F.jouerSon('dejoue'); popSur(e, a, T('pop.piege'), 'gros'); if (!vu('dejoueVu')) F.jeu.coach(T('conseil.piegeDejoue'), 4000); }
+        } else sonLimite('pas', 110, { d: b });
+        var q = S.dalle(e, a, b);
+        S.emettre(q.x, 0.7, q.z, c === 2 ? 0xffd84a : F.couleur(e, a), a === moi ? 6 : 3, 0.6, 0.35, 5);
+      } else if (type === EV.FINI) {
+        var p = auPied(e, a);
+        if (a === moi) {
+          F.jouerSon('fini'); F.vibrer(25);
+          popSur(e, a, T(b ? 'pop.premier' : 'pop.juste'), 'gros');
+          S.confettis(p[0], p[1], 1.4, 30);
+          if (!vu('finiVu')) F.jeu.coach(T('conseil.fini'), 4000);
+        } else { sonLimite('pop', 120, { h: 2 }); S.confettis(p[0], p[1], 1, 8); }
+        S.acclamer(0.5, 0.9, F.couleur(e, a));
+      } else if (type === EV.TRAPPE) {
+        var pp = S.dalle(e, a, b);
+        S.emettre(pp.x, 0.7, pp.z, 0xff4a3a, a === moi ? 14 : 8, 1.1, 0.5, 6);
+        sonLimite('trappe', 90);
+        sonLimite('foule', 400);
+        S.acclamer(0.8, 1.1);
+        if (a === moi) {
+          F.vibrer(120); S.secouer(0.35);
+          F.jeu.annonce(T('hud.tombe'), { gros: true, ms: 1500 });
+          popSur(e, a, T('pop.oups'), 'gros');
+          F.jeu.coach(T(c === 3 ? 'conseil.trappePiege' : c === 2 ? 'conseil.trappeTard' : 'conseil.trappeFaux'), 4500);
+        }
+      } else if (type === EV.BRAVO) {
+        sonLimite('foule', 400);
+        S.acclamer(0.7, 1.2);
+        if (e.vi[moi]) F.jeu.annonce(T('hud.bravo'), { ms: 900 });
+      } else if (type === EV.GAGNE) {
+        F.jouerSon('foule');
+        S.acclamer(1, 3, a >= 0 ? F.couleurEquipe(a) : undefined);
+        if (a >= 0) {
+          F.jeu.annonce(T('hud.gagne', { nom: nomDe(e, a, moi) }), { ms: 2200 });
+          for (var x = 0; x < e.nc; x++) if (e.ac[x] && e.eq[x] === a && e.vi[x]) { var w = auPied(e, x); S.confettis(w[0], w[1], 2.2, 60); }
+          if (e.eq[moi] === a) F.jouerSon('fini');
+        } else F.jeu.annonce(T('hud.personne'), { ms: 2000 });
+      } else if (type === EV.SEUL) {
+        F.jeu.coach(T('conseil.seul'), 5000);
+      } else if (type === EV.DERNIER) {
+        F.jeu.annonce(T('hud.dernier'), { ms: 1400 });
+        if (!vu('dernierVu')) F.jeu.coach(T('conseil.dernier'), 3500);
+      }
+    },
+
+    // Conseil au premier « Partez ! » : le principe, puis la nouveauté de la partie.
+    aide: function (e) {
+      if (!P.vus.aideJeu) { P.vus.aideJeu = 1; return T('aide.jeu'); }
+      if (e.pg && !vu('aidePiege')) return T('aide.piege');
+      if (e.nt < e.n && !vu('aideEquipe')) return T('aide.equipe');
+      return T('aide.jeu');
+    },
+
+    // Bilan : équipes de la meilleure à la moins bonne (trophées, puis tours réussis, puis pas justes : la
+    // même règle que la simulation).
+    classement: function (e) {
+      var l = equipes(e);
+      l.sort(function (a, b) { return -O.devant(e, a, b) || a - b; });
+      var r = [], rang = 0;
+      for (var i = 0; i < l.length; i++) {
+        var t = l[i];
+        if (i === 0 || O.devant(e, l[i - 1], t) !== 0) rang = i + 1;
+        r.push({ t: t, rang: rang,
+          valeur: e.nm > 1 ? T('bilan.points', { n: e.pt[t] }) : T('bilan.tours', { n: e.tt[t] }),
+          detail: e.nm > 1 ? T('bilan.tours', { n: e.tt[t] }) : T('bilan.pas', { n: O.justes(e, t) }) });
+      }
+      return r;
+    },
+    etoiles: function (e, moi, L, gagne) {
+      var troisieme = L.pg ? e.npg[moi] >= L.b : e.npr[moi] >= L.b;
+      return (gagne ? 1 : 0) | (e.ntr[moi] >= L.a ? 2 : 0) | (troisieme ? 4 : 0);
+    },
+    defis: function (L) {
+      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T('defi.tours', { n: L.a }),
+        L.pg ? T('defi.pieges', { n: L.b }) : T('defi.premier', { n: L.b })];
+    },
+    infoNiveau: function (L) {
+      var nt = ntDe(L), qui;
+      if (!L.eq) qui = T('info.chacun', { n: L.n });
+      else if (nt === 2) qui = T('info.contre', { n: L.n / 2 });
+      else qui = T('info.duos', { t: nt, n: L.n / nt });
+      var l = [qui, T('carte.' + O.CARTES[L.ca]), T('info.rythme.' + L.ry)];
+      if (L.pg) l.push(T('info.pieges'));
+      l.push(T('info.duree', { d: F.duree(L.d * 1000) }));
+      return l.join(' · ');
+    },
+    texteNiveau: function (L, n) { return T('lecon.n' + n); },
+    stats: function (e, moi) {
+      var l = [[T('st.tours'), F.nombre(e.ntr[moi])], [T('st.pas'), F.nombre(e.npj[moi])]];
+      if (e.pg) l.push([T('st.pieges'), F.nombre(e.npg[moi])]);
+      l.push([T('st.premier'), F.nombre(e.npr[moi])]);
+      l.push([T('st.chutes'), F.nombre(e.nch[moi])]);
+      return l;
+    },
+    record: function (e, moi) { return e.ntr[moi]; },
+
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties entre
+    // robots (outils/sim.mjs apercus).
+    apercu: function (n) {
+      var A = [null,
+        { graine: 31, ticks: O.PREPARATION + 420, config: { niv: 10, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
+        { graine: 12, ticks: O.PREPARATION + 300, mode: 'equipes' },
+        { graine: 7, ticks: O.PREPARATION + 380, mode: 'chacun8' }][n] || null;
+      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
+      if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
+      return { graine: A.graine, ticks: A.ticks, config: A.config };
+    },
+    apercuApres: function (n, e) {
+      var M = F.jeu.M;
+      if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; }
+      F.$('annonce').textContent = '';
+      F.montrer('coach', false);
+    },
+  };
+})();
+/*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
  * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
  * ou en remplacer dans F.regles.sons : { nom: function (o, outils) } (outils.note, outils.bruit : ceux d'ici).
@@ -9916,6 +11472,311 @@ void main() {
       JEL_SAVE.boutonEffacer({ jeu: JEU, conteneur: $('optEffacer'), apres: function () { F.carriere = false; F.charger({ fe: { op: P.op } }); F.aller('titre'); } });
       peindreOptions();
       return partie;
+    },
+  };
+})();
+/*
+ * 70-lecons (Faux Pas en Direct) : petites animations de la fiche d'un niveau (dessin 2D, sans texte).
+ * L'écran géant (en haut ou à gauche) montre la suite flèche par flèche, ses pastilles en dessous ; ma croix
+ * de cinq dalles (vue du dessus) porte mon candidat cerclé de blanc. La dalle visée s'allume juste avant le pas.
+ *  croix    : trois flèches montrées, trois pas refaits, la suite est finie (étoile d'or).
+ *  trappe   : un pas vers la mauvaise dalle : la trappe s'ouvre, le candidat tombe.
+ *  rythme   : l'anneau autour de la dalle du centre se vide ; un pas le remplit ; trop tard : la trappe.
+ *  dernier  : quatre candidats, les autres tombent un à un ; je suis le dernier debout (confettis).
+ *  piege    : une flèche piège (rouge, rayée, bords en dents de scie) vers le haut : je fais le pas vers le bas.
+ *  equipe   : je tombe, mais mon coéquipier tient bon : notre équipe gagne.
+ *  vite     : cinq flèches très rapides, des pas serrés, un anneau plus court.
+ *  morceaux : six flèches, retenues en deux morceaux de trois (deux accolades sous les pastilles).
+ * F.lecons.jouer(canvas, n) → { arreter }.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, D = F.decor;
+  var PI = Math.PI;
+  var DX = [0, 1, 0, -1, 0], DY = [-1, 0, 1, 0, 0];   // sens 0 haut, 1 droite, 2 bas, 3 gauche, 4 centre
+  var ANGLE = [0, PI / 2, PI, -PI / 2];               // rotation de la flèche dessinée vers le haut
+
+  function suite(t0, pasT, l) { var r = []; for (var i = 0; i < l.length; i++) r.push([t0 + i * pasT, t0 + i * pasT + pasT * 0.78, l[i]]); return r; }
+  function pas(t0, pasT, l) { var r = []; for (var i = 0; i < l.length; i++) r.push([t0 + i * pasT, l[i]]); return r; }
+
+  // croix : { c (couleur), moi, pas: [[t, sens]], chute: [t, dalle], fini: t } ; anneau : [[début, fin]] pour moi ;
+  // evts : [t, 'etoile' | 'confetti' | 'eclat', croix, dalle].
+  var SCRIPTS = {
+    croix: {
+      duree: 7.4, ecran: suite(0.4, 0.85, [0, 1, 3]),
+      croix: [{ c: 0, moi: true, pas: pas(3.4, 0.8, [0, 1, 3]), fini: 5.0 }],
+      evts: [[5.0, 'etoile', 0, 4]],
+    },
+    trappe: {
+      duree: 7.0, ecran: suite(0.4, 0.9, [0, 3]),
+      croix: [{ c: 0, moi: true, pas: [[2.9, 0], [3.8, 2]], chute: [3.8, 2] }],
+      evts: [[3.8, 'eclat', 0, 2]],
+    },
+    rythme: {
+      duree: 8.0, ecran: suite(0.3, 0.7, [0, 1, 2, 1]),
+      croix: [{ c: 0, moi: true, pas: pas(3.9, 0.7, [0, 1, 2]), chute: [6.5, 4] }],
+      anneau: [[3.2, 4.4], [3.9, 5.1], [4.6, 5.8], [5.3, 6.5]],
+      evts: [[6.5, 'eclat', 0, 4]],
+    },
+    dernier: {
+      duree: 7.6, ecran: suite(0.35, 0.8, [0, 1, 0]),
+      croix: [
+        { c: 0, moi: true, pas: pas(3.0, 0.7, [0, 1, 0]), fini: 4.5 },
+        { c: 1, pas: [[3.1, 0]], chute: [3.8, 3] },
+        { c: 3, pas: [[3.3, 2]], chute: [3.3, 2] },
+        { c: 2, pas: [[3.2, 0], [3.9, 1]], chute: [4.6, 2] },
+      ],
+      evts: [[3.3, 'eclat', 2, 2], [3.8, 'eclat', 1, 3], [4.6, 'eclat', 3, 2], [5.0, 'confetti', 0, 4]],
+    },
+    piege: {
+      duree: 7.6, ecran: [[0.4, 1.25, 0], [1.5, 2.6, 4]],
+      croix: [{ c: 0, moi: true, pas: [[3.3, 0], [4.3, 2]], fini: 4.5 }],
+      evts: [[4.3, 'etoile', 0, 2]],
+      indice: [2.7, 4.3],
+    },
+    equipe: {
+      duree: 7.8, ecran: suite(0.35, 0.8, [1, 0, 3]),
+      croix: [
+        { c: 0, moi: true, pas: [[3.0, 1]], chute: [3.7, 2] },
+        { c: 0, pas: pas(3.1, 0.75, [1, 0, 3]), fini: 4.8 },
+        { c: 1, pas: [[3.2, 1]], chute: [3.9, 1] },
+        { c: 1, pas: [[3.3, 1], [4.0, 0]], chute: [4.6, 1] },
+      ],
+      evts: [[3.7, 'eclat', 0, 2], [3.9, 'eclat', 2, 1], [4.6, 'eclat', 3, 1], [5.0, 'confetti', 1, 4], [5.0, 'confetti', 0, 4]],
+    },
+    vite: {
+      duree: 6.2, ecran: suite(0.3, 0.42, [0, 3, 1, 0, 2]),
+      croix: [{ c: 0, moi: true, pas: pas(2.9, 0.42, [0, 3, 1, 0, 2]), fini: 4.75 }],
+      anneau: [[2.55, 3.2], [2.9, 3.55], [3.32, 3.97], [3.74, 4.39], [4.16, 4.81]],
+      evts: [[4.75, 'etoile', 0, 4]],
+    },
+    morceaux: {
+      duree: 9.0, ecran: suite(0.3, 0.6, [0, 1, 0, 3, 2, 3]),
+      croix: [{ c: 0, moi: true, pas: [[4.4, 0], [5.0, 1], [5.6, 0], [6.4, 3], [7.0, 2], [7.6, 3]], fini: 7.8 }],
+      groupes: [[0, 3], [3, 6]],
+      evts: [[7.8, 'etoile', 0, 4]],
+    },
+  };
+  function lecon(n) {
+    return ({ 1: 'croix', 2: 'trappe', 3: 'rythme', 4: 'dernier', 5: 'piege', 6: 'equipe', 7: 'dernier', 8: 'vite', 9: 'morceaux',
+      10: 'piege', 11: 'equipe', 12: 'vite', 13: 'equipe', 14: 'dernier', 15: 'piege', 16: 'dernier', 17: 'equipe', 18: 'piege',
+      19: 'equipe', 20: 'dernier' })[n] || 'croix';
+  }
+
+  function css(c, a) { return 'rgba(' + ((c >> 16) & 255) + ',' + ((c >> 8) & 255) + ',' + (c & 255) + ',' + (a === undefined ? 1 : a) + ')'; }
+  function arrondi(c, x, y, l, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + l - r, y); c.quadraticCurveTo(x + l, y, x + l, y + r); c.lineTo(x + l, y + h - r);
+    c.quadraticCurveTo(x + l, y + h, x + l - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+  function lisse(f) { f = f < 0 ? 0 : f > 1 ? 1 : f; return f * f * (3 - 2 * f); }
+
+  // Flèche de l'écran (normale : blanche au halo bleu-vert ; piège : rouge et jaune rayée, dents de scie).
+  function fleche(c, x, y, n, v, pop) {
+    c.save();
+    c.translate(x, y); c.rotate(ANGLE[v & 3]); c.scale(pop, pop); c.translate(-n / 2, -n / 2);
+    if (v >= 4) {
+      c.shadowColor = '#ff3a2a'; c.shadowBlur = n * 0.25;
+      D.cheminPiege(c, n); c.fillStyle = '#ff2a2a'; c.fill(); c.shadowBlur = 0;
+      c.save(); D.cheminPiege(c, n); c.clip();
+      c.fillStyle = '#ffd400';
+      for (var k = -n; k < n * 2; k += n * 0.16) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + n * 0.08, 0); c.lineTo(k + n * 0.08 - n, n); c.lineTo(k - n, n); c.closePath(); c.fill(); }
+      c.restore();
+      D.cheminPiege(c, n); c.lineWidth = n * 0.04; c.strokeStyle = '#1a0606'; c.stroke();
+    } else {
+      c.shadowColor = '#5ef0ff'; c.shadowBlur = n * 0.22;
+      D.cheminFleche(c, n); c.fillStyle = '#e9feff'; c.fill(); c.shadowBlur = 0;
+      c.lineWidth = n * 0.035; c.strokeStyle = '#33d9ff'; c.stroke();
+    }
+    c.restore();
+  }
+
+  // Décor : plateau de nuit, deux projecteurs, rangée de public en ombres.
+  function fond(c, W, H, t) {
+    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120a2e'); g.addColorStop(0.62, '#1d1246'); g.addColorStop(1, '#0a0718');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    [[W * 0.12, '#ff5fd2', 0.5], [W * 0.88, '#37e1ff', 1.7]].forEach(function (p) {
+      var a = Math.sin(t * 0.9 + p[2]) * 0.25;
+      c.save(); c.translate(p[0], -10); c.rotate(a);
+      var gg = c.createLinearGradient(0, 0, 0, H); gg.addColorStop(0, p[1]); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = 0.22; c.fillStyle = gg; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(90, H + 20); c.lineTo(-90, H + 20); c.closePath(); c.fill();
+      c.restore();
+    });
+    c.globalAlpha = 1;
+    c.fillStyle = '#0b0820';
+    for (var i = 0; i < 24; i++) {
+      var x = (i + 0.5) * W / 24, h = 10 + Math.abs(Math.sin(t * 6 + i * 1.7)) * 3;
+      c.beginPath(); c.arc(x, H - h, 9, 0, PI * 2); c.fill(); c.fillRect(x - 11, H - h, 22, h + 2);
+    }
+  }
+
+  // Rang de la flèche montrée à l'instant t (−1 : aucune) ; nombre de flèches déjà montrées.
+  function montree(sc, t) { for (var i = 0; i < sc.ecran.length; i++) if (t >= sc.ecran[i][0] && t < sc.ecran[i][1]) return i; return -1; }
+  function dejaMontrees(sc, t) { var n = 0; for (var i = 0; i < sc.ecran.length; i++) if (t >= sc.ecran[i][0]) n++; return n; }
+  function finMontre(sc) { return sc.ecran[sc.ecran.length - 1][1]; }
+  function pasFaits(p, t) { var n = 0; for (var i = 0; i < (p.pas || []).length; i++) if (t >= p.pas[i][0] && !(p.chute && p.pas[i][0] >= p.chute[0] && p.pas[i][1] === p.chute[1])) n++; return n; }
+
+  function ecran(c, E, sc, t) {
+    // Cadre et rampes de lampes.
+    arrondi(c, E.x - 8, E.y - 8, E.l + 16, E.h + 16, 16); c.fillStyle = '#2a2840'; c.fill();
+    for (var k = 0; k < 9; k++) {
+      var lx = E.x + (k + 0.5) * E.l / 9, on = (Math.floor(t * 4) + k) & 1;
+      c.fillStyle = on ? '#fff3c0' : '#8a7a4a'; c.beginPath(); c.arc(lx, E.y - 4, 3, 0, PI * 2); c.fill(); c.beginPath(); c.arc(lx, E.y + E.h + 4, 3, 0, PI * 2); c.fill();
+    }
+    var i = montree(sc, t), apres = t >= finMontre(sc);
+    var g = c.createRadialGradient(E.x + E.l / 2, E.y + E.h * 0.45, 0, E.x + E.l / 2, E.y + E.h / 2, E.l * 0.7);
+    g.addColorStop(0, i >= 0 ? '#2a3c8a' : '#1b2458'); g.addColorStop(1, '#0c102c');
+    arrondi(c, E.x, E.y, E.l, E.h, 10); c.fillStyle = g; c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (var gx = E.x + 6; gx < E.x + E.l; gx += 8) for (var gy = E.y + 6; gy < E.y + E.h; gy += 8) c.fillRect(gx, gy, 2, 2);
+    if (i >= 0) {
+      var s = sc.ecran[i], pop = 0.7 + 0.3 * lisse((t - s[0]) / 0.15);
+      fleche(c, E.x + E.l / 2, E.y + E.h * 0.44, Math.min(E.l, E.h) * 0.62, s[2], pop);
+    }
+    // Pastilles : allumées pendant la suite, puis mes pas faits (dans ma couleur).
+    var L = sc.ecran.length, moi = sc.croix[0], faits = pasFaits(moi, t), n = dejaMontrees(sc, t);
+    var esp = Math.min(22, (E.l - 30) / L), r = Math.min(7, esp * 0.36), y = E.y + E.h - 14;
+    for (var j = 0; j < L; j++) {
+      var x = E.x + E.l / 2 + (j - (L - 1) / 2) * esp, fill;
+      if (!apres) fill = j < n ? '#ffffff' : 'rgba(255,255,255,0.2)';
+      else if (moi.chute && t >= moi.chute[0]) fill = j < faits ? css(F.COULEURS[moi.c]) : 'rgba(255,80,80,0.45)';
+      else if (moi.fini && t >= moi.fini) fill = '#ffd84a';
+      else fill = j < faits ? css(F.COULEURS[moi.c]) : j === faits ? 'rgba(255,255,255,' + (0.5 + 0.4 * Math.sin(t * 9)).toFixed(2) + ')' : 'rgba(255,255,255,0.2)';
+      c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(x, y, r + 2, 0, PI * 2); c.fill();
+      c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill();
+    }
+    // Morceaux à retenir : une accolade sous chaque groupe de pastilles.
+    (sc.groupes || []).forEach(function (gr, q) {
+      if (dejaMontrees(sc, t) < gr[1] && !apres) return;
+      var x0 = E.x + E.l / 2 + (gr[0] - (L - 1) / 2) * esp - r, x1 = E.x + E.l / 2 + (gr[1] - 1 - (L - 1) / 2) * esp + r, yb = y + r + 5;
+      c.strokeStyle = q ? '#ff9ae6' : '#7ff6ff'; c.lineWidth = 2.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0, yb - 3); c.lineTo(x0, yb); c.lineTo(x1, yb); c.lineTo(x1, yb - 3); c.moveTo((x0 + x1) / 2, yb); c.lineTo((x0 + x1) / 2, yb + 4); c.stroke();
+    });
+  }
+
+  // Dalle vue du dessus : verre sombre, bord à la couleur du candidat, petite flèche vers l'extérieur.
+  function dalle(c, x, y, s, d, couleur, etat) {
+    var h = s * 0.46;
+    if (etat === 'trou') {
+      c.fillStyle = '#ff3a2a'; c.fillRect(x - h, y - h, 2 * h, 2 * h);
+      for (var i = 1; i < 6; i++) { var m = h * (1 - i / 6.5), v = Math.round(120 * (1 - i / 5)); c.fillStyle = 'rgb(' + v + ',' + Math.round(v * 0.2) + ',' + Math.round(v * 0.25) + ')'; c.fillRect(x - m, y - m, 2 * m, 2 * m); }
+      return;
+    }
+    arrondi(c, x - h, y - h, 2 * h, 2 * h, s * 0.1);
+    c.fillStyle = etat === 'allume' ? '#ffffff' : etat === 'or' ? '#ffd84a' : etat === 'eteint' ? '#2c2c38' : css(couleur, 0.5);
+    c.fill();
+    c.lineWidth = Math.max(2, s * 0.06); c.strokeStyle = etat === 'vise' ? '#ffffff' : etat === 'eteint' ? '#555566' : css(couleur); c.stroke();
+    if (etat === 'vise') { c.lineWidth = Math.max(2, s * 0.05); c.strokeStyle = 'rgba(255,255,255,0.6)'; arrondi(c, x - h - 4, y - h - 4, 2 * h + 8, 2 * h + 8, s * 0.14); c.stroke(); }
+    c.fillStyle = etat === 'allume' || etat === 'or' ? 'rgba(20,20,40,0.6)' : 'rgba(255,255,255,0.75)';
+    if (d < 4) { c.save(); c.translate(x, y); c.rotate(ANGLE[d]); c.translate(-s * 0.2, -s * 0.2); D.cheminFleche(c, s * 0.4); c.fill(); c.restore(); }
+    else { c.beginPath(); c.arc(x, y, s * 0.07, 0, PI * 2); c.fill(); }
+  }
+
+  // Saut en cours : [avancement 0..1, sens] ou null.
+  function saut(p, t) {
+    for (var i = 0; i < (p.pas || []).length; i++) { var q = (t - p.pas[i][0]) / 0.45; if (q >= 0 && q < 1) return [q, p.pas[i][1]]; }
+    return null;
+  }
+  function croix(c, cx, cy, s, p, t, sc) {
+    var couleur = F.COULEURS[p.c], tombe = p.chute && t >= p.chute[0], fini = p.fini && t >= p.fini, k = s * 1.08;
+    // Prochain pas (la dalle visée s'allume juste avant).
+    var vise = -1;
+    for (var i = 0; i < (p.pas || []).length; i++) if (t < p.pas[i][0] && t > p.pas[i][0] - 0.35 && !(p.chute && p.pas[i][0] >= p.chute[0])) { vise = p.pas[i][1]; break; }
+    var sa = saut(p, t);
+    for (var d = 4; d >= 0; d--) {
+      var x = cx + DX[d] * k, y = cy + DY[d] * k, etat = '';
+      if (tombe && p.chute[1] === d && t - p.chute[0] < 2.6) etat = 'trou';
+      else if (tombe) etat = 'eteint';
+      else if (fini) etat = 'or';
+      else if (sa && sa[1] === d && sa[0] < 0.7) etat = 'allume';
+      else if (vise === d) etat = 'vise';
+      dalle(c, x, y, s, d, couleur, etat);
+    }
+    // Anneau du temps (moi), sur la dalle du centre.
+    if (p.moi && sc.anneau && !tombe && !fini) {
+      var seg = null;
+      for (var a = 0; a < sc.anneau.length; a++) if (t >= sc.anneau[a][0]) seg = sc.anneau[a];
+      if (seg) {
+        var fr = Math.max(0, 1 - (t - seg[0]) / (seg[1] - seg[0]));
+        c.lineWidth = s * 0.1; c.strokeStyle = 'rgba(30,25,50,0.8)'; c.beginPath(); c.arc(cx, cy, s * 0.38, 0, PI * 2); c.stroke();
+        c.strokeStyle = fr > 0.5 ? '#ffffff' : fr > 0.25 ? '#ffd84a' : '#ff4a4a';
+        c.beginPath(); c.arc(cx, cy, s * 0.38, -PI / 2, -PI / 2 + fr * PI * 2); c.stroke();
+      }
+    }
+    // Le candidat (vu du dessus) : il saute vers la dalle et revient ; tombé, il rapetisse dans le trou.
+    var px = cx, py = cy, taille = 1;
+    if (sa && !tombe) {
+      var q = sa[0], aller = q < 0.5 ? lisse(q * 2) : 1 - lisse((q - 0.5) * 2);
+      px += DX[sa[1]] * k * aller; py += DY[sa[1]] * k * aller; taille = 1 + Math.sin(q * PI) * 0.25;
+    }
+    if (tombe) {
+      var f = (t - p.chute[0]) / 0.9;
+      if (f >= 1) return;
+      px = cx + DX[p.chute[1]] * k; py = cy + DY[p.chute[1]] * k; taille = 1 - f;
+    }
+    var R = s * 0.26 * taille;
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(px + 3, py + 4, R, 0, PI * 2); c.fill();
+    c.fillStyle = css(couleur); c.beginPath(); c.arc(px, py, R, 0, PI * 2); c.fill();
+    c.fillStyle = '#ffe2cc'; c.beginPath(); c.arc(px, py - R * 0.15, R * 0.55, 0, PI * 2); c.fill();
+    if (p.moi) { c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(px, py, R + 4, 0, PI * 2); c.stroke(); }
+    if (fini) {
+      for (var b = 0; b < 2; b++) { var ab = t * 6 + b * PI; c.fillStyle = css(couleur); c.beginPath(); c.arc(px + Math.cos(ab) * R * 1.25, py - R * 0.8 + Math.sin(ab) * R * 0.3, R * 0.22, 0, PI * 2); c.fill(); }
+    }
+  }
+
+  function etoile(c, x, y, r, couleur) {
+    c.fillStyle = couleur; c.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -PI / 2 + i * PI / 5, rr = i & 1 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath(); c.fill();
+  }
+  var TEINTES = ['#ffd84a', '#ff5fd2', '#37e1ff', '#ffffff', '#7dff7a', '#ff8a3d'];
+
+  function dessiner(ctx, cv, sc, t) {
+    var W = cv.width, H = cv.height, plusieurs = sc.croix.length > 1;
+    fond(ctx, W, H, t);
+    var E = plusieurs ? { x: W / 2 - 120, y: 20, l: 240, h: 118 } : { x: 40, y: 70, l: 250, h: 196 };
+    ecran(ctx, E, sc, t);
+    var s = plusieurs ? 32 : 60, places = [];
+    sc.croix.forEach(function (p, i) {
+      var x = plusieurs ? W * (0.125 + i * 0.25) : 470, y = plusieurs ? 262 : 186;
+      places.push([x, y]);
+      croix(ctx, x, y, s, p, t, sc);
+    });
+    // Indice de la flèche piège : la flèche montrée, petite, et la bonne dalle (le sens opposé) qui clignote.
+    if (sc.indice && t >= sc.indice[0] && t < sc.indice[1]) {
+      var pl = places[0], k = s * 1.08, on = Math.sin(t * 10) > 0;
+      fleche(ctx, pl[0] + 2.1 * k, pl[1] - 1.1 * k, 34, 4, 1);
+      ctx.strokeStyle = on ? '#ffd84a' : 'rgba(255,216,74,0.35)'; ctx.lineWidth = 4;
+      arrondi(ctx, pl[0] - s * 0.55, pl[1] + k - s * 0.55, s * 1.1, s * 1.1, 10); ctx.stroke();
+    }
+    // Évènements : étoile d'or, éclat rouge de la trappe, confettis.
+    sc.evts.forEach(function (ev) {
+      var u = (t - ev[0]) / 1.2;
+      if (u < 0 || u > 1) return;
+      var pl = places[ev[2]], k = s * 1.08, x = pl[0] + DX[ev[3]] * k, y = pl[1] + DY[ev[3]] * k;
+      if (ev[1] === 'etoile') etoile(ctx, x, y - s * (0.6 + u * 0.8), s * 0.36 * (1 - u * 0.3), 'rgba(255,207,58,' + (1 - u * 0.6).toFixed(2) + ')');
+      else if (ev[1] === 'eclat') {
+        ctx.strokeStyle = 'rgba(255,90,60,' + (1 - u).toFixed(2) + ')'; ctx.lineWidth = 3;
+        for (var a = 0; a < 10; a++) { var ang = a * PI / 5 + 0.2, r0 = s * (0.35 + u * 0.5), r1 = r0 + s * 0.3; ctx.beginPath(); ctx.moveTo(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0); ctx.lineTo(x + Math.cos(ang) * r1, y + Math.sin(ang) * r1); ctx.stroke(); }
+      } else if (ev[1] === 'confetti') {
+        for (var q = 0; q < 26; q++) {
+          var cx = x + Math.sin(q * 7.1) * s * 1.6 + Math.sin(t * 3 + q) * 4, cy = y - s * 2.2 + u * s * 2.6 + Math.cos(q * 3.3) * s * 0.8;
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 5 + q); ctx.fillStyle = TEINTES[q % TEINTES.length]; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore();
+        }
+      }
+    });
+  }
+
+  F.lecons = {
+    jouer: function (cv, n) {
+      var sc = SCRIPTS[lecon(n)], ctx = cv.getContext('2d'), t0 = performance.now(), id = 0, fini = false;
+      function image() {
+        if (fini) return;
+        dessiner(ctx, cv, sc, ((performance.now() - t0) / 1000) % sc.duree);
+        id = requestAnimationFrame(image);
+      }
+      image();
+      return { arreter: function () { fini = true; cancelAnimationFrame(id); } };
     },
   };
 })();
