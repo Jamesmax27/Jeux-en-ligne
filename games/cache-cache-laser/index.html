@@ -2876,7 +2876,8 @@
   var PLACES = [null, [0], [0, 4], [0, 3, 5], [0, 2, 4, 6], [0, 2, 3, 5, 6], [0, 1, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]];
 
   // Force d'un robot (1 à 5). Tous marchent à la vitesse d'un joueur ; ils ne savent que ce que voit leur
-  // équipe. re : temps de réaction (ticks) entre le moment où il voit un adversaire et son premier tir ;
+  // équipe. re : temps de réaction (ticks) entre le moment où il voit un adversaire et son premier tir, au plus
+  // court (de re à 3 re, au hasard) ;
   // d : délai entre deux décisions (ticks) ; err : chance sur 100 de se tromper de direction en visant ;
   // tir : chance sur 100 de tirer à chaque décision quand il est aligné ; mem : combien de temps il garde
   // en tête la dernière place où son équipe a vu un adversaire (ticks) ; chasse : il y va (0 : il erre).
@@ -3327,10 +3328,11 @@
       tc: z8(0), th: z8(0), ns: z8(0), nv: z8(0), nk: z8(0),
       ms: z8(0), pt: z8(0), tt: z8(0), rp: z8(0), rb: z8(0),
       rk: z8(0), rb_: z8(-1), rv: z8(0), rmx: z8(0), rmy: z8(0), rmk: z8(-1),
-      rex: z8(0), rey: z8(0), rek: z8(-1), rpx: z8(0), rpy: z8(0), rpk: z8(0), ra: z8(0),
+      rex: z8(0), rey: z8(0), rek: z8(-1), rpx: z8(0), rpy: z8(0), rpk: z8(0), ra: z8(0), rr: z8(0),
       ev: [], ne: 0,
     };
     var alea = TR.aleaDe(e);
+    for (c = 0; c < CAMPS; c++) e.rr[c] = alea(0x7fffffff) + 1;     // graine du hasard de chaque robot
     for (c = 0; c < n; c++) { e.ac[c] = 1; e.eq[c] = eqs[c]; }
     placer(e);
     // Labyrinthes des manches : la carrière impose le sien ; en ligne, trois labyrinthes différents.
@@ -3417,7 +3419,8 @@
      (rejeu et reprise identiques). Jamais de connaissance de toute l'arène.
      Mémoire par camp : rk (prochaine réflexion), rb_ (adversaire visé), rv (tick où il l'a repéré),
      rmx, rmy, rmk (dernière place vue, et quand), rex, rey, rek (pièce à fouiller, et quand choisie),
-     rpx, rpy, rpk (place au dernier contrôle d'immobilité, et tick du prochain contrôle), ra (arrêté jusqu'à ce tick). */
+     rpx, rpy, rpk (place au dernier contrôle d'immobilité, et tick du prochain contrôle), ra (arrêté jusqu'à ce tick),
+     rr (graine de son hasard). */
 
   function ennemisDe(e, c) {
     var m = 0;
@@ -3487,8 +3490,22 @@
     e.rex[c] = x; e.rey[c] = y; e.rek[c] = k;
   }
 
-  function bot(e, c, niveau, alea) {
-    var ordres = [];
+  // Hasard propre à chaque robot (graine dans l'état, e.rr) : l'ordre dans lequel le moteur fait réfléchir
+  // les robots ne change rien à leurs tirages (mêmes calculs que le hasard du moteur).
+  function aleaRobot(e, c) {
+    return function (n) {
+      n = n | 0;
+      if (n <= 1) return 0;
+      var a = ((e.rr[c] >>> 0) + 0x6D2B79F5) >>> 0;
+      e.rr[c] = a;
+      var t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) % n;
+    };
+  }
+
+  function bot(e, c, niveau) {
+    var ordres = [], alea = aleaRobot(e, c);
     if (e.ph !== 1 || !e.vi[c]) {
       if (e.jx[c] || e.jy[c]) ordres.push([1, 0, 0]);
       return ordres;
@@ -3500,7 +3517,10 @@
     if (aVue) {
       // Un adversaire en vue : le repérer (temps de réaction), se tourner vers lui, tirer.
       var o = plusProche(e, c, aVue);
-      if (o !== e.rb_[c]) { e.rb_[c] = o; e.rv[c] = k + alea(F.re + 1); }
+      // Délai de réaction : de F.re à 3 F.re ticks (premier tir au plus tôt F.re ticks après l'avoir vu). Il
+      // varie assez d'un robot à l'autre pour que deux robots qui se découvrent ensemble tirent rarement au
+      // même tick (ils sortiraient tous les deux).
+      if (o !== e.rb_[c]) { e.rb_[c] = o; e.rv[c] = k + alea(2 * F.re + 1); }
       e.rmx[c] = e.px[o]; e.rmy[c] = e.py[o]; e.rmk[c] = k;
       var d = cranVers(e.px[o] - e.px[c], e.py[o] - e.py[c]);
       if (k - e.rv[c] >= F.re) {
@@ -8777,8 +8797,9 @@ void main() {
   // regarde ; la face tournée vers une pièce vue s'éclaire, celle tournée vers une pièce cachée reste sombre.
   // Le dessus (tourné vers le ciel) se lit sur place : les rayons de 20-scene entrent dans la cloison.
   var BRUME = D.BRUME = { uMasque: { value: null }, uCadre: { value: new Float32Array([-12, -12, 1 / 24, 0]) } };   // tableau : pas de Vector4 dans le Three.js réduit
-  // Éclairement de chaque genre de matière : [jamais vu, déjà vu] (1 quand c'est vu en ce moment).
-  var SOMBRE = { sol: [0.1, 0.36], mur: [0.1, 0.42], lum: [0.05, 0.4], air: [0.12, 0.3] };
+  // Éclairement de chaque genre de matière : [jamais vu, déjà vu] (1 quand c'est vu en ce moment). Facteurs
+  // linéaires, avant le passage en sRGB : 0,02 s'affiche à peu près à 15 % de la clarté, 0,14 à 40 %.
+  var SOMBRE = { sol: [0.018, 0.13], mur: [0.022, 0.15], lum: [0.012, 0.14], air: [0.03, 0.1] };
   D.brumer = function (m, genre) {
     var avant = m.onBeforeCompile, cleAvant = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
     var s = SOMBRE[genre] || SOMBRE.sol, face = genre === 'mur' || genre === 'lum';
@@ -9553,7 +9574,7 @@ void main() {
   // Deux toiles carrées couvrant [−C, C]² : « memoire » (vert, tout ce qu'on a vu dans la manche) et « masque »
   // (mémoire + rouge : ce qu'on voit en ce moment), envoyée telle quelle à la carte graphique (filtre linéaire,
   // sans mipmaps, sans conversion de couleurs). Repeinte quand le tick ou les yeux changent, jamais à chaque image.
-  var MQ = { cle: '', cleMem: '', w: 0, C: 12, n: 0, cos: null, sin: null };
+  var MQ = S.MQ = { cle: '', cleMem: '', w: 0, C: 12, n: 0, cos: null, sin: null };
   function construireMasque() {
     var t = A.qualite > 1 ? 256 : A.qualite > 0 ? 192 : 128;
     MQ.taille = t;

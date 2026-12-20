@@ -83,7 +83,8 @@
   var PLACES = [null, [0], [0, 4], [0, 3, 5], [0, 2, 4, 6], [0, 2, 3, 5, 6], [0, 1, 3, 4, 5, 7], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]];
 
   // Force d'un robot (1 à 5). Tous marchent à la vitesse d'un joueur ; ils ne savent que ce que voit leur
-  // équipe. re : temps de réaction (ticks) entre le moment où il voit un adversaire et son premier tir ;
+  // équipe. re : temps de réaction (ticks) entre le moment où il voit un adversaire et son premier tir, au plus
+  // court (de re à 3 re, au hasard) ;
   // d : délai entre deux décisions (ticks) ; err : chance sur 100 de se tromper de direction en visant ;
   // tir : chance sur 100 de tirer à chaque décision quand il est aligné ; mem : combien de temps il garde
   // en tête la dernière place où son équipe a vu un adversaire (ticks) ; chasse : il y va (0 : il erre).

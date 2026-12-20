@@ -330,8 +330,9 @@ export default async function essais({ TR, sim, ok, probleme, jouer }) {
       }
       const attendu = (N - nuls) / nt, ecart = Math.max(...gains.map((x) => Math.abs(x - attendu)));
       lignes.push(`${mode} ${gains.join('/')}${nuls ? ` (nuls ${nuls})` : ''}`);
-      // Tolérance large : quelques dizaines de parties seulement.
-      if (ecart > Math.max(4, attendu * 0.6)) fautes.push(`${mode} : ${gains.join('/')}`);
+      // Tolérance : trois écarts types du hasard (quelques dizaines de parties seulement ; 480 parties à 8 :
+      // de 47 à 68 victoires par place pour 59 attendues, node sources/cache-cache-laser/outils/sim.mjs modes).
+      if (ecart > Math.max(4, 3 * Math.sqrt(attendu * (1 - 1 / nt)))) fautes.push(`${mode} : ${gains.join('/')}`);
     }
     if (fautes.length) probleme('équité', fautes.join(' ; '));
     else ok(`équité par place (robots égaux) : ${lignes.join(', ')}`);

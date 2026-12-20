@@ -4,7 +4,8 @@
      (rejeu et reprise identiques). Jamais de connaissance de toute l'arène.
      Mémoire par camp : rk (prochaine réflexion), rb_ (adversaire visé), rv (tick où il l'a repéré),
      rmx, rmy, rmk (dernière place vue, et quand), rex, rey, rek (pièce à fouiller, et quand choisie),
-     rpx, rpy, rpk (place au dernier contrôle d'immobilité, et tick du prochain contrôle), ra (arrêté jusqu'à ce tick). */
+     rpx, rpy, rpk (place au dernier contrôle d'immobilité, et tick du prochain contrôle), ra (arrêté jusqu'à ce tick),
+     rr (graine de son hasard). */
 
   function ennemisDe(e, c) {
     var m = 0;
@@ -74,8 +75,22 @@
     e.rex[c] = x; e.rey[c] = y; e.rek[c] = k;
   }
 
-  function bot(e, c, niveau, alea) {
-    var ordres = [];
+  // Hasard propre à chaque robot (graine dans l'état, e.rr) : l'ordre dans lequel le moteur fait réfléchir
+  // les robots ne change rien à leurs tirages (mêmes calculs que le hasard du moteur).
+  function aleaRobot(e, c) {
+    return function (n) {
+      n = n | 0;
+      if (n <= 1) return 0;
+      var a = ((e.rr[c] >>> 0) + 0x6D2B79F5) >>> 0;
+      e.rr[c] = a;
+      var t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) % n;
+    };
+  }
+
+  function bot(e, c, niveau) {
+    var ordres = [], alea = aleaRobot(e, c);
     if (e.ph !== 1 || !e.vi[c]) {
       if (e.jx[c] || e.jy[c]) ordres.push([1, 0, 0]);
       return ordres;
@@ -87,7 +102,10 @@
     if (aVue) {
       // Un adversaire en vue : le repérer (temps de réaction), se tourner vers lui, tirer.
       var o = plusProche(e, c, aVue);
-      if (o !== e.rb_[c]) { e.rb_[c] = o; e.rv[c] = k + alea(F.re + 1); }
+      // Délai de réaction : de F.re à 3 F.re ticks (premier tir au plus tôt F.re ticks après l'avoir vu). Il
+      // varie assez d'un robot à l'autre pour que deux robots qui se découvrent ensemble tirent rarement au
+      // même tick (ils sortiraient tous les deux).
+      if (o !== e.rb_[c]) { e.rb_[c] = o; e.rv[c] = k + alea(2 * F.re + 1); }
       e.rmx[c] = e.px[o]; e.rmy[c] = e.py[o]; e.rmk[c] = k;
       var d = cranVers(e.px[o] - e.px[c], e.py[o] - e.py[c]);
       if (k - e.rv[c] >= F.re) {

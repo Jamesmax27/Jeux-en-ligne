@@ -401,10 +401,11 @@
       tc: z8(0), th: z8(0), ns: z8(0), nv: z8(0), nk: z8(0),
       ms: z8(0), pt: z8(0), tt: z8(0), rp: z8(0), rb: z8(0),
       rk: z8(0), rb_: z8(-1), rv: z8(0), rmx: z8(0), rmy: z8(0), rmk: z8(-1),
-      rex: z8(0), rey: z8(0), rek: z8(-1), rpx: z8(0), rpy: z8(0), rpk: z8(0), ra: z8(0),
+      rex: z8(0), rey: z8(0), rek: z8(-1), rpx: z8(0), rpy: z8(0), rpk: z8(0), ra: z8(0), rr: z8(0),
       ev: [], ne: 0,
     };
     var alea = TR.aleaDe(e);
+    for (c = 0; c < CAMPS; c++) e.rr[c] = alea(0x7fffffff) + 1;     // graine du hasard de chaque robot
     for (c = 0; c < n; c++) { e.ac[c] = 1; e.eq[c] = eqs[c]; }
     placer(e);
     // Labyrinthes des manches : la carrière impose le sien ; en ligne, trois labyrinthes différents.

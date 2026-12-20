@@ -49,8 +49,9 @@
   // regarde ; la face tournée vers une pièce vue s'éclaire, celle tournée vers une pièce cachée reste sombre.
   // Le dessus (tourné vers le ciel) se lit sur place : les rayons de 20-scene entrent dans la cloison.
   var BRUME = D.BRUME = { uMasque: { value: null }, uCadre: { value: new Float32Array([-12, -12, 1 / 24, 0]) } };   // tableau : pas de Vector4 dans le Three.js réduit
-  // Éclairement de chaque genre de matière : [jamais vu, déjà vu] (1 quand c'est vu en ce moment).
-  var SOMBRE = { sol: [0.1, 0.36], mur: [0.1, 0.42], lum: [0.05, 0.4], air: [0.12, 0.3] };
+  // Éclairement de chaque genre de matière : [jamais vu, déjà vu] (1 quand c'est vu en ce moment). Facteurs
+  // linéaires, avant le passage en sRGB : 0,02 s'affiche à peu près à 15 % de la clarté, 0,14 à 40 %.
+  var SOMBRE = { sol: [0.018, 0.13], mur: [0.022, 0.15], lum: [0.012, 0.14], air: [0.03, 0.1] };
   D.brumer = function (m, genre) {
     var avant = m.onBeforeCompile, cleAvant = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
     var s = SOMBRE[genre] || SOMBRE.sol, face = genre === 'mur' || genre === 'lum';
