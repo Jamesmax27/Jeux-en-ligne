@@ -168,7 +168,7 @@
         S.acclamer(1.6);
         if (a === moi) {
           F.jouerSon('touche'); F.vibrer(90); S.secouer(0.35);
-          F.jeu.annonce(T('hud.touche'), { ms: 1700, petit: T('hud.touchePetit') });
+          F.jeu.annonce(T('hud.touche'), { ms: 1700, petit: T(e.man + 1 < e.nm ? 'hud.touchePetitSuite' : 'hud.touchePetit') });
           if (pousse >= 0 && !vu('renverseSorti')) F.jeu.coach(T('conseil.renverse'), 4500);
           else if (e.gT[b] && !vu('hauteRatee')) F.jeu.coach(T('conseil.haute'), 4500);
           else F.jeu.coach(T(e.man + 1 < e.nm ? 'conseil.touche' : 'conseil.toucheFin'), 3500);

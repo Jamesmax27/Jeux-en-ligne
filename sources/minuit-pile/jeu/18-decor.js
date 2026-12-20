@@ -203,7 +203,6 @@
       bassin: new T3.SphereGeometry(0.17, 14, 10),
       torse: cyl(0.15, 0.18, 0.38, 14),
       poitrail: new T3.SphereGeometry(0.15, 14, 10),
-      ventre: new T3.SphereGeometry(0.12, 12, 8),
       epaules: new T3.SphereGeometry(0.16, 14, 8, 0, PI * 2, 0, PI / 2),
       bras: cyl(0.05, 0.045, 0.34, 9),
       main: new T3.SphereGeometry(0.06, 10, 8),
@@ -231,7 +230,7 @@
   }
   var ECHELLE = 1.2;
   D.ECHELLE = ECHELLE;
-  // Fourrures : roux, gris, noir de suie, crème ; ventre et museau plus clairs.
+  // Fourrures : roux, gris, noir de suie, crème ; museau, joues et pattes plus clairs.
   var FOURRURES = [[0xf0a044, 0xfff0d8], [0xa3a8b4, 0xf2f2f6], [0x4a4652, 0xd8d4dc], [0xf1dcb6, 0xffffff]];
   D.chat = function () {
     if (!formes) fabriquer();
@@ -239,7 +238,7 @@
     g.add(dir); dir.add(pivot); pivot.add(corps);
     dir.scale.setScalar(ECHELLE);
     pivot.position.y = 0.6; corps.position.y = -0.6;
-    // Quatre matières par chat : la fourrure, le clair (ventre, museau), le maillot (couleur de l'équipe) et
+    // Quatre matières par chat : la fourrure, le clair (museau, joues, pattes), le maillot (couleur de l'équipe) et
     // l'accent lumineux (bandeau, foulard…) ; les yeux et le nez sont communs.
     var fourrure = A.matiere(0xf0a044, { bord: 0.45, teinteBord: 0xb9c8ff });
     var clair = A.matiere(0xfff0d8, { bord: 0.3, teinteBord: 0xb9c8ff });
@@ -263,10 +262,9 @@
       return m;
     }
     var jambeG = jambe(-0.1), jambeD = jambe(0.1);
-    // Torse (pivot au bassin) : maillot, ventre clair ; tête au-dessus.
+    // Torse (pivot au bassin) : le maillot ; la tête au-dessus.
     var torse = new T3.Group(); torse.position.y = 0.44; corps.add(torse);
     piece(torse, maillot, [[formes.torse, M(0, 0.19, 0)], [formes.epaules, M(0, 0.37, 0, 0, 0, 0, 1, 0.5, 0.9)]], true);
-    piece(torse, clair, [[formes.ventre, M(0, 0.17, 0.1, 0, 0, 0, 0.9, 1.3, 0.6)]]);
     var tete = new T3.Group(); tete.position.y = 0.55; torse.add(tete);
     piece(tete, fourrure, [[formes.tete, M(0, 0, 0, 0, 0, 0, 1.08, 0.95, 1)], [formes.oreille, M(-0.115, 0.18, -0.01, 0, PI / 4, 0.32)], [formes.oreille, M(0.115, 0.18, -0.01, 0, PI / 4, -0.32)]], true);
     piece(tete, clair, [[formes.joue, M(-0.055, -0.07, 0.13, 0, 0, 0, 1, 0.75, 0.8)], [formes.joue, M(0.055, -0.07, 0.13, 0, 0, 0, 1, 0.75, 0.8)], [formes.museau, M(0, -0.09, 0.15, 0, 0, 0, 1, 0.7, 0.7)]]);

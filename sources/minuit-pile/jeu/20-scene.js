@@ -635,7 +635,7 @@
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
     cam.position.set(-4.3, 1.75, 4.5);
-    cam.lookAt(0.2, 1.0, 3.75);
+    cam.lookAt(0.2, 1.28, 3.75);
     cadre.cx = 0; cadre.cz = 0;
     // La lune, au-dessus du rebord, face à nous.
     G.ville.lune.position.set(195, 46, 14); G.ville.lune.lookAt(cam.position);
