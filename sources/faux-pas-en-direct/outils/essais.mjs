@@ -47,6 +47,24 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok('un appui = un pas : chaque ordre avance d\'une flèche, deux appuis rapides font deux pas, rien pendant que la suite est montrée');
   }
 
+  // Appui de trop : un double appui sur la dernière flèche (l'ordre arrive après la suite finie), ou un appui
+  // d'un candidat déjà tombé, ne fait rien ; jamais une trappe.
+  {
+    const s = plateau('duel'), e = s.etat;
+    jusquAVous(s);
+    while (e.pr[0] < e.L - 1) s.avancer([o(0, 2, juste(e, 0))]);
+    const der = juste(e, 0);
+    attendre(s, 1, [o(0, 2, der), o(0, 2, der), o(0, 2, (der + 2) & 3)]);
+    const fini = e.fi[0], debout = e.vi[0], trappes = evenements(e, EV.TRAPPE).filter((v) => v[3] === 0).length;
+    attendre(s, 1, [o(1, 2, (juste(e, 1) + 1) & 3)]);
+    const tombe = !e.vi[1], n = evenements(e, EV.TRAPPE).filter((v) => v[3] === 1).length;
+    attendre(s, 1, [o(1, 2, juste(e, 1)), o(1, 2, (juste(e, 1) + 1) & 3)]);
+    const n2 = evenements(e, EV.TRAPPE).filter((v) => v[3] === 1).length;
+    if (!fini || !debout || trappes) probleme('appui de trop', `suite finie ${fini}, debout ${debout}, trappes ${trappes}`);
+    else if (!tombe || n !== 1 || n2 !== 1) probleme('appui de trop', `candidat tombé : trappes ${n} puis ${n2}`);
+    else ok('appui de trop : après la suite finie ou une chute, un appui ne fait rien (jamais une seconde trappe)');
+  }
+
   // Faux pas : un pas vers la mauvaise dalle ouvre la trappe sous elle ; le candidat tombe et ne joue plus.
   {
     const s = plateau('chacun4'), e = s.etat;
