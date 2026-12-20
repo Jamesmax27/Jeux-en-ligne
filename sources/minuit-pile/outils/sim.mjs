@@ -127,6 +127,7 @@ if (quoi === 'modes') {
   for (const [mode, n] of [['chacun8', 8], ['equipes', 8], ['chacun4', 4]]) {
     for (let g = 1; g <= 40; g++) {
       const config = TR.configMode(sim, { mode, niveau: 2 }, 1, g);
+      config.ctl = config.ctl.map((x) => x || 2);           // comme F.figer : le joueur aussi tenu par un robot
       const s = new TR.Simulation(sim, g, config);
       while (!s.resultat && s.k() < 4000) {
         s.avancer([]);
