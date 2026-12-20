@@ -1,16 +1,17 @@
 /*
- * 20-scene (Noyau Néon) : la scène 3D (Three.js réduit, bloc fete-three).
- * Le toit d'un immeuble, la nuit, sous la pluie : sol mouillé où se reflètent les néons, parapet lumineux,
- * obstacles de la carte ; autour, la ville et ses enseignes (formes dans 18-decor, outils dans 15-atelier).
- * Les coureurs masqués portent la couleur de leur équipe sur la visière, les bandes et les semelles ; le
- * porteur tient le noyau devant lui, un faisceau de lumière monte de ses mains vers le ciel.
+ * 20-scene (Pyramide Mouvante) : la scène 3D (Three.js réduit, bloc fete-three).
+ * La grande salle d'une pyramide, la nuit : le labyrinthe de grès et ses murs à frises, les murs mobiles de
+ * granit rouge dont les rainures s'allument avant qu'ils coulissent, la dalle du soleil au centre, les trappes
+ * des passages secrets, les scarabées d'or qui brillent ; autour, les parois inclinées, les braseros, les
+ * obélisques et les statues (formes dans 18-decor, outils dans 15-atelier).
  *
  * Caméra : du côté du départ du joueur (son départ est en bas de l'écran), en plongée. Elle montre tout le
- * toit quand il tient assez grand à l'écran ; sinon (grand toit sur un téléphone tenu droit), elle suit le
- * joueur sans tourner, et une flèche au bord de l'écran montre le noyau quand il est hors de vue.
+ * labyrinthe quand il tient assez grand à l'écran ; sinon (téléphone tenu droit), elle suit le joueur sans
+ * tourner, et une flèche au bord de l'écran montre le scarabée le plus proche quand il est hors de vue.
  *
  * Repère : la simulation compte en millièmes (x vers la droite, y vers le bas) ; ici x = x / 1000,
- * z = y / 1000, y vers le haut.
+ * z = y / 1000, y vers le haut. Tout ce qui se dessine pendant une manche est bâti d'avance (S.entrer bâtit
+ * les labyrinthes de toutes les manches de la partie) : rien n'est créé en pleine manche.
  */
 (function () {
   'use strict';
@@ -19,12 +20,11 @@
   var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
   var PI = Math.PI, K = 1 / 1000;
   var tmp = new T3.Object3D(), coul = new T3.Color(), v3 = new T3.Vector3();
-  var hash = F.hash;
+  var MOB_MAX = 32, FEUX_MAX = 64, POOL = O.POOL;
 
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
-  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
 
-  // Direction (sur le toit) de la place de départ s : la caméra de ce joueur est de ce côté.
+  // Direction (dans la salle) de la place de départ s : la caméra de ce joueur est de ce côté.
   function dirPlace(e, s) { var a = O.dirPlace(e.np8, s) * PI * 2 / 64; return [Math.cos(a), Math.sin(a)]; }
 
   // --- Rendu ----------------------------------------------------------------------------------------
@@ -36,10 +36,10 @@
     if (!R.renderer || !R.renderer.getContext()) return false;
     A.rendu(R.renderer);
     R.pr = Math.min(window.devicePixelRatio || 1, 2);
-    R.camera = new T3.PerspectiveCamera(46, 1, 0.3, 420);
+    R.camera = new T3.PerspectiveCamera(46, 1, 0.3, 300);
     R.scene = new T3.Scene();
-    R.scene.background = new T3.Color(0x07060f);
-    R.scene.fog = new T3.Fog(new T3.Color(0x150b26), 28, 150);
+    R.scene.background = new T3.Color(0x0e0a10);
+    R.scene.fog = new T3.Fog(new T3.Color(0x1e130c), 30, 120);
     construire();
     S.taille();
     A.prechauffer(R.scene, R.camera);
@@ -56,45 +56,190 @@
     R.camera.updateProjectionMatrix();
     cadre.cle = '';
   };
-  // Appareil lent : la pluie et la vapeur d'abord, les ombres au prochain moment calme, puis la finesse.
+  // Appareil lent : la poussière en suspension et les chauves-souris d'abord, les ombres au prochain moment
+  // calme, puis la finesse de l'image.
   S.lenteur = function (dtMs) {
     if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
     if (R.lent <= 90) return;
-    if (A.baisser()) { R.lent = 0; if (G.pluie) G.pluie.groupe.visible = false; }
+    if (A.baisser()) { R.lent = 0; if (G.motes) G.motes.visible = false; if (G.chauves) G.chauves.visible = false; }
     else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
   };
   S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
 
-  // --- Monde fixe : ciel, ville, lumières ---------------------------------------------------------------
+  // --- Ce qui sert à toutes les manches ------------------------------------------------------------------
   var G = S.G = {};
   function construire() {
     var sc = R.scene;
-    G.hemi = new T3.HemisphereLight(0x8a90e0, 0x1c1028, 1.35); sc.add(G.hemi);
-    // Lune froide (elle porte les ombres) et contre-jour rose des enseignes.
-    G.lune = new T3.DirectionalLight(0xb4c2ff, 1.6); G.lune.position.set(-0.45, 1, 0.35); sc.add(G.lune);
-    A.soleil(G.lune, 11.5);
-    G.rose = new T3.DirectionalLight(0xff5fd8, 0.75); G.rose.position.set(0.6, 0.45, -0.7); sc.add(G.rose);
-    G.ciel = A.ciel(0x04041a, 0x2b1248, 0x0b0616, 330); sc.add(G.ciel);
-    G.ville = D.ville(10.4); sc.add(G.ville.groupe);
-    G.toits = {}; G.toit = null;
+    G.hemi = new T3.HemisphereLight(0xc8c0ec, 0x2c1a10, 0.9); sc.add(G.hemi);
+    // Clair de lune qui tombe par le haut de la pyramide (il porte les ombres) et lueur chaude des braseros.
+    G.lune = new T3.DirectionalLight(0xb4c6ff, 1.0); G.lune.position.set(-0.4, 1, 0.3); sc.add(G.lune);
+    A.soleil(G.lune, 15.5);
+    G.feu = new T3.DirectionalLight(0xff9448, 0.7); G.feu.position.set(0.6, 0.55, -0.6); sc.add(G.feu);
+    G.labys = {}; G.lab = null;
     G.coureurs = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.coureur(); G.coureurs.push(p); sc.add(p.g); }
-    G.noyau = D.noyau(); sc.add(G.noyau.g);
-    G.socle = D.socle(); sc.add(G.socle.g);
-    G.zone = D.zone(); sc.add(G.zone.g); sc.add(G.zone.annonce);
+    construireScarabees();
+    G.mob = D.mobiles(MOB_MAX); sc.add(G.mob.corps); sc.add(G.mob.lueur);
+    for (var w = 0; w < MOB_MAX; w++) G.mob.lueur.setColorAt(w, coul.setHex(0x000000));
+    G.dalle = D.dalle(); sc.add(G.dalle.g); G.dalle.halo.renderOrder = -1;
+    G.trappes = [0, 1, 2, 3].map(function (t) { var tr = D.trappe(D.TRAPPES[t >> 1]); tr.halo.renderOrder = -1; sc.add(tr.g); tr.flash = -9; return tr; });
+    G.feux = D.flammes(FEUX_MAX); sc.add(G.feux.flammes); sc.add(G.feux.halos);
+    G.feux.liste = [];
     construireParticules();
     construireOndes();
-    if (A.qualite > 0) { G.pluie = D.pluie(A.qualite > 1 ? 520 : 260, 15); sc.add(G.pluie.groupe); }
+    construirePoussiere();
+    construireChauves();
   }
 
-  // Le toit (sol, parapet, obstacles) d'une carte et d'une taille : bâti une fois, gardé ensuite.
-  function choisirToit(e) {
-    var nom = O.CARTES[e.ca], cle = e.ca + ':' + e.HS;
-    if (G.toit) G.toit.groupe.visible = false;
-    if (!G.toits[cle]) { G.toits[cle] = D.toit(e, nom); R.scene.add(G.toits[cle].groupe); A.prechauffer(); }
-    G.toit = G.toits[cle]; G.toit.groupe.visible = true;
+  // Le labyrinthe d'une carte et d'une taille : bâti une fois, gardé ensuite.
+  function assurerLab(ca, N) {
+    var cle = ca + ':' + N;
+    if (!G.labys[cle]) {
+      var L = O.labyrinthe(ca, N), lab = D.labyrinthe(L, O.CARTES[ca]);
+      lab.L = L; lab.groupe.visible = false; lab.halos.renderOrder = -1;
+      R.scene.add(lab.groupe);
+      G.labys[cle] = lab;
+      return true;
+    }
+    return false;
+  }
+  function choisirLab(e) {
+    assurerLab(e.ca, e.N);
+    if (G.lab) G.lab.groupe.visible = false;
+    G.lab = G.labys[e.ca + ':' + e.N]; G.lab.groupe.visible = true;
+    // Flammes de ce labyrinthe (torches, coupes de feu, braseros).
+    G.feux.liste = G.lab.feux.slice(0, FEUX_MAX);
+    G.feux.flammes.count = G.feux.halos.count = G.feux.liste.length;
+    // Trappes des passages secrets à leur place (cachées si le niveau n'en a pas).
+    var L = G.lab.L;
+    G.trappes.forEach(function (tr, t) { var q = L.pas[t]; tr.g.position.set(q[0] * 2, 0, q[1] * 2); });
+    G.mob.corps.count = G.mob.lueur.count = Math.min(L.M, MOB_MAX);
+    R.scene.fog.near = e.N * 2.2 + 6; R.scene.fog.far = e.N * 6 + 70;
   }
 
-  // --- Particules (étincelles) et ondes au sol ------------------------------------------------------------
+  // --- Scarabées d'or : le corps, une lueur au sol, une étincelle qui scintille ----------------------------------
+  function construireScarabees() {
+    var mat = A.matiere(D.OR, { vertexColors: true, emissive: 0x6a3a00, bord: 0.9, teinteBord: 0xfff2b0 });
+    G.sca = new T3.InstancedMesh(D.scarabee(), mat, POOL);
+    var plat = new T3.PlaneGeometry(1, 1); plat.rotateX(-PI / 2);
+    G.scaHalo = new T3.InstancedMesh(plat, D.additif(0xffffff, { map: A.halo() }), POOL);
+    G.scaEtin = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), D.additif(0xffffff, { map: D.etincelle() }), POOL);
+    [G.sca, G.scaHalo, G.scaEtin].forEach(function (m) {
+      m.frustumCulled = false;
+      for (var i = 0; i < POOL; i++) { tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix); m.setColorAt(i, coul.setHex(0xffffff)); }
+      R.scene.add(m);
+    });
+    G.scaHalo.renderOrder = -1;
+  }
+  function majScarabees(e, alpha, maintenant) {
+    var kk = e.k + alpha, q = R.camera.quaternion, vis = e.ph !== O.PH_CHOIX;
+    for (var s = 0; s < POOL; s++) {
+      var v = vis ? e.sv[s] : 0;
+      if (!v) {
+        tmp.position.set(0, -50, 0); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(0); tmp.updateMatrix();
+        G.sca.setMatrixAt(s, tmp.matrix); G.scaHalo.setMatrixAt(s, tmp.matrix); G.scaEtin.setMatrixAt(s, tmp.matrix);
+        continue;
+      }
+      var x, z, y, rot, taille = 1, hx, hz, force;
+      if (v === 2) {
+        // En vol : un arc de la place où il a été lâché à celle où il se posera ; sa lueur l'y attend déjà.
+        var f = borne(1 - (e.so[s] - kk) / O.VOL, 0, 1);
+        x = (e.sox[s] + (e.sx[s] - e.sox[s]) * f) * K; z = (e.soy[s] + (e.sy[s] - e.soy[s]) * f) * K;
+        y = 0.3 + Math.sin(f * PI) * 1.5; rot = f * 14 + s; hx = e.sx[s] * K; hz = e.sy[s] * K; force = 0.25 + 0.5 * f;
+      } else {
+        x = e.sx[s] * K; z = e.sy[s] * K; hx = x; hz = z;
+        var age = kk - e.so[s];
+        // Il apparaît (ou se pose) avec un petit rebond.
+        if (age < 10) taille = 0.3 + 0.7 * borne(age / 6, 0, 1) + 0.25 * Math.sin(borne(age / 10, 0, 1) * PI);
+        y = 0.2 + 0.08 * Math.sin(maintenant * 3.2 + s * 1.7); rot = maintenant * 1.3 + s * 0.8; force = 1;
+      }
+      tmp.position.set(x, y, z); tmp.rotation.set(v === 2 ? rot * 0.7 : 0.12, rot, 0); tmp.scale.setScalar(taille); tmp.updateMatrix();
+      G.sca.setMatrixAt(s, tmp.matrix);
+      tmp.position.set(hx, 0.02, hz); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(1.7 * (0.85 + 0.15 * Math.sin(maintenant * 4 + s))); tmp.updateMatrix();
+      G.scaHalo.setMatrixAt(s, tmp.matrix);
+      G.scaHalo.setColorAt(s, coul.setHex(0xffb436).multiplyScalar(0.55 * force));
+      // Étincelle : chaque scarabée scintille à son rythme.
+      var sc = Math.max(0, Math.sin(maintenant * (2.2 + (s % 5) * 0.37) + s * 2.3));
+      tmp.position.set(x + 0.12, y + 0.32, z); tmp.quaternion.copy(q); tmp.scale.setScalar(0.2 + 0.75 * sc * sc); tmp.updateMatrix();
+      tmp.rotation.set(0, 0, 0);
+      G.scaEtin.setMatrixAt(s, tmp.matrix);
+    }
+    G.sca.instanceMatrix.needsUpdate = true; G.scaHalo.instanceMatrix.needsUpdate = true; G.scaEtin.instanceMatrix.needsUpdate = true;
+    if (G.scaHalo.instanceColor) G.scaHalo.instanceColor.needsUpdate = true;
+  }
+
+  // --- Murs mobiles -----------------------------------------------------------------------------------------
+  // Rainures éteintes au repos, qui battent quand le groupe est annoncé (une seconde avant qu'il coulisse),
+  // pleinement allumées pendant qu'il glisse ; de la poussière tombe et monte de leur base.
+  var MECA = new T3.Color(D.MECANISME);
+  function majMurs(e, prec, alpha, L, maintenant, dt) {
+    var n = Math.min(L.M, MOB_MAX), interp = prec && prec.wp && prec.man === e.man && prec.ph === e.ph && prec.wp.length === L.M;
+    for (var w = 0; w < n; w++) {
+      var p = e.wp[w];
+      if (interp) p = prec.wp[w] + (p - prec.wp[w]) * alpha;
+      var c = O.centreMobile(L, w, p), g = L.mg[w], x = c[0] * K, z = c[1] * K;
+      var annonce = e.ph === 1 && e.ga === g, bouge = e.wp[w] !== e.gt[g], lum;
+      if (annonce) { x += Math.sin(maintenant * 70 + w) * 0.012; z += Math.cos(maintenant * 63 + w) * 0.012; lum = 0.45 + 0.55 * (Math.sin(maintenant * 16) > 0 ? 1 : 0.35); }
+      else lum = bouge ? 1 : 0.16;
+      tmp.position.set(x, 0, z); tmp.rotation.set(0, L.mv[w] ? PI / 2 : 0, 0); tmp.scale.setScalar(1); tmp.updateMatrix();
+      G.mob.corps.setMatrixAt(w, tmp.matrix); G.mob.lueur.setMatrixAt(w, tmp.matrix);
+      G.mob.lueur.setColorAt(w, coul.copy(MECA).multiplyScalar(lum));
+      // Poussière : quelques grains à l'annonce, une traînée pendant qu'il glisse.
+      if ((annonce || bouge) && dt > 0 && Math.random() < dt * (bouge ? 16 : 5)) {
+        var bout = Math.random() < 0.5 ? -1.1 : 1.1, ex = L.mv[w] ? x : x + bout, ez = L.mv[w] ? z + bout : z;
+        emettre(ex, annonce ? 1.2 : 0.1, ez, 0xd8be92, 1, annonce ? 0.25 : 0.55, annonce ? 0.9 : 0.7, annonce ? 2.5 : -0.4);
+      }
+    }
+    G.mob.corps.instanceMatrix.needsUpdate = true; G.mob.lueur.instanceMatrix.needsUpdate = true;
+    if (G.mob.lueur.instanceColor) G.mob.lueur.instanceColor.needsUpdate = true;
+  }
+
+  // --- Dalle du soleil et trappes -------------------------------------------------------------------------------
+  var RAY = { n: -1 }, OR_VIF = new T3.Color(0xffd24a), OR_SOMBRE = new T3.Color(0x5a3c18);
+  function majDalle(e, L, alpha, maintenant) {
+    var Dl = G.dalle, on = !!(e.fl & O.F_DALLE) && L.G > 0 && e.ph !== O.PH_CHOIX;
+    Dl.g.visible = on;
+    if (!on) return;
+    var kk = e.k + alpha, prete = kk >= e.dk, f = prete ? 1 : borne(1 - (e.dk - kk) / O.DALLE_RECHARGE, 0, 1);
+    // Enfoncée d'un coup, elle remonte pendant sa recharge ; les rayons se rallument un à un.
+    Dl.plaque.position.y = prete ? 0 : -0.075 + 0.05 * f;
+    var n = Math.floor(f * 12);
+    if (n !== RAY.n) {
+      RAY.n = n;
+      for (var i = 0; i < 12; i++) Dl.rayons.setColorAt(i, i < n || prete ? OR_VIF : OR_SOMBRE);
+      if (Dl.rayons.instanceColor) Dl.rayons.instanceColor.needsUpdate = true;
+    }
+    var pouls = 0.5 + 0.5 * Math.sin(maintenant * 4);
+    Dl.matDisque.emissive.setHex(prete ? A.melange(0x5a3400, 0xc08010, pouls) : 0x2a1800);
+    Dl.halo.material.opacity = prete ? 0.3 + 0.25 * pouls : 0;
+  }
+  S.flashTrappe = function (t) { if (G.trappes[t]) G.trappes[t].flash = performance.now() / 1000; };
+  function majTrappes(e, maintenant) {
+    var on = !!(e.fl & O.F_PASSAGES) && e.ph !== O.PH_CHOIX;
+    G.trappes.forEach(function (tr, t) {
+      tr.g.visible = on;
+      if (!on) return;
+      var depuis = maintenant - tr.flash, flash = depuis < 0.6 ? 1 - depuis / 0.6 : 0;
+      tr.halo.material.opacity = 0.3 + 0.15 * Math.sin(maintenant * 3 + t) + flash * 0.7;
+      tr.halo.scale.setScalar(1 + flash * 0.6);
+    });
+  }
+
+  // --- Flammes des torches et des braseros -------------------------------------------------------------------------
+  function majFeux(maintenant) {
+    var l = G.feux.liste, q = R.camera.quaternion;
+    for (var i = 0; i < l.length; i++) {
+      var f = l[i], vac = 0.85 + 0.12 * Math.sin(maintenant * 13 + i * 1.7) + 0.08 * Math.sin(maintenant * 29 + i * 0.9);
+      tmp.position.set(f[0], f[1], f[2]); tmp.rotation.set(0, maintenant * 0.7 + i, Math.sin(maintenant * 7 + i) * 0.06);
+      tmp.scale.set(f[3], f[3] * vac * 1.1, f[3]); tmp.updateMatrix();
+      G.feux.flammes.setMatrixAt(i, tmp.matrix);
+      tmp.position.set(f[0], f[1] + 0.22 * f[3], f[2]); tmp.quaternion.copy(q); tmp.scale.setScalar(1.5 * f[3] * vac); tmp.updateMatrix();
+      tmp.rotation.set(0, 0, 0);
+      G.feux.halos.setMatrixAt(i, tmp.matrix);
+    }
+    if (l.length) { G.feux.flammes.instanceMatrix.needsUpdate = true; G.feux.halos.instanceMatrix.needsUpdate = true; }
+  }
+
+  // --- Particules (poussière, éclats d'or) et ondes au sol ------------------------------------------------------------
   var NP = 220, P = [];
   function construireParticules() {
     G.part = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.05, 0), D.additif(0xffffff, { opacity: 1 }), NP);
@@ -133,8 +278,8 @@
   function construireOndes() {
     var geo = new T3.RingGeometry(0.86, 1, 40);
     for (var i = 0; i < NO; i++) {
-      var m = maille(geo, D.additif(0xffffff, { opacity: 0 }), 0, 0.03, 0);
-      m.rotation.x = -PI / 2; m.visible = false; R.scene.add(m);
+      var m = new T3.Mesh(geo, D.additif(0xffffff, { opacity: 0 }));
+      m.position.y = 0.03; m.rotation.x = -PI / 2; m.visible = false; R.scene.add(m);
       ONDES.push({ m: m, t: 9, max: 1 });
     }
   }
@@ -155,9 +300,53 @@
     });
   }
 
+  // --- Poussière en suspension (dans la lumière) et chauves-souris sous la voûte -----------------------------------------
+  var NM = 150;
+  function construirePoussiere() {
+    var pos = [];
+    for (var i = 0; i < NM; i++) pos.push((F.hash(i * 3 + 1) - 0.5) * 34, 0.3 + F.hash(i * 7 + 2) * 6, (F.hash(i * 11 + 5) - 0.5) * 34);
+    var geo = new T3.BufferGeometry();
+    var att = new T3.Float32BufferAttribute(pos, 3); att.setUsage(T3.DynamicDrawUsage);
+    geo.setAttribute('position', att);
+    G.motesBase = pos.slice();
+    G.motes = new T3.Points(geo, new T3.PointsMaterial({ color: 0xffe0a8, size: 0.09, map: A.halo(), transparent: true, opacity: 0.75, depthWrite: false, blending: T3.AdditiveBlending }));
+    G.motes.frustumCulled = false;
+    G.motes.visible = A.qualite > 0;
+    R.scene.add(G.motes);
+  }
+  function majPoussiere(maintenant) {
+    if (!G.motes.visible) return;
+    var a = G.motes.geometry.attributes.position, b = G.motesBase;
+    for (var i = 0; i < NM; i++) {
+      var t = maintenant * 0.12 + i;
+      a.setXYZ(i, b[3 * i] + Math.sin(t * 0.9) * 0.8, b[3 * i + 1] + Math.sin(t * 0.6 + i) * 0.35, b[3 * i + 2] + Math.cos(t * 0.7) * 0.8);
+    }
+    a.needsUpdate = true;
+  }
+  var NC = 4;
+  function construireChauves() {
+    G.chauves = new T3.InstancedMesh(D.chauve(), new T3.MeshBasicMaterial({ color: 0x2a1c20 }), NC);
+    G.chauves.frustumCulled = false;
+    G.chauves.visible = A.qualite > 0;
+    R.scene.add(G.chauves);
+  }
+  function majChauves(e, maintenant) {
+    if (!G.chauves.visible) return;
+    var r0 = (e ? e.N : 11) + 6;
+    for (var i = 0; i < NC; i++) {
+      var a = maintenant * (0.32 + i * 0.05) * (i & 1 ? -1 : 1) + i * 1.6, r = r0 + i * 0.8;
+      tmp.position.set(Math.cos(a) * r, 6.5 + i * 0.7 + Math.sin(maintenant * 1.3 + i) * 0.4, Math.sin(a) * r);
+      tmp.rotation.set(0, -a + (i & 1 ? PI : 0), 0);
+      tmp.scale.set(0.6 + 0.4 * Math.abs(Math.sin(maintenant * 13 + i * 2)), 1, 1);
+      tmp.updateMatrix();
+      G.chauves.setMatrixAt(i, tmp.matrix);
+    }
+    G.chauves.instanceMatrix.needsUpdate = true;
+  }
+
   // --- Caméra ------------------------------------------------------------------------------------------
   var cadre = { cle: '', d: 30, tz: 0, elev: 1, suivi: false, vu: 0, fx: 0, fz: 0, pret: false };
-  var PPM_MIN = 30;                                  // un coureur doit faire au moins 20 pixels de large
+  var PPM_MIN = 30;                                  // un explorateur doit faire au moins 20 pixels de large
   function projeteDans(d, tz, elev, u, pts, bornes) {
     var cam = R.camera;
     cam.position.set(u[0] * (tz + Math.cos(elev) * d), Math.sin(elev) * d, u[1] * (tz + Math.cos(elev) * d));
@@ -181,16 +370,17 @@
   }
   function cadrer(e, u) {
     var l = R.l, h = R.h, portrait = l < h * 0.9;
-    var cle = e.HS + ':' + l + ':' + h + ':' + u[0].toFixed(3) + ':' + u[1].toFixed(3);
+    var cle = e.N + ':' + l + ':' + h + ':' + u[0].toFixed(3) + ':' + u[1].toFixed(3);
     if (cadre.cle === cle) return;
     cadre.cle = cle;
     var cam = R.camera;
     cam.fov = portrait ? 48 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
-    var elev = portrait ? 1.1 : 0.95;
+    // Assez haut pour voir le fond des couloirs par-dessus les murs.
+    var elev = portrait ? 1.16 : 1.02;
     var hautPx = portrait ? (l < 520 ? 118 : 104) : (h < 520 ? 52 : 100), basPx = portrait ? 30 : 14;
     var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
-    var H = e.HS * K + 0.35, pts = [];
-    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) { pts.push([i * H, 0, j * H]); pts.push([i * H, 0.7, j * H]); }
+    var H = e.N + 0.25, pts = [];
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) { pts.push([i * H, 0, j * H]); pts.push([i * H, D.HAUT_BORD, j * H]); }
     var tz = 0, d = 30;
     for (var passe = 0; passe < 4; passe++) {
       var lo = 4, hi = 240;
@@ -215,20 +405,17 @@
     cadrer(e, u);
     var cam = R.camera, d = cadre.d, el = cadre.elev, tx, tz;
     if (orbite !== undefined) {
-      var dd = d * 0.95, hz = Math.cos(el * 0.9) * dd;
-      cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.9) * dd, Math.cos(orbite) * hz);
+      var dd = d * 0.92, hz = Math.cos(el * 0.85) * dd;
+      cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.85) * dd, Math.cos(orbite) * hz);
       cam.lookAt(0, 0, 0);
       cadre.cx = 0; cadre.cz = 0;
       return;
     }
     if (cadre.suivi) {
-      // Le point suivi : le joueur (un spectateur suit le noyau), sans sortir du toit plus qu'il ne faut.
-      var cible = moi >= 0 && e.ac[moi] ? G.coureurs[moi] : null, fx, fz;
-      if (cible) { fx = cible.px; fz = cible.pz; } else { fx = G.noyau.g.position.x; fz = G.noyau.g.position.z; }
-      // Bornes séparées sur le côté (axe p) et en profondeur (axe u) : un téléphone couché voit loin sur les
-      // côtés mais peu en profondeur ; une seule borne, tirée de la largeur, laissait sa place de départ hors de l'écran.
-      // En profondeur, on suit au moins autant que sur le côté (téléphone droit : le joueur reste au-dessus des touches).
-      var px = -u[1], pz = u[0], bord = e.HS * K + 1.6;
+      // Le point suivi : le joueur (un spectateur suit le premier explorateur), sans sortir de la salle plus
+      // qu'il ne faut. Bornes séparées sur le côté et en profondeur (un téléphone couché voit loin sur les côtés).
+      var c = moi >= 0 && e.ac[moi] ? moi : 0, cible = G.coureurs[c], fx = cible.px, fz = cible.pz;
+      var px = -u[1], pz = u[0], bord = e.N + 1.6;
       var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
       var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
       a = borne(a, -limP, limP); b = borne(b, -limL, limL);
@@ -254,15 +441,14 @@
   S.ecran = ecran;
   S.ecranCoureur = function (e, c) { var p = G.coureurs[c]; return ecran(p.px, p.g.position.y + 2.05, p.pz); };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
-  S.ecranNoyau = function () { var g = G.noyau.g; return ecran(g.position.x, G.noyau.boule.position.y + 0.5, g.position.z); };
-  // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où le coureur est dessiné.
+  // Étiquette du pseudo (52-noms) : au-dessus de la tête, là où l'explorateur est dessiné.
   S.positionEcran = function (e, c) {
     var p = G.coureurs[c];
     if (!p || !p.g.visible) return null;
-    return ecran(p.px, p.g.position.y + 2.3, p.pz);
+    return ecran(p.px, p.g.position.y + 2.35, p.pz);
   };
 
-  // --- Coureurs ------------------------------------------------------------------------------------------
+  // --- Explorateurs ------------------------------------------------------------------------------------------
   function majCoureurs(e, prec, alpha, moi, maintenant, dt) {
     var k = e.k, kk = k + alpha, sansOmbres = A.sansOmbres();
     for (var c = 0; c < O.CAMPS; c++) {
@@ -276,7 +462,7 @@
         if (Math.abs(x - x0) < 1500 && Math.abs(y - y0) < 1500) { x = x0 + (x - x0) * alpha; y = y0 + (y - y0) * alpha; }
       }
       var wx = x * K, wz = y * K;
-      var culbute = e.cu[c] > k, charge = e.ch[c] > k && !culbute, porteur = e.nq === c;
+      var culbute = e.cu[c] > k, charge = e.ch[c] > k && !culbute;
       var etourdi = !culbute && e.cr[c] > k && e.cr[c] === e.cu[c] + O.ETOURDI && k < e.cu[c] + 24;
       var dx = wx - p.px, dz = wz - p.pz, dist = Math.sqrt(dx * dx + dz * dz);
       if (dist > 3) dist = 0;
@@ -296,7 +482,7 @@
         // Culbute de dessin animé : un saut, un tour complet en avant, et il retombe sur ses pieds.
         var q = borne(1 - (e.cu[c] - kk) / O.CULBUTE, 0, 1);
         p.pivot.rotation.x = q * PI * 2;
-        hy = Math.sin(q * PI) * 0.42;
+        hy = Math.sin(q * PI) * 0.45;
         p.torse.rotation.x = 0.4; p.brasG.rotation.set(-2.6, 0, 0.4); p.brasD.rotation.set(-2.6, 0, -0.4);
         p.jambeG.rotation.x = -1.2; p.jambeD.rotation.x = -1.0;
         p.corps.position.y = -0.75;
@@ -306,7 +492,7 @@
         p.phase += dt * (4 + p.vitesse * 3.4);
         var s = Math.sin(p.phase);
         if (charge) {
-          // Coup d'épaule : penché en avant, l'épaule en avant, les bras serrés.
+          // Ruée : penché en avant, l'épaule en avant, les bras serrés.
           p.torse.rotation.set(0.6, 0.35, 0);
           p.brasG.rotation.set(0.5, 0, 0.15); p.brasD.rotation.set(-0.9, 0, -0.5);
           p.jambeG.rotation.x = 0.9; p.jambeD.rotation.x = -0.7;
@@ -314,23 +500,20 @@
         } else {
           p.torse.rotation.set(0.1 + 0.16 * marche, 0, 0);
           p.jambeG.rotation.x = s * 0.85 * marche; p.jambeD.rotation.x = -s * 0.85 * marche;
-          if (porteur) { p.brasG.rotation.set(-1.15, 0, 0.42); p.brasD.rotation.set(-1.15, 0, -0.42); }
-          else { p.brasG.rotation.set(-s * 0.8 * marche, 0, 0.08); p.brasD.rotation.set(s * 0.8 * marche, 0, -0.08); }
+          p.brasG.rotation.set(-s * 0.8 * marche, 0, 0.08); p.brasD.rotation.set(s * 0.8 * marche, 0, -0.08);
           p.corps.position.y = -0.75 + Math.abs(s) * 0.06 * marche;
         }
       }
       p.tete.rotation.z = etourdi ? Math.sin(maintenant * 9 + c) * 0.25 : 0;
       p.g.position.set(wx, hy, wz);
+      // Bourse d'or sur le sac : elle grossit avec les scarabées qu'il porte.
+      var n = e.sc[c];
+      if (n !== p.sac) { p.sac = n; p.bourse.visible = n > 0; p.bourse.scale.setScalar(0.6 + Math.min(n, 24) * 0.04); }
       // Étoiles de la culbute, qui tournent encore un instant après.
       p.etoiles.visible = culbute || etourdi;
       if (p.etoiles.visible) { p.etoiles.rotation.y += dt * 7; p.etoiles.position.y = 1.98 + (culbute ? 0.1 : 0); }
-      // Traînée de la charge.
       p.trainee.visible = charge;
       if (charge) p.matTrainee.opacity = 0.75 * borne((e.ch[c] - kk) / O.CHARGE_DUREE, 0, 1) + 0.15;
-      // Bulle : il vient d'attraper le noyau, personne ne peut le lui prendre.
-      var protege = porteur && e.im[c] > k;
-      p.bulle.visible = protege;
-      if (protege) { p.bulle.material.opacity = 0.1 + 0.08 * Math.sin(maintenant * 14); p.bulle.scale.setScalar(1 + 0.04 * Math.sin(maintenant * 9)); }
       var estMoi = c === moi;
       p.anneau.visible = !culbute;
       p.anneau.scale.setScalar(estMoi ? 1.08 + 0.08 * Math.sin(maintenant * 5) : 0.92);
@@ -338,102 +521,33 @@
       p.lueur.material.opacity = charge ? 0.75 : estMoi ? 0.45 : 0.3;
       p.ombre.visible = sansOmbres;
       p.ombre.position.y = 0.006 - hy;
-      // Pas dans les flaques : petites gerbes d'eau quand il court vite.
-      if (!culbute && p.vitesse > 2.2 && Math.random() < dt * 9) emettre(wx, 0.05, wz, 0x9fb4ff, 1, 0.5, 0.35, 6);
+      // Sable soulevé quand il court vite ou qu'il se rue.
+      if (!culbute && p.vitesse > 2.2 && Math.random() < dt * 8) emettre(wx, 0.05, wz, 0xe8cfa0, 1, 0.45, 0.4, 3);
       if (charge && Math.random() < dt * 40) emettre(wx, 0.4, wz, F.couleur(e, c), 1, 0.4, 0.3, 2);
     }
   }
 
-  // --- Noyau ------------------------------------------------------------------------------------------------
-  var NOY = { x: 0, z: 0, roule: 0, depuis: 0 };
-  function majNoyau(e, prec, alpha, maintenant, dt) {
-    var N = G.noyau, k = e.k, c = e.nq, x, z, y;
-    var visible = e.ph !== O.PH_CHOIX;
-    N.g.visible = visible;
-    if (!visible) return;
-    if (c >= 0 && e.ac[c]) {
-      // Porté : devant la poitrine, dans les mains.
-      var p = G.coureurs[c], cap = p.cap;
-      x = p.px + Math.sin(cap) * 0.5; z = p.pz + Math.cos(cap) * 0.5; y = p.g.position.y + 1.15;
-    } else {
-      var nx = e.nx, ny = e.ny;
-      if (prec && prec.man === e.man && prec.ph === e.ph && Math.abs(nx - prec.nx) < 1500 && Math.abs(ny - prec.ny) < 1500) { nx = prec.nx + (nx - prec.nx) * alpha; ny = prec.ny + (ny - prec.ny) * alpha; }
-      x = nx * K; z = ny * K;
-      // Sur son socle avant « Partez ! », sinon il roule au ras du sol.
-      y = e.ns ? 0.62 + Math.sin(maintenant * 2.4) * 0.08 : 0.3;
-      var dxn = x - NOY.x, dzn = z - NOY.z;
-      NOY.roule += Math.sqrt(dxn * dxn + dzn * dzn) / 0.26;
-    }
-    NOY.x = x; NOY.z = z;
-    N.g.position.set(x, 0, z);
-    N.boule.position.y = y;
-    N.boule.rotation.set(NOY.roule, NOY.roule * 0.3, 0);
-    // Les anneaux tournent ; le halo regarde toujours la caméra.
-    N.anneaux[0].rotation.z = maintenant * 2.3; N.anneaux[1].rotation.z = -maintenant * 1.7;
-    N.halo.quaternion.copy(R.camera.quaternion);
-    N.halo.quaternion.premultiply(tmp.quaternion.copy(N.boule.quaternion).invert());
-    var attente = c < 0 && k < e.na;                  // il vient de tomber : personne ne peut encore le prendre
-    var pulse = 0.85 + 0.15 * Math.sin(maintenant * 6);
-    N.halo.material.opacity = attente ? 0.35 + 0.35 * (Math.sin(maintenant * 30) > 0 ? 1 : 0) : 0.8 * pulse;
-    N.coque.material.opacity = 0.38 + 0.08 * Math.sin(maintenant * 8);
-    N.faisceau.position.y = y - 0.2;
-    N.faisceau.material.opacity = c >= 0 ? 0.42 : 0.3;
-    N.sol.material.opacity = 0.55 * pulse;
-    // Socle : allumé tant que le noyau y attend.
-    G.socle.cercle.material.color.setHex(e.ns ? 0xffffff : 0x3b6f7a);
-    G.socle.marque.material.opacity = e.ns ? 0.55 : 0.18;
-  }
-  S.flashNoyau = function (couleur) {
-    var N = G.noyau;
-    onde(N.g.position.x, N.g.position.z, couleur === undefined ? 0xffffff : couleur, 1.1);
-    emettre(N.g.position.x, N.boule.position.y, N.g.position.z, 0xbff8ff, 14, 1.4, 0.5, 3);
-  };
-
-  // --- Zone de puissance ---------------------------------------------------------------------------------------
-  var ZO = { zi: -2, depuis: 0 };
-  function majZone(e, alpha, maintenant) {
-    var Z = G.zone, k = e.k, kk = k + alpha, r = e.zr * K;
-    if (e.ph !== 1 && e.ph !== 2) { Z.g.visible = false; Z.annonce.visible = false; return; }
-    if (e.zi !== ZO.zi) { ZO.zi = e.zi; ZO.depuis = maintenant; }
-    if (e.zi >= 0) {
-      Z.g.visible = true;
-      Z.g.position.set(e.zp[2 * e.zi] * K, 0, e.zp[2 * e.zi + 1] * K);
-      var entree = Math.min(1, (maintenant - ZO.depuis) / 0.5), reste = e.zt - kk;
-      var fin = reste < O.ZONE_ANNONCE ? 0.55 + 0.45 * (Math.sin(maintenant * 16) > 0 ? 1 : 0) : 1;
-      var porte = e.nq >= 0 && O.dansZone(e, e.px[e.nq], e.py[e.nq]) ? 1.45 : 1;
-      Z.disque.scale.set(r * (0.4 + 0.6 * entree), r * (0.4 + 0.6 * entree), 1);
-      Z.rideau.scale.set(r, 0.2 + 0.8 * entree * (porte > 1 ? 1.25 : 1), r);
-      Z.mat.uniforms.uT.value = maintenant;
-      Z.mat.uniforms.uF.value = entree * fin * porte;
-      Z.rideau.material.opacity = (porte > 1 ? 0.6 : 0.4) * entree * fin;
-    } else Z.g.visible = false;
-    if (e.zn >= 0) {
-      Z.annonce.visible = true;
-      Z.annonce.position.set(e.zp[2 * e.zn] * K, 0, e.zp[2 * e.zn + 1] * K);
-      var f = borne(1 - (e.zt - kk) / O.ZONE_ANNONCE, 0, 1);
-      Z.bague.scale.set(r, r, 1);
-      Z.bague.material.opacity = 0.35 + 0.5 * (Math.sin(maintenant * 18) > 0 ? 1 : 0);
-      var s = r * (1 + (1 - f) * 1.4);
-      Z.cible.scale.set(s, s, 1);
-      Z.cible.material.opacity = 0.3 + 0.5 * f;
-    } else Z.annonce.visible = false;
-  }
-
-  // --- Flèche vers le noyau (caméra qui suit, noyau hors de vue) ------------------------------------------------
+  // --- Flèche vers le scarabée le plus proche (caméra qui suit, aucun scarabée en vue) ------------------------------
   var fleche = null;
   function majFleche(e, moi) {
     if (!fleche) {
-      fleche = F.creer('div', 'fleche-noyau');
-      fleche.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9" fill="#fff"/><path d="M33 20 23 11v18z" fill="#bff8ff"/></svg>';
+      fleche = F.creer('div', 'fleche-scarabee');
+      fleche.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9" fill="#ffc43a"/><path d="M33 20 23 11v18z" fill="#fff3c4"/></svg>';
       var et = document.getElementById('etiquettes'); if (et) et.appendChild(fleche);
     }
     var montrer = false;
-    if (cadre.suivi && e.ph === 1 && e.nq !== moi) {
-      var N = G.noyau, s = ecran(N.g.position.x, N.boule.position.y, N.g.position.z), m = 26;
-      var dehors = !s || s.x < m || s.x > R.l - m || s.y < 110 || s.y > R.h - m;
-      if (dehors) {
-        // Direction du noyau vue depuis le centre de l'écran (projetée même derrière la caméra).
-        v3.set(N.g.position.x, 0, N.g.position.z).project(R.camera);
+    if (cadre.suivi && e.ph === 1 && moi >= 0 && e.ac[moi]) {
+      var m = 26, vuUn = false, mieux = -1, dmin = 1e18;
+      for (var s = 0; s < POOL; s++) {
+        if (e.sv[s] !== 1) continue;
+        var p = ecran(e.sx[s] * K, 0.3, e.sy[s] * K);
+        if (p && p.x > m && p.x < R.l - m && p.y > 110 && p.y < R.h - m) { vuUn = true; break; }
+        var dx = e.sx[s] - e.px[moi], dy = e.sy[s] - e.py[moi], d2 = dx * dx + dy * dy;
+        if (d2 < dmin) { dmin = d2; mieux = s; }
+      }
+      if (!vuUn && mieux >= 0) {
+        // Direction du scarabée vue depuis le centre de l'écran (projetée même derrière la caméra).
+        v3.set(e.sx[mieux] * K, 0, e.sy[mieux] * K).project(R.camera);
         var vx = v3.x, vy = -v3.y; if (v3.z > 1) { vx = -vx; vy = -vy; }
         var l = Math.sqrt(vx * vx + vy * vy) || 1, ux = vx / l, uy = vy / l;
         var cx = R.l / 2, cy = R.h / 2 + 20, ax = (R.l / 2 - 34) / Math.max(0.001, Math.abs(ux)), ay = (R.h / 2 - 90) / Math.max(0.001, Math.abs(uy));
@@ -445,55 +559,66 @@
     if (fleche.style.display !== (montrer ? 'block' : 'none')) fleche.style.display = montrer ? 'block' : 'none';
   }
 
-  // Bouton de la charge : grisé pendant la recharge, quand on porte le noyau, ou hors de la manche.
+  // Bouton de la ruée : caché tant que le niveau ne la permet pas ; grisé pendant la recharge, une culbute,
+  // ou hors de la manche.
   var bouton = null;
   function majBouton(e, moi) {
     var b = bouton || (bouton = document.getElementById('act-charge'));
     if (!b) return;
-    var k = e.k + 1;
-    var attente = moi < 0 || e.ph !== 1 || e.nq === moi || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k;
+    var k = e.k + 1, permis = !!(e.fl & O.F_CHARGE);
+    var attente = moi < 0 || e.ph !== 1 || !permis || e.cr[moi] > k || e.cu[moi] > k || e.ch[moi] > k;
     if (b.classList.contains('attente') !== attente) b.classList.toggle('attente', attente);
-    var porte = moi >= 0 && e.nq === moi;
-    if (b.classList.contains('porteur') !== porte) b.classList.toggle('porteur', porte);
+    if (b.classList.contains('cache') === permis) b.classList.toggle('cache', !permis);
   }
 
-  // --- Toit de la manche ------------------------------------------------------------------------------------
+  // --- Labyrinthe de la manche -----------------------------------------------------------------------------------
   var TT = { cle: '' };
-  function suivreToit(e) {
-    var cle = e.ca + ':' + e.HS;
-    if (cle !== TT.cle) { TT.cle = cle; choisirToit(e); cadre.cle = ''; cadre.pret = false; }
+  function suivreLab(e) {
+    var cle = e.ca + ':' + e.N;
+    if (cle !== TT.cle) { TT.cle = cle; choisirLab(e); cadre.cle = ''; cadre.pret = false; RAY.n = -1; }
   }
-  function decor(e, maintenant, dt) {
-    if (G.toit) G.toit.maj(maintenant);
-    G.ville.maj(maintenant);
-    if (G.pluie && G.pluie.groupe.visible) G.pluie.maj(dt, cadre.cx || 0, cadre.cz || 0, e.HS * K);
+  function decor(e, alpha, maintenant, dt, prec) {
+    var L = G.lab.L;
+    majMurs(e, prec, alpha, L, maintenant, dt);
+    majDalle(e, L, alpha, maintenant);
+    majTrappes(e, maintenant);
+    majScarabees(e, alpha, maintenant);
+    majFeux(maintenant);
+    majParticules(dt); majOndes(dt);
+    majPoussiere(maintenant);
+    majChauves(e, maintenant);
   }
 
   // --- Partie ------------------------------------------------------------------------------------------
-  S.entrer = function (e) { TT.cle = ''; cadre.cle = ''; cadre.pret = false; ZO.zi = -2; if (e) suivreToit(e); };
+  // Tous les labyrinthes de la partie sont bâtis ici, avant la première manche (jamais en pleine manche).
+  S.entrer = function (e) {
+    TT.cle = ''; cadre.cle = ''; cadre.pret = false;
+    if (!e) return;
+    var neuf = false;
+    (e.mc && e.mc.length ? e.mc : [e.ca]).forEach(function (ca) { if (assurerLab(ca, e.N)) neuf = true; });
+    if (neuf) A.prechauffer();
+    suivreLab(e);
+  };
   S.quitter = function () { if (fleche) fleche.style.display = 'none'; };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
-    suivreToit(e);
+    suivreLab(e);
     secousse.f = Math.max(0, secousse.f - dt * 1.4);
     majCoureurs(e, prec, alpha, moi, maintenant, dt);
     placerCamera(e, S.cote(e, moi), moi, dt);
-    majNoyau(e, prec, alpha, maintenant, dt);
-    majZone(e, alpha, maintenant);
-    majParticules(dt); majOndes(dt);
-    decor(e, maintenant, dt);
+    decor(e, alpha, maintenant, dt, prec);
     majBouton(e, moi);
     majFleche(e, moi);
   };
 
-  // --- Menus : un toit vivant derrière les écrans (quatre robots jouent) ----------------------------------
+  // --- Menus : une salle vivante derrière les écrans (quatre robots jouent) ----------------------------------
   var demo = { s: null, acc: 0, angle: 0.6, graine: 11 };
   function nouvelleDemo() {
     demo.graine = (demo.graine * 1103515245 + 12345) >>> 0;
     var carte = O.CARTES[demo.graine % O.CARTES.length];
     demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun4', carte: carte, camps: 4, ctl: [2, 3, 2, 3] });
     for (var k = 0; k < O.PREPARATION + 80; k++) demo.s.avancer([]);
-    demo.acc = 0; TT.cle = ''; cadre.cle = ''; ZO.zi = -2;
+    demo.acc = 0; TT.cle = ''; cadre.cle = '';
   }
   S.menu = function (dt) {
     if (S.modeAffiche) return;                     // affiche : image figée
@@ -503,69 +628,66 @@
     while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
     var e = demo.s.etat, maintenant = performance.now() / 1000, alpha = demo.acc / tickS;
     if (fleche) fleche.style.display = 'none';
-    suivreToit(e);
+    suivreLab(e);
     majCoureurs(e, demo.s.prec, alpha, -1, maintenant, dt);
     demo.angle += dt * 0.06;
     cadre.suivi = false;
     placerCamera(e, [0, 1], -1, dt, demo.angle);
-    majNoyau(e, demo.s.prec, alpha, maintenant, dt);
-    majZone(e, alpha, maintenant);
-    majParticules(dt); majOndes(dt);
-    decor(e, maintenant, dt);
+    decor(e, alpha, maintenant, dt, demo.s.prec);
   };
 
-  // --- Affiche (window.JEL_AFFICHE) : le porteur file vers nous dans la zone de puissance, un coureur le
-  // charge par derrière, un autre fait une culbute, un quatrième accourt ; derrière, les enseignes et la ville.
-  // Toit des enseignes, vu le long de sa diagonale (aucun panneau entre la caméra et la scène).
+  // --- Affiche (window.JEL_AFFICHE) : dans un couloir de la salle aux colonnes, un explorateur file vers nous,
+  // la bourse pleine ; derrière lui, un autre culbute dans une pluie de scarabées d'or, un troisième se rue, un
+  // mur mobile s'allume ; au fond, les braseros, les obélisques et la paroi de la pyramide.
   S.affiche = function () {
     S.modeAffiche = true;
-    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'enseignes', camps: 4, ctl: [2, 3, 3, 2] });
-    for (var k = 0; k < O.PREPARATION + 120; k++) s.avancer([]);
-    var e = s.etat, maintenant = performance.now() / 1000, c;
-    TT.cle = ''; suivreToit(e);
-    // Places calculées dans le champ de la caméra (profondeur, décalage à droite) : héros à 3,6 m au milieu,
-    // poursuivant derrière lui à gauche, culbute à droite, quatrième coureur au loin.
-    var pos = [[2.75, 2.96], [0.95, 2.5], [2.75, 0.98], [-0.47, -0.75]];
-    var dirs = [[68, 72], [97, 25], [0, 0], [65, 75]];
+    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'colonnade', camps: 4, ctl: [2, 3, 3, 2] });
+    for (var k = 0; k < O.PREPARATION + 2; k++) s.avancer([]);
+    var e = s.etat, maintenant = performance.now() / 1000, c, i;
+    TT.cle = ''; S.entrer(e);
+    var pos = [[-0.35, 5.5], [0.45, 1.3], [1.55, 1.7], [-1.4, -2.6]];
+    var dirs = [[10, 100], [0, 0], [-95, -20], [30, 95]];
     for (c = 0; c < 4; c++) {
       e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1];
-      e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.im[c] = 0; e.vx[c] = 0; e.vy[c] = 0;
+      e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.vx[c] = 0; e.vy[c] = 0; e.sc[c] = 2;
     }
-    e.nq = 0; e.st[0] = 4;                       // capuche, veste violette
-    e.ch[1] = e.k + 5;
-    e.cu[2] = e.k + 9; e.vx[2] = 120; e.vy[2] = -120; e.cr[2] = e.cu[2] + O.ETOURDI;
-    e.zi = 0; e.zp[0] = 2400; e.zp[1] = 2600; e.zn = -1; e.zt = e.k + 200;
+    e.sc[0] = 16; e.st[0] = 0;                     // chapeau à large bord
+    e.cu[1] = e.k + 9; e.vx[1] = -90; e.vy[1] = -110; e.cr[1] = e.cu[1] + O.ETOURDI;
+    e.ch[2] = e.k + 5;
+    // Scarabées : trois en vol au-dessus de celui qui culbute, d'autres posés dans le couloir.
+    for (i = 0; i < POOL; i++) e.sv[i] = 0;
+    var vol = [[0.45, 1.3, 1.0, 3.2, 3], [0.45, 1.3, -0.9, 2.4, 5], [0.45, 1.3, 0.2, 3.9, 7]];
+    vol.forEach(function (v, j) { e.sv[j] = 2; e.sox[j] = v[0] * 1000; e.soy[j] = v[1] * 1000; e.sx[j] = v[2] * 1000; e.sy[j] = v[3] * 1000; e.so[j] = e.k + v[4]; });
+    var sol = [[1.2, 3.4], [-1.1, 3.0], [2.4, -0.6], [-2.2, -0.3], [0.2, -1.4], [3.6, 2.2], [-3.4, 1.8]];
+    sol.forEach(function (v, j) { var q = 3 + j; e.sv[q] = 1; e.sx[q] = v[0] * 1000; e.sy[q] = v[1] * 1000; e.so[q] = e.k - 40; });
     for (c = 0; c < O.CAMPS; c++) {
       var p = G.coureurs[c];
       p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1);
-      p.vitesse = c === 3 ? 2.2 : 3; p.phase = 1.2 + c * 0.9;
+      p.vitesse = 3; p.phase = 1.2 + c * 0.9;
     }
     majCoureurs(e, null, 0, -1, maintenant, 0.016);
-    ZO.zi = 0; ZO.depuis = maintenant - 5;
-    majZone(e, 0, maintenant);
-    G.zone.rideau.visible = false;              // le rideau de la zone voilerait toute l'image
+    for (c = 0; c < 4; c++) G.coureurs[c].anneau.visible = false;
+    // Un mur mobile annoncé, rainures allumées.
+    if (G.lab.L.M) { e.ga = G.lab.L.mg[0]; }
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
-    cam.fov = l < hh ? 46 : 38; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(5.4, 1.35, 5.4);
-    cam.lookAt(2.85, 1.25, 2.85);
-    cadre.cx = 2; cadre.cz = 2;
-    majNoyau(e, null, 0, maintenant, 0.016);
-    // De près, le faisceau passerait devant le visage et le halo couvrirait le héros.
-    G.noyau.faisceau.visible = false;
-    G.noyau.halo.scale.setScalar(0.45); G.noyau.halo.material.opacity = 0.6;
-    // Gerbe d'étincelles figée autour de celui qui culbute, et quelques gouttes sur le porteur.
+    cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(0.1, 1.55, 9.6);
+    cam.lookAt(-0.1, 1.15, 1.5);
+    cadre.cx = 0; cadre.cz = 2;
+    decor(e, 0, maintenant, 0.016, null);
+    for (var w = 0; w < G.lab.L.M; w++) G.mob.lueur.setColorAt(w, coul.copy(MECA).multiplyScalar(G.lab.L.mg[w] === e.ga ? 1 : 0.2));
+    if (G.mob.lueur.instanceColor) G.mob.lueur.instanceColor.needsUpdate = true;
+    // Gerbe d'éclats d'or figée autour de celui qui culbute.
     var graine = 4242;
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
-    for (var n = 0; n < 46; n++) {
+    for (var n = 0; n < 40; n++) {
       var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.8;
-      q.x = 2.75 + Math.cos(a) * r; q.z = 0.98 + Math.sin(a) * r * 0.7; q.y = 0.4 + hasard() * 1.5;
+      q.x = 0.45 + Math.cos(a) * r; q.z = 1.3 + Math.sin(a) * r * 0.7; q.y = 0.4 + hasard() * 1.6;
       q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.7 + hasard() * 0.9;
-      G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : F.COULEURS[2]));
+      G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : 0xffc43a));
     }
     if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
     majParticules(0.0001);
-    if (G.pluie) G.pluie.maj(0.3, 2, 2, e.HS * K);
-    decor(e, maintenant, 0.016);
-    R.scene.fog.near = 22; R.scene.fog.far = 140;
+    R.scene.fog.near = 16; R.scene.fog.far = 70;
   };
 })();
