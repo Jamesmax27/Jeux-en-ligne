@@ -159,6 +159,7 @@
   "conseil.toucheMoi": "Une boule t'a repoussé : sors de la ligne de tir de ton adversaire.",
   "conseil.pousse": "Dehors ! Un esprit que tu as touché juste avant sa chute compte pour toi.",
   "conseil.tombe": "Tu es tombé du nuage. Tu regardes la fin depuis un petit nuage, et tu reviens à la manche suivante.",
+  "conseil.tombeFin": "Tu es tombé du nuage. Regarde la fin de la manche depuis ton petit nuage.",
   "conseil.bord": "Le bord clignote : il va disparaître. Rentre vite vers le milieu !",
   "pop.zap": "Zap !",
   "pop.dehors": "Dehors !",
@@ -373,6 +374,7 @@
   "conseil.toucheMoi": "A ball knocked you back: step out of your opponent's line of fire.",
   "conseil.pousse": "Out! A spirit you hit just before it falls counts for you.",
   "conseil.tombe": "You fell off the cloud. You watch the end from a little cloud and come back next round.",
+  "conseil.tombeFin": "You fell off the cloud. Watch the end of the round from your little cloud.",
   "conseil.bord": "The edge is flashing: it is about to vanish. Hurry back to the middle!",
   "pop.zap": "Zap!",
   "pop.dehors": "Out!",
@@ -587,6 +589,7 @@
   "conseil.toucheMoi": "Una bola te empujó: sal de la línea de tiro de tu rival.",
   "conseil.pousse": "¡Fuera! Un espíritu al que golpeaste justo antes de caer cuenta para ti.",
   "conseil.tombe": "Te caíste de la nube. Miras el final desde una nubecita y vuelves en la ronda siguiente.",
+  "conseil.tombeFin": "Te caíste de la nube. Mira el final de la ronda desde tu nubecita.",
   "conseil.bord": "El borde parpadea: va a desaparecer. ¡Vuelve rápido al centro!",
   "pop.zap": "¡Zap!",
   "pop.dehors": "¡Fuera!",
@@ -801,6 +804,7 @@
   "conseil.toucheMoi": "Uma bola empurrou você: saia da linha de tiro do adversário.",
   "conseil.pousse": "Fora! Um espírito que você acertou logo antes da queda conta para você.",
   "conseil.tombe": "Você caiu da nuvem. Assista ao fim de uma nuvenzinha e volte na próxima rodada.",
+  "conseil.tombeFin": "Você caiu da nuvem. Assista ao fim da rodada da sua nuvenzinha.",
   "conseil.bord": "A borda está piscando: ela vai sumir. Volte rápido para o meio!",
   "pop.zap": "Zap!",
   "pop.dehors": "Fora!",
@@ -1015,6 +1019,7 @@
   "conseil.toucheMoi": "Eine Kugel hat dich weggestoßen: Geh aus der Schusslinie deines Gegners.",
   "conseil.pousse": "Raus! Ein Geist, den du kurz vor seinem Sturz getroffen hast, zählt für dich.",
   "conseil.tombe": "Du bist von der Wolke gefallen. Du schaust von einer kleinen Wolke aus zu und bist in der nächsten Runde wieder dabei.",
+  "conseil.tombeFin": "Du bist von der Wolke gefallen. Schau dir das Ende der Runde von deiner kleinen Wolke aus an.",
   "conseil.bord": "Der Rand blinkt: Gleich ist er weg. Schnell zurück zur Mitte!",
   "pop.zap": "Zapp!",
   "pop.dehors": "Raus!",
@@ -10218,7 +10223,12 @@ void main() {
         etincelles(e, a, F.couleur(e, a), 10, 1.0, 0.6, 0.4);
         if (a === moi) {
           F.jouerSon('chute'); F.vibrer(120); sonLimite('elimine', 300);
-          if (!vu('tombe')) F.jeu.coach(T('conseil.tombe'), 5000);
+          // Seulement si la manche continue sans lui (sinon l'entracte arrive aussitôt et couvrirait le conseil) ;
+          // « tu reviens à la manche suivante » seulement s'il y en a une.
+          if (e.ph === 1 && O.equipesDebout(e) >= 2) {
+            if (e.nm > 1) { if (!vu('tombe')) F.jeu.coach(T('conseil.tombe'), 5000); }
+            else if (!vu('tombeFin')) F.jeu.coach(T('conseil.tombeFin'), 5000);
+          }
         } else sonLimite('chute', 180);
         if (b === moi) {
           F.jouerSon('pop', { h: 3 }); popSur(e, a, T('pop.dehors'), 'gros');
@@ -10240,6 +10250,9 @@ void main() {
       } else if (type === EV.MANCHE) {
         // Bouton tenu pendant le compte à rebours : la charge commence au « Partez ! ».
         if (tenu() && F.jeu) F.jeu.action('tirer');
+      } else if (type === EV.FIN_MANCHE) {
+        // L'entracte s'ouvre au milieu de l'écran : le conseil en cours ne doit pas passer dessous.
+        F.montrer('coach', false);
       }
     },
 

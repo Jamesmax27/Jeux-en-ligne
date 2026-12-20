@@ -191,7 +191,12 @@
         etincelles(e, a, F.couleur(e, a), 10, 1.0, 0.6, 0.4);
         if (a === moi) {
           F.jouerSon('chute'); F.vibrer(120); sonLimite('elimine', 300);
-          if (!vu('tombe')) F.jeu.coach(T('conseil.tombe'), 5000);
+          // Seulement si la manche continue sans lui (sinon l'entracte arrive aussitôt et couvrirait le conseil) ;
+          // « tu reviens à la manche suivante » seulement s'il y en a une.
+          if (e.ph === 1 && O.equipesDebout(e) >= 2) {
+            if (e.nm > 1) { if (!vu('tombe')) F.jeu.coach(T('conseil.tombe'), 5000); }
+            else if (!vu('tombeFin')) F.jeu.coach(T('conseil.tombeFin'), 5000);
+          }
         } else sonLimite('chute', 180);
         if (b === moi) {
           F.jouerSon('pop', { h: 3 }); popSur(e, a, T('pop.dehors'), 'gros');
@@ -213,6 +218,9 @@
       } else if (type === EV.MANCHE) {
         // Bouton tenu pendant le compte à rebours : la charge commence au « Partez ! ».
         if (tenu() && F.jeu) F.jeu.action('tirer');
+      } else if (type === EV.FIN_MANCHE) {
+        // L'entracte s'ouvre au milieu de l'écran : le conseil en cours ne doit pas passer dessous.
+        F.montrer('coach', false);
       }
     },
 
