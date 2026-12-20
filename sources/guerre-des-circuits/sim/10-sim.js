@@ -404,7 +404,7 @@
 
   // --- Points ----------------------------------------------------------------------------------------------
   // Chaque seconde, chaque équipe marque sa part du circuit en millièmes (le jeu affiche un point par
-  // dixième du circuit : 1 000 millièmes → 10 points par seconde) ; chaque drone, sa part à lui.
+  // centième du circuit : 1 000 millièmes → 100 points par seconde) ; chaque drone, sa part à lui.
   function marquer(e) {
     for (var t = 0; t < CAMPS; t++) {
       if (!equipePresente(e, t)) continue;

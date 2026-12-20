@@ -130,18 +130,8 @@
   "mode.chacun4.aide": "Quatre drones sur le circuit : chacun pour soi.",
   "mode.equipes.aide": "Bleus contre rouges : quatre drones dans chaque équipe.",
   "mode.duos.aide": "Quatre équipes de deux drones.",
-  "hud.points": {
-   "one": "{n} trophée",
-   "other": "{n} trophées"
-  },
-  "hud.marques": {
-   "one": "point",
-   "other": "points"
-  },
   "hud.part": "{p} % du circuit",
-  "hud.surt": "Surtension !",
   "hud.balayage": "Balayage de sécurité !",
-  "hud.pirate": "Processeur piraté !",
   "ent.titre": "Fin de la manche {n}",
   "ent.dernier": "Dernière manche terminée !",
   "ent.detail": "Points : {p} · trophées : {total}",
@@ -215,6 +205,7 @@
   "st.reseau": "cases peintes par les puces",
   "st.surt": "surtensions",
   "st.effacees": "cases effacées par les balayages",
+  "st.pourcent": "{p} %",
   "bilan.points": {
    "one": "{n} trophée",
    "other": "{n} trophées"
@@ -3015,7 +3006,7 @@
 
   // --- Points ----------------------------------------------------------------------------------------------
   // Chaque seconde, chaque équipe marque sa part du circuit en millièmes (le jeu affiche un point par
-  // dixième du circuit : 1 000 millièmes → 10 points par seconde) ; chaque drone, sa part à lui.
+  // centième du circuit : 1 000 millièmes → 100 points par seconde) ; chaque drone, sa part à lui.
   function marquer(e) {
     for (var t = 0; t < CAMPS; t++) {
       if (!equipePresente(e, t)) continue;
@@ -3707,6 +3698,107 @@ body.tactile #choixClavier { display: none; }
 #clavier { position: absolute; top: calc(156px + var(--h)); left: 50%; transform: translateX(-50%); background: rgba(22, 34, 68, .94); color: #fff; padding: 9px 16px;
   border-radius: 999px; font-weight: 800; font-size: 15px; text-align: center; max-width: 92%; pointer-events: none; z-index: 6; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 
+/* Guerre des Circuits : thème « carte électronique dans le noir ». Fond vert très sombre, cartes de vernis
+   noir, liserés de cuivre ambré, lueurs menthe pour ce qu'on touche. La barre des parts du circuit court tout
+   en haut de l'écran ; la flèche de l'éclair (20-scene) se place au bord. */
+:root {
+  --fond: #040a09; --fond2: #0c1d18; --carte: rgba(7, 16, 14, .96); --encre: #e3f6ef; --titre: #7dffd8; --accent: #2ee6b8; --accent2: #ffb347;
+  --vert: #47e08f; --rouge: #ff5a6e; --bleu: #3d8bff; --doux: #9fcbbb; --contour: #020605;
+  --cuivre: 0 0 0 2px rgba(255, 179, 71, .45), 0 0 14px rgba(255, 179, 71, .22);
+}
+#voile { background: linear-gradient(180deg, rgba(2, 8, 7, .2), rgba(2, 8, 7, .55) 70%, rgba(2, 8, 7, .82)); }
+.carte { background: var(--carte); border: 2px solid rgba(255, 179, 71, .5); box-shadow: 0 0 20px rgba(46, 230, 184, .14), 0 8px 0 rgba(0, 0, 0, .5); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(46, 230, 184, .45); }
+
+/* Boutons : vernis sombre et liseré de cuivre ; le bouton principal brille comme une piste allumée. */
+.btn { background: linear-gradient(#173029, #0b1915); color: #fff; border: 2px solid var(--accent2); box-shadow: 0 0 10px rgba(255, 179, 71, .22), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 6px rgba(255, 179, 71, .25), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#1a2f5c, #0e1934); border-color: #5aa2ff; box-shadow: 0 0 12px rgba(61, 139, 255, .3), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#174a37, #0b271d); border-color: var(--vert); box-shadow: 0 0 12px rgba(71, 224, 143, .3), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#18262a, #0d1618); border-color: rgba(227, 246, 239, .5); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#561a2a, #2b0c15); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 90, 110, .3), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ffb347, #2ee6b8 55%, #3d8bff); color: #031512; text-shadow: none; border-color: #fff;
+  box-shadow: 0 0 22px rgba(46, 230, 184, .45), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #ffb347, #2ee6b8); color: #031512; text-shadow: none; border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres de cuivre allumées. */
+#titre h1 { color: var(--titre); -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 16px rgba(46, 230, 184, .8), 0 0 40px rgba(255, 179, 71, .4), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffe2b8; text-shadow: 0 0 10px rgba(255, 179, 71, .6), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#142823, #0a1613); color: var(--encre); border: 2px solid rgba(255, 179, 71, .5); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #3a5249; }
+.niv .et span { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 211, 74, .6); }
+.niv.ferme { background: #08110f; color: #3f564e; border-color: #1c2e28; }
+.niv.prochain { background: linear-gradient(135deg, #ffb347, #2ee6b8); color: #031512; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #050c0b; border: 2px solid rgba(255, 179, 71, .5); }
+#leconDefis li::before { color: #3a5249; }
+#leconDefis li.fait::before { color: #ffd34a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(46, 230, 184, .7); }
+#trSieges i { background: #13241f; border: 2px solid rgba(255, 179, 71, .5); }
+#trSieges i.pris { background: var(--vert); box-shadow: 0 0 10px rgba(71, 224, 143, .6); }
+#trNoms li { background: rgba(255, 255, 255, .06); border: 2px solid rgba(46, 230, 184, .55); color: #fff; }
+#trSaisie span { background: #07110f; color: var(--titre); border: 2px solid rgba(46, 230, 184, .6); }
+#trCodeMessage { color: #ff8a9a; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--vert); text-shadow: 0 0 14px rgba(71, 224, 143, .6); }
+#bilanTitre.perdu { color: var(--rouge); }
+#bilanEtoiles { color: #2c3f39; }
+#bilanEtoiles span { color: #ffd34a; text-shadow: 0 0 12px rgba(255, 211, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 179, 71, .35); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(46, 230, 184, .16) !important; border-color: var(--accent) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #0e1b18; color: var(--encre); border: 2px solid rgba(255, 179, 71, .4); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(46, 230, 184, .14); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(2, 8, 7, .6); }
+
+/* Jeu */
+.plaque { background: rgba(4, 12, 10, .8); border: 2px solid rgba(255, 179, 71, .42); }
+#b-pause { background: rgba(4, 12, 10, .86); border-color: rgba(255, 179, 71, .6); }
+.score-eq { border-color: rgba(255, 255, 255, .6); }
+#annonce { color: var(--titre); text-shadow: 0 0 18px rgba(46, 230, 184, .8), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #bff8ff; text-shadow: 0 0 12px rgba(46, 230, 184, .8); }
+.etiq3d { background: rgba(3, 10, 9, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(255, 179, 71, .6); box-shadow: 0 0 16px rgba(255, 179, 71, .2), 0 4px 0 #000; }
+#clavier { background: rgba(7, 16, 14, .94); border: 1px solid rgba(46, 230, 184, .4); }
+
+/* Barre des parts du circuit, tout en haut : un segment par équipe, le cuivre nu en sombre. */
+#parts { position: absolute; top: var(--h); left: var(--g); right: var(--d); height: 6px; display: flex; overflow: hidden;
+  background: rgba(150, 105, 55, .38); box-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
+#parts i { display: block; height: 100%; flex: none; transition: width .25s linear; }
+#parts i.moi { box-shadow: inset 0 -2px 0 rgba(255, 255, 255, .85); }
+
+/* Croix à huit directions : vernis sombre et flèches menthe. */
+#fleches .fl { background: rgba(5, 14, 12, .72); border: 2px solid rgba(46, 230, 184, .6); box-shadow: 0 0 10px rgba(46, 230, 184, .18), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #7dffd8; }
+#fleches .fl.appui { background: rgba(46, 230, 184, .4); }
+
+/* Flèche vers l'éclair quand il est hors de l'écran (caméra qui suit). */
+.fleche-eclair { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: none; filter: drop-shadow(0 0 8px #8ff4ff); will-change: transform; }
+.fleche-eclair svg { width: 100%; height: 100%; }
+
+/* Téléphone couché : le conseil passe dans la marge de gauche, au-dessus de la croix (téléphone droit : gabarit). */
+@media (orientation: landscape) {
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); }
+}
+
 </style>
 </head>
 <body>
@@ -3845,6 +3937,8 @@ body.tactile #choixClavier { display: none; }
   </div>
   <div id="hudScores"></div>
   
+<div id="parts" aria-hidden="true"></div>
+
   <div id="annonce"></div>
   <div id="coach" class="hidden"></div>
   <div id="clavier" class="hidden" data-i18n="clavier.clic"></div>
@@ -8515,10 +8609,1386 @@ void main() {
   };
   A.v3 = v3;
 })();
-/* 20-scene (Guerre des Circuits) : provisoire. */
-(function () { window.FETE.scene = {}; })();
-/* 30-regles (Guerre des Circuits) : provisoire. */
-(function () { window.FETE.regles = { actions: [], fleches: "croix8", manetteRonde: false, pseudos: true }; })();
+/*
+ * 18-decor (Guerre des Circuits) : les formes de la scène 3D, fabriquées par le code (F.decor).
+ *  - plateau(pl, carte) : la carte électronique d'une manche, dessinée d'un seul tenant par un programme de
+ *    dessin (un seul passage, opaque) qui mêle l'image du circuit (fond, pistes de cuivre, socles, ombres des
+ *    composants) et la couleur de chaque cellule (une image de G × G points, une par équipe), plus la bande
+ *    du balayage de sécurité ; les composants posés dessus (résistances, condensateurs, barrettes de mémoire,
+ *    ventilateur, dissipateurs, connecteurs, quartz, bobines, puces, piles) ;
+ *  - drone()  : un drone à quatre hélices, anneau lumineux à la couleur de son équipe, pinceau au sol ;
+ *  - puce()   : un processeur (boîtier noir, pattes dorées, cœur allumé à la couleur du pirate, anneaux) ;
+ *  - eclair() : la surtension (un éclair qui flotte, colonne de lumière) ;
+ *  - faisceau() : le mur de lumière du balayage de sécurité ;
+ *  - environnement() : la carte qui continue au-delà du terrain, les grands composants dans le noir.
+ * Repère : 1 = un mètre ; x et z au sol (z = y de la simulation), y vers le haut ; la carte est à y = 0.
+ * Aucune lettre ni aucun chiffre dessinés (sérigraphie : traits et repères seulement).
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, A = F.atelier, O = F.O, PI = Math.PI;
+  var D = F.decor = {};
+  var hash = F.hash;
+
+  function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+  function boite(l, h, p) { return new T3.BoxGeometry(l, h, p); }
+  function cyl(r1, r2, h, s, ouvert) { return new T3.CylinderGeometry(r1, r2, h, s || 12, 1, !!ouvert); }
+  function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
+  function additif(couleur, o) {
+    return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
+  }
+  D.additif = additif;
+
+  // Teinte de chaque circuit : vernis de la carte (fond), lueur du bord, lumière des composants.
+  var TEINTES = {
+    carrefour: [0x0a1714, 0x3fe0c0], condensateurs: [0x0b1420, 0x5aa8ff], memoire: [0x0d1219, 0x9b8cff], ventilateur: [0x0a1612, 0x6dffb0],
+    bus: [0x111018, 0xff7ae0], quartz: [0x0c1517, 0x8ff4ff], labyrinthe: [0x120f14, 0xffb36b], alimentation: [0x140d0d, 0xff6a5a],
+  };
+  D.teinte = function (nom) { return TEINTES[nom] || TEINTES.carrefour; };
+  function rgb(h, a) { return 'rgba(' + ((h >> 16) & 255) + ',' + ((h >> 8) & 255) + ',' + (h & 255) + ',' + (a === undefined ? 1 : a) + ')'; }
+
+  // --- Image du circuit ---------------------------------------------------------------------------------
+  // Une cellule = q pixels. Fond vernis et grain, quadrillage très léger, petites pistes de décor (fines et
+  // sombres : elles ne mènent nulle part), pistes de cuivre des processeurs (larges, couleur bronze : la
+  // couleur du pirate y file), pastilles et trous, sérigraphie et ombre portée des composants, socles.
+  function imageCircuit(pl, nom) {
+    var G = pl.G, q = Math.max(16, Math.floor(1024 / G)), S = G * q, t = pl.t, te = D.teinte(nom);
+    var cv = document.createElement('canvas'); cv.width = cv.height = S;
+    var c = cv.getContext('2d'), i, j, n, k;
+    var graine = O.CARTES.indexOf(nom) * 131 + G;
+    function h(a) { return hash(graine * 7919 + a * 31 + 3); }
+    c.fillStyle = rgb(te[0]); c.fillRect(0, 0, S, S);
+    // Grain du vernis.
+    for (k = 0; k < S * S / 90; k++) {
+      var gx = h(k * 2) * S, gy = h(k * 2 + 1) * S, l = h(k + 77);
+      c.fillStyle = l > 0.5 ? 'rgba(120,200,170,0.05)' : 'rgba(0,0,0,0.18)';
+      c.fillRect(gx, gy, 1 + (l > 0.9 ? 1 : 0), 1);
+    }
+    // Quadrillage des cellules (très discret : on devine la grille où l'on peint).
+    c.strokeStyle = 'rgba(140,210,190,0.07)'; c.lineWidth = 1;
+    for (i = 0; i <= G; i++) { c.beginPath(); c.moveTo(i * q + 0.5, 0); c.lineTo(i * q + 0.5, S); c.stroke(); c.beginPath(); c.moveTo(0, i * q + 0.5); c.lineTo(S, i * q + 0.5); c.stroke(); }
+    // Petites pistes de décor : segments à angle droit ou à 45°, fins et sombres, avec une pastille au bout.
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (k = 0; k < G * 3; k++) {
+      var x = Math.floor(h(k * 5) * G), y = Math.floor(h(k * 5 + 1) * G);
+      if (t[y * G + x] !== 0) continue;
+      c.strokeStyle = 'rgba(160,120,70,0.32)'; c.lineWidth = Math.max(1.5, q * 0.1);
+      c.beginPath(); c.moveTo((x + 0.5) * q, (y + 0.5) * q);
+      var px = x + 0.5, py = y + 0.5;
+      for (var s = 0; s < 3; s++) {
+        var d = Math.floor(h(k * 5 + 2 + s) * 8), long = 1 + Math.floor(h(k * 9 + s) * 4);
+        var dx = [1, -1, 0, 0, 1, 1, -1, -1][d], dy = [0, 0, 1, -1, 1, -1, 1, -1][d];
+        px = Math.max(0.5, Math.min(G - 0.5, px + dx * long)); py = Math.max(0.5, Math.min(G - 0.5, py + dy * long));
+        c.lineTo(px * q, py * q);
+      }
+      c.stroke();
+      c.fillStyle = 'rgba(170,130,80,0.45)'; c.beginPath(); c.arc(px * q, py * q, q * 0.16, 0, PI * 2); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(px * q, py * q, q * 0.07, 0, PI * 2); c.fill();
+    }
+    // Ombres et sérigraphie des composants (traits, aucun signe).
+    for (n = 0; n < pl.ob.length; n += 6) {
+      var cx = (pl.ob[n + 1] + pl.HS) / 400 * q, cy = (pl.ob[n + 2] + pl.HS) / 400 * q;
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = q * 1.6; c.shadowOffsetX = q * 0.25; c.shadowOffsetY = q * 0.45;
+      c.fillStyle = 'rgba(0,0,0,0.7)';
+      if (pl.ob[n] === 0) { var a = pl.ob[n + 3] / 400 * q, b = pl.ob[n + 4] / 400 * q; c.fillRect(cx - a, cy - b, 2 * a, 2 * b); c.restore(); c.strokeStyle = 'rgba(230,240,235,0.28)'; c.lineWidth = Math.max(1.5, q * 0.08); c.strokeRect(cx - a - q * 0.2, cy - b - q * 0.2, 2 * a + q * 0.4, 2 * b + q * 0.4); }
+      else { var r = (pl.ob[n + 3] - 120) / 400 * q; c.beginPath(); c.arc(cx, cy, r, 0, PI * 2); c.fill(); c.restore(); c.strokeStyle = 'rgba(230,240,235,0.28)'; c.lineWidth = Math.max(1.5, q * 0.08); c.beginPath(); c.arc(cx, cy, r + q * 0.25, 0, PI * 2); c.stroke(); }
+    }
+    // Pistes de cuivre des processeurs : larges, bronze, liseré clair.
+    var piste = new Uint8Array(G * G);
+    pl.procs.forEach(function (pr) { pr.piste.forEach(function (m) { piste[m] = 1; }); });
+    function dessinerPistes(largeur, couleur) {
+      c.fillStyle = couleur;
+      for (n = 0; n < G * G; n++) {
+        if (!piste[n]) continue;
+        var ii = n % G, jj = (n - ii) / G, x0 = ii * q + (q - largeur) / 2, y0 = jj * q + (q - largeur) / 2;
+        c.fillRect(x0, y0, largeur, largeur);
+        if (ii + 1 < G && piste[n + 1]) c.fillRect(x0, y0, q + largeur, largeur);
+        if (jj + 1 < G && piste[n + G]) c.fillRect(x0, y0, largeur, q + largeur);
+      }
+    }
+    dessinerPistes(q * 0.62, '#2a1b0e');
+    dessinerPistes(q * 0.5, '#7a5530');
+    dessinerPistes(q * 0.26, '#a8784a');
+    // Socles des processeurs : cadre doré sombre sous le boîtier.
+    pl.procs.forEach(function (pr) {
+      var x = (pr.x + pl.HS) / 400 * q, y = (pr.y + pl.HS) / 400 * q, a = 2 * q;
+      c.fillStyle = '#0a0907'; c.fillRect(x - a, y - a, 2 * a, 2 * a);
+      c.strokeStyle = '#6b5426'; c.lineWidth = q * 0.18; c.strokeRect(x - a + q * 0.2, y - a + q * 0.2, 2 * a - q * 0.4, 2 * a - q * 0.4);
+      for (k = 0; k < 8; k++) {
+        var o = -a + q * 0.45 + k * (2 * a - q * 0.9) / 7;
+        c.fillStyle = '#8a6a2c';
+        c.fillRect(x + o - q * 0.06, y - a + q * 0.02, q * 0.12, q * 0.32); c.fillRect(x + o - q * 0.06, y + a - q * 0.34, q * 0.12, q * 0.32);
+        c.fillRect(x - a + q * 0.02, y + o - q * 0.06, q * 0.32, q * 0.12); c.fillRect(x + a - q * 0.34, y + o - q * 0.06, q * 0.32, q * 0.12);
+      }
+    });
+    // Trous de fixation aux quatre coins du terrain.
+    [[2, 2], [G - 2, 2], [2, G - 2], [G - 2, G - 2]].forEach(function (p) {
+      c.fillStyle = '#8c7a4a'; c.beginPath(); c.arc(p[0] * q, p[1] * q, q * 0.75, 0, PI * 2); c.fill();
+      c.fillStyle = '#020303'; c.beginPath(); c.arc(p[0] * q, p[1] * q, q * 0.5, 0, PI * 2); c.fill();
+    });
+    var tex = new T3.CanvasTexture(cv);
+    tex.colorSpace = T3.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // --- Couleurs des cellules : une image de G × G points (une par cellule), recopiée sur la carte ----------
+  // nette (cellules carrées) et une copie adoucie (la lueur qui déborde autour). Seules les cellules qui ont
+  // changé depuis l'image précédente sont repeintes : l'état de la simulation suffit (menus, reprise, images
+  // du jeu : rien ne dépend des évènements).
+  function Proprietes(G) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = G;
+    var c = cv.getContext('2d');
+    var net = new T3.CanvasTexture(cv), doux = new T3.CanvasTexture(cv);
+    net.colorSpace = doux.colorSpace = T3.SRGBColorSpace;
+    net.magFilter = net.minFilter = 1003; net.generateMipmaps = false;        // 1003 : NearestFilter
+    doux.magFilter = doux.minFilter = 1006; doux.generateMipmaps = false;     // 1006 : LinearFilter
+    this.G = G; this.cv = cv; this.c = c; this.net = net; this.doux = doux;
+    this.code = new Int16Array(G * G).fill(-1);
+  }
+  Proprietes.prototype.maj = function (e) {
+    var G = this.G, g = e.g, code = this.code, c = this.c, change = false;
+    if (!g || g.length !== G * G) return;
+    for (var n = 0; n < G * G; n++) {
+      var v = g[n], t = v > 0 ? (e.eq[v - 1] & 7) + 1 : 0;
+      if (code[n] === t) continue;
+      code[n] = t; change = true;
+      var i = n % G, j = (n - i) / G;
+      if (t) { c.fillStyle = F.css(F.couleurEquipe(t - 1)); c.fillRect(i, j, 1, 1); } else c.clearRect(i, j, 1, 1);
+    }
+    if (change) { this.net.needsUpdate = true; this.doux.needsUpdate = true; }
+  };
+  Proprietes.prototype.effacer = function () { this.code.fill(-1); };
+
+  // Programme de dessin de la carte : circuit, cellules colorées (avec un joint sombre entre elles et un
+  // reflet), lueur adoucie, pistes de cuivre plus vives sous une couleur, bande du balayage.
+  var VERT = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  var FRAG = [
+    'uniform sampler2D uBase; uniform sampler2D uNet; uniform sampler2D uDoux;',
+    'uniform float uG; uniform float uT; uniform vec4 uBande; uniform vec2 uBal; uniform float uLum;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec2 c = vec2(vUv.x, 1.0 - vUv.y) * uG;',
+    '  vec2 f = fract(c);',
+    '  vec3 base = texture2D(uBase, vUv).rgb * uLum;',
+    '  vec4 p = texture2D(uNet, vUv);',
+    '  vec4 d = texture2D(uDoux, vUv);',
+    '  float cuivre = clamp((base.r - base.b) * 9.0, 0.0, 1.0);',
+    '  vec3 col = base;',
+    '  if (p.a > 0.5) {',
+    '    vec2 b = min(f, 1.0 - f);',
+    '    float bord = min(b.x, b.y);',
+    '    float joint = smoothstep(0.03, 0.09, bord);',
+    '    float bombe = 0.78 + 0.22 * smoothstep(0.08, 0.45, bord);',
+    '    vec3 coul = p.rgb * bombe * (0.86 + 0.5 * cuivre) + base * 0.35;',
+    '    col = mix(base * 0.5, coul, joint);',
+    '  }',
+    '  col += d.rgb * d.a * 0.22;',
+    '  if (uBande.x >= 0.0) {',
+    '    float a = uBande.x < 0.5 ? c.y : c.x;',
+    '    float l = uBande.x < 0.5 ? c.x : c.y;',
+    '    float dedans = step(uBande.y, a) * step(a, uBande.y + uBande.z);',
+    '    float bordB = dedans * (1.0 - smoothstep(0.0, 0.18, min(a - uBande.y, uBande.y + uBande.z - a)));',
+    '    if (uBal.x < 0.5) {',
+    '      float clin = step(0.0, sin(uT * 19.0));',
+    '      float rayure = step(0.5, fract((c.x + c.y) * 0.5 - uT * 1.5));',
+    '      col = mix(col, vec3(1.0, 0.16, 0.22), dedans * (0.18 + 0.22 * clin) * (0.6 + 0.4 * rayure));',
+    '      col += vec3(1.0, 0.3, 0.35) * bordB * (0.6 + 0.4 * clin);',
+    '    } else {',
+    '      float pos = uBande.w > 0.0 ? uBal.y * uG : uG - uBal.y * uG;',
+    '      float derriere = uBande.w > 0.0 ? step(l, pos) : step(pos, l);',
+    '      float raie = 1.0 - smoothstep(0.0, 0.9, abs(l - pos));',
+    '      col = mix(col, col * 0.6 + vec3(0.05, 0.22, 0.28), dedans * derriere * 0.5);',
+    '      col += vec3(0.75, 0.95, 1.0) * dedans * raie * 1.4;',
+    '      col += vec3(0.4, 0.8, 1.0) * bordB * 0.5;',
+    '    }',
+    '  }',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '  #include <colorspace_fragment>',
+    '}'].join('\n');
+
+  // --- Composants ----------------------------------------------------------------------------------------
+  // Chaque composant remplit l'empreinte donnée par la simulation (boîte : demi-côtés a et b ; rond : rayon r).
+  // L : { mat: [[forme, matrice, teinte]], lum: [...], ventilos: [[x, y, z, r]] }.
+  var COMPOSANTS = {
+    // Résistance couchée : corps beige arrondi, anneaux de couleur, fils argentés.
+    resistance: function (L, x, z, a, b) {
+      var long = a > b, l = Math.max(a, b) * 2, r = Math.min(a, b) * 0.85, rot = long ? [0, 0, PI / 2] : [PI / 2, 0, 0];
+      L.mat.push([cyl(r, r, l * 0.7, 16), M(x, r, z, rot[0], rot[1], rot[2]), 0xc9b48a]);
+      L.mat.push([new T3.SphereGeometry(r * 1.04, 14, 10), M(x + (long ? l * 0.33 : 0), r, z + (long ? 0 : l * 0.33), 0, 0, 0, long ? 0.6 : 1, 1, long ? 1 : 0.6), 0xc9b48a]);
+      L.mat.push([new T3.SphereGeometry(r * 1.04, 14, 10), M(x - (long ? l * 0.33 : 0), r, z - (long ? 0 : l * 0.33), 0, 0, 0, long ? 0.6 : 1, 1, long ? 1 : 0.6), 0xc9b48a]);
+      [0x8a1c14, 0xd8381c, 0x2a2a2a, 0xd7a531].forEach(function (col, k) {
+        var o = (k - 1.5) * l * 0.13;
+        L.mat.push([cyl(r * 1.06, r * 1.06, l * 0.06, 16), M(x + (long ? o : 0), r, z + (long ? 0 : o), rot[0], rot[1], rot[2]), col]);
+      });
+      L.mat.push([cyl(r * 0.12, r * 0.12, l, 6), M(x, r * 0.35, z, rot[0], rot[1], rot[2]), 0x9aa2a8]);
+    },
+    // Condensateur debout : boîtier cylindrique gainé, dessus argenté marqué d'une croix, bande claire.
+    condensateur: function (L, x, z, r) {
+      var h = r * 1.5 + 0.4;
+      L.mat.push([cyl(r, r, h, 28), M(x, h / 2, z), function (px, py, pz) { var a = Math.atan2(pz - z, px - x); return a > 2.2 && a < 2.9 ? 0xb8c4d6 : 0x203a6a; }]);
+      L.mat.push([cyl(r * 0.97, r, 0.06, 28), M(x, h + 0.03, z), 0xaab4c0]);
+      L.mat.push([boite(r * 1.5, 0.03, r * 0.12), M(x, h + 0.07, z), 0x6d7682]);
+      L.mat.push([boite(r * 0.12, 0.03, r * 1.5), M(x, h + 0.07, z), 0x6d7682]);
+      L.mat.push([cyl(r * 1.04, r * 1.04, 0.08, 28), M(x, 0.04, z), 0x1a1a1f]);
+    },
+    // Barrette de mémoire debout : carte verte sombre, rangée de puces noires, contacts dorés en bas.
+    barrette: function (L, x, z, a, b) {
+      var long = a > b, l = Math.max(a, b) * 2, h = 1.25, ep = Math.min(a, b) * 0.5;
+      var ry = long ? 0 : PI / 2;
+      L.mat.push([boite(l, h, ep), M(x, h / 2 + 0.06, z, 0, ry, 0), 0x0f3a28]);
+      L.mat.push([boite(l * 1.02, 0.12, ep * 2.4), M(x, 0.06, z, 0, ry, 0), 0x16161a]);
+      var nb = Math.max(3, Math.round(l / 0.75));
+      for (var k = 0; k < nb; k++) {
+        var o = (k - (nb - 1) / 2) * l / nb;
+        L.mat.push([boite(l / nb * 0.72, h * 0.42, ep * 1.7), M(x + (long ? o : 0), h * 0.62, z + (long ? 0 : o), 0, ry, 0), 0x121214]);
+      }
+      L.lum.push([boite(l * 0.96, 0.05, ep * 1.05), M(x, 0.2, z, 0, ry, 0), 0x8a6a2c]);
+    },
+    // Grand ventilateur : cadre carré noir, grille, moyeu ; les pales tournent (forme à part).
+    ventilateur: function (L, x, z, r) {
+      var h = 0.5;
+      L.mat.push([boite(r * 2, h, r * 0.18), M(x, h / 2, z - r * 0.91), 0x17181c]);
+      L.mat.push([boite(r * 2, h, r * 0.18), M(x, h / 2, z + r * 0.91), 0x17181c]);
+      L.mat.push([boite(r * 0.18, h, r * 2), M(x - r * 0.91, h / 2, z), 0x17181c]);
+      L.mat.push([boite(r * 0.18, h, r * 2), M(x + r * 0.91, h / 2, z), 0x17181c]);
+      L.mat.push([new T3.TorusGeometry(r * 0.86, 0.05, 6, 40), M(x, h, z, PI / 2), 0x2a2c33]);
+      L.mat.push([cyl(r * 0.22, r * 0.24, h * 0.9, 20), M(x, h * 0.45, z), 0x26272d]);
+      for (var k = 0; k < 4; k++) L.mat.push([boite(r * 1.7, 0.04, 0.05), M(x, h + 0.03, z, 0, k * PI / 4, 0), 0x3a3c44]);
+      L.lum.push([new T3.TorusGeometry(r * 0.82, 0.025, 6, 48), M(x, 0.08, z, PI / 2), 0x6dffb0]);
+      L.ventilos.push([x, h * 0.62, z, r * 0.8]);
+    },
+    // Dissipateur : socle d'aluminium et ailettes.
+    dissipateur: function (L, x, z, a, b) {
+      L.mat.push([boite(a * 2, 0.14, b * 2), M(x, 0.07, z), 0x8d97a3]);
+      var long = a > b, l = long ? a * 2 : b * 2, nb = Math.max(4, Math.round(l / 0.18));
+      for (var k = 0; k < nb; k++) {
+        var o = (k - (nb - 1) / 2) * l / nb;
+        L.mat.push([boite(long ? 0.05 : a * 1.9, 0.75, long ? b * 1.9 : 0.05), M(x + (long ? o : 0), 0.5, z + (long ? 0 : o)), 0xa7b2bf]);
+      }
+    },
+    // Connecteur : bloc de plastique noir, rangées de trous, broches dorées.
+    connecteur: function (L, x, z, a, b) {
+      L.mat.push([boite(a * 2, 0.55, b * 2), M(x, 0.275, z), 0x1b1c20]);
+      var nx = Math.max(2, Math.round(a * 2 / 0.28)), nz = Math.max(2, Math.round(b * 2 / 0.28));
+      for (var i = 0; i < nx; i++) for (var j = 0; j < nz; j++) {
+        var px = x - a + (i + 0.5) * a * 2 / nx, pz = z - b + (j + 0.5) * b * 2 / nz;
+        L.mat.push([boite(0.07, 0.3, 0.07), M(px, 0.62, pz), 0xd0a443]);
+      }
+    },
+    // Quartz : boîtier ovale argenté.
+    quartz: function (L, x, z, a, b) {
+      var long = a > b;
+      L.mat.push([cyl(1, 1, 0.42, 24), M(x, 0.21, z, 0, 0, 0, long ? a : a * 0.95, 1, long ? b * 0.95 : b), 0xc3ccd6]);
+      L.mat.push([cyl(1, 1, 0.04, 24), M(x, 0.44, z, 0, 0, 0, a * 0.8, 1, b * 0.8), 0xe0e6ee]);
+    },
+    // Bobine : tore de fil de cuivre enroulé sur un noyau sombre.
+    bobine: function (L, x, z, r) {
+      var R = r * 0.62, e = r * 0.34;
+      L.mat.push([new T3.TorusGeometry(R, e, 14, 36), M(x, e, z, PI / 2), function (px, py, pz) { var a = Math.atan2(pz - z, px - x); return Math.sin(a * 46) > 0 ? 0xb86b2e : 0x8e4b1d; }]);
+      L.mat.push([cyl(R - e * 0.6, R - e * 0.6, e * 1.4, 20), M(x, e * 0.7, z), 0x202126]);
+    },
+    // Puce : boîtier noir et pattes argentées.
+    puce: function (L, x, z, a, b) {
+      L.mat.push([boite(a * 1.8, 0.2, b * 1.8), M(x, 0.12, z), 0x141417]);
+      L.mat.push([boite(a * 1.4, 0.02, b * 1.4), M(x, 0.23, z), 0x1f2024]);
+      var long = a > b, l = long ? a * 2 : b * 2, nb = Math.max(2, Math.round(l / 0.24));
+      for (var k = 0; k < nb; k++) {
+        var o = (k - (nb - 1) / 2) * l * 0.86 / nb;
+        if (long) { L.mat.push([boite(0.07, 0.06, b * 2.05), M(x + o, 0.05, z), 0xb9c1c9]); }
+        else L.mat.push([boite(a * 2.05, 0.06, 0.07), M(x, 0.05, z + o), 0xb9c1c9]);
+      }
+    },
+    // Pile : cylindre couché, gaine colorée, bout argenté.
+    pile: function (L, x, z, a, b) {
+      var long = a > b, l = Math.max(a, b) * 2, r = Math.min(a, b) * 0.95, rot = long ? [0, 0, PI / 2] : [PI / 2, 0, 0];
+      L.mat.push([cyl(r, r, l * 0.86, 22), M(x, r, z, rot[0], rot[1], rot[2]), function (px, py, pz) { var u = long ? px - x : pz - z; return u > l * 0.25 ? 0x1f1f24 : 0x2d6a4a; }]);
+      L.mat.push([cyl(r * 0.96, r * 0.96, l * 0.12, 22), M(x + (long ? -l * 0.47 : 0), r, z + (long ? 0 : -l * 0.47), rot[0], rot[1], rot[2]), 0xb7c0c8]);
+      L.mat.push([cyl(r * 0.3, r * 0.3, l * 0.06, 12), M(x + (long ? l * 0.47 : 0), r, z + (long ? 0 : l * 0.47), rot[0], rot[1], rot[2]), 0xb7c0c8]);
+    },
+  };
+
+  // --- Plateau d'une manche ------------------------------------------------------------------------------
+  // pl : plateau de la simulation (O.plateau). Rend { groupe, mat (programme de la carte), props, maj(t) }.
+  D.plateau = function (pl, nom) {
+    var g = new T3.Group(), HS = pl.HS / 1000, te = D.teinte(nom);
+    var props = new Proprietes(pl.G);
+    var mat = new T3.ShaderMaterial({
+      uniforms: {
+        uBase: { value: imageCircuit(pl, nom) }, uNet: { value: props.net }, uDoux: { value: props.doux },
+        uG: { value: pl.G }, uT: { value: 0 }, uBande: { value: [-1, 0, 0, 1] }, uBal: { value: new T3.Vector2(0, 0) }, uLum: { value: 1.25 },
+      },
+      vertexShader: VERT, fragmentShader: FRAG,
+    });
+    var sol = maille(new T3.PlaneGeometry(2 * HS, 2 * HS), mat);
+    sol.rotation.x = -PI / 2;
+    g.add(sol);
+    // Bord du terrain : rail sombre, fine ligne de lumière à l'intérieur.
+    var L = { mat: [], lum: [], ventilos: [] }, E = HS + 0.12, l = 2 * HS + 0.48;
+    [[0, -E, l, 0.24], [0, E, l, 0.24], [-E, 0, 0.24, l], [E, 0, 0.24, l]].forEach(function (p) {
+      L.mat.push([boite(p[2], 0.22, p[3]), M(p[0], 0.11, p[1]), 0x1b2126]);
+    });
+    var N = HS + 0.02;
+    [[0, -N, 2 * HS, 0.04], [0, N, 2 * HS, 0.04], [-N, 0, 0.04, 2 * HS], [N, 0, 0.04, 2 * HS]].forEach(function (p) {
+      L.lum.push([boite(p[2], 0.05, p[3]), M(p[0], 0.23, p[1]), A.melange(te[1], 0x000000, 0.35)]);
+    });
+    // Composants.
+    for (var n = 0; n < pl.ob.length; n += 6) {
+      var f = COMPOSANTS[O.OBJETS[pl.ob[n + 5]]], x = pl.ob[n + 1] / 1000, z = pl.ob[n + 2] / 1000;
+      if (!f) continue;
+      if (pl.ob[n] === 0) f(L, x, z, pl.ob[n + 3] / 1000, pl.ob[n + 4] / 1000);
+      else f(L, x, z, (pl.ob[n + 3] - 120) / 1000);
+    }
+    var solide = maille(A.fusion(L.mat), A.matiere(0xffffff, { vertexColors: true, bord: 0.4, teinteBord: A.melange(te[1], 0xffffff, 0.5) }));
+    g.add(solide);
+    if (L.lum.length) g.add(maille(A.fusion(L.lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    var ventilos = [];
+    L.ventilos.forEach(function (v) {
+      var pales = [];
+      for (var k = 0; k < 7; k++) pales.push([boite(v[3] * 0.82, 0.03, v[3] * 0.32), M(Math.cos(k * PI * 2 / 7) * v[3] * 0.48, 0, Math.sin(k * PI * 2 / 7) * v[3] * 0.48, 0.32, -k * PI * 2 / 7, 0), 0x2f3138]);
+      var m = maille(A.fusion(pales), A.matiere(0xffffff, { vertexColors: true, bord: 0.5 }), v[0], v[1], v[2]);
+      g.add(m); ventilos.push(m);
+    });
+    return {
+      groupe: g, mat: mat, props: props,
+      maj: function (t) { for (var k = 0; k < ventilos.length; k++) ventilos[k].rotation.y = -t * 5.5; },
+      liberer: function () {
+        g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+        mat.uniforms.uBase.value.dispose(); props.net.dispose(); props.doux.dispose(); mat.dispose();
+      },
+    };
+  };
+
+  // --- Autour du terrain : la carte continue dans le noir ------------------------------------------------
+  // Une grande plaque (vernis, pistes et pastilles en carrelage), de grands composants posés au-delà du
+  // terrain, des diodes qui clignotent. R : demi-côté du plus grand terrain.
+  var texDehors = null;
+  function textureDehors() {
+    if (texDehors) return texDehors;
+    texDehors = A.toile(512, function (c, n) {
+      c.fillStyle = '#081210'; c.fillRect(0, 0, n, n);
+      var k, d = n / 16;
+      for (k = 0; k < 2600; k++) { c.fillStyle = hash(k * 3 + 1) > 0.5 ? 'rgba(90,160,140,0.06)' : 'rgba(0,0,0,0.25)'; c.fillRect(hash(k * 7) * n, hash(k * 11 + 5) * n, 2, 2); }
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (k = 0; k < 46; k++) {
+        var x = Math.floor(hash(k * 13 + 2) * 16) * d + d / 2, y = Math.floor(hash(k * 17 + 9) * 16) * d + d / 2;
+        c.strokeStyle = hash(k + 300) > 0.7 ? 'rgba(190,140,80,0.55)' : 'rgba(150,110,65,0.35)'; c.lineWidth = hash(k + 900) > 0.6 ? 5 : 2.5;
+        c.beginPath(); c.moveTo(x, y);
+        for (var s = 0; s < 4; s++) {
+          var dir = Math.floor(hash(k * 29 + s) * 8), lg = (1 + Math.floor(hash(k * 31 + s) * 4)) * d;
+          x += [1, -1, 0, 0, 1, 1, -1, -1][dir] * lg; y += [0, 0, 1, -1, 1, -1, 1, -1][dir] * lg;
+          c.lineTo(x, y);
+        }
+        c.stroke();
+        c.fillStyle = 'rgba(200,160,90,0.7)'; c.beginPath(); c.arc(x, y, 5, 0, PI * 2); c.fill();
+        c.fillStyle = '#000'; c.beginPath(); c.arc(x, y, 2, 0, PI * 2); c.fill();
+      }
+    }, { repete: [14, 14] });
+    texDehors.anisotropy = 4;
+    return texDehors;
+  }
+  D.environnement = function (R) {
+    var g = new T3.Group();
+    var plaque = maille(new T3.PlaneGeometry(240, 240), new T3.MeshLambertMaterial({ map: textureDehors(), color: 0x9fb0b0 }));
+    plaque.rotation.x = -PI / 2; plaque.position.y = -0.02; g.add(plaque);
+    // Grands composants autour du terrain (jamais dessus) : rangées, à des distances variées.
+    var L = { mat: [], lum: [], diodes: [] };
+    for (var k = 0; k < 70; k++) {
+      var a = hash(k * 19 + 4) * PI * 2, d = R + 3.5 + hash(k * 23 + 1) * 34, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (Math.abs(x) < R + 2.2 && Math.abs(z) < R + 2.2) continue;
+      var genre = Math.floor(hash(k * 37 + 2) * 6), s = 1 + hash(k * 41 + 7) * 2.2;
+      if (genre === 0) { var h = s * 1.8; L.mat.push([cyl(s * 0.8, s * 0.8, h, 22), M(x, h / 2, z), hash(k) > 0.5 ? 0x1c2f52 : 0x3a1d20]); L.mat.push([cyl(s * 0.78, s * 0.8, 0.08, 22), M(x, h + 0.04, z), 0x8b949e]); }
+      else if (genre === 1) { L.mat.push([boite(s * 2.4, 0.4, s * 2.4), M(x, 0.2, z, 0, a, 0), 0x121316]); L.lum.push([boite(s * 0.8, 0.02, s * 0.8), M(x, 0.41, z, 0, a, 0), 0x2a3a3a]); }
+      else if (genre === 2) { for (var f = 0; f < 7; f++) L.mat.push([boite(0.12, s * 1.2, s * 2), M(x + (f - 3) * s * 0.3, s * 0.6, z), 0x5d6670]); }
+      else if (genre === 3) { L.mat.push([boite(s * 3.2, s * 1.4, 0.3), M(x, s * 0.7, z, 0, a, 0), 0x0d2e20]); }
+      else if (genre === 4) { L.mat.push([new T3.TorusGeometry(s * 0.7, s * 0.35, 10, 24), M(x, s * 0.35, z, PI / 2), 0x7a4220]); }
+      else { L.mat.push([cyl(s * 0.5, s * 0.5, s * 2.6, 16), M(x, s * 0.5, z, 0, a, PI / 2), 0x223a30]); }
+      L.diodes.push([x + s * 0.6, 0.5 + hash(k * 5) * s, z + s * 0.6, [0xff3355, 0x33ff99, 0x3d8bff, 0xffc533][k % 4]]);
+    }
+    var solide = maille(A.fusion(L.mat), A.matiere(0xffffff, { vertexColors: true, bord: 0.25, teinteBord: 0x6fd0c0 }));
+    g.add(solide);
+    if (L.lum.length) g.add(maille(A.fusion(L.lum), new T3.MeshBasicMaterial({ vertexColors: true })));
+    var diodes = new T3.InstancedMesh(new T3.SphereGeometry(0.09, 8, 6), new T3.MeshBasicMaterial({ color: 0xffffff }), L.diodes.length);
+    L.diodes.forEach(function (p, i) { diodes.setMatrixAt(i, M(p[0], p[1], p[2])); diodes.setColorAt(i, new T3.Color(p[3])); });
+    g.add(diodes);
+    // Lueurs couchées sous les diodes (taches de lumière sur la plaque).
+    var lr = L.diodes.map(function (p) { return [new T3.PlaneGeometry(1, 1), M(p[0], 0.01, p[2], -PI / 2, 0, 0, 3, 3, 1), A.melange(0x000000, p[3], 0.35)]; });
+    var lueurs = maille(A.fusion(lr, { uv: true }), additif(0xffffff, { map: A.halo(), vertexColors: true }));
+    g.add(lueurs);
+    return {
+      groupe: g,
+      maj: function (t) {
+        var c = new T3.Color();
+        for (var i = 0; i < L.diodes.length; i++) {
+          var allume = Math.sin(t * (1.3 + hash(i * 3) * 2.5) + i) > -0.3;
+          diodes.setColorAt(i, c.setHex(allume ? L.diodes[i][3] : 0x111111));
+        }
+        if (diodes.instanceColor) diodes.instanceColor.needsUpdate = true;
+      },
+    };
+  };
+
+  // --- Drone -------------------------------------------------------------------------------------------
+  // Moyeu et dôme, quatre bras, quatre hélices dans leur carénage ; anneau lumineux et diodes au bout des
+  // bras à la couleur de l'équipe ; lueur au sol ; pinceau (cercle de la largeur de la trace) ; ombre.
+  var texHelice = null;
+  function textureHelice() {
+    if (texHelice) return texHelice;
+    texHelice = A.toile(128, function (c, n) {
+      var m = n / 2;
+      var gr = c.createRadialGradient(m, m, 0, m, m, m);
+      gr.addColorStop(0, 'rgba(200,215,225,0.3)'); gr.addColorStop(0.9, 'rgba(160,175,190,0.16)'); gr.addColorStop(1, 'rgba(160,175,190,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(m, m, m, 0, PI * 2); c.fill();
+      for (var k = 0; k < 2; k++) {
+        c.save(); c.translate(m, m); c.rotate(k * PI);
+        var g2 = c.createLinearGradient(0, 0, m, 0);
+        g2.addColorStop(0, 'rgba(230,240,245,0.85)'); g2.addColorStop(1, 'rgba(230,240,245,0.05)');
+        c.fillStyle = g2; c.beginPath(); c.moveTo(0, -4); c.quadraticCurveTo(m * 0.6, -14, m * 0.95, -3); c.lineTo(m * 0.95, 5); c.quadraticCurveTo(m * 0.5, 8, 0, 5); c.fill();
+        c.restore();
+      }
+    });
+    texHelice.center.set(0.5, 0.5);
+    return texHelice;
+  }
+  D.textureHelice = textureHelice;
+  var geoDrone = null;
+  function formesDrone() {
+    if (geoDrone) return geoDrone;
+    var corps = [], leds = [], helices = [];
+    corps.push([cyl(0.13, 0.15, 0.07, 18), M(0, 0, 0), 0x2c3038]);
+    corps.push([new T3.SphereGeometry(0.1, 16, 8, 0, PI * 2, 0, PI / 2), M(0, 0.03, 0, 0, 0, 0, 1, 0.75, 1), 0x3c424c]);
+    corps.push([boite(0.08, 0.035, 0.05), M(0, -0.045, 0.1), 0x15171b]);
+    corps.push([new T3.SphereGeometry(0.022, 10, 8), M(0, -0.045, 0.13), 0x0a0b0e]);
+    leds.push([new T3.TorusGeometry(0.15, 0.014, 6, 32), M(0, 0, 0, PI / 2), 0xffffff]);
+    for (var k = 0; k < 4; k++) {
+      var a = PI / 4 + k * PI / 2, bx = Math.cos(a), bz = Math.sin(a);
+      corps.push([boite(0.2, 0.03, 0.035), M(bx * 0.19, 0, bz * 0.19, 0, -a, 0), 0x22252c]);
+      corps.push([cyl(0.035, 0.04, 0.07, 12), M(bx * 0.3, 0.01, bz * 0.3), 0x1b1d22]);
+      corps.push([new T3.TorusGeometry(0.115, 0.012, 6, 28), M(bx * 0.3, 0.035, bz * 0.3, PI / 2), 0x3a3f48]);
+      leds.push([new T3.SphereGeometry(0.022, 8, 6), M(bx * 0.42, 0.0, bz * 0.42), 0xffffff]);
+      helices.push([new T3.CircleGeometry(0.108, 24), M(bx * 0.3, 0.05, bz * 0.3, -PI / 2), 0xffffff]);
+    }
+    geoDrone = { corps: A.fusion(corps), leds: A.fusion(leds), helices: A.fusion(helices, { uv: true }) };
+    return geoDrone;
+  }
+  var matCorps = null;
+  D.drone = function () {
+    var f = formesDrone();
+    if (!matCorps) matCorps = A.matiere(0xffffff, { vertexColors: true, bord: 0.55, teinteBord: 0xbfe8ff });
+    var g = new T3.Group(), corps = new T3.Group();
+    g.add(corps);
+    var coque = maille(f.corps, matCorps); corps.add(coque);
+    var leds = maille(f.leds, new T3.MeshBasicMaterial({ color: 0xffffff })); corps.add(leds);
+    var helices = maille(f.helices, new T3.MeshBasicMaterial({ map: textureHelice(), transparent: true, depthWrite: false, side: T3.DoubleSide }));
+    corps.add(helices);
+    // Au sol : ombre, lueur, pinceau.
+    var ombre = maille(new T3.PlaneGeometry(0.9, 0.9), new T3.MeshBasicMaterial({ map: A.halo(), color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false }));
+    ombre.rotation.x = -PI / 2; ombre.position.y = 0.012; ombre.renderOrder = 1; g.add(ombre);
+    var lueur = maille(new T3.PlaneGeometry(1, 1), additif(0xffffff, { map: A.halo(), opacity: 0.5 }));
+    lueur.rotation.x = -PI / 2; lueur.position.y = 0.016; lueur.renderOrder = 2; g.add(lueur);
+    var pinceau = maille(new T3.RingGeometry(0.9, 1, 56), additif(0xffffff, { opacity: 0.55, side: T3.DoubleSide }));
+    pinceau.rotation.x = -PI / 2; pinceau.position.y = 0.02; pinceau.renderOrder = 3; g.add(pinceau);
+    return { g: g, corps: corps, leds: leds, helices: helices, ombre: ombre, lueur: lueur, pinceau: pinceau, px: 0, pz: 0, cap: 0, inclX: 0, inclZ: 0, couleur: -1 };
+  };
+
+  // --- Processeur ---------------------------------------------------------------------------------------
+  // Boîtier noir à pattes dorées posé sur son socle ; au centre, le cœur allumé (couleur du pirate, ou blanc
+  // bleuté quand il est libre) ; anneaux au sol : le compte d'une seconde (blanc) et la recharge (couleur).
+  var geoPuce = null;
+  D.puce = function () {
+    if (!geoPuce) {
+      var l = [], s = 1.3;
+      l.push([boite(s, 0.16, s), M(0, 0.1, 0), 0x16171a]);
+      l.push([boite(s * 0.92, 0.03, s * 0.92), M(0, 0.195, 0), 0x202227]);
+      l.push([boite(s * 0.5, 0.04, s * 0.5), M(0, 0.2, 0), 0xb08a3a]);
+      for (var k = 0; k < 9; k++) {
+        var o = (k - 4) * s * 0.105;
+        l.push([boite(0.06, 0.05, 0.22), M(o, 0.04, s / 2 + 0.06), 0xc9a24a]); l.push([boite(0.06, 0.05, 0.22), M(o, 0.04, -s / 2 - 0.06), 0xc9a24a]);
+        l.push([boite(0.22, 0.05, 0.06), M(s / 2 + 0.06, 0.04, o), 0xc9a24a]); l.push([boite(0.22, 0.05, 0.06), M(-s / 2 - 0.06, 0.04, o), 0xc9a24a]);
+      }
+      geoPuce = A.fusion(l);
+    }
+    var g = new T3.Group();
+    g.add(maille(geoPuce, A.matiere(0xffffff, { vertexColors: true, bord: 0.35, teinteBord: 0xfff0c0 })));
+    var coeur = maille(boite(0.42, 0.05, 0.42), new T3.MeshBasicMaterial({ color: 0xffffff }), 0, 0.225, 0); g.add(coeur);
+    var halo = maille(new T3.PlaneGeometry(3.4, 3.4), additif(0xffffff, { map: A.halo(), opacity: 0.5 }));
+    halo.rotation.x = -PI / 2; halo.position.y = 0.03; halo.renderOrder = 2; g.add(halo);
+    var compte = maille(new T3.RingGeometry(0.98, 1.1, 48, 1, PI / 2, PI * 2), additif(0xffffff, { opacity: 0.95, side: T3.DoubleSide }));
+    compte.rotation.x = -PI / 2; compte.position.y = 0.04; compte.renderOrder = 3; g.add(compte);
+    var recharge = maille(new T3.RingGeometry(1.16, 1.24, 48, 1, PI / 2, PI * 2), additif(0xffffff, { opacity: 0.8, side: T3.DoubleSide }));
+    recharge.rotation.x = -PI / 2; recharge.position.y = 0.04; recharge.renderOrder = 3; g.add(recharge);
+    var colonne = maille(cyl(0.5, 0.62, 3.2, 20, true), additif(0xffffff, { opacity: 0.12, side: T3.DoubleSide }));
+    colonne.position.y = 1.6; colonne.renderOrder = 4; g.add(colonne);
+    return { g: g, coeur: coeur, halo: halo, compte: compte, recharge: recharge, colonne: colonne };
+  };
+  // Montre une part f (0 à 1) d'un anneau (RingGeometry de 48 segments, une rangée).
+  D.partAnneau = function (m, f) {
+    var n = Math.max(0, Math.min(48, Math.round(f * 48)));
+    m.geometry.setDrawRange(0, n * 6);
+    m.visible = n > 0;
+  };
+
+  // --- Surtension : un éclair qui flotte ------------------------------------------------------------------
+  D.eclair = function () {
+    var g = new T3.Group(), haut = new T3.Group();
+    g.add(haut);
+    var l = [[boite(0.09, 0.42, 0.05), M(0.05, 0.22, 0, 0, 0, -0.45), 0xffffff], [boite(0.3, 0.07, 0.05), M(0, 0.02, 0, 0, 0, 0.1), 0xffffff],
+      [boite(0.09, 0.44, 0.05), M(-0.06, -0.2, 0, 0, 0, -0.45), 0xffffff], [new T3.ConeGeometry(0.07, 0.16, 4), M(-0.15, -0.44, 0, 0, 0, 0.3 + PI), 0xffffff]];
+    var eclair = maille(A.fusion(l), new T3.MeshBasicMaterial({ color: 0xeaffff }));
+    eclair.scale.setScalar(1.25);
+    haut.add(eclair);
+    var halo = maille(new T3.PlaneGeometry(1.9, 1.9), additif(0x8ff4ff, { map: A.halo(), opacity: 0.85 }));
+    g.add(halo);                                   // tourné vers la caméra par la scène, à la hauteur de l'éclair
+    var sol = maille(new T3.RingGeometry(0.5, 0.62, 40), additif(0x8ff4ff, { opacity: 0.7, side: T3.DoubleSide }));
+    sol.rotation.x = -PI / 2; sol.position.y = 0.03; sol.renderOrder = 3; g.add(sol);
+    var tache = maille(new T3.PlaneGeometry(2.2, 2.2), additif(0x5fd8ff, { map: A.halo(), opacity: 0.45 }));
+    tache.rotation.x = -PI / 2; tache.position.y = 0.025; tache.renderOrder = 2; g.add(tache);
+    var colonne = maille(cyl(0.16, 0.34, 2.4, 14, true), additif(0x8ff4ff, { opacity: 0.18, side: T3.DoubleSide }));
+    colonne.position.y = 1.2; g.add(colonne);
+    return { g: g, haut: haut, eclair: eclair, halo: halo, sol: sol, tache: tache, colonne: colonne };
+  };
+
+  // --- Balayage de sécurité : mur de lumière qui parcourt la bande ----------------------------------------
+  var texMur = null;
+  function textureMur() {
+    if (texMur) return texMur;
+    texMur = A.toile(128, function (c, n) {
+      var gr = c.createLinearGradient(0, n, 0, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, n, n);
+      for (var k = 0; k < 9; k++) { c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, n * (0.1 + k * 0.1), n, 2); }
+    });
+    return texMur;
+  }
+  D.faisceau = function () {
+    var g = new T3.Group();
+    var mur = maille(new T3.PlaneGeometry(1, 1), additif(0x9ff0ff, { map: textureMur(), opacity: 0.85, side: T3.DoubleSide }));
+    mur.position.y = 0.5; mur.renderOrder = 5; g.add(mur);
+    // Deux bornes de part et d'autre de la bande, au bord du terrain : elles clignotent pendant l'annonce.
+    var bornes = [];
+    for (var k = 0; k < 4; k++) {
+      var b = new T3.Group();
+      b.add(maille(boite(0.3, 0.5, 0.3), A.matiere(0x2a2e36, { bord: 0.3 }), 0, 0.25, 0));
+      var lampe = maille(new T3.SphereGeometry(0.13, 12, 8), new T3.MeshBasicMaterial({ color: 0xff3344 }), 0, 0.58, 0);
+      b.add(lampe); b.lampe = lampe;
+      var halo = maille(new T3.PlaneGeometry(1.3, 1.3), additif(0xff3344, { map: A.halo(), opacity: 0.7 }), 0, 0.58, 0);
+      b.add(halo); b.halo = halo;
+      g.add(b); bornes.push(b);
+    }
+    return { g: g, mur: mur, bornes: bornes };
+  };
+})();
+/*
+ * 20-scene (Guerre des Circuits) : la scène 3D (Three.js réduit, bloc fete-three).
+ * Une carte électronique géante dans le noir : vernis sombre, pistes de cuivre, composants ; chaque cellule
+ * prend la couleur de l'équipe qui l'a peinte (18-decor : un seul programme de dessin pour toute la carte).
+ * Les drones survolent la carte, leur pinceau lumineux au sol ; les processeurs s'allument à la couleur de
+ * leur pirate ; l'éclair de la surtension flotte au-dessus du circuit ; le faisceau du balayage traverse
+ * sa bande.
+ *
+ * Caméra : du côté du départ du joueur, ramené à l'axe de la carte le plus proche (la grille reste droite à
+ * l'écran, et « haut » sur la croix suit une rangée de cellules) ; son départ est en bas à droite, loin de la
+ * croix des flèches. Elle montre tout le circuit quand il tient assez grand à l'écran ; sinon elle suit le
+ * joueur sans tourner, et une flèche au bord de l'écran montre l'éclair hors de vue.
+ *
+ * Repère : la simulation compte en millièmes (x vers la droite, y vers le bas) ; ici x = x / 1000,
+ * z = y / 1000, y vers le haut.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, A = F.atelier, D = F.decor;
+  var S = F.scene = {};
+  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
+  var PI = Math.PI, K = 1 / 1000;
+  var tmp = new T3.Object3D(), coul = new T3.Color(), v3 = new T3.Vector3();
+
+  function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
+
+  // Côté de la caméra pour la place de départ s : la direction de la place (64 pas), ramenée au quart de
+  // tour suivant (sens direct). La place tombe alors en bas à droite de l'écran (bas = u, droite = (uy, −ux)).
+  function coteDe(e, s) {
+    var d = O.dirPlace(e.np8, s), q = (Math.ceil(d / 16) * 16) & 63, a = q * PI * 2 / 64;
+    return [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+  }
+
+  // --- Rendu ----------------------------------------------------------------------------------------
+  S.init = function () {
+    var cv = document.getElementById('scene');
+    try {
+      R.renderer = new T3.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+    } catch (e) { R.renderer = null; return false; }
+    if (!R.renderer || !R.renderer.getContext()) return false;
+    A.rendu(R.renderer);
+    R.pr = Math.min(window.devicePixelRatio || 1, 2);
+    R.camera = new T3.PerspectiveCamera(46, 1, 0.3, 420);
+    R.scene = new T3.Scene();
+    R.scene.background = new T3.Color(0x020507);
+    R.scene.fog = new T3.Fog(new T3.Color(0x03090b), 46, 170);
+    construire();
+    S.taille();
+    A.prechauffer(R.scene, R.camera);
+    return true;
+  };
+  S.taille = function () {
+    if (!R.renderer) return;
+    var l = window.innerWidth || 360, h = window.innerHeight || 640;
+    if (R.l === l && R.h === h && R.prFait === R.pr) return;
+    R.l = l; R.h = h; R.prFait = R.pr;
+    R.renderer.setPixelRatio(R.pr);
+    R.renderer.setSize(l, h, false);
+    R.camera.aspect = l / h;
+    R.camera.updateProjectionMatrix();
+    cadre.cle = '';
+  };
+  // Appareil lent : les étincelles et diodes d'abord, puis la finesse de l'image.
+  S.lenteur = function (dtMs) {
+    if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
+    if (R.lent <= 90) return;
+    if (A.baisser()) R.lent = 0;
+    else if (R.pr > 1) { R.pr = Math.max(1, R.pr - 0.5); R.lent = 0; S.taille(); }
+  };
+  S.rendre = function () { if (R.renderer) R.renderer.render(R.scene, R.camera); };
+
+  // --- Monde fixe : ciel, carte autour du terrain, lumières ---------------------------------------------
+  var G = S.G = {};
+  function construire() {
+    var sc = R.scene;
+    G.hemi = new T3.HemisphereLight(0x9cc8d8, 0x0a1411, 1.35); sc.add(G.hemi);
+    G.lune = new T3.DirectionalLight(0xc6ecff, 1.35); G.lune.position.set(-0.45, 1, 0.3); sc.add(G.lune);
+    G.contre = new T3.DirectionalLight(0x5fffd0, 0.55); G.contre.position.set(0.6, 0.45, -0.7); sc.add(G.contre);
+    G.ciel = A.ciel(0x010306, 0x07211f, 0x010304, 330); sc.add(G.ciel);
+    G.env = D.environnement(O.tailleGrille(8) * O.CELL / 2000 + 0.8); sc.add(G.env.groupe);
+    G.plateaux = {}; G.cles = []; G.plateau = null;
+    G.drones = []; for (var c = 0; c < O.CAMPS; c++) { var p = D.drone(); G.drones.push(p); sc.add(p.g); }
+    G.procs = [];
+    G.eclairs = [D.eclair(), D.eclair()]; G.eclairs.forEach(function (o) { o.g.visible = false; sc.add(o.g); });
+    G.faisceau = D.faisceau(); G.faisceau.g.visible = false; sc.add(G.faisceau.g);
+    construireParticules();
+    construireOndes();
+  }
+
+  // La carte d'un circuit et d'une taille : bâtie une fois, gardée ensuite (trois au plus).
+  function choisirPlateau(e) {
+    var nom = O.CARTES[e.ca], cle = e.ca + ':' + e.G;
+    if (G.plateau) G.plateau.groupe.visible = false;
+    if (!G.plateaux[cle]) {
+      G.plateaux[cle] = D.plateau(O.plateauDe(e), nom);
+      R.scene.add(G.plateaux[cle].groupe);
+      G.cles.push(cle);
+      while (G.cles.length > 3) { var vieux = G.cles.shift(); R.scene.remove(G.plateaux[vieux].groupe); G.plateaux[vieux].liberer(); delete G.plateaux[vieux]; }
+      A.prechauffer();
+    }
+    G.plateau = G.plateaux[cle]; G.plateau.groupe.visible = true;
+    G.plateau.props.effacer();
+  }
+  function procDe(i) {
+    while (G.procs.length <= i) { var o = D.puce(); o.g.visible = false; R.scene.add(o.g); G.procs.push(o); }
+    return G.procs[i];
+  }
+
+  // --- Particules (étincelles) et ondes au sol ------------------------------------------------------------
+  var NP = 260, P = [];
+  function construireParticules() {
+    G.part = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.045, 0), D.additif(0xffffff, { opacity: 1 }), NP);
+    G.part.frustumCulled = false;
+    for (var i = 0; i < NP; i++) { P.push({ vie: 0 }); tmp.position.set(0, -50, 0); tmp.scale.setScalar(0); tmp.updateMatrix(); G.part.setMatrixAt(i, tmp.matrix); G.part.setColorAt(i, coul.setHex(0xffffff)); }
+    R.scene.add(G.part);
+  }
+  var prochaine = 0;
+  function emettre(x, y, z, couleur, n, force, duree, gravite) {
+    for (var k = 0; k < n; k++) {
+      var i = prochaine, p = P[i]; prochaine = (prochaine + 1) % NP;
+      var a = Math.random() * PI * 2, v = force * (0.4 + Math.random() * 0.8);
+      p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = force * (0.6 + Math.random() * 1.2);
+      p.vie = p.max = duree * (0.6 + Math.random() * 0.6); p.s = 0.6 + Math.random() * 1.0; p.g = gravite === undefined ? 7 : gravite;
+      G.part.setColorAt(i, coul.setHex(couleur));
+    }
+    if (G.part.instanceColor) G.part.instanceColor.needsUpdate = true;
+  }
+  S.emettre = emettre;
+  function majParticules(dt) {
+    var actif = false;
+    for (var i = 0; i < NP; i++) {
+      var p = P[i];
+      if (p.vie <= 0) continue;
+      actif = true;
+      p.vie -= dt;
+      p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y < 0.02) { p.y = 0.02; p.vy = -p.vy * 0.3; p.vx *= 0.6; p.vz *= 0.6; }
+      var s = p.vie > 0 ? p.s * Math.min(1, p.vie / (p.max * 0.4)) : 0;
+      tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.vie * 7, p.vie * 5, 0); tmp.scale.setScalar(s); tmp.updateMatrix();
+      G.part.setMatrixAt(i, tmp.matrix);
+    }
+    if (actif) G.part.instanceMatrix.needsUpdate = true;
+  }
+  var NO = 10, ONDES = [];
+  function construireOndes() {
+    var geo = new T3.RingGeometry(0.86, 1, 40);
+    for (var i = 0; i < NO; i++) {
+      var m = new T3.Mesh(geo, D.additif(0xffffff, { opacity: 0, side: T3.DoubleSide }));
+      m.position.y = 0.05; m.rotation.x = -PI / 2; m.visible = false; m.renderOrder = 4; R.scene.add(m);
+      ONDES.push({ m: m, t: 9, max: 1 });
+    }
+  }
+  var ondeSuivante = 0;
+  function onde(x, z, couleur, taille) {
+    var r = ONDES[ondeSuivante]; ondeSuivante = (ondeSuivante + 1) % NO;
+    r.m.position.set(x, 0.05, z); r.t = 0; r.max = taille || 1; r.m.visible = true; r.m.material.color.setHex(couleur === undefined ? 0xffffff : couleur);
+  }
+  S.onde = function (x, y, couleur, taille) { onde(x * K, y * K, couleur, taille); };
+  function majOndes(dt) {
+    ONDES.forEach(function (r) {
+      if (!r.m.visible) return;
+      r.t += dt;
+      var f = r.t / 0.6;
+      if (f >= 1) { r.m.visible = false; return; }
+      r.m.scale.setScalar((0.3 + f * 1.7) * r.max);
+      r.m.material.opacity = 0.9 * (1 - f);
+    });
+  }
+
+  // --- Caméra ------------------------------------------------------------------------------------------
+  var cadre = { cle: '', d: 30, tz: 0, elev: 1, suivi: false, vu: 0, vp: 0, fx: 0, fz: 0, pret: false };
+  var PPM_MIN = 26;                                  // un drone (0,84 m) doit faire au moins 22 pixels de large
+  function projeteDans(d, tz, elev, u, pts, bornes) {
+    var cam = R.camera;
+    cam.position.set(u[0] * (tz + Math.cos(elev) * d), Math.sin(elev) * d, u[1] * (tz + Math.cos(elev) * d));
+    cam.lookAt(u[0] * tz, 0, u[1] * tz);
+    cam.updateMatrixWorld();
+    var ymin = 9, ymax = -9, ok = true;
+    for (var k = 0; k < pts.length; k++) {
+      v3.set(pts[k][0], pts[k][1], pts[k][2]).project(cam);
+      if (v3.x < -bornes.x || v3.x > bornes.x) ok = false;
+      if (v3.y < ymin) ymin = v3.y; if (v3.y > ymax) ymax = v3.y;
+    }
+    if (ymin < bornes.bas || ymax > bornes.haut) ok = false;
+    return { ok: ok, ymin: ymin, ymax: ymax };
+  }
+  // Pixels par mètre au point visé (largeur d'écran).
+  function pixelsParMetre(cible, u) {
+    var cam = R.camera, px = -u[1], pz = u[0];
+    v3.set(cible[0], 0, cible[1]).project(cam); var x0 = v3.x;
+    v3.set(cible[0] + px, 0, cible[1] + pz).project(cam);
+    return Math.abs(v3.x - x0) * R.l / 2;
+  }
+  function cadrer(e, u) {
+    var l = R.l, h = R.h, portrait = l < h * 0.9;
+    var cle = e.HS + ':' + l + ':' + h + ':' + u[0] + ':' + u[1];
+    if (cadre.cle === cle) return;
+    cadre.cle = cle;
+    var cam = R.camera;
+    cam.fov = portrait ? 48 : 40; cam.aspect = l / h; cam.updateProjectionMatrix();
+    var elev = portrait ? 1.15 : 1.0;
+    // Haut : pastilles des équipes et barre des parts ; bas : rien (la croix est en bas à gauche, le
+    // drone du joueur part en bas à droite).
+    var hautPx = portrait ? (l < 520 ? 118 : 104) : (h < 520 ? 52 : 100), basPx = portrait ? 30 : 14;
+    var bornes = { x: 1 - 2 * 6 / l, haut: 1 - 2 * hautPx / h, bas: -1 + 2 * basPx / h };
+    var H = e.HS * K + 0.35, pts = [];
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) if (i || j) { pts.push([i * H, 0, j * H]); pts.push([i * H, 0.8, j * H]); }
+    var tz = 0, d = 30;
+    for (var passe = 0; passe < 4; passe++) {
+      var lo = 4, hi = 240;
+      for (var it = 0; it < 28; it++) { var mi = (lo + hi) / 2; if (projeteDans(mi, tz, elev, u, pts, bornes).ok) hi = mi; else lo = mi; }
+      d = hi;
+      var r = projeteDans(d, tz, elev, u, pts, bornes);
+      var milieu = (bornes.haut + bornes.bas) / 2, ecart = (r.ymin + r.ymax) / 2 - milieu;
+      tz -= ecart * d * 0.32;
+    }
+    projeteDans(d, tz, elev, u, pts, bornes);
+    var ppm = pixelsParMetre([u[0] * tz, u[1] * tz], u);
+    cadre.suivi = ppm < PPM_MIN;
+    if (cadre.suivi) {
+      d = d * ppm / PPM_MIN; tz = 0;
+      cadre.vu = l / 2 / PPM_MIN;                   // demi-largeur vue (m)
+      cadre.vp = h / 2 / (PPM_MIN * Math.sin(elev)); // demi-profondeur vue au sol (m), plus courte en paysage
+    }
+    cadre.d = d; cadre.tz = tz; cadre.elev = elev;
+  }
+  function placerCamera(e, u, moi, dt, orbite) {
+    cadrer(e, u);
+    var cam = R.camera, d = cadre.d, el = cadre.elev, tx, tz;
+    if (orbite !== undefined) {
+      var dd = d * 0.9, hz = Math.cos(el * 0.92) * dd;
+      cam.position.set(Math.sin(orbite) * hz, Math.sin(el * 0.92) * dd, Math.cos(orbite) * hz);
+      cam.lookAt(0, 0, 0);
+      cadre.cx = 0; cadre.cz = 0;
+      return;
+    }
+    if (cadre.suivi) {
+      // Le point suivi : le joueur (un spectateur regarde le centre), sans sortir du circuit plus qu'il ne faut.
+      var cible = moi >= 0 && e.ac[moi] ? G.drones[moi] : null, fx = cible ? cible.px : 0, fz = cible ? cible.pz : 0;
+      // Bornes séparées sur le côté (axe p) et en profondeur (axe u) : un téléphone couché voit loin sur les
+      // côtés mais peu en profondeur. En profondeur, on suit au moins autant que sur le côté.
+      var px = -u[1], pz = u[0], bord = e.HS * K + 1.2;
+      var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
+      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
+      a = borne(a, -limP, limP); b = borne(b, -limL, limL);
+      fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
+      if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
+      var f = Math.min(1, (dt || 0.016) * 4.5);
+      cadre.fx += (fx - cadre.fx) * f; cadre.fz += (fz - cadre.fz) * f;
+      tx = cadre.fx; tz = cadre.fz;
+    } else { tx = u[0] * cadre.tz; tz = u[1] * cadre.tz; cadre.pret = false; }
+    cam.position.set(tx + u[0] * Math.cos(el) * d, Math.sin(el) * d, tz + u[1] * Math.cos(el) * d);
+    cam.lookAt(tx, 0, tz);
+    cadre.cx = tx; cadre.cz = tz;
+  }
+  // Côté de la caméra (vers le bas de l'écran) pour le joueur moi.
+  S.cote = function (e, moi) { return coteDe(e, moi >= 0 && e.sd[moi] >= 0 ? e.sd[moi] : 0); };
+  function ecran(x, y, z) {
+    v3.set(x, y, z).project(R.camera);
+    if (v3.z > 1) return null;
+    return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
+  }
+  S.ecran = ecran;
+  S.ecranDrone = function (e, c) { var p = G.drones[c]; return ecran(p.px, p.corps.position.y + 0.45, p.pz); };
+  // Étiquette du pseudo (52-noms) : au-dessus du drone, là où il est dessiné.
+  S.positionEcran = function (e, c) {
+    var p = G.drones[c];
+    if (!p || !p.g.visible) return null;
+    return ecran(p.px, p.corps.position.y + 0.62, p.pz);
+  };
+  S.procVisible = function (e, i) {
+    var o = G.procs[i];
+    if (!o || !o.g.visible) return false;
+    var s = ecran(o.g.position.x, 0.3, o.g.position.z);
+    return !!s && s.x > 0 && s.x < R.l && s.y > 0 && s.y < R.h;
+  };
+
+  // --- Carte : couleurs des cellules, balayage -----------------------------------------------------------
+  var PL = { cle: '' };
+  function suivrePlateau(e) {
+    var cle = e.ca + ':' + e.G;
+    if (cle !== PL.cle) { choisirPlateau(e); PL.cle = cle; cadre.cle = ''; cadre.pret = false; }
+  }
+  function majCarte(e, alpha, maintenant) {
+    var pl = G.plateau; if (!pl) return;
+    var u = pl.mat.uniforms, kk = e.k + alpha;
+    pl.props.maj(e);
+    u.uT.value = maintenant % 1000;
+    var fs = G.faisceau;
+    if (e.bo < 0 || e.ph !== 1) { u.uBande.value[0] = -1; fs.g.visible = false; return; }
+    var passage = e.k >= e.bt, prog = passage ? borne((kk - e.bt + 1) / O.BAL_PASSAGE, 0, 1) : 0;
+    var ub = u.uBande.value; ub[0] = e.bo; ub[1] = e.bs; ub[2] = e.bw; ub[3] = e.bd;
+    u.uBal.value.set(passage ? 1 : 0, prog);
+    // Faisceau 3D : un mur de lumière en travers de la bande, et quatre bornes aux bouts de la bande.
+    fs.g.visible = true;
+    var c = O.CELL * K, HS = e.HS * K, a0 = e.bs * c - HS, a1 = (e.bs + e.bw) * c - HS, am = (a0 + a1) / 2;
+    var pos = e.bd > 0 ? -HS + prog * 2 * HS : HS - prog * 2 * HS, B = HS + 0.42;
+    fs.mur.visible = passage && prog < 1;
+    fs.mur.scale.set(e.bw * c, 1.7, 1);
+    if (e.bo === 0) { fs.mur.rotation.y = PI / 2; fs.mur.position.set(pos, 0.85, am); }
+    else { fs.mur.rotation.y = 0; fs.mur.position.set(am, 0.85, pos); }
+    var clin = passage ? 1 : Math.sin(maintenant * 19) > 0 ? 1 : 0.25;
+    var places = e.bo === 0 ? [[-B, a0], [B, a0], [-B, a1], [B, a1]] : [[a0, -B], [a0, B], [a1, -B], [a1, B]];
+    for (var i = 0; i < 4; i++) {
+      var b = fs.bornes[i];
+      b.position.set(places[i][0], 0, places[i][1]);
+      b.lampe.material.color.setHex(passage ? 0xbff8ff : 0xff3344);
+      b.halo.material.color.setHex(passage ? 0x9ff0ff : 0xff3344);
+      b.halo.material.opacity = 0.8 * clin;
+      b.halo.quaternion.copy(R.camera.quaternion);
+    }
+  }
+
+  // --- Drones ------------------------------------------------------------------------------------------
+  function majDrones(e, prec, alpha, moi, maintenant, dt) {
+    var k = e.k;
+    for (var c = 0; c < O.CAMPS; c++) {
+      var p = G.drones[c], vis = c < e.nc && !!e.ac[c] && e.ph !== O.PH_CHOIX;
+      p.g.visible = vis;
+      if (!vis) continue;
+      var couleur = F.couleur(e, c), estMoi = c === moi;
+      if (p.couleur !== couleur) {
+        p.couleur = couleur;
+        p.leds.material.color.setHex(couleur);
+        p.lueur.material.color.setHex(couleur);
+      }
+      var x = e.px[c], y = e.py[c];
+      if (prec && prec.px && prec.man === e.man && prec.ph === e.ph) {
+        var x0 = prec.px[c], y0 = prec.py[c];
+        if (Math.abs(x - x0) < 1500 && Math.abs(y - y0) < 1500) { x = x0 + (x - x0) * alpha; y = y0 + (y - y0) * alpha; }
+      }
+      var wx = x * K, wz = y * K;
+      p.px = wx; p.pz = wz;
+      // Il regarde là où il veut aller, et penche dans le sens de sa vitesse.
+      var cible = p.cap;
+      if (e.dx[c] || e.dy[c]) cible = Math.atan2(e.dx[c], e.dy[c]);
+      var ec = cible - p.cap;
+      while (ec > PI) ec -= 2 * PI; while (ec < -PI) ec += 2 * PI;
+      p.cap += ec * Math.min(1, dt * 9);
+      var f = Math.min(1, dt * 8), vx = e.vx[c] * 0.02, vz = e.vy[c] * 0.02;   // m/s
+      p.inclX += (vz * 0.09 - p.inclX) * f; p.inclZ += (-vx * 0.09 - p.inclZ) * f;
+      p.corps.rotation.order = 'XZY';
+      p.corps.rotation.set(p.inclX, p.cap, p.inclZ);
+      var haut = 0.62 + 0.05 * Math.sin(maintenant * 3 + c * 1.7);
+      p.corps.position.y = haut;
+      p.g.position.set(wx, 0, wz);
+      // Pinceau : le cercle des cellules qu'il peint ; blanc pour le mien.
+      var surt = e.ph === 1 && e.su[c] > k, r = (surt ? O.RB_SURT : O.RB) * K;
+      p.rayon = p.rayon ? p.rayon + (r - p.rayon) * Math.min(1, dt * 10) : r;
+      p.pinceau.scale.setScalar(p.rayon);
+      p.pinceau.material.color.setHex(estMoi ? 0xffffff : surt ? 0xbff8ff : couleur);
+      p.pinceau.material.opacity = estMoi ? 0.75 + 0.2 * Math.sin(maintenant * 6) : surt ? 0.6 : 0.32;
+      p.lueur.scale.setScalar(p.rayon * 2.6);
+      p.lueur.material.opacity = surt ? 0.75 : estMoi ? 0.5 : 0.36;
+      p.ombre.scale.setScalar(1 - (haut - 0.62) * 0.8);
+      // Surtension : des étincelles bleutées jaillissent du drone.
+      if (surt && Math.random() < dt * 30) emettre(wx, haut, wz, Math.random() < 0.5 ? 0xbff8ff : couleur, 1, 0.9, 0.35, 4);
+    }
+    var tex = D.textureHelice();
+    tex.rotation = (maintenant * 47) % (PI * 2);
+  }
+
+  // --- Processeurs -------------------------------------------------------------------------------------------
+  function majProcs(e, alpha, moi, maintenant) {
+    var pl = O.plateauDe(e), kk = e.k + alpha, actif = !!(e.fl & O.F_PROC) && e.ph !== O.PH_CHOIX, i, c;
+    for (i = 0; i < G.procs.length; i++) G.procs[i].g.visible = false;
+    for (i = 0; i < pl.procs.length; i++) {
+      var pr = pl.procs[i], o = procDe(i);
+      o.g.visible = true;
+      o.g.position.set(pr.x * K, 0, pr.y * K);
+      var pret = e.k >= (e.xr[i] || 0), proprio = e.xo[i] || 0;
+      var col = proprio ? F.couleur(e, proprio - 1) : 0xfff1c8;
+      var pouls = 0.5 + 0.5 * Math.sin(maintenant * 4 + i);
+      o.coeur.material.color.setHex(col);
+      o.halo.material.color.setHex(col);
+      o.halo.material.opacity = !actif ? 0.12 : pret ? 0.45 + 0.25 * pouls : 0.28;
+      o.colonne.visible = actif && pret;
+      o.colonne.material.color.setHex(col);
+      o.colonne.material.opacity = 0.1 + 0.07 * pouls;
+      // Compte d'une seconde : le drone le plus avancé sur le socle (blanc si c'est moi).
+      var mieux = 0, qui = -1;
+      if (actif && pret && e.ph === 1) for (c = 0; c < e.nc; c++) { var n = e.xk[i * O.CAMPS + c] || 0; if (n > mieux) { mieux = n; qui = c; } }
+      if (qui >= 0) {
+        D.partAnneau(o.compte, (mieux + alpha) / O.PROC_TEMPS);
+        o.compte.material.color.setHex(qui === moi ? 0xffffff : F.couleur(e, qui));
+      } else o.compte.visible = false;
+      // Recharge : l'anneau se remplit ; plein et battant quand la puce est prête.
+      if (!actif) o.recharge.visible = false;
+      else if (!pret) {
+        D.partAnneau(o.recharge, 1 - (e.xr[i] - kk) / O.PROC_RECHARGE);
+        o.recharge.material.color.setHex(col); o.recharge.material.opacity = 0.7;
+      } else {
+        D.partAnneau(o.recharge, 1);
+        o.recharge.material.color.setHex(0xfff1c8); o.recharge.material.opacity = 0.45 + 0.4 * pouls;
+      }
+      // La couleur file le long des pistes : une étincelle en tête.
+      if (e.xq[i] >= 0 && e.ph === 1) {
+        var net = pr.net, z = Math.min(net.length - 1, e.xq[i]), cell = net[z], ci = cell % e.G, cj = (cell - ci) / e.G;
+        emettre(((2 * ci - e.G + 1) * O.CELL / 2) * K, 0.15, ((2 * cj - e.G + 1) * O.CELL / 2) * K, F.couleur(e, e.xc[i]), 2, 0.6, 0.4, 3);
+      }
+    }
+  }
+  // Piratage (évènement) : onde et gerbe sur la puce, étincelles semées le long de ses pistes.
+  S.pirate = function (e, i, couleur) {
+    var pl = O.plateauDe(e), pr = pl.procs[i];
+    if (!pr) return;
+    onde(pr.x * K, pr.y * K, couleur, 1.6);
+    emettre(pr.x * K, 0.4, pr.y * K, couleur, 14, 1.4, 0.55, 4);
+    var net = pr.net, pas = Math.max(1, Math.floor(net.length / 30));
+    for (var z = 0; z < net.length; z += pas) {
+      var ci = net[z] % e.G, cj = (net[z] - ci) / e.G;
+      emettre(((2 * ci - e.G + 1) * O.CELL / 2) * K, 0.08, ((2 * cj - e.G + 1) * O.CELL / 2) * K, couleur, 1, 0.5, 0.5 + z / net.length * 0.4, 2);
+    }
+  };
+
+  // --- Surtensions ---------------------------------------------------------------------------------------------
+  function majEclairs(e, alpha, maintenant) {
+    var kk = e.k + alpha, actif = !!(e.fl & O.F_SURT) && e.ph === 1;
+    for (var s = 0; s < G.eclairs.length; s++) {
+      var o = G.eclairs[s], vis = actif && s < e.sp.length && !!e.sp[s];
+      if (vis && e.sk[s] - kk < 60) vis = Math.sin(maintenant * 16) > -0.3;   // elle va s'éteindre : elle clignote
+      o.g.visible = vis;
+      if (!vis) continue;
+      var y = 0.95 + 0.12 * Math.sin(maintenant * 2.5 + s * 2);
+      o.g.position.set(e.sx[s] * K, 0, e.sy[s] * K);
+      o.haut.position.y = y;
+      o.haut.quaternion.copy(R.camera.quaternion);
+      o.eclair.rotation.z = 0.12 * Math.sin(maintenant * 3.1 + s);
+      o.halo.position.y = y; o.halo.quaternion.copy(R.camera.quaternion);
+      o.halo.material.opacity = 0.65 + 0.25 * Math.sin(maintenant * 9 + s);
+      o.sol.scale.setScalar(1 + 0.12 * Math.sin(maintenant * 5 + s));
+      if (Math.random() < 0.05) emettre(e.sx[s] * K, y, e.sy[s] * K, 0xbff8ff, 1, 0.5, 0.3, 1);
+    }
+  }
+  S.eclat = function (e, c) {
+    var p = G.drones[c];
+    onde(p.px, p.pz, 0x8ff4ff, 1.4);
+    emettre(p.px, 0.8, p.pz, 0xbff8ff, 16, 1.6, 0.5, 3);
+  };
+
+  // --- Flèche vers l'éclair (caméra qui suit, éclair hors de vue) ---------------------------------------------------
+  var fleche = null;
+  function majFleche(e, moi) {
+    if (!fleche) {
+      fleche = F.creer('div', 'fleche-eclair');
+      fleche.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9" fill="#bff8ff"/><path d="M33 20 23 11v18z" fill="#8ff4ff"/></svg>';
+      var et = document.getElementById('etiquettes'); if (et) et.appendChild(fleche);
+    }
+    var montrer = false;
+    if (cadre.suivi && e.ph === 1 && moi >= 0 && (e.fl & O.F_SURT) && !(e.su[moi] > e.k)) {
+      var mieux = -1, dmin = 1e18, me = G.drones[moi];
+      for (var s = 0; s < e.sp.length; s++) if (e.sp[s]) { var dx = e.sx[s] * K - me.px, dz = e.sy[s] * K - me.pz, d2 = dx * dx + dz * dz; if (d2 < dmin) { dmin = d2; mieux = s; } }
+      if (mieux >= 0) {
+        var X = e.sx[mieux] * K, Z = e.sy[mieux] * K, sc = ecran(X, 1, Z), m = 26;
+        var dehors = !sc || sc.x < m || sc.x > R.l - m || sc.y < 110 || sc.y > R.h - m;
+        if (dehors) {
+          v3.set(X, 0, Z).project(R.camera);
+          var vx = v3.x, vy = -v3.y; if (v3.z > 1) { vx = -vx; vy = -vy; }
+          var l = Math.sqrt(vx * vx + vy * vy) || 1, ux = vx / l, uy = vy / l;
+          var cx = R.l / 2, cy = R.h / 2 + 20, ax = (R.l / 2 - 34) / Math.max(0.001, Math.abs(ux)), ay = (R.h / 2 - 90) / Math.max(0.001, Math.abs(uy));
+          var t = Math.min(ax, ay);
+          fleche.style.transform = 'translate(' + Math.round(cx + ux * t) + 'px,' + Math.round(cy + uy * t) + 'px) translate(-50%,-50%) rotate(' + Math.atan2(uy, ux).toFixed(3) + 'rad)';
+          montrer = true;
+        }
+      }
+    }
+    if (fleche.style.display !== (montrer ? 'block' : 'none')) fleche.style.display = montrer ? 'block' : 'none';
+  }
+
+  function decor(maintenant) {
+    if (G.plateau) G.plateau.maj(maintenant);
+    G.env.maj(maintenant);
+  }
+
+  // --- Partie ------------------------------------------------------------------------------------------
+  S.entrer = function (e) { PL.cle = ''; cadre.cle = ''; cadre.pret = false; if (e) suivrePlateau(e); };
+  S.quitter = function () { if (fleche) fleche.style.display = 'none'; };
+  S.dessiner = function (e, prec, alpha, M, dt) {
+    var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
+    suivrePlateau(e);
+    majDrones(e, prec, alpha, moi, maintenant, dt);
+    placerCamera(e, S.cote(e, moi), moi, dt);
+    majCarte(e, alpha, maintenant);
+    majProcs(e, alpha, moi, maintenant);
+    majEclairs(e, alpha, maintenant);
+    majParticules(dt); majOndes(dt);
+    decor(maintenant);
+    majFleche(e, moi);
+  };
+
+  // --- Menus : un circuit vivant derrière les écrans (quatre robots jouent) ----------------------------------
+  var demo = { s: null, acc: 0, angle: 0.5, graine: 23 };
+  function nouvelleDemo() {
+    demo.graine = (demo.graine * 1103515245 + 12345) >>> 0;
+    var carte = O.CARTES[demo.graine % O.CARTES.length];
+    demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun4', carte: carte, camps: 4, ctl: [2, 3, 2, 3] });
+    for (var k = 0; k < O.PREPARATION + 160; k++) demo.s.avancer([]);
+    demo.acc = 0; PL.cle = ''; cadre.cle = '';
+  }
+  S.menu = function (dt) {
+    if (S.modeAffiche) return;                     // affiche : image figée
+    if (!demo.s || demo.s.etat.ph >= 2) nouvelleDemo();
+    var tickS = O.TICK / 1000;
+    demo.acc += Math.min(dt, 0.1);
+    while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
+    var e = demo.s.etat, maintenant = performance.now() / 1000, alpha = demo.acc / tickS;
+    if (fleche) fleche.style.display = 'none';
+    suivrePlateau(e);
+    majDrones(e, demo.s.prec, alpha, -1, maintenant, dt);
+    demo.angle += dt * 0.05;
+    cadre.suivi = false;
+    placerCamera(e, [0, 1], -1, dt, demo.angle);
+    majCarte(e, alpha, maintenant);
+    majProcs(e, alpha, -1, maintenant);
+    majEclairs(e, alpha, maintenant);
+    majParticules(dt); majOndes(dt);
+    decor(maintenant);
+  };
+
+  // --- Affiche (window.JEL_AFFICHE) : provisoire, une vue du circuit en pleine partie. --------------------------
+  S.affiche = function () {
+    S.modeAffiche = true;
+    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun4', carte: 'carrefour', camps: 4, ctl: [3, 3, 3, 3] });
+    for (var k = 0; k < O.PREPARATION + 700; k++) s.avancer([]);
+    var e = s.etat, maintenant = performance.now() / 1000;
+    PL.cle = ''; suivrePlateau(e);
+    majDrones(e, null, 0, -1, maintenant, 0.016);
+    majCarte(e, 0, maintenant); majProcs(e, 0, -1, maintenant); majEclairs(e, 0, maintenant);
+    var cam = R.camera, l = R.l || 600, hh = R.h || 800;
+    cam.fov = l < hh ? 46 : 38; cam.aspect = l / hh; cam.updateProjectionMatrix();
+    cam.position.set(0, 12, 12); cam.lookAt(0, 0, 0);
+    decor(maintenant);
+  };
+})();
+/*
+ * 30-regles (Guerre des Circuits) : ce que l'enveloppe commune demande au jeu — croix à huit directions
+ * tournée selon la caméra (aucun bouton d'action), pseudos au-dessus des drones, points de chaque équipe et
+ * barre des parts du circuit, entracte, sons et effets des évènements, conseils, étoiles et défis de la
+ * carrière, bilan, images du jeu.
+ */
+(function () {
+  'use strict';
+  var F = window.FETE, O = F.O, T = F.T, EV = O.EV, P = F.P, TR = F.TR, SIM = F.SIM;
+
+  function ntDe(L) { if (!L.eq) return L.n; var m = 0; L.eq.forEach(function (t) { if (t + 1 > m) m = t + 1; }); return m; }
+  function presente(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return true; return false; }
+  function membre(e, t) { for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) return c; return -1; }
+  function nomDe(e, t, moi) { return e.nt === e.n ? F.nomCamp(e, membre(e, t), moi) : F.nomEquipe(e, t); }
+  function vu(cle) { if (P.vus[cle]) return true; P.vus[cle] = 1; return false; }
+  function equipes(e) { var l = []; for (var t = 0; t < e.nt; t++) if (presente(e, t)) l.push(t); return l; }
+  // Points affichés : la simulation ajoute chaque seconde la part du circuit en millièmes ; on montre un
+  // point par centième du circuit tenu une seconde (100 points par seconde pour tout le circuit).
+  function points(m) { return Math.floor(Math.max(0, m) / 10); }
+  function part(e, cellules) { return e.P > 0 ? Math.floor(cellules * 100 / e.P) : 0; }
+
+  var dernierSon = {};
+  function sonLimite(nom, ms, o) {
+    var t = performance.now();
+    if (dernierSon[nom] && t - dernierSon[nom] < ms) return;
+    dernierSon[nom] = t;
+    F.jouerSon(nom, o);
+  }
+  function popSur(e, c, texte, classe) {
+    var p = F.scene.ecranDrone(e, c);
+    if (p) F.jeu.pop(p.x, p.y - 10, texte, classe);
+  }
+
+  var popRepris = 0;                               // « Repris ! » au-dessus de mon drone : une fois toutes les 2,5 s
+
+  // Barre des parts du circuit, en haut de l'écran (hud.html) : un segment par équipe, à sa couleur ; le
+  // reste (cuivre nu) en sombre. Mise à jour au plus quatre fois par seconde.
+  var barre = { el: null, cle: '', t: 0 };
+  function peindreBarre(e, moi) {
+    var el = barre.el || (barre.el = document.getElementById('parts'));
+    if (!el) return;
+    var t = performance.now();
+    if (t - barre.t < 240) return;
+    barre.t = t;
+    var l = equipes(e), cle = '';
+    var tm = e.eq[moi];
+    // Mon équipe d'abord (à gauche), puis les autres dans leur ordre.
+    l.sort(function (a, b) { return (a === tm ? -1 : 0) - (b === tm ? -1 : 0) || a - b; });
+    var parts = l.map(function (u) { return e.P > 0 ? e.cn[u] * 1000 / e.P : 0; });
+    cle = l.join(',') + ':' + parts.map(function (x) { return Math.round(x); }).join(',');
+    if (cle === barre.cle) return;
+    barre.cle = cle;
+    while (el.children.length > l.length) el.removeChild(el.lastChild);
+    while (el.children.length < l.length) el.appendChild(F.creer('i'));
+    for (var i = 0; i < l.length; i++) {
+      var s = el.children[i];
+      s.style.width = (parts[i] / 10).toFixed(2) + '%';
+      s.style.background = F.css(F.couleurEquipe(l[i]));
+      s.className = l[i] === tm ? 'moi' : '';
+    }
+  }
+
+  // Conseil « cette puce se recharge » : quand je me pose sur le socle d'une puce qui n'est pas prête.
+  function suivreRecharge(e, moi) {
+    if (e.ph !== 1 || !(e.fl & O.F_PROC) || P.vus.recharge) return;
+    var pl = O.plateauDe(e), x = e.px[moi], y = e.py[moi];
+    for (var p = 0; p < pl.procs.length; p++) {
+      if (e.k < e.xr[p] && O.surSocle(pl.procs[p], x, y) && e.xc[p] !== moi) {
+        if (!vu('recharge')) F.jeu.coach(T('conseil.recharge'), 4500);
+        return;
+      }
+    }
+  }
+
+  F.regles = {
+    actions: [],
+    fleches: 'croix8',
+    manetteRonde: false,
+    pseudos: true,
+    musique: {
+      titre: { gamme: 'nuit', tempo: 84, base: 196, timbre: 'sine' },
+      jeu: { gamme: 'nuit', tempo: 140, base: 174.6, timbre: 'square' },
+    },
+    // Bruitages propres au jeu (outils de 40-son : note, bruit).
+    sons: {
+      // Processeur piraté : une montée d'arpège numérique et un grésillement.
+      pirate: function (o, x) {
+        x.note('square', 440, 440, 0.07, 0.05); x.note('square', 660, 660, 0.07, 0.05, 0.07); x.note('square', 990, 990, 0.08, 0.05, 0.14);
+        x.note('sine', 1320, 1980, 0.25, 0.07, 0.21); x.bruit(0.3, 0.04, 'highpass', 4000, 8000, 0.05);
+      },
+      // Posé sur une puce : un petit tic qui monte, la seconde commence.
+      surProc: function (o, x) { x.note('triangle', 520, 780, 0.1, 0.06); },
+      // Puce rechargée : une note claire.
+      pret: function (o, x) { x.note('sine', 1040, 1040, 0.12, 0.04); x.note('sine', 1560, 1560, 0.16, 0.03, 0.08); },
+      // Surtension ramassée : un éclair électrique.
+      surt: function (o, x) { x.bruit(0.32, 0.16, 'bandpass', 1500, 6000); x.note('sawtooth', 90, 720, 0.3, 0.06); x.note('square', 1200, 1800, 0.18, 0.03, 0.12); },
+      // Surtension finie : le courant retombe.
+      surtFin: function (o, x) { x.note('sawtooth', 520, 120, 0.28, 0.04); },
+      // Alarme du balayage : deux tons qui alternent.
+      alarme: function (o, x) { for (var i = 0; i < 4; i++) x.note('square', i % 2 ? 660 : 880, i % 2 ? 660 : 880, 0.11, 0.045, i * 0.13); },
+      // Passage du faisceau : un souffle qui balaie les aigus.
+      faisceau: function (o, x) { x.bruit(1.1, 0.1, 'bandpass', 600, 5200); x.note('sine', 260, 520, 1.0, 0.04); },
+      // Je reprends la couleur d'un adversaire : un bip vif.
+      repris: function (o, x) { x.note('square', 880, 1320, 0.07, 0.035); },
+    },
+
+    // La caméra regarde le circuit depuis un de ses côtés (20-scene, S.cote) : « vers le haut de l'écran »,
+    // c'est vers le côté opposé. On tourne donc la direction des flèches dans le repère de la simulation :
+    // droite de l'écran = (uy, −ux), bas de l'écran = (ux, uy), u étant le côté de la caméra.
+    ordreDirection: function (d, e, M) {
+      var jx = d[0] || 0, jy = d[1] || 0;
+      if (!jx && !jy) return [1, 0, 0];
+      var u = F.scene.cote(e, M.moi);
+      var wx = jx * u[1] + jy * u[0], wy = -jx * u[0] + jy * u[1];
+      wx = Math.max(-100, Math.min(100, Math.round(wx))); wy = Math.max(-100, Math.min(100, Math.round(wy)));
+      return [1, wx, wy];
+    },
+
+    // Haut de l'écran : points de chaque équipe dans la manche, et la barre des parts.
+    scores: function (e, M) {
+      var moi = e.eq[M.moi];
+      if (e.ph === 0 || e.ph === 1) peindreBarre(e, M.moi);
+      return equipes(e).map(function (t) {
+        var n = e.ph === 0 || e.ph === 1 ? points(e.ms[t]) : points(e.rb[t]);
+        return { couleur: F.couleurEquipe(t), texte: String(n), moi: t === moi, hors: false };
+      });
+    },
+    monScore: function (e, M) {
+      var moi = M.moi, t = e.eq[moi];
+      suivreRecharge(e, moi);
+      var cn = e.ph === 2 ? e.rc[t] : e.cn[t];
+      return { valeur: String(points(e.ph === 2 ? e.rb[t] : e.ms[t])), note: T('hud.part', { p: part(e, cn) }) };
+    },
+    nouvelleManche: function () { barre.cle = ''; barre.t = 0; },
+
+    entracte: function (e, M) {
+      var l = equipes(e), moi = e.eq[M.moi];
+      l.sort(function (a, b) { return e.rb[b] - e.rb[a] || e.rp[b] - e.rp[a] || a - b; });
+      return {
+        titre: e.man + 1 < e.nm ? T('ent.titre', { n: e.man + 1 }) : T('ent.dernier'),
+        lignes: l.map(function (t) {
+          return { couleur: F.couleurEquipe(t), nom: nomDe(e, t, M.moi),
+            detail: T('ent.detail', { p: points(e.rb[t]), total: e.pt[t] }),
+            valeur: T('ent.points', { n: e.rp[t] }), moi: t === moi };
+        }),
+        suite: e.man + 1 < e.nm ? '' : T('ent.fin'),
+      };
+    },
+
+    evenement: function (ev, e, M) {
+      var type = ev[2], a = ev[3], b = ev[4], moi = M.moi, S = F.scene, mt = e.eq[moi];
+      if (type === EV.SUR_PROC) {
+        if (a === moi) {
+          F.jouerSon('surProc');
+          if (!vu('surProc')) F.jeu.coach(T('conseil.surProc'), 4000);
+        }
+      } else if (type === EV.PIRATE) {
+        S.pirate(e, b, F.couleur(e, a));
+        if (a === moi) {
+          F.jouerSon('pirate'); F.vibrer(40);
+          popSur(e, a, T('pop.pirate'), 'gros');
+          if (!vu('pirate')) F.jeu.coach(T('conseil.pirate'), 5000);
+        } else sonLimite('apparu', 400);
+      } else if (type === EV.PROC_PRET) {
+        if (S.procVisible(e, a)) sonLimite('pret', 500);
+      } else if (type === EV.SURT_LA) {
+        sonLimite('apparu', 300);
+      } else if (type === EV.SURT) {
+        S.eclat(e, a);
+        if (a === moi) {
+          F.jouerSon('surt'); F.vibrer(30);
+          popSur(e, a, T('pop.surt'), 'gros');
+          if (!vu('surt')) F.jeu.coach(T('conseil.surt'), 4500);
+        } else sonLimite('bonus', 300);
+      } else if (type === EV.SURT_FIN) {
+        if (a === moi) F.jouerSon('surtFin');
+      } else if (type === EV.BAL_ANNONCE) {
+        F.jouerSon('alarme');
+        F.jeu.annonce(T('hud.balayage'), { ms: 1500 });
+        if (!vu('bal')) F.jeu.coach(T('conseil.bal'), 4500);
+      } else if (type === EV.BAL) {
+        F.jouerSon('faisceau');
+      } else if (type === EV.BAL_FIN) {
+        if (a > 0 && !vu('efface')) F.jeu.coach(T('conseil.efface'), 4000);
+      } else if (type === EV.RECOUVRE) {
+        if (a === moi) {
+          sonLimite('repris', 700);
+          if (performance.now() - popRepris < 2500) return;
+          popRepris = performance.now();
+          popSur(e, a, T('pop.recouvre'));
+          if (!vu('recouvre')) F.jeu.coach(T('conseil.recouvre'), 4500);
+        } else if (b === mt && e.eq[a] !== mt) {
+          if (!vu('recouvert')) F.jeu.coach(T('conseil.recouvert'), 4500);
+        }
+      } else if (type === EV.FIN_MANCHE) {
+        F.jouerSon('manche');
+      }
+    },
+
+    // Conseil au premier « Partez ! » : le principe, puis la nouveauté du niveau.
+    aide: function (e) {
+      if (!P.vus.aideJeu) { P.vus.aideJeu = 1; return T('aide.jeu'); }
+      if ((e.fl & O.F_PROC) && !vu('aideProc')) return T('aide.proc');
+      if ((e.fl & O.F_SURT) && !vu('aideSurt')) return T('aide.surt');
+      if ((e.fl & O.F_BAL) && !vu('aideBal')) return T('aide.bal');
+      if (e.nt < e.n && !vu('aideEquipe')) return T('aide.equipe');
+      return T('aide.jeu');
+    },
+
+    // Bilan : équipes de la meilleure à la moins bonne (trophées, puis points de toutes les manches, puis
+    // cases peintes : la même règle que la simulation).
+    classement: function (e) {
+      var l = equipes(e);
+      l.sort(function (a, b) { return -O.devant(e, a, b) || a - b; });
+      var r = [], rang = 0;
+      for (var i = 0; i < l.length; i++) {
+        var t = l[i];
+        if (i === 0 || O.devant(e, l[i - 1], t) !== 0) rang = i + 1;
+        r.push({ t: t, rang: rang,
+          valeur: e.nm > 1 ? T('bilan.points', { n: e.pt[t] }) : T('bilan.marques', { n: points(e.tt[t]) }),
+          detail: e.nm > 1 ? T('bilan.marques', { n: points(e.tt[t]) }) : T('bilan.part', { p: part(e, e.rc[t]) }) });
+      }
+      return r;
+    },
+    etoiles: function (e, moi, L, gagne) {
+      return (gagne ? 1 : 0) | (e.mx[e.eq[moi]] >= L.a * 10 ? 2 : 0) | (e.nh[moi] >= L.b ? 4 : 0);
+    },
+    defis: function (L) {
+      return [T(L.eq ? 'defi.gagnerEquipe' : 'defi.gagner'), T('defi.part', { n: L.a }), T('defi.pirater', { n: L.b })];
+    },
+    infoNiveau: function (L) {
+      var nt = ntDe(L), qui;
+      if (!L.eq) qui = T('info.chacun', { n: L.n });
+      else if (nt === 2) qui = T('info.contre', { n: L.n / 2 });
+      else qui = T('info.duos', { t: nt, n: L.n / nt });
+      var l = [qui, T('carte.' + O.CARTES[L.ca])];
+      if (L.fl & O.F_SURT) l.push(T('info.surt'));
+      if (L.fl & O.F_BAL) l.push(T('info.bal'));
+      l.push(T('info.duree', { d: F.duree(L.d * 1000) }));
+      return l.join(' · ');
+    },
+    texteNiveau: function (L, n) { return T('lecon.n' + n); },
+    stats: function (e, moi) {
+      var l = [[T('st.points'), F.nombre(points(e.sc[moi]))],
+        [T('st.part'), T('st.pourcent', { p: Math.floor(e.mx[e.eq[moi]] / 10) })],
+        [T('st.cellules'), F.nombre(e.pc[moi])],
+        [T('st.recouvertes'), F.nombre(e.rv[moi])],
+        [T('st.pirates'), F.nombre(e.nh[moi])]];
+      if (e.fl & O.F_BAL) l.push([T('st.effacees'), F.nombre(e.bz[moi])]);
+      else if (e.fl & O.F_SURT) l.push([T('st.surt'), F.nombre(e.ns[moi])]);
+      else l.push([T('st.reseau'), F.nombre(e.pp[moi])]);
+      return l;
+    },
+    record: function (e, moi) { return points(e.tt[e.eq[moi]]); },
+
+    // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur. Instants trouvés en fouillant des parties entre
+    // robots (outils/apercus.mjs) : circuit déjà très peint, une bande qui clignote ou un éclair proche.
+    apercu: function (n) {
+      var A = [null,
+        { graine: 31, ticks: O.PREPARATION + 640, mode: 'chacun8' },
+        { graine: 57, ticks: O.PREPARATION + 520, mode: 'equipes' },
+        { graine: 12, ticks: O.PREPARATION + 700, mode: 'chacun4' }][n] || null;
+      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
+      if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
+      return { graine: A.graine, ticks: A.ticks, config: A.config };
+    },
+    apercuApres: function (n, e) {
+      var M = F.jeu.M;
+      if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; }
+      F.$('annonce').textContent = '';
+      F.montrer('coach', false);
+      barre.cle = ''; barre.t = 0;
+      if (M) peindreBarre(e, M.moi);
+    },
+  };
+})();
 /*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
  * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
