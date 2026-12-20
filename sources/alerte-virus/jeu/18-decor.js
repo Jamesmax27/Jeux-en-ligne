@@ -298,7 +298,7 @@
     virus.add(pixels);
     var alerte = maille(new T3.PlaneGeometry(2.2, 2.2), additif(ALERTE, { map: A.halo(), opacity: 0.5 }), 0, 0.016, 0);
     alerte.rotation.x = -PI / 2; virus.add(alerte);
-    var jauge = D.jauge(0.62); jauge.position.y = 1.42; virus.add(jauge);
+    var jauge = D.jauge(0.95); jauge.position.y = 1.6; virus.add(jauge);
     // Ralenti (piège) : quatre carrés qui tournent lentement aux pieds.
     var lent = new T3.Group(); lent.visible = false; g.add(lent);
     var matLent = additif(0x9fd8ff, { opacity: 0.85 });

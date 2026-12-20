@@ -37,7 +37,14 @@
   // Annonce un peu plus tard (au « Partez ! », l'enveloppe écrit le sien en même temps).
   function annonceApres(texte, o, ms) {
     var M = F.jeu.M;
-    setTimeout(function () { if (F.jeu.M === M && M) F.jeu.annonce(texte, o); }, ms);
+    setTimeout(function () { if (F.jeu.M === M && M) alerte(texte, o); }, ms);
+  }
+  // Grande annonce rouge (« Tu as le virus ! », « Purge ! ») : la classe « gros » de l'enveloppe est faite pour
+  // un mot court (« 3 », « Partez ! ») et déborde en phrase ; « alerte » garde la phrase dans l'écran.
+  function alerte(texte, o) {
+    F.jeu.annonce(texte, o);
+    var a = document.getElementById('annonce');
+    if (a) a.classList.add('alerte');
   }
 
   // Bouton de la charge : un programme lancé, trois traits de vitesse.
@@ -163,8 +170,8 @@
         else etincelles(e, a, [0xff2a55, 0x2af0ff, 0xffffff], 14, 1.0, 0.6, 1.2);
         if (a === moi) {
           F.jouerSon('virus'); F.vibrer(b >= 0 ? 90 : 50); S.secouer(0.2);
-          if (c && e.tq === 0) annonceApres(T('hud.toi'), { gros: true, ms: 1300, petit: T('hud.toiPetit') }, 900);
-          else F.jeu.annonce(T('hud.toi'), { gros: true, ms: 1300, petit: T('hud.toiPetit') });
+          if (c && e.tq === 0) annonceApres(T('hud.toi'), { ms: 1300, petit: T('hud.toiPetit') }, 900);
+          else alerte(T('hud.toi'), { ms: 1300, petit: T('hud.toiPetit') });
           if (!vu('infecteVu')) F.jeu.coach(T('conseil.infecte'), 5200);
         } else {
           sonLimite('virus', 150);
@@ -184,7 +191,7 @@
         S.secouer(a === moi ? 0.45 : 0.18);
         if (a === moi) {
           F.vibrer(160);
-          if (b > 1) F.jeu.annonce(T('hud.purge'), { gros: true, ms: 1800, petit: T(pieges(e) ? 'hud.purgePiege' : 'hud.purgeRegarde') });
+          if (b > 1) alerte(T('hud.purge'), { ms: 1800, petit: T(pieges(e) ? 'hud.purgePiege' : 'hud.purgeRegarde') });
           if (pieges(e) && b > 1 && !vu('farceurVu')) F.jeu.coach(T('conseil.farceur'), 5500);
         } else {
           popSur(e, a, T('pop.purge'), 'gros');

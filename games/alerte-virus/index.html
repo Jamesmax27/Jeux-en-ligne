@@ -4277,6 +4277,9 @@ body.tactile #choixClavier { display: none; }
 #hudChrono.urgent { color: #ff6b5e; text-shadow: 0 0 10px rgba(255, 59, 48, .7); }
 #annonce { color: var(--titre); text-shadow: 0 0 18px rgba(46, 242, 255, .8), 0 5px 0 rgba(0, 0, 0, .5); }
 #annonce.gros { color: #fff; text-shadow: -3px 0 0 rgba(255, 42, 85, .8), 3px 0 0 rgba(42, 240, 255, .8), 0 0 22px rgba(255, 59, 48, .7), 0 5px 0 rgba(0, 0, 0, .5); }
+/* Phrase d'alerte (« Tu as le virus ! ») : plus grande qu'une annonce, mais elle tient dans l'écran. */
+#annonce.alerte { font-size: clamp(2.2rem, 10vw, 4.4rem); top: 26%; padding: 0 12px; line-height: 1.05; color: #fff;
+  text-shadow: -3px 0 0 rgba(255, 42, 85, .85), 3px 0 0 rgba(42, 240, 255, .85), 0 0 22px rgba(255, 59, 48, .75), 0 5px 0 rgba(0, 0, 0, .5); }
 .pop.gros { color: #ffd2a0; text-shadow: 0 0 12px rgba(255, 120, 60, .85); }
 .etiq3d { background: rgba(4, 8, 18, .84); }
 .etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
@@ -9419,7 +9422,7 @@ void main() {
     virus.add(pixels);
     var alerte = maille(new T3.PlaneGeometry(2.2, 2.2), additif(ALERTE, { map: A.halo(), opacity: 0.5 }), 0, 0.016, 0);
     alerte.rotation.x = -PI / 2; virus.add(alerte);
-    var jauge = D.jauge(0.62); jauge.position.y = 1.42; virus.add(jauge);
+    var jauge = D.jauge(0.95); jauge.position.y = 1.6; virus.add(jauge);
     // Ralenti (piège) : quatre carrés qui tournent lentement aux pieds.
     var lent = new T3.Group(); lent.visible = false; g.add(lent);
     var matLent = additif(0x9fd8ff, { opacity: 0.85 });
@@ -10023,9 +10026,11 @@ void main() {
       else if (moi >= 0 && e.ac[moi] && e.ph === 1) { fx = G.curseurs[moi].x; fz = G.curseurs[moi].z; }
       else if (e.iq >= 0) { fx = G.progs[e.iq].px; fz = G.progs[e.iq].pz; }
       else { fx = 0; fz = 0; }
-      var px = -u[1], pz = u[0], bord = e.HS * K + 1.4;
+      // Le cadre ne montre guère plus d'un mètre au-delà du bord : une salle rétrécie qui tient dans la largeur
+      // de l'écran reste au milieu au lieu de glisser avec le joueur.
+      var px = -u[1], pz = u[0], bord = e.HS * K + 0.6;
       var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
-      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
+      var limL = Math.max(0, bord - cadre.vu * 0.92), limP = Math.max(limL, bord - cadre.vp * 0.9);
       a = borne(a, -limP, limP); b = borne(b, -limL, limL);
       fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
@@ -10058,7 +10063,7 @@ void main() {
     if (e.vi[c]) {
       var p = G.progs[c];
       if (!p || !p.g.visible) return null;
-      return ecran(p.px, p.g.position.y + (e.iq === c && e.ph === 1 ? 1.86 : 1.22), p.pz);
+      return ecran(p.px, p.g.position.y + (e.iq === c && e.ph === 1 ? 2.18 : 1.22), p.pz);
     }
     var q = G.curseurs[c];
     if (!q || !q.g.visible) return null;
@@ -10186,7 +10191,7 @@ void main() {
         J.uC.value.setHex(fr > 0.5 ? A.melange(0xfff3a8, 0xffb02e, (1 - fr) * 2) : A.melange(0xffb02e, D.ALERTE, (0.5 - fr) * 2));
         J.uA.value = presse && Math.sin(maintenant * 22) < 0 ? 0.45 : 1;
         p.jauge.quaternion.copy(R.camera.quaternion);
-        p.jauge.position.y = 1.42 + (culbute ? -hy : 0);
+        p.jauge.position.y = 1.6 + (culbute ? -hy : 0);
         var force = 0.03 + (1 - fr) * 0.07;
         p.coqueA.position.set((Math.random() - 0.5) * force * 2, (Math.random() - 0.5) * force, (Math.random() - 0.5) * force);
         p.coqueB.position.set(-p.coqueA.position.x, -p.coqueA.position.y, -p.coqueA.position.z);
@@ -10363,12 +10368,14 @@ void main() {
   // anneau du plancher rougit et les baies clignotent.
   S.affiche = function () {
     S.modeAffiche = true;
-    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun8', carte: 'salle', camps: 8, ctl: [2, 3, 3, 2, 2, 3, 2, 3] });
+    var s = new TR.Simulation(SIM, 20261220, { mode: 'chacun8', carte: 'ouvert', camps: 8, ctl: [2, 3, 3, 2, 2, 3, 2, 3] });
     for (var k = 0; k < O.PREPARATION + 40; k++) s.avancer([]);
     var e = s.etat, maintenant = performance.now() / 1000, c;
     TT.cle = ''; suivreSalle(e);
     // Places (m) : héros au milieu de l'image, un culbuteur à droite, un fuyard à gauche, un quatrième au loin.
-    var pos = [[1.6, 1.7], [3.3, 0.6], [-0.4, 0.3], [0.8, -2.6], [-2.6, -1.6], [3.8, -2.8]];
+    // Toute la scène est décalée de (ox, oz) : les bornes du plateau ouvert restent hors du regard.
+    var ox = -2.2, oz = -0.3;
+    var pos = [[1.6, 1.7], [3.3, 0.6], [-0.4, 0.3], [0.8, -2.6], [-2.6, -1.6], [3.8, -2.8]].map(function (q) { return [q[0] + ox, q[1] + oz]; });
     var dirs = [[70, 72], [0, 0], [-90, -40], [-40, 90], [60, 70], [-70, 60]];
     for (c = 0; c < 8; c++) { e.vi[c] = c < 6 ? 1 : 0; e.cu[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.lt[c] = 0; e.vx[c] = 0; e.vy[c] = 0; }
     for (c = 0; c < 6; c++) { e.px[c] = pos[c][0] * 1000; e.py[c] = pos[c][1] * 1000; e.dx[c] = dirs[c][0]; e.dy[c] = dirs[c][1]; }
@@ -10376,10 +10383,10 @@ void main() {
     e.ch[0] = e.k + 5;
     e.cu[1] = e.k + 9; e.vx[1] = 120; e.vy[1] = -120; e.cr[1] = e.cu[1] + O.ETOURDI;
     // Deux farceurs : un curseur au-dessus de la scène, un piège qui grésille au sol.
-    e.ux[6] = 2.2 * 1000; e.uy[6] = -0.6 * 1000; e.pr[6] = e.k + 200;
-    e.ux[7] = -3.2 * 1000; e.uy[7] = -3.4 * 1000; e.pr[7] = e.k;
+    e.ux[6] = (2.2 + ox) * 1000; e.uy[6] = (-0.6 + oz) * 1000; e.pr[6] = e.k + 200;
+    e.ux[7] = (-3.2 + ox) * 1000; e.uy[7] = (-3.4 + oz) * 1000; e.pr[7] = e.k;
     for (var i = 0; i < O.PIEGE_MAX; i++) e.gf[i] = 0;
-    e.gx[0] = -1500; e.gy[0] = 2200; e.gf[0] = e.k + 160; e.gq[0] = e.eq[6]; e.gp[0] = 6;
+    e.gx[0] = (-1.5 + ox) * 1000; e.gy[0] = (2.2 + oz) * 1000; e.gf[0] = e.k + 160; e.gq[0] = e.eq[6]; e.gp[0] = 6;
     for (c = 0; c < O.CAMPS; c++) {
       var p = G.progs[c];
       if (c < 6) { p.px = e.px[c] * K; p.pz = e.py[c] * K; p.cap = Math.atan2(e.dx[c] || 1, e.dy[c] || 1); }
@@ -10394,8 +10401,8 @@ void main() {
     G.bord.mat.color.setHex(D.ALERTE); G.bord.halo.color.setHex(D.ALERTE); G.bord.halo.opacity = 0.5;
     var cam = R.camera, l = R.l || 600, hh = R.h || 800;
     cam.fov = l < hh ? 50 : 40; cam.aspect = l / hh; cam.updateProjectionMatrix();
-    cam.position.set(4.6, 3.1, 7.2);
-    cam.lookAt(1.2, 0.7, 0.6);
+    cam.position.set(4.5 + ox, 2.6, 6.1 + oz);
+    cam.lookAt(1.7 + ox, 0.8, 0.6 + oz);
     cadre.cx = 1; cadre.cz = 1;
     // Le héros tout près : jauge plus grosse et presque vide ; pixels figés autour du culbuteur.
     var hero = G.progs[0];
@@ -10405,13 +10412,13 @@ void main() {
     function hasard() { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; }
     for (var n = 0; n < 40; n++) {
       var q = P[n], a = hasard() * PI * 2, r = 0.25 + hasard() * 0.8;
-      q.x = 3.3 + Math.cos(a) * r; q.z = 0.6 + Math.sin(a) * r * 0.7; q.y = 0.3 + hasard() * 1.3;
+      q.x = 3.3 + ox + Math.cos(a) * r; q.z = 0.6 + oz + Math.sin(a) * r * 0.7; q.y = 0.3 + hasard() * 1.3;
       q.vx = q.vy = q.vz = 0; q.g = 0; q.vie = q.max = 30; q.s = 0.7 + hasard() * 0.9;
       G.part.setColorAt(n, coul.setHex(n % 3 ? 0xfff3a8 : F.COULEURS[1]));
     }
     for (n = 40; n < 80; n++) {
       var q2 = P[n], a2 = hasard() * PI * 2, r2 = 0.3 + hasard() * 0.6;
-      q2.x = 1.6 + Math.cos(a2) * r2; q2.z = 1.7 + Math.sin(a2) * r2; q2.y = 0.3 + hasard() * 1.2;
+      q2.x = 1.6 + ox + Math.cos(a2) * r2; q2.z = 1.7 + oz + Math.sin(a2) * r2; q2.y = 0.3 + hasard() * 1.2;
       q2.vx = q2.vy = q2.vz = 0; q2.g = 0; q2.vie = q2.max = 30; q2.s = 0.5 + hasard() * 0.7;
       G.part.setColorAt(n, coul.setHex([D.VIRUS_A, 0xffffff, D.VIRUS_B][n % 3]));
     }
@@ -10419,7 +10426,11 @@ void main() {
     majParticules(0.0001);
     G.hall.maj(maintenant, 0.016);
     Sa.maj(maintenant, cam);
-    R.scene.fog.near = 18; R.scene.fog.far = 110;
+    // Affiche : la salle plus éclairée qu'en partie (une jaquette trop sombre ne donne pas envie de cliquer),
+    // brume bleutée qui éclaircit le fond sans le noyer.
+    G.hemi.intensity = 3.1; G.plafond.intensity = 2.6; G.accent.intensity = 1.2;
+    R.scene.background.setHex(0x16214a);
+    R.scene.fog.color.setHex(0x1c2858); R.scene.fog.near = 10; R.scene.fog.far = 62;
   };
 })();
 /*
@@ -10461,7 +10472,14 @@ void main() {
   // Annonce un peu plus tard (au « Partez ! », l'enveloppe écrit le sien en même temps).
   function annonceApres(texte, o, ms) {
     var M = F.jeu.M;
-    setTimeout(function () { if (F.jeu.M === M && M) F.jeu.annonce(texte, o); }, ms);
+    setTimeout(function () { if (F.jeu.M === M && M) alerte(texte, o); }, ms);
+  }
+  // Grande annonce rouge (« Tu as le virus ! », « Purge ! ») : la classe « gros » de l'enveloppe est faite pour
+  // un mot court (« 3 », « Partez ! ») et déborde en phrase ; « alerte » garde la phrase dans l'écran.
+  function alerte(texte, o) {
+    F.jeu.annonce(texte, o);
+    var a = document.getElementById('annonce');
+    if (a) a.classList.add('alerte');
   }
 
   // Bouton de la charge : un programme lancé, trois traits de vitesse.
@@ -10587,8 +10605,8 @@ void main() {
         else etincelles(e, a, [0xff2a55, 0x2af0ff, 0xffffff], 14, 1.0, 0.6, 1.2);
         if (a === moi) {
           F.jouerSon('virus'); F.vibrer(b >= 0 ? 90 : 50); S.secouer(0.2);
-          if (c && e.tq === 0) annonceApres(T('hud.toi'), { gros: true, ms: 1300, petit: T('hud.toiPetit') }, 900);
-          else F.jeu.annonce(T('hud.toi'), { gros: true, ms: 1300, petit: T('hud.toiPetit') });
+          if (c && e.tq === 0) annonceApres(T('hud.toi'), { ms: 1300, petit: T('hud.toiPetit') }, 900);
+          else alerte(T('hud.toi'), { ms: 1300, petit: T('hud.toiPetit') });
           if (!vu('infecteVu')) F.jeu.coach(T('conseil.infecte'), 5200);
         } else {
           sonLimite('virus', 150);
@@ -10608,7 +10626,7 @@ void main() {
         S.secouer(a === moi ? 0.45 : 0.18);
         if (a === moi) {
           F.vibrer(160);
-          if (b > 1) F.jeu.annonce(T('hud.purge'), { gros: true, ms: 1800, petit: T(pieges(e) ? 'hud.purgePiege' : 'hud.purgeRegarde') });
+          if (b > 1) alerte(T('hud.purge'), { ms: 1800, petit: T(pieges(e) ? 'hud.purgePiege' : 'hud.purgeRegarde') });
           if (pieges(e) && b > 1 && !vu('farceurVu')) F.jeu.coach(T('conseil.farceur'), 5500);
         } else {
           popSur(e, a, T('pop.purge'), 'gros');
