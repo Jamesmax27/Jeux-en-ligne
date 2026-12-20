@@ -83,22 +83,23 @@
       if (pl.ob[n] === 0) { var a = pl.ob[n + 3] / 400 * q, b = pl.ob[n + 4] / 400 * q; c.fillRect(cx - a, cy - b, 2 * a, 2 * b); c.restore(); c.strokeStyle = 'rgba(230,240,235,0.28)'; c.lineWidth = Math.max(1.5, q * 0.08); c.strokeRect(cx - a - q * 0.2, cy - b - q * 0.2, 2 * a + q * 0.4, 2 * b + q * 0.4); }
       else { var r = (pl.ob[n + 3] - 120) / 400 * q; c.beginPath(); c.arc(cx, cy, r, 0, PI * 2); c.fill(); c.restore(); c.strokeStyle = 'rgba(230,240,235,0.28)'; c.lineWidth = Math.max(1.5, q * 0.08); c.beginPath(); c.arc(cx, cy, r + q * 0.25, 0, PI * 2); c.stroke(); }
     }
-    // Pistes de cuivre des processeurs : larges, bronze, liseré clair.
+    // Pistes de cuivre des processeurs : un large ruban de bronze (souvent deux cellules de large), bord
+    // sombre et reflet plus clair au milieu. Chaque cellule n'est rentrée que du côté où le ruban s'arrête.
     var piste = new Uint8Array(G * G);
     pl.procs.forEach(function (pr) { pr.piste.forEach(function (m) { piste[m] = 1; }); });
-    function dessinerPistes(largeur, couleur) {
+    function ruban(m, couleur) {
       c.fillStyle = couleur;
       for (n = 0; n < G * G; n++) {
         if (!piste[n]) continue;
-        var ii = n % G, jj = (n - ii) / G, x0 = ii * q + (q - largeur) / 2, y0 = jj * q + (q - largeur) / 2;
-        c.fillRect(x0, y0, largeur, largeur);
-        if (ii + 1 < G && piste[n + 1]) c.fillRect(x0, y0, q + largeur, largeur);
-        if (jj + 1 < G && piste[n + G]) c.fillRect(x0, y0, largeur, q + largeur);
+        var ii = n % G, jj = (n - ii) / G;
+        var g = ii > 0 && piste[n - 1] ? 0 : m, d = ii + 1 < G && piste[n + 1] ? 0 : m;
+        var h = jj > 0 && piste[n - G] ? 0 : m, b = jj + 1 < G && piste[n + G] ? 0 : m;
+        c.fillRect(ii * q + g, jj * q + h, q - g - d, q - h - b);
       }
     }
-    dessinerPistes(q * 0.62, '#2a1b0e');
-    dessinerPistes(q * 0.5, '#7a5530');
-    dessinerPistes(q * 0.26, '#a8784a');
+    ruban(q * 0.04, '#24170b');
+    ruban(q * 0.14, '#7d5631');
+    ruban(q * 0.34, '#a7784a');
     // Socles des processeurs : cadre doré sombre sous le boîtier.
     pl.procs.forEach(function (pr) {
       var x = (pr.x + pl.HS) / 400 * q, y = (pr.y + pl.HS) / 400 * q, a = 2 * q;
@@ -213,14 +214,17 @@
       });
       L.mat.push([cyl(r * 0.12, r * 0.12, l, 6), M(x, r * 0.35, z, rot[0], rot[1], rot[2]), 0x9aa2a8]);
     },
-    // Condensateur debout : boîtier cylindrique gainé, dessus argenté marqué d'une croix, bande claire.
+    // Condensateur debout : boîtier cylindrique gainé de noir, bande grise, dessus argenté marqué de trois
+    // entailles (l'évent).
     condensateur: function (L, x, z, r) {
-      var h = r * 1.5 + 0.4;
-      L.mat.push([cyl(r, r, h, 28), M(x, h / 2, z), function (px, py, pz) { var a = Math.atan2(pz - z, px - x); return a > 2.2 && a < 2.9 ? 0xb8c4d6 : 0x203a6a; }]);
+      var h = r * 1.05 + 0.25;
+      L.mat.push([cyl(r, r, h, 28), M(x, h / 2, z), function (px, py, pz) { var a = Math.atan2(pz - z, px - x); return a > 2.2 && a < 2.9 ? 0x8d949c : 0x24272d; }]);
       L.mat.push([cyl(r * 0.97, r, 0.06, 28), M(x, h + 0.03, z), 0xaab4c0]);
-      L.mat.push([boite(r * 1.5, 0.03, r * 0.12), M(x, h + 0.07, z), 0x6d7682]);
-      L.mat.push([boite(r * 0.12, 0.03, r * 1.5), M(x, h + 0.07, z), 0x6d7682]);
-      L.mat.push([cyl(r * 1.04, r * 1.04, 0.08, 28), M(x, 0.04, z), 0x1a1a1f]);
+      for (var k = 0; k < 3; k++) {
+        var a = k * PI * 2 / 3;
+        L.mat.push([boite(r * 0.7, 0.03, r * 0.1), M(x + Math.cos(a) * r * 0.35, h + 0.07, z - Math.sin(a) * r * 0.35, 0, a, 0), 0x5d6670]);
+      }
+      L.mat.push([cyl(r * 1.04, r * 1.04, 0.08, 28), M(x, 0.04, z), 0x111216]);
     },
     // Barrette de mémoire debout : carte verte sombre, rangée de puces noires, contacts dorés en bas.
     barrette: function (L, x, z, a, b) {
@@ -402,7 +406,7 @@
     L.diodes.forEach(function (p, i) { diodes.setMatrixAt(i, M(p[0], p[1], p[2])); diodes.setColorAt(i, new T3.Color(p[3])); });
     g.add(diodes);
     // Lueurs couchées sous les diodes (taches de lumière sur la plaque).
-    var lr = L.diodes.map(function (p) { return [new T3.PlaneGeometry(1, 1), M(p[0], 0.01, p[2], -PI / 2, 0, 0, 3, 3, 1), A.melange(0x000000, p[3], 0.35)]; });
+    var lr = L.diodes.map(function (p) { return [new T3.PlaneGeometry(1, 1), M(p[0], 0.01, p[2], -PI / 2, 0, 0, 1.6, 1.6, 1), A.melange(0x000000, p[3], 0.22)]; });
     var lueurs = maille(A.fusion(lr, { uv: true }), additif(0xffffff, { map: A.halo(), vertexColors: true }));
     g.add(lueurs);
     return {
@@ -507,8 +511,8 @@
     compte.rotation.x = -PI / 2; compte.position.y = 0.04; compte.renderOrder = 3; g.add(compte);
     var recharge = maille(new T3.RingGeometry(1.16, 1.24, 48, 1, PI / 2, PI * 2), additif(0xffffff, { opacity: 0.8, side: T3.DoubleSide }));
     recharge.rotation.x = -PI / 2; recharge.position.y = 0.04; recharge.renderOrder = 3; g.add(recharge);
-    var colonne = maille(cyl(0.5, 0.62, 3.2, 20, true), additif(0xffffff, { opacity: 0.12, side: T3.DoubleSide }));
-    colonne.position.y = 1.6; colonne.renderOrder = 4; g.add(colonne);
+    var colonne = maille(cyl(0.42, 0.6, 2.6, 20, true), additif(0xffffff, { map: textureColonne(), opacity: 0.3, side: T3.DoubleSide }));
+    colonne.position.y = 1.3; colonne.renderOrder = 4; g.add(colonne);
     return { g: g, coeur: coeur, halo: halo, compte: compte, recharge: recharge, colonne: colonne };
   };
   // Montre une part f (0 à 1) d'un anneau (RingGeometry de 48 segments, une rangée).
@@ -522,10 +526,20 @@
   D.eclair = function () {
     var g = new T3.Group(), haut = new T3.Group();
     g.add(haut);
-    var l = [[boite(0.09, 0.42, 0.05), M(0.05, 0.22, 0, 0, 0, -0.45), 0xffffff], [boite(0.3, 0.07, 0.05), M(0, 0.02, 0, 0, 0, 0.1), 0xffffff],
-      [boite(0.09, 0.44, 0.05), M(-0.06, -0.2, 0, 0, 0, -0.45), 0xffffff], [new T3.ConeGeometry(0.07, 0.16, 4), M(-0.15, -0.44, 0, 0, 0, 0.3 + PI), 0xffffff]];
-    var eclair = maille(A.fusion(l), new T3.MeshBasicMaterial({ color: 0xeaffff }));
-    eclair.scale.setScalar(1.25);
+    // L'éclair : une silhouette plate en zigzag (tournée vers la caméra par la scène), cœur presque blanc
+    // devant une silhouette plus grande d'un bleu électrique.
+    function silhouette(s, couleur, z) {
+      // Haut : un parallélogramme penché ; bas : une pointe. Les deux se chevauchent au milieu.
+      var p = [-0.08, 0.55, 0.24, 0.55, 0.06, 0.06, -0.08, 0.55, 0.06, 0.06, -0.24, 0.06, -0.10, 0.12, 0.28, 0.12, -0.18, -0.62];
+      var v = [];
+      for (var i = 0; i < p.length; i += 2) v.push(p[i] * s, p[i + 1] * s, z);
+      var geo = new T3.BufferGeometry();
+      geo.setAttribute('position', new T3.Float32BufferAttribute(v, 3));
+      return maille(geo, new T3.MeshBasicMaterial({ color: couleur, side: T3.DoubleSide, transparent: true, depthWrite: false }));
+    }
+    var eclair = new T3.Group();
+    eclair.add(silhouette(1.42, 0x1fb8ff, -0.01));
+    eclair.add(silhouette(1.15, 0xf2ffff, 0.01));
     haut.add(eclair);
     var halo = maille(new T3.PlaneGeometry(1.9, 1.9), additif(0x8ff4ff, { map: A.halo(), opacity: 0.85 }));
     g.add(halo);                                   // tourné vers la caméra par la scène, à la hauteur de l'éclair
@@ -533,7 +547,7 @@
     sol.rotation.x = -PI / 2; sol.position.y = 0.03; sol.renderOrder = 3; g.add(sol);
     var tache = maille(new T3.PlaneGeometry(2.2, 2.2), additif(0x5fd8ff, { map: A.halo(), opacity: 0.45 }));
     tache.rotation.x = -PI / 2; tache.position.y = 0.025; tache.renderOrder = 2; g.add(tache);
-    var colonne = maille(cyl(0.16, 0.34, 2.4, 14, true), additif(0x8ff4ff, { opacity: 0.18, side: T3.DoubleSide }));
+    var colonne = maille(cyl(0.14, 0.32, 2.4, 14, true), additif(0x8ff4ff, { map: textureColonne(), opacity: 0.45, side: T3.DoubleSide }));
     colonne.position.y = 1.2; g.add(colonne);
     return { g: g, haut: haut, eclair: eclair, halo: halo, sol: sol, tache: tache, colonne: colonne };
   };
@@ -549,6 +563,17 @@
       for (var k = 0; k < 9; k++) { c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, n * (0.1 + k * 0.1), n, 2); }
     });
     return texMur;
+  }
+  // Colonnes de lumière (puce prête, éclair) : vive au pied, effacée en haut.
+  var texColonne = null;
+  function textureColonne() {
+    if (texColonne) return texColonne;
+    texColonne = A.toile(64, function (c, n) {
+      var gr = c.createLinearGradient(0, n, 0, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, n, n);
+    });
+    return texColonne;
   }
   D.faisceau = function () {
     var g = new T3.Group();

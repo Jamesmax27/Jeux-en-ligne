@@ -376,7 +376,7 @@
       o.halo.material.opacity = !actif ? 0.12 : pret ? 0.45 + 0.25 * pouls : 0.28;
       o.colonne.visible = actif && pret;
       o.colonne.material.color.setHex(col);
-      o.colonne.material.opacity = 0.1 + 0.07 * pouls;
+      o.colonne.material.opacity = 0.22 + 0.12 * pouls;
       // Compte d'une seconde : le drone le plus avancé sur le socle (blanc si c'est moi).
       var mieux = 0, qui = -1;
       if (actif && pret && e.ph === 1) for (c = 0; c < e.nc; c++) { var n = e.xk[i * O.CAMPS + c] || 0; if (n > mieux) { mieux = n; qui = c; } }
