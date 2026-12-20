@@ -1,6 +1,7 @@
 /*
  * 40-son : sons et musique fabriqués par Web Audio (aucun fichier). Le jeu choisit son ambiance dans
- * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux trois jeux.
+ * F.regles.musique ({ gamme, tempo, timbre }) ; les bruitages sont communs aux jeux. Un jeu peut en ajouter
+ * ou en remplacer dans F.regles.sons : { nom: function (o, outils) } (outils.note, outils.bruit : ceux d'ici).
  * Le son ne démarre qu'après un geste du joueur (règle des navigateurs).
  */
 (function () {
@@ -98,8 +99,11 @@
     etoile: function (o) { var n = (o && o.n) || 1; for (var i = 0; i < n; i++) { note('sine', 1175 + i * 300, 1760 + i * 300, 0.25, 0.14, i * 0.35); } },
   };
 
+  var OUTILS = { note: note, bruit: bruit };
+
   // --- Musique : petite boucle joyeuse sur une gamme pentatonique ----------------------------------
-  var GAMMES = { majeure: [0, 2, 4, 7, 9, 12, 14, 16], douce: [0, 3, 5, 7, 10, 12, 15, 17] };
+  // nuit : mineure, sixte bémol (jeux sombres de 10 ans et plus).
+  var GAMMES = { majeure: [0, 2, 4, 7, 9, 12, 14, 16], douce: [0, 3, 5, 7, 10, 12, 15, 17], nuit: [0, 2, 3, 7, 8, 12, 14, 15] };
   function lancerMusique(nom) {
     musiqueEnCours = nom;
     clearInterval(minuterie); minuterie = 0;
@@ -128,7 +132,11 @@
   F.son = {
     demarrer: demarrer,
     regler: regler,
-    jouer: function (nom, o) { if (!ctx || !reglage.son) return; var s = SONS[nom]; if (s) s(o); },
+    jouer: function (nom, o) {
+      if (!ctx || !reglage.son) return;
+      var propres = F.regles && F.regles.sons, s = (propres && propres[nom]) || SONS[nom];
+      if (s) s(o, OUTILS);
+    },
     musique: function (nom) {
       musiqueVoulue = nom;
       if (nom === musiqueEnCours) return;
