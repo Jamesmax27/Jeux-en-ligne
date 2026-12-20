@@ -244,12 +244,10 @@
     // robots (outils/sim.mjs apercus) : des boules en vol, une auto en tourbillon, des bonus à prendre.
     apercu: function (n) {
       var A = [null,
-        { graine: 9, ticks: O.PREPARATION + 420, config: { niv: 9, camps: 8, ctl: [0, 1, 1, 1, 1, 1, 1, 1] } },
-        { graine: 21, ticks: O.PREPARATION + 380, mode: 'equipes' },
-        { graine: 14, ticks: O.PREPARATION + 460, mode: 'chacun8' }][n] || null;
-      if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
-      if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
-      return { graine: A.graine, ticks: A.ticks, config: A.config };
+        { graine: 7, ticks: 779, mode: 'chacun8', carte: 'manege' },
+        { graine: 25, ticks: 700, mode: 'chacun4', carte: 'stands' },
+        { graine: 21, ticks: 391, mode: 'equipes', carte: 'piste' }][n] || { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4', carte: 'piste' };
+      return { graine: A.graine, ticks: A.ticks, config: TR.configMode(SIM, { mode: A.mode, carte: A.carte, niveau: 2 }, 1, A.graine) };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;
