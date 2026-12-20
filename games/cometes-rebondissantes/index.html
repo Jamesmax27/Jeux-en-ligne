@@ -3667,6 +3667,9 @@ body.tactile #fleches { display: grid; }
 #fleches.croix .gauche { grid-column: 1; grid-row: 2; } #fleches.croix .droite { grid-column: 3; grid-row: 2; }
 #fleches .gauche svg { transform: rotate(-90deg); } #fleches .droite svg { transform: rotate(90deg); }
 @media (orientation: landscape) { #fleches.croix { left: calc(12px + var(--g)); transform: none; } }
+/* Croix à 8 directions : toujours en bas à gauche (boutons d'action à droite) ; téléphone droit : le conseil passe au-dessus. */
+#fleches.croix8 { left: calc(12px + var(--g)); transform: none; }
+@media (orientation: portrait) { body.tactile.fl-croix8 #coach { bottom: calc(214px + var(--b)); } }
 @media (max-height: 520px) {
   #fleches.croix { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
   #fleches.gauche-droite { grid-template-columns: repeat(2, 72px); grid-template-rows: 72px; }
@@ -10341,6 +10344,7 @@ void main() {
     genreFleches = genre;
     fleches = F.creer('div', genre === 'croix8' ? 'croix croix8' : genre);
     fleches.id = 'fleches';
+    document.body.classList.add('fl-' + genre);       // pour placer le reste de l'écran (gabarit)
     (genre === 'croix' || genre === 'croix8' ? ['haut', 'gauche', 'droite', 'bas'] : ['gauche', 'droite']).forEach(function (s) {
       var b = F.creer('span', 'fl ' + s);
       b.setAttribute('data-dir', s);
