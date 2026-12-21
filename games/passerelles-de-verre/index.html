@@ -10270,8 +10270,13 @@ void main() {
   function proche(e, c, moi) { return moi >= 0 && Math.abs(e.pi[c] - e.pi[moi]) <= 5; }
 
   // --- Un appui, un saut ----------------------------------------------------------------------------
-  var K = { sx: 0, sy: 0, t: 0, attente: null };
+  var K = { sx: 0, sy: 0, t: 0, attente: null, ph: -1 };
   function signe(v) { return v >= 50 ? 1 : v <= -50 ? -1 : 0; }
+  // Direction d'une flèche tenue (deux à la fois : la plus appuyée).
+  function dirTenue(sx, sy, d) {
+    if (sx && sy) return Math.abs(d[1] || 0) >= Math.abs(d[0] || 0) ? (sy < 0 ? O.HAUT : O.BAS) : (sx > 0 ? O.DROITE : O.GAUCHE);
+    return sy ? (sy < 0 ? O.HAUT : O.BAS) : sx ? (sx > 0 ? O.DROITE : O.GAUCHE) : 0;
+  }
   function jouable(e, M) {
     return !!(e && M && F.ecran === 'jeu' && e.ph === 1 && !(F.partie.enPause && F.partie.mode === 'local'));
   }
@@ -10318,12 +10323,15 @@ void main() {
       non: function (o, x) { x.note('square', 220, 180, 0.08, 0.04); x.note('square', 180, 150, 0.09, 0.035, 0.09); },
     },
 
-    entrer: function () { K.sx = 0; K.sy = 0; K.t = 0; K.attente = null; },
+    entrer: function () { K.sx = 0; K.sy = 0; K.t = 0; K.attente = null; K.ph = -1; },
 
     // La caméra regarde la passerelle depuis le départ : le haut de l'écran, c'est vers l'arrivée.
     ordreDirection: function (d, e, M) {
       var maint = performance.now(), sx = signe(d[0] || 0), sy = signe(d[1] || 0);
       var suivi = K.t && maint - K.t <= 600, front = 0;
+      // Première image après le « Partez ! » (début de chaque manche ; une pause ne compte pas).
+      var go = !!e && e.ph === 1 && K.ph !== 1;
+      K.ph = e ? e.ph : -1;
       if (suivi) {
         var fx = sx !== 0 && sx !== K.sx, fy = sy !== 0 && sy !== K.sy;
         if (fx && fy) front = Math.abs(d[1] || 0) >= Math.abs(d[0] || 0) ? (sy < 0 ? O.HAUT : O.BAS) : (sx > 0 ? O.DROITE : O.GAUCHE);
@@ -10332,13 +10340,16 @@ void main() {
       }
       K.sx = sx; K.sy = sy; K.t = maint;
       var moi = M ? M.moi : -1;
-      if (front) {
+      if (go) {
+        // Au « Partez ! », un seul saut : la flèche encore tenue (même depuis le compte à rebours ou
+        // l'entracte), sinon un appui fait dans les 400 ms d'avant. Ensuite, plus rien tant qu'on ne relâche pas.
+        var dGo = front || dirTenue(sx, sy, d) || (K.attente && maint - K.attente.t < 400 ? K.attente.d : 0);
+        K.attente = null;
+        if (dGo && jouable(e, M) && enPiste(e, moi)) envoyer(dGo);
+      } else if (front) {
         if (jouable(e, M) && enPiste(e, moi)) envoyer(front);
         // Appui juste avant le « Partez ! » : gardé un instant, puis envoyé.
         else if (e.ph === 0) K.attente = { d: front, t: maint };
-      } else if (K.attente && jouable(e, M)) {
-        if (maint - K.attente.t < 400 && enPiste(e, moi)) envoyer(K.attente.d);
-        K.attente = null;
       }
       return null;
     },
@@ -10462,7 +10473,8 @@ void main() {
         var valeur, detail;
         if (e.nm > 1) {
           valeur = T('bilan.points', { n: e.pt[t] });
-          detail = T(seul ? 'bilan.place' : 'bilan.places', { n: e.tt[t] });
+          // Somme des places des trois manches (« Places : 18 », jamais « Place : 18 » à huit funambules).
+          detail = T('bilan.places', { n: e.tt[t] });
         } else if (seul) {
           valeur = T('bilan.place', { n: e.pl[c] });
           detail = e.ar[c] ? T('bilan.temps', { t: secondes(e.ar[c] - e.t0) }) : T('bilan.avance', { n: Math.max(0, e.mx[c] + 1), max: e.lp });
