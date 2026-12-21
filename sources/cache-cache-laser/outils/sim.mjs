@@ -195,18 +195,32 @@ if (quoi === 'cartes') {
     console.log(`${mode.padEnd(8)} ${us.toFixed(1)} µs par tick (robots compris), ${ticks} ticks`);
   }
 } else if (quoi === 'apercus') {
-  // Cherche des moments parlants vus par le camp 0 : un adversaire en vue et un tir en cours.
-  const mode = process.argv[3] || 'chacun8';
-  for (let g = 1; g <= 30; g++) {
-    const config = TR.configMode(sim, { mode, niveau: 2 }, 0, g);
-    config.ctl = config.ctl.map(() => 2);
+  // node sim.mjs apercus [mode] [graines] : moments parlants vus par le camp 0 (celui des images du jeu) :
+  // un tir de son équipe vers un adversaire en vue, de préférence une touche, avec du monde autour.
+  // Colonnes : graine, tick (à donner à F.regles.apercu, ticks), manche, tireur, touché ?, longueur du rayon
+  // (3 m au moins), adversaires vus, joueurs en jeu.
+  const mode = process.argv[3] || 'chacun8', G = Number(process.argv[4]) || 30;
+  for (let g = 1; g <= G; g++) {
+    const config = TR.configMode(sim, { mode, niveau: 2 }, 1, g);
+    config.ctl = config.ctl.map((x) => x || 2);
     const s = new TR.Simulation(sim, g, config);
     const moments = [];
-    while (!s.resultat && s.k() < 3000) {
+    let vu = 0;
+    while (!s.resultat && s.k() < 6000) {
       s.avancer([]);
       const e = s.etat;
-      if (e.ph === 1 && e.vi[0] && e.lv[0] && e.ev.length && e.ev[e.ev.length - 1][1] === e.k && e.ev[e.ev.length - 1][2] === O.EV.TIR) moments.push(s.k());
+      for (const ev of e.ev) if (ev[0] > vu) {
+        vu = ev[0];
+        if (ev[2] !== O.EV.TIR || e.ph !== 1 || !e.vi[0] || e.eq[ev[3]] !== e.eq[0]) continue;
+        let vus = 0, enJeu = 0;
+        for (let c = 0; c < e.nc; c++) { if (e.vi[c]) enJeu++; if ((e.vu[e.eq[0]] >> c) & 1) vus++; }
+        const lg = Math.hypot(ev[4] - e.px[ev[3]], ev[5] - e.py[ev[3]]) / 1000;
+        if (!vus || lg < 3) continue;                 // un rayon assez long pour se voir sur l'image
+        const touche = e.ev.some((x) => x[2] === O.EV.TOUCHE && x[4] === ev[3] && x[1] >= ev[1] && x[1] <= ev[1] + 1);
+        moments.push(`${s.k()} (m${e.man + 1}, ${ev[3] === 0 ? 'moi' : 'équipe ' + ev[3]}${touche ? ', touché' : ''}, rayon ${lg.toFixed(1)} m, vus ${vus}, en jeu ${enJeu})`);
+      }
     }
-    if (moments.length) console.log(`graine ${g} : ${moments.slice(0, 8).join(', ')}`);
+    if (moments.length) console.log(`graine ${g} carte ${config.carte} : ${moments.slice(0, 6).join(' · ')}`);
   }
 }
+

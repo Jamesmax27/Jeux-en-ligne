@@ -27,7 +27,8 @@
   // Petit texte au-dessus d'un joueur, seulement s'il est dessiné (jamais au-dessus d'un joueur caché).
   function popSur(e, c, texte, classe) {
     var p = F.scene.ecranCoureur(e, c);
-    if (p) F.jeu.pop(p.x, p.y - 12, texte, classe);
+    // (Jamais collé au bord du haut : un joueur touché tout en haut de l'écran garderait un texte coupé.)
+    if (p) F.jeu.pop(p.x, Math.max(p.y - 12, 56), texte, classe);
   }
 
   // Bouton Tirer : un pistolet rond de jeu et trois traits de lumière.
@@ -207,17 +208,24 @@
     // Images du jeu : 1 et 2 sur téléphone, 3 sur ordinateur, vues par le camp 0. Instants trouvés en
     // fouillant des parties entre robots (outils/sim.mjs apercus).
     apercu: function (n) {
+      // Tick juste après un tir de l'équipe du camp 0 vers un adversaire en vue (sim.mjs apercus <mode>) :
+      // 1 : partie à 4, bastions, 2e manche, il tire à 3,6 m ; 2 : quatre contre quatre, croix, 2e manche,
+      // il tire, quatre adversaires en vue ; 3 : partie à 8, salles, 3e manche, il tire à 5 m, 7 en jeu.
       var A = [null,
-        { graine: 1, ticks: O.PREPARATION + 200, mode: 'chacun4' },
-        { graine: 2, ticks: O.PREPARATION + 200, mode: 'equipes' },
-        { graine: 3, ticks: O.PREPARATION + 200, mode: 'chacun8' }][n] || null;
-      if (!A) A = { graine: 1, ticks: O.PREPARATION + 200, mode: 'chacun4' };
+        { graine: 25, ticks: 486, mode: 'chacun4' },
+        { graine: 6, ticks: 562, mode: 'equipes' },
+        { graine: 18, ticks: 1508, mode: 'chacun8' }][n] || null;
+      if (!A) A = { graine: 25, ticks: 486, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2, carte: A.carte }, 1, A.graine);
       return { graine: A.graine, ticks: A.ticks, config: A.config };
     },
     apercuApres: function (n, e) {
       var M = F.jeu.M;
       if (M) { M.aideFaite = true; M.ph = e.ph; M.man = e.man; }
+      // Le tir du moment (et sa touche), vus par le camp 0 avec les règles de la partie : rayon, éclair, effet.
+      // Les conseils de première fois sont comptés comme déjà lus (rien par-dessus l'image).
+      ['premierVu', 'toucheFait', 'coequipierTouche'].forEach(vu);
+      if (M) for (var i = 0; i < e.ev.length; i++) if (e.ev[i][1] >= e.k - 2) { try { F.regles.evenement(e.ev[i], e, M); } catch (er) { /* rien */ } }
       F.$('annonce').textContent = '';
       F.montrer('coach', false);
     },

@@ -187,6 +187,7 @@
     r.coeur.material.color.setHex(A.melange(couleur, 0xffffff, 0.65));
   }
   function majRayons(dt) {
+    if (window.JEL_APERCU) dt = 0;                   // image du jeu : le tir du moment reste dessiné
     RAYONS.forEach(function (r) {
       if (!r.g.visible) return;
       r.t += dt;
@@ -240,7 +241,7 @@
   // Deux toiles carrées couvrant [−C, C]² : « memoire » (vert, tout ce qu'on a vu dans la manche) et « masque »
   // (mémoire + rouge : ce qu'on voit en ce moment), envoyée telle quelle à la carte graphique (filtre linéaire,
   // sans mipmaps, sans conversion de couleurs). Repeinte quand le tick ou les yeux changent, jamais à chaque image.
-  var MQ = S.MQ = { cle: '', cleMem: '', w: 0, C: 12, n: 0, cos: null, sin: null };
+  var MQ = { cle: '', cleMem: '', w: 0, C: 12, n: 0, cos: null, sin: null };
   function construireMasque() {
     var t = A.qualite > 1 ? 256 : A.qualite > 0 ? 192 : 128;
     MQ.taille = t;
