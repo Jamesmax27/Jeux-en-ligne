@@ -81,7 +81,7 @@
     if (A.qualite > 0) { G.poussiere = D.poussiere(A.qualite > 1 ? 220 : 110); sc.add(G.poussiere.objet); }
   }
 
-  // Wagonnets, cristaux, roches pièges : en série (une forme, beaucoup d'exemplaires) ; halos en points.
+  // Wagonnets, cristaux, roches pièges : une forme pour beaucoup d'exemplaires (InstancedMesh) ; halos en points.
   function construireWagons() {
     var sc = R.scene;
     G.wag = new T3.InstancedMesh(D.geoWagon(), A.matiere(0xffffff, { vertexColors: true, bord: 0.4, teinteBord: 0xffd0a0 }), NW);

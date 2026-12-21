@@ -5,6 +5,8 @@
 //   node sources/cristaux-a-la-chaine/outils/sim.mjs niveaux [graines] [3,7,12]
 //        chaque niveau : victoires du joueur (robot de force 2, 3 ou 5 à sa place, à la vitesse d'un vrai
 //        joueur), étoiles 2 et 3, et les centiles des points et des roches pièges du joueur moyen
+//   node sources/cristaux-a-la-chaine/outils/sim.mjs egalites [parties]
+//        manches où deux équipes finissent premières ex aequo, et ce qui les départagerait
 //   node sources/cristaux-a-la-chaine/outils/sim.mjs campeur [parties]
 //        un joueur qui reste posté en haut d'une voie sans jamais s'écarter des roches, contre des robots
 //   node sources/cristaux-a-la-chaine/outils/sim.mjs apercus
@@ -94,6 +96,42 @@ if (quoi === 'modes') {
       if (f === 2) detail = `  [f3 points ${centile(points, 0.4)}-${centile(points, 0.6)}, roches ${centile(roches, 0.4)}-${centile(roches, 0.6)}, gros ${centile(gros, 0.4)}-${centile(gros, 0.6)}]`;
     }
     console.log(`niveau ${String(niv).padStart(2)} (${L.n}${L.eq ? ' équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a} ${L.b !== undefined ? 'b ' + L.b : 'g ' + L.g}) : ${ligne.join(' · ')}${detail}`);
+  }
+} else if (quoi === 'egalites') {
+  // Manches où deux équipes finissent premières ex aequo (mêmes points, atteints au même tick) : combien
+  // seraient départagées par les gros cristaux, puis par le moins de roches pièges de la manche ?
+  const N = Number(process.argv[3]) || 80;
+  for (const mode of O.MODES) {
+    let manches = 0, egales = 0, parGros = 0, parRoches = 0;
+    for (let g = 1; g <= N; g++) {
+      const config = TR.configMode(sim, { mode, niveau: 2 }, 0, g * 7919);
+      config.ctl = config.ctl.map(() => 2);
+      const s = new TR.Simulation(sim, g * 7919, config);
+      let ph = s.etat.ph, ng0 = null, np0 = null;
+      while (!s.resultat && s.k() < 40000) {
+        s.avancer([]);
+        const e = s.etat;
+        if (e.ph === 1 && ph !== 1) { ng0 = e.ng.slice(); np0 = e.np.slice(); }
+        if (e.ph === 2 && ph !== 2) {
+          manches++;
+          const haut = Math.max(...e.rp.slice(0, e.nt)), tetes = [];
+          for (let t = 0; t < e.nt; t++) if (e.rp[t] === haut) tetes.push(t);
+          if (tetes.length > 1) {
+            egales++;
+            const somme = (l, l0, t) => { let n = 0; for (let c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) n += l[c] - l0[c]; return n; };
+            const gros = tetes.map((t) => somme(e.ng, ng0, t)), roches = tetes.map((t) => somme(e.np, np0, t));
+            const gMax = Math.max(...gros), avecG = tetes.filter((_, i) => gros[i] === gMax);
+            if (avecG.length === 1) parGros++;
+            else {
+              const r = avecG.map((t) => roches[tetes.indexOf(t)]), rMin = Math.min(...r);
+              if (r.filter((x) => x === rMin).length === 1) parRoches++;
+            }
+          }
+        }
+        ph = e.ph;
+      }
+    }
+    console.log(`${mode.padEnd(8)} manches ${manches} · premières places partagées ${egales} (${(egales * 100 / manches).toFixed(1)} %) · départagées par les gros cristaux ${parGros}, puis par les roches ${parRoches}, encore égales ${egales - parGros - parRoches}`);
   }
 } else if (quoi === 'campeur') {
   // Le mineur 0 court au premier poste de la voie la plus proche et n'en bouge plus (il prend tout ce qui

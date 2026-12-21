@@ -6,7 +6,7 @@
  *                    passerelles, roche et ses cristaux géants qui brillent, étais et lampes, tunnels, machines
  *                    du bout des voies (trémies, fosses, entonnoirs, trieuses, monte-charge), pièces de la salle
  *                    (puits et son chevalement, géodes, piliers, grande trieuse, tour du monte-charge, caisses) ;
- *  - geoWagon(), geoCristal(taille), geoRoche() : les wagonnets et ce qu'ils portent (dessinés en série par 20-scene) ;
+ *  - geoWagon(), geoCristal(taille), geoRoche() : les wagonnets et ce qu'ils portent (dessinés en nombre, une forme pour tous, par 20-scene) ;
  *  - hauteurRail() : la hauteur des rails le long d'une voie (ils plongent sous les passerelles, dans les fosses,
  *                    et montent du fond du monte-charge).
  * Repère : 1 = un mètre ; x et z au sol (z = y de la simulation), y vers le haut ; le sol des quais est à y = 0.
