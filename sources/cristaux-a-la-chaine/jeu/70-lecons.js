@@ -16,13 +16,13 @@
   var VOIE = 1.5, DEMI_T = 0.43, PAROI = 3.7, VITESSE = 1.6, Y0 = -5.2;
   var PIEGE = 4;
 
-  // coureurs : { c, moi, cles: [[t, x, y]], charges: [[t0, t1]], culbutes: [[t0, t1]], etourdi: [[t0, t1]] } ;
+  // acteurs : { c, moi, cles: [[t, x, y]], charges: [[t0, t1]], culbutes: [[t0, t1]], etourdi: [[t0, t1]] } ;
   // wagons : { x (voie), t0 (départ en haut), o (1 à 3 : taille du cristal ; 4 : roche piège), pris, par } ;
   // evts : [t, 'choc', x, y].
   var SCRIPTS = {
     prendre: {
       duree: 6.4,
-      coureurs: [
+      acteurs: [
         { c: BLEU, moi: true, cles: [[0, 0.1, 2.6], [1.4, 0.85, -1.7], [1.9, 0.85, -1.95], [2.8, 0.8, -1.6], [3.4, 0.85, -1.95], [4.4, 0.8, -1.7], [4.9, 0.85, -1.95], [6.4, 0.4, 0.4]] },
         { c: ROUGE, cles: [[0, -0.5, 2.8], [2.1, -0.85, -1.8], [2.6, -0.85, -1.95], [6.4, -0.7, -1.3]] },
       ],
@@ -34,7 +34,7 @@
     },
     gros: {
       duree: 6.6,
-      coureurs: [
+      acteurs: [
         { c: BLEU, moi: true, cles: [[0, 0, 1.4], [1.6, 0.85, -1.2], [2.6, 0.85, -1.35], [4.2, 0.85, -1.3], [5.0, 0.85, -1.5], [6.6, 0.3, 0.2]] },
         { c: ROUGE, cles: [[0, -0.3, 1.8], [1.8, -0.85, -1.5], [2.4, -0.85, -1.65], [6.6, -1.0, 0.4]] },
       ],
@@ -46,7 +46,7 @@
     },
     roche: {
       duree: 7.0,
-      coureurs: [
+      acteurs: [
         { c: BLEU, moi: true, cles: [[0, 0.85, -1.5], [1.2, 0.85, -1.5], [1.7, -0.05, -1.3], [2.6, -0.05, -1.2], [3.3, 0.85, -0.85], [3.6, 0.85, -0.84], [5.0, 0.8, -0.2], [7.0, 0.4, 1.0]] },
         { c: ROUGE, cles: [[0, -0.85, -1.6], [2.4, -0.85, -1.8], [7.0, -0.85, -1.4]], etourdi: [[2.4, 4.3]] },
       ],
@@ -58,7 +58,7 @@
     },
     charge: {
       duree: 6.6,
-      coureurs: [
+      acteurs: [
         { c: BLEU, moi: true, cles: [[0, 0.0, -3.2], [1.0, 0.8, -2.7], [1.4, 0.85, -2.4], [1.8, 0.85, -1.55], [2.0, 0.85, -1.4], [3.0, 0.85, -1.3], [6.6, 0.2, 0.6]], charges: [[1.4, 1.8]] },
         { c: ROUGE, cles: [[0, 0.6, 0.4], [1.2, 0.85, -1.2], [1.8, 0.85, -1.25], [2.6, 0.9, 0.35], [2.8, 0.9, 0.4], [6.6, 0.2, 1.8]], culbutes: [[1.8, 2.8]] },
       ],
@@ -69,7 +69,7 @@
     },
     equipe: {
       duree: 7.0,
-      coureurs: [
+      acteurs: [
         { c: BLEU, moi: true, cles: [[0, -0.4, 1.6], [2.0, -0.2, 0.0], [2.4, 0.0, -1.0], [2.6, 0.0, -1.05], [7.0, -0.6, -0.4]], charges: [[2.0, 2.4]] },
         { c: ROUGE, cles: [[0, -1.0, -3.0], [1.8, -0.4, -2.0], [2.4, 0.0, -1.4], [3.2, -0.3, -2.8], [3.5, -0.3, -2.9], [7.0, -0.8, -2.2]], culbutes: [[2.4, 3.4]] },
         { c: BLEU, cles: [[0, 0.85, -0.9], [3.0, 0.85, -0.95], [7.0, 0.8, -0.7]] },
@@ -264,7 +264,7 @@
       if (w.pris !== undefined && t >= w.pris) return;
       if (w.o === PIEGE) roche(ctx, s, X(w.x), Y(y), t); else cristal(ctx, s, X(w.x), Y(y), w.o, t);
     });
-    var places = sc.coureurs.map(function (p) { return mineur(ctx, s, X, Y, p, t); });
+    var places = sc.acteurs.map(function (p) { return mineur(ctx, s, X, Y, p, t); });
     // Ce qui est pris : le cristal vole jusqu'au mineur, puis des éclats montent de lui ; la roche éclate.
     sc.wagons.forEach(function (w) {
       if (w.pris === undefined || t < w.pris || t > w.pris + 1.2) return;

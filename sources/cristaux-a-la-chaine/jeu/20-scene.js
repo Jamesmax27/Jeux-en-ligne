@@ -289,7 +289,7 @@
     return { x: (v3.x + 1) / 2 * R.l, y: (1 - v3.y) / 2 * R.h };
   }
   S.ecran = ecran;
-  S.ecranCoureur = function (e, c) { var p = G.mineurs[c]; return ecran(p.px, p.g.position.y + 2.15, p.pz); };
+  S.ecranMineur = function (e, c) { var p = G.mineurs[c]; return ecran(p.px, p.g.position.y + 2.15, p.pz); };
   S.ecranPoint = function (x, y, h) { return ecran(x * K, h || 0.6, y * K); };
   S.positionEcran = function (e, c) {
     var p = G.mineurs[c];

@@ -28,7 +28,7 @@
     F.scene.emettre(e.px[c] / 1000, h || 0.9, e.py[c] / 1000, couleur, n, force, duree, 5);
   }
   function popSur(e, c, texte, classe) {
-    var p = F.scene.ecranCoureur(e, c);
+    var p = F.scene.ecranMineur(e, c);
     if (p) F.jeu.pop(p.x, p.y - 12, texte, classe);
   }
 
