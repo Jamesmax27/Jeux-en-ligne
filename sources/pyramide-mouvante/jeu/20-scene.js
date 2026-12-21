@@ -13,7 +13,8 @@
  * z = y / 1000, y vers le haut. Tout ce qui se dessine pendant une manche est bâti d'avance : le labyrinthe de
  * la première manche à l'entrée (S.entrer), ceux des manches suivantes un peu à chaque image pendant qu'on
  * joue (quelques millisecondes au plus, voir avancerFile). Les programmes de dessin sont tous préparés au
- * chargement, sur le labyrinthe de la salle des menus.
+ * chargement, sur le labyrinthe de la salle des menus ; au menu, les tracés des labyrinthes se font aussi
+ * peu à peu (tracerAuMenu).
  */
 (function () {
   'use strict';
@@ -111,7 +112,7 @@
   // Labyrinthes des manches suivantes : préparés un peu à chaque image (BUDGET_MS au plus), pendant qu'on joue.
   // Le tracé (simulation) se fait un essai à la fois, le dessin par étapes courtes. Une manche dont le
   // labyrinthe ne serait pas prêt le bâtit d'un coup (une manche dure bien plus que ce qu'il faut).
-  var FILE = [], BUDGET_MS = 3;
+  var FILE = [], BUDGET_MS = 3, REPOS = 12, repos = 0;
   function preparer(ca, N) {
     var cle = ca + ':' + N;
     if (G.labys[cle]) return;
@@ -119,6 +120,7 @@
     FILE.push({ cle: cle, ca: ca, N: N, trace: O.tracer(ca, N), L: null, chantier: null });
   }
   function avancerFile() {
+    if (repos > 0) { repos--; return; }                   // premières images d'une partie : déjà chargées
     var t0 = performance.now();
     while (FILE.length) {
       var f = FILE[0];
@@ -126,6 +128,20 @@
       else if (!f.chantier) { if (f.trace.pas()) { f.L = O.labyrinthe(f.ca, f.N); f.chantier = D.chantierLab(f.L, O.CARTES[f.ca]); } }
       else if (f.chantier.etape()) { ranger(f.cle, f.chantier.resultat, f.L); FILE.shift(); }
       if (performance.now() - t0 >= BUDGET_MS) return;
+    }
+  }
+  // Au menu, les tracés de tous les labyrinthes (données de la simulation, sans dessin) se font un essai à la
+  // fois, 2 ms au plus par image : en entrant, la partie trouve le sien déjà tracé.
+  var TRACES = null;
+  function tracerAuMenu() {
+    if (!TRACES) {
+      TRACES = [];
+      [2, 8, 4].forEach(function (np) { for (var ca = 0; ca < O.CARTES.length; ca++) TRACES.push(O.tracer(ca, O.taille(np))); });
+    }
+    var t0 = performance.now();
+    while (TRACES.length) {
+      if (TRACES[0].pas()) TRACES.shift();
+      if (performance.now() - t0 >= 2) return;
     }
   }
   function choisirLab(e) {
@@ -640,6 +656,7 @@
     TT.cle = ''; cadre.cle = ''; cadre.pret = false;
     if (!e) return;
     (e.mc && e.mc.length ? e.mc : [e.ca]).forEach(function (ca) { if (ca !== e.ca) preparer(ca, e.N); });
+    repos = REPOS;
     suivreLab(e);
     // Un premier rendu tout de suite : le nouveau labyrinthe part vers la carte graphique pendant l'entrée,
     // pas pendant la première image de la partie (que l'écran de jeu, qui apparaît, alourdit déjà).
@@ -669,6 +686,7 @@
   }
   S.menu = function (dt) {
     if (S.modeAffiche) return;                     // affiche : image figée
+    tracerAuMenu();
     if (!demo.s || demo.s.etat.ph >= 2) nouvelleDemo();
     var tickS = O.TICK / 1000;
     demo.acc += Math.min(dt, 0.1);
