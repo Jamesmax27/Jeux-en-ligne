@@ -250,7 +250,7 @@
     apercu: function (n) {
       var A = [null,
         { graine: 3, ticks: O.PREPARATION + 176, mode: 'chacun8' },
-        { graine: 31, ticks: O.PREPARATION + 162, mode: 'equipes' },
+        { graine: 28, ticks: O.PREPARATION + 639, mode: 'equipes' },
         { graine: 9, ticks: O.PREPARATION + 393, mode: 'chacun8' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       if (A.mode) A.config = TR.configMode(SIM, { mode: A.mode, niveau: 2 }, 1, A.graine);
