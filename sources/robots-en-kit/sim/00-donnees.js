@@ -110,18 +110,30 @@
 
   // Force d'un robot : vitesse (% de celle d'un joueur), délai entre deux décisions (ticks), mémoire (‰ de
   // pièces mal retenues sur une commande de 3, et en plus par pièce au-delà), part des erreurs qui sont une
-  // mauvaise pièce (le reste : un oubli), doute (ticks avant de deviner une pièce oubliée), portée de la charge,
-  // ose (chance sur 100, à chaque tick, de charger quand c'est possible), chasse (il va charger un porteur
-  // adverse à moins de cette distance).
+  // mauvaise pièce (le reste : un oubli), doute (ticks avant de deviner une pièce oubliée).
+  // Bousculade : portee et ose (en route, il charge un porteur adverse à moins de portee, ose chances sur 100 à
+  // chaque tick) ; chasse (les mains vides, charge prête, il va charger un porteur adverse à moins de cette
+  // distance, 0 : jamais), pu et pa (chances sur 100 de s'y mettre, à chaque décision, quand la pièce portée
+  // lui manque, ou non), vise (1 : il vise là où sera le porteur, 0 : là où il est), lance (il lance la charge à
+  // moins de cette distance de son but) ; esq (chances sur 100, quand il porte une pièce, de faire un pas de côté
+  // devant une charge qui arrive droit sur lui). Les chances ose, pu et pa sont celles d'un duel (PLUSIEURS).
+  // Le robot fort (4, adversaire des duels 13 et 18) charge de loin et juste, mais rarement : un duel contre lui
+  // ne doit pas tourner à la bousculade à chaque pièce.
   // Niveaux du moteur (ctl 1 à 3) → forces 2, 3 et 5.
   var FORCES = [
     null,
-    { v: 70, d: 12, mem: 120, memPlus: 70, faux: 50, doute: 70, portee: 1400, ose: 4, chasse: 0 },        // 1 tout petit
-    { v: 80, d: 9, mem: 80, memPlus: 55, faux: 50, doute: 55, portee: 1700, ose: 8, chasse: 0 },          // 2 facile
-    { v: 88, d: 7, mem: 45, memPlus: 40, faux: 50, doute: 40, portee: 2100, ose: 16, chasse: 1800 },      // 3 moyen
-    { v: 95, d: 5, mem: 20, memPlus: 22, faux: 50, doute: 30, portee: 2400, ose: 30, chasse: 2600 },      // 4 fort
-    { v: 100, d: 3, mem: 4, memPlus: 6, faux: 50, doute: 20, portee: 2600, ose: 60, chasse: 3400 },       // 5 très fort
+    { v: 70, d: 12, mem: 120, memPlus: 70, faux: 50, doute: 70, portee: 1200, ose: 2, chasse: 0, pu: 0, pa: 0, vise: 0, lance: 0, esq: 0 },              // 1 tout petit
+    { v: 80, d: 9, mem: 80, memPlus: 55, faux: 50, doute: 55, portee: 1700, ose: 10, chasse: 3000, pu: 70, pa: 20, vise: 0, lance: 2400, esq: 0 },     // 2 facile
+    { v: 88, d: 7, mem: 45, memPlus: 40, faux: 50, doute: 40, portee: 2100, ose: 12, chasse: 5000, pu: 60, pa: 20, vise: 1, lance: 2800, esq: 0 },    // 3 moyen
+    { v: 92, d: 5, mem: 30, memPlus: 30, faux: 50, doute: 35, portee: 1800, ose: 2, chasse: 5500, pu: 15, pa: 5, vise: 1, lance: 3000, esq: 30 },     // 4 fort
+    { v: 100, d: 3, mem: 4, memPlus: 6, faux: 50, doute: 20, portee: 2600, ose: 60, chasse: 6000, pu: 90, pa: 35, vise: 1, lance: 3200, esq: 55 },    // 5 très fort
   ];
+  var CHASSE_MAX = 60;               // une chasse dure 3 s au plus…
+  var CHASSE_PAUSE = 20;             // … et après un refus ou une chasse sans coup, 1 s avant la suivante
+  // À plusieurs, chacun charge moins souvent (sinon le joueur serait bousculé sans cesse) : chances × PLUSIEURS[0] /
+  // (PLUSIEURS[1] + adversaires + équipes adverses) : 1 en duel, 0,86 à deux contre deux, 0,67 à quatre contre
+  // quatre, 0,6 à quatre, 0,46 en duos, 1/3 à huit (une équipe nombreuse a plus de porteurs à bousculer).
+  var PLUSIEURS = [6, 4];
   var FORCE_CTL = [0, 2, 3, 5];
 
   // Carrière : 20 niveaux d'une manche. n : mécaniciens (2, 4 ou 8) ; eq : équipes (absent : chacun pour
@@ -134,13 +146,13 @@
     { n: 2, ca: 3, d: 45, fo: 1, a: 3, p: 6 },
     { n: 4, ca: 1, d: 45, fo: 1, a: 3, b: 1 },
     { n: 2, ca: 6, d: 50, fo: 2, a: 3, b: 2 },
-    { n: 4, ca: 4, d: 50, fo: 1, fos: [1, 2, 1], a: 3, b: 2 },
+    { n: 4, ca: 4, d: 50, fo: 1, fos: [2, 1, 1], a: 3, b: 2 },
     { n: 4, eq: [0, 1, 0, 1], ca: 7, d: 50, fo: 2, fa: 2, a: 5, b: 2 },
     { n: 4, ca: 2, d: 50, fo: 2, a: 3, b: 2 },
     { n: 2, ca: 5, d: 50, fo: 2, a: 3, b: 2 },
-    { n: 8, ca: 0, d: 55, fo: 1, fos: [1, 2, 1, 2, 2, 1, 2], a: 3, b: 2 },
+    { n: 8, ca: 0, d: 55, fo: 1, fos: [2, 1, 2, 1, 2, 1, 2], a: 3, b: 2 },
     { n: 4, ca: 6, d: 55, fo: 2, a: 3, b: 2 },
-    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 1, d: 55, fo: 2, fos: [2, 1, 2, 2], fa: 3, a: 4, b: 2 },
+    { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 1, d: 55, fo: 2, fos: [3, 2, 3, 2], fa: 3, a: 4, b: 2 },
     { n: 4, ca: 3, d: 55, fo: 2, fos: [2, 2, 2], a: 4, b: 2 },
     { n: 2, ca: 4, d: 55, fo: 4, a: 3, b: 2 },
     { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 7, d: 55, fo: 2, fos: [2, 3, 2, 2, 2, 2], fa: 3, a: 5, b: 2 },
@@ -149,7 +161,7 @@
     { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 6, d: 60, fo: 3, fa: 3, a: 5, b: 3 },
     { n: 2, ca: 1, d: 60, fo: 4, a: 4, b: 3 },
     { n: 8, eq: [0, 1, 2, 3, 0, 1, 2, 3], ca: 3, d: 60, fo: 3, fa: 3, a: 7, b: 3 },
-    { n: 8, ca: 4, d: 60, fo: 3, fos: [2, 3, 2, 3, 3, 2, 3], a: 4, b: 3 },
+    { n: 8, ca: 4, d: 60, fo: 3, fos: [2, 3, 2, 3, 3, 2, 2], a: 4, b: 3 },
   ];
 
   // Évènements (pour le dessin et les sons) : [numéro, tick, type, a, b, c].

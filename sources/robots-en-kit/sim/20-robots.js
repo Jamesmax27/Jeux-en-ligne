@@ -8,8 +8,11 @@
        - les mains vides : il va au bac (ou à la pièce tombée) le plus proche d'une pièce qui manque, sans
          prendre celle qu'un coéquipier porte ou va chercher ;
        - il ne se souvient plus de ce qui manque : il attend un peu, puis devine une pièce ;
-       - en route, il bouscule un adversaire chargé d'une pièce qui passe à sa portée (les plus forts le
-         chassent quand il est tout près).
+       - les mains vides, sa charge prête, il va bousculer un porteur adverse à sa portée (plus loin s'il est
+         fort ; surtout quand la pièce portée lui manque : elle roule au sol et il la ramasse ; jamais un
+         coéquipier, jamais à deux sur le même porteur) ; les forts visent là où sera le porteur ;
+       - en route, il bouscule un adversaire chargé d'une pièce qui passe à sa portée ;
+       - les forts, quand ils portent une pièce, font un pas de côté devant une charge qui arrive droit sur eux.
      Il suit le plus court chemin sur une grille de l'atelier. Sa mémoire (rm, ri, rt, rq, rk, rex, rey, rwx,
      rwy…) est dans l'état : tous les appareils le font jouer pareil. */
 
@@ -330,6 +333,80 @@
     }
     return qui;
   }
+  // --- Chasse : aller bousculer un porteur adverse ----------------------------------------------------
+  // Un autre robot chasse-t-il déjà q ? (on ne s'y met pas à plusieurs sur le même porteur)
+  function dejaChasse(e, c, q, k) {
+    for (var d = 0; d < e.nc; d++) if (d !== c && e.ac[d] && e.rf[d] === 5 && e.rc[d] === q && k < e.rh[d]) return true;
+    return false;
+  }
+  // Chances de charger à plusieurs : celles d'un duel, fois PLUSIEURS[0] / (PLUSIEURS[1] + adversaires présents +
+  // équipes adverses présentes).
+  function chances(e, c, p) {
+    var na = 0, vues = 0;
+    for (var d = 0; d < e.nc; d++) {
+      if (!e.ac[d] || e.eq[d] === e.eq[c]) continue;
+      na++;
+      if (!((vues >> e.eq[d]) & 1)) { vues |= 1 << e.eq[d]; na++; }
+    }
+    return Math.trunc(p * PLUSIEURS[0] / (PLUSIEURS[1] + na));
+  }
+  // Un coéquipier de c chasse-t-il déjà ? (une équipe ne lâche pas tout son travail pour bousculer)
+  function equipeChasse(e, c, k) {
+    for (var d = 0; d < e.nc; d++) if (d !== c && e.ac[d] && e.eq[d] === e.eq[c] && e.rf[d] === 5 && k < e.rh[d]) return true;
+    return false;
+  }
+  // c peut-il rattraper q ? Oui s'il est déjà à portée de charge, ou si q ne s'éloigne pas de lui plus vite que
+  // les trois quarts de sa propre course.
+  function rattrapable(e, c, q, F) {
+    var dx = e.px[c] - e.px[q], dy = e.py[c] - e.py[q], d = TR.racineEntiere(dx * dx + dy * dy) || 1;
+    if (d <= F.lance) return true;
+    var fuit = -Math.trunc((e.vx[q] * dx + e.vy[q] * dy) / d);
+    return fuit < Math.trunc(vitesseMax(e, c) * 3 / 4);
+  }
+  // Le porteur adverse que c irait chasser (−1 : aucun) : à moins de F.chasse, rattrapable, chassé par personne ;
+  // le plus proche, une pièce qui manque à c comptant comme deux fois plus près.
+  function proie(e, c, F, k, b) {
+    var qui = -1, mieux = 0;
+    for (var q = 0; q < e.nc; q++) {
+      if (!e.ac[q] || e.eq[q] === e.eq[c] || e.pk[q] < 0 || enCulbute(e, q, k)) continue;
+      var dx = e.px[q] - e.px[c], dy = e.py[q] - e.py[c], d2 = dx * dx + dy * dy;
+      if (d2 > F.chasse * F.chasse || dejaChasse(e, c, q, k) || !rattrapable(e, c, q, F)) continue;
+      var sc = (b >> e.pk[q]) & 1 ? Math.trunc(d2 / 4) : d2;
+      if (qui < 0 || sc < mieux) { qui = q; mieux = sc; }
+    }
+    return qui;
+  }
+  // Où viser q : là où il est (vise 0), ou là où il sera quand c l'atteindra à la vitesse vit (vise 1).
+  var VISE = { x: 0, y: 0, d: 0 };
+  function pointVise(e, c, q, F, vit) {
+    var dx = e.px[q] - e.px[c], dy = e.py[q] - e.py[c], d = TR.racineEntiere(dx * dx + dy * dy);
+    var t = F.vise ? Math.min(20, Math.trunc(d / vit)) : 1;
+    VISE.x = e.px[q] + e.vx[q] * t; VISE.y = e.py[q] + e.vy[q] * t;
+    dx = VISE.x - e.px[c]; dy = VISE.y - e.py[c]; VISE.d = TR.racineEntiere(dx * dx + dy * dy);
+    return VISE;
+  }
+  // Pas de côté (forts, une pièce dans les bras) : un adversaire vient de lancer une charge droit sur c.
+  function esquiver(e, c, F, alea, k) {
+    var toucheLarge = 2 * PR + TOUCHE + 120;
+    for (var b = 0; b < e.nc; b++) {
+      if (!e.ac[b] || e.eq[b] === e.eq[c] || !enCharge(e, b, k) || k - (e.ch[b] - CHARGE_DUREE) !== 1) continue;
+      var vx = e.vx[b], vy = e.vy[b], v = TR.racineEntiere(vx * vx + vy * vy) || 1;
+      var rx = e.px[c] - e.px[b], ry = e.py[c] - e.py[b];
+      var long = Math.trunc((rx * vx + ry * vy) / v), cote = Math.trunc((vx * ry - vy * rx) / v);
+      if (long <= 0 || long > CHARGE_VIT * CHARGE_DUREE + toucheLarge || abs(cote) >= toucheLarge) continue;
+      if (alea(100) >= F.esq) return;
+      // Sur le côté où il est déjà (s'il est pile dans l'axe : le côté libre), perpendiculaire à la charge.
+      var s = cote >= 0 ? 1 : -1, nx = Math.trunc(-vy * 1024 / v), ny = Math.trunc(vx * 1024 / v);
+      if (!degage(e, e.px[c], e.py[c], nx * s, ny * s, 900)) {
+        if (abs(cote) > 300 || !degage(e, e.px[c], e.py[c], -nx * s, -ny * s, 900)) return;
+        s = -s;
+      }
+      e.rd[c] = k + 8;
+      e.rex[c] = e.px[c] + Math.trunc(nx * s * 1500 / 1024); e.rey[c] = e.py[c] + Math.trunc(ny * s * 1500 / 1024);
+      return;
+    }
+  }
+
   // Vise le champ id (une sorte, ou son établi) : prochaine étape en descendant le champ.
   function viser(e, c, id) {
     var p = descendre(e, c, id);
@@ -356,7 +433,26 @@
       for (var x = 0; x < SORTES; x++) if (!((e.cb[t] >> x) & 1) && !((e.rm[c] >> x) & 1)) l.push(x);
       if (l.length) { e.rm[c] |= 1 << l[alea(l.length)]; b = besoin(e, c); }
     }
+    var avant = e.rf[c] === 5 ? e.rc[c] : -1;
     e.rf[c] = 0; e.rt[c] = -1; e.rc[c] = -1;
+    // Les mains vides, sa charge prête : la chasse en cours continue, ou il en commence une (au dé).
+    if (s < 0 && F.chasse && k + 6 >= e.cr[c]) {
+      var q = -1;
+      if (avant >= 0 && k < e.rh[c] && e.ac[avant] && e.pk[avant] >= 0 && !enCulbute(e, avant, k) && rattrapable(e, c, avant, F)) {
+        var ax = e.px[avant] - e.px[c], ay = e.py[avant] - e.py[c];
+        if (ax * ax + ay * ay <= F.chasse * F.chasse * 2) q = avant;
+      } else if (k >= e.rn[c] && !equipeChasse(e, c, k)) {
+        q = proie(e, c, F, k, b);
+        if (q >= 0 && alea(100) >= chances(e, c, (b >> e.pk[q]) & 1 ? F.pu : F.pa)) { q = -1; e.rn[c] = k + CHASSE_PAUSE; }
+        else if (q >= 0) e.rh[c] = k + CHASSE_MAX;
+      }
+      if (q >= 0) {
+        var V = pointVise(e, c, q, F, vitesseMax(e, c));
+        e.rf[c] = 5; e.rc[c] = q; viserPoint(e, c, V.x, V.y);
+        return;
+      }
+      if (avant >= 0) e.rn[c] = k + CHASSE_PAUSE;
+    }
     if (s >= 0 && ((e.rm[c] & ~e.cb[t]) >> s) & 1) {
       // Une pièce qu'il croit demandée : à l'établi.
       e.rf[c] = 1; e.rt[c] = s; viser(e, c, SORTES + t);
@@ -373,10 +469,8 @@
       if (ps >= 0) { e.rf[c] = 4; e.rt[c] = e.sk[ps]; e.rc[c] = ps; viserPoint(e, c, e.sx[ps], e.sy[ps]); return; }
       if (P.s >= 0) { e.rf[c] = 3; e.rt[c] = P.s; viser(e, c, P.s); return; }
     }
-    // Rien à chercher : il chasse un porteur adverse tout proche, sinon il attend devant son établi.
-    var q = F.chasse && s < 0 ? porteurProche(e, c, F.chasse, k) : -1;
-    if (q >= 0) { e.rf[c] = 5; e.rc[c] = q; viserPoint(e, c, e.px[q] + e.vx[q] * 3, e.py[q] + e.vy[q] * 3); }
-    else viser(e, c, SORTES + t);
+    // Rien à chercher : il attend devant son établi.
+    viser(e, c, SORTES + t);
   }
 
   // Le geste de c ferait-il ce qu'il veut ?
@@ -403,6 +497,7 @@
     }
     var k = tick(e), F = FORCES[e.fo[c] || FORCE_CTL[niveau] || 3];
     if (enCulbute(e, c, k) || enCharge(e, c, k)) return ordres;
+    if (F.esq && e.pk[c] >= 0 && k >= e.rd[c]) esquiver(e, c, F, alea, k);
     // Bloqué (bousculade dans un passage) : un petit détour sur le côté.
     if (k >= e.rbk[c] + 30) {
       var mx = e.px[c] - e.rbx[c], my = e.py[c] - e.rby[c], ax0 = e.rwx[c] - e.px[c], ay0 = e.rwy[c] - e.py[c];
@@ -440,8 +535,24 @@
         }
         if (bi >= 0) { var ux = kb[bi] - e.px[c], uy = kb[bi + 1] - e.py[c], lu = TR.racineEntiere(ux * ux + uy * uy) || 1; j = [Math.trunc(ux * 40 / lu), Math.trunc(uy * 40 / lu)]; }
       }
+      // En chasse : droit sur le porteur s'il est en vue, et la charge à portée.
+      var q5 = e.rf[c] === 5 ? e.rc[c] : -1;
+      if (q5 >= 0 && e.pk[q5] >= 0 && !enCulbute(e, q5, k) && e.pk[c] < 0) {
+        var V5 = pointVise(e, c, q5, F, vitesseMax(e, c));
+        e.rex[c] = V5.x; e.rey[c] = V5.y;
+        if (vue(e, e.px[c], e.py[c], V5.x, V5.y)) { e.rwx[c] = V5.x; e.rwy[c] = V5.y; e.rfin[c] = 1; j = diriger(e, c, V5.x, V5.y, false); }
+        if (k >= e.cr[c]) {
+          V5 = pointVise(e, c, q5, F, CHARGE_VIT);
+          if (V5.d <= F.lance && V5.d > 0) {
+            var cx5 = V5.x - e.px[c], cy5 = V5.y - e.py[c];
+            if (degage(e, e.px[c], e.py[c], Math.trunc(cx5 * 1024 / V5.d), Math.trunc(cy5 * 1024 / V5.d), Math.min(V5.d, 2400))) {
+              j = [Math.trunc(cx5 * 100 / V5.d), Math.trunc(cy5 * 100 / V5.d)]; charge = true;
+            }
+          }
+        }
+      }
       // Les mains vides, il bouscule un adversaire chargé d'une pièce à sa portée.
-      if (e.pk[c] < 0 && k >= e.cr[c] && alea(100) < F.ose) {
+      if (!charge && e.pk[c] < 0 && k >= e.cr[c] && alea(100) < chances(e, c, F.ose)) {
         var b = porteurProche(e, c, F.portee, k);
         if (b >= 0) {
           var dx = e.px[b] + e.vx[b] * 2 - e.px[c], dy = e.py[b] + e.vy[b] * 2 - e.py[c], d = TR.racineEntiere(dx * dx + dy * dy) || 1;

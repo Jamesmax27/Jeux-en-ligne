@@ -621,7 +621,7 @@
       if (HUD.barre) HUD.barre.style.transform = 'scaleX(' + borne(1 - (k - e.cv[t]) / O.AFFICHE, 0, 1).toFixed(3) + ')';
     }
     var plaque = t >= 0 && e.ph === 1 && !montre;
-    if (plaque !== HUD.vuEtabli) { HUD.vuEtabli = plaque; HUD.etabli.classList.toggle('hidden', !plaque); }
+    if (plaque !== HUD.vuEtabli) { HUD.vuEtabli = plaque; HUD.etabli.classList.toggle('hidden', !plaque); PL.n = 0; }
     if (plaque) {
       var pk = e.pk[moi], cn = e.cn[t], bn = e.bn[t], c2 = pk + ':' + cn + ':' + bn + ':' + t;
       if (c2 !== HUD.cleEtabli) {
@@ -636,6 +636,43 @@
         HUD.txt.textContent = T('hud.manque', { n: Math.max(0, cn - bn) });
       }
     }
+  }
+  // Plaque de l'établi : sous mon établi à l'écran (côté caméra, contre le mur), pour ne cacher ni les autres
+  // établis ni les mécaniciens ; gardée entière dans l'écran, sous les scores du haut et hors des boutons (établi
+  // hors de l'écran : elle reste au bord, de son côté). Mesures de l'interface reprises deux fois par seconde.
+  var PL = { n: 0, w: 0, h: 0, haut: 0, boutons: [] };
+  function mesurerPlaque() {
+    var r = HUD.etabli.getBoundingClientRect(), haut = 0, boutons = [];
+    PL.w = r.width; PL.h = r.height;
+    ['.hudHaut', '#hudScores'].forEach(function (q) {
+      var el = document.querySelector(q), b = el ? el.getBoundingClientRect() : null;
+      if (b && b.height > 0) haut = Math.max(haut, b.bottom);
+    });
+    ['fleches', 'actions'].forEach(function (id) {
+      var el = document.getElementById(id), b = el ? el.getBoundingClientRect() : null;
+      if (b && b.width > 0 && b.height > 0) boutons.push(b);
+    });
+    PL.haut = haut; PL.boutons = boutons;
+  }
+  function placerPlaque(e, moi) {
+    if (!HUD.vuEtabli || !HUD.etabli) { PL.n = 0; return; }
+    var b = G.atelier && moi >= 0 && e.ac[moi] ? G.atelier.bancs[e.eq[moi]] : null;
+    if (!b) return;
+    if (PL.n-- <= 0 || !PL.w) { PL.n = 30; mesurerPlaque(); }
+    var w = PL.w, h = PL.h, m = 8;
+    // Derrière l'établi (côté mur) : son bord arrière, au sol.
+    var prof = (b.longX ? b.eb : b.ea) + 0.3, s = ecran(b.x - b.nx * prof, 0, b.z - b.nz * prof);
+    var x = s ? s.x - w / 2 : (R.l - w) / 2, y = s ? s.y + 4 : R.h;
+    var yMin = PL.haut + 6, yMax = R.h - h - m;
+    x = Math.max(m, Math.min(R.l - w - m, x));
+    y = Math.max(yMin, Math.min(yMax, y));
+    // Hors des boutons : au-dessus de celui qu'elle toucherait.
+    for (var i = 0; i < PL.boutons.length; i++) {
+      var r = PL.boutons[i];
+      if (x < r.right + 6 && x + w > r.left - 6 && y + h > r.top - 6 && y < r.bottom + 6) y = Math.max(yMin, r.top - h - 6);
+    }
+    var tr = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+    if (HUD.etabli.style.transform !== tr) HUD.etabli.style.transform = tr;
   }
   function cacherHud() {
     if (HUD.cmd) { HUD.cmd.classList.add('hidden'); HUD.vuCmd = false; }
@@ -672,6 +709,7 @@
     decor(e, maintenant, dt);
     majBoutons(e, moi, g);
     majHud(e, moi, alpha);
+    placerPlaque(e, moi);
     majFleche(e, moi);
   };
 

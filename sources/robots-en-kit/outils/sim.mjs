@@ -280,7 +280,7 @@ if (quoi === 'carte') {
     if (filtre && !filtre.includes(niv)) continue;
     const L = O.NIVEAUX[niv - 1];
     const tombees = [];
-    let atteint = 0, chargesRobots = 0, bouscule = 0;
+    let atteint = 0, chargesRobots = 0, bouscule = 0, culbute = 0, coups = 0;
     for (let g = 1; g <= N; g++) {
       // Le chasseur.
       const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 0 : 1));
@@ -290,11 +290,22 @@ if (quoi === 'carte') {
       tombees.push(e.nf[0]);
       if (e.nf[0] >= L.b) atteint++;
       // Un robot moyen à la place du joueur : les robots adverses le chargent-ils ?
-      const s2 = jouer(g * 104729 + niv, { niv, camps: L.n, ctl: ctl.map((x, c) => (c === 0 ? 2 : 1)) }), e2 = s2.etat;
+      const s2 = new TR.Simulation(sim, g * 104729 + niv, { niv, camps: L.n, ctl: ctl.map((x, c) => (c === 0 ? 2 : 1)) }), e2 = s2.etat;
+      let vu = 0, n0 = 0;
+      while (!s2.resultat && s2.k() < 40000) {
+        s2.avancer([]);
+        for (const v of e2.ev) {
+          if (v[0] <= vu) continue;
+          vu = v[0];
+          if ((v[2] === O.EV.CHOC && v[4] === 0) || (v[2] === O.EV.DOUBLE && (v[3] === 0 || v[4] === 0))) n0++;
+        }
+      }
       for (let q = 1; q < e2.nc; q++) if (e2.eq[q] !== e2.eq[0]) chargesRobots += e2.nb[q];
       if (e2.nl[0] > 0) bouscule++;
+      if (n0 > 0) culbute++;
+      coups += n0;
     }
-    console.log(`niveau ${String(niv).padStart(2)} (${L.n} mécaniciens${L.eq ? ' en équipes' : ''}, ${O.CARTES[L.ca]}, b ${L.b ?? '-'}) : le chasseur fait tomber ${med(tombees)} pièces (médiane, ${Math.max(...tombees)} au plus), b atteint ${Math.round(atteint * 100 / N)} % · contre un robot moyen, charges des robots adverses ${(chargesRobots / N).toFixed(2)} par partie, joueur bousculé dans ${Math.round(bouscule * 100 / N)} % des parties`);
+    console.log(`niveau ${String(niv).padStart(2)} (${L.n} mécaniciens${L.eq ? ' en équipes' : ''}, ${O.CARTES[L.ca]}, b ${L.b ?? '-'}) : le chasseur fait tomber ${med(tombees)} pièces (médiane, ${Math.max(...tombees)} au plus), b atteint ${Math.round(atteint * 100 / N)} % · contre un robot moyen, charges des robots adverses ${(chargesRobots / N).toFixed(2)} par partie, joueur bousculé (culbute) dans ${Math.round(culbute * 100 / N)} % des parties (${(coups / N).toFixed(2)} fois par partie), pièce perdue dans ${Math.round(bouscule * 100 / N)} %`);
   }
 } else if (quoi === 'equite') {
   // Première manche de chaque atelier entre robots de même force : points moyens et premières places par équipe

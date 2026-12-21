@@ -322,6 +322,50 @@ export default async function essais({ TR, sim, ok, probleme }) {
     else ok(`chasse : sur chaque atelier, un robot fort bouscule un porteur adverse qui passe à sa portée`);
   }
 
+  // Chasse de loin : les mains vides, un robot moyen va charger un porteur adverse à 4 m (sur chaque atelier) ;
+  // il ne s'en prend jamais à un coéquipier qui porte une pièce, même tout près. Les dés de la chasse sont forcés
+  // (il s'y met à chaque décision) : l'essai vérifie la portée et la règle ; la fréquence se mesure avec sim.mjs chasse.
+  const F3 = O.FORCES[O.FORCE_CTL[2]], des = [F3.pu, F3.pa];
+  F3.pu = 100; F3.pa = 100;
+  try {
+    const rates = [], fautes = [];
+    // Une place libre à environ r du mécanicien c.
+    const placeA = (e, c, r) => {
+      for (const rr of [r, r - 400, r + 400]) for (let d = 0; d < 64; d++) {
+        const x = e.px[c] + Math.trunc(TR.cosinus(d) * rr / 1024), y = e.py[c] + Math.trunc(TR.sinus(d) * rr / 1024);
+        if (Math.abs(x) < e.HS - 900 && Math.abs(y) < e.HS - 900 && O.libre(e, x, y, O.PR + 150)) return [x, y];
+      }
+      return null;
+    };
+    for (const carte of O.CARTES) {
+      // Adversaire : le joueur (immobile) porte une pièce de la commande à 4 m du robot.
+      const s = new TR.Simulation(sim, 515, { mode: 'duel', carte, camps: 2, ctl: [0, 2] }), e = s.etat;
+      while (e.ph !== 1) s.avancer([]);
+      e.tE = 1e9;
+      const p = placeA(e, 1, 4000);
+      if (!p) { rates.push(`${carte} : pas de place`); continue; }
+      placer(e, 0, p[0], p[1]); e.pk[0] = commande(e, 0)[0];
+      let touche = false;
+      for (let i = 0; i < 200 && !touche; i++) { s.avancer([]); touche = evenements(e, EV.CHOC).some((v) => v[3] === 1 && v[4] === 0); }
+      if (!touche) rates.push(carte);
+      // Coéquipier : en 4 contre 4, le joueur porte une pièce à 2 m d'un robot de son équipe ; les adversaires,
+      // immobiles, ne portent rien. Le robot ne charge pas et ne le prend jamais pour cible.
+      const s2 = new TR.Simulation(sim, 515, { mode: 'equipes', carte, camps: 8, ctl: [0, 2, 0, 0, 0, 0, 0, 0] }), e2 = s2.etat;
+      while (e2.ph !== 1) s2.avancer([]);
+      e2.tE = 1e9;
+      const p2 = placeA(e2, 1, 2000);
+      if (!p2) { fautes.push(`${carte} : pas de place`); continue; }
+      placer(e2, 0, p2[0], p2[1]); e2.pk[0] = commande(e2, 0)[0];
+      let vise = false;
+      for (let i = 0; i < 200; i++) { s2.avancer([]); if (e2.rf[1] === 5 && e2.eq[e2.rc[1]] === e2.eq[1]) vise = true; }
+      if (vise || e2.nb[1] > 0 || evenements(e2, EV.CHOC).length) fautes.push(carte);
+    }
+    if (rates.length) probleme('chasse de loin', `porteur adverse à 4 m jamais bousculé en 10 s : ${rates.join(' ; ')}`);
+    else ok('chasse de loin : sur chaque atelier, un robot moyen va bousculer un porteur adverse à 4 m');
+    if (fautes.length) probleme('chasse de loin', `un robot charge ou vise un coéquipier : ${fautes.join(' ; ')}`);
+    else ok('chasse de loin : jamais contre un coéquipier, même à 2 m avec une pièce');
+  } finally { F3.pu = des[0]; F3.pa = des[1]; }
+
   // Équité : entre robots de même force, sur une manche par partie, chaque place marque autant que les autres.
   for (const [mode, parties] of [['duel', 40], ['chacun4', 32], ['chacun8', 24], ['equipes', 24], ['duos', 24]]) {
     const eqs = sim.modes[mode].equipes, nt = Math.max(...eqs) + 1, gains = new Array(nt).fill(0), points = new Array(nt).fill(0);

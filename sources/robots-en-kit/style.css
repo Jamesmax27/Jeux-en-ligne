@@ -109,8 +109,9 @@
   #cmdBarre { margin-top: 6px; }
 }
 
-/* Plaque de l'établi : ce que je porte, un voyant par pièce de la commande (allumés : déjà posées), combien il en manque. */
-#etabli { position: absolute; left: 50%; top: calc(100px + var(--h)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+/* Plaque de l'établi : ce que je porte, un voyant par pièce de la commande (allumés : déjà posées), combien il en manque.
+   Placée à chaque image par 20-scene (placerPlaque) : sous mon établi, gardée dans l'écran, sous les scores et hors des boutons. */
+#etabli { position: absolute; left: 0; top: 0; transform: translate(-9999px, 0); will-change: transform; display: flex; align-items: center; gap: 8px;
   padding: 4px 12px 4px 6px; border-color: var(--equipe, rgba(255, 210, 122, .5)); pointer-events: none; white-space: nowrap; }
 #etabliMain { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255, 255, 255, .1); }
 #etabliMain svg { width: 34px; height: 34px; }
@@ -119,9 +120,6 @@
 #etabliVoyants i { width: 13px; height: 13px; border-radius: 50%; background: #30364a; border: 2px solid rgba(0, 0, 0, .6); }
 #etabliVoyants i.on { background: var(--equipe, #ffe17f); box-shadow: 0 0 8px var(--equipe, #ffe17f); }
 #etabliTexte { font-size: .82rem; font-weight: 800; color: var(--encre); }
-@media (orientation: landscape) and (max-height: 520px) {
-  #etabli { top: calc(52px + var(--h)); }
-}
 
 /* Boutons : Prendre / Poser (bleu clair, il dit ce qu'il ferait) et Charger (rouge orangé) ; grisés quand ils ne servent pas. */
 .action { background: radial-gradient(circle at 40% 35%, #e6fbff, #23b4dc 70%); border: 3px solid var(--contour); color: var(--contour);
@@ -141,7 +139,8 @@
 .fleche-etabli svg { width: 100%; height: 100%; }
 
 /* Téléphone droit : les deux boutons l'un sur l'autre (Prendre / Poser en bas), la croix à gauche ; le
-   conseil passe en haut, sous la plaque de l'établi. */
+   conseil passe en haut, sous les scores (assez bas pour laisser la place à la plaque de l'établi quand elle
+   s'y range, établi hors de l'écran vers le haut). */
 @media (orientation: portrait) {
   #actions { flex-direction: column-reverse; align-items: flex-end; }
   #coach, body.tactile.fl-croix8 #coach { top: calc(152px + var(--h)); bottom: auto; width: min(420px, calc(100% - 72px)); }

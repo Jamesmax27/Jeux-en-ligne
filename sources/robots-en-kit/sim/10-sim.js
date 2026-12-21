@@ -33,8 +33,10 @@
   var ETABLI_X = HS - ETABLI_MUR, ETABLI_Y = Math.trunc(ETABLI_X * 424 / 1024);   // tangente de 22,5° × 1024
   // Côté de la caméra de chaque place (direction de la table du moteur) : le mur de son établi.
   var COTE_PLACE = [0, 16, 16, 32, 32, 48, 48, 0];
-  // Places des équipes : à 2, en face ; à 4, un mur sur deux en tournant ; à 8, toutes.
-  function placesDe(nt) { return nt <= 2 ? [0, 4] : nt <= 4 ? [0, 2, 4, 6] : [0, 1, 2, 3, 4, 5, 6, 7]; }
+  // Places des équipes : à 2, les deux établis d'un même coin (images l'un de l'autre par la diagonale) ; à 4,
+  // ceux de deux coins opposés ; à 8, toutes. Deux voisins de coin se disputent les bacs de la diagonale entre
+  // eux : ils se croisent, et la bousculade a lieu (en face, ils ne se croisaient presque jamais).
+  function placesDe(nt) { return nt <= 2 ? [0, 1] : nt <= 4 ? [0, 1, 4, 5] : [0, 1, 2, 3, 4, 5, 6, 7]; }
   function taille(e, t) { var m = 0; for (var c = 0; c < e.nc; c++) if (e.ac[c] && e.eq[c] === t) m++; return m; }
 
   // L'atelier d'une partie : obstacles, bacs, établis. Il ne dépend que de l'atelier choisi et des équipes : bâti
@@ -238,7 +240,7 @@
       e.vx[c] = 0; e.vy[c] = 0; e.jx[c] = 0; e.jy[c] = 0; e.ch[c] = 0; e.cr[c] = 0; e.cu[c] = 0;
       e.pk[c] = -1; e.gk[c] = 0; e.gq[c] = 0;
       e.rk[c] = 0; e.rc[c] = -1; e.rex[c] = 0; e.rey[c] = 0; e.rwx[c] = 0; e.rwy[c] = 0;
-      e.rm[c] = 0; e.ri[c] = 0; e.rt[c] = -1; e.rg[c] = 0; e.rd[c] = 0; e.rbx[c] = 0; e.rby[c] = 0; e.rbk[c] = 0; e.rf[c] = 0; e.rq[c] = -1; e.rfin[c] = 0;
+      e.rm[c] = 0; e.ri[c] = 0; e.rt[c] = -1; e.rg[c] = 0; e.rd[c] = 0; e.rbx[c] = 0; e.rby[c] = 0; e.rbk[c] = 0; e.rf[c] = 0; e.rq[c] = -1; e.rfin[c] = 0; e.rh[c] = 0; e.rn[c] = 0;
       if (!e.ac[c]) continue;
       var p = caseDepart(e, c);
       e.px[c] = p[0]; e.py[c] = p[1];
@@ -590,7 +592,7 @@
       np: z8(0), nmv: z8(0), nfi: z8(0), nb: z8(0), nh: z8(0), nf: z8(0), nl: z8(0),
       // Mémoire des robots.
       rk: z8(0), rc: z8(-1), rex: z8(0), rey: z8(0), rwx: z8(0), rwy: z8(0), rm: z8(0), ri: z8(0), rt: z8(-1), rg: z8(0),
-      rd: z8(0), rbx: z8(0), rby: z8(0), rbk: z8(0), rf: z8(0), rq: z8(-1), rfin: z8(0),
+      rd: z8(0), rbx: z8(0), rby: z8(0), rbk: z8(0), rf: z8(0), rq: z8(-1), rfin: z8(0), rh: z8(0), rn: z8(0),
       ev: [], ne: 0,
     };
     var alea = TR.aleaDe(e);
