@@ -145,7 +145,7 @@
     { n: 2, ca: 5, d: 50, fo: 2, fl: F_TOUT, a: 27, b: 2 },
     { n: 4, ca: 6, d: 50, fo: 2, fl: F_TOUT, a: 25, b: 2 },
     { n: 8, ca: 7, d: 55, fo: 1, fos: [1, 1, 1, 2, 2, 2, 2], fl: F_TOUT, a: 26, b: 2 },
-    { n: 4, ca: 1, d: 55, fo: 2, fl: F_TOUT, a: 27, b: 3 },
+    { n: 4, ca: 1, d: 55, fo: 2, fl: F_TOUT, a: 26, b: 3 },
     { n: 8, eq: [0, 1, 0, 1, 0, 1, 0, 1], ca: 2, d: 55, fo: 2, fa: 2, fl: F_TOUT, a: 23, b: 2 },
     { n: 4, ca: 3, d: 55, fo: 2, fos: [2, 2, 3], fl: F_TOUT, a: 29, b: 3 },
     { n: 2, ca: 4, d: 55, fo: 3, fl: F_TOUT, a: 30, b: 3 },

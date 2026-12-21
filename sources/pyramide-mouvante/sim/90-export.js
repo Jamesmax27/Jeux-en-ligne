@@ -26,7 +26,7 @@
       F_CHARGE: F_CHARGE, F_MURS: F_MURS, F_DALLE: F_DALLE, F_PASSAGES: F_PASSAGES, F_TOUT: F_TOUT,
       EV: { CHARGE: EV_CHARGE, CHOC: EV_CHOC, PRIS: EV_PRIS, MANCHE: EV_MANCHE, FIN_MANCHE: EV_FIN_MANCHE, ANNONCE: EV_ANNONCE, GLISSE: EV_GLISSE,
         DALLE: EV_DALLE, DALLE_PRETE: EV_DALLE_PRETE, PASSAGE: EV_PASSAGE, APPARU: EV_APPARU, DEBOUT: EV_DEBOUT, BOUSCULE: EV_BOUSCULE, DOUBLE: EV_DOUBLE, POSE: EV_POSE },
-      taille: taille, scarabeesMax: scarabeesMax, labyrinthe: labyrinthe, lab: lab, image: image, idBord: idBord, caseDe: caseDe, indiceCase: indiceCase,
+      taille: taille, scarabeesMax: scarabeesMax, labyrinthe: labyrinthe, tracer: tracer, lab: lab, image: image, idBord: idBord, caseDe: caseDe, indiceCase: indiceCase,
       centreMobile: centreMobile, bordFerme: bordFerme, sortir: sortir, dansMur: dansMur, vue: vue, trappeSous: trappeSous, surDalle: surDalle,
       dirPlace: dirPlace, quartPlace: quartPlace, caseDepart: caseDepart, forceDe: forceDe, devant: devant, scarabeesEquipe: scarabeesEquipe, ramasses: ramasses,
       enCharge: enCharge, enCulbute: enCulbute, vitesseMax: vitesseMax, lacher: lacher, culbuter: culbuter, explorer: explorer, penser: penser,

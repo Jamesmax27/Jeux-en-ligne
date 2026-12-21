@@ -10,8 +10,10 @@
  * tourner, et une flèche au bord de l'écran montre le scarabée le plus proche quand il est hors de vue.
  *
  * Repère : la simulation compte en millièmes (x vers la droite, y vers le bas) ; ici x = x / 1000,
- * z = y / 1000, y vers le haut. Tout ce qui se dessine pendant une manche est bâti d'avance (S.entrer bâtit
- * les labyrinthes de toutes les manches de la partie) : rien n'est créé en pleine manche.
+ * z = y / 1000, y vers le haut. Tout ce qui se dessine pendant une manche est bâti d'avance : le labyrinthe de
+ * la première manche à l'entrée (S.entrer), ceux des manches suivantes un peu à chaque image pendant qu'on
+ * joue (quelques millisecondes au plus, voir avancerFile). Les programmes de dessin sont tous préparés au
+ * chargement, sur le labyrinthe de la salle des menus.
  */
 (function () {
   'use strict';
@@ -42,6 +44,9 @@
     R.scene.fog = new T3.Fog(new T3.Color(0x1e130c), 30, 120);
     construire();
     S.taille();
+    // La salle des menus est bâtie tout de suite : ses programmes de dessin (ceux de tous les labyrinthes)
+    // sont ainsi préparés avec le reste, et aucune partie n'en compile en entrant.
+    nouvelleDemo(); suivreLab(demo.s.etat);
     A.prechauffer(R.scene, R.camera);
     return true;
   };
@@ -91,16 +96,37 @@
   }
 
   // Le labyrinthe d'une carte et d'une taille : bâti une fois, gardé ensuite.
+  function ranger(cle, lab, L) {
+    lab.L = L; lab.groupe.visible = false; lab.halos.renderOrder = -1;
+    R.scene.add(lab.groupe);
+    G.labys[cle] = lab;
+  }
   function assurerLab(ca, N) {
     var cle = ca + ':' + N;
-    if (!G.labys[cle]) {
-      var L = O.labyrinthe(ca, N), lab = D.labyrinthe(L, O.CARTES[ca]);
-      lab.L = L; lab.groupe.visible = false; lab.halos.renderOrder = -1;
-      R.scene.add(lab.groupe);
-      G.labys[cle] = lab;
-      return true;
+    if (G.labys[cle]) return false;
+    var L = O.labyrinthe(ca, N);
+    ranger(cle, D.labyrinthe(L, O.CARTES[ca]), L);
+    return true;
+  }
+  // Labyrinthes des manches suivantes : préparés un peu à chaque image (BUDGET_MS au plus), pendant qu'on joue.
+  // Le tracé (simulation) se fait un essai à la fois, le dessin par étapes courtes. Une manche dont le
+  // labyrinthe ne serait pas prêt le bâtit d'un coup (une manche dure bien plus que ce qu'il faut).
+  var FILE = [], BUDGET_MS = 3;
+  function preparer(ca, N) {
+    var cle = ca + ':' + N;
+    if (G.labys[cle]) return;
+    for (var i = 0; i < FILE.length; i++) if (FILE[i].cle === cle) return;
+    FILE.push({ cle: cle, ca: ca, N: N, trace: O.tracer(ca, N), L: null, chantier: null });
+  }
+  function avancerFile() {
+    var t0 = performance.now();
+    while (FILE.length) {
+      var f = FILE[0];
+      if (G.labys[f.cle]) FILE.shift();                    // bâti d'un coup entre-temps
+      else if (!f.chantier) { if (f.trace.pas()) { f.L = O.labyrinthe(f.ca, f.N); f.chantier = D.chantierLab(f.L, O.CARTES[f.ca]); } }
+      else if (f.chantier.etape()) { ranger(f.cle, f.chantier.resultat, f.L); FILE.shift(); }
+      if (performance.now() - t0 >= BUDGET_MS) return;
     }
-    return false;
   }
   function choisirLab(e) {
     assurerLab(e.ca, e.N);
@@ -609,19 +635,21 @@
   }
 
   // --- Partie ------------------------------------------------------------------------------------------
-  // Tous les labyrinthes de la partie sont bâtis ici, avant la première manche (jamais en pleine manche).
+  // Le labyrinthe de la première manche est bâti ici ; ceux des manches suivantes, pendant qu'on joue.
   S.entrer = function (e) {
     TT.cle = ''; cadre.cle = ''; cadre.pret = false;
     if (!e) return;
-    var neuf = false;
-    (e.mc && e.mc.length ? e.mc : [e.ca]).forEach(function (ca) { if (assurerLab(ca, e.N)) neuf = true; });
-    if (neuf) A.prechauffer();
+    (e.mc && e.mc.length ? e.mc : [e.ca]).forEach(function (ca) { if (ca !== e.ca) preparer(ca, e.N); });
     suivreLab(e);
+    // Un premier rendu tout de suite : le nouveau labyrinthe part vers la carte graphique pendant l'entrée,
+    // pas pendant la première image de la partie (que l'écran de jeu, qui apparaît, alourdit déjà).
+    S.rendre();
   };
   S.quitter = function () { if (fleche) fleche.style.display = 'none'; };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
     suivreLab(e);
+    avancerFile();
     secousse.f = Math.max(0, secousse.f - dt * 1.4);
     majCoureurs(e, prec, alpha, moi, maintenant, dt);
     placerCamera(e, S.cote(e, moi), moi, dt);

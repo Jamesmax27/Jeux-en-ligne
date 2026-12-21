@@ -6,6 +6,7 @@
  *  - labyrinthe(L)  : le labyrinthe d'une manche (dalles de grès, murs à frises, piliers à pyramidion, colonnes,
  *                     rails des murs mobiles, torches) et la grande salle autour (parois inclinées de la
  *                     pyramide, braseros, obélisques, statues de chats, jarres, dunes de sable) ;
+ *  - chantierLab(L) : le même, bâti par étapes courtes (les manches suivantes se préparent pendant qu'on joue) ;
  *  - mobiles(n)     : les murs mobiles (granit rouge, rainures qui s'allument), en instances ;
  *  - scarabee()     : la forme d'un scarabée d'or ; dalle() : la dalle du soleil ; trappe() : un passage secret ;
  *  - flammes(n)     : flammes des torches et des braseros, en instances ; chauves() : chauves-souris.
@@ -434,145 +435,228 @@
   };
 
   // --- Labyrinthe d'une manche et grande salle ------------------------------------------------------------
-  // L : labyrinthe de la simulation. Renvoie { groupe, feux : [[x, y, z, taille]] , lune }.
-  D.labyrinthe = function (L, nom) {
+  // Formes de base gardées d'un labyrinthe à l'autre : la même boîte, le même fût servent des dizaines de fois.
+  // Une forme rangée ici n'est jamais modifiée (la fusion la recopie sans la toucher).
+  var BASE = {};
+  function gardee(cle, fab) { return BASE[cle] || (BASE[cle] = fab()); }
+  function boiteG(l, h, p) { return gardee('b' + l + ',' + h + ',' + p, function () { return boite(l, h, p); }); }
+  function blocG(l, h, p, longX, court) { return gardee('u' + l + ',' + h + ',' + p + ',' + longX + ',' + court, function () { return uvBloc(boite(l, h, p), longX, court); }); }
+  function cylG(r1, r2, h, s) { return gardee('c' + r1 + ',' + r2 + ',' + h + ',' + s, function () { return cyl(r1, r2, h, s); }); }
+  function planG(l, h) { return gardee('p' + l + ',' + h, function () { return new T3.PlaneGeometry(l, h); }); }
+  function sphereG(r, a, b) { return gardee('s' + r + ',' + a + ',' + b, function () { return new T3.SphereGeometry(r, a, b); }); }
+  function coneG(r, h, s) { return gardee('k' + r + ',' + h + ',' + s, function () { return new T3.ConeGeometry(r, h, s); }); }
+  function toreG(r, t, a, b, arc) { return gardee('t' + r + ',' + t + ',' + a + ',' + b + ',' + arc, function () { return new T3.TorusGeometry(r, t, a, b, arc); }); }
+
+  // Fusion par morceaux : même résultat que A.fusion, sans copier les formes. pas(n) recopie au moins n sommets
+  // de plus (une forme entière à la fois) et renvoie true quand tout est recopié ; geo est alors la forme réunie.
+  var vP = new T3.Vector3(), vN = new T3.Vector3(), mN = new T3.Object3D().normalMatrix, cT = new T3.Color();
+  function fusionPas(liste, avecUv) {
+    var nv = 0, ni = 0, k;
+    for (k = 0; k < liste.length; k++) { var g0 = liste[k][0], c0 = g0.attributes.position.count; nv += c0; ni += g0.index ? g0.index.count : c0; }
+    var pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uvs = avecUv ? new Float32Array(nv * 2) : null;
+    var idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), base = 0, oi = 0, suivant = 0;
+    var f = { geo: null };
+    f.pas = function (n) {
+      if (f.geo) return true;
+      var fait = 0;
+      while (suivant < liste.length && fait < n) {
+        var x = liste[suivant++], g = x[0], m = x[1], t = x[2], pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, ix = g.index, c = pa.count, i, j;
+        var fn = typeof t === 'function';
+        if (m) mN.getNormalMatrix(m);
+        if (!fn) cT.setHex(t === undefined ? 0xffffff : t);
+        for (i = 0; i < c; i++) {
+          vP.fromBufferAttribute(pa, i); vN.fromBufferAttribute(na, i);
+          if (m) { vP.applyMatrix4(m); vN.applyNormalMatrix(mN); }
+          j = 3 * (base + i);
+          pos[j] = vP.x; pos[j + 1] = vP.y; pos[j + 2] = vP.z;
+          nor[j] = vN.x; nor[j + 1] = vN.y; nor[j + 2] = vN.z;
+          if (fn) cT.setHex(t(pos[j], pos[j + 1], pos[j + 2], nor[j], nor[j + 1], nor[j + 2]));
+          col[j] = cT.r; col[j + 1] = cT.g; col[j + 2] = cT.b;
+          if (uvs) { uvs[2 * (base + i)] = ua ? ua.getX(i) : 0; uvs[2 * (base + i) + 1] = ua ? ua.getY(i) : 0; }
+        }
+        if (ix) for (i = 0; i < ix.count; i++) idx[oi++] = ix.getX(i) + base;
+        else for (i = 0; i < c; i++) idx[oi++] = i + base;
+        base += c; fait += c;
+      }
+      if (suivant < liste.length) return false;
+      var r = new T3.BufferGeometry();
+      r.setAttribute('position', new T3.BufferAttribute(pos, 3));
+      r.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+      r.setAttribute('color', new T3.BufferAttribute(col, 3));
+      if (uvs) r.setAttribute('uv', new T3.BufferAttribute(uvs, 2));
+      r.setIndex(new T3.BufferAttribute(idx, 1));
+      f.geo = r;
+      return true;
+    };
+    return f;
+  }
+
+  // L : labyrinthe de la simulation. Bâti par étapes courtes (la scène prépare ainsi les labyrinthes des
+  // manches suivantes pendant qu'on joue, un peu à chaque image) : etape() fait la suivante et renvoie true
+  // quand tout est fait ; resultat vaut alors { groupe, feux : [[x, y, z, taille]], lune, halos, P }.
+  var MORCEAU = 4000;                                // sommets recopiés par étape de fusion
+  D.chantierLab = function (L, nom) {
     var P = D.palette(nom), N = L.N, g = new T3.Group();
-    var murs = [], objets = [], lum = [], halos = [], feux = [];
+    var murs = [], objets = [], lum = [], halos = [], feux = [], lune = [], fMurs, fObj, fLum, fHalos;
     var idB = function (a, b) { return (b + N) * L.D + (a + N); };
-    var a, b, i;
-    // Coins traversés par un mur mobile : pas de pilier (le mur mobile les couvre toujours).
-    var coinMobile = {};
-    for (var w = 0; w < L.M; w++) { var o = w * 5; coinMobile[((L.mob[o] + L.mob[o + 2]) / 2) + ':' + ((L.mob[o + 1] + L.mob[o + 3]) / 2)] = 1; }
+    var a, b, i, w, s, cote, an, nx, nz, W = N + 9;
+    var ch = { resultat: null }, etapes = [];
     // Murs fixes : un bloc par bord, entre ses deux coins ; piliers aux coins.
-    var piliers = {};
-    for (b = -N; b <= N; b++) for (a = -N; a <= N; a++) {
-      if (!((a ^ b) & 1) || !L.m[idB(a, b)]) continue;
-      var bord = a === -N || a === N || b === -N || b === N, h = bord ? HAUT_BORD : HAUT_MUR, vert = (a & 1) !== 0;
-      var teinte = A.melange(0xffffff, 0xcab496, hash(a * 131 + b * 71 + 9) * 0.8);
-      murs.push([uvBloc(vert ? boite(0.44, h, 1.56) : boite(1.56, h, 0.44), !vert, 0.28), M(a, h / 2, b), teinte]);
-      var c1 = vert ? [a, b - 1] : [a - 1, b], c2 = vert ? [a, b + 1] : [a + 1, b];
-      [c1, c2].forEach(function (c) { var k = c[0] + ':' + c[1]; if (!coinMobile[k]) piliers[k] = Math.max(piliers[k] || 0, bord ? 2 : 1); });
-    }
-    Object.keys(piliers).forEach(function (k) {
-      var p = k.split(':'), x = +p[0], z = +p[1], grand = piliers[k] === 2, hp = grand ? HAUT_BORD + 0.15 : HAUT_PILIER;
-      murs.push([uvBloc(boite(0.5, hp, 0.5), null, 0.32), M(x, hp / 2, z), 0xf4ead8]);
-      // Une coupe de feu sur quelques piliers de l'intérieur, sinon un pyramidion.
-      var ax = Math.abs(x), az = Math.abs(z);
-      if (!grand && hash(Math.min(ax, az) * 37 + Math.max(ax, az) * 101 + N) < 0.16) {
-        objets.push([cyl(0.27, 0.15, 0.16, 12), M(x, hp + 0.08, z), 0x6a5034]);
-        objets.push([cyl(0.22, 0.22, 0.02, 12), M(x, hp + 0.16, z), 0x2a1408]);
-        feux.push([x, hp + 0.14, z, 0.85]);
-        halos.push([x, z, 3.0, 0xff9a40, 0.34]);
-      } else murs.push([uvUni(new T3.ConeGeometry(0.37, 0.32, 4)), M(x, hp + 0.16, z, 0, PI / 4, 0), 0xfff2dc]);
-    });
-    // Colonnes des salles : base, fût à bandes peintes, chapiteau évasé et tailloir.
-    for (i = 0; i < L.cols.length; i += 2) {
-      var cx = L.cols[i], cz = L.cols[i + 1], CH = 2.3;
-      objets.push([cyl(0.4, 0.42, 0.14, 14), M(cx, 0.07, cz), 0xd8c4a0]);
-      objets.push([cyl(0.27, 0.3, CH, 14), M(cx, 0.14 + CH / 2, cz), 0xe8d6b4]);
-      [0.5, 1.4, 2.05].forEach(function (y, j) { objets.push([cyl(0.31 - y * 0.012, 0.31 - y * 0.012, 0.09, 14), M(cx, y, cz), j === 1 ? 0x2f9c96 : 0xb4452f]); });
-      objets.push([cyl(0.42, 0.27, 0.26, 14), M(cx, CH + 0.27, cz), 0xd8b47a]);
-      objets.push([boite(0.86, 0.12, 0.86), M(cx, CH + 0.46, cz), 0xe0caa4]);
-    }
-    // Rails des murs mobiles : une rainure sombre au sol et deux filets de lumière, sur tout leur chemin.
-    for (w = 0; w < L.M; w++) {
-      var q = w * 5, px = (L.mob[q] + L.mob[q + 2]) / 2, pz = (L.mob[q + 1] + L.mob[q + 3]) / 2, long = !L.mv[w];
-      objets.push([new T3.PlaneGeometry(long ? 4.44 : 0.5, long ? 0.5 : 4.44), M(px, 0.007, pz, -PI / 2, 0, 0), 0x3a2a1c]);
-      for (var s = -1; s <= 1; s += 2) lum.push([new T3.PlaneGeometry(long ? 4.4 : 0.035, long ? 0.035 : 4.4), M(px + (long ? 0 : s * 0.24), 0.009, pz + (long ? s * 0.24 : 0), -PI / 2, 0, 0), A.melange(0x000000, D.MECANISME, 0.55)]);
-    }
-    // Torches sur la face intérieure du grand mur, une case sur deux ; lueur sur le mur et au sol.
-    var hc = L.h;
-    for (var cote = 0; cote < 4; cote++) {
-      var an = cote * PI / 2, nx = Math.cos(an), nz = Math.sin(an);
-      for (var u = -hc + 1; u <= hc - 1; u += 2) {
-        var tx = -nz * u * 2, tz = nx * u * 2, x0 = nx * (N - 0.22), z0 = nz * (N - 0.22);
-        objets.push([boite(0.1, 0.16, 0.12), M(x0 + tx - nx * 0.05, 1.05, z0 + tz - nz * 0.05, 0, -an, 0), 0x3a2c20]);
-        objets.push([cyl(0.04, 0.035, 0.46, 6), M(x0 + tx - nx * 0.16, 1.2, z0 + tz - nz * 0.16, -nz * 0.45, 0, nx * 0.45), 0x6a4426]);
-        objets.push([cyl(0.1, 0.05, 0.12, 8), M(x0 + tx - nx * 0.27, 1.43, z0 + tz - nz * 0.27), 0x4a3a2a]);
-        feux.push([x0 + tx - nx * 0.27, 1.47, z0 + tz - nz * 0.27, 0.9]);
-        halos.push([x0 + tx - nx * 1.0, z0 + tz - nz * 1.0, 3.4, 0xff9a40, 0.36]);
-        halos.push([x0 + tx - nx * 0.005, z0 + tz - nz * 0.005, 2.2, 0xffa040, 0.3, an, 1.35]);
+    etapes.push(function () {
+      // Coins traversés par un mur mobile : pas de pilier (le mur mobile les couvre toujours).
+      var coinMobile = {};
+      for (w = 0; w < L.M; w++) { var o = w * 5; coinMobile[((L.mob[o] + L.mob[o + 2]) / 2) + ':' + ((L.mob[o + 1] + L.mob[o + 3]) / 2)] = 1; }
+      var piliers = {};
+      for (b = -N; b <= N; b++) for (a = -N; a <= N; a++) {
+        if (!((a ^ b) & 1) || !L.m[idB(a, b)]) continue;
+        var bord = a === -N || a === N || b === -N || b === N, h = bord ? HAUT_BORD : HAUT_MUR, vert = (a & 1) !== 0;
+        var teinte = A.melange(0xffffff, 0xcab496, hash(a * 131 + b * 71 + 9) * 0.8);
+        murs.push([vert ? blocG(0.44, h, 1.56, !vert, 0.28) : blocG(1.56, h, 0.44, !vert, 0.28), M(a, h / 2, b), teinte]);
+        var c1 = vert ? [a, b - 1] : [a - 1, b], c2 = vert ? [a, b + 1] : [a + 1, b];
+        [c1, c2].forEach(function (c) { var k = c[0] + ':' + c[1]; if (!coinMobile[k]) piliers[k] = Math.max(piliers[k] || 0, bord ? 2 : 1); });
       }
-    }
+      Object.keys(piliers).forEach(function (k) {
+        var p = k.split(':'), x = +p[0], z = +p[1], grand = piliers[k] === 2, hp = grand ? HAUT_BORD + 0.15 : HAUT_PILIER;
+        murs.push([blocG(0.5, hp, 0.5, null, 0.32), M(x, hp / 2, z), 0xf4ead8]);
+        // Une coupe de feu sur quelques piliers de l'intérieur, sinon un pyramidion.
+        var ax = Math.abs(x), az = Math.abs(z);
+        if (!grand && hash(Math.min(ax, az) * 37 + Math.max(ax, az) * 101 + N) < 0.16) {
+          objets.push([cylG(0.27, 0.15, 0.16, 12), M(x, hp + 0.08, z), 0x6a5034]);
+          objets.push([cylG(0.22, 0.22, 0.02, 12), M(x, hp + 0.16, z), 0x2a1408]);
+          feux.push([x, hp + 0.14, z, 0.85]);
+          halos.push([x, z, 3.0, 0xff9a40, 0.34]);
+        } else murs.push([gardee('pyramidion', function () { return uvUni(new T3.ConeGeometry(0.37, 0.32, 4)); }), M(x, hp + 0.16, z, 0, PI / 4, 0), 0xfff2dc]);
+      });
+      return true;
+    });
+    // Colonnes des salles (base, fût à bandes peintes, chapiteau évasé et tailloir), rails des murs mobiles
+    // (une rainure sombre au sol et deux filets de lumière sur tout leur chemin), torches sur la face intérieure
+    // du grand mur, une case sur deux (lueur sur le mur et au sol).
+    etapes.push(function () {
+      for (i = 0; i < L.cols.length; i += 2) {
+        var cx = L.cols[i], cz = L.cols[i + 1], CH = 2.3;
+        objets.push([cylG(0.4, 0.42, 0.14, 14), M(cx, 0.07, cz), 0xd8c4a0]);
+        objets.push([cylG(0.27, 0.3, CH, 14), M(cx, 0.14 + CH / 2, cz), 0xe8d6b4]);
+        [0.5, 1.4, 2.05].forEach(function (y, j) { objets.push([cylG(0.31 - y * 0.012, 0.31 - y * 0.012, 0.09, 14), M(cx, y, cz), j === 1 ? 0x2f9c96 : 0xb4452f]); });
+        objets.push([cylG(0.42, 0.27, 0.26, 14), M(cx, CH + 0.27, cz), 0xd8b47a]);
+        objets.push([boiteG(0.86, 0.12, 0.86), M(cx, CH + 0.46, cz), 0xe0caa4]);
+      }
+      for (w = 0; w < L.M; w++) {
+        var q = w * 5, px = (L.mob[q] + L.mob[q + 2]) / 2, pz = (L.mob[q + 1] + L.mob[q + 3]) / 2, long = !L.mv[w];
+        objets.push([planG(long ? 4.44 : 0.5, long ? 0.5 : 4.44), M(px, 0.007, pz, -PI / 2, 0, 0), 0x3a2a1c]);
+        for (s = -1; s <= 1; s += 2) lum.push([planG(long ? 4.4 : 0.035, long ? 0.035 : 4.4), M(px + (long ? 0 : s * 0.24), 0.009, pz + (long ? s * 0.24 : 0), -PI / 2, 0, 0), A.melange(0x000000, D.MECANISME, 0.55)]);
+      }
+      var hc = L.h;
+      for (cote = 0; cote < 4; cote++) {
+        an = cote * PI / 2; nx = Math.cos(an); nz = Math.sin(an);
+        for (var u = -hc + 1; u <= hc - 1; u += 2) {
+          var tx = -nz * u * 2, tz = nx * u * 2, x0 = nx * (N - 0.22), z0 = nz * (N - 0.22);
+          objets.push([boiteG(0.1, 0.16, 0.12), M(x0 + tx - nx * 0.05, 1.05, z0 + tz - nz * 0.05, 0, -an, 0), 0x3a2c20]);
+          objets.push([cylG(0.04, 0.035, 0.46, 6), M(x0 + tx - nx * 0.16, 1.2, z0 + tz - nz * 0.16, -nz * 0.45, 0, nx * 0.45), 0x6a4426]);
+          objets.push([cylG(0.1, 0.05, 0.12, 8), M(x0 + tx - nx * 0.27, 1.43, z0 + tz - nz * 0.27), 0x4a3a2a]);
+          feux.push([x0 + tx - nx * 0.27, 1.47, z0 + tz - nz * 0.27, 0.9]);
+          halos.push([x0 + tx - nx * 1.0, z0 + tz - nz * 1.0, 3.4, 0xff9a40, 0.36]);
+          halos.push([x0 + tx - nx * 0.005, z0 + tz - nz * 0.005, 2.2, 0xffa040, 0.3, an, 1.35]);
+        }
+      }
+      return true;
+    });
     // Grande salle : la pyramide vue de l'intérieur. Les parois montent en se resserrant (on ne les voit que
-    // de l'intérieur : de la caméra, seule la paroi du fond apparaît derrière le labyrinthe).
-    var W = N + 9, Hp = W * 1.05, wh = 3;
-    var pos = [], nor = [], uvs = [], idx = [];
-    for (cote = 0; cote < 4; cote++) {
-      var pts = [[-W, 0, W], [W, 0, W], [-wh, Hp, wh], [wh, Hp, wh]].map(function (p) { var r = cote * PI / 2, c = Math.cos(r), sn = Math.sin(r); return [p[0] * c + p[2] * sn, p[1], -p[0] * sn + p[2] * c]; });
-      var nr = [0, 0.3, -1], ln = Math.sqrt(1.09), r = cote * PI / 2, c0 = Math.cos(r), s0 = Math.sin(r);
-      var n0 = [(nr[0] * c0 + nr[2] * s0) / ln, nr[1] / ln, (-nr[0] * s0 + nr[2] * c0) / ln], base = pos.length / 3, pente = Math.sqrt(Hp * Hp + (W - wh) * (W - wh)) / 6;
-      [[0, 0], [2 * W / 6, 0], [(W - wh) / 6, pente], [(W + wh) / 6, pente]].forEach(function (uv, k) { pos.push(pts[k][0], pts[k][1], pts[k][2]); nor.push(n0[0], n0[1], n0[2]); uvs.push(uv[0], uv[1]); });
-      idx.push(base + 1, base, base + 2, base + 1, base + 2, base + 3);
-    }
-    var geoP = new T3.BufferGeometry();
-    geoP.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geoP.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); geoP.setAttribute('uv', new T3.Float32BufferAttribute(uvs, 2)); geoP.setIndex(idx);
-    g.add(maille(geoP, new T3.MeshLambertMaterial({ map: textureParoi(), color: P.paroi, emissive: 0x2a1a10 })));
-    // Sol de dalles (labyrinthe et salle), joints sur les bords des cases.
-    var E = W + 60, sol = new T3.PlaneGeometry(2 * E, 2 * E), us = sol.attributes.uv, ps = sol.attributes.position;
-    for (i = 0; i < us.count; i++) us.setXY(i, (ps.getX(i) + 1) / 8, (ps.getY(i) + 1) / 8);
-    var mSol = maille(sol, new T3.MeshLambertMaterial({ map: textureSol(), color: P.sol }));
-    mSol.rotation.x = -PI / 2; mSol.receiveShadow = true; g.add(mSol);
-    // Braseros aux quatre coins de la salle, obélisques et statues de chats le long des côtés, jarres, dunes.
-    for (cote = 0; cote < 4; cote++) {
-      an = cote * PI / 2; nx = Math.cos(an); nz = Math.sin(an);
-      var bx = (nx - nz) * (N + 4.2), bz = (nz + nx) * (N + 4.2);
-      for (i = 0; i < 3; i++) { var al = i * 2.1; objets.push([cyl(0.05, 0.05, 1.3, 6), M(bx + Math.cos(al) * 0.3, 0.62, bz + Math.sin(al) * 0.3, Math.sin(al) * 0.25, 0, -Math.cos(al) * 0.25), 0x3a2a1e]); }
-      objets.push([cyl(0.7, 0.32, 0.42, 14), M(bx, 1.35, bz), 0x8a6a3c]);
-      objets.push([cyl(0.62, 0.62, 0.04, 14), M(bx, 1.55, bz), 0x2a1006]);
-      feux.push([bx, 1.5, bz, 2.6]);
-      halos.push([bx, bz, 8, 0xff8a30, 0.45]);
-      // Statue de chat assis (formes simples, sans visage), tournée vers le labyrinthe.
-      var sx = nx * (N + 4.6), sz = nz * (N + 4.6), rs = -an - PI / 2, k1 = Math.cos(an), k2 = Math.sin(an);
-      objets.push([boite(1.3, 0.55, 1.7), M(sx, 0.275, sz, 0, rs, 0), 0xb89c74]);
-      objets.push([new T3.SphereGeometry(0.6, 14, 10), M(sx + k1 * 0.15, 1.15, sz + k2 * 0.15, 0, 0, 0, 0.85, 1.05, 0.85), 0x3c3430]);
-      objets.push([cyl(0.2, 0.22, 0.75, 10), M(sx - k1 * 0.28, 0.9, sz - k2 * 0.28), 0x3c3430]);
-      objets.push([new T3.SphereGeometry(0.33, 14, 10), M(sx - k1 * 0.12, 2.05, sz - k2 * 0.12), 0x3c3430]);
-      for (s = -1; s <= 1; s += 2) objets.push([new T3.ConeGeometry(0.12, 0.3, 4), M(sx - k1 * 0.12 + k2 * s * 0.18, 2.38, sz - k2 * 0.12 - k1 * s * 0.18), 0x3c3430]);
-      objets.push([cyl(0.36, 0.36, 0.08, 14), M(sx - k1 * 0.12, 1.72, sz - k2 * 0.12), 0xe8b84a]);
-      objets.push([new T3.TorusGeometry(0.55, 0.08, 6, 14, PI), M(sx + k1 * 0.3, 0.6, sz + k2 * 0.3, -PI / 2, 0, -an), 0x3c3430]);
-      // Deux obélisques de part et d'autre de la statue.
-      for (s = -1; s <= 1; s += 2) {
-        var ox = sx - nz * s * 4.2, oz = sz + nx * s * 4.2;
-        objets.push([boite(1.1, 0.45, 1.1), M(ox, 0.225, oz), 0xa88e6a]);
-        objets.push([cyl(0.3, 0.45, 5.4, 4), M(ox, 3.15, oz, 0, PI / 4, 0), 0xd8c09a]);
-        objets.push([new T3.ConeGeometry(0.33, 0.6, 4), M(ox, 6.15, oz, 0, PI / 4, 0), 0xffd27a]);
+    // de l'intérieur : de la caméra, seule la paroi du fond apparaît derrière le labyrinthe). Sol de dalles
+    // (labyrinthe et salle), joints sur les bords des cases.
+    etapes.push(function () {
+      var Hp = W * 1.05, wh = 3;
+      var pos = [], nor = [], uvs = [], idx = [];
+      for (cote = 0; cote < 4; cote++) {
+        var pts = [[-W, 0, W], [W, 0, W], [-wh, Hp, wh], [wh, Hp, wh]].map(function (p) { var r = cote * PI / 2, c = Math.cos(r), sn = Math.sin(r); return [p[0] * c + p[2] * sn, p[1], -p[0] * sn + p[2] * c]; });
+        var nr = [0, 0.3, -1], ln = Math.sqrt(1.09), r = cote * PI / 2, c0 = Math.cos(r), s0 = Math.sin(r);
+        var n0 = [(nr[0] * c0 + nr[2] * s0) / ln, nr[1] / ln, (-nr[0] * s0 + nr[2] * c0) / ln], base = pos.length / 3, pente = Math.sqrt(Hp * Hp + (W - wh) * (W - wh)) / 6;
+        [[0, 0], [2 * W / 6, 0], [(W - wh) / 6, pente], [(W + wh) / 6, pente]].forEach(function (uv, k) { pos.push(pts[k][0], pts[k][1], pts[k][2]); nor.push(n0[0], n0[1], n0[2]); uvs.push(uv[0], uv[1]); });
+        idx.push(base + 1, base, base + 2, base + 1, base + 2, base + 3);
       }
-    }
-    for (i = 0; i < 16; i++) {
-      var ha = hash(i * 13 + N), cote2 = i % 4, an2 = cote2 * PI / 2, d2 = N + 1.6 + hash(i * 7 + 3) * 5.5, t2 = (ha - 0.5) * 2 * (N + 2);
-      if (Math.abs(t2) < 1.4 || Math.abs(Math.abs(t2) - 4.2) < 1.0) t2 += 2;
-      var jx = Math.cos(an2) * d2 - Math.sin(an2) * t2, jz = Math.sin(an2) * d2 + Math.cos(an2) * t2, js = 0.7 + hash(i * 5) * 0.6;
-      if (i % 3) {
-        objets.push([new T3.SphereGeometry(0.35, 12, 8), M(jx, 0.38 * js, jz, 0, 0, 0, js, js * 1.2, js), 0xb4643a]);
-        objets.push([cyl(0.14 * js, 0.2 * js, 0.3 * js, 10), M(jx, 0.86 * js, jz), 0xa05634]);
-        objets.push([new T3.TorusGeometry(0.15 * js, 0.04 * js, 6, 12), M(jx, 1.0 * js, jz, PI / 2, 0, 0), 0x8a4a2c]);
-        objets.push([cyl(0.355 * js, 0.355 * js, 0.07 * js, 12), M(jx, 0.5 * js, jz), 0x2f9c96]);
-      } else objets.push([new T3.SphereGeometry(1.6, 12, 6), M(jx, 0, jz, 0, ha * 6, 0, 1.4 * js, 0.22, js), 0xa8875c]);
-    }
-    // Puits de lune : un rayon de lune tombe sur la dalle du centre ; ailleurs, deux rayons dans la salle.
-    var rais = P.lune ? [[0, 0, 2.4, 0.3]] : [[-(N + 3), N + 5, 1.6, 0.16], [N + 5, -(N + 3), 1.6, 0.16]];
-    var lune = [];
-    rais.forEach(function (r) {
-      var geo = cyl(r[2], r[2] * 0.7, 30, 20, true), p = geo.attributes.position, col = [];
-      for (i = 0; i < p.count; i++) { var f = (p.getY(i) + 15) / 30; col.push(0.25 + 0.75 * f, 0.3 + 0.7 * f, 0.4 + 0.6 * f); }
-      geo.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
-      var m = maille(geo, additif(0x8fa6ff, { vertexColors: true, opacity: r[3], side: T3.DoubleSide }), r[0], 15, r[1]);
-      g.add(m); lune.push(m);
-      halos.push([r[0], r[1], r[2] * 2.6, 0x9fb4ff, r[3] * 1.8]);
+      var geoP = new T3.BufferGeometry();
+      geoP.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geoP.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); geoP.setAttribute('uv', new T3.Float32BufferAttribute(uvs, 2)); geoP.setIndex(idx);
+      g.add(maille(geoP, new T3.MeshLambertMaterial({ map: textureParoi(), color: P.paroi, emissive: 0x2a1a10 })));
+      var E = W + 60, sol = new T3.PlaneGeometry(2 * E, 2 * E), us = sol.attributes.uv, ps = sol.attributes.position;
+      for (i = 0; i < us.count; i++) us.setXY(i, (ps.getX(i) + 1) / 8, (ps.getY(i) + 1) / 8);
+      var mSol = maille(sol, new T3.MeshLambertMaterial({ map: textureSol(), color: P.sol }));
+      mSol.rotation.x = -PI / 2; mSol.receiveShadow = true; g.add(mSol);
+      return true;
     });
-    // Fusions : les blocs à frises (une image), les objets (teintes des sommets), les filets lumineux, les lueurs.
-    var mMurs = maille(A.fusion(murs, { uv: true }), A.matiere(P.mur, { map: textureMur(), vertexColors: true, bord: 0.3, teinteBord: 0xffd8a0 }));
-    mMurs.castShadow = A.qualite > 1; mMurs.receiveShadow = true; g.add(mMurs);
-    var mObj = maille(A.fusion(objets), A.matiere(0xffffff, { vertexColors: true, bord: 0.3, teinteBord: 0xffd8a0 }));
-    mObj.castShadow = A.qualite > 1; mObj.receiveShadow = true; g.add(mObj);
-    if (lum.length) g.add(maille(A.fusion(lum), new T3.MeshBasicMaterial({ vertexColors: true })));
-    var lh = halos.map(function (r) {
-      var m = r[5] === undefined ? M(r[0], 0.012, r[1], -PI / 2, 0, 0, r[2], r[2], 1) : M(r[0], r[6], r[1], 0, -r[5] - PI / 2, 0, r[2], r[2], 1);
-      return [new T3.PlaneGeometry(1, 1), m, A.melange(0x000000, r[3], r[4])];
+    // Braseros aux quatre coins de la salle, obélisques et statues de chats le long des côtés, jarres, dunes ;
+    // puits de lune : un rayon de lune tombe sur la dalle du centre, ailleurs deux rayons dans la salle.
+    etapes.push(function () {
+      for (cote = 0; cote < 4; cote++) {
+        an = cote * PI / 2; nx = Math.cos(an); nz = Math.sin(an);
+        var bx = (nx - nz) * (N + 4.2), bz = (nz + nx) * (N + 4.2);
+        for (i = 0; i < 3; i++) { var al = i * 2.1; objets.push([cylG(0.05, 0.05, 1.3, 6), M(bx + Math.cos(al) * 0.3, 0.62, bz + Math.sin(al) * 0.3, Math.sin(al) * 0.25, 0, -Math.cos(al) * 0.25), 0x3a2a1e]); }
+        objets.push([cylG(0.7, 0.32, 0.42, 14), M(bx, 1.35, bz), 0x8a6a3c]);
+        objets.push([cylG(0.62, 0.62, 0.04, 14), M(bx, 1.55, bz), 0x2a1006]);
+        feux.push([bx, 1.5, bz, 2.6]);
+        halos.push([bx, bz, 8, 0xff8a30, 0.45]);
+        // Statue de chat assis (formes simples, sans visage), tournée vers le labyrinthe.
+        var sx = nx * (N + 4.6), sz = nz * (N + 4.6), rs = -an - PI / 2, k1 = Math.cos(an), k2 = Math.sin(an);
+        objets.push([boiteG(1.3, 0.55, 1.7), M(sx, 0.275, sz, 0, rs, 0), 0xb89c74]);
+        objets.push([sphereG(0.6, 14, 10), M(sx + k1 * 0.15, 1.15, sz + k2 * 0.15, 0, 0, 0, 0.85, 1.05, 0.85), 0x3c3430]);
+        objets.push([cylG(0.2, 0.22, 0.75, 10), M(sx - k1 * 0.28, 0.9, sz - k2 * 0.28), 0x3c3430]);
+        objets.push([sphereG(0.33, 14, 10), M(sx - k1 * 0.12, 2.05, sz - k2 * 0.12), 0x3c3430]);
+        for (s = -1; s <= 1; s += 2) objets.push([coneG(0.12, 0.3, 4), M(sx - k1 * 0.12 + k2 * s * 0.18, 2.38, sz - k2 * 0.12 - k1 * s * 0.18), 0x3c3430]);
+        objets.push([cylG(0.36, 0.36, 0.08, 14), M(sx - k1 * 0.12, 1.72, sz - k2 * 0.12), 0xe8b84a]);
+        objets.push([toreG(0.55, 0.08, 6, 14, PI), M(sx + k1 * 0.3, 0.6, sz + k2 * 0.3, -PI / 2, 0, -an), 0x3c3430]);
+        // Deux obélisques de part et d'autre de la statue.
+        for (s = -1; s <= 1; s += 2) {
+          var ox = sx - nz * s * 4.2, oz = sz + nx * s * 4.2;
+          objets.push([boiteG(1.1, 0.45, 1.1), M(ox, 0.225, oz), 0xa88e6a]);
+          objets.push([cylG(0.3, 0.45, 5.4, 4), M(ox, 3.15, oz, 0, PI / 4, 0), 0xd8c09a]);
+          objets.push([coneG(0.33, 0.6, 4), M(ox, 6.15, oz, 0, PI / 4, 0), 0xffd27a]);
+        }
+      }
+      for (i = 0; i < 16; i++) {
+        var ha = hash(i * 13 + N), cote2 = i % 4, an2 = cote2 * PI / 2, d2 = N + 1.6 + hash(i * 7 + 3) * 5.5, t2 = (ha - 0.5) * 2 * (N + 2);
+        if (Math.abs(t2) < 1.4 || Math.abs(Math.abs(t2) - 4.2) < 1.0) t2 += 2;
+        var jx = Math.cos(an2) * d2 - Math.sin(an2) * t2, jz = Math.sin(an2) * d2 + Math.cos(an2) * t2, js = 0.7 + hash(i * 5) * 0.6;
+        if (i % 3) {
+          objets.push([sphereG(0.35, 12, 8), M(jx, 0.38 * js, jz, 0, 0, 0, js, js * 1.2, js), 0xb4643a]);
+          objets.push([cylG(0.14 * js, 0.2 * js, 0.3 * js, 10), M(jx, 0.86 * js, jz), 0xa05634]);
+          objets.push([toreG(0.15 * js, 0.04 * js, 6, 12), M(jx, 1.0 * js, jz, PI / 2, 0, 0), 0x8a4a2c]);
+          objets.push([cylG(0.355 * js, 0.355 * js, 0.07 * js, 12), M(jx, 0.5 * js, jz), 0x2f9c96]);
+        } else objets.push([sphereG(1.6, 12, 6), M(jx, 0, jz, 0, ha * 6, 0, 1.4 * js, 0.22, js), 0xa8875c]);
+      }
+      var rais = P.lune ? [[0, 0, 2.4, 0.3]] : [[-(N + 3), N + 5, 1.6, 0.16], [N + 5, -(N + 3), 1.6, 0.16]];
+      rais.forEach(function (r) {
+        var geo = cyl(r[2], r[2] * 0.7, 30, 20, true), p = geo.attributes.position, col = [];
+        for (i = 0; i < p.count; i++) { var f = (p.getY(i) + 15) / 30; col.push(0.25 + 0.75 * f, 0.3 + 0.7 * f, 0.4 + 0.6 * f); }
+        geo.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
+        var m = maille(geo, additif(0x8fa6ff, { vertexColors: true, opacity: r[3], side: T3.DoubleSide }), r[0], 15, r[1]);
+        g.add(m); lune.push(m);
+        halos.push([r[0], r[1], r[2] * 2.6, 0x9fb4ff, r[3] * 1.8]);
+      });
+      // Fusions : les blocs à frises (une image), les objets (teintes des sommets), les filets lumineux, les lueurs.
+      fMurs = fusionPas(murs, true); fObj = fusionPas(objets, false); fLum = lum.length ? fusionPas(lum, false) : null;
+      fHalos = fusionPas(halos.map(function (r) {
+        var m = r[5] === undefined ? M(r[0], 0.012, r[1], -PI / 2, 0, 0, r[2], r[2], 1) : M(r[0], r[6], r[1], 0, -r[5] - PI / 2, 0, r[2], r[2], 1);
+        return [planG(1, 1), m, A.melange(0x000000, r[3], r[4])];
+      }), true);
+      return true;
     });
-    var mHalos = maille(A.fusion(lh, { uv: true }), additif(0xffffff, { map: A.halo(), vertexColors: true }));
-    g.add(mHalos);
-    return { groupe: g, feux: feux, lune: lune, halos: mHalos, P: P };
+    etapes.push(function () { return fMurs.pas(MORCEAU); });
+    etapes.push(function () { return fObj.pas(MORCEAU); });
+    etapes.push(function () { return (!fLum || fLum.pas(MORCEAU)) && fHalos.pas(MORCEAU); });
+    etapes.push(function () {
+      var mMurs = maille(fMurs.geo, A.matiere(P.mur, { map: textureMur(), vertexColors: true, bord: 0.3, teinteBord: 0xffd8a0 }));
+      mMurs.castShadow = A.qualite > 1; mMurs.receiveShadow = true; g.add(mMurs);
+      var mObj = maille(fObj.geo, A.matiere(0xffffff, { vertexColors: true, bord: 0.3, teinteBord: 0xffd8a0 }));
+      mObj.castShadow = A.qualite > 1; mObj.receiveShadow = true; g.add(mObj);
+      if (fLum) g.add(maille(fLum.geo, new T3.MeshBasicMaterial({ vertexColors: true })));
+      var mHalos = maille(fHalos.geo, additif(0xffffff, { map: A.halo(), vertexColors: true }));
+      g.add(mHalos);
+      ch.resultat = { groupe: g, feux: feux, lune: lune, halos: mHalos, P: P };
+      return true;
+    });
+    var n = 0;
+    ch.etape = function () { if (n < etapes.length && etapes[n]()) n++; return n >= etapes.length; };
+    return ch;
   };
+  // Tout d'un coup (menus, affiche, ou manche dont le labyrinthe n'est pas encore prêt).
+  D.labyrinthe = function (L, nom) { var c = D.chantierLab(L, nom); while (!c.etape()) { /* étape suivante */ } return c.resultat; };
 })();

@@ -45,19 +45,31 @@
   // Le labyrinthe est tracé plusieurs fois (le hasard du tracé change à chaque essai) : on garde le tracé qui a
   // tous ses groupes de murs mobiles et dont les murs mobiles comptent le plus (raccourci le plus long qu'ils
   // ouvrent ou ferment). Toujours le même résultat, partout.
+  // tracer() fait un essai à chaque appel de pas() (le dessin prépare ainsi les labyrinthes des manches
+  // suivantes par petits morceaux, pendant qu'on joue) ; labyrinthe() les fait tous d'un coup. Même résultat.
+  function tracer(ca, N) {
+    var cle = ca + ':' + N, mieux = null, note = -1, essai = 0;
+    return {
+      // Un essai de plus ; true quand le labyrinthe est rangé dans LABYS.
+      pas: function () {
+        if (LABYS[cle]) return true;
+        var L = batir(ca, N, essai), petit = 99, somme = 0;
+        for (var g = 0; g < L.utile.length; g++) { petit = Math.min(petit, L.utile[g]); somme += Math.min(L.utile[g], 12); }
+        if (!L.utile.length) petit = 0;
+        var n = L.G * 10000 + Math.min(petit, 12) * 100 + somme;
+        if (n > note) { note = n; mieux = L; }
+        essai++;
+        if ((L.G >= groupesVoulus(ca, N) && petit >= SEUIL_UTILE) || essai >= 30) { LABYS[cle] = mieux; return true; }
+        return false;
+      },
+    };
+  }
   function labyrinthe(ca, N) {
     var cle = ca + ':' + N;
     if (LABYS[cle]) return LABYS[cle];
-    var mieux = null, note = -1;
-    for (var essai = 0; essai < 30; essai++) {
-      var L = batir(ca, N, essai), petit = 99, somme = 0;
-      for (var g = 0; g < L.utile.length; g++) { petit = Math.min(petit, L.utile[g]); somme += Math.min(L.utile[g], 12); }
-      if (!L.utile.length) petit = 0;
-      var n = L.G * 10000 + Math.min(petit, 12) * 100 + somme;
-      if (n > note) { note = n; mieux = L; }
-      if (L.G >= groupesVoulus(ca, N) && petit >= SEUIL_UTILE) break;
-    }
-    return (LABYS[cle] = mieux);
+    var t = tracer(ca, N);
+    while (!t.pas()) { /* essai suivant */ }
+    return LABYS[cle];
   }
   function batir(ca, N, essai) {
     var def = FORMES[ca], h = (N - 1) >> 1, D = 2 * N + 1, DD = D * D, NC = N * N;
