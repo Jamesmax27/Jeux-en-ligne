@@ -246,9 +246,13 @@
   }
 
   // Les bolides se tamponnent : ils s'écartent et se poussent (choc assez mou : un peu de rebond). Un bolide
-  // arrivé ne touche plus personne.
+  // arrivé ne touche plus personne. Chaque paire est calculée sur les positions et les vitesses du début du
+  // pas, puis tout est appliqué d'un coup : l'ordre des numéros ne change rien (traitées l'une après
+  // l'autre, les paires avantageaient les petits numéros dans les mêlées : 6 victoires sur 10 en équipes).
+  var TPX = [0, 0, 0, 0, 0, 0, 0, 0], TPY = [0, 0, 0, 0, 0, 0, 0, 0], TVX = [0, 0, 0, 0, 0, 0, 0, 0], TVY = [0, 0, 0, 0, 0, 0, 0, 0];
   function tampons(e, k) {
-    var R2 = 4 * RV * RV, a, b;
+    var R2 = 4 * RV * RV, a, b, touche = false;
+    for (a = 0; a < e.nc; a++) { TPX[a] = 0; TPY[a] = 0; TVX[a] = 0; TVY[a] = 0; }
     for (a = 0; a < e.nc; a++) {
       if (!enCourse(e, a)) continue;
       for (b = a + 1; b < e.nc; b++) {
@@ -260,19 +264,19 @@
         var d = TR.racineEntiere(d2), nx, ny, rec;
         if (d < 1) { nx = 1024; ny = 0; rec = RV; }
         else { nx = Math.trunc(dx * 1024 / d); ny = Math.trunc(dy * 1024 / d); rec = (2 * RV - d + 1) >> 1; }
-        e.px[a] -= Math.trunc(nx * rec / 1024); e.py[a] -= Math.trunc(ny * rec / 1024);
-        e.px[b] += Math.trunc(nx * rec / 1024); e.py[b] += Math.trunc(ny * rec / 1024);
+        var mx = Math.trunc(nx * rec / 1024), my = Math.trunc(ny * rec / 1024);
+        TPX[a] -= mx; TPY[a] -= my; TPX[b] += mx; TPY[b] += my; touche = true;
         var rv = Math.trunc(((e.vx[b] - e.vx[a]) * nx + (e.vy[b] - e.vy[a]) * ny) / 1024);
         if (rv >= 0) continue;
-        var J = Math.trunc(-rv * 13 / 16);
-        e.vx[a] -= Math.trunc(J * nx / 1024); e.vy[a] -= Math.trunc(J * ny / 1024);
-        e.vx[b] += Math.trunc(J * nx / 1024); e.vy[b] += Math.trunc(J * ny / 1024);
+        var J = Math.trunc(-rv * 13 / 16), jx = Math.trunc(J * nx / 1024), jy = Math.trunc(J * ny / 1024);
+        TVX[a] -= jx; TVY[a] -= jy; TVX[b] += jx; TVY[b] += jy;
         if (-rv > 140 && k - e.kt[a] > 8 && k - e.kt[b] > 8) {
           e.kt[a] = k; e.kt[b] = k; e.ntp[a]++; e.ntp[b]++;
           evenement(e, EV_TAMPON, a, b, -rv);
         }
       }
     }
+    if (touche) for (a = 0; a < e.nc; a++) { e.px[a] += TPX[a]; e.py[a] += TPY[a]; e.vx[a] += TVX[a]; e.vy[a] += TVY[a]; }
   }
 
   // Suivi le long de la piste : segment, tours, distance depuis la ligne, avancée totale.

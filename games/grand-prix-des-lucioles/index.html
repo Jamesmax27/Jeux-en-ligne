@@ -2985,7 +2985,7 @@
         ['g', 36, -1.2, 62, 0], ['g', 112, -0.8, 70, 25]] },
     // 4. Les pots de fleurs : un grand L autour des pots, tourné à gauche.
     { p: [[0, 40, 8], [46, 40, 8], [46, 18, 8], [24, 18, 8], [24, 0, 8], [0, 0, 8]],
-      o: [['u', 8, -1.4], ['u', 106, 1.6],
+      o: [['u', 40, -2.2], ['u', 106, 1.6],
         ['b', 30, -3.4, -0.6], ['b', 82, 0.6, 3.4],
         ['c', 58, 1.6, 0.7], ['c', 72, -1.6, 0.7], ['c', 118, -1.4, 0.6],
         ['f', 92, -0.6, 3, 2], ['f', 128, 0.4, 3, 1.8],
@@ -2999,7 +2999,7 @@
         ['g', 14, -1.0, 60, 0], ['g', 70, 1.0, 64, 30], ['g', 128, 0, 70, 10]] },
     // 6. Le potager : un escalier entre les rangs, tourné à gauche.
     { p: [[0, 20, 7], [50, 20, 7], [50, -12, 7], [30, -12, 6], [30, 0, 6], [0, 0, 7]],
-      o: [['u', 8, 1.4], ['u', 90, -1.4],
+      o: [['u', 31, 0.3], ['u', 90, -1.4],
         ['b', 38, -3.4, -0.4], ['b', 120, 0.6, 3.4],
         ['c', 52, -1.8, 0.7], ['c', 78, 1.8, 0.7],
         ['f', 23, -0.8, 3, 1.8], ['f', 106, 0.8, 3, 2],
@@ -3042,7 +3042,7 @@
     { n: 4, ca: 3, m: 7, fo: 2, dv: 8, a: 36, b: 3 },
     { n: 5, ca: 4, m: 7, fo: 2, dv: 4, a: 37, b: 3 },
     { n: 4, eq: [0, 0, 1, 1], ca: 5, m: 7, fo: 2, fa: 2, dv: -1, a: 35, b: 4 },
-    { n: 5, ca: 6, m: 15, fo: 2, dv: 7, a: 37, b: 3 },
+    { n: 5, ca: 6, m: 15, fo: 2, dv: 8, a: 37, b: 3 },
     { n: 6, ca: 7, m: 31, fo: 2, dv: 8, a: 39, b: 3 },
     { n: 6, ca: 0, m: 31, fo: 3, dv: 2, a: 36, b: 2 },
     { n: 8, ca: 1, m: 31, fos: [2, 3, 2, 3, 2, 3, 2], dv: 4, a: 40, b: 4 },
@@ -3050,7 +3050,7 @@
     { n: 7, ca: 3, m: 31, fo: 3, dv: 2, a: 38, b: 2 },
     { n: 8, ca: 4, m: 31, fo: 3, dv: -1, a: 38, b: 3 },
     { n: 8, eq: [0, 0, 0, 0, 1, 1, 1, 1], ca: 5, m: 31, fo: 3, fa: 3, dv: 0, a: 37, b: 3 },
-    { n: 8, ca: 6, m: 31, fos: [3, 3, 4, 3, 3, 4, 3], dv: -10, a: 36, b: 3 },
+    { n: 8, ca: 6, m: 31, fos: [3, 3, 4, 3, 3, 4, 3], dv: -8, a: 36, b: 3 },
     { n: 8, ca: 7, m: 31, fo: 4, dv: -10, a: 38, b: 3 },
     { n: 6, eq: [0, 0, 1, 1, 2, 2], ca: 0, m: 31, fo: 4, fa: 3, dv: -11, a: 35, b: 1 },
     { n: 8, ca: 1, m: 31, fos: [4, 5, 4, 4, 5, 4, 4], dv: -10, a: 39, b: 3 },
@@ -3320,9 +3320,13 @@
   }
 
   // Les bolides se tamponnent : ils s'écartent et se poussent (choc assez mou : un peu de rebond). Un bolide
-  // arrivé ne touche plus personne.
+  // arrivé ne touche plus personne. Chaque paire est calculée sur les positions et les vitesses du début du
+  // pas, puis tout est appliqué d'un coup : l'ordre des numéros ne change rien (traitées l'une après
+  // l'autre, les paires avantageaient les petits numéros dans les mêlées : 6 victoires sur 10 en équipes).
+  var TPX = [0, 0, 0, 0, 0, 0, 0, 0], TPY = [0, 0, 0, 0, 0, 0, 0, 0], TVX = [0, 0, 0, 0, 0, 0, 0, 0], TVY = [0, 0, 0, 0, 0, 0, 0, 0];
   function tampons(e, k) {
-    var R2 = 4 * RV * RV, a, b;
+    var R2 = 4 * RV * RV, a, b, touche = false;
+    for (a = 0; a < e.nc; a++) { TPX[a] = 0; TPY[a] = 0; TVX[a] = 0; TVY[a] = 0; }
     for (a = 0; a < e.nc; a++) {
       if (!enCourse(e, a)) continue;
       for (b = a + 1; b < e.nc; b++) {
@@ -3334,19 +3338,19 @@
         var d = TR.racineEntiere(d2), nx, ny, rec;
         if (d < 1) { nx = 1024; ny = 0; rec = RV; }
         else { nx = Math.trunc(dx * 1024 / d); ny = Math.trunc(dy * 1024 / d); rec = (2 * RV - d + 1) >> 1; }
-        e.px[a] -= Math.trunc(nx * rec / 1024); e.py[a] -= Math.trunc(ny * rec / 1024);
-        e.px[b] += Math.trunc(nx * rec / 1024); e.py[b] += Math.trunc(ny * rec / 1024);
+        var mx = Math.trunc(nx * rec / 1024), my = Math.trunc(ny * rec / 1024);
+        TPX[a] -= mx; TPY[a] -= my; TPX[b] += mx; TPY[b] += my; touche = true;
         var rv = Math.trunc(((e.vx[b] - e.vx[a]) * nx + (e.vy[b] - e.vy[a]) * ny) / 1024);
         if (rv >= 0) continue;
-        var J = Math.trunc(-rv * 13 / 16);
-        e.vx[a] -= Math.trunc(J * nx / 1024); e.vy[a] -= Math.trunc(J * ny / 1024);
-        e.vx[b] += Math.trunc(J * nx / 1024); e.vy[b] += Math.trunc(J * ny / 1024);
+        var J = Math.trunc(-rv * 13 / 16), jx = Math.trunc(J * nx / 1024), jy = Math.trunc(J * ny / 1024);
+        TVX[a] -= jx; TVY[a] -= jy; TVX[b] += jx; TVY[b] += jy;
         if (-rv > 140 && k - e.kt[a] > 8 && k - e.kt[b] > 8) {
           e.kt[a] = k; e.kt[b] = k; e.ntp[a]++; e.ntp[b]++;
           evenement(e, EV_TAMPON, a, b, -rv);
         }
       }
     }
+    if (touche) for (a = 0; a < e.nc; a++) { e.px[a] += TPX[a]; e.py[a] += TPY[a]; e.vx[a] += TVX[a]; e.vy[a] += TVY[a]; }
   }
 
   // Suivi le long de la piste : segment, tours, distance depuis la ligne, avancée totale.
@@ -10179,16 +10183,19 @@ void main() {
     if (!b || !b.g.visible) return null;
     var q = ecran(b.px, 2.0, b.pz);
     if (q && q.y < hautLibre()) return null;
+    // Bolide caché sous le conseil (en bas à gauche sur un ordinateur) : pas d'étiquette posée sur le conseil.
+    if (q && coachR && q.x > coachR.left - 40 && q.x < coachR.right + 40 && q.y > coachR.top - 12 && q.y < coachR.bottom + 40) return null;
     return q;
   };
   // Haut de l'écran où une étiquette se lit : sous la barre du haut, et sous le conseil quand il est en haut.
-  var coachVu = -1, coachBas = 0;
+  var coachVu = -1, coachBas = 0, coachR = null;
   function hautLibre() {
     var h = R.h <= 520 ? 44 : 100, M = F.jeu && F.jeu.M;
-    if (!M || !M.coachJusqua) return h;
+    if (!M || !M.coachJusqua) { coachR = null; return h; }
     if (M.coachJusqua !== coachVu) {
       coachVu = M.coachJusqua;
       var el = document.getElementById('coach'), r = el ? el.getBoundingClientRect() : null;
+      coachR = r && r.height ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null;
       coachBas = r && r.height && r.top < R.h * 0.3 ? r.bottom + 4 : 0;
     }
     return Math.max(h, coachBas);
@@ -10532,7 +10539,7 @@ void main() {
       // Cinq dernières secondes après le premier arrivé.
       if (e.ph === 1 && e.pa && !e.ar[moi] && !annonces.fin && e.tE - e.k <= 100 && e.tE - e.k > 0) {
         annonces.fin = true;
-        F.jeu.annonce(T('hud.fin'), { ms: 1600, petit: true });
+        F.jeu.annonce(T('hud.fin'), { ms: 1600 });
       }
       if (e.ph === 1 || e.nm === 1) {
         var note;
@@ -10635,7 +10642,7 @@ void main() {
         } else {
           sonLimite('pop', 120, { h: Math.max(0, 6 - b) });
           if (b === 1 && moi >= 0 && !e.ar[moi]) {
-            F.jeu.annonce(T('hud.premier'), { ms: 1800, petit: true });
+            F.jeu.annonce(T('hud.premier'), { ms: 1800 });
             if (!vu('premierVu')) F.jeu.coach(T('conseil.premier'), 4000);
           }
         }
@@ -10709,9 +10716,9 @@ void main() {
     // robots (outils/sim.mjs apercus) : le joueur au milieu d'un peloton, près d'un obstacle.
     apercu: function (n) {
       var A = [null,
-        { graine: 1, ticks: 170, niv: 8 },
-        { graine: 1, ticks: 311, mode: 'equipes', carte: 'mare' },
-        { graine: 7, ticks: 564, mode: 'chacun8', carte: 'grandtour' }][n] || null;
+        { graine: 1, ticks: 171, niv: 8 },
+        { graine: 2, ticks: 311, mode: 'equipes', carte: 'mare' },
+        { graine: 1, ticks: 578, mode: 'chacun8', carte: 'grandtour' }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, mode: 'chacun4' };
       var config;
       if (A.niv) { var L = O.NIVEAUX[A.niv - 1]; config = { niv: A.niv, camps: L.n, ctl: [0, 1, 2, 1, 2, 1, 2, 1].slice(0, L.n) }; }

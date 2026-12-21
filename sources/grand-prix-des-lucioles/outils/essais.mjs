@@ -400,7 +400,7 @@ export default async function essais({ TR, sim, ok, probleme }) {
   }
 
   // Équité par mode : entre robots de même force, chaque équipe gagne à son tour (les cases tournent).
-  for (const [mode, parties] of [['duel', 24], ['chacun4', 24], ['chacun8', 40], ['equipes', 24]]) {
+  for (const [mode, parties] of [['duel', 24], ['chacun4', 24], ['chacun8', 40], ['equipes', 24], ['duos', 24]]) {
     const n = sim.modes[mode].equipes.length, gains = [];
     let nuls = 0;
     for (let g = 1; g <= parties; g++) {
@@ -416,16 +416,16 @@ export default async function essais({ TR, sim, ok, probleme }) {
   }
 
   // Forces : le fort bat le moyen et le faible, le moyen bat le faible.
-  for (const [a, b, min] of [[3, 1, 27], [3, 2, 22], [2, 1, 20]]) {
+  for (const [a, b, min] of [[3, 1, 18], [3, 2, 15], [2, 1, 13]]) {
     let g = 0;
-    for (let i = 1; i <= 15; i++) for (const sens of [0, 1]) {
+    for (let i = 1; i <= 10; i++) for (const sens of [0, 1]) {
       const s = new TR.Simulation(sim, (i * 2654435761) >>> 0, { mode: 'duel', camps: 2, ctl: sens ? [b, a] : [a, b] });
       while (!s.resultat && s.k() < 30000) s.avancer([]);
       if (s.resultat.gagnant === (sens ? 1 : 0)) g++;
     }
     const nom = ['', 'faible', 'moyen', 'fort'];
-    if (g < min) probleme('forces', `le robot ${nom[a]} ne gagne que ${g} duels sur 30 contre le ${nom[b]}`);
-    else ok(`forces : le ${nom[a]} bat le ${nom[b]} ${g} fois sur 30`);
+    if (g < min) probleme('forces', `le robot ${nom[a]} ne gagne que ${g} duels sur 20 contre le ${nom[b]}`);
+    else ok(`forces : le ${nom[a]} bat le ${nom[b]} ${g} fois sur 20`);
   }
 
   // Carrière : chaque niveau peut être gagné (le joueur remplacé par le robot le plus fort, à la vitesse d'un

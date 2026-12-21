@@ -261,16 +261,19 @@
     if (!b || !b.g.visible) return null;
     var q = ecran(b.px, 2.0, b.pz);
     if (q && q.y < hautLibre()) return null;
+    // Bolide caché sous le conseil (en bas à gauche sur un ordinateur) : pas d'étiquette posée sur le conseil.
+    if (q && coachR && q.x > coachR.left - 40 && q.x < coachR.right + 40 && q.y > coachR.top - 12 && q.y < coachR.bottom + 40) return null;
     return q;
   };
   // Haut de l'écran où une étiquette se lit : sous la barre du haut, et sous le conseil quand il est en haut.
-  var coachVu = -1, coachBas = 0;
+  var coachVu = -1, coachBas = 0, coachR = null;
   function hautLibre() {
     var h = R.h <= 520 ? 44 : 100, M = F.jeu && F.jeu.M;
-    if (!M || !M.coachJusqua) return h;
+    if (!M || !M.coachJusqua) { coachR = null; return h; }
     if (M.coachJusqua !== coachVu) {
       coachVu = M.coachJusqua;
       var el = document.getElementById('coach'), r = el ? el.getBoundingClientRect() : null;
+      coachR = r && r.height ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null;
       coachBas = r && r.height && r.top < R.h * 0.3 ? r.bottom + 4 : 0;
     }
     return Math.max(h, coachBas);
