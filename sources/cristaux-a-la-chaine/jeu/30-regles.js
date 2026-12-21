@@ -227,9 +227,9 @@
     // le plus de cristaux en route près du joueur, avec une roche piège.
     apercu: function (n) {
       var A = [null,
-        { graine: 3, ticks: 646, config: { niv: 3, camps: 2, ctl: [0, 1] } },
-        { graine: 11, ticks: 746, config: { mode: 'chacun8', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' } },
-        { graine: 3, ticks: 821, config: { mode: 'equipes', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' } }][n] || null;
+        { graine: 10, ticks: 611, config: { niv: 3, camps: 2, ctl: [0, 1] } },
+        { graine: 1, ticks: 591, config: { mode: 'chacun8', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' } },
+        { graine: 5, ticks: 886, config: { mode: 'equipes', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' } }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, config: TR.configMode(SIM, { mode: 'chacun4', niveau: 2 }, 1, 1) };
       return { graine: A.graine, ticks: A.ticks, config: A.config };
     },

@@ -149,22 +149,25 @@ if (quoi === 'modes') {
       for (let t = 0; t < c.a; t++) {
         s.avancer([]);
         if (t < c.de || t % 5) continue;
-        let note = 0, roches = 0;
+        // Seuls comptent les chargements qu'on peut prendre (hors tunnel, hors passerelle), à moins de 3,2 m du
+        // joueur ; un gros cristal et une roche piège en vue ajoutent à la note.
+        let note = 0, roches = 0, gros = 0;
         const g0 = O.geo(e);
         for (let i = 0; i < O.CMAX; i++) {
           if (e.cs[i] < 0 || !e.cm[i]) continue;
           g0.voies.forEach((V, v) => {
-            if (!(e.cm[i] & (1 << v))) return;
+            if (!(e.cm[i] & (1 << v)) || !O.prenable(V, e.cs[i])) return;
             const p = O.pointVoie(V, e.cs[i]);
             const d = Math.hypot(p[0] - e.px[0], p[1] - e.py[0]);
-            if (d < 4500) { if (e.co[i] === O.PIEGE) roches++; else note += e.co[i]; }
+            if (d < 3200) { if (e.co[i] === O.PIEGE) roches++; else { note += e.co[i]; if (e.co[i] === 3) gros++; } }
           });
         }
         if (roches) note += 2;
-        if (!mieux || note > mieux.note) mieux = { note, graine: g, ticks: e.k };
+        if (gros) note += 2;
+        if (!mieux || note > mieux.note) mieux = { note, graine: g, ticks: s.k(), k: e.k };
       }
     }
-    console.log(`${c.nom} : graine ${mieux.graine}, ticks ${mieux.ticks} (note ${mieux.note})`);
+    console.log(`${c.nom} : graine ${mieux.graine}, ticks ${mieux.ticks} (e.k ${mieux.k}, note ${mieux.note})`);
   }
 } else if (quoi === 'vitesse') {
   for (const [mode, n] of [['duel', 2], ['chacun4', 4], ['chacun8', 8]]) {

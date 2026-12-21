@@ -263,7 +263,8 @@
       if (cible) { fx = cible.px - u[0] * 1.3; fz = cible.pz - u[1] * 1.3; }
       var px = -u[1], pz = u[0], bord = O.DEMI * K + 0.6;
       var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
-      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
+      // Quand la mine tient en hauteur (téléphone droit), on ne suit le joueur qu'en largeur : pas de roche vide.
+      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(0, bord - cadre.vp * 0.85);
       a = borne(a, -limP, limP); b = borne(b, -limL, limL);
       fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }

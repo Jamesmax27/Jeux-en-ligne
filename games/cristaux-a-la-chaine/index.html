@@ -10357,7 +10357,8 @@ void main() {
       if (cible) { fx = cible.px - u[0] * 1.3; fz = cible.pz - u[1] * 1.3; }
       var px = -u[1], pz = u[0], bord = O.DEMI * K + 0.6;
       var a = fx * u[0] + fz * u[1], b = fx * px + fz * pz;
-      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(limL, bord - cadre.vp * 0.85);
+      // Quand la mine tient en hauteur (téléphone droit), on ne suit le joueur qu'en largeur : pas de roche vide.
+      var limL = Math.max(0, bord - cadre.vu * 0.85), limP = Math.max(0, bord - cadre.vp * 0.85);
       a = borne(a, -limP, limP); b = borne(b, -limL, limL);
       fx = a * u[0] + b * px; fz = a * u[1] + b * pz;
       if (!cadre.pret) { cadre.fx = fx; cadre.fz = fz; cadre.pret = true; }
@@ -10943,9 +10944,9 @@ void main() {
     // le plus de cristaux en route près du joueur, avec une roche piège.
     apercu: function (n) {
       var A = [null,
-        { graine: 3, ticks: 646, config: { niv: 3, camps: 2, ctl: [0, 1] } },
-        { graine: 11, ticks: 746, config: { mode: 'chacun8', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' } },
-        { graine: 3, ticks: 821, config: { mode: 'equipes', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' } }][n] || null;
+        { graine: 10, ticks: 611, config: { niv: 3, camps: 2, ctl: [0, 1] } },
+        { graine: 1, ticks: 591, config: { mode: 'chacun8', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'trieuse' } },
+        { graine: 5, ticks: 886, config: { mode: 'equipes', camps: 8, ctl: [0, 2, 2, 2, 2, 2, 2, 2], carte: 'entonnoirs' } }][n] || null;
       if (!A) A = { graine: 1, ticks: O.PREPARATION + 300, config: TR.configMode(SIM, { mode: 'chacun4', niveau: 2 }, 1, 1) };
       return { graine: A.graine, ticks: A.ticks, config: A.config };
     },
