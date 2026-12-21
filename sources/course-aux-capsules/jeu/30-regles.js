@@ -135,7 +135,7 @@
       if (e.ph === 1 && annonces.man !== e.man) { annonces.man = e.man; annonces.fin = false; }
       if (e.ph === 1 && !e.pa && !annonces.fin && e.tE - e.k <= 300 && e.tE - e.k > 0) {
         annonces.fin = true;
-        F.jeu.annonce(T('hud.fin'), { ms: 1600, petit: true });
+        F.jeu.annonce(T('hud.fin'), { ms: 1600 });
       }
       if (e.ph === 1 || e.nm === 1) {
         var note = e.ar[moi] ? T('hud.abord') : T('hud.sur', { n: l.length });
@@ -239,7 +239,7 @@
         } else {
           sonLimite('pop', 120, { h: Math.max(0, 6 - b) });
           if (b === 1 && moi >= 0 && !e.ar[moi]) {
-            F.jeu.annonce(T('hud.premier'), { ms: 1800, petit: true });
+            F.jeu.annonce(T('hud.premier'), { ms: 1800 });
             if (!vu('premierVu')) F.jeu.coach(T('conseil.premier'), 4000);
           }
         }
