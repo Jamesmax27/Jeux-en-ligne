@@ -158,13 +158,15 @@
     for (var k = 0; k < u.count; k++) u.setXY(k, cx + u.getX(k) / 4, cy + u.getY(k) / 2);
     return geo;
   }
-  // Uv d'une boîte à l'échelle de la texture des fenêtres (4 m) ; dessus et dessous prennent le coin sombre.
-  function uvBoite(geo, l, h, p) {
+  // Uv d'une boîte à l'échelle de la texture des fenêtres (m mètres par motif, 4 par défaut) ; dessus et
+  // dessous prennent le coin sombre.
+  function uvBoite(geo, l, h, p, m) {
+    m = m || 4;
     var u = geo.attributes.uv;
     for (var i = 0; i < u.count; i++) {
       var face = Math.floor(i / 4), su, sv;
       if (face === 2 || face === 3) { u.setXY(i, 0.005, 0.995); continue; }
-      if (face < 2) { su = p / 4; sv = h / 4; } else { su = l / 4; sv = h / 4; }
+      if (face < 2) { su = p / m; sv = h / m; } else { su = l / m; sv = h / m; }
       u.setXY(i, u.getX(i) * su, u.getY(i) * sv);
     }
     return geo;
@@ -176,6 +178,12 @@
     return matImm;
   }
   D.matImmeubles = matImmeubles;
+  // La ville tout en bas : mêmes fenêtres, un peu moins vives (la passerelle reste ce qui brille le plus).
+  var matVille = null;
+  function matImmeublesVille() {
+    if (!matVille) matVille = new T3.MeshLambertMaterial({ color: 0xffffff, emissive: 0xa8a8a8, emissiveMap: textureFenetres(), vertexColors: true });
+    return matVille;
+  }
   // Dégradé de haut en bas (puits de lumière, faisceaux) : clair en bas, éteint en haut.
   function degrade(geo, bas, hautY) {
     var p = geo.attributes.position, col = [];
@@ -342,7 +350,7 @@
         'uniform vec3 uCol; uniform float uFort; uniform vec2 uTaille; uniform vec2 uCentre;',
         'varying vec2 vXZ; varying float vCreux;',
         'void main() {',
-        '  vec2 q = vec2(vXZ.x + vXZ.y, vXZ.x - vXZ.y) / 0.7;',
+        '  vec2 q = vec2(vXZ.x + vXZ.y, vXZ.x - vXZ.y) / 1.2;',
         '  vec2 f = abs(fract(q) - 0.5);',
         '  float l = 0.5 - max(f.x, f.y);',
         '  float w = fwidth(l) * 1.4 + 0.012;',
@@ -691,7 +699,8 @@
       if (d < 70) hautB = Math.min(hautB, -16 - h0 * 10);
       var w = 8 + hash(gx * 7 + gz) * 7, p = 8 + hash(gx + gz * 9) * 7, H = hautB - SOL;
       var teinte = A.melange(0x232a48, 0x434b72, hash(gx * 5 + gz * 3));
-      liste.push([uvBoite(boite(w, H, p), w, H, p), M(cx, SOL + H / 2, cz), teinte]);
+      // Fenêtres plus grandes que sur les deux tours (8 m par motif) : la ville au loin reste calme à l'œil.
+      liste.push([uvBoite(boite(w, H, p), w, H, p, 8), M(cx, SOL + H / 2, cz), teinte]);
       if (hautB > -10) feux.push([cx, hautB + 0.8, cz]);
       if (hash(gx * 9 + gz * 21) > 0.5) liste.push([uvNoir(boite(w * 0.35, 1.6, p * 0.3)), M(cx - w * 0.15, hautB + 0.8, cz + p * 0.2), 0x30323c]);
       // Enseigne sur la face tournée vers la passerelle.
@@ -706,7 +715,7 @@
     // La place entre les deux tours : jardin, fontaine lumineuse, allées.
     liste.push([uvNoir(boite(36, 0.4, 70)), M(0, SOL + 0.2, -12), 0x14301e]);
     liste.push([uvNoir(cyl(5, 5.4, 1, 24)), M(0, SOL + 0.6, -12), 0x5a6070]);
-    var imm = maille(A.fusion(liste, { uv: true }), matImmeubles());
+    var imm = maille(A.fusion(liste, { uv: true }), matImmeublesVille());
     g.add(imm);
     var lum = [];
     lum.push([new T3.TorusGeometry(4.4, 0.25, 6, 32), M(0, SOL + 1.2, -12, PI / 2, 0, 0), 0x6fe8ff]);
