@@ -1,0 +1,99 @@
+/* Pyramide Mouvante : thème de nuit dans une pyramide. Cartes de pierre sombre, liserés d'or et lueurs de torche,
+   textes couleur de sable clair. La croix des flèches passe à gauche (le bouton Charger est à droite) ; la flèche
+   vers le scarabée le plus proche (20-scene) se place au bord de l'écran. */
+:root {
+  --fond: #120c10; --fond2: #2b1a14; --carte: rgba(26, 17, 14, .96); --encre: #f6ead2; --titre: #ffd36a; --accent: #ffbe3d; --accent2: #ff8a3d;
+  --vert: #5fe08a; --rouge: #ff5e57; --bleu: #58a6ff; --doux: #d9b98a; --contour: #120a06;
+}
+#voile { background: linear-gradient(180deg, rgba(14, 8, 6, .25), rgba(14, 8, 6, .55) 70%, rgba(14, 8, 6, .82)); }
+.carte { background: var(--carte); border: 2px solid rgba(255, 205, 110, .5); box-shadow: 0 0 22px rgba(255, 166, 61, .16), 0 8px 0 rgba(0, 0, 0, .45); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(255, 166, 61, .45); }
+
+/* Boutons : pierre sombre, liseré d'or. */
+.btn { background: linear-gradient(#4a3222, #24170f); color: #fff8e8; border: 2px solid var(--accent); box-shadow: 0 0 12px rgba(255, 190, 61, .22), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 8px rgba(255, 190, 61, .3), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#22406e, #13233f); border-color: #6fb2ff; box-shadow: 0 0 12px rgba(88, 166, 255, .32), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#1f4c37, #10291d); border-color: var(--vert); box-shadow: 0 0 12px rgba(95, 224, 138, .3), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#3a2a20, #211710); border-color: rgba(246, 234, 210, .55); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#5e1d1a, #300e0c); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 94, 87, .35), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ffd36a, #ff9a3d 55%, #d8572a); color: var(--contour); border-color: #fff4d6; text-shadow: none;
+  box-shadow: 0 0 22px rgba(255, 166, 61, .5), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #ffd36a, #e07a2e); color: var(--contour); text-shadow: none; border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres d'or éclairées par les torches. */
+#titre h1 { color: var(--titre); -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 18px rgba(255, 190, 61, .85), 0 0 42px rgba(255, 110, 40, .45), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffe9c2; text-shadow: 0 0 10px rgba(255, 140, 50, .55), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#45301f, #24170f); color: var(--encre); border: 2px solid rgba(255, 205, 110, .5); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #6b5238; }
+.niv .et span { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 211, 74, .6); }
+.niv.ferme { background: #1a120d; color: #6e5a46; border-color: #3a2b20; }
+.niv.prochain { background: linear-gradient(135deg, #ffd36a, #e07a2e); color: var(--contour); border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #140d0a; border: 2px solid rgba(255, 205, 110, .5); }
+#leconDefis li::before { color: #6b5238; }
+#leconDefis li.fait::before { color: #ffd34a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(255, 190, 61, .7); }
+#trSieges i { background: #3a281c; border: 2px solid rgba(255, 205, 110, .5); }
+#trSieges i.pris { background: var(--vert); box-shadow: 0 0 10px rgba(95, 224, 138, .6); }
+#trNoms li { background: rgba(255, 255, 255, .07); border: 2px solid rgba(255, 205, 110, .55); color: #fff; }
+#trSaisie span { background: #1a110c; color: var(--titre); border: 2px solid rgba(255, 205, 110, .6); }
+#trCodeMessage { color: #ff9a8a; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--vert); text-shadow: 0 0 14px rgba(95, 224, 138, .6); }
+#bilanTitre.perdu { color: var(--rouge); }
+#bilanEtoiles { color: #4d3a28; }
+#bilanEtoiles span { color: #ffd34a; text-shadow: 0 0 12px rgba(255, 211, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 205, 110, .35); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(255, 190, 61, .18) !important; border-color: var(--accent) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #2a1d15; color: var(--encre); border: 2px solid rgba(255, 205, 110, .4); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(255, 190, 61, .18); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(14, 8, 6, .6); }
+
+/* Jeu */
+.plaque { background: rgba(22, 14, 10, .8); border: 2px solid rgba(255, 205, 110, .4); }
+#b-pause { background: rgba(22, 14, 10, .86); border-color: rgba(255, 205, 110, .6); }
+.score-eq { border-color: rgba(255, 255, 255, .6); }
+#annonce { color: var(--titre); text-shadow: 0 0 18px rgba(255, 166, 61, .85), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #ffe08a; text-shadow: 0 0 12px rgba(255, 190, 61, .85), 0 2px 0 rgba(0, 0, 0, .6); }
+.etiq3d { background: rgba(20, 12, 8, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(255, 166, 61, .65); box-shadow: 0 0 16px rgba(255, 140, 50, .25), 0 4px 0 #000; }
+#clavier { background: rgba(26, 17, 14, .94); border: 1px solid rgba(255, 205, 110, .4); }
+
+/* Bouton Charger : or chaud ; grisé pendant la recharge ou une culbute, absent tant que le niveau ne permet pas la charge. */
+.action { background: radial-gradient(circle at 40% 35%, #fff2c8, #f2a531 70%); border: 3px solid var(--contour); color: var(--contour);
+  box-shadow: 0 0 18px rgba(255, 180, 60, .55), 0 4px 0 rgba(0, 0, 0, .5); }
+.action.attente { filter: grayscale(.85) brightness(.6); box-shadow: 0 4px 0 rgba(0, 0, 0, .5); }
+.action.cache { visibility: hidden; }
+
+/* Croix à huit directions : pierre sombre et flèches dorées ; à gauche, loin du bouton Charger. */
+#fleches .fl { background: rgba(26, 17, 14, .72); border: 2px solid rgba(255, 205, 110, .6); box-shadow: 0 0 10px rgba(255, 166, 61, .2), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #ffd36a; }
+#fleches .fl.appui { background: rgba(255, 190, 61, .42); }
+
+/* Flèche vers le scarabée le plus proche quand aucun n'est à l'écran (caméra qui suit). */
+.fleche-scarabee { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: none; filter: drop-shadow(0 0 8px #ffc43a); will-change: transform; }
+.fleche-scarabee svg { width: 100%; height: 100%; }
+
+/* Téléphone couché : le conseil passe dans la marge de gauche, au-dessus de la croix (téléphone droit : gabarit). */
+@media (orientation: landscape) {
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(200px + var(--b)); width: min(300px, 26vw); text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); }
+}
