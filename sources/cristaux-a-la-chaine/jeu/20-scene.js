@@ -109,16 +109,24 @@
     if (!G.mines[cle]) { G.mines[cle] = D.mine(e, nom); R.scene.add(G.mines[cle].groupe); A.prechauffer(); }
     G.mine = G.mines[cle]; G.mine.groupe.visible = true;
   }
-  // Toutes les mines de la partie, bâties d'avance (rien n'est créé pendant une manche).
+  // Les autres mines de la partie : notées à l'entrée, bâties ensuite une à une pendant l'entracte (jamais pendant
+  // une manche), une seule par image. L'entrée ne bâtit que la mine de la manche en cours : elle ne gèle pas.
+  var A_BATIR = [];
   function preparerMines(e) {
-    var garde = { ca: e.ca }, l = e.mc && e.mc.length ? e.mc : [e.ca];
-    l.forEach(function (ca) {
-      var nom = O.CARTES[ca], cle = ca + ':' + e.np8;
-      if (G.mines[cle]) return;
-      e.ca = ca; G.mines[cle] = D.mine(e, nom); G.mines[cle].groupe.visible = false; R.scene.add(G.mines[cle].groupe);
+    A_BATIR = [];
+    (e.mc && e.mc.length ? e.mc.slice(e.man || 0) : [e.ca]).forEach(function (ca) {
+      if (!G.mines[ca + ':' + e.np8] && A_BATIR.indexOf(ca) < 0) A_BATIR.push(ca);
     });
-    e.ca = garde.ca;
-    A.prechauffer();
+  }
+  function batirSuivante(e) {
+    while (A_BATIR.length) {
+      var ca = A_BATIR.shift(), cle = ca + ':' + e.np8;
+      if (G.mines[cle]) continue;
+      var e2 = Object.create(e); e2.ca = ca;          // l'état de la partie n'est pas touché
+      G.mines[cle] = D.mine(e2, O.CARTES[ca]); G.mines[cle].groupe.visible = false; R.scene.add(G.mines[cle].groupe);
+      A.prechauffer();
+      return;
+    }
   }
 
   // --- Particules (étincelles, éclats) et ondes au sol ------------------------------------------------------
@@ -517,6 +525,8 @@
   S.dessiner = function (e, prec, alpha, M, dt) {
     var maintenant = performance.now() / 1000, moi = M ? M.moi : -1;
     suivreMine(e);
+    // Entracte : la mine suivante se bâtit une fois le résultat affiché (une demi-seconde après la fin de manche).
+    if (A_BATIR.length && e.ph === 2 && e.tf - (e.k | 0) < O.ENTRACTE - 10) batirSuivante(e);
     secousse.f = Math.max(0, secousse.f - dt * 1.4);
     majMineurs(e, prec, alpha, moi, maintenant, dt);
     placerCamera(e, S.cote(e, moi), moi, dt);

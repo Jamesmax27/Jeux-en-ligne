@@ -21,6 +21,13 @@
   function maille(geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); return m; }
   function boite(l, h, p) { return new T3.BoxGeometry(l, h, p); }
   function cyl(r1, r2, h, s, ouvert) { return new T3.CylinderGeometry(r1, r2, h, s || 12, 1, !!ouvert); }
+  // Formes partagées pendant qu'on bâtit une mine : la fusion les recopie sans les modifier, une boîte ou un
+  // cylindre de mêmes mesures n'est donc fabriqué qu'une fois (rails, poteaux, étais, lampes, rochers).
+  // La réserve est vidée à chaque mine : rien ne s'accumule d'une partie à l'autre.
+  var PARTAGE = {};
+  function partage(cle, f) { return PARTAGE[cle] || (PARTAGE[cle] = f()); }
+  function boiteP(l, h, p) { return partage('b' + l + ',' + h + ',' + p, function () { return boite(l, h, p); }); }
+  function cylP(r1, r2, h, s, ouvert) { return partage('c' + r1 + ',' + r2 + ',' + h + ',' + s + ',' + !!ouvert, function () { return cyl(r1, r2, h, s, ouvert); }); }
   function M(x, y, z, rx, ry, rz, sx, sy, sz) { return A.matrice(x, y, z, rx, ry, rz, sx, sy, sz); }
   function additif(couleur, o) {
     return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
@@ -28,6 +35,45 @@
   D.additif = additif;
   function sombre(c, f) { return A.melange(c, 0x000000, f); }
   function clair(c, f) { return A.melange(c, 0xffffff, f); }
+
+  // Réunit des formes en une seule : même résultat que A.fusion (mêmes sommets, mêmes teintes, même ordre),
+  // mais sans copier chaque forme ni remplir des tableaux qui grandissent. Une mine compte des milliers de
+  // pièces : bâtie ainsi, elle ne gèle plus l'image à l'entrée dans la partie.
+  var cF = new T3.Color(), mN = new T3.Object3D().normalMatrix;   // Matrix3 (non exportée par le Three.js réduit)
+  function fusion(liste, o) {
+    var avecUv = !!(o && o.uv), nv = 0, ni = 0, k;
+    for (k = 0; k < liste.length; k++) { var g0 = liste[k][0], n0 = g0.attributes.position.count; nv += n0; ni += g0.index ? g0.index.count : n0; }
+    var pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = avecUv ? new Float32Array(nv * 2) : null;
+    var idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), base = 0, ii = 0;
+    for (k = 0; k < liste.length; k++) {
+      var x = liste[k], g = x[0], m = x[1], t = x[2], fn = typeof t === 'function';
+      var Pa = g.attributes.position.array, Na = g.attributes.normal.array, Ua = g.attributes.uv ? g.attributes.uv.array : null;
+      var n = g.attributes.position.count, e = m ? m.elements : null, ne = m ? mN.getNormalMatrix(m).elements : null, i, j;
+      if (!fn) cF.setHex(t === undefined ? 0xffffff : t);
+      for (i = 0; i < n; i++) {
+        var a = 3 * i, b = 3 * (base + i), px = Pa[a], py = Pa[a + 1], pz = Pa[a + 2], nx = Na[a], ny = Na[a + 1], nz = Na[a + 2];
+        if (e) {
+          pos[b] = e[0] * px + e[4] * py + e[8] * pz + e[12]; pos[b + 1] = e[1] * px + e[5] * py + e[9] * pz + e[13]; pos[b + 2] = e[2] * px + e[6] * py + e[10] * pz + e[14];
+          var qx = ne[0] * nx + ne[3] * ny + ne[6] * nz, qy = ne[1] * nx + ne[4] * ny + ne[7] * nz, qz = ne[2] * nx + ne[5] * ny + ne[8] * nz;
+          var inv = 1 / (Math.sqrt(qx * qx + qy * qy + qz * qz) || 1);
+          nor[b] = qx * inv; nor[b + 1] = qy * inv; nor[b + 2] = qz * inv;
+        } else { pos[b] = px; pos[b + 1] = py; pos[b + 2] = pz; nor[b] = nx; nor[b + 1] = ny; nor[b + 2] = nz; }
+        if (fn) cF.setHex(t(pos[b], pos[b + 1], pos[b + 2], nor[b], nor[b + 1], nor[b + 2]));
+        col[b] = cF.r; col[b + 1] = cF.g; col[b + 2] = cF.b;
+        if (avecUv && Ua) { uv[2 * (base + i)] = Ua[2 * i]; uv[2 * (base + i) + 1] = Ua[2 * i + 1]; }
+      }
+      if (g.index) { var Ia = g.index.array; for (j = 0; j < Ia.length; j++) idx[ii++] = Ia[j] + base; }
+      else for (j = 0; j < n; j++) idx[ii++] = j + base;
+      base += n;
+    }
+    var r = new T3.BufferGeometry();
+    r.setAttribute('position', new T3.BufferAttribute(pos, 3));
+    r.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+    r.setAttribute('color', new T3.BufferAttribute(col, 3));
+    if (avecUv) r.setAttribute('uv', new T3.BufferAttribute(uv, 2));
+    r.setIndex(new T3.BufferAttribute(idx, 1));
+    return r;
+  }
 
   // Profondeurs : fond des tranchées, dessus des rails, plongée sous une passerelle.
   // Le bord du wagonnet affleure le quai et tout son chargement dépasse (on le lit de haut). Sous une
@@ -169,7 +215,7 @@
     if (prismeBase) return prismeBase;
     var corps = cyl(1, 0.92, 0.72, 6); corps.translate(0, 0.36, 0);
     var pointe = new T3.ConeGeometry(1, 0.28, 6); pointe.translate(0, 0.86, 0);
-    prismeBase = A.fusion([[corps, null, facette], [pointe, null, facette]]);
+    prismeBase = fusion([[corps, null, facette], [pointe, null, facette]]);
     return prismeBase;
   }
   function facette(x, y, z, nx, ny, nz) {
@@ -198,7 +244,7 @@
     var l = AMAS[taille] || AMAS[1];
     // Les cristaux s'écartent en travers du wagonnet (x), presque pas dans sa longueur (z) : le chargement
     // reste court le long de la voie et passe sous les passerelles.
-    var g = A.fusion(l.map(function (p, i) {
+    var g = fusion(l.map(function (p, i) {
       var a = i * 2.4 + 0.5, inc = i ? 0.45 : 0.08;
       return [prisme(), matPrisme(p[0], p[1], p[2] * 0.25, Math.sin(a) * inc + p[0] * 1.6, 1, Math.cos(a) * inc * 0.25 + p[2] * 0.12, p[3], p[4]), 0xffffff];
     }));
@@ -213,7 +259,7 @@
       p.setXYZ(i, x * f, y * f * 0.85, z * f);
     }
     g.computeVertexNormals();
-    var f = A.fusion([[g, null, function (x, y, z) {
+    var f = fusion([[g, null, function (x, y, z) {
       var v = A.relief(x * 14 + y * 5, z * 14 - y * 6, 2), fil = Math.abs(v - 0.5);
       if (fil < 0.045) return 0xff4a1e;
       if (fil < 0.08) return 0x7a1408;
@@ -251,7 +297,7 @@
       l.push([boite(0.08, 0.06, 0.12), M(0, 0.2, r * 0.5), FER]);
     }
     // Agrandi pour se lire de haut : plus long, un peu plus large (il tient dans la tranchée de 0,86 m).
-    var g = A.fusion(l);
+    var g = fusion(l);
     g.scale(1.2, 1.15, 1.4);
     return g;
   };
@@ -307,7 +353,7 @@
     var bandeM = new T3.MeshBasicMaterial({ color: 0x3d8bff });
     var CLAIR = 0xffffff, SOMBRE = 0x2b2622, CUIR = 0x4a3426, FER = 0x6a6e78;
     function piece(parent, mat, l, ombre) {
-      var m = new T3.Mesh(A.fusion(l.map(function (x) { return [x[0], x[1], x[2] === undefined ? CLAIR : x[2]]; })), mat);
+      var m = new T3.Mesh(fusion(l.map(function (x) { return [x[0], x[1], x[2] === undefined ? CLAIR : x[2]]; })), mat);
       m.castShadow = !!ombre; parent.add(m); return m;
     }
     // Tronc : bassin, torse (pivot aux hanches), ceinture, sac au dos ; bretelles et bande à la couleur de l'équipe.
@@ -403,6 +449,9 @@
     var g = O.geo(e), mine = O.MINES[e.ca], P = D.palette(nom), H = O.DEMI * K, grp = new T3.Group();
     var L = { roche: [], solide: [], lum: [], taches: [], lueurs: [], lueursG: [], noirs: [], anims: [] };
     var ob = g.ob, i, k, v;
+    // Boîtes et cylindres de la mine : formes partagées (voir PARTAGE).
+    PARTAGE = {};
+    var boite = boiteP, cyl = cylP;
     function dedans(x, y, marge) {
       // (x, y) en millièmes : dans une boîte de roche ou une tranchée (marge en plus), ou hors de la mine ?
       if (Math.abs(x) > O.DEMI || Math.abs(y) > O.DEMI) return 2;
@@ -414,7 +463,7 @@
       return 0;
     }
     function lampe(x, y, z, couleur, sol) {
-      L.lum.push([new T3.SphereGeometry(0.07, 10, 8), M(x, y, z), 0xfff4d8]);
+      L.lum.push([partage('lampe', function () { return new T3.SphereGeometry(0.07, 10, 8); }), M(x, y, z), 0xfff4d8]);
       L.lueurs.push([x, y, z, couleur || P[2]]);
       if (sol !== false) L.taches.push([x, z, 2.6, 2.6, couleur || P[2], 0.32]);
     }
@@ -488,14 +537,20 @@
       // Profil : un point tous les 25 cm.
       var pts = [];
       for (var s = 0; s <= V.L + 1; s += 250) { var ss = Math.min(s, V.L), pp = O.pointVoie(V, ss); pts.push([pp[0] * K, D.hauteurRail(mine, V, ss), pp[1] * K]); }
-      for (k = 0; k + 1 < pts.length; k++) {
-        var a = pts[k], b = pts[k + 1];
+      // Rails et ballast : un morceau par pente ; sur le plat (la voie est droite), une seule barre jusqu'à la
+      // prochaine plongée.
+      for (k = 0; k + 1 < pts.length; ) {
+        var k2 = k + 1;
+        if (pts[k2][1] === pts[k][1]) while (k2 + 1 < pts.length && pts[k2 + 1][1] === pts[k][1]) k2++;
+        var a = pts[k], b = pts[k2];
         for (var r = -1; r <= 1; r += 2) L.solide.push(barre(a[0] + px * r * 0.32, a[1] - 0.03, a[2] + pz * r * 0.32, b[0] + px * r * 0.32, b[1] - 0.03, b[2] + pz * r * 0.32, 0.05, 0.06, FER));
         L.solide.push(barre(a[0], a[1] - 0.17, a[2], b[0], b[1] - 0.17, b[2], 0.78, 0.16, BALLAST));
-        if (k % 2 === 0) {
-          var t2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-          L.solide.push([boite(ax ? 0.12 : 0.76, 0.06, ax ? 0.76 : 0.12), M(t2[0], t2[1] - 0.09, t2[2]), FER2]);
-        }
+        k = k2;
+      }
+      // Traverses : une tous les 50 cm.
+      for (k = 0; k + 1 < pts.length; k += 2) {
+        var t2 = [(pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2, (pts[k][2] + pts[k + 1][2]) / 2];
+        L.solide.push([boite(ax ? 0.12 : 0.76, 0.06, ax ? 0.76 : 0.12), M(t2[0], t2[1] - 0.09, t2[2]), FER2]);
       }
     });
     // Passerelles : tablier de planches, poutres de rive, rambardes ; dessous, le noir où plongent les wagonnets.
@@ -504,7 +559,7 @@
     for (i = 0; i < g.ponts.length; i += 6) {
       var bx = g.ponts[i + 2] * K, bz = g.ponts[i + 3] * K, hx = g.ponts[i + 4] * K, hz = g.ponts[i + 5] * K;
       var long = hx > hz;    // le long de la voie
-      lp.push([uvBoite(boite(2 * hx + 0.1, 0.08, 2 * hz + 0.1), 2 * hx + 0.1, 0.08, 2 * hz + 0.1, 1), M(bx, -0.035, bz), 0xffffff]);
+      lp.push([uvBoite(new T3.BoxGeometry(2 * hx + 0.1, 0.08, 2 * hz + 0.1), 2 * hx + 0.1, 0.08, 2 * hz + 0.1, 1), M(bx, -0.035, bz), 0xffffff]);
       L.noirs.push([boite(2 * hx - 0.02, -TROU - 0.12, 2 * hz - 0.02), M(bx, TROU / 2 - 0.08, bz)]);
       // Rambardes aux deux bords du tablier (le long de la voie, de part et d'autre de la tranchée).
       for (var c2 = -1; c2 <= 1; c2 += 2) {
@@ -517,7 +572,7 @@
         L.solide.push([boite(lx, 0.035, lz), M(rx, 0.32, rz), BOIS2]);
       }
     }
-    if (lp.length) { var pont = maille(A.fusion(lp, { uv: true }), matPont); pont.receiveShadow = true; grp.add(pont); }
+    if (lp.length) { var pont = maille(fusion(lp, { uv: true }), matPont); pont.receiveShadow = true; grp.add(pont); }
 
     // Roche : les boîtes de roche de la mine, et quatre grandes masses autour (au-delà des parois).
     var BLOCS = [];
@@ -527,7 +582,7 @@
       [-H - EXT / 2, 0, EXT / 2, H, HAUT_BORD], [H + EXT / 2, 0, EXT / 2, H, HAUT_BORD]);
     BLOCS.forEach(function (b) {
       var l = 2 * b[2], p = 2 * b[3], h = b[4] + 1;
-      L.roche.push([uvBoite(boite(l, h, p), l, h, p, 2), M(b[0], b[4] - h / 2, b[1]), function (x, y, z, nx, ny) { return ny > 0.5 ? 0x8c8296 : y > b[4] - 0.4 ? 0xc0b6c8 : 0xa89eb0; }]);
+      L.roche.push([uvBoite(new T3.BoxGeometry(l, h, p), l, h, p, 2), M(b[0], b[4] - h / 2, b[1]), function (x, y, z, nx, ny) { return ny > 0.5 ? 0x8c8296 : y > b[4] - 0.4 ? 0xc0b6c8 : 0xa89eb0; }]);
     });
     // Faces de roche tournées vers la mine : rochers à demi enfoncés, cristaux géants, étais et lampes.
     var faces = [];
@@ -551,7 +606,7 @@
       var pres = presTranchee(x + nx * 0.3, z + nz * 0.3, 420);
       if (!pres && h < 0.55) {
         var r = 0.16 + hash(j * 3 + 1) * 0.2;
-        L.roche.push([new T3.IcosahedronGeometry(1, 0), M(x + nx * (r * 0.35), r * 0.45, z + nz * (r * 0.35), h * 3, h * 5, 0, r * 1.2, r, r), 0x9a90a2]);
+        L.roche.push([partage('rocher', function () { return new T3.IcosahedronGeometry(1, 0); }), M(x + nx * (r * 0.35), r * 0.45, z + nz * (r * 0.35), h * 3, h * 5, 0, r * 1.2, r, r), 0x9a90a2]);
       }
       // Un cristal géant de temps en temps, plus haut sur la paroi.
       if (h > 0.72) amas(x + nx * 0.04, 0.25 + hash(j * 7) * 0.8, z + nz * 0.04, nx * 0.9, nz * 0.9, 0.45 + hash(j * 11) * 0.35, (j & 1) ? P[0] : P[1], 4);
@@ -573,7 +628,7 @@
       var an = hash(i * 13 + e.ca) * PI * 2, d = H + 1.2 + hash(i * 7 + 3) * 9, sx = Math.cos(an) * d, sz = Math.sin(an) * d;
       if (Math.max(Math.abs(sx), Math.abs(sz)) < H + 0.8) continue;
       if (hash(i * 5) > 0.45) amas(sx, HAUT_BORD - 0.05, sz, (hash(i) - 0.5) * 0.6, (hash(i * 3) - 0.5) * 0.6, 0.6 + hash(i * 17) * 1.1, A.melange(i & 1 ? P[0] : P[1], 0x3a3050, 0.3), 5);
-      else L.roche.push([new T3.IcosahedronGeometry(1, 0), M(sx, HAUT_BORD, sz, i, i * 2, 0, 0.5 + hash(i) * 0.6, 0.35, 0.5 + hash(i * 9) * 0.5), 0x8c8296]);
+      else L.roche.push([partage('rocher', function () { return new T3.IcosahedronGeometry(1, 0); }), M(sx, HAUT_BORD, sz, i, i * 2, 0, 0.5 + hash(i) * 0.6, 0.35, 0.5 + hash(i * 9) * 0.5), 0x8c8296]);
     }
     // Sur les blocs de roche de la mine : quelques cristaux posés sur le dessus.
     BLOCS.forEach(function (b, bi) {
@@ -695,7 +750,7 @@
       var l = [[new T3.TorusGeometry(r, r * 0.14, 6, 24), null, c], [cyl(r * 0.22, r * 0.22, r * 0.25, 12), M(0, 0, 0, PI / 2, 0, 0), c]];
       for (var j = 0; j < dents; j++) { var a = j * PI * 2 / dents; l.push([boite(r * 0.22, r * 0.3, r * 0.18), M(Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12, 0, 0, 0, a), c]); }
       for (j = 0; j < 4; j++) l.push([boite(r * 2, r * 0.1, r * 0.08), M(0, 0, 0, 0, 0, j * PI / 4), c]);
-      return A.fusion(l);
+      return fusion(l);
     }
     function pieceSalle(nomO, X, Z, a, b, rond) {
       var j;
@@ -716,10 +771,10 @@
           L.solide.push([boite(0.1, 0.1, 1.05), M(X + c * (r - 0.55), 1.3, Z), BOIS]);
         }
         L.solide.push([cyl(0.05, 0.05, 2 * r - 0.6, 8), M(X, 2.48, Z, 0, 0, PI / 2), FER2]);
-        var roue = A.fusion([[new T3.TorusGeometry(0.55, 0.05, 6, 32), null, 0x6a4a30], [cyl(0.08, 0.08, 0.14, 10), M(0, 0, 0, PI / 2, 0, 0), FER2]].concat(
+        var roue = fusion([[new T3.TorusGeometry(0.55, 0.05, 6, 32), null, 0x6a4a30], [cyl(0.08, 0.08, 0.14, 10), M(0, 0, 0, PI / 2, 0, 0), FER2]].concat(
           [0, 1, 2, 3].map(function (q) { return [boite(1.1, 0.05, 0.05), M(0, 0, 0, 0, 0, q * PI / 4), 0x7a5232]; })));
         var mr = maille(roue, null, X, 2.48, Z); anim.roues.push(mr);
-        var seau = A.fusion([[cyl(0.004, 0.004, 1, 4), M(0, 0.5, 0), FER2], [cyl(0.16, 0.12, 0.22, 12), M(0, 0, 0), 0x6a6e78],
+        var seau = fusion([[cyl(0.004, 0.004, 1, 4), M(0, 0.5, 0), FER2], [cyl(0.16, 0.12, 0.22, 12), M(0, 0, 0), 0x6a6e78],
           [new T3.TorusGeometry(0.12, 0.012, 4, 12), M(0, 0.18, 0, 0, PI / 2, 0), FER2]]);
         var ms = maille(seau, null, X + 0.55, 1.2, Z); ms.userData = { x: X + 0.55, y: 1.2, z: Z }; anim.seaux.push(ms);
         lampe(X + r - 0.15, 2.2, Z - 0.5, P[2], false); lampe(X - r + 0.15, 2.2, Z + 0.5, P[2], false);
@@ -784,7 +839,7 @@
         L.noirs.push([boite(2 * s - 0.2, 0.02, 2 * s - 0.2), M(X, 0.004, Z)]);
         L.taches.push([X, Z, 2 * s + 1, 2 * s + 1, P[3], 0.5]);
         L.lueurs.push([X, -0.5, Z, P[3]]);
-        var poulie = A.fusion([[new T3.TorusGeometry(0.42, 0.06, 6, 28), null, 0x5a5e6a]].concat([0, 1, 2].map(function (q) { return [boite(0.84, 0.05, 0.05), M(0, 0, 0, 0, 0, q * PI / 3), 0x6a6e78]; })));
+        var poulie = fusion([[new T3.TorusGeometry(0.42, 0.06, 6, 28), null, 0x5a5e6a]].concat([0, 1, 2].map(function (q) { return [boite(0.84, 0.05, 0.05), M(0, 0, 0, 0, 0, q * PI / 3), 0x6a6e78]; })));
         var mp = maille(poulie, null, X, 3.0, Z); anim.roues.push(mp);
         L.solide.push([boite(0.1, 0.5, 0.1), M(X, 2.85, Z), BOIS2]);
         var cg = [];
@@ -794,7 +849,7 @@
         for (cx2 = -1; cx2 <= 1; cx2 += 2) { cg.push([boite(2 * cs, 0.04, 0.04), M(0, 0.55, cx2 * cs), 0x3a3e48]); cg.push([boite(0.04, 0.04, 2 * cs), M(cx2 * cs, 0.55, 0), 0x3a3e48]); }
         cg.push([cyl(0.006, 0.006, 3, 4), M(0, 2.6, 0), 0x2a2a30]);
         for (j = 0; j < 5; j++) cg.push([prisme(), matPrisme((hash(j) - 0.5) * cs, 0.03, (hash(j * 3) - 0.5) * cs, 0, 1, 0, 0.08, 0.3), D.COULEURS_CRISTAL[1 + j % 3]]);
-        var mc = maille(A.fusion(cg), null, X, 0, Z); mc.userData.y0 = 0; anim.cages.push(mc);
+        var mc = maille(fusion(cg), null, X, 0, Z); mc.userData.y0 = 0; anim.cages.push(mc);
         lampe(X + s, 2.55, Z + s, P[2], false); lampe(X - s, 2.55, Z - s, P[0], false);
       } else if (nomO === 'caisses') {
         // Caisses empilées, certaines ouvertes pleines de cristaux, tonneaux, une lanterne.
@@ -816,17 +871,17 @@
 
     // --- Fusion ---
     var matSolide = A.matiere(0xffffff, { vertexColors: true, bord: 0.35, teinteBord: P[2] });
-    var solide = maille(A.fusion(L.solide), matSolide);
+    var solide = maille(fusion(L.solide), matSolide);
     solide.castShadow = A.qualite > 1; solide.receiveShadow = true; grp.add(solide);
     var matRoche = A.matiere(0xffffff, { map: textureRoche(), vertexColors: true, bord: 0.4, teinteBord: P[0] });
-    var roche = maille(A.fusion(L.roche, { uv: true }), matRoche);
+    var roche = maille(fusion(L.roche, { uv: true }), matRoche);
     roche.castShadow = A.qualite > 1; roche.receiveShadow = true; grp.add(roche);
-    var lum = maille(A.fusion(L.lum), new T3.MeshBasicMaterial({ vertexColors: true })); grp.add(lum);
-    if (L.noirs.length) grp.add(maille(A.fusion(L.noirs.map(function (x) { return [x[0], x[1], 0x000000]; })), new T3.MeshBasicMaterial({ color: 0x050306 })));
+    var lum = maille(fusion(L.lum), new T3.MeshBasicMaterial({ vertexColors: true })); grp.add(lum);
+    if (L.noirs.length) grp.add(maille(fusion(L.noirs.map(function (x) { return [x[0], x[1], 0x000000]; })), new T3.MeshBasicMaterial({ color: 0x050306 })));
     // Taches de lumière au sol (lampes, fosses, géodes), dessinées en dernier.
     var taches = null;
     if (L.taches.length) {
-      taches = maille(A.fusion(L.taches.map(function (r) { return [new T3.PlaneGeometry(1, 1), M(r[0], 0.012, r[1], -PI / 2, 0, 0, r[2], r[3], 1), A.melange(0x000000, r[4], r[5])]; }), { uv: true }),
+      taches = maille(fusion(L.taches.map(function (r) { return [partage('plan', function () { return new T3.PlaneGeometry(1, 1); }), M(r[0], 0.012, r[1], -PI / 2, 0, 0, r[2], r[3], 1), A.melange(0x000000, r[4], r[5])]; }), { uv: true }),
         additif(0xffffff, { map: A.halo(), vertexColors: true }));
       taches.renderOrder = 5; grp.add(taches);
     }
@@ -874,7 +929,7 @@
     var l = vA.distanceTo(vB) + 0.01;
     vDir.subVectors(vB, vA).normalize();
     qt.setFromUnitVectors(vX, vDir);
-    return [boite(1, h, w), new T3.Matrix4().compose(vPos.addVectors(vA, vB).multiplyScalar(0.5), qt, vEch.set(l, 1, 1)), c];
+    return [boiteP(1, h, w), new T3.Matrix4().compose(vPos.addVectors(vA, vB).multiplyScalar(0.5), qt, vEch.set(l, 1, 1)), c];
   }
 
   // Forme retournée : on en voit l'intérieur (coque d'une géode).
