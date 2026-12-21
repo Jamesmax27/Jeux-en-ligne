@@ -10155,7 +10155,8 @@ void main() {
           F.jeu.coach(T(coequipierEnJeu(e, moi) ? 'conseil.sortiEquipe' : 'conseil.sorti'), 4200);
         } else if (b === moi) {
           F.jouerSon('touche'); F.vibrer(30); S.secouer(0.1);
-          if (!vu('toucheFait')) F.jeu.coach(T('conseil.touche'), 3800);
+          // (Pas de conseil si je suis sorti au même instant : celui de ma sortie reste affiché.)
+          if (e.vi[moi] && !vu('toucheFait')) F.jeu.coach(T('conseil.touche'), 3800);
         } else if (vuIci) sonLimite('toucheLoin', 150);
         if (vuIci && e.eq[b] === e.eq[moi] && b !== moi && !vu('coequipierTouche')) F.jeu.coach(T('conseil.coequipier'), 3800);
       }
