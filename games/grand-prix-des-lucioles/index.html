@@ -10183,6 +10183,12 @@ void main() {
     if (aEnvoyer.length) { var x = aEnvoyer.shift(); envoyer(x[0], x[1]); }
     else if (file.length) travailler(ms);
   }
+  // Met les entrées nouveaux en tête de liste (file ou aEnvoyer), sans doublon.
+  function devant(liste, nouveaux) {
+    var reste = liste.filter(function (x) { return !nouveaux.some(function (y) { return y[0] === x[0] && y[1] === x[1]; }); });
+    liste.length = 0;
+    Array.prototype.push.apply(liste, nouveaux.concat(reste));
+  }
   function obstacles(ca, om) {
     var cle = ca * 32 + om;
     if (!G.obstacles[cle]) { G.obstacles[cle] = D.obstacles(O.piste(ca, om)); G.obstacles[cle].groupe.visible = false; R.scene.add(G.obstacles[cle].groupe); }
@@ -10494,11 +10500,14 @@ void main() {
       // Le circuit de la première manche maintenant ; les autres de la partie, peu à peu hors des courses
       // (rien pendant la première demi-seconde : la première image du jeu a déjà fort à faire).
       suivrePiste(e);
+      var aBatir = [], aEnv = [];
       (e.mc || []).forEach(function (ca) {
         var o = G.obstacles[ca * 32 + e.om];
-        if (!G.circuits[ca] || !o) file.push([ca, e.om]);
-        else if (!envoyes[ca] || !o.envoye) aEnvoyer.push([ca, e.om]);
+        if (!G.circuits[ca] || !o) aBatir.push([ca, e.om]);
+        else if (!envoyes[ca] || !o.envoye) aEnv.push([ca, e.om]);
       });
+      // Ils passent devant ceux d'une partie quittée avant la fin, gardés derrière pour plus tard.
+      devant(file, aBatir); devant(aEnvoyer, aEnv);
       PS.repos = performance.now() + 500;
       A.prechauffer();
     }
