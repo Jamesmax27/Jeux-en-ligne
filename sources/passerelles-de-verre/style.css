@@ -1,0 +1,140 @@
+/* Passerelles de Verre : thème de nuit sur les toits. Cartes de verre bleu nuit, liserés cyan comme les dalles
+   (ce qu'on touche), or des guirlandes et du toit d'arrivée (ce qui compte). La croix des flèches est en bas
+   au milieu (à gauche sur un écran couché) ; le rail de la traversée longe le bord droit, la jauge du rappel
+   est en bas à droite ; pendant que le chemin est montré, le compte à rebours monte en haut de l'écran pour
+   laisser voir la passerelle (classe pdv-memoire, posée par 20-scene). */
+:root {
+  --fond: #0b1030; --fond2: #1e1850; --carte: rgba(14, 18, 44, .96); --encre: #eef2ff; --titre: #ffe7a8; --accent: #8ff0ff; --accent2: #ffc857;
+  --vert: #6ff0a8; --rouge: #ff5d7a; --bleu: #5a9bff; --doux: #b8c4ff; --contour: #05071a;
+}
+#voile { background: linear-gradient(180deg, rgba(6, 8, 26, .2), rgba(6, 8, 26, .5) 70%, rgba(6, 8, 26, .82)); }
+.carte { background: var(--carte); border: 2px solid rgba(143, 240, 255, .42); box-shadow: 0 0 22px rgba(143, 240, 255, .16), 0 8px 0 rgba(0, 0, 0, .45); }
+.carte h2 { color: var(--titre); text-shadow: 0 0 10px rgba(255, 200, 87, .45); }
+
+/* Boutons : verre sombre, liseré cyan ; le grand bouton est doré comme les guirlandes. */
+.btn { background: linear-gradient(#243063, #141a3c); color: #fff; border: 2px solid var(--accent); box-shadow: 0 0 12px rgba(143, 240, 255, .25), 0 4px 0 #000;
+  text-shadow: 0 1px 2px #000; }
+.btn:active { box-shadow: 0 0 8px rgba(143, 240, 255, .3), 0 1px 0 #000; }
+.btn.bleu { background: linear-gradient(#22357a, #121c48); border-color: #7fb0ff; box-shadow: 0 0 12px rgba(90, 155, 255, .35), 0 4px 0 #000; }
+.btn.vert { background: linear-gradient(#1b4a44, #0e2824); border-color: var(--vert); box-shadow: 0 0 12px rgba(111, 240, 168, .3), 0 4px 0 #000; }
+.btn.clair { background: linear-gradient(#232a50, #151a36); border-color: rgba(238, 242, 255, .55); box-shadow: 0 4px 0 #000; }
+.btn.rouge { background: linear-gradient(#5a1a35, #2e0d1c); border-color: var(--rouge); box-shadow: 0 0 12px rgba(255, 93, 122, .35), 0 4px 0 #000; }
+.btn.gros { background: linear-gradient(135deg, #ffe08a, #ffc857 45%, #ff9f4a); color: #1a1230; text-shadow: none; border-color: #fff;
+  box-shadow: 0 0 22px rgba(255, 200, 87, .5), 0 5px 0 #000; }
+.btn:focus-visible { outline-color: var(--accent); }
+.choix .btn.actif { background: linear-gradient(135deg, #8ff0ff, #5a9bff); color: #071030; text-shadow: none; border-color: #fff; outline: 3px solid #fff; outline-offset: -6px; }
+
+/* Titre : lettres de verre éclairées par la ville. */
+#titre h1 { color: #f2fbff; -webkit-text-stroke: 2px var(--contour); text-shadow: 0 0 16px rgba(143, 240, 255, .85), 0 0 40px rgba(255, 200, 87, .4), 0 4px 0 rgba(0, 0, 0, .6); }
+#titre .accroche { color: #ffe7a8; text-shadow: 0 0 10px rgba(255, 200, 87, .55), 0 2px 4px #000; }
+
+/* Carrière */
+.niv { background: linear-gradient(#212a58, #141a3a); color: var(--encre); border: 2px solid rgba(143, 240, 255, .45); box-shadow: 0 4px 0 #000; }
+.niv .et { color: #48507a; }
+.niv .et span { color: #ffd34a; text-shadow: 0 0 6px rgba(255, 211, 74, .6); }
+.niv.ferme { background: #0f1430; color: #4a5078; border-color: #262c52; }
+.niv.prochain { background: linear-gradient(135deg, #ffe08a, #ffb347); color: #1a1230; border-color: #fff; }
+#carEtoiles, #leconInfo, .etiq, #entSuite, #choixAide, #choixClavier, #choixAttente, .equipe-choix .etat { color: var(--doux); }
+#leconScene { background: #0b1030; border: 2px solid rgba(143, 240, 255, .45); }
+#leconDefis li::before { color: #48507a; }
+#leconDefis li.fait::before { color: #ffd34a; }
+
+/* Salon et code */
+#trCode { color: var(--titre); text-shadow: 0 0 14px rgba(255, 200, 87, .6); }
+#trSieges i { background: #1e2550; border: 2px solid rgba(143, 240, 255, .5); }
+#trSieges i.pris { background: var(--accent); box-shadow: 0 0 10px rgba(143, 240, 255, .7); }
+#trNoms li { background: rgba(255, 255, 255, .07); border: 2px solid rgba(143, 240, 255, .5); color: #fff; }
+#trSaisie span { background: #0a0e26; color: var(--titre); border: 2px solid rgba(143, 240, 255, .6); }
+#trCodeMessage { color: #ff9ab0; }
+
+/* Bilan et entracte */
+#bilanTitre.gagne { color: var(--titre); text-shadow: 0 0 14px rgba(255, 200, 87, .65); }
+#bilanTitre.perdu { color: var(--doux); }
+#bilanEtoiles { color: #363d66; }
+#bilanEtoiles span { color: #ffd34a; text-shadow: 0 0 12px rgba(255, 211, 74, .7); }
+.stats div { background: rgba(255, 255, 255, .05); border: 1px solid rgba(143, 240, 255, .32); }
+.stats b { color: var(--titre); }
+#bilanListe .ligne, #entListe .ligne { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.ligne.moi { background: rgba(143, 240, 255, .14) !important; border-color: var(--accent) !important; }
+.ligne .pastille { border-color: rgba(255, 255, 255, .8); }
+
+/* Choix des équipes */
+.equipe-choix { background: #171d40; color: var(--encre); border: 2px solid rgba(143, 240, 255, .38); border-left: 14px solid var(--teinte); }
+.equipe-choix.mien { background: rgba(143, 240, 255, .14); }
+.equipe-choix kbd { border-color: rgba(255, 255, 255, .3); }
+.place.moi { background: #fff; color: var(--contour); }
+#choixSuite { color: var(--encre); }
+#choix, #pause { background: rgba(5, 7, 24, .6); }
+
+/* Jeu */
+.plaque { background: rgba(10, 13, 36, .8); border: 2px solid rgba(143, 240, 255, .38); }
+#b-pause { background: rgba(10, 13, 36, .86); border-color: rgba(143, 240, 255, .55); }
+.score-eq { border-color: rgba(255, 255, 255, .6); min-width: 30px; padding: 2px 6px; }
+.score-eq.moi { outline: 3px solid #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#annonce { color: #f2fbff; text-shadow: 0 0 18px rgba(143, 240, 255, .85), 0 0 34px rgba(255, 200, 87, .35), 0 5px 0 rgba(0, 0, 0, .5); }
+.pop.gros { color: #ffe7a8; text-shadow: 0 0 12px rgba(255, 200, 87, .8); }
+.etiq3d { background: rgba(8, 10, 30, .84); }
+.etiq3d.moi { background: #fff; color: var(--contour) !important; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+#coach { background: var(--carte); color: var(--encre); border: 2px solid rgba(255, 200, 87, .6); box-shadow: 0 0 16px rgba(255, 200, 87, .18), 0 4px 0 #000; }
+#clavier { background: rgba(14, 18, 44, .94); border: 1px solid rgba(143, 240, 255, .4); }
+
+/* Croix à quatre directions : verre sombre et flèches cyan. */
+#fleches .fl { background: rgba(14, 18, 44, .72); border: 2px solid rgba(143, 240, 255, .6); box-shadow: 0 0 10px rgba(143, 240, 255, .18), 0 4px 0 rgba(0, 0, 0, .4); }
+#fleches .fl svg path { fill: #c9f8ff; }
+#fleches .fl.appui { background: rgba(143, 240, 255, .45); }
+
+/* Rail de la traversée : du balcon (en bas) au toit d'arrivée (en haut), un point par funambule. */
+#rail { position: absolute; right: calc(5px + var(--d)); top: calc(104px + var(--h)); bottom: calc(96px + var(--b)); width: 18px; pointer-events: none; }
+#rail .rail-ligne { position: absolute; left: 7px; top: 0; bottom: 0; width: 4px; border-radius: 2px;
+  background: linear-gradient(#ffc857, rgba(143, 240, 255, .5) 14%, rgba(143, 240, 255, .25)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+#rail .rail-arrivee { position: absolute; left: 1px; top: -10px; width: 16px; height: 10px; border-radius: 8px 8px 3px 3px; background: #ffe7a8; border: 2px solid #ffc857;
+  box-shadow: 0 0 8px rgba(255, 200, 87, .7); }
+#rail .rail-depart { position: absolute; left: 2px; bottom: -3px; width: 14px; height: 4px; border-radius: 2px; background: var(--accent); }
+#rail .rail-pt { position: absolute; left: 3px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; border: 2px solid #05071a; transition: opacity .2s; }
+#rail .rail-pt.moi { left: 0; width: 18px; height: 18px; margin-top: -9px; border: 3px solid #fff; z-index: 2; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
+#rail .rail-pt.chute { opacity: .45; }
+
+/* Jauge du rappel : un anneau qui se remplit jusqu'au prochain rappel, un œil au milieu ; il brille quand le
+   chemin se rallume. */
+#rappel { position: absolute; right: calc(28px + var(--d)); bottom: calc(18px + var(--b)); width: 60px; height: 60px; border-radius: 50%; pointer-events: none;
+  background: rgba(10, 13, 36, .82); box-shadow: 0 0 0 2px rgba(143, 240, 255, .35), 0 4px 0 rgba(0, 0, 0, .4); }
+#rappel.cache { display: none; }
+#rappel svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#rappel circle { fill: none; stroke-width: 4.5; }
+#rappel .fond { stroke: rgba(255, 255, 255, .15); }
+#rappel .arc { stroke: #ffc857; stroke-linecap: round; stroke-dasharray: 100.5; stroke-dashoffset: 100.5; }
+#rappel .oeil { position: absolute; left: 50%; top: 50%; width: 26px; height: 15px; margin: -7.5px 0 0 -13px; border-radius: 50% / 60%; background: #e8ecff; }
+#rappel .oeil::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #10163a; }
+#rappel.vif { box-shadow: 0 0 0 2px #8ff0ff, 0 0 22px rgba(143, 240, 255, .9), 0 4px 0 rgba(0, 0, 0, .4); animation: pdv-vif .5s ease-in-out infinite alternate; }
+#rappel.vif .arc { stroke: #8ff0ff; stroke-dashoffset: 0 !important; }
+#rappel.vif .oeil { background: #8ff0ff; }
+@keyframes pdv-vif { to { transform: scale(1.1); } }
+
+/* « Retiens le chemin ! » pendant qu'il est montré ; le compte à rebours, plus petit, monte au-dessus. */
+#retiens { display: none; position: absolute; left: 50%; top: calc(168px + var(--h)); transform: translateX(-50%); padding: 6px 16px; border-radius: 999px;
+  background: rgba(10, 13, 36, .86); border: 2px solid #8ff0ff; color: #dffbff; font-weight: 900; font-size: 1.05rem; white-space: nowrap;
+  box-shadow: 0 0 16px rgba(143, 240, 255, .45), 0 4px 0 rgba(0, 0, 0, .4); animation: pdv-respire 1.1s ease-in-out infinite alternate; }
+@keyframes pdv-respire { from { box-shadow: 0 0 8px rgba(143, 240, 255, .3), 0 4px 0 rgba(0, 0, 0, .4); } to { box-shadow: 0 0 22px rgba(143, 240, 255, .75), 0 4px 0 rgba(0, 0, 0, .4); } }
+body.pdv-memoire #retiens { display: block; }
+body.pdv-memoire #annonce.gros { top: calc(92px + var(--h)); font-size: clamp(2.4rem, 11vw, 3.4rem); }
+
+/* Téléphone droit : la croix est en bas au milieu ; le conseil passe en haut, sous les places. */
+@media (orientation: portrait) {
+  #coach { top: calc(104px + var(--h)); bottom: auto; width: min(420px, calc(100% - 64px)); }
+}
+/* Écran couché : la croix est en bas à gauche ; le conseil passe dans la marge de gauche, au-dessus d'elle. */
+@media (orientation: landscape) {
+  #coach { left: calc(14px + var(--g)); right: auto; transform: none; bottom: calc(210px + var(--b)); width: min(300px, 26vw); text-align: left; }
+  body:not(.tactile) #coach { bottom: calc(28px + var(--b)); }
+  #retiens { top: auto; bottom: calc(16px + var(--b)); }
+  body.pdv-memoire #annonce.gros { top: calc(96px + var(--h)); font-size: 2.6rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach { bottom: auto; top: calc(64px + var(--h)); font-size: .86rem; padding: 6px 10px; }
+  #rail { top: calc(60px + var(--h)); bottom: calc(86px + var(--b)); }
+  #rappel { width: 52px; height: 52px; right: calc(26px + var(--d)); bottom: calc(14px + var(--b)); }
+  #retiens { font-size: .95rem; }
+  body.pdv-memoire #annonce.gros { top: calc(50px + var(--h)); font-size: 2.3rem; }
+}
+/* Les ronds des places tiennent sur une ligne (huit funambules). */
+#hudScores { width: max-content; }
