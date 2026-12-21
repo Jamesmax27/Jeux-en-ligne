@@ -98,19 +98,24 @@
   }
 
   // --- Nuages des manches : bâtis une fois par forme (carte et taille), gardés ensuite ----------------------
-  function nuageDe(ca, H) {
+  function nuageDe(ca, H, sansPrechauffer) {
     var cle = ca + ':' + H;
     if (!G.nuages[cle]) {
       var n = D.nuage(ca, H);
       n.groupe.visible = false; R.scene.add(n.groupe);
       n.cadre = pointsCadre(n.f);
       G.nuages[cle] = n;
-      A.prechauffer();
+      if (!sansPrechauffer) A.prechauffer();
     }
     return G.nuages[cle];
   }
-  // Tous les nuages de la partie, dès l'entrée (rien n'est bâti pendant une manche).
-  function preparerNuages(e) { for (var i = 0; i < e.mc.length; i++) nuageDe(e.mc[i], e.HC); }
+  // Tous les nuages de la partie, dès l'entrée (rien n'est bâti pendant une manche), puis un seul
+  // préchauffage. Fabrication rapide (fusionVite du décor) : quelques dizaines de millisecondes en tout.
+  function preparerNuages(e) {
+    var neuf = false;
+    for (var i = 0; i < e.mc.length; i++) { if (!G.nuages[e.mc[i] + ':' + e.HC]) neuf = true; nuageDe(e.mc[i], e.HC, true); }
+    if (neuf) A.prechauffer();
+  }
   var NU = { cle: '', hs: 0, man: -1 };
   function suivreNuage(e) {
     var cle = e.ca + ':' + e.HC;

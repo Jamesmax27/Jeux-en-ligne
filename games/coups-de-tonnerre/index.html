@@ -8941,7 +8941,75 @@ void main() {
   }
   D.additif = additif;
   // Dégradé de haut en bas d'une forme (sommets clairs en haut) : teinte de fusion.
-  function degrade(bas, haut) { return function (x, y, z, nx, ny) { return A.melange(bas, haut, (ny + 1) / 2); }; }
+  function degrade(bas, haut) {
+    var f = function (x, y, z, nx, ny) { return A.melange(bas, haut, (ny + 1) / 2); };
+    f.bas = bas; f.haut = haut;                    // lus par fusionVite (calcul direct, sans appel par sommet)
+    return f;
+  }
+
+  // Fusion rapide (nuages des manches). A.fusion (enveloppe) recopie chaque forme, la déplace, puis la relit
+  // sommet par sommet : sûr, mais un nuage à 8 compte 110 000 sommets, soit une demi-seconde d'un seul bloc
+  // à l'entrée dans la partie. Ici, le même résultat est écrit directement dans des tableaux typés :
+  //  - positions déplacées par la matrice ;
+  //  - normales par l'inverse transposée de sa partie 3 × 3 (cofacteurs), puis normalisées ;
+  //  - dégradé calculé dans l'espace linéaire, comme A.melange (sans l'arrondi à 8 bits, invisible).
+  // Élément : [forme, matrice ou null, teinte, uvSol] ; uvSol : coordonnées d'image prises au sol (x / 4, −z / 4).
+  var IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  var cBas = new T3.Color(), cHaut = new T3.Color(), cUni = new T3.Color();
+  function fusionVite(liste, avecUv) {
+    var nS = 0, nI = 0, k, i, j;
+    for (k = 0; k < liste.length; k++) {
+      var g0 = liste[k][0];
+      nS += g0.attributes.position.count; nI += g0.index ? g0.index.count : g0.attributes.position.count;
+    }
+    var pos = new Float32Array(nS * 3), nor = new Float32Array(nS * 3), col = new Float32Array(nS * 3);
+    var uv = avecUv ? new Float32Array(nS * 2) : null, idx = nS > 65535 ? new Uint32Array(nI) : new Uint16Array(nI);
+    var s = 0, ii = 0;
+    for (k = 0; k < liste.length; k++) {
+      var x = liste[k], g = x[0], t = x[2], uvSol = !!x[3], cnt = g.attributes.position.count;
+      var P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : null;
+      var e = x[1] ? x[1].elements : IDENT;
+      var a11 = e[0], a21 = e[1], a31 = e[2], a12 = e[4], a22 = e[5], a32 = e[6], a13 = e[8], a23 = e[9], a33 = e[10];
+      var tx = e[12], ty = e[13], tz = e[14];
+      var c11 = a22 * a33 - a23 * a32, c12 = a23 * a31 - a21 * a33, c13 = a21 * a32 - a22 * a31;
+      var c21 = a13 * a32 - a12 * a33, c22 = a11 * a33 - a13 * a31, c23 = a12 * a31 - a11 * a32;
+      var c31 = a12 * a23 - a13 * a22, c32 = a13 * a21 - a11 * a23, c33 = a11 * a22 - a12 * a21;
+      var deg = typeof t === 'function' && t.bas !== undefined, fn = typeof t === 'function' && !deg;
+      if (deg) { cBas.setHex(t.bas); cHaut.setHex(t.haut); } else if (!fn) cUni.setHex(t === undefined ? 0xffffff : t);
+      for (i = 0; i < cnt; i++) {
+        var i3 = i * 3, px = P[i3], py = P[i3 + 1], pz = P[i3 + 2], nx = N[i3], ny = N[i3 + 1], nz = N[i3 + 2];
+        var X = a11 * px + a12 * py + a13 * pz + tx, Y = a21 * px + a22 * py + a23 * pz + ty, Z = a31 * px + a32 * py + a33 * pz + tz;
+        var NX = c11 * nx + c12 * ny + c13 * nz, NY = c21 * nx + c22 * ny + c23 * nz, NZ = c31 * nx + c32 * ny + c33 * nz;
+        var l = Math.sqrt(NX * NX + NY * NY + NZ * NZ) || 1;
+        NX /= l; NY /= l; NZ /= l;
+        var o = (s + i) * 3;
+        pos[o] = X; pos[o + 1] = Y; pos[o + 2] = Z;
+        nor[o] = NX; nor[o + 1] = NY; nor[o + 2] = NZ;
+        if (deg) {
+          var f = (NY + 1) / 2; f = f < 0 ? 0 : f > 1 ? 1 : f;
+          col[o] = cBas.r + (cHaut.r - cBas.r) * f; col[o + 1] = cBas.g + (cHaut.g - cBas.g) * f; col[o + 2] = cBas.b + (cHaut.b - cBas.b) * f;
+        } else {
+          if (fn) cUni.setHex(t(X, Y, Z, NX, NY, NZ));
+          col[o] = cUni.r; col[o + 1] = cUni.g; col[o + 2] = cUni.b;
+        }
+        if (avecUv) {
+          var o2 = (s + i) * 2;
+          if (uvSol) { uv[o2] = X / 4; uv[o2 + 1] = -Z / 4; }
+          else if (U) { uv[o2] = U[i * 2]; uv[o2 + 1] = U[i * 2 + 1]; }
+        }
+      }
+      if (g.index) { var I = g.index.array, nIdx = g.index.count; for (j = 0; j < nIdx; j++) idx[ii++] = I[j] + s; }
+      else for (j = 0; j < cnt; j++) idx[ii++] = j + s;
+      s += cnt;
+    }
+    var r = new T3.BufferGeometry();
+    r.setAttribute('position', new T3.BufferAttribute(pos, 3));
+    r.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+    r.setAttribute('color', new T3.BufferAttribute(col, 3));
+    if (avecUv) r.setAttribute('uv', new T3.BufferAttribute(uv, 2));
+    r.setIndex(new T3.BufferAttribute(idx, 1));
+    return r;
+  }
 
   // --- Textures peintes par le code ---------------------------------------------------------------------
   // Dessus du nuage : des bouffées rondes, claires au sommet et ombrées dessous, en carrelage (4 m de côté).
@@ -9123,6 +9191,19 @@ void main() {
   function sidDe(f, id) { var r = f.r[id]; return r >= 2 ? r : r === 1 ? 100 + f.p[id] : 200; }
   D.etape = function (e, f, sid) { return sid < 100 ? f.RM - sid : sid < 200 ? e.nr + e.po[sid - 100] : e.nr + 4; };
   var COULEUR_EMISSIVE = 0x2a2358;
+  // Formes communes à tous les nuages, bâties une fois : la bouffée (dessous et bourrelets) et la dalle d'une
+  // case, couchée au sol, avec un léger bombé au milieu (normales calculées sur ce bombé).
+  var formeBouffee = null, formeDalle = null;
+  function bouffeeNuage() { return formeBouffee || (formeBouffee = sphere(1, 9, 6)); }
+  function dalleNuage() {
+    if (formeDalle) return formeDalle;
+    var pl = new T3.PlaneGeometry(1, 1, 2, 2), p;
+    pl.rotateX(-PI / 2);
+    p = pl.attributes.position;
+    for (var k = 0; k < p.count; k++) if (Math.abs(p.getX(k)) < 0.01 && Math.abs(p.getZ(k)) < 0.01) p.setY(k, 0.03);
+    pl.computeVertexNormals();
+    return (formeDalle = pl);
+  }
   D.nuage = function (ca, H) {
     if (!formes) fabriquer();
     var f = O.forme(ca, H), n = f.n, g = new T3.Group();
@@ -9134,7 +9215,7 @@ void main() {
       groupes[sid] = G; ordre.push(sid);
       return G;
     }
-    var bouffee = sphere(1, 9, 6);
+    var bouffee = bouffeeNuage(), dalle = dalleNuage();
     function solide(i, j) { if (i < -H || i > H || j < -H || j > H) return false; return f.s[(j + H) * n + (i + H)] === 1; }
     for (var j = -H; j <= H; j++) for (var i = -H; i <= H; i++) {
       var id = (j + H) * n + (i + H);
@@ -9142,16 +9223,7 @@ void main() {
       var sid = sidDe(f, id), G = groupe(sid);
       G.cases.push(i, j);
       // Dessus : une dalle de 1 m, coordonnées d'image prises au sol (le carrelage se suit d'une case à l'autre).
-      var pl = new T3.PlaneGeometry(1, 1, 2, 2);
-      pl.rotateX(-PI / 2); pl.translate(i, 0, j);
-      var p = pl.attributes.position, uv = pl.attributes.uv;
-      for (var k = 0; k < p.count; k++) {
-        uv.setXY(k, p.getX(k) / 4, -p.getZ(k) / 4);
-        // Léger bombé au milieu de la case.
-        if (Math.abs(p.getX(k) - i) < 0.01 && Math.abs(p.getZ(k) - j) < 0.01) p.setY(k, 0.03);
-      }
-      pl.computeVertexNormals();
-      G.dessus.push([pl, null, 0xffffff]);
+      G.dessus.push([dalle, M(i, 0, j), 0xffffff, true]);
       // Dessous : une grosse bouffée sombre (le nuage a de l'épaisseur).
       var h = hash(i * 31 + j * 17 + ca * 7);
       G.dessus.push([bouffee, M(i, -0.42 - h * 0.12, j, 0, h * 3, 0, 0.66, 0.42, 0.66), degrade(0x4a4478, 0xb9b3dc)]);
@@ -9185,10 +9257,10 @@ void main() {
     var matPierre = null;
     ordre.forEach(function (sid) {
       var G = groupes[sid];
-      var base = maille(A.fusion(G.dessus, { uv: true }), G.mat);
+      var base = maille(fusionVite(G.dessus, true), G.mat);
       base.receiveShadow = true; G.g.add(base);
       Object.keys(G.bords).forEach(function (cle) {
-        var m = maille(A.fusion(G.bords[cle], { uv: true }), G.mat);
+        var m = maille(fusionVite(G.bords[cle], true), G.mat);
         m.receiveShadow = true; m.visible = false; m.userData.autre = +cle;
         G.g.add(m); G.maillesBords.push(m);
       });
@@ -9460,19 +9532,24 @@ void main() {
   }
 
   // --- Nuages des manches : bâtis une fois par forme (carte et taille), gardés ensuite ----------------------
-  function nuageDe(ca, H) {
+  function nuageDe(ca, H, sansPrechauffer) {
     var cle = ca + ':' + H;
     if (!G.nuages[cle]) {
       var n = D.nuage(ca, H);
       n.groupe.visible = false; R.scene.add(n.groupe);
       n.cadre = pointsCadre(n.f);
       G.nuages[cle] = n;
-      A.prechauffer();
+      if (!sansPrechauffer) A.prechauffer();
     }
     return G.nuages[cle];
   }
-  // Tous les nuages de la partie, dès l'entrée (rien n'est bâti pendant une manche).
-  function preparerNuages(e) { for (var i = 0; i < e.mc.length; i++) nuageDe(e.mc[i], e.HC); }
+  // Tous les nuages de la partie, dès l'entrée (rien n'est bâti pendant une manche), puis un seul
+  // préchauffage. Fabrication rapide (fusionVite du décor) : quelques dizaines de millisecondes en tout.
+  function preparerNuages(e) {
+    var neuf = false;
+    for (var i = 0; i < e.mc.length; i++) { if (!G.nuages[e.mc[i] + ':' + e.HC]) neuf = true; nuageDe(e.mc[i], e.HC, true); }
+    if (neuf) A.prechauffer();
+  }
   var NU = { cle: '', hs: 0, man: -1 };
   function suivreNuage(e) {
     var cle = e.ca + ':' + e.HC;
