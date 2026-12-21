@@ -234,7 +234,38 @@ export default async function essais({ TR, sim, ok, probleme }) {
         if (!e.vi[0] || e.px[0] !== dep[0] || e.py[0] !== dep[1]) faux.push('à la manche suivante, il ne revient pas à sa place');
       }
       if (faux.length) probleme('spectateur', faux.join(' ; '));
-      else ok('spectateur : touché, on regarde depuis le rebord sans bouger ni sauter ni charger, et l\'on revient à sa place à la manche suivante');
+      else ok('spectateur : touché, on regarde depuis le rebord sans bouger ni sauter ni charger, et l\'on revient sur le cadran, à sa place de départ, à la manche suivante');
+    }
+
+    // 8 bis. En ligne, les places de départ tournent à chaque manche : à 4 et à 8, chacun part de trois places
+    // différentes sur les trois manches (à 2, on change de côté) ; les coéquipiers restent côte à côte.
+    {
+      const faux = [];
+      for (const mode of ['duel', 'chacun4', 'chacun8', 'equipes', 'duos']) {
+        const n = sim.modes[mode].equipes.length;
+        const s = new TR.Simulation(sim, 31, { mode, camps: n, ctl: new Array(n).fill(3) }), e = s.etat, places = [];
+        while (!s.resultat && s.k() < 20000) {
+          s.avancer([]);
+          if (e.ph === 1 && places.length === e.man) places.push(Array.from(e.sd).slice(0, n));
+        }
+        if (places.length !== 3) { faux.push(`${mode} : ${places.length} manches vues`); continue; }
+        for (let c = 0; c < n; c++) {
+          const p = places.map((l) => l[c]);
+          if (n >= 4 ? new Set(p).size !== 3 : p[0] === p[1]) faux.push(`${mode} : places du camp ${c} ${p.join(', ')}`);
+        }
+        for (const l of places) {
+          if (new Set(l).size !== n) faux.push(`${mode} : deux camps à la même place`);
+          // Une équipe occupe des places qui se suivent (en tournant autour du cadran).
+          for (let t = 0; t < n; t++) {
+            const pl = l.filter((x, c) => e.eq[c] === t);
+            if (pl.length < 2) continue;
+            const suit = pl.filter((x) => pl.includes((x + 1) % n)).length;
+            if (suit !== pl.length - 1) faux.push(`${mode} : équipe ${t} pas côte à côte (${pl.join(', ')})`);
+          }
+        }
+      }
+      if (faux.length) probleme('places qui tournent', faux.join(' ; '));
+      else ok('places qui tournent : en ligne, à 4 et à 8, chacun part de trois places différentes sur les trois manches (à 2, on change de côté) ; les coéquipiers restent côte à côte');
     }
 
     // 9. La dernière équipe en jeu gagne : la manche continue tant que deux équipes ont quelqu'un debout, et
