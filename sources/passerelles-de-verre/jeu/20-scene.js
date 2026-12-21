@@ -569,6 +569,8 @@
     if (e.ph === 0 && c !== moiCourant) return null;
     var q = ecran(p.g.position.x, p.g.position.y + 1.62, p.g.position.z);
     if (q && q.y < (R.h <= 520 ? 44 : 100)) return null;
+    // Funambule sorti de l'écran par le bas ou sur un côté : pas de bout d'étiquette au bord de l'écran.
+    if (q && (q.y > R.h - 4 || q.x < -20 || q.x > R.l + 20)) return null;
     return q;
   };
 
