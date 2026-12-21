@@ -11,8 +11,9 @@
  * joueur sans tourner.
  *
  * Repère : la simulation compte en millièmes (x vers la droite, y vers le bas) ; ici x = x / 1000,
- * z = y / 1000, y vers le haut. Aucune forme ni matière n'est créée pendant une manche : les nuages des
- * manches sont bâtis à l'entrée dans la partie, tout le reste au démarrage.
+ * z = y / 1000, y vers le haut. Aucune forme ni matière n'est créée pendant une manche : le nuage de la
+ * première manche est bâti à l'entrée dans la partie, ceux des suivantes pendant l'entracte, tout le reste
+ * au démarrage.
  */
 (function () {
   'use strict';
@@ -109,12 +110,18 @@
     }
     return G.nuages[cle];
   }
-  // Tous les nuages de la partie, dès l'entrée (rien n'est bâti pendant une manche), puis un seul
-  // préchauffage. Fabrication rapide (fusionVite du décor) : quelques dizaines de millisecondes en tout.
-  function preparerNuages(e) {
-    var neuf = false;
-    for (var i = 0; i < e.mc.length; i++) { if (!G.nuages[e.mc[i] + ':' + e.HC]) neuf = true; nuageDe(e.mc[i], e.HC, true); }
-    if (neuf) A.prechauffer();
+  // À l'entrée, seul le nuage de la première manche est bâti (suivreNuage). Ceux des manches suivantes
+  // le sont pendant l'entracte : jamais sur ses premières images (le panneau arrive), un nuage par image,
+  // puis le préchauffage à l'image d'après. Chaque morceau prend de 10 à 30 ms. Si l'entracte manque
+  // (reprise en pleine partie), suivreNuage bâtit le nuage au besoin, comme avant.
+  var PREP = { n: 0, chauffer: false };
+  function preparerSuite(e) {
+    if (e.ph !== 2) { PREP.n = 0; return; }
+    if (++PREP.n < 20) return;
+    if (PREP.chauffer) { PREP.chauffer = false; A.prechauffer(); return; }
+    for (var i = 0; i < e.mc.length; i++) {
+      if (!G.nuages[e.mc[i] + ':' + e.HC]) { nuageDe(e.mc[i], e.HC, true); PREP.chauffer = true; return; }
+    }
   }
   var NU = { cle: '', hs: 0, man: -1 };
   function suivreNuage(e) {
@@ -563,12 +570,14 @@
   // --- Partie ------------------------------------------------------------------------------------------
   S.entrer = function (e) {
     NU.cle = ''; NU.man = -1; cadre.cle = ''; cadre.pret = false; S.modeAffiche = false;
-    if (e) { preparerNuages(e); suivreNuage(e); }
+    PREP.n = 0; PREP.chauffer = false;
+    if (e) suivreNuage(e);
   };
   S.quitter = function () { };
   S.dessiner = function (e, prec, alpha, M, dt) {
     var t = performance.now() / 1000, moi = M ? M.moi : -1;
     suivreNuage(e);
+    preparerSuite(e);
     secousse.f = Math.max(0, secousse.f - dt * 1.4);
     majEsprits(e, prec, alpha, moi, t, dt);
     placerCamera(e, S.cote(e, moi), moi, dt);

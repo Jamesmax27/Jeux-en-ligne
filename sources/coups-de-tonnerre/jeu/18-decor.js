@@ -51,7 +51,9 @@
       nS += g0.attributes.position.count; nI += g0.index ? g0.index.count : g0.attributes.position.count;
     }
     var pos = new Float32Array(nS * 3), nor = new Float32Array(nS * 3), col = new Float32Array(nS * 3);
-    var uv = avecUv ? new Float32Array(nS * 2) : null, idx = nS > 65535 ? new Uint32Array(nI) : new Uint16Array(nI);
+    // Indices toujours écrits en 32 bits (une boucle d'un seul type reste rapide ; avec deux types, la
+    // première grande forme à 8 esprits la faisait repartir au ralenti), ramenés à 16 bits à la fin si possible.
+    var uv = avecUv ? new Float32Array(nS * 2) : null, idx = new Uint32Array(nI);
     var s = 0, ii = 0;
     for (k = 0; k < liste.length; k++) {
       var x = liste[k], g = x[0], t = x[2], uvSol = !!x[3], cnt = g.attributes.position.count;
@@ -95,7 +97,7 @@
     r.setAttribute('normal', new T3.BufferAttribute(nor, 3));
     r.setAttribute('color', new T3.BufferAttribute(col, 3));
     if (avecUv) r.setAttribute('uv', new T3.BufferAttribute(uv, 2));
-    r.setIndex(new T3.BufferAttribute(idx, 1));
+    r.setIndex(new T3.BufferAttribute(nS > 65535 ? idx : new Uint16Array(idx), 1));
     return r;
   }
 
