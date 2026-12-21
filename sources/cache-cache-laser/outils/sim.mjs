@@ -139,25 +139,30 @@ if (quoi === 'cartes') {
     }
     console.log(`duel niveau ${a} contre ${b} : ${g} / ${2 * N} (nuls ${nuls}) · partie ${(duree / 2 / N / 20).toFixed(0)} s`);
   }
-  // Manche de duel entre robots égaux : durée jusqu'à la touche.
-  for (const f of [2, 3, 5]) {
+  // Manches d'un duel en ligne (manches de 50 s) entre robots de même force : durée jusqu'à la touche,
+  // manches finies au chrono sans touche.
+  for (const [niv, f] of [[1, 2], [2, 3], [3, 5]]) {
     const durees = [];
     let chrono = 0;
-    for (let i = 1; i <= 60; i++) {
-      const s = new TR.Simulation(sim, (i * 40503) >>> 0, { niv: 16, ctl: [1, 1] });
-      s.etat.fo[0] = f; s.etat.fo[1] = f;
-      let t0 = -1;
-      while (!s.resultat && s.k() < 5000) {
+    for (let i = 1; i <= 40; i++) {
+      const cfg = TR.configMode(sim, { mode: 'duel', niveau: niv }, 0, i * 40503);
+      cfg.ctl = [niv, niv];
+      const s = new TR.Simulation(sim, (i * 40503) >>> 0, cfg);
+      let ph = -1, t0 = 0;
+      while (!s.resultat && s.k() < 40000) {
         s.avancer([]);
-        if (s.etat.ph === 1 && t0 < 0) t0 = s.k();
-        if (s.etat.ph === 2) break;
+        const e = s.etat;
+        if (e.ph === 1 && ph !== 1) t0 = e.k;
+        if (e.ph !== 1 && ph === 1) {
+          durees.push((e.k - t0) * O.TICK / 1000);
+          if (O.equipeEnJeu(e, 0) && O.equipeEnJeu(e, 1)) chrono++;
+        }
+        ph = e.ph;
       }
-      const e = s.etat;
-      if (O.equipeEnJeu(e, 0) && O.equipeEnJeu(e, 1)) chrono++;
-      durees.push((s.k() - t0) / 20);
     }
     durees.sort((x, y) => x - y);
-    console.log(`manche de duel (niveau 16), forces ${f} contre ${f} : médiane ${durees[30].toFixed(1)} s, 10e centile ${durees[6].toFixed(1)} s, 90e ${durees[54].toFixed(1)} s, au chrono ${chrono} / 60`);
+    const q = (p) => durees[Math.floor(p * (durees.length - 1))].toFixed(1);
+    console.log(`manche de duel en ligne, forces ${f} contre ${f} : ${durees.length} manches, médiane ${q(0.5)} s, 10e centile ${q(0.1)} s, 90e ${q(0.9)} s, finies au chrono sans sortie ${chrono}`);
   }
 } else if (quoi === 'niveaux') {
   const N = Number(process.argv[3]) || 100;
