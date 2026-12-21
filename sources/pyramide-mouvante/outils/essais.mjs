@@ -438,7 +438,11 @@ export default async function essais({ TR, sim, ok, probleme }) {
         for (const v of nouveaux) {
           if (v[2] === EV.CHOC || v[2] === EV.DOUBLE) {
             coups++;
-            if (!O.vue(e, L, e.px[v[3]], e.py[v[3]], e.px[v[4]], e.py[v[4]], 1)) faux.push(`${carte} : coup à travers un mur`);
+            // Le coup se joue avant les trappes : si l'un des deux a pris un passage secret juste après, on
+            // regarde où ils étaient au début du tick.
+            const [, , ax, ay] = cases[v[3]], [, , bx, by] = cases[v[4]];
+            const vu = teleporte.has(v[3]) || teleporte.has(v[4]) ? O.vue(e, L, ax, ay, bx, by, 1) : O.vue(e, L, e.px[v[3]], e.py[v[3]], e.px[v[4]], e.py[v[4]], 1);
+            if (!vu) faux.push(`${carte} : coup à travers un mur`);
           }
         }
         // Scarabées apparus (places passées de libre à posé : les lâchés passent par le vol).
