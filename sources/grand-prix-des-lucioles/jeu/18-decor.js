@@ -29,7 +29,108 @@
     return new T3.MeshBasicMaterial(Object.assign({ color: couleur, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }, o || {}));
   }
   D.additif = additif;
-  var mel = A.melange;
+  // --- Couleurs et fusion rapides ---------------------------------------------------------------------
+  // Un circuit réunit 120 000 à 200 000 sommets : avec A.melange et A.fusion de l'enveloppe, le bâtir prenait
+  // 0,5 à 0,9 s (première entrée dans une partie figée 2,5 s). Les deux fonctions ci-dessous donnent EXACTEMENT
+  // le même résultat (mêmes calculs dans le même ordre que Three.js r187, vérifié octet par octet sur les 8
+  // circuits), mais : les teintes déjà converties sont gardées (une conversion coûte trois puissances), le retour
+  // en teinte se fait sans passer par un objet Color, et la fusion écrit directement dans des tableaux typés au
+  // lieu de cloner chaque forme.
+  var cMel = new T3.Color(), linCache = new Map();
+  function lineaire(h) {                           // teinte (sRGB) → composantes de travail, comme Color.setHex
+    var c = linCache.get(h);
+    if (!c) { cMel.setHex(h); c = [cMel.r, cMel.g, cMel.b]; linCache.set(h, c); }
+    return c;
+  }
+  // Une composante de travail → 0..255, comme Color.getHex (conversion vers le sRGB puis arrondi borné).
+  function octetCalcule(r) {
+    var x = (r < 0.0031308 ? r * 12.92 : 1.055 * Math.pow(r, 0.41666) - 0.055) * 255;
+    return Math.round(Math.max(0, Math.min(255, x)));
+  }
+  // De 0 à 1, c'est un escalier de 256 marches : le bord de chaque marche est cherché une fois (dichotomie
+  // poussée jusqu'à deux nombres voisins, donc exacte) ; DEPART donne la marche au début de chacune des 4 096
+  // cases de 0 à 1 (une case ne franchit jamais plus d'une marche). Quatre fois plus rapide, même résultat
+  // (vérifié sur 30 millions de valeurs et au ras de chaque bord).
+  var MARCHES = new Float64Array(257), DEPART = new Uint8Array(4097);
+  (function () {
+    for (var k = 1; k < 256; k++) {
+      var lo = 0, hi = 1;
+      for (;;) { var m = (lo + hi) / 2; if (m <= lo || m >= hi) break; if (octetCalcule(m) >= k) hi = m; else lo = m; }
+      MARCHES[k] = hi;
+    }
+    MARCHES[256] = Infinity;
+    for (var i = 0; i <= 4096; i++) DEPART[i] = octetCalcule(i / 4096);
+  })();
+  function octet(r) {
+    if (!(r >= 0 && r <= 1)) return octetCalcule(r);
+    var o = DEPART[(r * 4096) | 0];
+    while (MARCHES[o + 1] <= r) o++;
+    return o;
+  }
+  // Même calcul que A.melange : setHex(a).lerp(setHex(b), f borné).getHex().
+  function mel(a, b, f) {
+    f = f < 0 ? 0 : f > 1 ? 1 : f;
+    var p = lineaire(a), q = lineaire(b);
+    return octet(p[0] + (q[0] - p[0]) * f) * 65536 + octet(p[1] + (q[1] - p[1]) * f) * 256 + octet(p[2] + (q[2] - p[2]) * f);
+  }
+  D.mel = mel;
+  var matNormale = new T3.Object3D().normalMatrix;      // une Matrix3 (le Three.js réduit n'exporte pas la classe)
+  // Fusion par morceaux : même résultat que A.fusion(liste, o) de l'enveloppe ; avancer(limite) travaille jusqu'à l'heure
+  // limite (performance.now()), puis rend la main ; geo() rend la forme une fois tout écrit.
+  function Fusion(liste, o) {
+    var avecUv = !!(o && o.uv), nv = 0, ni = 0, i;
+    for (i = 0; i < liste.length; i++) { var g0 = liste[i][0], n0 = g0.attributes.position.count; nv += n0; ni += g0.index ? g0.index.count : n0; }
+    var pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = avecUv ? new Float32Array(nv * 2) : null;
+    var idx = nv - 1 >= 65535 ? new Uint32Array(ni) : new Uint16Array(ni);      // comme setIndex d'un tableau
+    var a = 0, v = 0, q = 0, geo = null;
+    function forme(x) {
+      var g = x[0], m = x[1], t = x[2], P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv;
+      var ix = g.index, cnt = g.attributes.position.count, fn = typeof t === 'function', c = fn ? null : lineaire(t === undefined ? 0xffffff : t);
+      var e = null, ne = null, j, k;
+      if (m) { e = m.elements; matNormale.getNormalMatrix(m); ne = matNormale.elements; }
+      for (j = 0; j < cnt; j++) {
+        var o3 = (v + j) * 3, j3 = j * 3, px = P[j3], py = P[j3 + 1], pz = P[j3 + 2], nx = N[j3], ny = N[j3 + 1], nz = N[j3 + 2];
+        if (m) {
+          // Vector3.applyMatrix4, puis applyMatrix3 de la matrice normale et normalize (BufferGeometry.applyMatrix4).
+          var w = 1 / (e[3] * px + e[7] * py + e[11] * pz + e[15]);
+          pos[o3] = (e[0] * px + e[4] * py + e[8] * pz + e[12]) * w;
+          pos[o3 + 1] = (e[1] * px + e[5] * py + e[9] * pz + e[13]) * w;
+          pos[o3 + 2] = (e[2] * px + e[6] * py + e[10] * pz + e[14]) * w;
+          var NX = ne[0] * nx + ne[3] * ny + ne[6] * nz, NY = ne[1] * nx + ne[4] * ny + ne[7] * nz, NZ = ne[2] * nx + ne[5] * ny + ne[8] * nz;
+          var inv = 1 / (Math.sqrt(NX * NX + NY * NY + NZ * NZ) || 1);
+          nor[o3] = NX * inv; nor[o3 + 1] = NY * inv; nor[o3 + 2] = NZ * inv;
+        } else { pos[o3] = px; pos[o3 + 1] = py; pos[o3 + 2] = pz; nor[o3] = nx; nor[o3 + 1] = ny; nor[o3 + 2] = nz; }
+        if (fn) c = lineaire(t(pos[o3], pos[o3 + 1], pos[o3 + 2], nor[o3], nor[o3 + 1], nor[o3 + 2]));
+        col[o3] = c[0]; col[o3 + 1] = c[1]; col[o3 + 2] = c[2];
+        if (avecUv) { uv[(v + j) * 2] = U ? U.getX(j) : 0; uv[(v + j) * 2 + 1] = U ? U.getY(j) : 0; }
+      }
+      if (ix) { var I = ix.array; for (k = 0; k < ix.count; k++) idx[q++] = I[k] + v; }
+      else for (k = 0; k < cnt; k++) idx[q++] = k + v;
+      v += cnt;
+    }
+    return {
+      avancer: function (limite) {
+        while (a < liste.length) {
+          forme(liste[a++]);
+          if ((a & 15) === 0 && performance.now() >= limite) return false;
+        }
+        return true;
+      },
+      geo: function () {
+        if (geo) return geo;
+        this.avancer(Infinity);
+        geo = new T3.BufferGeometry();
+        geo.setAttribute('position', new T3.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+        geo.setAttribute('color', new T3.BufferAttribute(col, 3));
+        if (avecUv) geo.setAttribute('uv', new T3.BufferAttribute(uv, 2));
+        geo.setIndex(new T3.BufferAttribute(idx, 1));
+        return geo;
+      },
+    };
+  }
+  function fusion(liste, o) { return Fusion(liste, o).geo(); }
+  D.Fusion = Fusion; D.fusion = fusion;
   // Cylindre d'axe vertical qui va du point p au point q (matrice), rayon r.
   function entre(p, q, r) {
     var dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4;
@@ -212,16 +313,16 @@
     var casque = [[new T3.SphereGeometry(0.215, 16, 8, 0, PI * 2, 0, PI * 0.42), M(-0.02, 0.02, 0)],
       [new T3.TorusGeometry(0.2, 0.025, 6, 22), M(-0.02, 0.06, 0, PI / 2, 0, 0, 1, 1, 1), 0xcccccc]];
     Fb = {
-      corps: [A.fusion(capsule), A.fusion(coque), A.fusion(jouet)],
-      sombre: [A.fusion(capsuleN.concat(phares(0.46, 0.3, 0.2))), A.fusion(coqueN.concat(phares(0.58, 0.38, 0.22))), A.fusion(jouetN.concat(phares(0.6, 0.32, 0.2)))],
+      corps: [fusion(capsule), fusion(coque), fusion(jouet)],
+      sombre: [fusion(capsuleN.concat(phares(0.46, 0.3, 0.2))), fusion(coqueN.concat(phares(0.58, 0.38, 0.22))), fusion(jouetN.concat(phares(0.6, 0.32, 0.2)))],
       siege: [[0, 0.56, 0], [-0.02, 0.66, 0], [-0.08, 0.64, 0]],
-      tete: A.fusion(tete.concat(antennes.map(function (x) { return [x[0], x[1], x[2] === undefined ? 0xffffff : x[2]]; }))),
-      yeux: A.fusion(yeux),
-      casque: A.fusion(casque),
+      tete: fusion(tete.concat(antennes.map(function (x) { return [x[0], x[1], x[2] === undefined ? 0xffffff : x[2]]; }))),
+      yeux: fusion(yeux),
+      casque: fusion(casque),
       etoiles: (function () {
         var l = [];
         for (var s = 0; s < 5; s++) { var b = s / 5 * PI * 2; l.push([f.cail0, M(Math.cos(b) * 0.42, Math.sin(s * 2.3) * 0.06, Math.sin(b) * 0.42, s, s * 2, 0, 0.09), 0xfff3a8]); }
-        return A.fusion(l);
+        return fusion(l);
       })(),
     };
     return Fb;
@@ -345,7 +446,11 @@
   var ROCHES = [0x8f8a84, 0xa89a82, 0x7e8794, 0x9a9488];
   var FEUILLES = [0xc8621e, 0xd8a02a, 0x9a3a1e, 0x8a9a2a, 0xb0481a];
 
-  D.circuit = function (ca) {
+  // Chantier d'un circuit : le même travail que D.circuit, découpé en étapes (sol et piste, grands décors,
+  // une colonne de petits décors, fusions par morceaux, assemblage). avancer(limite) travaille jusqu'à
+  // l'heure limite (performance.now()) et rend true une fois le circuit prêt (resultat). Le hasard est tiré
+  // dans le même ordre : le circuit est identique, qu'il soit bâti d'un coup ou sur plusieurs images.
+  D.chantier = function (ca) {
     var f = formes(), Mm = matieres(), G = O.trace(ca), th = THEMES[ca] || THEMES[0];
     var groupe = new T3.Group(), S = [], L = [], P = [], i, j, k;      // S : solide, L : lumineux, P : flaques de lumière au sol
     var graine = (ca * 7919 + 17) >>> 0;
@@ -394,7 +499,9 @@
       return null;
     }
 
+    var etapes = [], lanternes = [];
     // --- Sol, piste, bordures, murets ------------------------------------------------------------------
+    etapes.push(function () {
     var marge = 46, lx = maxX - minX + marge * 2, lz = maxZ - minZ + marge * 2, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
     var geoSol = new T3.PlaneGeometry(lx, lz, 24, 24); geoSol.rotateX(-PI / 2);
     var uvs = geoSol.attributes.uv, posS = geoSol.attributes.position, colS = [], cc = new T3.Color();
@@ -458,7 +565,7 @@
     }
 
     // --- Lucioles géantes le long de la piste (animées) et leurs flaques de lumière ----------------------
-    var lanternes = [], pasL = 9.5, nl = Math.max(8, Math.round(E.L / pasL));
+    var pasL = 9.5, nl = Math.max(8, Math.round(E.L / pasL));
     for (i = 0; i < nl; i++) {
       var s0 = (i + 0.5) * E.L / nl, cote = i % 2 ? 1 : -1, q = O.pointPiste(G, Math.round(s0 * 1000), Math.round(cote * (HL + 2.0) * 1000));
       var lx2 = q.x * K, lz2 = q.y * K;
@@ -468,6 +575,7 @@
       lanternes.push({ x: lx2, z: lz2, h: 2.6 + hash(ca * 31 + i) * 0.5, ph: hash(i * 13 + ca) * 6.28, cote: cote });
       P.push([qp.x * K, qp.y * K, 5.2, i % 3 === 0 ? 0xffe9a0 : i % 3 === 1 ? 0xe4ff9a : 0xfff4c8, 0.22]);
     }
+    });
 
     // --- Grands décors du thème --------------------------------------------------------------------------
     var eau = [];
@@ -601,7 +709,8 @@
       }
       return n % 2 === 1;
     }
-    var g0 = th.gros, p, c2;
+    etapes.push(function () {
+    var g0 = th.gros, p;
     if (g0 === 'champignons' || g0 === 'grandtour') {
       for (i = 0; i < (g0 === 'champignons' ? 12 : 5); i++) {
         var Rm = 1.4 + alea() * 1.8;
@@ -676,12 +785,15 @@
         briques(p.x, p.z, alea() * PI, 4 + Math.floor(alea() * 4));
       }
     }
+    });
 
     // --- Petits décors partout (densité selon la qualité) ------------------------------------------------
-    var poids = th.pet, noms = Object.keys(poids), total = 0;
+    // Une colonne par passage : le chantier peut rendre la main entre deux colonnes.
+    var poids = th.pet, noms = Object.keys(poids), total = 0, pasD = 0, gx2 = null;
     noms.forEach(function (n2) { total += poids[n2]; });
-    var pasD = A.qualite > 1 ? 2.3 : 2.8;
-    for (var gx2 = minX - 22; gx2 < maxX + 22; gx2 += pasD) {
+    etapes.push(function () {
+      if (gx2 === null) { pasD = A.qualite > 1 ? 2.3 : 2.8; gx2 = minX - 22; }
+      if (!(gx2 < maxX + 22)) return true;
       for (var gz2 = minZ - 22; gz2 < maxZ + 22; gz2 += pasD) {
         var x = gx2 + (alea() - 0.5) * pasD, z = gz2 + (alea() - 0.5) * pasD, d = dist(x, z);
         if (d > 24 || d < HL + 1.6) continue;
@@ -700,24 +812,34 @@
         else if (type === 'trefle') { var ht = Math.min(0.5 + alea() * 0.9, hp2 - 0.2); if (ht > 0.3) trefle(x, z, ht); }
         else if (type === 'laitue') { var rl = 1 + alea() * 0.8; if (!pres && hauteur(x, z, rl) > rl) laitue(x, z, rl); }
       }
-    }
+      gx2 += pasD;
+      return !(gx2 < maxX + 22);
+    });
 
     // --- Réunion en quelques formes ----------------------------------------------------------------------
-    if (S.length) groupe.add(new T3.Mesh(A.fusion(S), Mm.solide));
-    if (L.length) groupe.add(new T3.Mesh(A.fusion(L), Mm.lum));
+    // Les deux grandes fusions, par morceaux.
+    var fS = null, fL = null, c3 = null;
+    etapes.push(function (limite) { if (!S.length) return true; fS = fS || Fusion(S); return fS.avancer(limite); });
+    etapes.push(function (limite) { if (!L.length) return true; fL = fL || Fusion(L); return fL.avancer(limite); });
+    // Sphères englobantes calculées ici plutôt qu'au premier dessin (150 000 sommets à parcourir).
+    etapes.push(function () { if (S.length) fS.geo().computeBoundingSphere(); });
+    etapes.push(function () { if (L.length) fL.geo().computeBoundingSphere(); });
+    etapes.push(function () {
+    if (S.length) groupe.add(new T3.Mesh(fS.geo(), Mm.solide));
+    if (L.length) groupe.add(new T3.Mesh(fL.geo(), Mm.lum));
     eau.forEach(function (m) { groupe.add(m); });
     // Flaques de lumière : des disques doux, ajoutés à la lumière du sol.
     var lumSol = [];
     P.forEach(function (q2) { lumSol.push([f.plan, M(q2[0], 0.05, q2[1], 0, 0, 0, q2[2] * 2, 1, q2[2] * 2), mel(0x000000, q2[3], q2[4] / 0.35)]); });
-    var flaquesLum = new T3.Mesh(A.fusion(lumSol, { uv: true }), Mm.flaques);
+    var flaquesLum = new T3.Mesh(fusion(lumSol, { uv: true }), Mm.flaques);
     groupe.add(flaquesLum);
 
     // Lucioles géantes : corps sombre, ailes pâles, ventre qui brille et son halo (tournés vers la caméra).
     var nb = lanternes.length;
-    var corps = new T3.InstancedMesh(A.fusion([[f.sph, M(0.2, 0, 0, 0, 0, 0, 0.32, 0.2, 0.2), 0x3a3428], [f.sph, M(0.5, 0.04, 0, 0, 0, 0, 0.15), 0x2a2420],
+    var corps = new T3.InstancedMesh(fusion([[f.sph, M(0.2, 0, 0, 0, 0, 0, 0.32, 0.2, 0.2), 0x3a3428], [f.sph, M(0.5, 0.04, 0, 0, 0, 0, 0.15), 0x2a2420],
       [f.cyl6, entre([0.55, 0.1, 0.06], [0.75, 0.34, 0.16], 0.02), 0x2a2420], [f.cyl6, entre([0.55, 0.1, -0.06], [0.75, 0.34, -0.16], 0.02), 0x2a2420]]), Mm.solide, nb);
     var ventre = new T3.InstancedMesh(new T3.SphereGeometry(0.3, 12, 8), new T3.MeshBasicMaterial({ color: 0xf2ff8a }), nb);
-    var ailes = new T3.InstancedMesh(A.fusion([[f.plan, M(0.12, 0.18, 0.34, 0, 0.3, 0, 0.55, 1, 0.42), 0xffffff], [f.plan, M(0.12, 0.18, -0.34, 0, -0.3, 0, 0.55, 1, 0.42), 0xffffff]], { uv: true }),
+    var ailes = new T3.InstancedMesh(fusion([[f.plan, M(0.12, 0.18, 0.34, 0, 0.3, 0, 0.55, 1, 0.42), 0xffffff], [f.plan, M(0.12, 0.18, -0.34, 0, -0.3, 0, 0.55, 1, 0.42), 0xffffff]], { uv: true }),
       additif(0xcfe8ff, { map: A.halo(), opacity: 0.45, side: T3.DoubleSide }), nb);
     var halo = new T3.InstancedMesh(new T3.PlaneGeometry(3.2, 3.2), additif(0xe8ff9a, { map: A.halo(), opacity: 0.75 }), nb);
     [corps, ventre, ailes, halo].forEach(function (m) { m.frustumCulled = false; groupe.add(m); });
@@ -736,14 +858,33 @@
     }
     majLanternes(0, 0.9);
 
-    var c3 = { groupe: groupe, E: E, lanternes: lanternes, eau: eau, minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ,
+    c3 = { groupe: groupe, E: E, lanternes: lanternes, eau: eau, minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ,
       maj: function (o) {
         majLanternes(o.t, o.el);
         Mm.eau.map.offset.set(Math.sin(o.t * 0.12) * 0.2, o.t * 0.02);
         Mm.flaques.opacity = 0.9 + 0.1 * Math.sin(o.t * 2.3);
       } };
-    return c3;
+    });
+
+    var n = 0;
+    var ch = {
+      fini: false, resultat: null, ca: ca,
+      avancer: function (limite) {
+        if (ch.fini) return true;
+        while (n < etapes.length) {
+          if (etapes[n](limite) !== false) n++;
+          if (n < etapes.length && performance.now() >= limite) return false;
+        }
+        ch.fini = true; ch.resultat = c3;
+        // Les listes de formes ne servent plus (le circuit fini les garderait sinon en mémoire).
+        etapes = []; S = L = P = pris = fS = fL = null;
+        return true;
+      },
+    };
+    return ch;
   };
+  // Circuit bâti d'un coup (affiche, essais).
+  D.circuit = function (ca) { var ch = D.chantier(ca); ch.avancer(Infinity); return ch.resultat; };
 
   // =========================================================================================================
   // Obstacles d'un circuit (selon le masque de la carrière)
@@ -759,11 +900,11 @@
       L.push([f.boite, M(p.x, 0.03, p.z, 0, -p.a, 0, 1.86, 0.02, 1.86), 0x8a5a00]);
     });
     var matTurbo = Mm.turbo;
-    if (turbos.length) groupe.add(new T3.Mesh(A.fusion(turbos, { uv: true }), matTurbo));
+    if (turbos.length) groupe.add(new T3.Mesh(fusion(turbos, { uv: true }), matTurbo));
     var haloT = [];
     P.turbos.forEach(function (t) { var p = point(t.s, t.d); haloT.push([f.plan, M(p.x, 0.06, p.z, 0, 0, 0, 3.6, 1, 3.6), 0xffb020]); });
     var matHaloT = additif(0xffffff, { vertexColors: true, map: A.halo(), opacity: 0.55 });
-    if (haloT.length) groupe.add(new T3.Mesh(A.fusion(haloT, { uv: true }), matHaloT));
+    if (haloT.length) groupe.add(new T3.Mesh(fusion(haloT, { uv: true }), matHaloT));
     // Brindilles : une branchette en travers, deux rameaux et une feuille.
     P.brindilles.forEach(function (b, n) {
       var p0 = point(b.s, b.d0 - 350), p1 = point(b.s, b.d1 + 350), y = 0.16;
@@ -793,7 +934,7 @@
     });
     var matFlaque = new T3.MeshBasicMaterial({ color: 0xcfe2ff, map: textureEau(), transparent: true, opacity: 0.95, depthWrite: false });
     if (flaques.length) {
-      var gf = A.fusion(flaques, { uv: true });
+      var gf = fusion(flaques, { uv: true });
       // L'image de l'eau suit le monde (rides à la même taille partout).
       var pp = gf.attributes.position, uvf = gf.attributes.uv;
       for (i = 0; i < pp.count; i++) uvf.setXY(i, pp.getX(i) / 3, pp.getZ(i) / 3);
@@ -828,8 +969,8 @@
       eclabousse.rotation.x = -PI / 2; eclabousse.visible = false; groupe.add(eclabousse);
       gouttes.push({ g: g, x: x, z: z, y0: bout[1] - 0.5, goutte: goutte, ombre: ombre, cercle: cercle, eclabousse: eclabousse });
     });
-    if (S.length) groupe.add(new T3.Mesh(A.fusion(S), Mm.solide));
-    if (L.length) groupe.add(new T3.Mesh(A.fusion(L), Mm.lum));
+    if (S.length) groupe.add(new T3.Mesh(fusion(S), Mm.solide));
+    if (L.length) groupe.add(new T3.Mesh(fusion(L), Mm.lum));
 
     var AV = O.AVERT, PER0 = 20;
     function majGoutte(o, gt) {
