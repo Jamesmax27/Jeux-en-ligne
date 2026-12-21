@@ -102,8 +102,8 @@ if (quoi === 'modes') {
     console.log(`${n} candidats : ${us.toFixed(2)} µs par tick (${ticks} ticks)`);
   }
 } else if (quoi === 'apercus') {
-  // Cherche des moments parlants (première manche) : 1 suite montrée (une flèche piège à l'écran), 2 chacun
-  // refait la suite, un candidat vient de tomber, 3 à huit, tour avancé, peu de candidats encore en jeu.
+  // Cherche des moments parlants (première manche) : 1 suite montrée à huit (une flèche piège à l'écran), 2 la
+  // même chose de plus près, en duos, 3 à huit, tour avancé, peu de candidats encore en jeu.
   // Même configuration que F.regles.apercu (jeu/30-regles.js) : mode, carte, robots de niveau 2, le
   // joueur (camp 0) tenu par un robot de niveau 2 comme dans 90-fin (figer).
   const cherche = (mode, carte, test0, graines = 60) => {
@@ -121,8 +121,11 @@ if (quoi === 'modes') {
   const tombe = (e, d) => e.ev.some((v) => v[2] === O.EV.TRAPPE && v[1] === e.k - d);
   // 1 : la suite à l'écran géant, une flèche piège montrée en grand, tout le monde encore debout.
   console.log('1', JSON.stringify(cherche('chacun8', 'lasers', (e) => e.to >= 3 && e.et === 1 && O.flecheMontree(e, e.k) >= 1 && e.sq[O.flecheMontree(e, e.k)] >= 4 && vivants(e) >= 6)));
-  // 2 : à quatre, le joueur fait un faux pas : sa trappe s'ouvre et il tombe (la caméra suit sa croix).
-  console.log('2', JSON.stringify(cherche('chacun4', 'etoile', (e) => e.to >= 3 && e.pr[0] >= 2 && vivants(e) >= 2 && e.ev.some((v) => v[2] === O.EV.TRAPPE && v[3] === 0 && v[1] === e.k - 8))));
+  // 2 : quatre équipes de deux, presque tout le monde debout sur sa croix (des voisins dans l'image sur
+  // téléphone droit), le tambour montre la suite : une flèche piège allumée depuis au moins 3 ticks (bien
+  // visible), pas la première de la suite.
+  const piegeAllume = (e) => { const i = O.flecheMontree(e, e.k); return i >= 2 && e.sq[i] >= 4 && O.flecheMontree(e, e.k - 3) === i; };
+  console.log('2', JSON.stringify(cherche('duos', 'cabaret', (e) => e.to >= 3 && e.et === 1 && e.vi[0] && piegeAllume(e) && vivants(e) >= 7)));
   // 3 (ordinateur) : tour avancé à huit, trois à cinq candidats encore debout, une trappe vient de s'ouvrir.
   console.log('3', JSON.stringify(cherche('chacun8', 'fontaines', (e) => e.to >= 5 && e.et === 3 && e.vi[0] && e.pr[0] >= 2 && vivants(e) >= 3 && vivants(e) <= 5 && tombe(e, 8))));
 }
