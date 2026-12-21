@@ -7,6 +7,11 @@
 //                                                                 place du joueur (N graines par niveau, 100 par défaut)
 //   node sources/robots-en-kit/outils/sim.mjs vitesse            durée d'un tick à 2, 4 et 8 mécaniciens
 //   node sources/robots-en-kit/outils/sim.mjs apercus            graines et instants des images du jeu
+//   node sources/robots-en-kit/outils/sim.mjs chasse [N] [3,7]   3e étoile : un joueur imité qui ne fait que bousculer les
+//                                                                 porteurs adverses (N graines, 50 par défaut) ; charges des
+//                                                                 robots adverses contre un robot moyen à la place du joueur
+//   node sources/robots-en-kit/outils/sim.mjs equite <mode> [N] [niveau]  première manche de chaque atelier : points et
+//                                                                 premières places par équipe (N graines par atelier, 30)
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -198,7 +203,7 @@ if (quoi === 'carte') {
       ligne.push(`f${O.FORCE_CTL[f]} ${String(Math.round(gagnes * 100 / N)).padStart(3)} % ★2 ${String(Math.round(e2 * 100 / N)).padStart(3)} % ★3 ${String(Math.round(e3 * 100 / N)).padStart(3)} %`);
       if (f === 2) detail = `  [f3 commandes ${centile(reussies, 0.4)}-${centile(reussies, 0.6)}, pièces fait tomber ${centile(tombees, 0.4)}-${centile(tombees, 0.6)}]`;
     }
-    console.log(`niveau ${String(niv).padStart(2)} (${L.n}${L.eq ? ' équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a} ${L.p ? 'p ' + L.p : 'b ' + L.b}) : ${ligne.join(' · ')}${detail}`);
+    console.log(`niveau ${String(niv).padStart(2)} (${L.n} mécaniciens${L.eq ? ' en équipes' : ''}, ${O.CARTES[L.ca]}, a ${L.a} ${L.p ? 'p ' + L.p : 'b ' + L.b}) : ${ligne.join(' · ')}${detail}`);
   }
 } else if (quoi === 'vitesse') {
   for (const mode of ['duel', 'chacun4', 'chacun8']) {
@@ -229,4 +234,91 @@ if (quoi === 'carte') {
       console.log(`${mode} graine ${g * 31} : ${vu || 'rien'}`);
     }
   }
+} else if (quoi === 'chasse') {
+  // Le mécanicien 0 est un vrai joueur imité qui ignore la commande : il court vers le porteur adverse le plus
+  // proche (plus court chemin sur la grille des robots) et charge à moins de 1,1 m. Il mesure si la 3e étoile
+  // (b : pièces que tu fais tomber) est à la portée d'un joueur qui la cherche.
+  const N = Number(process.argv[3]) || 50;
+  const filtre = process.argv[4] ? process.argv[4].split(',').map(Number) : null;
+  const med = (l) => l.slice().sort((x, y) => x - y)[Math.floor(l.length / 2)];
+  const VOISINS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const chasseur = (e, seq) => {
+    const k = e.k + 1, c = 0, out = [];
+    if (e.ph !== 1 || O.enCulbute(e, c, k)) return out;
+    let b = -1, best = Infinity, b2 = -1, best2 = Infinity;
+    for (let q = 0; q < e.nc; q++) {
+      if (!e.ac[q] || e.eq[q] === e.eq[c]) continue;
+      const dx = e.px[q] - e.px[c], dy = e.py[q] - e.py[c], d2 = dx * dx + dy * dy;
+      if (e.pk[q] >= 0 && !O.enCulbute(e, q, k) && d2 < best) { best = d2; b = q; }
+      if (d2 < best2) { best2 = d2; b2 = q; }
+    }
+    if (b < 0) b = b2;
+    if (b < 0) return out;
+    const dx = e.px[b] + e.vx[b] * 2 - e.px[c], dy = e.py[b] + e.vy[b] * 2 - e.py[c], d = Math.hypot(dx, dy) || 1;
+    let jx = dx / d, jy = dy / d;
+    if (d >= 1500) {
+      const n = O.grille(e).n;
+      O.carteDistances(e, b);
+      const ci = O.caseDe(e, n, e.px[c]), cj = O.caseDe(e, n, e.py[c]);
+      let bi = ci, bj = cj, bd = O.DR[cj * n + ci] < 0 ? 1e9 : O.DR[cj * n + ci];
+      for (const [ox, oy] of VOISINS) {
+        const i = ci + ox, j = cj + oy;
+        if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        const v = O.DR[j * n + i];
+        if (v >= 0 && v < bd) { bd = v; bi = i; bj = j; }
+      }
+      if (bi !== ci || bj !== cj) {
+        const wx = O.centreCase(e, bi) - e.px[c], wy = O.centreCase(e, bj) - e.py[c], wl = Math.hypot(wx, wy) || 1;
+        jx = wx / wl; jy = wy / wl;
+      }
+    }
+    out.push([c, seq, 1, Math.trunc(jx * 20) * 5, Math.trunc(jy * 20) * 5]);
+    if (d < 1100 && e.pk[b] >= 0 && k >= e.cr[c] && e.pk[c] < 0 && !O.enCharge(e, c, k)) out.push([c, seq + 1, 2]);
+    return out;
+  };
+  for (let niv = 3; niv <= O.NIVEAUX.length; niv++) {
+    if (filtre && !filtre.includes(niv)) continue;
+    const L = O.NIVEAUX[niv - 1];
+    const tombees = [];
+    let atteint = 0, chargesRobots = 0, bouscule = 0;
+    for (let g = 1; g <= N; g++) {
+      // Le chasseur.
+      const ctl = Array.from({ length: L.n }, (_, c) => (c === 0 ? 0 : 1));
+      const s = new TR.Simulation(sim, g * 7919 + niv, { niv, camps: L.n, ctl }), e = s.etat;
+      let seq = 0;
+      while (!s.resultat && s.k() < 40000) { seq += 2; s.avancer(chasseur(e, seq)); }
+      tombees.push(e.nf[0]);
+      if (e.nf[0] >= L.b) atteint++;
+      // Un robot moyen à la place du joueur : les robots adverses le chargent-ils ?
+      const s2 = jouer(g * 104729 + niv, { niv, camps: L.n, ctl: ctl.map((x, c) => (c === 0 ? 2 : 1)) }), e2 = s2.etat;
+      for (let q = 1; q < e2.nc; q++) if (e2.eq[q] !== e2.eq[0]) chargesRobots += e2.nb[q];
+      if (e2.nl[0] > 0) bouscule++;
+    }
+    console.log(`niveau ${String(niv).padStart(2)} (${L.n} mécaniciens${L.eq ? ' en équipes' : ''}, ${O.CARTES[L.ca]}, b ${L.b ?? '-'}) : le chasseur fait tomber ${med(tombees)} pièces (médiane, ${Math.max(...tombees)} au plus), b atteint ${Math.round(atteint * 100 / N)} % · contre un robot moyen, charges des robots adverses ${(chargesRobots / N).toFixed(2)} par partie, joueur bousculé dans ${Math.round(bouscule * 100 / N)} % des parties`);
+  }
+} else if (quoi === 'equite') {
+  // Première manche de chaque atelier entre robots de même force : points moyens et premières places par équipe
+  // (égalité parfaite avec la première : comptée pour personne).
+  const mode = process.argv[3] || 'duos', N = Number(process.argv[4]) || 30, niv = Number(process.argv[5]) || 2;
+  const nt = Math.max(...sim.modes[mode].equipes) + 1;
+  const tot = new Array(nt).fill(0), premiers = new Array(nt).fill(0);
+  for (let ca = 0; ca < O.CARTES.length; ca++) {
+    const pts = new Array(nt).fill(0), gag = new Array(nt).fill(0);
+    for (let g = 1; g <= N; g++) {
+      const graine = g * 977 + ca * 13;
+      const config = TR.configMode(sim, { mode, niveau: niv }, 0, graine);
+      config.ctl = config.ctl.map(() => niv);
+      config.carte = O.CARTES[ca];
+      const s = new TR.Simulation(sim, graine, config), e = s.etat;
+      while (s.k() < 3000 && e.ph !== 2) s.avancer([]);
+      let bt = -1;
+      for (let t = 0; t < nt; t++) { pts[t] += e.ms[t]; if (bt < 0 || O.devantManche(e, t, bt) > 0) bt = t; }
+      let egal = false;
+      for (let t = 0; t < nt; t++) if (t !== bt && O.devantManche(e, t, bt) === 0) egal = true;
+      if (!egal) gag[bt]++;
+    }
+    for (let t = 0; t < nt; t++) { tot[t] += pts[t]; premiers[t] += gag[t]; }
+    console.log(`${O.CARTES[ca].padEnd(10)} points moyens ${pts.map((p) => (p / N).toFixed(1)).join(' / ')} · premières places ${gag.join(' / ')}`);
+  }
+  console.log(`${mode} (${O.CARTES.length * N} manches) : points moyens ${tot.map((p) => (p / N / O.CARTES.length).toFixed(1)).join(' / ')} · premières places ${premiers.join(' / ')}`);
 }
