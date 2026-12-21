@@ -15,7 +15,7 @@
   'use strict';
   var F = window.FETE, T3 = F.T3, O = F.O, TR = F.TR, SIM = F.SIM, A = F.atelier, D = F.decor;
   var S = F.scene = {};
-  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, l: 0, h: 0 };
+  var R = S.R = { renderer: null, camera: null, scene: null, pr: 1, lent: 0, fond: 0, l: 0, h: 0 };
   var PI = Math.PI, K = 1 / 1000, TOUR = PI * 2 / 4096;
   var tmp = new T3.Object3D(), coul = new T3.Color(), v3 = new T3.Vector3();
 
@@ -54,6 +54,7 @@
   };
   // Appareil lent : moins de lucioles et d'animations d'abord (qualité 0), puis la finesse de l'image.
   S.lenteur = function (dtMs) {
+    if (R.fond > 0) { R.fond--; return; }          // image ralentie par un chantier ou un envoi : pas l'appareil
     if (dtMs > 40) R.lent++; else if (R.lent > 0) R.lent -= 0.25;
     if (R.lent <= 90) return;
     if (A.baisser()) { R.lent = 0; majNombreLucioles(); }
@@ -69,17 +70,55 @@
     G.hemi = new T3.HemisphereLight(0xa4b6ff, 0x2a3424, 1.5); sc.add(G.hemi);
     G.lune = new T3.DirectionalLight(0xd8e0ff, 1.15); G.lune.position.set(-0.45, 1, -0.35); sc.add(G.lune);
     G.chaud = new T3.DirectionalLight(0xffd9a0, 0.45); G.chaud.position.set(0.5, 0.7, 0.8); sc.add(G.chaud);
-    G.circuits = {}; G.obstacles = {}; G.circuit = null; G.obs = null;
+    G.circuits = {}; G.chantiers = {}; G.obstacles = {}; G.circuit = null; G.obs = null;
     G.bolides = []; for (var c = 0; c < O.CAMPS; c++) { var b = D.bolide(); G.bolides.push(b); sc.add(b.g); }
     construireParticules();
     construireOndes();
     construireLucioles();
   }
 
-  // Circuit et obstacles : bâtis une fois (à l'entrée dans une partie, pour tous ses circuits), gardés ensuite.
-  function circuit(ca) {
-    if (!G.circuits[ca]) { G.circuits[ca] = D.circuit(ca); G.circuits[ca].groupe.visible = false; R.scene.add(G.circuits[ca].groupe); }
-    return G.circuits[ca];
+  // Circuit et obstacles : bâtis une fois, gardés ensuite. Un circuit se bâtit par un chantier (F.decor.chantier)
+  // qui peut avancer par petits morceaux entre deux images : à l'entrée dans une partie, seul le circuit de la
+  // première manche est bâti d'un coup ; ceux des manches suivantes le sont pendant la préparation et l'entracte,
+  // jamais pendant une course (file, travailler) ; un circuit encore inachevé quand sa manche commence est fini
+  // sur-le-champ.
+  function batir(ca, limite) {
+    if (G.circuits[ca]) return true;
+    var ch = G.chantiers[ca] || (G.chantiers[ca] = D.chantier(ca));
+    R.fond = 2;
+    if (!ch.avancer(limite)) return false;
+    delete G.chantiers[ca];
+    var c = G.circuits[ca] = ch.resultat; c.groupe.visible = false; R.scene.add(c.groupe);
+    return true;
+  }
+  function circuit(ca) { batir(ca, Infinity); return G.circuits[ca]; }
+  var file = [], aEnvoyer = [];                   // circuits à bâtir en arrière-plan, puis à envoyer : [ca, om]
+  function travailler(ms) {
+    if (!file.length || !batir(file[0][0], performance.now() + ms)) return;
+    obstacles(file[0][0], file[0][1]);
+    aEnvoyer.push(file.shift());                  // l'envoi, à l'image suivante
+  }
+  // Premier envoi d'un circuit bâti en arrière-plan à la carte graphique (formes, programmes de dessin), dans
+  // une image à part, hors course : toute la scène est dessinée dans un seul pixel, ce circuit et ses obstacles
+  // montrés le temps de ce dessin. Sinon, ce travail tomberait sur la première image de sa manche.
+  var envoyes = {};
+  function envoyer(ca, om) {
+    var c = G.circuits[ca], o = G.obstacles[ca * 32 + om], r = R.renderer, gs = [], vus = [], tous = [];
+    if (!c || !r || (envoyes[ca] && (!o || o.envoye))) return;
+    gs.push(c.groupe); if (o) gs.push(o.groupe);
+    R.fond = 2;
+    gs.forEach(function (g) { vus.push(g.visible); g.visible = true; g.traverse(function (x) { tous.push([x, x.frustumCulled]); x.frustumCulled = false; }); });
+    r.setScissorTest(true); r.setScissor(0, 0, 1, 1);
+    try { r.render(R.scene, R.camera); } catch (er) { /* tant pis : envoyé au premier dessin */ }
+    r.setScissorTest(false);
+    gs.forEach(function (g, i) { g.visible = vus[i]; });
+    tous.forEach(function (x) { x[0].frustumCulled = x[1]; });
+    envoyes[ca] = true; if (o) o.envoye = true;
+  }
+  // Travail de fond d'une image hors course : un envoi, ou quelques millisecondes de chantier.
+  function arrierePlan(ms) {
+    if (aEnvoyer.length) { var x = aEnvoyer.shift(); envoyer(x[0], x[1]); }
+    else if (file.length) travailler(ms);
   }
   function obstacles(ca, om) {
     var cle = ca * 32 + om;
@@ -88,6 +127,7 @@
   }
   function choisir(ca, om) {
     var c = circuit(ca), o = obstacles(ca, om);
+    envoyes[ca] = true; o.envoye = true;          // dessinés dès cette image
     if (G.circuit && G.circuit !== c) G.circuit.groupe.visible = false;
     if (G.obs && G.obs !== o) G.obs.groupe.visible = false;
     G.circuit = c; G.obs = o; c.groupe.visible = true; o.groupe.visible = true;
@@ -371,7 +411,7 @@
     return { x: b.px, z: b.pz, vx: e.vx[c] * 20 * K, vz: e.vy[c] * 20 * K };
   }
 
-  var PS = { cle: -1 };
+  var PS = { cle: -1, repos: 0 };
   function suivrePiste(e) {
     var cle = e.ca * 32 + e.om;
     if (cle !== PS.cle) { PS.cle = cle; choisir(e.ca, e.om); cadre.pret = false; }
@@ -388,15 +428,22 @@
   S.entrer = function (e) {
     PS.cle = -1; cadre.cle = ''; cadre.pret = false;
     if (e) {
-      // Tous les circuits de la partie sont bâtis maintenant : rien n'est fabriqué pendant une manche.
-      (e.mc || [e.ca]).forEach(function (ca) { circuit(ca); obstacles(ca, e.om); });
+      // Le circuit de la première manche maintenant ; les autres de la partie, peu à peu hors des courses
+      // (rien pendant la première demi-seconde : la première image du jeu a déjà fort à faire).
       suivrePiste(e);
+      (e.mc || []).forEach(function (ca) {
+        var o = G.obstacles[ca * 32 + e.om];
+        if (!G.circuits[ca] || !o) file.push([ca, e.om]);
+        else if (!envoyes[ca] || !o.envoye) aEnvoyer.push([ca, e.om]);
+      });
+      PS.repos = performance.now() + 500;
       A.prechauffer();
     }
   };
   S.quitter = function () {};
   S.dessiner = function (e, prec, alpha, M, dt) {
     var t = performance.now() / 1000, moi = M ? M.moi : -1, kd = e.k - 1 + alpha;
+    if (e.ph !== 1 && performance.now() > PS.repos) arrierePlan(6);
     suivrePiste(e);
     secousse.f = Math.max(0, secousse.f - dt * 1.4);
     majBolides(e, prec, alpha, moi, t, dt);
@@ -425,19 +472,36 @@
   };
 
   // --- Menus : une course entre robots derrière les écrans -------------------------------------------------
+  // Le circuit de la démo suivante se bâtit peu à peu pendant la démo en cours ; s'il n'est pas prêt quand elle
+  // finit, elle reste figée sur son arrivée (quelques images) en attendant. Seule la toute première démo (au
+  // chargement de la page) bâtit son circuit d'un coup.
   var demo = { s: null, acc: 0, graine: 7 };
+  function graineSuivante() { return (Math.imul(demo.graine, 1103515245) + 12345) >>> 0; }
+  function circuitDemo(g) { return g % O.CARTES.length; }
   function nouvelleDemo() {
-    demo.graine = (Math.imul(demo.graine, 1103515245) + 12345) >>> 0;
-    var carte = O.CARTES[demo.graine % O.CARTES.length];
+    var g = graineSuivante();
+    if (G.circuit && !batir(circuitDemo(g), performance.now() + 6)) return false;
+    demo.graine = g;
+    var carte = O.CARTES[circuitDemo(g)];
     demo.s = new TR.Simulation(SIM, demo.graine || 1, { mode: 'chacun4', carte: carte, camps: 4, ctl: [2, 3, 2, 3] });
     for (var k = 0; k < O.PREPARATION + 60; k++) demo.s.avancer([]);
     demo.acc = 0; PS.cle = -1; cadre.pret = false;
+    return true;
   }
   S.menu = function (dt) {
     if (S.modeAffiche) return;                     // affiche : image figée
-    if (!demo.s || demo.s.etat.ph >= 2 || (demo.s.etat.pa && demo.s.etat.k > demo.s.etat.pa + 60)) nouvelleDemo();
+    var finie = !demo.s || demo.s.etat.ph >= 2 || (demo.s.etat.pa && demo.s.etat.k > demo.s.etat.pa + 60);
+    if (finie && !nouvelleDemo()) { if (demo.s) dessinerDemo(0, dt); return; }
+    var cs = circuitDemo(graineSuivante());
+    if (file.length || aEnvoyer.length) arrierePlan(4);           // circuits d'une partie quittée avant la fin
+    else if (!G.circuits[cs]) batir(cs, performance.now() + 4);
+    else if (!envoyes[cs]) envoyer(cs, -1);
+    dessinerDemo(dt, dt);
+  };
+  // avance : temps de simulation à jouer (0 : démo figée, la scène reste animée).
+  function dessinerDemo(avance, dt) {
     var tickS = O.TICK / 1000;
-    demo.acc += Math.min(dt, 0.1);
+    demo.acc += Math.min(avance, 0.1);
     while (demo.acc >= tickS) { demo.acc -= tickS; demo.s.avancer([]); }
     var e = demo.s.etat, t = performance.now() / 1000, alpha = demo.acc / tickS, kd = e.k - 1 + alpha;
     suivrePiste(e);
@@ -445,7 +509,7 @@
     var s = suivi(e, -1);
     if (s) placerCamera(s.x, s.z, s.vx, s.vz, dt, false);
     animer(e, kd, t, dt);
-  };
+  }
 
   // --- Affiche (window.JEL_AFFICHE) --------------------------------------------------------------------------
   // Une course entre robots rejouée jusqu'au meilleur moment : un bolide au premier plan, d'autres juste devant
