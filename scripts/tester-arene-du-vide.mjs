@@ -15,7 +15,9 @@
 //   1. Arènes     : objectifs joignables depuis chaque apparition (aller et
 //                   retour), drapeaux ramenés sans portail, rien dans un mur ni
 //                   dans le vide, symétrie de tout (carte des robots comprise) ;
-//                   gravité faible au temple et dans l'épave.
+//                   gravité faible au temple, dans l'épave, la Chute et le vaisseau ;
+//                   21 arènes ; drapeau dans les 6 premières et les arènes à deux
+//                   bases, zones ailleurs ; arène sans la règle remplacée (graine).
 //   2. Physique   : saut ≈ 1,15 m, double saut plus haut, pas de traversée de mur.
 //   3. Positions  : BOUGER vraisemblable accepté ; trop loin, à travers un mur,
 //                   ancienne vie ou portail sans sortie refusés ; recalage accepté.
@@ -23,12 +25,15 @@
 //                   cadence, origine, portée et point touché trop loin refusés ;
 //                   deux pilotes s'éliminent au même tick ; égalité à la limite.
 //   5. Drapeau    : prise, capture, drapeau lâché à l'entrée d'un portail ;
-//                   entre robots : des captures dans chaque arène, aucun portail.
-//   6. Zones      : des zones prises dans chaque arène, entre robots.
+//                   entre robots : des captures dans chaque arène à drapeau,
+//                   aucun portail.
+//   6. Zones      : des zones prises dans chaque arène à zones, entre robots.
 //   7. Équipes    : changement d'équipe pendant l'échauffement entre amis ;
 //                   jamais contre des robots, jamais après l'échauffement.
-//   8. Défis      : objectifs des étoiles possibles ; chaque défi gagné par un
-//                   robot difficile à la place du joueur (quelques graines).
+//   8. Défis      : 35 défis, chacun sur son arène et avec sa règle, un par
+//                   nouvelle arène (21 à 35) ; objectifs des étoiles possibles ;
+//                   chaque défi gagné par un robot difficile à la place du
+//                   joueur (quelques graines).
 //   9. Textes     : mêmes clés et mêmes {variables} dans les 5 langues.
 //  10. Code       : aucune fonction déclarée deux fois dans la portée commune
 //                   (la seconde remplacerait la première sans erreur).
@@ -306,7 +311,7 @@ console.log('5. Drapeau');
   // entre robots : des captures dans chaque arène, jamais un drapeau lâché à un portail
   const lignes = [];
   let sansCapture = [], auPortail = 0;
-  for (const carte of SIM.cartes) {
+  for (const carte of O.cartesPour(O.RG_DRAP).map((i) => O.NOMS_ARENES[i])) {
     let cap = 0;
     for (const graine of [1000, 8919]) {
       const cfg = TR.configMode(SIM, { mode: 'e2drap', carte, niveau: 2 }, 1, graine);
@@ -330,7 +335,7 @@ console.log('5. Drapeau');
 console.log('6. Zones');
 {
   const lignes = [], sans = [];
-  for (const carte of SIM.cartes) {
+  for (const carte of O.cartesPour(O.RG_ZONE).map((i) => O.NOMS_ARENES[i])) {
     const cfg = TR.configMode(SIM, { mode: 'e2zone', carte, niveau: 2 }, 1, 2024);
     cfg.ctl = cfg.ctl.map(() => 2);
     const s = new TR.Simulation(SIM, 2024, cfg);
@@ -362,7 +367,13 @@ console.log('7. Équipes');
 // --------------------------------------------------------------------------
 console.log('8. Défis');
 {
-  verifier('20 défis', O.DEFIS.length === 20 && SIM.modes && Object.keys(SIM.modes).length === 17);
+  verifier('35 défis', O.DEFIS.length === 35 && SIM.modes && Object.keys(SIM.modes).length === 17, `${O.DEFIS.length} défis, ${Object.keys(SIM.modes || {}).length} modes`);
+  // chaque défi joue sur l'arène écrite (jamais remplacée : la règle y est permise) ; un défi par nouvelle arène
+  const arenesDefis = O.DEFIS.map((D) => D.ar), mal = [];
+  O.DEFIS.forEach((D, i) => { if (!(D.ar >= 0 && D.ar < O.NOMS_ARENES.length) || !O.reglePermise(O.arene(O.NOMS_ARENES[D.ar]), D.rg)) mal.push(i + 1); });
+  verifier('chaque défi sur son arène, avec sa règle', !mal.length, mal.length ? `défis ${mal.join(', ')}` : '');
+  const nouvelles = O.NOMS_ARENES.slice(6), couvertes = new Set(arenesDefis.slice(20).map((a) => O.NOMS_ARENES[a]));
+  verifier('défis 21 à 35 : un par nouvelle arène', nouvelles.every((id) => couvertes.has(id)) && couvertes.size === 15, nouvelles.filter((id) => !couvertes.has(id)).join(', '));
   // objectifs des étoiles possibles avant la limite et la durée
   const fautes = [];
   O.DEFIS.forEach((D, i) => {
@@ -378,7 +389,7 @@ console.log('8. Défis');
   // un robot difficile à la place du joueur gagne chaque défi (quelques graines)
   const perdus = [], details = [];
   const t0 = performance.now();
-  for (let n = 1; n <= 20; n++) {
+  for (let n = 1; n <= O.DEFIS.length; n++) {
     const D = O.DEFIS[n - 1], essais = D.niv.length >= 6 || D.niv.slice(1).some((x) => x === 3) ? 10 : 4;
     let gagne = 0, etoiles = 0, nb = 0, duree = 0;
     for (let k = 0; k < essais && !gagne; k++) {

@@ -5176,6 +5176,102 @@ window.JEL_SIM = (function () {
   };
   NOMS_ARENES.push('crypte');
   // =============================================================================================
+  // Sanctuaire des braises (arène intérieure) : un temple de basalte noir creusé sous une lune volcanique.
+  // Au centre, une pyramide à trois terrasses (0, 3 et 6 m) et son sanctuaire au sommet, sous un oculus où
+  // flotte une idole de pierre ; au nord et au sud, un grand escalier franchit les douves de lave qui
+  // bordent la pyramide. Tout autour, les cours en contrebas (−3 m), puis une galerie à colonnes (0 m)
+  // surmontée de tribunes (5 m). On monte au sommet en spirale : grand escalier, escalier ouest (ou est)
+  // le long de la deuxième terrasse, escalier nord (ou sud) le long du sanctuaire ; ou d'un bond, par le
+  // tremplin des tribunes. Règles : chacun pour soi, équipes, zones (pas de drapeau).
+  // =============================================================================================
+  DEFS.sanctuaire = function () {
+    var P = new Plan('sanctuaire', 36, -30);
+    // Volée de marches : n marches de 0,9 m le long de l'axe (pas > 0 ou < 0, depuis a0), chacune 0,5 m plus
+    // haute que la précédente (la première à hBas + 0,5), sur la largeur [c0, c1] de l'autre axe, depuis y0.
+    function marches(axe, a0, pas, n, y0, hBas, c0, c1, m) {
+      for (var k = 1; k <= n; k++) {
+        var a = a0 + pas * (k - 1), b = a0 + pas * k, haut = hBas + 0.5 * k;
+        if (axe === 'x') P.bloc(Math.min(a, b), y0, c0, Math.max(a, b), haut, c1, m, true);
+        else P.bloc(c0, y0, Math.min(a, b), c1, haut, Math.max(a, b), m, true);
+      }
+    }
+    // --- sols : cours en contrebas, douves, galerie ------------------------------------------
+    P.bloc(-24, -4.5, -24, 24, -3.5, 24, M_ROCHE, false);                       // fond des cours et des douves
+    P.bloc(-24, -3.5, -24, 24, -3, -16, M_ROCHE, true);                         // cour nord
+    P.bloc(-24, -3.5, -16, -13.5, -3, 16, M_ROCHE, true);                       // cour ouest
+    P.bloc(-31, -4, -31, 31, 0, -24, M_ROCHE, true);                            // galerie nord
+    P.bloc(-31, -4, -24, -24, 0, 24, M_ROCHE, true);                            // galerie ouest
+    // douves de lave au pied de la pyramide (nord et sud), de part et d'autre du grand escalier
+    P.danger(-13.5, -3.5, -15.6, -3.5, -3.1, -13.5, 0, true).danger(3.5, -3.5, -15.6, 13.5, -3.1, -13.5, 0, true);
+    // margelles des douves (côté cours), garde-corps de la première terrasse et du grand escalier
+    P.bloc(-13.5, -3.5, -16, -3.5, -2.1, -15.6, M_OBSIDIENNE, true).bloc(3.5, -3.5, -16, 13.5, -2.1, -15.6, M_OBSIDIENNE, true);
+    P.bloc(-13.9, -3, -16, -13.5, -2.1, -13.5, M_OBSIDIENNE, true).bloc(13.5, -3, -16, 13.9, -2.1, -13.5, M_OBSIDIENNE, true);
+    P.bloc(-13.5, 0, -13.5, -3.9, 0.9, -13.1, M_OBSIDIENNE, true).bloc(3.9, 0, -13.5, 13.5, 0.9, -13.1, M_OBSIDIENNE, true);
+    P.bloc(-3.9, -3.5, -15.6, -3.5, -0.6, -14.4, M_OBSIDIENNE, true).bloc(-3.9, -3.5, -14.4, -3.5, 0.4, -13.5, M_OBSIDIENNE, true);
+    P.bloc(3.5, -3.5, -15.6, 3.9, -0.6, -14.4, M_OBSIDIENNE, true).bloc(3.5, -3.5, -14.4, 3.9, 0.4, -13.5, M_OBSIDIENNE, true);
+    // --- pyramide : trois terrasses et leurs escaliers ----------------------------------------
+    P.bloc(-13.5, -3.5, -13.5, 13.5, 0, 13.5, M_ROCHE, false);                  // première terrasse (0 m)
+    P.bloc(-9, 0, -9, 9, 3, 9, M_ROCHE, false);                                 // deuxième terrasse (3 m)
+    P.bloc(-4.5, 3, -4.5, 4.5, 6, 4.5, M_OBSIDIENNE, false);                    // sanctuaire du sommet (6 m)
+    marches('z', -18, 0.9, 5, -3.5, -3, -3.5, 3.5, M_OBSIDIENNE);               // grand escalier nord, au-dessus des douves
+    marches('z', 2.25, -0.9, 5, 0, 0, -11.3, -9, M_OBSIDIENNE);                 // escalier ouest, le long de la 2e terrasse
+    marches('x', -2.25, 0.9, 5, 3, 3, -6.8, -4.5, M_OBSIDIENNE);                // escalier nord, le long du sanctuaire
+    P.pilier(-3.7, -3.7, 6, 9.6, 0.9, M_OBSIDIENNE, true).pilier(3.7, -3.7, 6, 9.6, 0.9, M_OBSIDIENNE, true);
+    // --- cours : volées vers la galerie, obélisques des braises, autels bas ------------------
+    marches('z', -19.5, -0.9, 5, -3.5, -3, 14, 17.5, M_ROCHE);                  // cour nord → galerie
+    marches('x', -19.5, -0.9, 5, -3.5, -3, 8.5, 12, M_ROCHE);                   // cour ouest → galerie
+    P.pilier(-21, -21, -3, 4.5, 1.6, M_OBSIDIENNE, true).pilier(21, -21, -3, 4.5, 1.6, M_OBSIDIENNE, true);
+    P.bloc(-17, -3, -9, -15, -1.8, -7, M_OBSIDIENNE, true).bloc(-17, -3, 7, -15, -1.8, 9, M_OBSIDIENNE, true);
+    // --- galerie : colonnade, escalier des tribunes, toit-tribune -----------------------------
+    var cn = [-20, -8, 8, 20], cw = [-18, -6, 4, 16];
+    for (var i = 0; i < 4; i++) {
+      P.pilier(cn[i], -24.6, 0, 4.5, 1.2, M_OBSIDIENNE, true);
+      P.pilier(-24.6, cw[i], 0, 4.5, 1.2, M_OBSIDIENNE, true);
+    }
+    marches('x', -15, -0.9, 9, 0, 0, -31, -28.6, M_ROCHE);                      // escalier des tribunes (0 → 5 m)
+    P.dalle(-31, -31, -22.2, -24, 5, 0.5, M_ROCHE, true);                       // palier d'angle
+    P.dalle(-22.2, -28.6, -15, -24, 5, 0.5, M_ROCHE, true);                     // au-dessus de la cage d'escalier
+    P.dalle(-15, -31, 31, -24, 5, 0.5, M_ROCHE, true);                          // tribune nord
+    P.dalle(-31, -24, -24, 24, 5, 0.5, M_ROCHE, true);                          // tribune ouest
+    P.bloc(-21, 5, -24.5, -9, 6.1, -24, M_OBSIDIENNE, true).bloc(9, 5, -24.5, 21, 6.1, -24, M_OBSIDIENNE, true);
+    P.bloc(-24.5, 5, -9, -24, 6.1, 9, M_OBSIDIENNE, true);                      // parapets des tribunes
+    // --- enceinte et toit, percé d'un oculus vitré -------------------------------------------
+    P.bloc(-31.6, -4, -31.6, 31.6, 14, -31, M_ROCHE, true);
+    P.bloc(-31.6, -4, -31, -31, 14, 31, M_ROCHE, true);
+    P.dalle(-31, -31, 31, -4, 14, 0.6, M_ROCHE, true);
+    P.dalle(-31, -4, -4, 4, 14, 0.6, M_ROCHE, true);
+    P.dalle(-4, -4, 4, 4, 14, 0.3, M_VERRE, false);
+    // --- passages : tremplin des cours vers la terrasse, tremplin des tribunes vers le sommet -
+    P.tremplin(-15.4, -3, -11.5, -12.3, 0, -11.5, true, 1.5);
+    P.tremplin(-6, 5, -27.2, -1.5, 6, -1.5, true, 2.5);
+    // --- objectifs, apparitions, bonus, lampes -------------------------------------------------
+    P.zone(0, 6, 0, 3.2, false).zone(-18.75, -3, 0, 3.5, true);
+    P.apparition(-12, 0, -27.5, PI).apparition(8, 0, -27.5, PI).apparition(-27.5, 0, -17, PI / 2)
+      .apparition(-27.5, 0, -5, PI / 2).apparition(-26.5, 5, -27.5, PI / 2).apparition(10, -3, -21, PI)
+      .apparition(-21, -3, -11, PI / 2);
+    P.objet('mega', 0, 6, 0, false).objet('armure', 2, 5, -27.5, true);
+    P.objet('degats', -6.8, 3, -6.8, true).objet('bouclier', -17.5, -3, -17.5, true).objet('vitesse', 20, 0, -27.5, true);
+    P.objet('sante', -27.5, 0, -12, true).objet('sante', -8, -3, -20, true);
+    P.lampe(-8.5, -2.6, -14.75, 1, 0.42, 0.1, 9, true).lampe(8.5, -2.6, -14.75, 1, 0.42, 0.1, 9, true)
+      .lampe(0, 9.8, 0, 0.35, 1, 0.68, 16, false)
+      .lampe(-21, 5.3, -21, 1, 0.55, 0.2, 12, true).lampe(21, 5.3, -21, 1, 0.55, 0.2, 12, true)
+      .lampe(0, 3.8, -27.5, 1, 0.66, 0.32, 10, true).lampe(-27.5, 3.8, -10, 1, 0.66, 0.32, 10, true)
+      .lampe(-27.5, 3.8, 10, 1, 0.66, 0.32, 10, true).lampe(-9.3, 2.4, 3.2, 0.35, 1, 0.68, 8, true)
+      .lampe(-13.2, -1.0, -7, 1, 0.55, 0.2, 9, true).lampe(-13.2, -1.0, 7, 1, 0.55, 0.2, 9, true)
+      .lampe(-9, -2.86, -20, 1, 0.45, 0.12, 8, true).lampe(9, -2.86, -20, 1, 0.45, 0.12, 8, true);
+    P.horsNav(-31.6, -31.6, 31.6, 31.6, 13, false)
+      .horsNav(-21.9, -21.9, -20.1, -20.1, 3, true).horsNav(20.1, -21.9, 21.9, -20.1, 3, true)
+      .horsNav(-4.2, -4.2, -3.2, -3.2, 7, true).horsNav(3.2, -4.2, 4.2, -3.2, 7, true);
+    // vues des photos de contrôle : œil, puis point regardé
+    P.vues = [['pyramide', -22.5, 6.7, -22.5, 0, 3, 0], ['escalier', 0, -1.3, -22, 0, 4, -4],
+      ['sommet', -2.5, 7.7, 2.5, -20, 3, -22], ['cour', -15, -1.3, 11, -22, -1.5, -10],
+      ['galerie', -27.5, 1.7, 14, -27.5, 1.5, -20], ['tribune', 10, 6.7, -27.5, -18, 5.5, -26],
+      ['dessus', 0.01, 60, 0.01, 0, 0, 0.02]];
+    P.ambiance = { ciel: 14, soleil: [0.12, 0.97, 0.2], couleurSoleil: [1, 0.55, 0.36] };
+    return P;
+  };
+  NOMS_ARENES.push('sanctuaire');
+  // =============================================================================================
   // Catacombes (arène intérieure, version 3) : les catacombes inondées sous une cité antique. Au centre, la
   // grande citerne à colonnes (20 × 20 m, 11 m sous la voûte), où se croisent les galeries ; le canal de
   // l'égout (acide) la traverse d'ouest en est sous un large tablier de pierre, et une corniche fait le tour
@@ -5278,6 +5374,96 @@ window.JEL_SIM = (function () {
     return P;
   };
   NOMS_ARENES.push('catacombes');
+  // =============================================================================================
+  // Citadelle des douves (arène intérieure) : une forteresse en ruine bâtie dans une caverne volcanique.
+  // Au centre, la grande salle, posée en pont au-dessus des douves de lave qui coupent la caverne d'est en
+  // ouest ; de part et d'autre, deux ponts-levis abaissés. Au nord (et au sud par symétrie), la cour et
+  // le donjon d'une équipe : le drapeau est au cœur du donjon, sur une estrade, sous une galerie à 4,5 m
+  // (tremplin intérieur, deux portes hautes vers les remparts). Le chemin de ronde longe les murs de la
+  // caverne et franchit lui aussi les douves. Trois routes entre les donjons : la grande salle, les
+  // ponts-levis, les remparts. Règles : chacun pour soi, équipes, zones, drapeau.
+  // =============================================================================================
+  DEFS.citadelle = function () {
+    var P = new Plan('citadelle', 44, -30);
+    // Volée de marches : n marches de 0,9 m le long de l'axe (pas > 0 ou < 0, depuis a0), chacune 0,5 m plus
+    // haute que la précédente (la première à hBas + 0,5), sur la largeur [c0, c1] de l'autre axe, depuis y0.
+    function marches(axe, a0, pas, n, y0, hBas, c0, c1, m) {
+      for (var k = 1; k <= n; k++) {
+        var a = a0 + pas * (k - 1), b = a0 + pas * k, haut = hBas + 0.5 * k;
+        if (axe === 'x') P.bloc(Math.min(a, b), y0, c0, Math.max(a, b), haut, c1, m, true);
+        else P.bloc(c0, y0, Math.min(a, b), c1, haut, Math.max(a, b), m, true);
+      }
+    }
+    // --- sols : cours, douves, grande salle en pont --------------------------------------------
+    P.bloc(-30, -3, -38, 30, 0, -4, M_PIERRE, true);                            // cour et basse-cour nord
+    P.bloc(-30, -3, -4, 30, -2, 4, M_ROCHE, false);                             // fond des douves
+    P.bloc(-12, -0.6, -4, 12, 0, 4, M_PIERRE, false);                           // sol de la grande salle, au-dessus
+    // lave des douves (hors des marches de sortie, aux deux bouts de chaque bras)
+    P.danger(-27.5, -2, -4, -14.5, -1.6, 4, 0, true).danger(-30, -2, -1.3, -27.5, -1.6, 4, 0, true)
+      .danger(-14.5, -2, -4, -12.4, -1.6, 1.3, 0, true);
+    marches('z', -1.3, -0.9, 3, -3, -2, -30, -27.5, M_PIERRE);                  // sortie ouest, vers la rive nord
+    marches('z', 1.3, 0.9, 3, -3, -2, -14.5, -12.4, M_PIERRE);                  // sortie près de la salle, vers le sud
+    // parapets des rives (ouverts en haut des sorties) et ponts-levis abaissés
+    P.bloc(-27.5, 0, -4.4, -24.4, 1, -4, M_PIERRE, true).bloc(-18.6, 0, -4.4, -12.4, 1, -4, M_PIERRE, true);
+    P.bloc(-30, 0, 4, -24.4, 1, 4.4, M_PIERRE, true).bloc(-18.6, 0, 4, -14.5, 1, 4.4, M_PIERRE, true);
+    P.dalle(-24, -4, -19, 4, 0, 0.5, M_TERRE, true);
+    P.bloc(-24.4, 0, -4.4, -24, 1, 4.4, M_PIERRE, true).bloc(-19, 0, -4.4, -18.6, 1, 4.4, M_PIERRE, true);
+    // --- grande salle : murs à grandes portes, fenêtres sur les douves, piliers, tables, charpente
+    P.mur(-12.4, -10, 12.4, -10, 0, 10, 0.8, [[8.4, 16.4, 0, 5.5], [1.6, 4.6, 0, 3.6], [20.2, 23.2, 0, 3.6]], M_PIERRE, true);
+    P.mur(-12, -9.6, -12, 9.6, 0, 10, 0.8, [[5.6, 13.6, 1.8, 5.5]], M_PIERRE, true);
+    P.pilier(-6, -5.5, 0, 10, 1.2, M_PIERRE, true).pilier(6, -5.5, 0, 10, 1.2, M_PIERRE, true);
+    P.bloc(-9.5, 0, -3, -8, 0.9, 3, M_TERRE, true);
+    P.dalle(-12.4, -10.4, 12.4, 10.4, 10.6, 0.6, M_TERRE, false);
+    // --- donjon nord : murs, toit, galerie à 4,5 m, estrade du drapeau --------------------------
+    P.mur(-10.4, -18, 10.4, -18, 0, 10, 0.8, [[7.9, 12.9, 0, 4.2]], M_PIERRE, true);
+    P.mur(-10.4, -32, 10.4, -32, 0, 10, 0.8, [], M_PIERRE, true);
+    P.mur(-10, -31.6, -10, -18.4, 0, 10, 0.8, [[4.6, 8.6, 0, 3.6], [0.6, 3.1, 4.5, 8]], M_PIERRE, true);
+    P.mur(10, -31.6, 10, -18.4, 0, 10, 0.8, [[4.6, 8.6, 0, 3.6], [0.6, 3.1, 4.5, 8]], M_PIERRE, true);
+    P.dalle(-10.4, -32.4, 10.4, -17.6, 10.6, 0.6, M_PIERRE, true);
+    P.dalle(-9.6, -31.6, 9.6, -28, 4.5, 0.5, M_TERRE, true);                    // galerie nord
+    P.dalle(-9.6, -28, -6.4, -18.4, 4.5, 0.5, M_TERRE, true);                   // galerie ouest
+    P.dalle(6.4, -28, 9.6, -18.4, 4.5, 0.5, M_TERRE, true);                     // galerie est
+    P.bloc(-4, 4.5, -28, 4, 5.5, -27.7, M_TERRE, true);                         // garde-corps
+    P.bloc(-2, 0, -27, 2, 0.5, -23, M_OBSIDIENNE, true);                        // estrade du drapeau
+    P.tremplin(-4.5, 0, -20.2, -8, 4.5, -21.5, true, 1.5);
+    // tremplins au-dessus des douves (un dans chaque sens, de part et d'autre de la grande salle)
+    P.tremplin(-15.5, 0, -6.5, -15.5, 0, 6.5, true, 2);
+    // passerelles des portes hautes vers le chemin de ronde
+    P.dalle(-26.5, -31.5, -10.4, -28.5, 4.5, 0.5, M_TERRE, true).dalle(10.4, -31.5, 26.5, -28.5, 4.5, 0.5, M_TERRE, true);
+    // --- chemin de ronde (au-dessus des douves aussi), son escalier, ses parapets ----------------
+    P.dalle(-30, -38, -26.5, 38, 4.5, 0.5, M_PIERRE, true);
+    P.bloc(-26.5, 4.5, -5, -26.2, 5.6, 5, M_PIERRE, true).bloc(-26.5, 4.5, -27.5, -26.2, 5.5, -20, M_PIERRE, true);
+    marches('z', -11, -0.9, 9, 0, 0, -26.5, -24, M_PIERRE);                     // cour ouest → chemin de ronde
+    P.bloc(-22.5, 0, -21.4, -19.5, 1.2, -19.6, M_TERRE, true);                  // charrette
+    // --- enceinte de la caverne et voûte ------------------------------------------------------------
+    P.bloc(-30.6, -3, -38.6, 30.6, 16, -38, M_ROCHE, true);
+    P.bloc(-30.6, -3, -38, -30, 16, 38, M_ROCHE, true);
+    P.dalle(-30.6, -38.6, 30.6, 38.6, 16.6, 0.6, M_ROCHE, false);
+    // --- objectifs, apparitions, bonus, lampes -------------------------------------------------
+    P.drapeau(0, 0.5, -25);
+    P.zone(0, 0, 0, 3.5, false).zone(-18, 0, -13, 3.5, true);
+    P.apparition(4, 0, -20.5, -2.13).apparition(-6, 0, -30, PI / 2).apparition(-20, 0, -25, PI / 2)
+      .apparition(20, 0, -25, -PI / 2).apparition(8, 4.5, -24, -PI / 2).apparition(-28.25, 4.5, -22, PI)
+      .apparition(5, 0, -35, PI / 2).apparition(17, 0, -15, PI);
+    P.objet('mega', 0, 0, 0, false).objet('armure', -28.25, 4.5, 0, true);
+    P.objet('degats', -21.5, 0, -8, true).objet('bouclier', 6, 4.5, -30, true).objet('vitesse', 12, 0, -35, true);
+    P.objet('sante', -20, 0, -35, true).objet('sante', -9, 0, -7.5, true);
+    P.lampe(-21.5, -0.9, 0, 1, 0.42, 0.1, 10, true).lampe(-16, -1.45, -1, 1, 0.42, 0.1, 9, true)
+      .lampe(0, 8, -5, 1, 0.7, 0.4, 14, true).lampe(0, 8, -25, 1, 0.68, 0.38, 12, true)
+      .lampe(-8, 3.4, -17.41, 1, 0.6, 0.25, 10, true).lampe(8, 3.4, -17.41, 1, 0.6, 0.25, 10, true)
+      .lampe(-29.81, 6.8, -12, 1, 0.62, 0.3, 10, true).lampe(-29.81, 6.8, -27, 1, 0.62, 0.3, 9, true)
+      .lampe(0, 3.4, -37.81, 1, 0.6, 0.3, 9, true).lampe(-12.59, 3.2, -7, 1, 0.6, 0.28, 10, true)
+      .lampe(-10.59, 3.2, -21.5, 1, 0.6, 0.28, 9, true);
+    P.horsNav(-30.6, -38.6, 30.6, 38.6, 15, false).horsNav(-10.4, -32.4, 10.4, -17.6, 10, true)
+      .horsNav(-12.4, -10.4, 12.4, 10.4, 10, false);
+    // vues des photos de contrôle : œil, puis point regardé
+    P.vues = [['salle', -10, 1.7, -8.5, 6, 3, 6], ['douves', -28.5, 1.7, -6, -12, -1, 1], ['donjon', 0, 1.7, -11.5, 0, 4, -26],
+      ['drapeau', -8, 6.2, -23, 0, 0.5, -25], ['rempart', -28.25, 6.2, -26, -28.25, 4.5, 10], ['pont', -21.5, 1.7, -13, -21.5, 0, 6],
+      ['dessus', 0.01, 60, 0.01, 0, 0, 0.02]];
+    P.ambiance = { ciel: 16, soleil: [0.3, 0.9, 0.3], couleurSoleil: [0.9, 0.78, 0.68] };
+    return P;
+  };
+  NOMS_ARENES.push('citadelle');
   // =============================================================================================
   // Train (arène de la version 3, index 19) : un train blindé lancé à pleine vitesse sur une planète au
   // crépuscule. Le sol de la simulation ne bouge pas : c'est le paysage qui défile (rendu, MOUVANTS[1]).
@@ -14159,6 +14345,259 @@ void main() {
     });
   };
   // =============================================================================================
+  // Sanctuaire des braises : ambiance (n° 14) et décor (frises de bronze et filets de jade de la pyramide,
+  // marches aux nez de bronze et contremarches de jade, rigoles et suintements de lave, braseros des
+  // obélisques et du sanctuaire, idole abstraite flottant sous l'oculus, galerie aux lanternes, niches
+  // des tribunes, caissons du plafond, dallage des cours et des terrasses).
+  // =============================================================================================
+  AMBIANCES[14] = { // temple de basalte sous une lune volcanique : lave orangée, jade, bronze
+    neon: [0.32, 1, 0.66], energie: [1, 0.45, 0.12], neb1: [0.16, 0.05, 0.03], neb2: [0.1, 0.04, 0.06], nebForce: 0.3,
+    cielHaut: [0.012, 0.008, 0.008], cielBas: [0.05, 0.02, 0.015], ambCiel: [0.48, 0.42, 0.44], ambSol: [0.58, 0.3, 0.15],
+    astres: [[0.15, 0.95, 0.25, 0.26, 1, [1, 0.5, 0.3], [0.5, 0.16, 0.08]], [-0.5, 0.6, 0.6, 0.03, 1, [0.8, 0.6, 0.5], [0.4, 0.3, 0.25]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
+  };
+  TEINTES_DECOR.sanctuaire = { roche: [0.17, 0.155, 0.16], corps: true };
+  DECORS.sanctuaire = function (D) {
+    const { g, h } = D;
+    const basalte = [0.1, 0.092, 0.1], basalte2 = [0.2, 0.18, 0.18], joint = [0.05, 0.045, 0.05];
+    const bronze = [0.66, 0.42, 0.2], bronzeS = [0.36, 0.21, 0.1], jade = [0.3, 1, 0.64];
+    const lave = [1, 0.46, 0.12], braise = [1, 0.66, 0.3], obsi = [0.07, 0.065, 0.08];
+
+    // --- aides ------------------------------------------------------------------------------------
+    // Une face de mur : axe 'x' (face à z = f) ou 'z' (face à x = f), normale s (±1) vers le regard ;
+    // u : le long de la face, d : distance à la face.
+    function pave(axe, f, s, u0, u1, y0, y1, d0, d1) {
+      const a = f + s * d0, b = f + s * d1;
+      if (axe === 'x') boiteEn(g, u0, y0, Math.min(a, b), u1, y1, Math.max(a, b));
+      else boiteEn(g, Math.min(a, b), y0, u0, Math.max(a, b), y1, u1);
+    }
+    // Carré plat posé contre la face, d'une seule couleur.
+    function plat(axe, f, s, u0, u1, y0, y1, d, c) {
+      const w = f + s * d;
+      const P = axe === 'x' ? [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]] : [[w, y0, u0], [w, y0, u1], [w, y1, u1], [w, y1, u0]];
+      const direct = axe === 'x' ? s > 0 : s < 0;
+      g.libre(P, direct ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]], [c, c, c, c]);
+    }
+    // Carré plat posé sur un sol (vu d'en haut).
+    function sol(x0, z0, x1, z1, y, c) {
+      g.libre([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[0, 2, 1], [0, 3, 2]], [c, c, c, c]);
+    }
+    // Couronne plate posée sur un sol (centre cx, cz ; rayons r0 < r1), n morceaux.
+    function couronne(cx, cz, r0, r1, y, n, c) {
+      const pts = [], tris = [], cols = [];
+      for (let i = 0; i <= n; i++) {
+        const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        pts.push([cx + ca * r0, y, cz + sa * r0], [cx + ca * r1, y, cz + sa * r1]); cols.push(c, c);
+      }
+      for (let i = 0; i < n; i++) { const k = 2 * i; tris.push([k, k + 3, k + 1], [k, k + 2, k + 3]); }
+      g.libre(pts, tris, cols);
+    }
+    // Les quatre faces d'une terrasse carrée de demi-côté a.
+    function quatre(a, fn) { fn('x', -a, -1); fn('x', a, 1); fn('z', -a, -1); fn('z', a, 1); }
+    function metal(c) { g.matiere('metal'); g.emissif(0); return c; }
+    function lueurs(c, e) { g.matiere('peinture'); g.emissif(e === undefined ? 0.9 : e); return c; }
+    // Brasero de bronze posé en (x, y, z) : vasque, braises, flammes, halos.
+    function brasero(x, y, z, r) {
+      matiereDe(g, 'metal', bronze);
+      g.pousser(); g.deplacer(x, y, z);
+      g.cylindre(r * 0.55, r * 0.75, r * 0.25, 10); g.deplacer(0, r * 0.25, 0); g.cylindre(r * 0.75, r, r * 0.4, 12);
+      peint(g, braise, 1); g.deplacer(0, r * 0.36, 0); g.cylindre(r * 0.92, r * 0.85, 0.06, 12);
+      peint(g, lave, 1);
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2 + h() * 0.5, d = r * (i ? 0.45 : 0);
+        g.pousser(); g.deplacer(Math.cos(a) * d, 0.04, Math.sin(a) * d); g.cone(r * h.entre(0.18, 0.28), r * h.entre(0.7, 1.15), 5); g.depiler();
+      }
+      g.depiler(); g.emissif(0);
+      g.lueur(x, y + r * 1.35, z, r * 1.7, 1, 0.7, 0.3, 0.55);
+      g.lueur(x, y + r * 1.2, z, r * 5, lave[0], lave[1], lave[2], 0.12);
+    }
+    // Volée de marches (mêmes données que la simulation) : nez de bronze sur chaque marche, filet de jade
+    // sur chaque contremarche.
+    function marches(axe, a0, pas, n, hBas, c0, c1) {
+      const s = pas > 0 ? -1 : 1, autre = axe === 'z' ? 'x' : 'z', sg = pas > 0 ? 1 : -1;
+      for (let k = 1; k <= n; k++) {
+        const a = a0 + pas * (k - 1), haut = hBas + 0.5 * k;
+        metal(0);
+        if (axe === 'z') sol(c0 + 0.05, Math.min(a, a + sg * 0.16), c1 - 0.05, Math.max(a, a + sg * 0.16), haut + 0.008, bronze);
+        else sol(Math.min(a, a + sg * 0.16), c0 + 0.05, Math.max(a, a + sg * 0.16), c1 - 0.05, haut + 0.008, bronze);
+        lueurs(0, 0.85);
+        plat(autre, a, s, c0 + 0.12, c1 - 0.12, haut - 0.3, haut - 0.25, 0.012, jade);
+      }
+      g.emissif(0);
+    }
+
+    // --- pyramide : frises, filets, nervures, suintements de lave ------------------------------------
+    quatre(13.5, (axe, f, s) => {
+      metal(0); plat(axe, f, s, -13.5, 13.5, -0.36, -0.06, 0.025, bronze);
+      lueurs(0, 0.85); plat(axe, f, s, -13.5, 13.5, -0.64, -0.58, 0.02, jade);
+      metal(0);
+      for (let u = -11.25; u <= 11.3; u += 4.5) if (Math.abs(u) > 4.2) plat(axe, f, s, u - 0.14, u + 0.14, -3.5, -0.64, 0.02, bronzeS);
+    });
+    quatre(9, (axe, f, s) => {
+      metal(0); plat(axe, f, s, -9, 9, 2.62, 2.94, 0.025, bronze);
+      lueurs(0, 0.85); plat(axe, f, s, -9, 9, 2.36, 2.42, 0.02, jade);
+      metal(0);
+      for (let u = -7.5; u <= 7.6; u += 3) plat(axe, f, s, u - 0.12, u + 0.12, 0, 2.36, 0.02, bronzeS);
+    });
+    quatre(4.5, (axe, f, s) => {
+      metal(0); plat(axe, f, s, -4.5, 4.5, 5.62, 5.94, 0.025, bronze); plat(axe, f, s, -4.5, 4.5, 3.0, 3.16, 0.025, bronzeS);
+      lueurs(0, 0.9);
+      for (const u of [-3.1, -1.1, 1.1, 3.1]) plat(axe, f, s, u - 0.06, u + 0.06, 3.5, 5.3, 0.02, jade);
+    });
+    // lave qui suinte de la première terrasse dans les douves, et blocs de basalte dans la lave
+    doubler(D, () => {
+      g.matiere('peinture');
+      for (const u of [-11.6, -9.2, -6.1, 5.4, 8.3, 11.9]) {
+        const l = h.entre(0.18, 0.34), y1 = h.entre(-1.9, -1.1);
+        g.emissif(1); plat('x', -13.5, -1, u - l, u + l, -3.15, y1, 0.02, lave);
+        g.emissif(0.6); plat('x', -13.5, -1, u - l * 0.4, u + l * 0.4, y1, y1 + 0.5, 0.022, braise);
+      }
+      g.emissif(0);
+      for (const [x, z, r] of [[-10.5, -14.4, 0.45], [-5.6, -15, 0.35], [7.2, -14.2, 0.5], [11.8, -15.1, 0.3]]) rocher(g, x, -3.35, z, r, r * 0.6, r * 0.8, basalte, 0.3);
+      for (let i = 0; i < 4; i++) g.lueur(h.entre(-12, 12), -3, -14.5, 2.6, lave[0], lave[1], lave[2], 0.16);
+    });
+    // margelles, garde-corps et parapets : chaperons de bronze
+    doubler(D, () => {
+      metal(0);
+      sol(-13.5, -16, -3.5, -15.6, -2.09, bronze); sol(3.5, -16, 13.5, -15.6, -2.09, bronze);
+      sol(-13.5, -13.5, -3.9, -13.1, 0.91, bronze); sol(3.9, -13.5, 13.5, -13.1, 0.91, bronze);
+      sol(-21, -24.5, -9, -24, 6.11, bronze); sol(9, -24.5, 21, -24, 6.11, bronze); sol(-24.5, -9, -24, 9, 6.11, bronze);
+    });
+    // --- marches de tous les escaliers ----------------------------------------------------------------
+    doubler(D, () => {
+      marches('z', -18, 0.9, 5, -3, -3.5, 3.5);          // grand escalier
+      marches('z', 2.25, -0.9, 5, 0, -11.3, -9);          // vers la deuxième terrasse
+      marches('x', -2.25, 0.9, 5, 3, -6.8, -4.5);         // vers le sanctuaire
+      marches('z', -19.5, -0.9, 5, -3, 14, 17.5);         // cour nord → galerie
+      marches('x', -19.5, -0.9, 5, -3, 8.5, 12);          // cour ouest → galerie
+      marches('x', -15, -0.9, 9, 0, -31, -28.6);          // escalier des tribunes
+    });
+    // --- dallage : cours, terrasses, galerie, tribunes ----------------------------------------------
+    g.matiere('roche'); g.emissif(0);
+    doubler(D, () => {
+      for (let x = -21; x <= 21.1; x += 3) sol(x - 0.03, -24, x + 0.03, -16, -2.99, joint);
+      for (let z = -21; z >= -21; z -= 3) sol(-24, z - 0.03, 24, z + 0.03, -2.99, joint);
+      sol(-24, -18.53, 24, -18.47, -2.99, joint);
+      for (let z = -15; z <= 15.1; z += 3) sol(-24, z - 0.03, -13.5, z + 0.03, -2.99, joint);
+      for (const x of [-21, -18, -15]) sol(x - 0.03, -16, x + 0.03, 16, -2.99, joint);
+      for (let x = -28; x <= 28.1; x += 4) sol(x - 0.03, -31, x + 0.03, -24, 0.008, joint);
+      for (let z = -20; z <= 20.1; z += 4) sol(-31, z - 0.03, -24, z + 0.03, 0.008, joint);
+      for (let x = -26; x <= 26.1; x += 4) sol(x - 0.03, x > -22.2 && x < -15 ? -28.6 : -31, x + 0.03, -24, 5.008, joint);
+    });
+    for (let u = -12; u <= 12.1; u += 3) { sol(u - 0.03, -13.5, u + 0.03, 13.5, 0.008, joint); sol(-13.5, u - 0.03, 13.5, u + 0.03, 0.008, joint); }
+    for (let u = -7.5; u <= 7.6; u += 2.5) { sol(u - 0.03, -9, u + 0.03, 9, 3.008, joint); sol(-9, u - 0.03, 9, u + 0.03, 3.008, joint); }
+    // --- rigoles de lave dans les cours ; anneau de lave autour de chaque zone des cours ---------------
+    doubler(D, () => {
+      for (const x of [-9, 9]) {
+        g.matiere('roche'); g.emissif(0); sol(x - 0.32, -23.9, x + 0.32, -16, -2.995, obsi);
+        lueurs(0, 1); sol(x - 0.12, -23.9, x + 0.12, -16, -2.985, lave);
+      }
+      g.matiere('roche'); g.emissif(0); couronne(-18.75, 0, 3.6, 4.1, -2.995, 40, obsi);
+      lueurs(0, 1); couronne(-18.75, 0, 3.75, 3.95, -2.985, 40, lave);
+      g.emissif(0);
+      for (const x of [-9, 9]) g.lueur(x, -2.7, -20, 2.2, lave[0], lave[1], lave[2], 0.1);
+    });
+    // --- sommet : anneau de bronze, piliers à braseros ; idole abstraite sous l'oculus ---------------
+    metal(0); couronne(0, 0, 4.0, 4.16, 6.008, 40, bronze);
+    for (const [x, z] of [[-3.7, -3.7], [3.7, -3.7], [3.7, 3.7], [-3.7, 3.7]]) {
+      matiereDe(g, 'metal', bronze);
+      boiteEn(g, x - 0.52, 6, z - 0.52, x + 0.52, 6.28, z + 0.52);
+      boiteEn(g, x - 0.56, 9.26, z - 0.56, x + 0.56, 9.6, z + 0.56);
+      lueurs(0, 0.9);
+      quatre(0.45, (axe, f, s) => plat(axe, axe === 'x' ? z + f : x + f, s, (axe === 'x' ? x : z) - 0.05, (axe === 'x' ? x : z) + 0.05, 6.6, 8.9, 0.02, jade));
+      brasero(x, 9.6, z, 0.42);
+    }
+    // idole : double pyramide d'obsidienne, cœur de jade, deux anneaux de bronze, éclats en orbite
+    matiereDe(g, 'cristal', obsi);
+    g.pousser(); g.deplacer(0, 11.75, 0); g.tournerY(0.4); g.pyramide(1.3, 1.3, 1.25); g.tournerX(Math.PI); g.pyramide(1.3, 1.3, 1.0); g.depiler();
+    peint(g, jade, 1);
+    g.pousser(); g.deplacer(0, 11.75, 0); g.ellipsoide(0.3, 0.3, 0.3, 8, 6); g.depiler();
+    g.emissif(0);
+    matiereDe(g, 'metal', bronze);
+    for (const [r, inc, y] of [[1.55, 0.35, 11.8], [1.9, -0.55, 11.7]]) {
+      let prec = null;
+      for (let i = 0; i <= 24; i++) {
+        const a = i / 24 * Math.PI * 2, p = [Math.cos(a) * r, y + Math.sin(a) * r * Math.sin(inc), Math.sin(a) * r * Math.cos(inc)];
+        if (prec) g.segment(prec, p, 0.05, 0.05, 4);
+        prec = p;
+      }
+    }
+    matiereDe(g, 'cristal', obsi);
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2 + 0.3, r = h.entre(2.4, 2.9);
+      g.pousser(); g.deplacer(Math.cos(a) * r, h.entre(11.1, 12.6), Math.sin(a) * r); g.tournerY(h() * 3); g.tournerX(h.entre(-0.6, 0.6));
+      g.pyramide(0.32, 0.32, h.entre(0.45, 0.8)); g.depiler();
+    }
+    g.lueur(0, 11.75, 0, 1.3, jade[0], jade[1], jade[2], 0.7);
+    g.lueur(0, 11.75, 0, 5.5, jade[0], jade[1], jade[2], 0.14);
+    g.lueur(0, 13, 0, 6, 1, 0.55, 0.35, 0.08);
+    // cadre de bronze de l'oculus
+    matiereDe(g, 'metal', bronze);
+    boiteEn(g, -4.4, 13.1, -4.4, 4.4, 13.4, -4); boiteEn(g, -4.4, 13.1, 4, 4.4, 13.4, 4.4);
+    boiteEn(g, -4.4, 13.1, -4, -4, 13.4, 4); boiteEn(g, 4, 13.1, -4, 4.4, 13.4, 4);
+    // --- obélisques des cours : bagues de bronze, filets de jade, braseros ----------------------------
+    doubler(D, () => {
+      for (const x of [-21, 21]) {
+        const z = -21;
+        matiereDe(g, 'metal', bronze);
+        boiteEn(g, x - 0.85, -3, z - 0.85, x + 0.85, -2.6, z + 0.85);
+        boiteEn(g, x - 0.85, 3.9, z - 0.85, x + 0.85, 4.5, z + 0.85);
+        lueurs(0, 0.9);
+        quatre(0.8, (axe, f, s) => plat(axe, axe === 'x' ? z + f : x + f, s, (axe === 'x' ? x : z) - 0.06, (axe === 'x' ? x : z) + 0.06, -2.3, 3.6, 0.02, jade));
+        brasero(x, 4.5, z, 0.62);
+      }
+    });
+    // --- galerie : bases et chapiteaux des colonnes, lanternes suspendues, pilastres et niches --------
+    doubler(D, () => {
+      matiereDe(g, 'metal', bronze);
+      for (const x of [-20, -8, 8, 20]) { boiteEn(g, x - 0.66, 0, -25.26, x + 0.66, 0.3, -23.94); boiteEn(g, x - 0.68, 4.18, -25.28, x + 0.68, 4.5, -23.92); }
+      for (const z of [-18, -6, 4, 16]) { boiteEn(g, -25.26, 0, z - 0.66, -23.94, 0.3, z + 0.66); boiteEn(g, -25.28, 4.18, z - 0.68, -23.92, 4.5, z + 0.68); }
+      for (const [x, z] of [[0, -27.5], [-27.5, -10], [-27.5, 10]]) {
+        matiereDe(g, 'metal', bronzeS);
+        g.segment([x, 4.5, z], [x, 3.95, z], 0.025, 0.025, 4);
+        matiereDe(g, 'metal', bronze);
+        g.pousser(); g.deplacer(x, 3.55, z); g.cylindre(0.12, 0.24, 0.12, 8); g.deplacer(0, 0.12, 0); g.cylindre(0.24, 0.1, 0.3, 8); g.depiler();
+        peint(g, braise, 1);
+        g.pousser(); g.deplacer(x, 3.62, z); g.ellipsoide(0.15, 0.15, 0.15, 6, 4); g.depiler();
+        g.emissif(0);
+        g.lueur(x, 3.7, z, 0.9, 1, 0.72, 0.36, 0.5);
+      }
+      // mur nord (face à z = −31) et mur ouest (face à x = −31) : pilastres de bronze, niches des tribunes
+      for (let u = -27; u <= 27.1; u += 6) {
+        metal(0); pave('x', -31, 1, u - 0.22, u + 0.22, 0, 13.4, 0, 0.1);
+        if (Math.abs(u) < 25) pave('z', -31, 1, u - 0.22, u + 0.22, 0, 13.4, 0, 0.1);
+      }
+      for (let u = -24; u <= 24.1; u += 6) {
+        for (const axe of ['x', 'z']) {
+          if (axe === 'z' && Math.abs(u) > 22) continue;
+          g.matiere('roche'); g.emissif(0); plat(axe, -31, 1, u - 1.3, u + 1.3, 6.6, 11.2, 0.03, basalte);
+          metal(0);
+          pave(axe, -31, 1, u - 1.45, u + 1.45, 6.4, 6.6, 0, 0.18); pave(axe, -31, 1, u - 1.45, u + 1.45, 11.2, 11.45, 0, 0.18);
+          pave(axe, -31, 1, u - 1.45, u - 1.3, 6.6, 11.2, 0, 0.12); pave(axe, -31, 1, u + 1.3, u + 1.45, 6.6, 11.2, 0, 0.12);
+          lueurs(0, 0.9); plat(axe, -31, 1, u - 0.42, u - 0.3, 7.2, 10.6, 0.04, jade); plat(axe, -31, 1, u + 0.3, u + 0.42, 7.2, 10.6, 0.04, jade);
+        }
+      }
+      g.emissif(0);
+      // cordon de bronze sous les tribunes, côté cours
+      metal(0); plat('x', -24, 1, -31, 31, 4.06, 4.42, 0.02, bronze); plat('z', -24, 1, -24, 24, 4.06, 4.42, 0.02, bronze);
+    });
+    // appliques de la première terrasse, côté cours ouest et est
+    doubler(D, () => {
+      for (const z of [-7, 7]) {
+        matiereDe(g, 'metal', bronze);
+        pave('z', -13.5, -1, z - 0.18, z + 0.18, -1.75, -1.25, 0, 0.06);
+        g.segment([-13.52, -1.5, z], [-13.25, -1.25, z], 0.04, 0.04, 4);
+        g.pousser(); g.deplacer(-13.22, -1.3, z); g.cylindre(0.08, 0.16, 0.14, 8); g.depiler();
+        peint(g, braise, 1); g.pousser(); g.deplacer(-13.22, -1.16, z); g.cone(0.1, 0.32, 5); g.depiler(); g.emissif(0);
+      }
+    });
+    // --- caissons du plafond -------------------------------------------------------------------------
+    matiereDe(g, 'roche', basalte);
+    doubler(D, () => {
+      for (const z of [-27.5, -20, -12.5]) boiteEn(g, -31, 12.9, z - 0.25, 31, 13.4, z + 0.25);
+      for (const x of [-27.5, -20, -12.5]) boiteEn(g, x - 0.25, 12.9, -31, x + 0.25, 13.4, 31);
+    });
+  };
+  // =============================================================================================
   // Catacombes : ambiance (n° 15) et décor (citerne à colonnes et nervures de brique, puits de jour grillé,
   // voûte de l'égout, arches et ponts, ossuaire en gradins aux niches d'urnes et de coffrets, mousse,
   // suintements verts, torches, caveau inondé à la roche humide).
@@ -14745,6 +15184,195 @@ void main() {
       }
       sarcophage(20.2, -20.8, 22.2, -19.2, -2.5, -1.3, true);
       lampeHuile(21.9, -1.2, -19.5);
+    });
+  };
+  // =============================================================================================
+  // Citadelle des douves : ambiance (n° 16) et décor (toit à deux pans et charpente de la grande salle,
+  // lustres de fer, bannières unies aux couleurs des équipes, créneaux, meurtrières et herse des donjons,
+  // tapis vers l'estrade du drapeau, solives des galeries, planches des ponts-levis, braises des douves,
+  // torches, dallage, stalactites de la caverne).
+  // =============================================================================================
+  AMBIANCES[16] = { // forteresse grise dans une caverne : lave rouge des douves, torches, bois sombre
+    neon: [1, 0.6, 0.26], energie: [1, 0.38, 0.08], neb1: [0.1, 0.06, 0.05], neb2: [0.06, 0.05, 0.06], nebForce: 0.2,
+    cielHaut: [0.01, 0.01, 0.012], cielBas: [0.04, 0.025, 0.02], ambCiel: [0.42, 0.44, 0.52], ambSol: [0.44, 0.34, 0.28],
+    astres: [[0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
+  };
+  TEINTES_DECOR.citadelle = { roche: [0.3, 0.29, 0.3], corps: true };
+  DECORS.citadelle = function (D) {
+    const { g, h } = D;
+    const bois = [0.22, 0.15, 0.1], boisClair = [0.34, 0.24, 0.15], fer = [0.15, 0.15, 0.16], joint = [0.24, 0.22, 0.2];
+    const ardoise = [0.17, 0.17, 0.19], flamme = [1, 0.62, 0.24], lave = [1, 0.4, 0.1], pierreS = [0.36, 0.34, 0.32];
+    const tissu = [[0.6, 0.15, 0.1], [0.13, 0.27, 0.58]], ourlet = [[0.34, 0.08, 0.05], [0.07, 0.14, 0.32]];
+
+    // --- aides ------------------------------------------------------------------------------------
+    // Une face de mur : axe 'x' (face à z = f) ou 'z' (face à x = f), normale s (±1) vers le regard ;
+    // u : le long de la face, d : distance à la face.
+    function pave(axe, f, s, u0, u1, y0, y1, d0, d1) {
+      const a = f + s * d0, b = f + s * d1;
+      if (axe === 'x') boiteEn(g, u0, y0, Math.min(a, b), u1, y1, Math.max(a, b));
+      else boiteEn(g, Math.min(a, b), y0, u0, Math.max(a, b), y1, u1);
+    }
+    function plat(axe, f, s, u0, u1, y0, y1, d, c) {
+      const w = f + s * d;
+      const P = axe === 'x' ? [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]] : [[w, y0, u0], [w, y0, u1], [w, y1, u1], [w, y1, u0]];
+      const direct = axe === 'x' ? s > 0 : s < 0;
+      g.libre(P, direct ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]], [c, c, c, c]);
+    }
+    function sol(x0, z0, x1, z1, y, c) {
+      g.libre([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[0, 2, 1], [0, 3, 2]], [c, c, c, c]);
+    }
+    // Torche murale : platine, bras, manche, flamme et halos (flamme à 0,19 m de la face, à y + 0,02).
+    function torche(axe, f, s, u, y) {
+      const p = (d, yy) => (axe === 'x' ? [u, yy, f + s * d] : [f + s * d, yy, u]);
+      matiereDe(g, 'metal', fer);
+      pave(axe, f, s, u - 0.07, u + 0.07, y - 0.46, y - 0.1, 0, 0.04);
+      pave(axe, f, s, u - 0.025, u + 0.025, y - 0.34, y - 0.29, 0, 0.17);
+      matiereDe(g, 'roche', bois);
+      g.segment(p(0.15, y - 0.42), p(0.19, y + 0.02), 0.03, 0.045, 5);
+      peint(g, flamme, 1);
+      const q = p(0.19, y + 0.02);
+      g.pousser(); g.deplacer(q[0], q[1], q[2]); g.cylindre(0.055, 0, 0.22, 4); g.depiler();
+      g.emissif(0);
+      g.lueur(q[0], q[1] + 0.12, q[2], 0.6, 1, 0.7, 0.3, 0.6);
+      g.lueur(q[0], q[1] + 0.1, q[2], 2.1, flamme[0], flamme[1], flamme[2], 0.13);
+    }
+    // Bannière de tissu uni, à queue d'aronde, pendue contre une face de y1 à y0 (largeur l, centre u).
+    function banniere(axe, f, s, u, y0, y1, l, e) {
+      // à 0,26 m du mur : le relief des murs de pierre (habiller) avance jusqu'à 0,22 m
+      const w = f + s * 0.26, P = (uu, yy) => (axe === 'x' ? [uu, yy, w] : [w, yy, uu]);
+      matiereDe(g, 'metal', fer);
+      pave(axe, f, s, u - l / 2 - 0.15, u + l / 2 + 0.15, y1 - 0.08, y1 + 0.02, 0.2, 0.32);
+      for (const k of [-1, 1]) pave(axe, f, s, u + k * (l / 2 + 0.1) - 0.04, u + k * (l / 2 + 0.1) + 0.04, y1 - 0.06, y1, 0, 0.32);
+      g.matiere('peinture'); g.emissif(0);
+      const c = tissu[e], o = ourlet[e], pts = [P(u - l / 2, y1), P(u + l / 2, y1), P(u + l / 2, y0), P(u, y0 + l * 0.45), P(u - l / 2, y0)];
+      const direct = axe === 'x' ? s > 0 : s < 0;
+      const tris = direct ? [[0, 4, 3], [0, 3, 1], [1, 3, 2]] : [[0, 3, 4], [0, 1, 3], [1, 2, 3]];
+      g.libre(pts, tris, [c, c, o, o, o]);
+      plat(axe, f, s, u - l / 2, u + l / 2, y1 - 0.35, y1 - 0.08, 0.27, o);
+    }
+    // Lustre de fer : couronne, bougies, chaînes jusqu'au plafond.
+    function lustre(x, y, z, r, plafond) {
+      matiereDe(g, 'metal', fer);
+      let prec = null;
+      for (let i = 0; i <= 16; i++) {
+        const a = i / 16 * Math.PI * 2, p = [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+        if (prec) g.segment(prec, p, 0.04, 0.04, 4);
+        prec = p;
+      }
+      for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; g.segment([x + Math.cos(a) * r, y, z + Math.sin(a) * r], [x, plafond, z], 0.02, 0.02, 3); }
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+        matiereDe(g, 'roche', [0.85, 0.8, 0.68]); g.pousser(); g.deplacer(cx, y, cz); g.cylindre(0.045, 0.04, 0.22, 5); g.depiler();
+        peint(g, flamme, 1); g.pousser(); g.deplacer(cx, y + 0.22, cz); g.cone(0.03, 0.1, 4); g.depiler(); g.emissif(0);
+      }
+      g.lueur(x, y + 0.3, z, r * 2.6, 1, 0.72, 0.4, 0.16);
+    }
+    // Créneaux sur le pourtour d'un toit (rectangle, hauteur du toit y).
+    function creneaux(x0, z0, x1, z1, y) {
+      matiereDe(g, 'roche', pierreS);
+      for (let x = x0 + 0.4; x < x1 - 0.5; x += 1.7) { boiteEn(g, x, y, z0, x + 0.85, y + 0.95, z0 + 0.5); boiteEn(g, x, y, z1 - 0.5, x + 0.85, y + 0.95, z1); }
+      for (let z = z0 + 2.1; z < z1 - 2.1; z += 1.7) { boiteEn(g, x0, y, z, x0 + 0.5, y + 0.95, z + 0.85); boiteEn(g, x1 - 0.5, y, z, x1, y + 0.95, z + 0.85); }
+    }
+
+    // --- donjons (chacun à la couleur de son équipe : rouge au nord, bleu au sud) ------------------
+    doubler(D, () => {
+      creneaux(-10.4, -32.4, 10.4, -17.6, 10.6);
+      // meurtrières et herse relevée de la porte, sur les faces extérieures
+      const meurtriere = (axe, f, s, u) => {
+        matiereDe(g, 'roche', [0.03, 0.03, 0.035]); pave(axe, f, s, u - 0.09, u + 0.09, 5.6, 7.4, 0, 0.25);
+        matiereDe(g, 'roche', pierreS); pave(axe, f, s, u - 0.24, u + 0.24, 5.44, 5.6, 0, 0.29); pave(axe, f, s, u - 0.24, u + 0.24, 7.4, 7.56, 0, 0.29);
+      };
+      for (const u of [-7.5, -4.5, 4.5, 7.5]) meurtriere('x', -17.6, 1, u);
+      for (const u of [-25, -21]) { meurtriere('z', -10.4, -1, u); meurtriere('z', 10.4, 1, u); }
+      matiereDe(g, 'metal', fer);
+      for (let x = -2.3; x <= 2.31; x += 0.46) pave('x', -17.6, 1, x - 0.045, x + 0.045, 4.22, 5.62, 0, 0.15);
+      for (const y of [4.34, 4.96, 5.5]) pave('x', -17.6, 1, -2.45, 2.45, y, y + 0.12, 0, 0.19);
+      // solives sous les galeries, corbeaux contre les murs
+      matiereDe(g, 'roche', bois);
+      for (let x = -8.4; x <= 8.5; x += 2.4) boiteEn(g, x - 0.12, 3.72, -31.6, x + 0.12, 4.0, -28);
+      for (let z = -26.8; z <= -19; z += 2.4) { boiteEn(g, -9.6, 3.72, z - 0.12, -6.4, 4.0, z + 0.12); boiteEn(g, 6.4, 3.72, z - 0.12, 9.6, 4.0, z + 0.12); }
+      matiereDe(g, 'roche', pierreS);
+      for (const z of [-27.2, -22.4, -19]) { boiteEn(g, -9.6, 3.3, z - 0.2, -9.2, 4.0, z + 0.2); boiteEn(g, 9.2, 3.3, z - 0.2, 9.6, 4.0, z + 0.2); }
+      // garde-corps et lustre du donjon ; planches des passerelles vers le chemin de ronde
+      matiereDe(g, 'roche', boisClair); sol(-4, -28, 4, -27.7, 5.51, boisClair);
+      lustre(0, 7.7, -25, 1.3, 10);
+      g.matiere('roche'); g.emissif(0);
+      for (let x = -25.5; x < -10.5; x += 1) { sol(x - 0.02, -31.5, x + 0.02, -28.5, 4.508, [0.12, 0.08, 0.05]); sol(-x - 0.02, -31.5, -x + 0.02, -28.5, 4.508, [0.12, 0.08, 0.05]); }
+      for (let z = -31; z < -18.6; z += 0.8) { sol(-9.6, z - 0.02, -6.4, z + 0.02, 4.508, [0.12, 0.08, 0.05]); sol(6.4, z - 0.02, 9.6, z + 0.02, 4.508, [0.12, 0.08, 0.05]); }
+      for (let x = -9.2; x < 9.4; x += 0.8) sol(x - 0.02, -31.6, x + 0.02, -28, 4.508, [0.12, 0.08, 0.05]);
+    });
+    // bannières et tapis, à la couleur de chaque équipe (le sud est le miroir du nord)
+    for (let e = 0; e < 2; e++) {
+      g.pousser(); if (e) g.tournerY(Math.PI);
+      banniere('x', -17.6, 1, -6, 4.8, 9.6, 1.6, e); banniere('x', -17.6, 1, 6, 4.8, 9.6, 1.6, e);
+      banniere('z', -10.4, -1, -21, 5.2, 9.6, 1.4, e); banniere('z', 10.4, 1, -21, 5.2, 9.6, 1.4, e);
+      banniere('x', -9.6, 1, -9.3, 4.4, 9.4, 1.5, e); banniere('x', -9.6, 1, 9.3, 4.4, 9.4, 1.5, e);   // grande salle, côté de l'équipe
+      banniere('x', -31.6, 1, -4.5, 5.2, 9.4, 1.8, e); banniere('x', -31.6, 1, 4.5, 5.2, 9.4, 1.8, e); // fond du donjon
+      g.matiere('peinture'); g.emissif(0);
+      sol(-1.2, -22.9, 1.2, -18.4, 0.008, ourlet[e]); sol(-1, -22.9, 1, -18.4, 0.012, tissu[e]);
+      g.depiler();
+    }
+    // --- grande salle : toit à deux pans au-dessus de la voûte, charpente, lustres, chapiteaux -------
+    g.matiere('roche'); g.emissif(0);
+    const rc = [[-12.6, 10.6, -10.6], [12.6, 10.6, -10.6], [12.6, 14.2, 0], [-12.6, 14.2, 0], [12.6, 10.6, 10.6], [-12.6, 10.6, 10.6]];
+    g.libre(rc, [[0, 2, 1], [0, 3, 2], [3, 4, 2], [3, 5, 4], [0, 5, 3], [1, 2, 4]], [ardoise, ardoise, [0.24, 0.23, 0.25], [0.24, 0.23, 0.25], ardoise, ardoise]);
+    matiereDe(g, 'roche', bois);
+    for (const z of [-7.5, -2.5, 2.5, 7.5]) {
+      boiteEn(g, -11.6, 7.6, z - 0.18, 11.6, 7.95, z + 0.18);                              // entrait
+      g.segment([-11.4, 7.9, z], [0, 9.95, z], 0.13, 0.13, 4); g.segment([11.4, 7.9, z], [0, 9.95, z], 0.13, 0.13, 4);
+      boiteEn(g, -0.14, 7.95, z - 0.14, 0.14, 10, z + 0.14);                               // poinçon
+      g.segment([0, 8.3, z], [-5.5, 7.95, z], 0.08, 0.08, 4); g.segment([0, 8.3, z], [5.5, 7.95, z], 0.08, 0.08, 4);
+    }
+    boiteEn(g, -11.6, 9.7, -0.2, 11.6, 10, 0.2);                                              // faîtière
+    for (const x of [-6, 6]) for (const z of [-5.5, 5.5]) { matiereDe(g, 'roche', pierreS); boiteEn(g, x - 0.75, 9.4, z - 0.75, x + 0.75, 10, z + 0.75); boiteEn(g, x - 0.72, 0, z - 0.72, x + 0.72, 0.35, z + 0.72); }
+    lustre(0, 7.7, -5, 1.4, 10); lustre(0, 7.7, 5, 1.4, 10);
+    // fenêtres sur les douves : appuis et meneaux
+    doubler(D, () => {
+      matiereDe(g, 'roche', pierreS);
+      boiteEn(g, -12.55, 1.66, -4.1, -11.45, 1.84, 4.1);
+      boiteEn(g, -12.1, 1.8, -0.12, -11.9, 5.5, 0.12);
+      torche('z', -12.4, -1, -7, 3.18);
+      torche('x', -17.6, 1, -8, 3.38); torche('x', -17.6, 1, 8, 3.38);
+      torche('z', -10.4, -1, -21.5, 3.18);
+      torche('z', -30, 1, -12, 6.78); torche('z', -30, 1, -27, 6.78);
+      torche('x', -38, 1, 0, 3.38);
+    });
+    // --- douves : fissures rougeoyantes des rives, braises qui flottent, planches des ponts-levis -----
+    doubler(D, () => {
+      g.matiere('peinture');
+      for (const x of [-25.2, -21.5, -17.4, -15.2, 16.2, 19.5, 23.8, 27.2]) {
+        const y1 = h.entre(-1.3, -0.6), l = h.entre(0.08, 0.16);
+        g.emissif(1); plat('x', -4, 1, x - l, x + l, -1.62, y1, 0.24, lave);
+        g.emissif(0.5); plat('x', -4, 1, x - l * 0.5, x + l * 0.5, y1, y1 + 0.35, 0.242, [1, 0.6, 0.3]);
+      }
+      g.emissif(0);
+      for (const [x, z, r] of [[-26.5, 1.8, 0.4], [-17, -2.2, 0.35], [-14.9, -2.8, 0.28], [-21.5, 3.1, 0.3]]) rocher(g, x, -1.85, z, r, r * 0.55, r * 0.8, [0.12, 0.1, 0.1], 0.3);
+      for (let i = 0; i < 5; i++) g.lueur(h.entre(-28, -13), -1.3, h.entre(-3, 3), 2.4, lave[0], lave[1], lave[2], 0.14);
+      g.matiere('roche'); g.emissif(0);
+      for (let z = -3.6; z < 3.7; z += 0.6) sol(-24, z - 0.025, -19, z + 0.025, 0.008, [0.1, 0.07, 0.045]);
+      matiereDe(g, 'metal', fer); sol(-23.6, -4, -23.3, 4, 0.012, fer); sol(-19.7, -4, -19.4, 4, 0.012, fer);
+      // chaînes du pont-levis, du bout du tablier aux corbeaux de la rive
+      for (const x of [-24.2, -18.8]) g.segment([x, 1.0, 3.8], [x, 3.6, -4.2], 0.035, 0.035, 4);
+      matiereDe(g, 'roche', pierreS);
+      for (const x of [-24.2, -18.8]) boiteEn(g, x - 0.25, 3.4, -4.4, x + 0.25, 3.9, -4.0);
+      for (const x of [-24.2, -18.8]) boiteEn(g, x - 0.2, 1, -4.4, x + 0.2, 3.4, -4.1);
+    });
+    // --- dallage des cours et de la grande salle ------------------------------------------------------
+    g.matiere('roche'); g.emissif(0);
+    doubler(D, () => {
+      for (let x = -27; x <= 27.1; x += 3) sol(x - 0.03, -38, x + 0.03, -4.4, 0.006, joint);
+      for (let z = -35; z <= -6; z += 3) sol(-30, z - 0.03, 30, z + 0.03, 0.006, joint);
+    });
+    for (let x = -10; x <= 10.1; x += 2.5) sol(x - 0.03, -9.6, x + 0.03, 9.6, 0.008, joint);
+    // --- stalactites de la caverne -----------------------------------------------------------------
+    matiereDe(g, 'roche', [0.27, 0.26, 0.27]);
+    doubler(D, () => {
+      for (let i = 0; i < 18; i++) {
+        const x = h.entre(-29, 29), z = h.entre(-37, -1), l = h.entre(1.2, 2.6);
+        if (Math.abs(x) < 13 && z > -11) continue;
+        if (Math.abs(x) < 11.5 && z < -16.5 && z > -33.5) continue;
+        g.pousser(); g.deplacer(x, 16.02, z); g.tournerX(Math.PI); g.cone(h.entre(0.25, 0.55), l, 6); g.depiler();
+      }
     });
   };
   // =============================================================================================
