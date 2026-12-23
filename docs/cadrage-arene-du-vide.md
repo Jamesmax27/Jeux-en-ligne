@@ -133,3 +133,29 @@ Demande du propriétaire : « améliorer le jeu graphiquement et en termes de r�
 
 - En relais, le moteur commun n'envoie les ordres groupés que toutes les 100 ms (`LOT_MS` de `public/temps-reel/lanceur.js`) : descendre à 50 ms rendrait le relais aussi fluide que le pair-à-pair pour ce jeu, mais touche le serveur commun et le débit de tous les jeux (pull request à part, sur décision du propriétaire).
 - Reste pour le propriétaire : essai sur de vrais téléphones et ordinateurs (souris brute, sensation du champ de vision, fluidité à 8), accord écrit pour fusionner.
+
+## 9. Version 3 : arènes intérieures, sons, impacts, parties de 3 minutes, cinématique (23 décembre 2026)
+
+Demande du propriétaire : des sons de tir moins basiques, un signe clair quand on touche quelqu'un, une quinzaine d'arènes intérieures très variées (principes des arènes de tir des années 2000, rien de copié), des parties de 3 minutes par défaut, une cinématique d'ouverture. Ses choix (listes à cocher) sont dans la mémoire du chantier et repris ci-dessous au fil des parties.
+
+### 9.1 Table des arènes de la version 3 (figée : l'ordre des fichiers donne l'index de `NOMS_ARENES`, qui ne change plus une fois publié)
+
+Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.js` (ambiance n° `AMBIANCES[index]`, décor `DECORS.<id>`, décor qui défile `MOUVANTS[n]`). Règles : chacun pour soi et équipes partout ; zones si l'arène a des zones ; drapeau seulement sur les arènes à deux bases (et les 6 anciennes). Une règle impossible sur l'arène tirée : la simulation en prend une autre, d'après la graine.
+
+| Index | NN | Arène | Thème | Plan (archétype) | Éléments | Taille | Drapeau | Défilement |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 | 01 | laboratoire | laboratoire scellé | atrium à galerie et ailes | acide, ascenseurs, portes | moyenne-grande | non | — |
+| 7 | 02 | bastion | base militaire | deux bases et une cour centrale | portes, ascenseurs | grande | oui | — |
+| 8 | 03 | caserne | base militaire | longue épine (couloir) et salles de part et d'autre, trois niveaux | portes | moyenne | non | — |
+| 9 | 04 | fonderie | fonderie | fosse de lave centrale, passerelles de ponts roulants, anneau autour | lave | grande | non | — |
+| 10 | 05 | mine | mine | puits vertical, niveaux en couronne | ascenseurs | moyenne | non | — |
+| 11 | 06 | usine | usine | grande halle en grille de machines, deux étages | portes | moyenne | non | — |
+| 12 | 07 | reacteur | centrale | anneau autour du cœur, rayons vers le centre | plasma, ascenseurs | grande | non | — |
+| 13 | 08 | crypte | ruines | nef à piliers et dédale de caveaux bas | aucun | moyenne | non | — |
+| 14 | 09 | sanctuaire | temple sombre | pyramide à terrasses, cours en contrebas | lave | moyenne | non | — |
+| 15 | 10 | catacombes | ruines | réseau de galeries, ossuaires sur plusieurs hauteurs, égouts | acide | moyenne | non | — |
+| 16 | 11 | citadelle | forteresse en ruine | deux donjons et une grande salle au-dessus d'un fossé | lave (fossé) | grande | oui | — |
+| 17 | 12 | serre | serre | grande nef vitrée, terrasses et passerelles | aucun | moyenne-grande | non | — |
+| 18 | 13 | vaisseau | vaisseau en vol | épine de la proue à la poupe, passerelles de coque en gravité faible | portes | grande | oui | 2 (étoiles qui filent) |
+| 19 | 14 | train | train lancé | wagons en ligne, toits et intérieurs, bases aux deux bouts | aucun | grande | oui | 1 (paysage qui défile) |
+| 20 | 15 | chute | astéroïde qui tombe | station creusée dans l'astéroïde, cratères ouverts | gravité faible | moyenne-grande | non | 3 (planète qui grossit, entrée en feu à la dernière minute) |
