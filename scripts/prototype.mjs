@@ -17,8 +17,9 @@
 //   resultat <id|-> <dossier> [--rate]
 //                    range dans <dossier> ce que la suite de la boucle lira : resultat.json,
 //                    et pour un prototype gardé le jeu, ses textes, le cahier et l'avis
-//   retenir <dossier>
-//                    liste des idées à terminer ($JEUX, JSON) d'après les resultat.json du passage
+//   retenir <dossier> [--reprendre]
+//                    liste des idées à terminer ($JEUX, JSON) d'après les resultat.json du passage ;
+//                    --reprendre : celles que le testeur renvoie au créateur (tâche « reprendre_prototype »)
 // ==========================================================================
 
 import fs from 'node:fs';
@@ -83,8 +84,8 @@ export function decider(avis, { reprise = false, niveauxRates = [] } = {}) {
 }
 
 /** Idées dont le prototype est gardé ; celles qui n'ont pas de résultat (tâche en panne) sont laissées de côté. */
-export function retenir(jeux, resultats) {
-  const gardes = new Set(resultats.filter((r) => r?.decision === 'garder' && r.jeu).map((r) => r.idee));
+export function retenir(jeux, resultats, decision = 'garder') {
+  const gardes = new Set(resultats.filter((r) => r?.decision === decision && r.jeu).map((r) => r.idee));
   return jeux.filter((j) => gardes.has(j.id));
 }
 
@@ -112,8 +113,9 @@ function commandeResultat(id, dossier, rate) {
   fs.mkdirSync(dossier, { recursive: true });
   const jeu = id === '-' ? '' : id;
   const avis = jeu ? json(path.join(NOTES, 'avis.json')) : null;
-  // Encore « reprendre » à la fin : la reprise ou son essai n'est pas allé au bout, rien n'est décidé.
-  const decision = rate ? 'rate' : !jeu || !avis || avis.suite === 'reprendre' ? 'panne' : avis.suite;
+  // « reprendre » : la tâche suivante fait la reprise et remplace ce résultat. S'il est encore là à la fin du passage,
+  // la reprise ou son essai n'est pas allé au bout : rien n'est décidé.
+  const decision = rate ? 'rate' : !jeu || !avis ? 'panne' : avis.suite;
   const r = { idee: idee.id, titre: uneLigne(idee.titre, 80), jeu, decision, plaisir: avis?.plaisir ?? null, beaute: avis?.beaute ?? null, reprise: !!avis?.reprise, motif: uneLigne(avis?.motif, 300) };
   fs.writeFileSync(path.join(dossier, 'resultat.json'), JSON.stringify(r, null, 2));
   if (jeu) {
@@ -125,21 +127,21 @@ function commandeResultat(id, dossier, rate) {
     copier(NOTES, NOTES);
   }
   const notes = r.plaisir === null ? '' : ` : plaisir ${r.plaisir}/10, beauté ${r.beaute}/10${r.reprise ? ' après une reprise' : ''}`;
-  const texte = { garder: 'gardé, le jeu est terminé dans la foulée', abandonner: 'abandonné, rien n\'est publié', rate: 'jamais terminé', panne: 'interrompu (rien n\'est décidé)' }[decision];
+  const texte = { garder: 'gardé, le jeu est terminé dans la foulée', reprendre: 'renvoyé au créateur pour une reprise', abandonner: 'abandonné, rien n\'est publié', rate: 'jamais terminé', panne: 'interrompu (rien n\'est décidé)' }[decision];
   const resume = `Prototype « ${r.titre} » ${texte}${notes}.`;
   console.log(resume);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${resume.replace(/</g, '&lt;')}\n\n${lire(path.join(NOTES, 'essai.md')).slice(0, 8000)}\n`);
 }
 
-function commandeRetenir(dossier) {
+function commandeRetenir(dossier, reprendre) {
   const resultats = [];
   for (const e of fs.existsSync(dossier) ? fs.readdirSync(dossier, { withFileTypes: true }) : []) {
     const r = json(path.join(dossier, e.name, 'resultat.json')) || (e.name === 'resultat.json' ? json(path.join(dossier, e.name)) : null);
     if (r) resultats.push(r);
   }
-  const liste = retenir(JSON.parse(process.env.JEUX || '[]'), resultats);
+  const liste = retenir(JSON.parse(process.env.JEUX || '[]'), resultats, reprendre ? 'reprendre' : 'garder');
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `jeux=${JSON.stringify(liste)}\n`);
-  console.log(`Prototypes gardés : ${liste.map((j) => j.titre).join(', ') || 'aucun'}`);
+  console.log(`Prototypes ${reprendre ? 'à reprendre' : 'gardés'} : ${liste.map((j) => j.titre).join(', ') || 'aucun'}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
@@ -148,6 +150,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   if (commande === 'fiche') process.stdout.write(fiche(JSON.parse(process.env.IDEE)));
   else if (commande === 'avis' && idValide(a[0])) commandeAvis(a[0], a.includes('--reprise'));
   else if (commande === 'resultat' && idValide(a[0]) && a[1]) commandeResultat(a[0], a[1], a.includes('--rate'));
-  else if (commande === 'retenir' && a[0]) commandeRetenir(a[0]);
-  else { console.error('usage : prototype.mjs fiche | avis <id> [--reprise] | resultat <id|-> <dossier> [--rate] | retenir <dossier>'); process.exitCode = 2; }
+  else if (commande === 'retenir' && a[0]) commandeRetenir(a[0], a.includes('--reprendre'));
+  else { console.error('usage : prototype.mjs fiche | avis <id> [--reprise] | resultat <id|-> <dossier> [--rate] | retenir <dossier> [--reprendre]'); process.exitCode = 2; }
 }

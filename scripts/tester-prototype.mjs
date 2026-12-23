@@ -76,7 +76,11 @@ essai('commandes : avis, résultat et choix, comme dans le workflow', () => {
     assert.match(fs.readFileSync(path.join(d, 'sortie'), 'utf8'), /suite=reprendre/);
     assert.ok(!fs.existsSync(path.join(d, 'essai.json')) && fs.existsSync(path.join(d, 'captures/notes/essai.md')));
     lancer(['resultat', 'jeu-a', 'archive'], { IDEE: JSON.stringify(idee) });
-    assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'archive/resultat.json'))).decision, 'panne');   // reprise jamais jugée
+    assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'archive/resultat.json'))).decision, 'reprendre');
+    lancer(['retenir', 'archive'], { JEUX: JSON.stringify([idee]) });   // reprise jamais jugée : le jeu n'est pas terminé
+    assert.match(fs.readFileSync(path.join(d, 'sortie'), 'utf8'), /jeux=\[\]\n$/);
+    lancer(['retenir', 'archive', '--reprendre'], { JEUX: JSON.stringify([idee, { id: 'idee-b' }]) });
+    assert.match(fs.readFileSync(path.join(d, 'sortie'), 'utf8'), /jeux=\[\{"id":"idee-a","titre":"Idée A"\}\]\n$/);
     ecrire('essai.json', '{"note_plaisir":7,"note_beaute":7,"raison":"mou"}');
     lancer(['avis', 'jeu-a', '--reprise']);
     fs.rmSync(path.join(d, 'archive'), { recursive: true });

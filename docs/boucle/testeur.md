@@ -16,7 +16,11 @@ Lis `docs/boucle/essai.md`, puis joue. N'ouvre ni `conception.md`, ni le code, a
 4. Le niveau 2, puis le niveau 3 (le plus avancé) : que fait ta main de nouveau ? Cherche une meilleure façon de jouer que la première : y a-t-il un choix, une prise de risque, ou une seule chose à faire ?
 5. Une partie sur ordinateur (`--ecran ordinateur`).
 
-Compte 10 à 20 essais. Note au fur et à mesure, avec l'heure dans la partie : ce qui t'a surpris, fait sourire, ennuyé, perdu.
+6. Essaie de gagner sans jouer : toucher l'écran sans arrêt au même endroit, rester immobile, garder le doigt posé, répéter un seul geste. Si l'une de ces façons gagne un niveau, c'est la première correction.
+
+Compte 15 à 25 essais, courts : un essai d'un jeu en 3D peut prendre une minute ou plus. Note au fur et à mesure, avec l'heure dans la partie : ce qui t'a surpris, fait sourire, ennuyé, perdu.
+
+**Ton temps est compté : 80 minutes, puis tu es arrêté net, sans prévenir.** Dès que tu as joué aux trois niveaux, écris une première version complète de `essai.md` et `essai.json` (section 4), notes comprises, puis complète-les. Sans `essai.json`, personne ne saura ce que tu pensais du jeu.
 
 ## 2. Ensuite vérifier
 

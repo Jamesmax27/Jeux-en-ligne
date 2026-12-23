@@ -54,6 +54,8 @@ Le prototype contient déjà la sauvegarde (section 5), les appels `FMG.reportEn
 
 Puis joue, plusieurs fois, avec `node scripts/essai-jeu.mjs` (`docs/boucle/essai.md`) : le niveau 1 en entier, les deux autres, une défaite, l'écran d'ordinateur. Regarde ce qui se passe une seconde après un toucher. Compare avec les sections 1 et 2 de `docs/boucle/exigences.md`, point par point, et corrige : la caméra trop loin, le geste mou, la mécanique qui n'apporte rien. Refaire un dessin de zéro vaut mieux que retoucher un dessin raté. `node scripts/essai-jeu.mjs <id> --niveaux` doit finir par « tout est bon ».
 
+Avant de finir, essaie de gagner **sans jouer**, avec `essai-jeu.mjs` : toucher sans arrêt au même endroit, rester immobile, garder le doigt posé, répéter un seul geste. Si l'une de ces façons gagne un niveau, le cœur du jeu ne sert à rien : corrige la règle, pas le niveau.
+
 Un **testeur indépendant**, qui n'aura lu ni ton cahier ni ton code, y jouera juste après toi. Il ne laisse passer que ce qui l'amuse. Arrête-toi quand tu serais fier de le lui donner. Écris dans `conception.md`, section « Prototype » : tes deux notes, ce que tu as corrigé, le tableau des niveaux. Ta session se termine là : n'écris pas les autres niveaux.
 
 **Reprise du prototype** (si le message te le demande) : `captures/notes/essai.md` et `captures/notes/essai.json` contiennent l'avis du testeur. C'est ta seule reprise : le même testeur rejoue ensuite, et le jeu est abandonné s'il reste moyen. Traite les corrections dans l'ordre, à la racine ; quand il met en cause le geste ou la mécanique centrale, change-les vraiment, au lieu d'ajouter des effets autour. Garde ce qu'il demande de garder. Rejoue avec l'outil les moments qu'il cite, note dans `conception.md` ce que tu as changé.
