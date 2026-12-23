@@ -110,6 +110,7 @@
 
   // --- Ambiances des six arènes (ciel, lumière, couleur des néons) -------------------------------
   // astres : [x, y, z (repère de la simulation), rayon apparent, sorte, couleur 1, couleur 2]
+  // brume et densiteBrume (facultatifs) : couleur et densité de la brume (arènes sur une planète : horizon fondu)
   const AMBIANCES = [
     { // 0 forge : astéroïde de roche rouge, noyau en fusion, géante orange
       neon: [1, 0.55, 0.2], energie: [1, 0.42, 0.12], neb1: [0.6, 0.18, 0.08], neb2: [0.3, 0.08, 0.32], nebForce: 0.45,
@@ -250,7 +251,7 @@
     const triangles = g.triangles();
     const fixe = g.maillage();
     const ar = {
-      A, amb, fixe, triangles, boite: [-A.borne - 6, Math.max(A.vide, ymin) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
+      A, amb, fixe, triangles, boite: [-A.borne - 6, (A.mouvant ? Math.min(A.vide - 1, ymin) : Math.max(A.vide, ymin)) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
       lampes: A.lum.map((l) => ({ x: l[0], y: l[1], z: l[2], r: l[3], v: l[4], b: l[5], p: l[6] })),
     };
     ARENES_3D[id] = ar;
@@ -546,7 +547,7 @@
   function poserAmbiance(ar) {
     const A = ar.A, a = ar.amb, s = (A.ambiance && A.ambiance.soleil) || [0.5, 0.6, -0.5], cs = (A.ambiance && A.ambiance.couleurSoleil) || [1, 0.9, 0.8];
     M.ambiance({
-      cielHaut: a.cielHaut, cielBas: a.cielBas, brume: [a.cielBas[0] * 0.8, a.cielBas[1] * 0.8, a.cielBas[2] * 0.9], densiteBrume: 0.0035,
+      cielHaut: a.cielHaut, cielBas: a.cielBas, brume: a.brume || [a.cielBas[0] * 0.8, a.cielBas[1] * 0.8, a.cielBas[2] * 0.9], densiteBrume: a.densiteBrume || 0.0035,
       soleilDir: [s[0], s[1], -s[2]], soleilCouleur: cs, ambianteCiel: a.ambCiel, ambianteSol: a.ambSol,
       neb1: a.neb1, neb2: a.neb2, nebDir: [0.3, 0.75, 0.55], nebForce: a.nebForce,
       astres: a.astres.map((x) => [x[0], x[1], -x[2], x[3], x[4], x[5], x[6]]),
