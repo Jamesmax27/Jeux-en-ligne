@@ -29,7 +29,7 @@ Toute IA qui touche à `games/arene-du-vide/`, `sources/arene-du-vide/` ou `scri
 
 ## 2. Choix de Claude (à relire)
 
-- **Le joueur est maître de son corps.** L'appareil déplace son pilote à chaque image avec la même fonction physique que la simulation (`O.mouvoir`, gravité, marches, rampes, tremplins, portails) et envoie sa position 10 fois par seconde (ordre BOUGER, en centimètres, avec la vitesse et l'état du saut). La simulation la vérifie : vitesse plausible (34 m/s, tremplins compris), pas de traversée de mur, portail franchi par un compteur ; elle rogne ce qui ne va pas. Si l'appareil reste plus de 0,35 s à plus de 0,5 m de la position acceptée (et que rien n'a été accepté depuis 30 ticks), il se recale.
+- **Le joueur est maître de son corps.** L'appareil déplace son pilote à chaque image avec la même fonction physique que la simulation (`O.mouvoir`, gravité, marches, rampes, tremplins, portails) et envoie sa position 10 fois par seconde, 20 depuis la version 2 (section 8) (ordre BOUGER, en centimètres, avec la vitesse et l'état du saut). La simulation la vérifie : vitesse plausible (34 m/s, tremplins compris), pas de traversée de mur, portail franchi par un compteur ; elle rogne ce qui ne va pas. Si l'appareil reste plus de 0,35 s à plus de 0,5 m de la position acceptée (et que rien n'a été accepté depuis 30 ticks), il se recale.
 - **Le tireur a raison.** Le rayon touche ce que le tireur a vu toucher : l'ordre RAYON donne la cible, le point touché et le tick affiché par l'appareil. La simulation garde les positions des 30 derniers ticks (1,5 s) et juge le coup à ce tick-là : cadence, portée, cible vivante et sans bouclier d'apparition, point touché à moins de 3 m du pilote, tireur près de sa position connue. La boule d'énergie est un vrai projectile de la simulation, qui rebondit sur les blocs (3 rebonds) et explose en zone.
 - **Les coups sont réglés dans `pas()`, tous ensemble** : deux pilotes peuvent s'éliminer au même instant, et le camp 0 n'est pas avantagé par l'ordre d'application des ordres.
 - **Tick de 50 ms**, délai d'entrée d'un tick (`reglages: { tickMs: 50, delaiEntree: 1 }`) : le pilote du joueur n'attend jamais la simulation. Les autres pilotes : dernière position reçue prolongée par leur vitesse pour un vrai joueur, entre les deux derniers ticks pour un robot, puis lissée.
@@ -68,7 +68,7 @@ Mesures du 19 décembre 2026 (`tester-temps-reel.mjs arene-du-vide`, PC du propr
 - **Matchs entre robots** : les 17 modes vont jusqu'au bout (97 à 423 s), presque tous à la limite de points.
 - **Réseau** : relais à huit sans écart (mêmes hachages sur les 8 appareils et le serveur) ; partie rapide lancée à 2 et à 3, groupe complet de 4 et de 8, départ et retour d'un joueur, secours du pair-à-pair vers le relais. Essai à 8 appareils relayés par `wrangler dev` avec le vrai code du client (`outils/essai-reseau.mjs`, 19 décembre 2026) à 0, 150 et 400 ms : aucun écart, aucune connexion fermée, 73 messages au plus par fenêtre de 10 s (limite 150) ; rayons visés qui touchent 76 %, 67 % et 47 %.
 - **Images par seconde** (défi 20, 8 pilotes, Edge avec la carte graphique du PC) : 56 images par seconde (médiane 17,8 ms, 99 % sous 19 ms) en 1 366 × 768 comme en 390 × 844, au rythme de l'écran ; **non mesuré sur un vrai téléphone**.
-- **Poids** : 618 Ko pour `index.html` ; jaquette 28 Ko, images du jeu 27 à 39 Ko.
+- **Poids** : 618 Ko pour `index.html` ; jaquette 28 Ko, images du jeu 27 à 39 Ko. Version 2 : section 8.
 
 ### Courbe des défis (`outils/mesurer-defis.mjs`, robot à la place du joueur)
 
@@ -91,3 +91,45 @@ Un robot n'est pas un joueur : la difficulté réelle se juge en jouant.
 - Essai sur de vrais téléphones et ordinateurs : réactivité ressentie, fluidité à 8, commandes tactiles, sensibilité de la visée.
 - Budget du relais : un match à 8 relayé coûte cher en durée de Durable Object ; un seul lien direct qui échoue fait passer tout le match par le relais.
 - Équilibrage, en jouant : dégâts, cadence, durée des matchs, force des robots (`R` de `sim/00-base.js`, `NIV` de `sim/50-robots.js`, `DEFIS` de `sim/60-defis.js`).
+
+## 8. Version 2 : réactivité et graphismes (23 décembre 2026)
+
+Demande du propriétaire : « améliorer le jeu graphiquement et en termes de réactivité », décisions laissées à Claude. **La simulation (`sim/`) ne change pas** : son empreinte entre dans la version du Worker, et un appareil à jour joue toujours avec un appareil resté en version 1. Seuls `jeu/`, `rendu/gl.js` et `outils/` changent ; moteur `jel-tr`, lanceur et Worker inchangés. `version` 2.
+
+### Réactivité
+
+- **Position envoyée 20 fois par seconde** au lieu de 10 (`PRED.envoi`, `jeu/50-partie.js`) : en pair-à-pair, les autres appareils reçoivent une position à chaque tick. En relais, le moteur commun groupe les ordres toutes les 100 ms (`LOT_MS`) : les positions arrivent par deux, aucune n'est perdue. Débit mesuré : 82 messages au plus par fenêtre de 10 s (73 en version 1, limite du Duel 150).
+- **Autres pilotes sans retard ni saut** (`majAutres`) : on dessine la cible (dernière position reçue prolongée par la vitesse pour un vrai joueur, 0,15 s au plus ; entre les deux derniers ticks pour un robot) plus un écart qui s'efface en 80 ms (`EFFACE`). À chaque nouvelle position, l'écart absorbe le saut, puis le pilote rejoint la vraie position sans à-coup ; la vitesse de marche n'est pas comptée l'image du saut. Au-delà de 3,5 m (portail, réapparition), recalage net avec l'effet du portail. Même chose pour l'angle de visée.
+- **Saut gardé 0,14 s** (un appui juste avant de toucher le sol fait sauter à l'atterrissage) et **saut de bord** de 0,1 s (on saute encore juste après avoir quitté une plateforme, sans tremplin ni portail).
+- **Tir gardé 160 ms** (`APPUI_GARDE`, `jeu/40-commandes.js`) : un clic, une touche ou un toucher trop bref entre deux images, ou pendant le temps de recharge, part dès que l'arme est prête. Le clic droit et F (ou E) font pareil pour la boule.
+- **Souris brute** : le pointeur verrouillé demande `unadjustedMovement` (sans l'accélération de Windows), avec repli sur le verrouillage simple si le navigateur le refuse.
+- **Coup sur un pilote protégé** : étincelles bleues sur son bouclier, ni marque de touche ni son (la simulation ne compte pas ce coup) ; un vrai coup fait **clignoter le pilote touché** 0,12 s.
+- **Sensation de vitesse** : champ de vision élargi un instant au portail (9°), au tremplin (7°) et au double saut (3°), et jusqu'à 8° quand on va plus vite que la course (bonus de vitesse, chute, tremplin).
+
+### Graphismes
+
+- **Panneaux** : deux matières de plus dans `rendu/gl.js`, `coque` (épave) et `dalle` (métal et acier de la forge et de la station). Le sol est découpé en dalles de 1,6 m, les murs en panneaux de 2,4 × 1,2 m : joint sombre lissé, liseré clair, teinte propre à chaque panneau, rivets aux coins, qui s'effacent au loin ; aussi en qualité basse. Le métal de la station n'a plus de relief en « nuages ».
+- **Pilotes** : liseré de lumière sur leur contour (`ANIME`), mieux détachés du décor.
+- **Effets** : rayon avec une traînée large qui s'attarde et des étincelles en spirale ; éclair et braises aux impacts ; explosion de la boule avec onde de choc ; la boule laisse une traînée et éclaire le décor (4 lumières de boules au plus, à moins de 45 m) ; colonne de lumière quand un autre pilote réapparaît (à plus de 4 m de la caméra).
+- **Zones** : la colonne d'une zone n'est plus dessinée quand on est dans la zone ou à son bord, puis s'efface sur 2,5 m (en version 1, se tenir au bord montrait un mur blanc sur la moitié de l'écran).
+- **Épave** plus lisible (lumière ambiante relevée) ; en qualité basse, léger contraste et vignette.
+- **Qualité qui baisse d'abord la définition** (`QUALITE` de `jeu/20-scene.js`) : mesure par fenêtres de 90 images (les 5 plus lentes écartées). Plus de 26 ms en moyenne : l'image est rendue 10 % plus petite (jusqu'à 60 %), et ce n'est qu'au bout qu'on passe au niveau de qualité du dessous. Trois fenêtres de suite sous 18,5 ms : 10 % de plus, sans dépasser un cran déjà trouvé trop lent. Un écran bloqué à 30 images par seconde est reconnu (pas de descente pour rien). Sur un écran tactile, l'image part à 1 million de pixels au plus. Changer la qualité dans les options repart de la pleine définition.
+
+### Mesures (23 décembre 2026, PC du propriétaire, Intel Iris Xe)
+
+- **Temps de travail par image** (`outils/mesure.mjs`, image du jeu 2, 1 366 × 768, synchronisation de l'écran coupée, `gl.finish()` dans la boucle, mesures alternées avec la version 1) : qualité 2, 14,4 à 15,8 ms (version 1 : 14,4 à 15,9) ; qualité 1, 12,0 à 13,0 ms ; qualité 0, 6,2 à 7,3 ms. Aucun surcoût mesurable des panneaux et des effets. **Non mesuré sur un vrai téléphone.**
+- **Réseau** (`outils/essai-reseau.mjs`, 8 appareils relayés par `wrangler dev`, positions toutes les 50 ms, 0, 150 et 400 ms, gigue de 40 %) : aucun écart de hachage, aucune connexion fermée, 82 messages au plus par fenêtre de 10 s ; rayons visés qui touchent 78 %, 69 % et 47 % (version 1 : 76 %, 67 % et 47 %), écart à la cible de 0,5 m pour 90 % des rayons, tick affiché en retard de 3, 10 et 22 ticks (médiane). Les refus viennent surtout d'un tireur ou d'une cible déjà éliminés entre-temps et des pilotes protégés (l'essai vise aussi les pilotes protégés ; le jeu ne les compte plus comme touchés). Ordres BOUGER refusés seulement autour d'une réapparition.
+- **Attention aux mesures sur une machine chargée** : quand le PC est occupé par autre chose, les ticks de l'essai prennent du retard (« cadence des ticks » sous 1, jusqu'à 0,29 ici), le tick affiché dépasse les 30 ticks gardés et la part des rayons qui touchent s'effondre (13 à 71 % selon la charge), quelle que soit la version. Seuls les passages à cadence 1,00 se comparent.
+- **Autres pilotes dans deux vrais navigateurs** (partie privée par code avec `wrangler dev`, Edge, 27 images par seconde ; l'un court, saute, s'arrête, se fige 1,5 s en courant, l'autre note à chaque image ce qu'il dessine grâce à `ADV_TEST.autres()`) : valeurs toujours finies, aucune erreur ; à l'arrêt, écart et différence avec la simulation à 0 ; figé, le pilote s'arrête après les 0,15 s de prolongement (6 mm de dérive) ; plus grand pas d'une image à l'autre 0,45 m à la reprise. Repli du verrouillage du pointeur essayé : options refusées (promesse rejetée) ou erreur levée → verrouillage simple ; rien de renvoyé → une seule demande.
+- **Poids** : 632 Ko pour `index.html` ; jaquette 31 Ko (luminosité 52, contraste 47) et images du jeu de 29 à 46 Ko, refaites.
+
+### Outils
+
+- `outils/mesure.mjs` : temps de travail par image dans Edge visible (`--qualite`, `--l --h`, `--telephone`, `--apercu n` ou `--defi n`, `--secondes`, `--cpu`, `--page <fichier>` pour comparer avec une autre version).
+- `outils/essai-reseau.mjs --envoi <ms>` : intervalle d'envoi des positions (50 par défaut, comme le jeu).
+- `window.ADV_QUALITE` (lu seulement avec `JEL_DEBUG`, posé par `vues.mjs` et `mesure.mjs`) : impose un niveau de qualité et coupe la baisse automatique ; `ADV_TEST.qualite()` donne le niveau, l'échelle et le rendu logiciel ; `ADV_TEST.autres()` donne, pour chaque pilote, la position dessinée, la position visée, l'écart qui s'efface et la position de la simulation.
+
+### Pour plus tard (pas fait)
+
+- En relais, le moteur commun n'envoie les ordres groupés que toutes les 100 ms (`LOT_MS` de `public/temps-reel/lanceur.js`) : descendre à 50 ms rendrait le relais aussi fluide que le pair-à-pair pour ce jeu, mais touche le serveur commun et le débit de tous les jeux (pull request à part, sur décision du propriétaire).
+- Reste pour le propriétaire : essai sur de vrais téléphones et ordinateurs (souris brute, sensation du champ de vision, fluidité à 8), accord écrit pour fusionner.

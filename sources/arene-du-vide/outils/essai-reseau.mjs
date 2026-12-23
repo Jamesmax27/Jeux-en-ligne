@@ -2,7 +2,8 @@
 // =============================================================================================
 // Arène du Vide — essai maison du jalon 1 : des parties de 8 appareils relayées par le vrai Worker local
 // (wrangler dev), avec le client du jeu tel qu'il joue : chaque appareil déplace SON corps sans attendre
-// (O.mouvoir, 60 images par seconde, sauts et doubles sauts), envoie sa position toutes les 100 ms et
+// (O.mouvoir, 60 images par seconde, sauts et doubles sauts), envoie sa position toutes les 50 ms (comme le jeu
+// depuis la version 2 ; --envoi 100 : comme la version 1) et
 // tire au rayon sur ce qu'il voit, ordres groupés comme le lanceur (un message toutes les 100 ms au plus).
 // Une partie par latence (0, 150, 400 ms, gigue de 40 %), en même temps.
 //
@@ -10,7 +11,7 @@
 // hachages sur les 8 appareils ; ticks à l'heure ; ordres BOUGER refusés seulement autour d'une
 // réapparition (numéro de vie changé) ; part des rayons visés qui touchent (le tireur a raison).
 //
-//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400] [--appareils 8] [--cartes station,temple…]
+//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400] [--appareils 8] [--cartes station,temple…] [--envoi 50]
 //   (moins de 8 appareils : le dernier lance la partie, des robots prennent les places libres ; le serveur
 //   les fait alors penser lui aussi)
 //
@@ -31,6 +32,8 @@ const iA = args.indexOf('--appareils');
 const NB = iA >= 0 ? Math.max(2, Math.min(8, Number(args[iA + 1]) || 8)) : 8;
 const iC = args.indexOf('--cartes');
 const CARTES = iC >= 0 ? args[iC + 1].split(',') : ['station', 'temple', 'geante', 'epave', 'forge', 'glace'];
+const iE = args.indexOf('--envoi');
+const ENVOI = (iE >= 0 ? Number(args[iE + 1]) || 50 : 50) / 1000;   // s entre deux positions envoyées
 const PORT = 8798;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -189,7 +192,7 @@ function appareil(partie, n) {
     if (ev & 8) a.ev.double++;
     if (c.y < A.vide - 8) { c.y = A.vide - 8; c.vx = 0; c.vy = 0; c.vz = 0; }
     a.envoi += dt;
-    if (a.envoi >= 0.1) envoyerPosition();
+    if (a.envoi >= ENVOI) envoyerPosition();
     // tir au rayon : sur l'ennemi visible le plus proche, tel qu'il est affiché (état reçu), visée imparfaite
     a.cd1 -= dt;
     if (a.cd1 > 0) return;
