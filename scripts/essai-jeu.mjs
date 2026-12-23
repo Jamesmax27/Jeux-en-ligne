@@ -18,8 +18,8 @@
 //    gestes, et écrit dans captures/<id>/essais/ :
 //      planche.png   8 images entre --de et --a (par défaut les 4 dernières secondes), avec leur heure ;
 //      fin.png       la dernière image en grand, avec une grille de 0 à 1 pour viser.
-//    --version a : joue captures/<id>/versions/a/index.html (deux versions d'un jeu comparées à l'aveugle,
-//    docs/boucle/comparaison.md) ; les images vont alors dans captures/<id>/essais-a/.
+//    --version a : joue captures/versions/<id>/a/index.html (deux versions d'un jeu comparées à l'aveugle,
+//    docs/boucle/amelioration.md) ; les images vont alors dans captures/<id>/essais-a/.
 //    Affiche les boutons visibles (texte et position), les fins de partie signalées par le jeu
 //    (gagné ou perdu, et quand) et les erreurs JavaScript.
 //    Gestes : liste JSON ; t en secondes depuis le début de la partie, positions de 0 à 1
@@ -372,7 +372,7 @@ async function prouver(navigateur, adresse, ecran, niveaux, essais, delai) {
 // --------------------------------------------------------------------------
 
 /** Fichier du jeu : celui du dépôt, ou une version préparée par scripts/ameliorer-jeu.mjs. */
-const fichierDe = (o) => (o.version ? path.join(RACINE, 'captures', o.id, 'versions', o.version, 'index.html') : path.join(RACINE, 'games', o.id, 'index.html'));
+const fichierDe = (o) => (o.version ? path.join(RACINE, 'captures', 'versions', o.id, o.version, 'index.html') : path.join(RACINE, 'games', o.id, 'index.html'));
 
 function lireArguments(args) {
   const o = { ecran: '', graine: 1, niveau: 1, gestes: [], essais: 3, delai: DELAI_S, version: '' };

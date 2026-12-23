@@ -160,8 +160,8 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/ameliorer-jeu.mjs preparer "$ID" "$RUNNER_TEMP/jeu" --defauts "$DEFAUTS"
-          cat "captures/$ID/demande.md"
-          # Contrôles communs aux deux passes du développeur. Écrit captures/<id>/rapport.txt et
+          cat "captures/notes/demande.md"
+          # Contrôles communs aux deux passes du développeur. Écrit captures/notes/rapport.txt et
           # $RUNNER_TEMP/etat.txt : ok, erreurs (le jeu est à corriger) ou panne (l'outil n'est pas allé au bout).
           cat > "$RUNNER_TEMP/controler.sh" <<'SCRIPT'
           set -uo pipefail
@@ -178,8 +178,8 @@ jobs:
             echo "::error::Le jeu n'a pas changé : amélioration abandonnée."
             exit 1
           fi
-          mkdir -p "captures/$ID"
-          rapport="captures/$ID/rapport.txt"; : > "$rapport"; etat=ok
+          mkdir -p captures/notes
+          rapport="captures/notes/rapport.txt"; : > "$rapport"; etat=ok
           # essai <titre> <commande…> : code 1 = le jeu est en cause ; autre code = panne de l'outil.
           essai() {
             local titre="$1" code=0; shift
@@ -212,7 +212,7 @@ jobs:
           essai "Référencement" referencement
           echo "$etat" > "$RUNNER_TEMP/etat.txt"
           # Pour le relecteur : ce qui a changé, lignes coupées à 400 caractères (un atelier tient sur quelques lignes géantes).
-          git diff -U4 -- "games/$ID/index.html" "games/$ID/game.json" | cut -c1-400 > "captures/$ID/differences.txt"
+          git diff -U4 -- "games/$ID/index.html" "games/$ID/game.json" | cut -c1-400 > "captures/notes/differences.txt"
           echo "État des contrôles : $etat"
           SCRIPT
 
@@ -233,7 +233,7 @@ jobs:
           prompt: |
             Tu es testeur de jeux pour le site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 1 à la
             lettre, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/). Personne ne te répondra. Tu n'écris que
-            captures/${{ env.ID }}/essai-avant.md et tes gestes dans captures/${{ env.ID }}/essais/.
+            captures/notes/essai-avant.md et tes gestes dans captures/${{ env.ID }}/essais/.
 
       - name: Garde-fou (le testeur ne modifie rien) et textes du jeu
         run: |
@@ -244,8 +244,8 @@ jobs:
             echo "::error::Le testeur a modifié des fichiers du dépôt (liste ci-dessus)."
             exit 1
           fi
-          if [ ! -s "captures/$ID/essai-avant.md" ]; then echo "::warning::Pas d'avis du testeur : le développeur part des chiffres des joueurs."; echo "(le testeur n'a pas pu jouer)" > "captures/$ID/essai-avant.md"; fi
-          cp "captures/$ID/essai-avant.md" "$RUNNER_TEMP/jeu/essai-avant.md"
+          if [ ! -s "captures/notes/essai-avant.md" ]; then echo "::warning::Pas d'avis du testeur : le développeur part des chiffres des joueurs."; echo "(le testeur n'a pas pu jouer)" > "captures/notes/essai-avant.md"; fi
+          cp "captures/notes/essai-avant.md" "$RUNNER_TEMP/jeu/essai-avant.md"
           node scripts/i18n-jeu.mjs --extraire "$ID"
           test -s "i18n-jeu/$ID/fr.json"
 
@@ -291,7 +291,7 @@ jobs:
           prompt: |
             Tu relis les changements d'un jeu publié du site Free Micro Games. Lis docs/boucle/amelioration.md et suis le
             rôle 3 à la lettre, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/). Tu n'écris que
-            captures/${{ env.ID }}/relecture.json.
+            captures/notes/relecture.json.
 
       - name: Problèmes à corriger
         id: problemes
@@ -304,10 +304,10 @@ jobs:
             const lire = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
             const etat = lire(`${process.env.RUNNER_TEMP}/etat.txt`).trim() || "panne";
             let relus = null;
-            try { const v = JSON.parse(lire(`captures/${id}/relecture.json`)); if (Array.isArray(v.problemes)) relus = v.problemes.map((x) => (x && typeof x === "object" ? Object.values(x).join(" : ") : String(x ?? "")).trim()).filter(Boolean).slice(0, 12); } catch { /* illisible */ }
+            try { const v = JSON.parse(lire("captures/notes/relecture.json")); if (Array.isArray(v.problemes)) relus = v.problemes.map((x) => (x && typeof x === "object" ? Object.values(x).join(" : ") : String(x ?? "")).trim()).filter(Boolean).slice(0, 12); } catch { /* illisible */ }
             const problemes = relus || [];
             if (etat !== "ok" || problemes.length) {
-              fs.writeFileSync(`captures/${id}/problemes.md`, ["# Problèmes à corriger", "", "## Relecture", "", ...(problemes.length ? problemes.map((p) => `- ${p.replace(/\s+/g, " ")}`) : ["- (rien)"]), "", "## Contrôles du robot", "", "```", lire(`captures/${id}/rapport.txt`).slice(-15000), "```", ""].join("\n"));
+              fs.writeFileSync("captures/notes/problemes.md", ["# Problèmes à corriger", "", "## Relecture", "", ...(problemes.length ? problemes.map((p) => `- ${p.replace(/\s+/g, " ")}`) : ["- (rien)"]), "", "## Contrôles du robot", "", "```", lire("captures/notes/rapport.txt").slice(-15000), "```", ""].join("\n"));
             }
             if (!relus) console.log("::warning::Pas de relecture des changements.");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `corriger=${etat === "erreurs" || problemes.length ? "oui" : "non"}\n`);
@@ -332,7 +332,7 @@ jobs:
           prompt: |
             Tu es le développeur de jeux du site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 2,
             **seconde passe**, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/) : les problèmes à corriger sont dans
-            captures/${{ env.ID }}/problemes.md. Personne ne te répondra.
+            captures/notes/problemes.md. Personne ne te répondra.
 
       - name: Contrôles après correction
         if: steps.problemes.outputs.corriger == 'oui'
@@ -348,7 +348,7 @@ jobs:
           etat=$(cat "$RUNNER_TEMP/etat.txt")
           echo "etat=$etat" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/rapports"
-          cp -a "captures/$ID/." "$RUNNER_TEMP/rapports/"
+          cp -a captures/notes "captures/$ID" "$RUNNER_TEMP/rapports/" || true
           if [ "$etat" != ok ]; then echo "::warning::Contrôles : $etat. La version en ligne reste."; exit 0; fi
           rm -rf "$RUNNER_TEMP/jeu/apres"
           cp -a "games/$ID" "$RUNNER_TEMP/jeu/apres"

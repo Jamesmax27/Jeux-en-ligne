@@ -13,16 +13,16 @@
 //        le jeu de la semaine (secret STATS_SECRET, /api/stats-boucle), ou celui demandé à la main ;
 //        écrit jeu=, titre= et defauts= dans $GITHUB_OUTPUT (jeu vide : rien à faire)
 //   preparer <id> <dossier> [--defauts a,b]
-//        met de côté la version publiée (<dossier>/avant, et captures/<id>/versions/avant pour y rejouer :
-//        essai-jeu.mjs --version avant) et écrit captures/<id>/demande.md
+//        met de côté la version publiée (<dossier>/avant, et captures/versions/<id>/avant pour y rejouer :
+//        essai-jeu.mjs --version avant) et écrit captures/notes/demande.md
 //   finir <id> <dossier>
 //        après l'agent : champs fixes remis, version +1, date du jour
 //   sauvegarde <id> [<dossier>]
 //        une partie sauvegardée avec l'ancienne version se reprend avec la nouvelle, sans rien perdre
 //        (navigateur) ; code 1 : quelque chose est perdu, 2 : panne de l'outil. Sans <dossier> (développeur) :
-//        ancienne version prise dans captures/<id>/versions/avant
+//        ancienne version prise dans captures/versions/<id>/avant
 //   versions <id> <dossier>
-//        les deux versions dans captures/<id>/versions/a et b, dans un ordre tiré au sort et caché
+//        les deux versions dans captures/versions/<id>/a et b, dans un ordre tiré au sort et caché
 //        (<dossier>/ordre.json)
 //   decider <id> <dossier>
 //        lit comparaison.json (écrit par le testeur à la racine) ; écrit publier=oui|non dans
@@ -246,15 +246,19 @@ async function choisir(o) {
   return 0;
 }
 
+// Notes des agents et versions à part : le robot (validate-games.mjs --jouer) vide captures/<id>/ à chaque passage.
+const NOTES = path.join(RACINE, 'captures', 'notes');
+const versionDe = (id, x) => path.join(RACINE, 'captures', 'versions', id, x);
+
 function preparer(id, dossier, o) {
   fs.rmSync(path.join(dossier, 'avant'), { recursive: true, force: true });
   fs.cpSync(path.join(RACINE, 'games', id), path.join(dossier, 'avant'), { recursive: true });
   const fiche = lire(path.join(RACINE, 'games', id, 'game.json'));
   const defauts = String(o.defauts || '').split(',').filter((d) => DEFAUTS[d]);
-  const dossierCaptures = path.join(RACINE, 'captures', id);
-  fs.mkdirSync(path.join(dossierCaptures, 'versions/avant'), { recursive: true });
-  fs.copyFileSync(path.join(dossier, 'avant', 'index.html'), path.join(dossierCaptures, 'versions/avant/index.html'));
-  fs.writeFileSync(path.join(dossierCaptures, 'demande.md'), [
+  fs.mkdirSync(NOTES, { recursive: true });
+  fs.mkdirSync(versionDe(id, 'avant'), { recursive: true });
+  fs.copyFileSync(path.join(dossier, 'avant', 'index.html'), path.join(versionDe(id, 'avant'), 'index.html'));
+  fs.writeFileSync(path.join(NOTES, 'demande.md'), [
     `# « ${fiche.title} » (games/${id}/)`, '',
     'Un jeu déjà publié, que des joueurs aiment. Il est repris pour être rendu nettement meilleur, sans changer ce qu\'il est.', '',
     '## Ce que disent les chiffres des joueurs', '',
@@ -270,15 +274,14 @@ function finir(id, dossier) {
 }
 
 function versions(id, dossier) {
-  const base = path.join(RACINE, 'captures', id);
   const ordre = randomInt(2) ? { a: 'avant', b: 'apres' } : { a: 'apres', b: 'avant' };
   // Plus rien de ce qui dirait laquelle est la nouvelle : demande, rapports, images des essais précédents. Le résumé des
   // changements est gardé pour la pull request.
-  if (fs.existsSync(path.join(base, 'changements.md'))) fs.copyFileSync(path.join(base, 'changements.md'), path.join(dossier, 'changements.md'));
-  fs.rmSync(base, { recursive: true, force: true });
+  if (fs.existsSync(path.join(NOTES, 'changements.md'))) fs.copyFileSync(path.join(NOTES, 'changements.md'), path.join(dossier, 'changements.md'));
+  for (const d of [NOTES, path.join(RACINE, 'captures', id), versionDe(id, '.')]) fs.rmSync(d, { recursive: true, force: true });
   for (const [x, quoi] of Object.entries(ordre)) {
-    fs.mkdirSync(path.join(base, 'versions', x), { recursive: true });
-    fs.copyFileSync(path.join(quoi === 'avant' ? path.join(dossier, 'avant') : path.join(RACINE, 'games', id), 'index.html'), path.join(base, 'versions', x, 'index.html'));
+    fs.mkdirSync(versionDe(id, x), { recursive: true });
+    fs.copyFileSync(path.join(quoi === 'avant' ? path.join(dossier, 'avant') : path.join(RACINE, 'games', id), 'index.html'), path.join(versionDe(id, x), 'index.html'));
   }
   ecrire(path.join(dossier, 'ordre.json'), ordre);
   console.log('Deux versions prêtes, ordre tiré au sort.');
@@ -308,7 +311,7 @@ function noter(id, resultat, dossier, o) {
 
 async function sauvegarde(id, dossier) {
   const fiche = lire(path.join(RACINE, 'games', id, 'game.json'));
-  const ancienne = dossier ? path.join(dossier, 'avant', 'index.html') : path.join(RACINE, 'captures', id, 'versions/avant/index.html');
+  const ancienne = dossier ? path.join(dossier, 'avant', 'index.html') : path.join(versionDe(id, 'avant'), 'index.html');
   const r = await comparerSauvegardes(id, fs.readFileSync(ancienne, 'utf8'), fs.readFileSync(path.join(RACINE, 'games', id, 'index.html'), 'utf8'), fiche.niveaux);
   console.log(`Sauvegarde d'un joueur de la version en ligne, reprise par la nouvelle : ${r.champs.length} valeur(s) suivie(s) (${r.champs.slice(0, 12).join(', ')}${r.champs.length > 12 ? '…' : ''}).`);
   for (const p of r.problemes) console.log(`ERREUR : ${p}`);
