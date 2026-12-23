@@ -12,7 +12,7 @@
 //   fiche            l'idée ($IDEE, JSON) en texte, pour les agents (captures/idee.md)
 //   avis <id> [--reprise]
 //                    lit essai.json et essai.md (écrits par le testeur à la racine), les range
-//                    dans captures/<id>/ et décide ; écrit suite=… dans $GITHUB_OUTPUT :
+//                    dans captures/notes/ et décide ; écrit suite=… dans $GITHUB_OUTPUT :
 //                    garder, reprendre (premier essai) ou abandonner (après la reprise)
 //   resultat <id|-> <dossier> [--rate]
 //                    range dans <dossier> ce que la suite de la boucle lira : resultat.json,
@@ -57,11 +57,16 @@ export function fiche(idee) {
   return `# L'idée à réaliser\n\n${lignes.filter(([, v]) => v).map(([k, v]) => `- **${k} :** ${uneLigne(v, 3000)}`).join('\n')}\n`;
 }
 
+// Notes des agents : à part, car le robot (validate-games.mjs --jouer) vide captures/<id>/ à chaque passage.
+const NOTES = path.join('captures', 'notes');
+
 /** Avis du testeur, relu et borné ; null s'il est illisible. */
 export function lireAvis(brut) {
   const plaisir = note(brut?.note_plaisir), beaute = note(brut?.note_beaute);
   if (plaisir === null || beaute === null) return null;
-  const phrases = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x.trim()).map((x) => uneLigne(x, 1200)).slice(0, 8);
+  // Des objets au lieu de phrases ({ "ou": …, "quoi": … }) : leur contenu est gardé.
+  const texte = (x) => (x && typeof x === 'object' ? Object.values(x).join(' : ') : String(x ?? ''));
+  const phrases = (v) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => uneLigne(texte(x), 1200)).filter(Boolean).slice(0, 8);
   return { plaisir, beaute, garder: phrases(brut.garder), corrections: phrases(brut.corrections), raison: uneLigne(brut.raison, 200) };
 }
 
@@ -89,16 +94,15 @@ function sortie(cle, valeur) {
 }
 
 function commandeAvis(id, reprise) {
-  const dossier = path.join('captures', id);
-  fs.mkdirSync(dossier, { recursive: true });
+  fs.mkdirSync(NOTES, { recursive: true });
   const avis = lireAvis(json('essai.json'));
-  const niveauxRates = json(path.join(dossier, 'essais', 'niveaux.json'), []).filter((n) => !n.ok).map((n) => n.niveau);
+  const niveauxRates = json(path.join('captures', id, 'essais', 'niveaux.json'), []).filter((n) => !n.ok).map((n) => n.niveau);
   const d = decider(avis, { reprise, niveauxRates });
   for (const f of ['essai.md', 'essai.json']) {
-    if (fs.existsSync(f)) { fs.copyFileSync(f, path.join(dossier, f)); fs.rmSync(f); }
+    if (fs.existsSync(f)) { fs.copyFileSync(f, path.join(NOTES, f)); fs.rmSync(f); }
   }
-  if (niveauxRates.length) fs.appendFileSync(path.join(dossier, 'essai.md'), `\n\n## Niveaux jamais gagnés par le joueur automatique\n\n${niveauxRates.join(', ')} (détail : captures/${id}/essais/niveaux.json).\n`);
-  fs.writeFileSync(path.join(dossier, 'avis.json'), JSON.stringify({ ...(avis || {}), ...d, reprise, niveauxRates }, null, 2));
+  if (niveauxRates.length) fs.appendFileSync(path.join(NOTES, 'essai.md'), `\n\n## Niveaux jamais gagnés par le joueur automatique\n\n${niveauxRates.join(', ')} (détail : captures/${id}/essais/niveaux.json).\n`);
+  fs.writeFileSync(path.join(NOTES, 'avis.json'), JSON.stringify({ ...(avis || {}), ...d, reprise, niveauxRates }, null, 2));
   console.log(avis ? `Testeur : plaisir ${avis.plaisir}/10, beauté ${avis.beaute}/10${reprise ? ' (après la reprise)' : ''}.` : 'Testeur : pas d\'avis exploitable.');
   sortie('suite', d.suite);
 }
@@ -107,7 +111,7 @@ function commandeResultat(id, dossier, rate) {
   const idee = JSON.parse(process.env.IDEE || '{}');
   fs.mkdirSync(dossier, { recursive: true });
   const jeu = id === '-' ? '' : id;
-  const avis = jeu ? json(path.join('captures', jeu, 'avis.json')) : null;
+  const avis = jeu ? json(path.join(NOTES, 'avis.json')) : null;
   // Encore « reprendre » à la fin : la reprise ou son essai n'est pas allé au bout, rien n'est décidé.
   const decision = rate ? 'rate' : !jeu || !avis || avis.suite === 'reprendre' ? 'panne' : avis.suite;
   const r = { idee: idee.id, titre: uneLigne(idee.titre, 80), jeu, decision, plaisir: avis?.plaisir ?? null, beaute: avis?.beaute ?? null, reprise: !!avis?.reprise, motif: uneLigne(avis?.motif, 300) };
@@ -118,12 +122,13 @@ function commandeResultat(id, dossier, rate) {
     copier(path.join('i18n-jeu', jeu), path.join('i18n-jeu', jeu));
     copier('conception.md', 'conception.md');
     copier(path.join('captures', jeu), path.join('captures', jeu));
+    copier(NOTES, NOTES);
   }
   const notes = r.plaisir === null ? '' : ` : plaisir ${r.plaisir}/10, beauté ${r.beaute}/10${r.reprise ? ' après une reprise' : ''}`;
   const texte = { garder: 'gardé, le jeu est terminé dans la foulée', abandonner: 'abandonné, rien n\'est publié', rate: 'jamais terminé', panne: 'interrompu (rien n\'est décidé)' }[decision];
   const resume = `Prototype « ${r.titre} » ${texte}${notes}.`;
   console.log(resume);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${resume.replace(/</g, '&lt;')}\n\n${lire(path.join('captures', jeu || '-', 'essai.md')).slice(0, 8000)}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${resume.replace(/</g, '&lt;')}\n\n${lire(path.join(NOTES, 'essai.md')).slice(0, 8000)}\n`);
 }
 
 function commandeRetenir(dossier) {

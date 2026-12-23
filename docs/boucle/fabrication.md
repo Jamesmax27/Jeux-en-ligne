@@ -16,7 +16,7 @@ L'idée à réaliser et ses paramètres sont dans le message qui t'envoie ici. C
 4. `docs/boucle/moteurs.md` **en entier** : les ateliers d'image (3D, 2D) et de son, prêts à l'emploi. Ne lis pas les fichiers de `moteurs/` eux-mêmes.
 5. `node scripts/idees.mjs catalogue` : ton jeu doit être différent de chacun d'eux. Ne lis pas les autres dossiers de `games/`.
 6. Selon le mode de l'idée : la section 9 (temps réel) ou 10 (tour par tour) de ce fichier.
-7. Seconde session : `conception.md` (le cahier de la première), `captures/<id>/essai.md` (l'avis du testeur) et tout le code du prototype.
+7. Seconde session : `conception.md` (le cahier de la première), `captures/notes/essai.md` (l'avis du testeur) et tout le code du prototype.
 
 ## 2. Comprendre l'idée
 
@@ -56,7 +56,7 @@ Puis joue, plusieurs fois, avec `node scripts/essai-jeu.mjs` (`docs/boucle/essai
 
 Un **testeur indépendant**, qui n'aura lu ni ton cahier ni ton code, y jouera juste après toi. Il ne laisse passer que ce qui l'amuse. Arrête-toi quand tu serais fier de le lui donner. Écris dans `conception.md`, section « Prototype » : tes deux notes, ce que tu as corrigé, le tableau des niveaux. Ta session se termine là : n'écris pas les autres niveaux.
 
-**Reprise du prototype** (si le message te le demande) : `captures/<id>/essai.md` et `captures/<id>/essai.json` contiennent l'avis du testeur. C'est ta seule reprise : le même testeur rejoue ensuite, et le jeu est abandonné s'il reste moyen. Traite les corrections dans l'ordre, à la racine ; quand il met en cause le geste ou la mécanique centrale, change-les vraiment, au lieu d'ajouter des effets autour. Garde ce qu'il demande de garder. Rejoue avec l'outil les moments qu'il cite, note dans `conception.md` ce que tu as changé.
+**Reprise du prototype** (si le message te le demande) : `captures/notes/essai.md` et `captures/notes/essai.json` contiennent l'avis du testeur. C'est ta seule reprise : le même testeur rejoue ensuite, et le jeu est abandonné s'il reste moyen. Traite les corrections dans l'ordre, à la racine ; quand il met en cause le geste ou la mécanique centrale, change-les vraiment, au lieu d'ajouter des effets autour. Garde ce qu'il demande de garder. Rejoue avec l'outil les moments qu'il cite, note dans `conception.md` ce que tu as changé.
 
 ## 5. Seconde session : le jeu complet
 

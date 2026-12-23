@@ -47,6 +47,10 @@ essai('avis illisible ou note hors échelle : pas d\'avis', () => {
   for (const x of [null, {}, { note_plaisir: '8', note_beaute: 7 }, { note_plaisir: 11, note_beaute: 7 }, { note_plaisir: 7 }]) assert.equal(lireAvis(x), null);
   assert.equal(avis(7, 7, { raison: 'a\nb'.repeat(200) }).raison.length, 200);
 });
+essai('corrections données en objets, ou en une seule phrase : rien n\'est perdu', () => {
+  assert.deepEqual(avis(7, 7, { corrections: [{ ou: 'niveau 2', quoi: 'saut trop court' }, ' ', null, 'texte coupé'] }).corrections, ['niveau 2 : saut trop court', 'texte coupé']);
+  assert.deepEqual(avis(7, 7, { corrections: 'texte coupé' }).corrections, ['texte coupé']);
+});
 essai('seules les idées au prototype gardé sont terminées', () => {
   const jeux = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
   const r = [{ idee: 'a', jeu: 'jeu-a', decision: 'garder' }, { idee: 'b', jeu: 'jeu-b', decision: 'abandonner' }, { idee: 'c', jeu: '', decision: 'garder' }];
@@ -70,7 +74,7 @@ essai('commandes : avis, résultat et choix, comme dans le workflow', () => {
     ecrire('essai.json', '{"note_plaisir":5,"note_beaute":7,"raison":"mou"}'); ecrire('essai.md', 'avis');
     lancer(['avis', 'jeu-a']);
     assert.match(fs.readFileSync(path.join(d, 'sortie'), 'utf8'), /suite=reprendre/);
-    assert.ok(!fs.existsSync(path.join(d, 'essai.json')) && fs.existsSync(path.join(d, 'captures/jeu-a/essai.md')));
+    assert.ok(!fs.existsSync(path.join(d, 'essai.json')) && fs.existsSync(path.join(d, 'captures/notes/essai.md')));
     lancer(['resultat', 'jeu-a', 'archive'], { IDEE: JSON.stringify(idee) });
     assert.equal(JSON.parse(fs.readFileSync(path.join(d, 'archive/resultat.json'))).decision, 'panne');   // reprise jamais jugée
     ecrire('essai.json', '{"note_plaisir":7,"note_beaute":7,"raison":"mou"}');
@@ -79,7 +83,7 @@ essai('commandes : avis, résultat et choix, comme dans le workflow', () => {
     lancer(['resultat', 'jeu-a', 'archives/prototype-idee-a'], { IDEE: JSON.stringify(idee) });
     const r = JSON.parse(fs.readFileSync(path.join(d, 'archives/prototype-idee-a/resultat.json')));
     assert.deepEqual([r.decision, r.jeu, r.plaisir, r.reprise], ['garder', 'jeu-a', 7, true]);
-    for (const f of ['games/jeu-a/index.html', 'i18n-jeu/jeu-a/fr.json', 'conception.md', 'captures/jeu-a/essai.md']) assert.ok(fs.existsSync(path.join(d, 'archives/prototype-idee-a', f)), f);
+    for (const f of ['games/jeu-a/index.html', 'i18n-jeu/jeu-a/fr.json', 'conception.md', 'captures/notes/essai.md']) assert.ok(fs.existsSync(path.join(d, 'archives/prototype-idee-a', f)), f);
     lancer(['resultat', '-', 'archives/prototype-idee-b', '--rate'], { IDEE: '{"id":"idee-b","titre":"B"}' });
     lancer(['retenir', 'archives'], { JEUX: JSON.stringify([idee, { id: 'idee-b' }]) });
     assert.match(fs.readFileSync(path.join(d, 'sortie'), 'utf8'), /jeux=\[\{"id":"idee-a","titre":"Idée A"\}\]\n$/);
