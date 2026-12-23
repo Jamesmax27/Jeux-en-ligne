@@ -12,6 +12,7 @@
       lecon(n) { P.vus = 0; return montrerLecon(n); },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
+      qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
       decor(id) {
         if (!M) return null;
         const A = O.arene(id), g = M.geo();

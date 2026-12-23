@@ -5945,7 +5945,8 @@ ul { padding: 0; list-style: none; }
  *
  * CONSTRUCTEUR DE GÉOMÉTRIE : const g = moteur.geo(); toutes les méthodes renvoient g sauf maillage()
  *   État : g.couleur(r, v, b) (sRGB 0..1) ; g.emissif(e = 1) (0..1, partie qui brille) ;
- *          g.matiere(nom) : 'peinture' (défaut), 'roche', 'metal', 'chitine', 'chair', 'cristal', 'os', 'beton' ;
+ *          g.matiere(nom) : 'peinture' (défaut), 'roche', 'metal', 'chitine', 'chair', 'cristal', 'os', 'beton',
+ *                           'coque' (peinture en panneaux rivetés), 'dalle' (métal en panneaux rivetés) ;
  *          g.finesse(k = 1) : multiplie les facettes des formes rondes (cylindre, ellipsoïde, tube) ;
  *          g.lisser(degres = 0) : les faces voisines dont l'angle est sous ce seuil partagent leur normale ;
  *          g.bruit(amplitude = 0) (bosselage aléatoire répétable des sommets, en unités locales)
@@ -6151,7 +6152,8 @@ vec3 lumieres(vec3 p, vec3 n, vec3 vue, float brill, out vec3 spec) {
 }`;
 
   // Matières (4 bits de poids fort de l'octet « animation » de chaque sommet) :
-  // 0 peinture et plastique, 1 roche, 2 métal, 3 chitine, 4 chair et membranes, 5 cristal, 6 os et corne, 7 béton.
+  // 0 peinture et plastique, 1 roche, 2 métal, 3 chitine, 4 chair et membranes, 5 cristal, 6 os et corne, 7 béton,
+  // 8 coque peinte en panneaux, 9 dalles de métal (les deux dernières : décor des arènes, repère de l'objet en mètres).
   const VS_MAILLAGE = `
 precision highp float;
 layout(location=0) in vec3 aPos;
@@ -6252,6 +6254,26 @@ flat in float vMat;
 uniform sampler2D uBruit;
 out vec4 oCoul;
 ${GL_LUMIERES}
+// Panneaux (matières 8 et 9) : sol et plafonds en carrés de 1,6 m, parois en plaques de 2,4 × 1,2 m.
+// x : creux du joint, y : teinte propre au panneau (-1..1), z : rivet, w : liseré clair au bord du panneau.
+vec4 panneaux(vec3 loc, vec3 nl, float dist) {
+  vec3 a = abs(nl);
+  vec2 taille = vec2(2.4, 1.2), uv;
+  float axe = 3.0;
+  if (a.y >= a.x && a.y >= a.z) { taille = vec2(1.6); uv = loc.xz; axe = 1.0; }
+  else if (a.x >= a.z) { uv = loc.zy; axe = 2.0; }
+  else uv = loc.xy;
+  vec2 g = uv / taille, id = floor(g), fr = fract(g);
+  vec2 bord2 = min(fr, 1.0 - fr) * taille;
+  float bord = min(bord2.x, bord2.y);
+  float aa = max(fwidth(bord), 0.001) * 1.5;
+  float joint = 1.0 - smoothstep(0.012, 0.012 + aa, bord);
+  float lisere = 1.0 - smoothstep(0.034, 0.034 + aa, bord) - joint;
+  float h = fract(sin(dot(id + vec2(axe * 17.0, axe * 5.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float rivet = 1.0 - smoothstep(0.02, 0.02 + aa, length(bord2 - vec2(0.1)));
+  float loin = 1.0 - smoothstep(22.0, 55.0, dist);
+  return vec4(joint * (1.0 - smoothstep(45.0, 110.0, dist)), h * 2.0 - 1.0, rivet * loin, lisere * loin);
+}
 void main() {
   if (vPar.z < 0.999) {
     float t = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 17.0, vec2(0.06711056, 0.00583715))));
@@ -6275,6 +6297,8 @@ void main() {
   else if (mat == 5) { rug = 0.08; f0 = 0.14; sous = 0.35; }
   else if (mat == 6) { rug = 0.42; f0 = 0.05; sous = 0.15; }
   else if (mat == 7) { rug = 0.9; f0 = 0.03; }
+  else if (mat == 8) { rug = 0.55; f0 = 0.05; }
+  else if (mat == 9) { rug = 0.38; metal = 0.6; f0 = 0.3; }
 
 #ifndef SIMPLE
   if (uRegl.z > 0.5 && e < 0.9) {
@@ -6310,13 +6334,19 @@ void main() {
       alb = mix(alb, alb * 1.18, smoothstep(0.55, 0.95, ng.y) * 0.4);
       relief = 1.5 + 2.0 * fiss;
       pente.y += (strate - 0.5) * 0.12;
-    } else if (mat == 2) {
+    } else if (mat == 2 || mat == 9) {
       // métal : usure, rayures plus mates, salissures
       float use = smoothstep(0.45, 0.8, d.r);
       alb *= 0.46 + 0.18 * d.r;
       rug = clamp(rug + 0.10 * use - 0.06 * (1.0 - smoothstep(0.0, 0.08, d.a)), 0.12, 1.0);
       alb = mix(alb, alb * vec3(0.55, 0.42, 0.36), (1.0 - smoothstep(0.0, 0.05, d.a)) * 0.25 * pres);
       relief = 0.35;
+      if (mat == 9) {
+        // dalles : métal plus égal (le panneau porte la variation), à peine bosselé, rayures fines
+        alb = vAlb * 0.88 * (0.56 + 0.08 * d.r);
+        relief = 0.05;
+        rug = clamp(0.36 + 0.06 * (d.r - 0.5) + 0.12 * (1.0 - smoothstep(0.0, 0.06, d.a)), 0.15, 1.0);
+      }
     } else if (mat == 3) {
       // chitine : mouchetures sombres, sillons luisants
       float tache = smoothstep(0.55, 0.8, d.r);
@@ -6359,6 +6389,16 @@ void main() {
     n = normalize(n - pente * (relief * pres));
   }
 #endif
+  float creux = 0.0;
+  if (mat >= 8 && e < 0.5) {
+    vec4 pn = panneaux(vLoc, vNL, dist);
+    alb *= 1.0 + 0.1 * pn.y;
+    alb = mix(alb, alb * 1.32 + vec3(0.012), pn.w * 0.4);
+    alb = mix(alb, alb * 0.5, pn.z * 0.7);
+    rug = mix(rug, 0.22, pn.z);
+    alb *= 1.0 - 0.7 * pn.x;
+    creux = pn.x;
+  }
 
   // --- la lumière
   float ndv = max(dot(n, vue), 0.0);
@@ -6367,7 +6407,8 @@ void main() {
   float dif = mix(max(ndl, 0.0), max((ndl + 0.45) / 1.45, 0.0), sous);
   float occ = 1.0;
   vec3 ciel = mix(uAmbSol, uAmbCiel, n.y * 0.5 + 0.5);
-  vec3 lum = uSoleilCoul * (dif * om) + ciel * occ;
+  occ -= 0.6 * creux;
+  vec3 lum = uSoleilCoul * (dif * om * (1.0 - 0.5 * creux)) + ciel * occ;
   float rasant = 1.0 - ndv;
   lum += uContre * (rasant * rasant * 1.1 * occ);
   // lumière qui traverse les membranes et les cristaux, à contre-jour
@@ -6400,6 +6441,10 @@ void main() {
   }
 
   vec3 c = alb * (1.0 - metal) * (lum + difL) * (1.0 - e) + spec * (1.0 - e);
+#ifdef ANIME
+  // contour éclairé des pilotes et des drapeaux : leur silhouette se détache du décor, même sombre
+  c += vAlb * (rasant * rasant * rasant * 0.95 * (1.0 - e));
+#endif
   // parties lumineuses : plus fortes en HDR, pour que leur halo déborde
   float gain = mix(2.6, 1.0, uRegl.x);
   c += vAlb * ((e * (0.5 + 1.15 * ndv) + vPar.y * 1.3) * gain);
@@ -7002,6 +7047,13 @@ uniform vec2 uPas;
 uniform float uLuma;
 out vec4 oCoul;
 float lu(vec4 c) { return uLuma > 0.5 ? c.a : dot(c.rgb, vec3(0.299, 0.587, 0.114)); }
+// image sans composition (qualité simple) : un peu de contraste et la vignette des autres qualités
+vec3 fini(vec3 c) {
+  if (uLuma > 0.5) return c;
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+  vec2 q = vUV - 0.5;
+  return c * (1.0 - 0.3 * smoothstep(0.25, 0.95, dot(q, q) * 2.0));
+}
 void main() {
   vec4 M = texture(uImage, vUV);
   float lM = lu(M);
@@ -7009,7 +7061,7 @@ void main() {
   float lSO = lu(texture(uImage, vUV + vec2(-1.0, 1.0) * uPas)), lSE = lu(texture(uImage, vUV + vec2(1.0, 1.0) * uPas));
   float lMin = min(lM, min(min(lNO, lNE), min(lSO, lSE)));
   float lMax = max(lM, max(max(lNO, lNE), max(lSO, lSE)));
-  if (lMax - lMin < max(0.03, lMax * 0.10)) { oCoul = vec4(M.rgb, 1.0); return; }
+  if (lMax - lMin < max(0.03, lMax * 0.10)) { oCoul = vec4(fini(M.rgb), 1.0); return; }
   vec2 dir = vec2(-((lNO + lNE) - (lSO + lSE)), (lNO + lSO) - (lNE + lSE));
   float red = max((lNO + lNE + lSO + lSE) * 0.03125, 0.0078125);
   float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
@@ -7019,7 +7071,7 @@ void main() {
   vec3 B = A * 0.5 + 0.25 * (b1.rgb + b2.rgb);
   float lB = uLuma > 0.5 ? (lu(texture(uImage, vUV + dir * (1.0 / 3.0 - 0.5))) + lu(texture(uImage, vUV + dir * (2.0 / 3.0 - 0.5)))) * 0.25 + 0.25 * (b1.a + b2.a)
     : dot(B, vec3(0.299, 0.587, 0.114));
-  oCoul = vec4(lB < lMin || lB > lMax ? A : B, 1.0);
+  oCoul = vec4(fini(lB < lMin || lB > lMax ? A : B), 1.0);
 }`;
 
   // ------------------------------------------------------------------ géométrie par le code
@@ -7031,7 +7083,7 @@ void main() {
   }
 
   // Matières (voir FS_MAILLAGE) : nom → numéro.
-  const MATIERES = { peinture: 0, roche: 1, metal: 2, chitine: 3, chair: 4, cristal: 5, os: 6, beton: 7 };
+  const MATIERES = { peinture: 0, roche: 1, metal: 2, chitine: 3, chair: 4, cristal: 5, os: 6, beton: 7, coque: 8, dalle: 9 };
   // Modèles Kenney : matière d'après le nom (le reste : peinture).
   function matiereModele(nom) {
     if (/^(rock|rocks|meteor|crater)/.test(nom)) return 1;
@@ -8838,15 +8890,31 @@ void main() {
   const CANVAS = $('vue');
   let M = null;                        // moteur 3D (null : pas de WebGL2, le jeu reste jouable sans image)
   const CAM = { x: 0, y: 2, z: 0, l: 0, t: 0, fov: 75, secousse: 0 };
-  const QUALITE = { niveau: 2, auto: true, mesures: [], echelle: 1, dernierChangement: 0 };
+  // echelle : taille de l'image rendue (1 = pleine définition) ; plafond : cran déjà trouvé trop lent ;
+  // rapides : fenêtres rapides de suite ; montee : le dernier changement était une montée ; avant : moyenne
+  // de la fenêtre précédente ; bloque : écran limité à 30 images par seconde (économie d'énergie), on ne touche plus à rien.
+  const QUALITE = { niveau: 2, auto: true, mesures: [], echelle: 1, plafond: 1, rapides: 0, montee: false, avant: 0, bloque: false };
+  const ECHELLE_MIN = 0.6;
+  // Écran tactile : au départ, pas plus d'environ un million de pixels rendus (un téléphone en a souvent 2 à 3 fois
+  // plus) ; la définition remonte ensuite si l'appareil le permet.
+  const PIXELS_TACTILE = 1.0e6;
+  function echelleDepart() {
+    QUALITE.echelle = 1; QUALITE.plafond = 1; QUALITE.rapides = 0; QUALITE.montee = false; QUALITE.bloque = false; QUALITE.mesures.length = 0;
+    if (!TACTILE || !QUALITE.auto) return;
+    const d = Math.min(window.devicePixelRatio || 1, 2), px = innerWidth * innerHeight * d * d;
+    if (px > PIXELS_TACTILE) QUALITE.echelle = Math.max(ECHELLE_MIN, Math.round(Math.sqrt(PIXELS_TACTILE / px) * 20) / 20);
+  }
 
   function creerMoteur() {
     if (M || !window.ADV_GL) return M;
-    const voulu = P.op.qualite >= 0 ? P.op.qualite : (TACTILE ? 1 : 2);
+    // mode test : qualité imposée (outils/vues.mjs, outils/mesure.mjs), jamais baissée
+    const imposee = window.JEL_DEBUG && Number.isInteger(window.ADV_QUALITE) ? borne(window.ADV_QUALITE, 0, 2) : -1;
+    const voulu = imposee >= 0 ? imposee : P.op.qualite >= 0 ? P.op.qualite : (TACTILE ? 1 : 2);
     try { M = window.ADV_GL.creer(CANVAS, { qualite: voulu }); } catch (e) { M = null; }
     if (!M) return null;
-    QUALITE.auto = P.op.qualite < 0;
+    QUALITE.auto = imposee < 0 && P.op.qualite < 0;
     QUALITE.niveau = M.qualite(M.logiciel ? 0 : voulu);
+    echelleDepart();
     if (M.logiciel) QUALITE.echelle = 0.6;
     redimensionner();
     return M;
@@ -8857,19 +8925,41 @@ void main() {
     M.redimensionner(innerWidth, innerHeight, dpr);
   }
   window.addEventListener('resize', redimensionner);
-  // Qualité automatique : on baisse quand les images sont trop lentes (moyenne sur 2 s).
+  // Qualité automatique, sur des fenêtres de 90 images (les 5 plus lentes écartées : un à-coup isolé ne compte pas).
+  // Trop lent (moins de 38 images par seconde) : on réduit d'abord la définition (jusqu'à 60 %), et seulement ensuite
+  // on retire des effets (ombres, halo, occlusion), la définition remontant alors un peu. Rapide (plus de 54 images
+  // par seconde) trois fenêtres de suite : la définition remonte d'un cran, sans jamais revenir à un cran trop lent.
   function mesurerImage(dt) {
-    if (!M || !QUALITE.auto || window.JEL_APERCU || window.JEL_AFFICHE) return;
+    if (!M || !QUALITE.auto || QUALITE.bloque || window.JEL_APERCU || window.JEL_AFFICHE) return;
+    if (document.hidden) { QUALITE.mesures.length = 0; return; }
     QUALITE.mesures.push(dt);
-    if (QUALITE.mesures.length < 120) return;
+    if (QUALITE.mesures.length < 90) return;
+    const t = QUALITE.mesures.sort((a, b) => a - b);
     let s = 0;
-    for (const x of QUALITE.mesures) s += x;
-    const moy = s / QUALITE.mesures.length;
-    QUALITE.mesures.length = 0;
+    for (let i = 0; i < t.length - 5; i++) s += t[i];
+    const moy = s / (t.length - 5), avant = QUALITE.avant;
+    QUALITE.mesures.length = 0; QUALITE.avant = moy;
+    // écran tenu à 30 images par seconde : réduire n'y changerait rien
+    if (Math.abs(moy - 1 / 30) < 0.0015 && Math.abs(avant - 1 / 30) < 0.0015) { QUALITE.bloque = true; return; }
     if (moy > 0.026) {
-      if (QUALITE.niveau > 0) QUALITE.niveau = M.qualite(QUALITE.niveau - 1);
-      else if (QUALITE.echelle > 0.55) { QUALITE.echelle -= 0.15; redimensionner(); }
-    }
+      QUALITE.rapides = 0;
+      if (QUALITE.echelle > ECHELLE_MIN + 0.01) {
+        if (QUALITE.montee) QUALITE.plafond = QUALITE.echelle - 0.1;
+        QUALITE.echelle = Math.max(ECHELLE_MIN, QUALITE.echelle - 0.1);
+        redimensionner();
+      } else if (QUALITE.niveau > 0) {
+        QUALITE.niveau = M.qualite(QUALITE.niveau - 1);
+        QUALITE.echelle = 0.8; QUALITE.plafond = 1;
+        redimensionner();
+      }
+      QUALITE.montee = false;
+    } else if (moy < 0.0185) {
+      QUALITE.montee = false;
+      if (++QUALITE.rapides >= 3 && QUALITE.echelle + 0.1 <= QUALITE.plafond + 1e-6) {
+        QUALITE.echelle = Math.min(1, QUALITE.echelle + 0.1); QUALITE.rapides = 0; QUALITE.montee = true;
+        redimensionner();
+      }
+    } else { QUALITE.rapides = 0; QUALITE.montee = false; }
   }
 
   // --- Matières des solides (indices de MATIERES dans la simulation) -----------------------------
@@ -8877,13 +8967,13 @@ void main() {
   function matieres(accent) {
     return [
       ['roche', [0.33, 0.29, 0.28], 0],      // roche
-      ['metal', [0.6, 0.64, 0.7], 0],         // métal
+      ['dalle', [0.6, 0.64, 0.7], 0],         // métal : dalles rivetées
       ['metal', [0.3, 0.34, 0.38], 0],        // grille
-      ['metal', [0.44, 0.48, 0.54], 0],       // acier
+      ['dalle', [0.44, 0.48, 0.54], 0],       // acier : dalles rivetées
       ['roche', [0.66, 0.62, 0.56], 0],       // pierre
       ['cristal', [0.6, 0.8, 0.95], 0.04],    // glace
       ['cristal', [0.42, 0.72, 1.0], 0.35],   // cristal
-      ['peinture', [0.29, 0.32, 0.37], 0],    // coque
+      ['coque', [0.29, 0.32, 0.37], 0],       // coque : panneaux peints
       ['cristal', [0.32, 0.5, 0.6], 0.08],    // verre
       ['peinture', accent, 0.85],             // énergie
       ['beton', [0.5, 0.5, 0.53], 0],         // béton
@@ -8916,7 +9006,7 @@ void main() {
     },
     { // 4 vaisseau éventré : nébuleuse rouge sombre, lune fendue
       neon: [1, 0.25, 0.22], energie: [1, 0.3, 0.2], neb1: [0.6, 0.08, 0.08], neb2: [0.2, 0.05, 0.25], nebForce: 0.6,
-      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.42, 0.38, 0.46], ambSol: [0.38, 0.25, 0.25],
+      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.5, 0.46, 0.56], ambSol: [0.46, 0.31, 0.3],
       astres: [[0.3, 0.4, -0.87, 0.2, 1, [0.62, 0.45, 0.42], [0.28, 0.18, 0.18]], [-0.6, -0.2, 0.77, 0.5, 0, [0.5, 0.2, 0.25], [0.8, 0.45, 0.35]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
     },
     { // 5 plateformes au-dessus d'une géante gazeuse : la planète emplit le bas du ciel
@@ -10064,7 +10154,11 @@ void main() {
   // Commandes : clavier et souris (pointeur verrouillé), tactile (manette à gauche, visée en glissant
   // à droite, boutons Rayon, Boule, Saut). Tout aboutit à ENTREE et au regard du pilote (MOI.l, MOI.t).
   // =============================================================================================
-  const ENTREE = { touches: new Set(), tir1: false, tir2: false, saut: false, tir1Tactile: false, tir2Tactile: false };
+  // appui1, appui2 : moment du dernier appui sur un tir (un clic ou un toucher plus bref qu'une image n'est pas
+  // perdu, et un appui juste avant la fin de la recharge part dès qu'elle est finie : APPUI_GARDE).
+  const ENTREE = { touches: new Set(), tir1: false, tir2: false, saut: false, tir1Tactile: false, tir2Tactile: false, appui1: 0, appui2: 0 };
+  const APPUI_GARDE = 160;   // ms
+  function appuyer(n) { ENTREE['appui' + n] = performance.now(); }
   const MANETTE = { id: -1, x0: 0, y0: 0, dx: 0, dy: 0 };
   const REGARD = { id: -1, x: 0, y: 0 };
   // Regard du pilote du joueur (repère de la simulation) ; la partie le remplit à chaque apparition.
@@ -10086,13 +10180,14 @@ void main() {
     if (!bas || e.repeat) return;
     if (code === 'Space') ENTREE.saut = true;
     else if (code === 'Escape' || code === 'KeyP') ouvrirPause();
-    else if (code === 'KeyF' || code === 'KeyE') ENTREE.tir2Clavier = true;
+    else if (code === 'KeyF' || code === 'KeyE') appuyer(2);
   }
   window.addEventListener('keydown', (e) => surTouche(e, true));
   window.addEventListener('keyup', (e) => surTouche(e, false));
   window.addEventListener('blur', relacherTout);
   function relacherTout() {
     ENTREE.touches.clear(); ENTREE.tir1 = false; ENTREE.tir2 = false; ENTREE.tir1Tactile = false; ENTREE.tir2Tactile = false;
+    ENTREE.appui1 = 0; ENTREE.appui2 = 0;
     MANETTE.id = -1; MANETTE.dx = 0; MANETTE.dy = 0; REGARD.id = -1; IU.tableau = false;
     montrerEl('manette', false);
   }
@@ -10114,7 +10209,12 @@ void main() {
   function pointeurVerrouille() { return document.pointerLockElement === CANVAS; }
   function verrouillerPointeur() {
     if (TACTILE || pointeurVerrouille() || !CANVAS.requestPointerLock || window.JEL_APERCU) return;
-    try { const p = CANVAS.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refusé : on vise en glissant */ }
+    // mouvements bruts de la souris (sans l'accélération du système) quand le navigateur sait les donner
+    const simple = () => { try { const q = CANVAS.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* refusé : on vise en glissant */ } };
+    try {
+      const p = CANVAS.requestPointerLock({ unadjustedMovement: true });
+      if (p && p.catch) p.catch(simple);
+    } catch (e) { simple(); }
   }
   let sortieVoulue = false;
   function sortirPointeur() {
@@ -10140,8 +10240,8 @@ void main() {
     if (TACTILE || !enJeuEcran()) return;
     demarrerSon();
     if (!pointeurVerrouille()) verrouillerPointeur();
-    if (e.button === 0) ENTREE.tir1 = true;
-    if (e.button === 2) ENTREE.tir2 = true;
+    if (e.button === 0) { ENTREE.tir1 = true; appuyer(1); }
+    if (e.button === 2) { ENTREE.tir2 = true; appuyer(2); }
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) ENTREE.tir1 = false; if (e.button === 2) ENTREE.tir2 = false; });
   window.addEventListener('mousemove', (e) => {
@@ -10203,12 +10303,12 @@ void main() {
     z.addEventListener('touchcancel', finToucher);
   }
   // Boutons de tir : maintenus (tir répété), le même doigt vise en glissant.
-  const BOUTONS_TIR = [{ el: $('bTir'), champ: 'tir1Tactile', id: -1, x: 0, y: 0 }, { el: $('bTir2'), champ: 'tir2Tactile', id: -1, x: 0, y: 0 }];
+  const BOUTONS_TIR = [{ el: $('bTir'), champ: 'tir1Tactile', n: 1, id: -1, x: 0, y: 0 }, { el: $('bTir2'), champ: 'tir2Tactile', n: 2, id: -1, x: 0, y: 0 }];
   for (const b of BOUTONS_TIR) {
     b.el.addEventListener('touchstart', (e) => {
       demarrerSon();
       const p = e.changedTouches[0];
-      b.id = p.identifier; b.x = p.clientX; b.y = p.clientY; ENTREE[b.champ] = true;
+      b.id = p.identifier; b.x = p.clientX; b.y = p.clientY; ENTREE[b.champ] = true; appuyer(b.n);
       b.el.classList.add('appuye');
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
@@ -10216,7 +10316,7 @@ void main() {
     b.el.addEventListener('touchend', finToucher);
     b.el.addEventListener('touchcancel', finToucher);
     // souris sur un écran tactile hybride
-    b.el.addEventListener('mousedown', () => { ENTREE[b.champ] = true; });
+    b.el.addEventListener('mousedown', () => { ENTREE[b.champ] = true; appuyer(b.n); });
     b.el.addEventListener('mouseup', () => { ENTREE[b.champ] = false; });
     b.el.addEventListener('mouseleave', () => { ENTREE[b.champ] = false; });
   }
@@ -10225,8 +10325,9 @@ void main() {
   bSaut.addEventListener('touchend', () => bSaut.classList.remove('appuye'));
   bSaut.addEventListener('touchcancel', () => bSaut.classList.remove('appuye'));
   bSaut.addEventListener('click', () => { if (!TACTILE) ENTREE.saut = true; });
-  function tir1Demande() { return ENTREE.tir1 || ENTREE.tir1Tactile; }
-  function tir2Demande() { const k = ENTREE.tir2 || ENTREE.tir2Tactile || ENTREE.tir2Clavier; ENTREE.tir2Clavier = false; return k; }
+  // Tir demandé : bouton tenu (tir répété à sa cadence), ou appui récent pas encore servi (effacé au tir).
+  function tir1Demande() { return ENTREE.tir1 || ENTREE.tir1Tactile || performance.now() - ENTREE.appui1 < APPUI_GARDE; }
+  function tir2Demande() { return ENTREE.tir2 || ENTREE.tir2Tactile || performance.now() - ENTREE.appui2 < APPUI_GARDE; }
   function preparerCommandes() {
     montrerEl('tactile', TACTILE);
     relacherTout();
@@ -10244,8 +10345,12 @@ void main() {
   const PRED = {
     nv: -1, ic: -1, vivant: false, envoi: 0, force: false, cd1: 0, cd2: 0,
     marche: 0, balance: 0, recul: 0, flash: 0, tueur: -1, typeMort: 0, mortA: 0, sansAccord: 0, kAccord: 0,
+    sautVoulu: 0, auBord: 0, fov: 0, fovVitesse: 0,
   };
-  const AFF = [];          // affichage des autres pilotes : { x, y, z, l, t, nv, marche, vit, init }
+  // Affichage des autres pilotes : { x, y, z, l, t, nv, marche, vit, init, flash } ; la position affichée est la
+  // position visée (dernière connue, prolongée par la vitesse) plus un écart qui s'efface (ex, ey, ez, el) :
+  // une nouvelle position reçue ne fait pas sauter le pilote, et rien ne traîne derrière lui.
+  const AFF = [];
   const LUMS = [];         // éclairs passagers : { x, y, z, r, v, b, portee, vie, age }
   const V3 = [0, 0, 0];
 
@@ -10262,8 +10367,9 @@ void main() {
     creerMoteur();
     if (M) { JEUX.ar = construireArene(O.NOMS_ARENES[e.ar]); poserAmbiance(JEUX.ar); M.vider(); }
     AFF.length = 0; LUMS.length = 0;
-    for (let c = 0; c < e.p.length; c++) AFF.push({ x: 0, y: 0, z: 0, l: 0, t: 0, nv: -1, marche: 0, vit: 0, init: false });
-    PRED.nv = -1; PRED.ic = -1; PRED.tueur = -1; PRED.cd1 = 0; PRED.cd2 = 0;
+    for (let c = 0; c < e.p.length; c++) AFF.push({ x: 0, y: 0, z: 0, l: 0, t: 0, nv: -1, marche: 0, vit: 0, init: false, flash: 0,
+      vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pl: 0, ex: 0, ey: 0, ez: 0, el: 0 });
+    PRED.nv = -1; PRED.ic = -1; PRED.tueur = -1; PRED.cd1 = 0; PRED.cd2 = 0; PRED.sautVoulu = 0; PRED.auBord = 0; PRED.fov = 0; PRED.fovVitesse = 0;
     recaler(e.p[JEUX.camp]);
     O.sorties();                  // sorties d'avant l'entrée : oubliées
     FIL.length = 0; vider($('fil'));
@@ -10329,7 +10435,13 @@ void main() {
     impact(hx, hy, hz, cible >= 0);
     PRED.flash = 0.07; PRED.recul = 1; PRED.flashBoule = false;
     jouerSon('rayon');
-    if (cible >= 0) { marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche'); }
+    if (cible >= 0 && e.p[cible].pr > 0) {
+      // cible encore protégée (elle vient d'apparaître) : pas de marque, des étincelles sur son bouclier
+      if (M) for (let i = 0; i < 9; i++) M.particule(hx, hy, -hz, (Math.random() - 0.5) * 4, Math.random() * 2.5, (Math.random() - 0.5) * 4, 0.3, 0.1, 0.01, 0.55, 0.9, 1, 1, 3, 1);
+    } else if (cible >= 0) {
+      marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche');
+      AFF[cible].flash = 0.12;
+    }
   }
   function tirerBoule() {
     envoyerPosition();
@@ -10371,22 +10483,33 @@ void main() {
     if (libre) [av, co] = deplacementVoulu();
     const sl = Math.sin(MOI.l), cl = Math.cos(MOI.l);
     const mx = sl * av + cl * co, mz = -cl * av + sl * co;
-    const saut = libre && ENTREE.saut;
+    // Saut gardé 0,14 s : un appui juste avant d'atterrir saute dès le contact (le double saut déjà pris).
+    // Saut au bord : 0,1 s après avoir quitté un bord en marchant, c'est encore un saut du sol (le double reste).
+    if (libre && ENTREE.saut) PRED.sautVoulu = 0.14;
+    else if (!libre) PRED.sautVoulu = 0;
     ENTREE.saut = false;
     CORPS.l = MOI.l;
     const vit = p.bo[O.B_VITESSE] > 0 ? R.vitesseBonus : 1;
     const x0 = CORPS.x, z0 = CORPS.z;
-    let reste = Math.min(dt, 0.1), ev = 0, premier = true;
+    let reste = Math.min(dt, 0.1), ev = 0;
     while (reste > 1e-4) {
       const h = Math.min(reste, 1 / 60);
-      ev |= O.mouvoir(A, CORPS, mx, mz, premier && saut ? 1 : 0, h, vit);
-      premier = false; reste -= h;
+      let s = 0;
+      if (PRED.sautVoulu > 0) {
+        if (!CORPS.s && PRED.auBord > 0) CORPS.s = 1;
+        if (CORPS.s || !CORPS.d2) { s = 1; PRED.sautVoulu = 0; }
+      }
+      const e1 = O.mouvoir(A, CORPS, mx, mz, s, h, vit);
+      ev |= e1;
+      if (CORPS.s) PRED.auBord = 0.1;
+      else PRED.auBord = e1 & 15 ? 0 : PRED.auBord - h;   // sauté, tremplin, portail : plus de saut au bord
+      PRED.sautVoulu -= h; reste -= h;
     }
     if (CORPS.y < A.vide - 8) { CORPS.y = A.vide - 8; CORPS.vy = 0; CORPS.vx = 0; CORPS.vz = 0; }
-    if (ev & 2) { MOI.l = CORPS.l; PRED.force = true; jouerSon('portail'); eclatPortail(CORPS.x, CORPS.y, CORPS.z); }
-    if (ev & 1) { jouerSon('tremplin'); PRED.force = true; }
+    if (ev & 2) { MOI.l = CORPS.l; PRED.force = true; jouerSon('portail'); eclatPortail(CORPS.x, CORPS.y, CORPS.z); PRED.fov = Math.max(PRED.fov, 9); }
+    if (ev & 1) { jouerSon('tremplin'); PRED.force = true; PRED.fov = Math.max(PRED.fov, 7); }
     if (ev & 4) jouerSon('saut');
-    if (ev & 8) { jouerSon('double'); propulseurs(); }
+    if (ev & 8) { jouerSon('double'); propulseurs(); PRED.fov = Math.max(PRED.fov, 3); }
     if (ev & 16) { jouerSon('atterrir'); PRED.balance = -0.06; }
     const d = Math.hypot(CORPS.x - x0, CORPS.z - z0);
     if (CORPS.s) PRED.marche += d * 1.9;
@@ -10396,45 +10519,64 @@ void main() {
     // Une position refusée une fois (mur entre la dernière acceptée et la nouvelle) le serait ensuite toujours.
     const ecart = Math.hypot(p.x - CORPS.x, p.y - CORPS.y, p.z - CORPS.z);
     if ((e.k | 0) - p.kb > 30 && ecart > 0.5) { PRED.sansAccord += dt; if (PRED.sansAccord > 0.35) recaler(p); } else PRED.sansAccord = 0;
-    // envoi de la position : 10 fois par seconde, et tout de suite après un portail ou un tremplin
+    // envoi de la position : 20 fois par seconde (un tick sur un), et tout de suite après un portail ou un tremplin.
+    // En relais, le lanceur groupe les ordres par 100 ms : le dernier envoi d'un groupe n'a plus que 50 ms au plus.
     PRED.envoi += dt;
-    if (PRED.envoi >= 0.1 || PRED.force) { PRED.force = false; envoyerPosition(); }
-    // tirs (tenus : répétés à leur cadence)
+    if (PRED.envoi >= 0.05 || PRED.force) { PRED.force = false; envoyerPosition(); }
+    // tirs (tenus : répétés à leur cadence ; un appui bref ou un peu en avance part dès que possible)
     PRED.cd1 -= dt; PRED.cd2 -= dt;
     if (!libre || e.ph === 4) return;
-    if (tir1Demande() && PRED.cd1 <= 0) { PRED.cd1 = R.rayonRecharge * TICK + 0.02; tirerRayon(e); }
-    if (tir2Demande() && PRED.cd2 <= 0) { PRED.cd2 = R.bouleRecharge * TICK + 0.02; tirerBoule(); }
+    if (tir1Demande() && PRED.cd1 <= 0) { ENTREE.appui1 = 0; PRED.cd1 = R.rayonRecharge * TICK + 0.02; tirerRayon(e); }
+    if (tir2Demande() && PRED.cd2 <= 0) { ENTREE.appui2 = 0; PRED.cd2 = R.bouleRecharge * TICK + 0.02; tirerBoule(); }
   }
 
   // --- Les autres pilotes ---------------------------------------------------------------------
+  // Position visée : vrai joueur, sa dernière position reçue prolongée par sa vitesse (0,15 s au plus, comme
+  // avant : le tireur reste à moins de 3 m de ce que la simulation juge) ; robot, entre les deux derniers ticks.
+  // Le pilote est dessiné sur la position visée, plus un écart qui s'efface en 0,1 s environ : seul ce qui
+  // change d'un coup (nouvelle position reçue, rattrapage de plusieurs ticks) passe par l'écart.
+  const EFFACE = 0.08;   // s : temps d'effacement de l'écart (constante de temps)
   function majAutres(dt, e) {
-    const prec = partie.prec, a = partie.alpha(), k = 1 - Math.exp(-dt * 16);
+    const prec = partie.prec, a = partie.alpha(), garde = Math.exp(-dt / EFFACE), G = JEUX.A;
     for (let c = 0; c < e.p.length; c++) {
       if (c === JEUX.camp) continue;
       const p = e.p[c], f = AFF[c];
-      let x, y, z, l, t;
+      f.flash = Math.max(0, f.flash - dt);
+      let x, y, z, l, t, vx, vy, vz;
       if (e.ctl[c] === 0) {
-        // vrai joueur : dernière position envoyée, prolongée par sa vitesse (0,15 s au plus)
-        const age = borne(((e.k | 0) - p.kb + a) * TICK, 0, 0.15);
+        const age = borne(((e.k | 0) - p.kb + a) * TICK, 0, 0.15), g = p.s ? 0 : R.gravite * O.graviteEn(G, p.x, p.y, p.z);
         x = p.x + p.vx * age; z = p.z + p.vz * age;
-        y = p.s ? p.y : p.y + p.vy * age - 0.5 * R.gravite * O.graviteEn(JEUX.A, p.x, p.y, p.z) * age * age;
+        y = p.s ? p.y : p.y + p.vy * age - 0.5 * g * age * age;
+        // au-delà de 0,15 s, la position visée ne bouge plus
+        const va = age < 0.15 ? 1 : 0;
+        vx = p.vx * va; vz = p.vz * va; vy = p.s ? 0 : (p.vy - g * age) * va;
         l = p.l; t = p.t;
       } else {
         const q = prec && prec.p && prec.p[c] && prec.p[c].nv === p.nv ? prec.p[c] : p;
         x = lerp(q.x, p.x, a); y = lerp(q.y, p.y, a); z = lerp(q.z, p.z, a);
+        vx = (p.x - q.x) / TICK; vy = (p.y - q.y) / TICK; vz = (p.z - q.z) / TICK;
         l = q.l + angleCourt(p.l - q.l) * a; t = lerp(q.t, p.t, a);
       }
-      const saut = Math.hypot(x - f.x, y - f.y, z - f.z);
-      if (!f.init || f.nv !== p.nv || saut > 3.5) {
-        if (f.init && f.nv === p.nv && saut > 3.5 && p.v > 0) { eclatPortail(f.x, f.y, f.z); eclatPortail(x, y, z); jouerSon('portail', x, y, z); }
-        f.x = x; f.y = y; f.z = z; f.l = l; f.t = t; f.nv = p.nv; f.init = true; f.vit = 0;
-        continue;
+      let saute = false;   // nouvelle vie ou portail : pas de vitesse de marche calculée sur ce saut
+      if (!f.init || f.nv !== p.nv) {
+        f.ex = f.ey = f.ez = f.el = 0; f.vit = 0; f.nv = p.nv; f.init = true; saute = true;
+      } else {
+        // ce que la position visée aurait dû devenir sans nouvelle : la différence passe dans l'écart
+        // (position visée immobile : partie en pause ou en attente de ticks, rien ne passe dans l'écart)
+        const fige = x === f.px && y === f.py && z === f.pz ? 0 : 1;
+        const jx = (f.px + f.vx * dt - x) * fige, jy = (f.py + f.vy * dt - y) * fige, jz = (f.pz + f.vz * dt - z) * fige;
+        if (Math.hypot(jx + f.ex, jy + f.ey, jz + f.ez) > 3.5) {
+          // grand saut (portail) : on suit tout de suite
+          if (p.v > 0) { eclatPortail(f.x, f.y, f.z); eclatPortail(x, y, z); jouerSon('portail', x, y, z); }
+          f.ex = f.ey = f.ez = 0; saute = true;
+        } else { f.ex = (f.ex + jx) * garde; f.ey = (f.ey + jy) * garde; f.ez = (f.ez + jz) * garde; }
+        f.el = (f.el + angleCourt(f.pl - l)) * garde;
       }
+      f.px = x; f.py = y; f.pz = z; f.pl = l; f.vx = vx; f.vy = vy; f.vz = vz;
       const ox = f.x, oz = f.z;
-      f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.z += (z - f.z) * k;
-      f.l += angleCourt(l - f.l) * Math.min(1, k * 1.5); f.t += (t - f.t) * k;
-      const v = Math.hypot(f.x - ox, f.z - oz) / Math.max(dt, 1e-3);
-      f.vit += (v - f.vit) * Math.min(1, dt * 10);
+      f.x = x + f.ex; f.y = y + f.ey; f.z = z + f.ez; f.l = l + f.el; f.t = t;
+      const v = saute ? 0 : Math.hypot(f.x - ox, f.z - oz) / Math.max(dt, 1e-3);
+      f.vit += (Math.min(v, 20) - f.vit) * Math.min(1, dt * 10);
       if (p.s) f.marche += v * dt * 1.9;
     }
   }
@@ -10445,18 +10587,30 @@ void main() {
   function traceurRayon(x1, y1, z1, x2, y2, z2, c, moi) {
     if (!M) return;
     const cl = [Math.min(1, c[0] * 0.55 + 0.45), Math.min(1, c[1] * 0.55 + 0.45), Math.min(1, c[2] * 0.55 + 0.45)];
+    // lueur large qui s'attarde, gaine colorée, cœur blanc
+    M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.15 : 0.2, cl[0] * 0.45, cl[1] * 0.45, cl[2] * 0.45, 0.38);
     M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.06 : 0.08, cl[0], cl[1], cl[2], 0.22);
     M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.016 : 0.022, 1, 1, 1, 0.12);
-    // petites étincelles le long du rayon
-    const n = 6;
+    // étincelles en spirale autour du rayon, qui s'écartent en s'éteignant
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, L = Math.hypot(dx, dy, dz) || 1;
+    const ux = dx / L, uy = dy / L, uz = dz / L;
+    let ax = -uz, ay = 0, az = ux;                       // perpendiculaire (rayon presque vertical : autre axe)
+    if (Math.hypot(ax, az) < 0.2) { ax = 1; ay = 0; az = 0; }
+    const al = Math.hypot(ax, ay, az); ax /= al; ay /= al; az /= al;
+    const bx = uy * az - uz * ay, by = uz * ax - ux * az, bz = ux * ay - uy * ax;
+    const n = Math.min(18, 6 + Math.round(L / 3)), tours = L / 1.6, ph = Math.random() * 6.283;
     for (let i = 1; i < n; i++) {
-      const k = i / n;
-      M.particule(lerp(x1, x2, k), lerp(y1, y2, k), -lerp(z1, z2, k), (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 0.35, 0.08, 0.01, cl[0], cl[1], cl[2], 0.8, 0, 1);
+      const k = i / n, a = ph + k * tours * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+      const ox = ax * ca + bx * sa, oy = ay * ca + by * sa, oz = az * ca + bz * sa;
+      M.particule(x1 + dx * k + ox * 0.06, y1 + dy * k + oy * 0.06, -(z1 + dz * k + oz * 0.06), ox * 0.7, oy * 0.7, -oz * 0.7,
+        0.32 + Math.random() * 0.2, 0.075, 0.01, cl[0], cl[1], cl[2], 0.85, 0, 1);
     }
-    lumiereBreve(x1, y1, z1, cl, 5, 0.08);
+    lumiereBreve(x1, y1, z1, cl, 6, 0.09);
   }
   function impact(x, y, z, chair) {
     if (!M) return;
+    M.particule(x, y, -z, 0, 0, 0, 0.1, 0.5, 0.08, 1, 0.92, 0.75, 1, 0, 1);   // éclair du point d'impact
+    M.particule(x, y, -z, 0, 0.2, 0, 0.45, 0.12, 0.05, 1, 0.6, 0.25, 0.9, 0, 1); // braise qui rougeoie
     for (let i = 0; i < (chair ? 10 : 7); i++) {
       M.particule(x, y, -z, (Math.random() - 0.5) * 5, Math.random() * 3, (Math.random() - 0.5) * 5, 0.25 + Math.random() * 0.25, 0.09, 0.01, 1, chair ? 0.85 : 0.75, chair ? 0.5 : 0.4, 1, 6, 1);
     }
@@ -10469,7 +10623,14 @@ void main() {
       M.particule(x, y, -z, Math.cos(a) * Math.sin(b) * s, Math.cos(b) * s, Math.sin(a) * Math.sin(b) * s, 0.35 + Math.random() * 0.35, 0.35, 0.05, Math.min(1, c[0] * 0.5 + 0.6), Math.min(1, c[1] * 0.5 + 0.5), Math.min(1, c[2] * 0.5 + 0.5), 1, 2, 1);
     }
     for (let i = 0; i < 8; i++) M.particule(x, y, -z, (Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2, 1.2, 0.6, 1.6, 0.2, 0.2, 0.24, 0.5, -0.4, 0);
-    lumiereBreve(x, y, z, [Math.min(1, c[0] + 0.3), Math.min(1, c[1] + 0.3), Math.min(1, c[2] + 0.3)], 9, 0.35);
+    // boule de lumière au centre, onde de choc (coquille rapide et brève), braises qui retombent
+    M.particule(x, y, -z, 0, 0, 0, 0.16, 2.6, 0.6, 1, 0.95, 0.85, 1, 0, 1);
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * 6.283, b = (Math.random() - 0.5) * 1.1;
+      M.particule(x, y, -z, Math.cos(a) * Math.cos(b) * 14, Math.sin(b) * 14, Math.sin(a) * Math.cos(b) * 14, 0.2, 0.3, 0.06, Math.min(1, c[0] * 0.4 + 0.65), Math.min(1, c[1] * 0.4 + 0.6), Math.min(1, c[2] * 0.4 + 0.6), 0.7, 0, 1);
+    }
+    for (let i = 0; i < 10; i++) M.particule(x, y, -z, (Math.random() - 0.5) * 7, 2 + Math.random() * 4, (Math.random() - 0.5) * 7, 0.8 + Math.random() * 0.5, 0.07, 0.03, 1, 0.55, 0.2, 1, 6, 1);
+    lumiereBreve(x, y, z, [Math.min(1, c[0] + 0.35), Math.min(1, c[1] + 0.35), Math.min(1, c[2] + 0.35)], 12, 0.45);
     const d = Math.hypot(x - CAM.x, y - CAM.y, z - CAM.z);
     if (d < 9) CAM.secousse = Math.max(CAM.secousse, (9 - d) / 9 * 1.6);
   }
@@ -10487,13 +10648,18 @@ void main() {
     }
     lumiereBreve(x, y + 1, z, c, 6, 0.4);
   }
-  function apparitionVue(x, y, z, c) {
+  function apparitionVue(x, y, z, c, colonne) {
     if (!M) return;
     for (let i = 0; i < 24; i++) {
       const a = Math.random() * 6.283, r = 0.3 + Math.random() * 0.5;
       M.particule(x + Math.cos(a) * r, y + Math.random() * 0.4, -(z + Math.sin(a) * r), 0, 2 + Math.random() * 3, 0, 0.6, 0.12, 0.02, c[0], c[1], c[2], 1, 0, 1);
     }
-    lumiereBreve(x, y + 1, z, c, 5, 0.5);
+    // colonne de lumière à l'endroit de l'apparition (un autre pilote, pas tout contre la caméra)
+    if (colonne && Math.hypot(x - CAM.x, z - CAM.z) > 4) {
+      M.traceur(x, y, -z, x, y + 5, -z, 0.7, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, 0.5);
+      M.traceur(x, y, -z, x, y + 3.2, -z, 0.18, 1, 1, 1, 0.3);
+    }
+    lumiereBreve(x, y + 1, z, c, 6, 0.5);
   }
   function propulseurs() {
     if (!M) return;
@@ -10525,7 +10691,7 @@ void main() {
       switch (s.type) {
         case 'apparition': {
           const c = couleurPilote(e, s.a);
-          apparitionVue(s.b, s.c, s.d, c);
+          apparitionVue(s.b, s.c, s.d, c, s.a !== moi);
           jouerSon('apparition', s.b, s.c, s.d);
           if (s.a === moi) { montrerEl('mort', false); PRED.tueur = -1; }
           break;
@@ -10806,10 +10972,14 @@ void main() {
     PRED.recul = Math.max(0, PRED.recul - dt * 7);
     PRED.balance += (0 - PRED.balance) * Math.min(1, dt * 8);
     CAM.secousse = Math.max(0, CAM.secousse - dt * 3);
+    // champ de vision : coup d'élan (tremplin, portail, double saut) qui s'efface, et ouverture à grande vitesse
+    PRED.fov *= Math.exp(-dt * 4.5);
+    const vh = Math.hypot(CORPS.vx, CORPS.vz), vise = PRED.vivant ? borne((vh - R.vitesse * 1.1) / (R.vitesse * 1.6), 0, 1) * 8 : 0;
+    PRED.fovVitesse += (vise - PRED.fovVitesse) * Math.min(1, dt * 3);
   }
 
   // --- Dessin --------------------------------------------------------------------------------
-  const MARME = new Float32Array(16), MTMP = new Float32Array(16), MROT = new Float32Array(16);
+  const MARME = new Float32Array(16), MTMP = new Float32Array(16), MROT = new Float32Array(16), PROCHES = [];
   function fovVertical() {
     const asp = innerWidth / Math.max(1, innerHeight);
     return borne(2 * Math.atan(Math.tan(50 * Math.PI / 180) / asp) * 180 / Math.PI, 62, 100);
@@ -10826,7 +10996,7 @@ void main() {
       const f = PRED.tueur >= 0 && AFF[PRED.tueur] && AFF[PRED.tueur].init ? AFF[PRED.tueur] : null;
       if (f) { CAM.l += angleCourt(O.lacetDe(f.x - CAM.x, f.z - CAM.z) - CAM.l) * 0.06; CAM.t += (-0.25 - CAM.t) * 0.05; }
     }
-    CAM.fov = fovVertical();
+    CAM.fov = fovVertical() + PRED.fov + PRED.fovVitesse;
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: CAM.secousse });
   }
   function dessinerPartie(t) {
@@ -10846,18 +11016,25 @@ void main() {
       let eclat = 0;
       if (p.pr > 0) eclat = 0.35 + 0.25 * Math.sin(t * 20);
       else if (p.bo[O.B_BOUCLIER] > 0) eclat = 0.18 + 0.1 * Math.sin(t * 6);
+      // touché par mon rayon (vu tout de suite, sans attendre la simulation) : il s'illumine un instant
+      if (f.flash > 0) eclat = Math.max(eclat, 0.65 * f.flash / 0.12);
       const ampli = p.s ? borne(f.vit / R.vitesse, 0, 1) : 0.25;
       const te = p.bo[O.B_DEGATS] > 0 ? 0.35 + 0.25 * Math.sin(t * 9) : 0;
       M.poser(m, f.x, f.y, -f.z, f.l, 1, 1 + te, 1 - te * 0.6, 1 + te * 0.4, eclat, f.marche, ampli, te, fondu);
       if (p.dra >= 0) M.poser(modeleDrapeau(p.dra & 1), f.x - Math.sin(f.l) * 0.25, f.y + 0.3, -(f.z + Math.cos(f.l) * 0.25), f.l, 0.7);
     }
-    // boules d'énergie (prolongées dans le tick courant)
+    // boules d'énergie (prolongées dans le tick courant), avec leur traînée et leur lumière
+    const BOULES = [];
     for (const b of e.b) {
       const k = alpha * TICK;
       const x = b.x + b.vx * k, y = b.y + b.vy * k, z = b.z + b.vz * k, col = couleurPilote(e, b.c);
+      const cl = [Math.min(1, col[0] * 0.6 + 0.4), Math.min(1, col[1] * 0.6 + 0.4), Math.min(1, col[2] * 0.6 + 0.4)];
       M.poser(modeleBoule(col), x, y, -z, t * 4, b.f > 1 ? 1.35 : 1);
-      if (Math.random() < 0.5) M.particule(x, y, -z, 0, 0, 0, 0.25, 0.22, 0.02, Math.min(1, col[0] * 0.6 + 0.4), Math.min(1, col[1] * 0.6 + 0.4), Math.min(1, col[2] * 0.6 + 0.4), 0.8, 0, 1);
+      M.particule(x, y, -z, 0, 0, 0, 0.22, 0.26, 0.02, cl[0], cl[1], cl[2], 0.75, 0, 1);
+      if (Math.random() < 0.6) M.particule(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2, -(z + (Math.random() - 0.5) * 0.2), (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 0.4, 0.07, 0.01, 1, 1, 1, 0.9, 0, 1);
+      BOULES.push([x, y, z, cl, Math.hypot(x - CAM.x, y - CAM.y, z - CAM.z)]);
     }
+    BOULES.sort((p, q) => p[4] - q[4]);
     // bonus
     for (let i = 0; i < A.obj.length; i++) {
       const ob = A.obj[i];
@@ -10879,7 +11056,10 @@ void main() {
         const k = zn.e >= 0 ? 1 : 0.55 + 0.45 * Math.sin(t * 5);
         M.poser(modeleZone(), Z.x, Z.y + 0.02, -Z.z, t * 0.3, Z.r, c[0] * k, c[1] * k, c[2] * k, 0, 0, 0, 1);
         ADV_GL.mat.trs(MTMP, Z.x, Z.y, -Z.z, -t * 0.5, Z.r, 1, Z.r);
-        M.poserMat(modeleColonne(), MTMP, c[0], c[1], c[2], 0, 0, 0, 0.8);
+        // caméra dans la colonne ou tout contre : on ne la dessine pas (un mur de lumière couvrirait l'écran ;
+        // le disque au sol marque toujours la zone), et elle s'efface en approchant
+        const fondu = borne((Math.hypot(Z.x - CAM.x, Z.z - CAM.z) - Z.r - 1.2) / 2.5, 0, 1);
+        if (fondu > 0.05) M.poserMat(modeleColonne(), MTMP, c[0], c[1], c[2], 0, 0, 0, 0.8, fondu);
       }
     }
     // lumières : éclairs passagers d'abord, puis les lampes de l'arène les plus proches
@@ -10888,8 +11068,15 @@ void main() {
       const L = LUMS[i], k = 1 - L.age / L.vie;
       M.lumiere(L.x, L.y, -L.z, L.r * k, L.v * k, L.b * k, L.portee);
     }
-    const proches = ar.lampes.slice().sort((a, b) => (Math.hypot(a.x - CAM.x, a.y - CAM.y, a.z - CAM.z) - a.p) - (Math.hypot(b.x - CAM.x, b.y - CAM.y, b.z - CAM.z) - b.p));
-    for (let i = 0; i < proches.length && n < 6; i++, n++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
+    for (let i = 0; i < BOULES.length && n < 4 && BOULES[i][4] < 45; i++, n++) {
+      const B = BOULES[i];
+      M.lumiere(B[0], B[1], -B[2], B[3][0] * 0.8, B[3][1] * 0.8, B[3][2] * 0.8, 6);
+    }
+    // (distance calculée une fois par lampe, pas à chaque comparaison du tri)
+    PROCHES.length = 0;
+    for (const L of ar.lampes) { L.cle = Math.hypot(L.x - CAM.x, L.y - CAM.y, L.z - CAM.z) - L.p; PROCHES.push(L); }
+    PROCHES.sort((a, b) => a.cle - b.cle);
+    for (let i = 0; i < PROCHES.length && n < 6; i++, n++) { const L = PROCHES[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
     // arme à la première personne
     const p = e.p[moi];
     if (p.v > 0) {
@@ -11263,7 +11450,7 @@ void main() {
     puces('optSens', [1, 2, 3], P.op.sens, (n) => T('options.sens.' + n), (v) => { P.op.sens = v; sauver(); peindreOptions(); });
     puces('optQualite', [-1, 0, 1, 2], P.op.qualite, (q) => T('options.qualite.' + q), (v) => {
       P.op.qualite = v; sauver();
-      if (M) { QUALITE.auto = v < 0; QUALITE.niveau = M.qualite(v < 0 ? (TACTILE ? 1 : 2) : v); QUALITE.echelle = 1; redimensionner(); }
+      if (M) { QUALITE.auto = v < 0; QUALITE.niveau = M.qualite(v < 0 ? (TACTILE ? 1 : 2) : v); echelleDepart(); redimensionner(); }
       peindreOptions();
     });
     $('optSon').textContent = T(P.op.son ? 'options.sonOui' : 'options.sonNon');
@@ -11847,6 +12034,7 @@ void main() {
       lecon(n) { P.vus = 0; return montrerLecon(n); },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
+      qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
       decor(id) {
         if (!M) return null;
         const A = O.arene(id), g = M.geo();

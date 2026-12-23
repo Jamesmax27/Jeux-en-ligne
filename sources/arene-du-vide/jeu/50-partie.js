@@ -11,8 +11,12 @@
   const PRED = {
     nv: -1, ic: -1, vivant: false, envoi: 0, force: false, cd1: 0, cd2: 0,
     marche: 0, balance: 0, recul: 0, flash: 0, tueur: -1, typeMort: 0, mortA: 0, sansAccord: 0, kAccord: 0,
+    sautVoulu: 0, auBord: 0, fov: 0, fovVitesse: 0,
   };
-  const AFF = [];          // affichage des autres pilotes : { x, y, z, l, t, nv, marche, vit, init }
+  // Affichage des autres pilotes : { x, y, z, l, t, nv, marche, vit, init, flash } ; la position affichée est la
+  // position visée (dernière connue, prolongée par la vitesse) plus un écart qui s'efface (ex, ey, ez, el) :
+  // une nouvelle position reçue ne fait pas sauter le pilote, et rien ne traîne derrière lui.
+  const AFF = [];
   const LUMS = [];         // éclairs passagers : { x, y, z, r, v, b, portee, vie, age }
   const V3 = [0, 0, 0];
 
@@ -29,8 +33,9 @@
     creerMoteur();
     if (M) { JEUX.ar = construireArene(O.NOMS_ARENES[e.ar]); poserAmbiance(JEUX.ar); M.vider(); }
     AFF.length = 0; LUMS.length = 0;
-    for (let c = 0; c < e.p.length; c++) AFF.push({ x: 0, y: 0, z: 0, l: 0, t: 0, nv: -1, marche: 0, vit: 0, init: false });
-    PRED.nv = -1; PRED.ic = -1; PRED.tueur = -1; PRED.cd1 = 0; PRED.cd2 = 0;
+    for (let c = 0; c < e.p.length; c++) AFF.push({ x: 0, y: 0, z: 0, l: 0, t: 0, nv: -1, marche: 0, vit: 0, init: false, flash: 0,
+      vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pl: 0, ex: 0, ey: 0, ez: 0, el: 0 });
+    PRED.nv = -1; PRED.ic = -1; PRED.tueur = -1; PRED.cd1 = 0; PRED.cd2 = 0; PRED.sautVoulu = 0; PRED.auBord = 0; PRED.fov = 0; PRED.fovVitesse = 0;
     recaler(e.p[JEUX.camp]);
     O.sorties();                  // sorties d'avant l'entrée : oubliées
     FIL.length = 0; vider($('fil'));
@@ -96,7 +101,13 @@
     impact(hx, hy, hz, cible >= 0);
     PRED.flash = 0.07; PRED.recul = 1; PRED.flashBoule = false;
     jouerSon('rayon');
-    if (cible >= 0) { marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche'); }
+    if (cible >= 0 && e.p[cible].pr > 0) {
+      // cible encore protégée (elle vient d'apparaître) : pas de marque, des étincelles sur son bouclier
+      if (M) for (let i = 0; i < 9; i++) M.particule(hx, hy, -hz, (Math.random() - 0.5) * 4, Math.random() * 2.5, (Math.random() - 0.5) * 4, 0.3, 0.1, 0.01, 0.55, 0.9, 1, 1, 3, 1);
+    } else if (cible >= 0) {
+      marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche');
+      AFF[cible].flash = 0.12;
+    }
   }
   function tirerBoule() {
     envoyerPosition();
@@ -138,22 +149,33 @@
     if (libre) [av, co] = deplacementVoulu();
     const sl = Math.sin(MOI.l), cl = Math.cos(MOI.l);
     const mx = sl * av + cl * co, mz = -cl * av + sl * co;
-    const saut = libre && ENTREE.saut;
+    // Saut gardé 0,14 s : un appui juste avant d'atterrir saute dès le contact (le double saut déjà pris).
+    // Saut au bord : 0,1 s après avoir quitté un bord en marchant, c'est encore un saut du sol (le double reste).
+    if (libre && ENTREE.saut) PRED.sautVoulu = 0.14;
+    else if (!libre) PRED.sautVoulu = 0;
     ENTREE.saut = false;
     CORPS.l = MOI.l;
     const vit = p.bo[O.B_VITESSE] > 0 ? R.vitesseBonus : 1;
     const x0 = CORPS.x, z0 = CORPS.z;
-    let reste = Math.min(dt, 0.1), ev = 0, premier = true;
+    let reste = Math.min(dt, 0.1), ev = 0;
     while (reste > 1e-4) {
       const h = Math.min(reste, 1 / 60);
-      ev |= O.mouvoir(A, CORPS, mx, mz, premier && saut ? 1 : 0, h, vit);
-      premier = false; reste -= h;
+      let s = 0;
+      if (PRED.sautVoulu > 0) {
+        if (!CORPS.s && PRED.auBord > 0) CORPS.s = 1;
+        if (CORPS.s || !CORPS.d2) { s = 1; PRED.sautVoulu = 0; }
+      }
+      const e1 = O.mouvoir(A, CORPS, mx, mz, s, h, vit);
+      ev |= e1;
+      if (CORPS.s) PRED.auBord = 0.1;
+      else PRED.auBord = e1 & 15 ? 0 : PRED.auBord - h;   // sauté, tremplin, portail : plus de saut au bord
+      PRED.sautVoulu -= h; reste -= h;
     }
     if (CORPS.y < A.vide - 8) { CORPS.y = A.vide - 8; CORPS.vy = 0; CORPS.vx = 0; CORPS.vz = 0; }
-    if (ev & 2) { MOI.l = CORPS.l; PRED.force = true; jouerSon('portail'); eclatPortail(CORPS.x, CORPS.y, CORPS.z); }
-    if (ev & 1) { jouerSon('tremplin'); PRED.force = true; }
+    if (ev & 2) { MOI.l = CORPS.l; PRED.force = true; jouerSon('portail'); eclatPortail(CORPS.x, CORPS.y, CORPS.z); PRED.fov = Math.max(PRED.fov, 9); }
+    if (ev & 1) { jouerSon('tremplin'); PRED.force = true; PRED.fov = Math.max(PRED.fov, 7); }
     if (ev & 4) jouerSon('saut');
-    if (ev & 8) { jouerSon('double'); propulseurs(); }
+    if (ev & 8) { jouerSon('double'); propulseurs(); PRED.fov = Math.max(PRED.fov, 3); }
     if (ev & 16) { jouerSon('atterrir'); PRED.balance = -0.06; }
     const d = Math.hypot(CORPS.x - x0, CORPS.z - z0);
     if (CORPS.s) PRED.marche += d * 1.9;
@@ -163,45 +185,64 @@
     // Une position refusée une fois (mur entre la dernière acceptée et la nouvelle) le serait ensuite toujours.
     const ecart = Math.hypot(p.x - CORPS.x, p.y - CORPS.y, p.z - CORPS.z);
     if ((e.k | 0) - p.kb > 30 && ecart > 0.5) { PRED.sansAccord += dt; if (PRED.sansAccord > 0.35) recaler(p); } else PRED.sansAccord = 0;
-    // envoi de la position : 10 fois par seconde, et tout de suite après un portail ou un tremplin
+    // envoi de la position : 20 fois par seconde (un tick sur un), et tout de suite après un portail ou un tremplin.
+    // En relais, le lanceur groupe les ordres par 100 ms : le dernier envoi d'un groupe n'a plus que 50 ms au plus.
     PRED.envoi += dt;
-    if (PRED.envoi >= 0.1 || PRED.force) { PRED.force = false; envoyerPosition(); }
-    // tirs (tenus : répétés à leur cadence)
+    if (PRED.envoi >= 0.05 || PRED.force) { PRED.force = false; envoyerPosition(); }
+    // tirs (tenus : répétés à leur cadence ; un appui bref ou un peu en avance part dès que possible)
     PRED.cd1 -= dt; PRED.cd2 -= dt;
     if (!libre || e.ph === 4) return;
-    if (tir1Demande() && PRED.cd1 <= 0) { PRED.cd1 = R.rayonRecharge * TICK + 0.02; tirerRayon(e); }
-    if (tir2Demande() && PRED.cd2 <= 0) { PRED.cd2 = R.bouleRecharge * TICK + 0.02; tirerBoule(); }
+    if (tir1Demande() && PRED.cd1 <= 0) { ENTREE.appui1 = 0; PRED.cd1 = R.rayonRecharge * TICK + 0.02; tirerRayon(e); }
+    if (tir2Demande() && PRED.cd2 <= 0) { ENTREE.appui2 = 0; PRED.cd2 = R.bouleRecharge * TICK + 0.02; tirerBoule(); }
   }
 
   // --- Les autres pilotes ---------------------------------------------------------------------
+  // Position visée : vrai joueur, sa dernière position reçue prolongée par sa vitesse (0,15 s au plus, comme
+  // avant : le tireur reste à moins de 3 m de ce que la simulation juge) ; robot, entre les deux derniers ticks.
+  // Le pilote est dessiné sur la position visée, plus un écart qui s'efface en 0,1 s environ : seul ce qui
+  // change d'un coup (nouvelle position reçue, rattrapage de plusieurs ticks) passe par l'écart.
+  const EFFACE = 0.08;   // s : temps d'effacement de l'écart (constante de temps)
   function majAutres(dt, e) {
-    const prec = partie.prec, a = partie.alpha(), k = 1 - Math.exp(-dt * 16);
+    const prec = partie.prec, a = partie.alpha(), garde = Math.exp(-dt / EFFACE), G = JEUX.A;
     for (let c = 0; c < e.p.length; c++) {
       if (c === JEUX.camp) continue;
       const p = e.p[c], f = AFF[c];
-      let x, y, z, l, t;
+      f.flash = Math.max(0, f.flash - dt);
+      let x, y, z, l, t, vx, vy, vz;
       if (e.ctl[c] === 0) {
-        // vrai joueur : dernière position envoyée, prolongée par sa vitesse (0,15 s au plus)
-        const age = borne(((e.k | 0) - p.kb + a) * TICK, 0, 0.15);
+        const age = borne(((e.k | 0) - p.kb + a) * TICK, 0, 0.15), g = p.s ? 0 : R.gravite * O.graviteEn(G, p.x, p.y, p.z);
         x = p.x + p.vx * age; z = p.z + p.vz * age;
-        y = p.s ? p.y : p.y + p.vy * age - 0.5 * R.gravite * O.graviteEn(JEUX.A, p.x, p.y, p.z) * age * age;
+        y = p.s ? p.y : p.y + p.vy * age - 0.5 * g * age * age;
+        // au-delà de 0,15 s, la position visée ne bouge plus
+        const va = age < 0.15 ? 1 : 0;
+        vx = p.vx * va; vz = p.vz * va; vy = p.s ? 0 : (p.vy - g * age) * va;
         l = p.l; t = p.t;
       } else {
         const q = prec && prec.p && prec.p[c] && prec.p[c].nv === p.nv ? prec.p[c] : p;
         x = lerp(q.x, p.x, a); y = lerp(q.y, p.y, a); z = lerp(q.z, p.z, a);
+        vx = (p.x - q.x) / TICK; vy = (p.y - q.y) / TICK; vz = (p.z - q.z) / TICK;
         l = q.l + angleCourt(p.l - q.l) * a; t = lerp(q.t, p.t, a);
       }
-      const saut = Math.hypot(x - f.x, y - f.y, z - f.z);
-      if (!f.init || f.nv !== p.nv || saut > 3.5) {
-        if (f.init && f.nv === p.nv && saut > 3.5 && p.v > 0) { eclatPortail(f.x, f.y, f.z); eclatPortail(x, y, z); jouerSon('portail', x, y, z); }
-        f.x = x; f.y = y; f.z = z; f.l = l; f.t = t; f.nv = p.nv; f.init = true; f.vit = 0;
-        continue;
+      let saute = false;   // nouvelle vie ou portail : pas de vitesse de marche calculée sur ce saut
+      if (!f.init || f.nv !== p.nv) {
+        f.ex = f.ey = f.ez = f.el = 0; f.vit = 0; f.nv = p.nv; f.init = true; saute = true;
+      } else {
+        // ce que la position visée aurait dû devenir sans nouvelle : la différence passe dans l'écart
+        // (position visée immobile : partie en pause ou en attente de ticks, rien ne passe dans l'écart)
+        const fige = x === f.px && y === f.py && z === f.pz ? 0 : 1;
+        const jx = (f.px + f.vx * dt - x) * fige, jy = (f.py + f.vy * dt - y) * fige, jz = (f.pz + f.vz * dt - z) * fige;
+        if (Math.hypot(jx + f.ex, jy + f.ey, jz + f.ez) > 3.5) {
+          // grand saut (portail) : on suit tout de suite
+          if (p.v > 0) { eclatPortail(f.x, f.y, f.z); eclatPortail(x, y, z); jouerSon('portail', x, y, z); }
+          f.ex = f.ey = f.ez = 0; saute = true;
+        } else { f.ex = (f.ex + jx) * garde; f.ey = (f.ey + jy) * garde; f.ez = (f.ez + jz) * garde; }
+        f.el = (f.el + angleCourt(f.pl - l)) * garde;
       }
+      f.px = x; f.py = y; f.pz = z; f.pl = l; f.vx = vx; f.vy = vy; f.vz = vz;
       const ox = f.x, oz = f.z;
-      f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.z += (z - f.z) * k;
-      f.l += angleCourt(l - f.l) * Math.min(1, k * 1.5); f.t += (t - f.t) * k;
-      const v = Math.hypot(f.x - ox, f.z - oz) / Math.max(dt, 1e-3);
-      f.vit += (v - f.vit) * Math.min(1, dt * 10);
+      f.x = x + f.ex; f.y = y + f.ey; f.z = z + f.ez; f.l = l + f.el; f.t = t;
+      const v = saute ? 0 : Math.hypot(f.x - ox, f.z - oz) / Math.max(dt, 1e-3);
+      f.vit += (Math.min(v, 20) - f.vit) * Math.min(1, dt * 10);
       if (p.s) f.marche += v * dt * 1.9;
     }
   }
@@ -212,18 +253,30 @@
   function traceurRayon(x1, y1, z1, x2, y2, z2, c, moi) {
     if (!M) return;
     const cl = [Math.min(1, c[0] * 0.55 + 0.45), Math.min(1, c[1] * 0.55 + 0.45), Math.min(1, c[2] * 0.55 + 0.45)];
+    // lueur large qui s'attarde, gaine colorée, cœur blanc
+    M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.15 : 0.2, cl[0] * 0.45, cl[1] * 0.45, cl[2] * 0.45, 0.38);
     M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.06 : 0.08, cl[0], cl[1], cl[2], 0.22);
     M.traceur(x1, y1, -z1, x2, y2, -z2, moi ? 0.016 : 0.022, 1, 1, 1, 0.12);
-    // petites étincelles le long du rayon
-    const n = 6;
+    // étincelles en spirale autour du rayon, qui s'écartent en s'éteignant
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, L = Math.hypot(dx, dy, dz) || 1;
+    const ux = dx / L, uy = dy / L, uz = dz / L;
+    let ax = -uz, ay = 0, az = ux;                       // perpendiculaire (rayon presque vertical : autre axe)
+    if (Math.hypot(ax, az) < 0.2) { ax = 1; ay = 0; az = 0; }
+    const al = Math.hypot(ax, ay, az); ax /= al; ay /= al; az /= al;
+    const bx = uy * az - uz * ay, by = uz * ax - ux * az, bz = ux * ay - uy * ax;
+    const n = Math.min(18, 6 + Math.round(L / 3)), tours = L / 1.6, ph = Math.random() * 6.283;
     for (let i = 1; i < n; i++) {
-      const k = i / n;
-      M.particule(lerp(x1, x2, k), lerp(y1, y2, k), -lerp(z1, z2, k), (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 0.35, 0.08, 0.01, cl[0], cl[1], cl[2], 0.8, 0, 1);
+      const k = i / n, a = ph + k * tours * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+      const ox = ax * ca + bx * sa, oy = ay * ca + by * sa, oz = az * ca + bz * sa;
+      M.particule(x1 + dx * k + ox * 0.06, y1 + dy * k + oy * 0.06, -(z1 + dz * k + oz * 0.06), ox * 0.7, oy * 0.7, -oz * 0.7,
+        0.32 + Math.random() * 0.2, 0.075, 0.01, cl[0], cl[1], cl[2], 0.85, 0, 1);
     }
-    lumiereBreve(x1, y1, z1, cl, 5, 0.08);
+    lumiereBreve(x1, y1, z1, cl, 6, 0.09);
   }
   function impact(x, y, z, chair) {
     if (!M) return;
+    M.particule(x, y, -z, 0, 0, 0, 0.1, 0.5, 0.08, 1, 0.92, 0.75, 1, 0, 1);   // éclair du point d'impact
+    M.particule(x, y, -z, 0, 0.2, 0, 0.45, 0.12, 0.05, 1, 0.6, 0.25, 0.9, 0, 1); // braise qui rougeoie
     for (let i = 0; i < (chair ? 10 : 7); i++) {
       M.particule(x, y, -z, (Math.random() - 0.5) * 5, Math.random() * 3, (Math.random() - 0.5) * 5, 0.25 + Math.random() * 0.25, 0.09, 0.01, 1, chair ? 0.85 : 0.75, chair ? 0.5 : 0.4, 1, 6, 1);
     }
@@ -236,7 +289,14 @@
       M.particule(x, y, -z, Math.cos(a) * Math.sin(b) * s, Math.cos(b) * s, Math.sin(a) * Math.sin(b) * s, 0.35 + Math.random() * 0.35, 0.35, 0.05, Math.min(1, c[0] * 0.5 + 0.6), Math.min(1, c[1] * 0.5 + 0.5), Math.min(1, c[2] * 0.5 + 0.5), 1, 2, 1);
     }
     for (let i = 0; i < 8; i++) M.particule(x, y, -z, (Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2, 1.2, 0.6, 1.6, 0.2, 0.2, 0.24, 0.5, -0.4, 0);
-    lumiereBreve(x, y, z, [Math.min(1, c[0] + 0.3), Math.min(1, c[1] + 0.3), Math.min(1, c[2] + 0.3)], 9, 0.35);
+    // boule de lumière au centre, onde de choc (coquille rapide et brève), braises qui retombent
+    M.particule(x, y, -z, 0, 0, 0, 0.16, 2.6, 0.6, 1, 0.95, 0.85, 1, 0, 1);
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * 6.283, b = (Math.random() - 0.5) * 1.1;
+      M.particule(x, y, -z, Math.cos(a) * Math.cos(b) * 14, Math.sin(b) * 14, Math.sin(a) * Math.cos(b) * 14, 0.2, 0.3, 0.06, Math.min(1, c[0] * 0.4 + 0.65), Math.min(1, c[1] * 0.4 + 0.6), Math.min(1, c[2] * 0.4 + 0.6), 0.7, 0, 1);
+    }
+    for (let i = 0; i < 10; i++) M.particule(x, y, -z, (Math.random() - 0.5) * 7, 2 + Math.random() * 4, (Math.random() - 0.5) * 7, 0.8 + Math.random() * 0.5, 0.07, 0.03, 1, 0.55, 0.2, 1, 6, 1);
+    lumiereBreve(x, y, z, [Math.min(1, c[0] + 0.35), Math.min(1, c[1] + 0.35), Math.min(1, c[2] + 0.35)], 12, 0.45);
     const d = Math.hypot(x - CAM.x, y - CAM.y, z - CAM.z);
     if (d < 9) CAM.secousse = Math.max(CAM.secousse, (9 - d) / 9 * 1.6);
   }
@@ -254,13 +314,18 @@
     }
     lumiereBreve(x, y + 1, z, c, 6, 0.4);
   }
-  function apparitionVue(x, y, z, c) {
+  function apparitionVue(x, y, z, c, colonne) {
     if (!M) return;
     for (let i = 0; i < 24; i++) {
       const a = Math.random() * 6.283, r = 0.3 + Math.random() * 0.5;
       M.particule(x + Math.cos(a) * r, y + Math.random() * 0.4, -(z + Math.sin(a) * r), 0, 2 + Math.random() * 3, 0, 0.6, 0.12, 0.02, c[0], c[1], c[2], 1, 0, 1);
     }
-    lumiereBreve(x, y + 1, z, c, 5, 0.5);
+    // colonne de lumière à l'endroit de l'apparition (un autre pilote, pas tout contre la caméra)
+    if (colonne && Math.hypot(x - CAM.x, z - CAM.z) > 4) {
+      M.traceur(x, y, -z, x, y + 5, -z, 0.7, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, 0.5);
+      M.traceur(x, y, -z, x, y + 3.2, -z, 0.18, 1, 1, 1, 0.3);
+    }
+    lumiereBreve(x, y + 1, z, c, 6, 0.5);
   }
   function propulseurs() {
     if (!M) return;
@@ -292,7 +357,7 @@
       switch (s.type) {
         case 'apparition': {
           const c = couleurPilote(e, s.a);
-          apparitionVue(s.b, s.c, s.d, c);
+          apparitionVue(s.b, s.c, s.d, c, s.a !== moi);
           jouerSon('apparition', s.b, s.c, s.d);
           if (s.a === moi) { montrerEl('mort', false); PRED.tueur = -1; }
           break;
@@ -573,10 +638,14 @@
     PRED.recul = Math.max(0, PRED.recul - dt * 7);
     PRED.balance += (0 - PRED.balance) * Math.min(1, dt * 8);
     CAM.secousse = Math.max(0, CAM.secousse - dt * 3);
+    // champ de vision : coup d'élan (tremplin, portail, double saut) qui s'efface, et ouverture à grande vitesse
+    PRED.fov *= Math.exp(-dt * 4.5);
+    const vh = Math.hypot(CORPS.vx, CORPS.vz), vise = PRED.vivant ? borne((vh - R.vitesse * 1.1) / (R.vitesse * 1.6), 0, 1) * 8 : 0;
+    PRED.fovVitesse += (vise - PRED.fovVitesse) * Math.min(1, dt * 3);
   }
 
   // --- Dessin --------------------------------------------------------------------------------
-  const MARME = new Float32Array(16), MTMP = new Float32Array(16), MROT = new Float32Array(16);
+  const MARME = new Float32Array(16), MTMP = new Float32Array(16), MROT = new Float32Array(16), PROCHES = [];
   function fovVertical() {
     const asp = innerWidth / Math.max(1, innerHeight);
     return borne(2 * Math.atan(Math.tan(50 * Math.PI / 180) / asp) * 180 / Math.PI, 62, 100);
@@ -593,7 +662,7 @@
       const f = PRED.tueur >= 0 && AFF[PRED.tueur] && AFF[PRED.tueur].init ? AFF[PRED.tueur] : null;
       if (f) { CAM.l += angleCourt(O.lacetDe(f.x - CAM.x, f.z - CAM.z) - CAM.l) * 0.06; CAM.t += (-0.25 - CAM.t) * 0.05; }
     }
-    CAM.fov = fovVertical();
+    CAM.fov = fovVertical() + PRED.fov + PRED.fovVitesse;
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: CAM.secousse });
   }
   function dessinerPartie(t) {
@@ -613,18 +682,25 @@
       let eclat = 0;
       if (p.pr > 0) eclat = 0.35 + 0.25 * Math.sin(t * 20);
       else if (p.bo[O.B_BOUCLIER] > 0) eclat = 0.18 + 0.1 * Math.sin(t * 6);
+      // touché par mon rayon (vu tout de suite, sans attendre la simulation) : il s'illumine un instant
+      if (f.flash > 0) eclat = Math.max(eclat, 0.65 * f.flash / 0.12);
       const ampli = p.s ? borne(f.vit / R.vitesse, 0, 1) : 0.25;
       const te = p.bo[O.B_DEGATS] > 0 ? 0.35 + 0.25 * Math.sin(t * 9) : 0;
       M.poser(m, f.x, f.y, -f.z, f.l, 1, 1 + te, 1 - te * 0.6, 1 + te * 0.4, eclat, f.marche, ampli, te, fondu);
       if (p.dra >= 0) M.poser(modeleDrapeau(p.dra & 1), f.x - Math.sin(f.l) * 0.25, f.y + 0.3, -(f.z + Math.cos(f.l) * 0.25), f.l, 0.7);
     }
-    // boules d'énergie (prolongées dans le tick courant)
+    // boules d'énergie (prolongées dans le tick courant), avec leur traînée et leur lumière
+    const BOULES = [];
     for (const b of e.b) {
       const k = alpha * TICK;
       const x = b.x + b.vx * k, y = b.y + b.vy * k, z = b.z + b.vz * k, col = couleurPilote(e, b.c);
+      const cl = [Math.min(1, col[0] * 0.6 + 0.4), Math.min(1, col[1] * 0.6 + 0.4), Math.min(1, col[2] * 0.6 + 0.4)];
       M.poser(modeleBoule(col), x, y, -z, t * 4, b.f > 1 ? 1.35 : 1);
-      if (Math.random() < 0.5) M.particule(x, y, -z, 0, 0, 0, 0.25, 0.22, 0.02, Math.min(1, col[0] * 0.6 + 0.4), Math.min(1, col[1] * 0.6 + 0.4), Math.min(1, col[2] * 0.6 + 0.4), 0.8, 0, 1);
+      M.particule(x, y, -z, 0, 0, 0, 0.22, 0.26, 0.02, cl[0], cl[1], cl[2], 0.75, 0, 1);
+      if (Math.random() < 0.6) M.particule(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2, -(z + (Math.random() - 0.5) * 0.2), (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 0.4, 0.07, 0.01, 1, 1, 1, 0.9, 0, 1);
+      BOULES.push([x, y, z, cl, Math.hypot(x - CAM.x, y - CAM.y, z - CAM.z)]);
     }
+    BOULES.sort((p, q) => p[4] - q[4]);
     // bonus
     for (let i = 0; i < A.obj.length; i++) {
       const ob = A.obj[i];
@@ -646,7 +722,10 @@
         const k = zn.e >= 0 ? 1 : 0.55 + 0.45 * Math.sin(t * 5);
         M.poser(modeleZone(), Z.x, Z.y + 0.02, -Z.z, t * 0.3, Z.r, c[0] * k, c[1] * k, c[2] * k, 0, 0, 0, 1);
         ADV_GL.mat.trs(MTMP, Z.x, Z.y, -Z.z, -t * 0.5, Z.r, 1, Z.r);
-        M.poserMat(modeleColonne(), MTMP, c[0], c[1], c[2], 0, 0, 0, 0.8);
+        // caméra dans la colonne ou tout contre : on ne la dessine pas (un mur de lumière couvrirait l'écran ;
+        // le disque au sol marque toujours la zone), et elle s'efface en approchant
+        const fondu = borne((Math.hypot(Z.x - CAM.x, Z.z - CAM.z) - Z.r - 1.2) / 2.5, 0, 1);
+        if (fondu > 0.05) M.poserMat(modeleColonne(), MTMP, c[0], c[1], c[2], 0, 0, 0, 0.8, fondu);
       }
     }
     // lumières : éclairs passagers d'abord, puis les lampes de l'arène les plus proches
@@ -655,8 +734,15 @@
       const L = LUMS[i], k = 1 - L.age / L.vie;
       M.lumiere(L.x, L.y, -L.z, L.r * k, L.v * k, L.b * k, L.portee);
     }
-    const proches = ar.lampes.slice().sort((a, b) => (Math.hypot(a.x - CAM.x, a.y - CAM.y, a.z - CAM.z) - a.p) - (Math.hypot(b.x - CAM.x, b.y - CAM.y, b.z - CAM.z) - b.p));
-    for (let i = 0; i < proches.length && n < 6; i++, n++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
+    for (let i = 0; i < BOULES.length && n < 4 && BOULES[i][4] < 45; i++, n++) {
+      const B = BOULES[i];
+      M.lumiere(B[0], B[1], -B[2], B[3][0] * 0.8, B[3][1] * 0.8, B[3][2] * 0.8, 6);
+    }
+    // (distance calculée une fois par lampe, pas à chaque comparaison du tri)
+    PROCHES.length = 0;
+    for (const L of ar.lampes) { L.cle = Math.hypot(L.x - CAM.x, L.y - CAM.y, L.z - CAM.z) - L.p; PROCHES.push(L); }
+    PROCHES.sort((a, b) => a.cle - b.cle);
+    for (let i = 0; i < PROCHES.length && n < 6; i++, n++) { const L = PROCHES[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
     // arme à la première personne
     const p = e.p[moi];
     if (p.v > 0) {

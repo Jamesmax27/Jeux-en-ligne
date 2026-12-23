@@ -64,7 +64,8 @@
  *
  * CONSTRUCTEUR DE GÉOMÉTRIE : const g = moteur.geo(); toutes les méthodes renvoient g sauf maillage()
  *   État : g.couleur(r, v, b) (sRGB 0..1) ; g.emissif(e = 1) (0..1, partie qui brille) ;
- *          g.matiere(nom) : 'peinture' (défaut), 'roche', 'metal', 'chitine', 'chair', 'cristal', 'os', 'beton' ;
+ *          g.matiere(nom) : 'peinture' (défaut), 'roche', 'metal', 'chitine', 'chair', 'cristal', 'os', 'beton',
+ *                           'coque' (peinture en panneaux rivetés), 'dalle' (métal en panneaux rivetés) ;
  *          g.finesse(k = 1) : multiplie les facettes des formes rondes (cylindre, ellipsoïde, tube) ;
  *          g.lisser(degres = 0) : les faces voisines dont l'angle est sous ce seuil partagent leur normale ;
  *          g.bruit(amplitude = 0) (bosselage aléatoire répétable des sommets, en unités locales)
@@ -270,7 +271,8 @@ vec3 lumieres(vec3 p, vec3 n, vec3 vue, float brill, out vec3 spec) {
 }`;
 
   // Matières (4 bits de poids fort de l'octet « animation » de chaque sommet) :
-  // 0 peinture et plastique, 1 roche, 2 métal, 3 chitine, 4 chair et membranes, 5 cristal, 6 os et corne, 7 béton.
+  // 0 peinture et plastique, 1 roche, 2 métal, 3 chitine, 4 chair et membranes, 5 cristal, 6 os et corne, 7 béton,
+  // 8 coque peinte en panneaux, 9 dalles de métal (les deux dernières : décor des arènes, repère de l'objet en mètres).
   const VS_MAILLAGE = `
 precision highp float;
 layout(location=0) in vec3 aPos;
@@ -371,6 +373,26 @@ flat in float vMat;
 uniform sampler2D uBruit;
 out vec4 oCoul;
 ${GL_LUMIERES}
+// Panneaux (matières 8 et 9) : sol et plafonds en carrés de 1,6 m, parois en plaques de 2,4 × 1,2 m.
+// x : creux du joint, y : teinte propre au panneau (-1..1), z : rivet, w : liseré clair au bord du panneau.
+vec4 panneaux(vec3 loc, vec3 nl, float dist) {
+  vec3 a = abs(nl);
+  vec2 taille = vec2(2.4, 1.2), uv;
+  float axe = 3.0;
+  if (a.y >= a.x && a.y >= a.z) { taille = vec2(1.6); uv = loc.xz; axe = 1.0; }
+  else if (a.x >= a.z) { uv = loc.zy; axe = 2.0; }
+  else uv = loc.xy;
+  vec2 g = uv / taille, id = floor(g), fr = fract(g);
+  vec2 bord2 = min(fr, 1.0 - fr) * taille;
+  float bord = min(bord2.x, bord2.y);
+  float aa = max(fwidth(bord), 0.001) * 1.5;
+  float joint = 1.0 - smoothstep(0.012, 0.012 + aa, bord);
+  float lisere = 1.0 - smoothstep(0.034, 0.034 + aa, bord) - joint;
+  float h = fract(sin(dot(id + vec2(axe * 17.0, axe * 5.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float rivet = 1.0 - smoothstep(0.02, 0.02 + aa, length(bord2 - vec2(0.1)));
+  float loin = 1.0 - smoothstep(22.0, 55.0, dist);
+  return vec4(joint * (1.0 - smoothstep(45.0, 110.0, dist)), h * 2.0 - 1.0, rivet * loin, lisere * loin);
+}
 void main() {
   if (vPar.z < 0.999) {
     float t = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 17.0, vec2(0.06711056, 0.00583715))));
@@ -394,6 +416,8 @@ void main() {
   else if (mat == 5) { rug = 0.08; f0 = 0.14; sous = 0.35; }
   else if (mat == 6) { rug = 0.42; f0 = 0.05; sous = 0.15; }
   else if (mat == 7) { rug = 0.9; f0 = 0.03; }
+  else if (mat == 8) { rug = 0.55; f0 = 0.05; }
+  else if (mat == 9) { rug = 0.38; metal = 0.6; f0 = 0.3; }
 
 #ifndef SIMPLE
   if (uRegl.z > 0.5 && e < 0.9) {
@@ -429,13 +453,19 @@ void main() {
       alb = mix(alb, alb * 1.18, smoothstep(0.55, 0.95, ng.y) * 0.4);
       relief = 1.5 + 2.0 * fiss;
       pente.y += (strate - 0.5) * 0.12;
-    } else if (mat == 2) {
+    } else if (mat == 2 || mat == 9) {
       // métal : usure, rayures plus mates, salissures
       float use = smoothstep(0.45, 0.8, d.r);
       alb *= 0.46 + 0.18 * d.r;
       rug = clamp(rug + 0.10 * use - 0.06 * (1.0 - smoothstep(0.0, 0.08, d.a)), 0.12, 1.0);
       alb = mix(alb, alb * vec3(0.55, 0.42, 0.36), (1.0 - smoothstep(0.0, 0.05, d.a)) * 0.25 * pres);
       relief = 0.35;
+      if (mat == 9) {
+        // dalles : métal plus égal (le panneau porte la variation), à peine bosselé, rayures fines
+        alb = vAlb * 0.88 * (0.56 + 0.08 * d.r);
+        relief = 0.05;
+        rug = clamp(0.36 + 0.06 * (d.r - 0.5) + 0.12 * (1.0 - smoothstep(0.0, 0.06, d.a)), 0.15, 1.0);
+      }
     } else if (mat == 3) {
       // chitine : mouchetures sombres, sillons luisants
       float tache = smoothstep(0.55, 0.8, d.r);
@@ -478,6 +508,16 @@ void main() {
     n = normalize(n - pente * (relief * pres));
   }
 #endif
+  float creux = 0.0;
+  if (mat >= 8 && e < 0.5) {
+    vec4 pn = panneaux(vLoc, vNL, dist);
+    alb *= 1.0 + 0.1 * pn.y;
+    alb = mix(alb, alb * 1.32 + vec3(0.012), pn.w * 0.4);
+    alb = mix(alb, alb * 0.5, pn.z * 0.7);
+    rug = mix(rug, 0.22, pn.z);
+    alb *= 1.0 - 0.7 * pn.x;
+    creux = pn.x;
+  }
 
   // --- la lumière
   float ndv = max(dot(n, vue), 0.0);
@@ -486,7 +526,8 @@ void main() {
   float dif = mix(max(ndl, 0.0), max((ndl + 0.45) / 1.45, 0.0), sous);
   float occ = 1.0;
   vec3 ciel = mix(uAmbSol, uAmbCiel, n.y * 0.5 + 0.5);
-  vec3 lum = uSoleilCoul * (dif * om) + ciel * occ;
+  occ -= 0.6 * creux;
+  vec3 lum = uSoleilCoul * (dif * om * (1.0 - 0.5 * creux)) + ciel * occ;
   float rasant = 1.0 - ndv;
   lum += uContre * (rasant * rasant * 1.1 * occ);
   // lumière qui traverse les membranes et les cristaux, à contre-jour
@@ -519,6 +560,10 @@ void main() {
   }
 
   vec3 c = alb * (1.0 - metal) * (lum + difL) * (1.0 - e) + spec * (1.0 - e);
+#ifdef ANIME
+  // contour éclairé des pilotes et des drapeaux : leur silhouette se détache du décor, même sombre
+  c += vAlb * (rasant * rasant * rasant * 0.95 * (1.0 - e));
+#endif
   // parties lumineuses : plus fortes en HDR, pour que leur halo déborde
   float gain = mix(2.6, 1.0, uRegl.x);
   c += vAlb * ((e * (0.5 + 1.15 * ndv) + vPar.y * 1.3) * gain);
@@ -1121,6 +1166,13 @@ uniform vec2 uPas;
 uniform float uLuma;
 out vec4 oCoul;
 float lu(vec4 c) { return uLuma > 0.5 ? c.a : dot(c.rgb, vec3(0.299, 0.587, 0.114)); }
+// image sans composition (qualité simple) : un peu de contraste et la vignette des autres qualités
+vec3 fini(vec3 c) {
+  if (uLuma > 0.5) return c;
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+  vec2 q = vUV - 0.5;
+  return c * (1.0 - 0.3 * smoothstep(0.25, 0.95, dot(q, q) * 2.0));
+}
 void main() {
   vec4 M = texture(uImage, vUV);
   float lM = lu(M);
@@ -1128,7 +1180,7 @@ void main() {
   float lSO = lu(texture(uImage, vUV + vec2(-1.0, 1.0) * uPas)), lSE = lu(texture(uImage, vUV + vec2(1.0, 1.0) * uPas));
   float lMin = min(lM, min(min(lNO, lNE), min(lSO, lSE)));
   float lMax = max(lM, max(max(lNO, lNE), max(lSO, lSE)));
-  if (lMax - lMin < max(0.03, lMax * 0.10)) { oCoul = vec4(M.rgb, 1.0); return; }
+  if (lMax - lMin < max(0.03, lMax * 0.10)) { oCoul = vec4(fini(M.rgb), 1.0); return; }
   vec2 dir = vec2(-((lNO + lNE) - (lSO + lSE)), (lNO + lSO) - (lNE + lSE));
   float red = max((lNO + lNE + lSO + lSE) * 0.03125, 0.0078125);
   float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
@@ -1138,7 +1190,7 @@ void main() {
   vec3 B = A * 0.5 + 0.25 * (b1.rgb + b2.rgb);
   float lB = uLuma > 0.5 ? (lu(texture(uImage, vUV + dir * (1.0 / 3.0 - 0.5))) + lu(texture(uImage, vUV + dir * (2.0 / 3.0 - 0.5)))) * 0.25 + 0.25 * (b1.a + b2.a)
     : dot(B, vec3(0.299, 0.587, 0.114));
-  oCoul = vec4(lB < lMin || lB > lMax ? A : B, 1.0);
+  oCoul = vec4(fini(lB < lMin || lB > lMax ? A : B), 1.0);
 }`;
 
   // ------------------------------------------------------------------ géométrie par le code
@@ -1150,7 +1202,7 @@ void main() {
   }
 
   // Matières (voir FS_MAILLAGE) : nom → numéro.
-  const MATIERES = { peinture: 0, roche: 1, metal: 2, chitine: 3, chair: 4, cristal: 5, os: 6, beton: 7 };
+  const MATIERES = { peinture: 0, roche: 1, metal: 2, chitine: 3, chair: 4, cristal: 5, os: 6, beton: 7, coque: 8, dalle: 9 };
   // Modèles Kenney : matière d'après le nom (le reste : peinture).
   function matiereModele(nom) {
     if (/^(rock|rocks|meteor|crater)/.test(nom)) return 1;
