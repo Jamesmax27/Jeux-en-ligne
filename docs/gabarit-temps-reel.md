@@ -28,6 +28,7 @@ Ordre des blocs dans la page :
 - Pose `"temps_reel": true` dans `game.json` **avant** le premier `node scripts/i18n-jeu.mjs --assembler <id>` : c'est ce champ qui fait recopier le moteur dans `jel-tr` (le bloc est ajouté juste après `jel-sauvegarde` s'il manque). Ne recopie jamais le moteur à la main.
 - `game.json` : `"temps_reel": true`, `"places": <2 à 8>` (joueurs d'une partie en ligne au plus), **jamais** `"multijoueur"` (le catalogue l'ajoute seul), plus les champs habituels (`"consignes": 2`, `"niveaux": 20`, `"etoiles"`).
 - Le jeu reste un seul fichier, sans ressource externe, moins de 2 Mo (un jeu 2D bien fait pèse de 200 à 300 Ko).
+- **Image et sons** : les ateliers communs (`docs/boucle/moteurs.md`) conviennent aussi au temps réel. Ils servent **seulement au dessin et au son**, dans le dernier bloc ; rien d'eux dans `jel-sim` (ni `THREE`, ni `JEL_3D.hasard`, ni `Math.sin` : le serveur fait tourner ce bloc sans page). Dans `M.boucle`, le dessin place chaque chose entre `partie.prec` et `partie.etat` (`partie.alpha()`) ; particules, secousses et sons partent quand l'état change d'un tick à l'autre (un score qui monte, un joueur touché). Jamais `M.figer`, `M.ralenti` ni `M.pause` : la partie continue chez les autres.
 
 ## 3. La simulation (`jel-sim`)
 

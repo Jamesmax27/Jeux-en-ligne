@@ -26,6 +26,7 @@
 //      { "t": 2, "touche": "ArrowLeft", "duree": 0.5 }
 //      { "t": 3, "clic": "Niveau suivant" }                   bouton dont le texte correspond
 //      { "t": 0, "tapoter": [0.5, 0.6], "tous": 0.4, "fois": 10 }
+//    Un jeu en 3D ne dessine que les images gardées, en pleine qualité (JEL_QUALITE = 2, moteurs/atelier3d.js).
 //    Un humain voit, décide et touche en 0,25 s au mieux : des gestes plus rapprochés sont signalés.
 //
 // 2. Prouver les niveaux :
@@ -135,12 +136,13 @@ async function lancerNavigateur() {
 }
 
 /**
- * Preuve des niveaux : le dessin prend presque tout le temps de calcul sans carte graphique, et personne ne
+ * Dessins sautés. Preuve des niveaux : le dessin prend presque tout le temps de calcul sans carte graphique, et personne ne
  * regarde. Envoyée dans la page : les fonctions de dessin ne font rien quand window.__essaiSaute est vrai.
  * Les toiles hors de la page (dessins préparés, cartes de collision) dessinent toujours, et tout est rétabli
  * si le jeu relit les pixels d'une toile affichée (coloriage).
+ * Gestes : seule la 3D est concernée (tout y est redessiné à chaque image), entre deux images gardées.
  */
-function sansDessin() {
+function sansDessin(tout) {
   let permis = true;
   const poser = (Classe, noms) => {
     if (!Classe) return;
@@ -150,8 +152,9 @@ function sansDessin() {
       Classe.prototype[nom] = function (...a) { return permis && window.__essaiSaute && this.canvas && this.canvas.isConnected ? undefined : vrai.apply(this, a); };
     }
   };
-  poser(window.CanvasRenderingContext2D, ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText']);
+  if (tout) poser(window.CanvasRenderingContext2D, ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText']);
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) poser(C, ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear']);
+  if (!tout) return;
   const animations = document.getAnimations.bind(document);
   document.getAnimations = () => (window.__essaiSaute ? [] : animations());
   const lire = CanvasRenderingContext2D.prototype.getImageData;
@@ -175,12 +178,19 @@ async function ouvrir(navigateur, adresse, { ecran, graine, sauvegardes = {}, es
   await page.route('**/*', (route) => (route.request().url().startsWith(adresse) ? route.continue() : route.abort()));
   await page.addInitScript(horlogeVirtuelle, { graine, sauvegardes });
   await page.addInitScript((n) => { window.JEL_LANG = 'fr'; if (n) window.JEL_ESSAI = n; }, essai);
-  if (essai) await page.addInitScript(sansDessin);
+  if (!essai) await page.addInitScript(() => { window.JEL_QUALITE = 2; });
+  await page.addInitScript(sansDessin, !!essai);
   // Un jeu qui tire sa graine de l'heure change aussi de hasard à chaque essai (l'horloge virtuelle part d'une date fixe).
   await page.addInitScript((g) => { const heure = Date.now; Date.now = () => heure() + g * 1009; }, graine);
   await page.goto(`${adresse}?lang=fr`, { waitUntil: 'load' });
+  if (!essai) await page.evaluate(() => {   // sons demandés aux ateliers (moteurs/sons.js) : personne ne les entend, on les compte
+    const s = window.JEL_SON; if (!s) return;
+    window.__essaiSons = {};
+    for (const nom of ['jouer', 'voix', 'musique', 'boucle']) { const vrai = s[nom]; s[nom] = function (quoi, ...a) { if (quoi) { const cle = nom === 'jouer' ? quoi : `${nom} ${quoi}`; window.__essaiSons[cle] = (window.__essaiSons[cle] || 0) + 1; } return vrai.call(s, quoi, ...a); }; }
+  });
   await page.waitForTimeout(essai ? 100 : 400);   // polices et images intégrées décodées
-  const avancer = (n) => page.evaluate(({ k, pas, saute }) => { for (let i = 0; i < k; i++) { window.__essaiSaute = saute && i % 20 !== 0; window.__fmgHorloge.avancer(pas); } }, { k: n, pas: PAS, saute: !!essai });
+  // gardee : une image va être prise juste après ; sinon, un jeu en 3D peut sauter son dessin.
+  const avancer = (n, gardee = false) => page.evaluate(({ k, pas, essai: e, g }) => { for (let i = 0; i < k; i++) { window.__essaiSaute = e ? i % 20 !== 0 : !(g && i >= k - 2); window.__fmgHorloge.avancer(pas); } }, { k: n, pas: PAS, essai: !!essai, g: gardee });
   return {
     page, contexte, erreurs, avancer,
     etat: () => page.evaluate(() => window.__fmgHorloge.etat()),
@@ -238,6 +248,7 @@ async function jouer(navigateur, adresse, id, o) {
     if (!demarrage[0]) remarques.push('aucun bouton « Jouer » trouvé : le temps 0 est l\'écran titre');
     await jeu.avancer(6);
   }
+  await jeu.avancer(2, true);   // première image dessinée
   const depart = (await jeu.etat()).t;
   const total = Math.round(duree * 60);
   const vues = Array.from({ length: 8 }, (_, i) => Math.min(total - 1, Math.round((de + ((a - de) * i) / 7) * 60)));
@@ -258,15 +269,16 @@ async function jouer(navigateur, adresse, id, o) {
     while (v < vues.length && vues[v] <= p) { images.push({ t: p / 60, data: await photo() }); v++; }
     const suivant = Math.min(total, evenements[k]?.p ?? total, vues[v] > p ? vues[v] : total, p + 30);
     const n = Math.max(1, suivant - p);
-    await jeu.avancer(n);
+    await jeu.avancer(n, p + n === vues[v] || p + n >= total);
     p += n;
   }
   const etat = await jeu.etat();
   const derniere = await photo();
+  const sons = await jeu.page.evaluate(() => window.__essaiSons || null);
   const boutons = (await jeu.boutons()).slice(0, 25).map((b) => ({ texte: b.texte || b.id || b.classe, x: +(b.x / ecran.largeur).toFixed(3), y: +(b.y / ecran.hauteur).toFixed(3), largeur: b.l, hauteur: b.h }));
   await jeu.contexte.close();
   return {
-    duree, images, derniere, boutons, remarques, demarrage,
+    duree, images, derniere, boutons, remarques, demarrage, sons,
     fins: etat.fins.map((f) => ({ t: +((f.t - depart) / 1000).toFixed(2), gagne: f.gagne, niveau: f.niveau })),
     erreurs: [...new Set([...jeu.erreurs, ...etat.erreurs])].slice(0, 5),
   };
@@ -399,6 +411,7 @@ async function principal(args) {
     console.log(`${o.id}, niveau ${o.niveau}, ${r.duree.toFixed(1)} s de jeu (${o.ecran}). Images : ${ici}/planche.png (de ${r.images[0]?.t.toFixed(1)} à ${r.images.at(-1)?.t.toFixed(1)} s), ${ici}/fin.png (grille).`);
     console.log(r.fins.length ? `Fins de partie : ${r.fins.map((f) => `${f.gagne ? 'GAGNÉ' : 'PERDU'} à ${f.t} s (niveau ou score ${f.niveau})`).join(' ; ')}` : 'Partie en cours : aucune fin signalée.');
     console.log(`Boutons visibles : ${r.boutons.map((b) => `« ${b.texte} » [${b.x}, ${b.y}] ${b.largeur}×${b.hauteur}`).join(' ; ') || 'aucun'}`);
+    if (r.sons) console.log(`Sons demandés : ${Object.entries(r.sons).map(([nom, n]) => `${nom} ×${n}`).join(', ') || 'aucun (le jeu est muet)'}`);
     for (const m of r.remarques) console.log(`attention : ${m}`);
     for (const e of r.erreurs) console.log(`ERREUR : ${e}`);
     return r.erreurs.length ? 1 : 0;

@@ -25,6 +25,7 @@ Grille commune au créateur, au réparateur et au relecteur. Elle s'ajoute à `C
 7. **Des personnages, pas des formes.** De grands yeux, une silhouette reconnaissable, des poses et des réactions : peur, joie, effort.
 8. **Une interface assortie.** Même trait, mêmes couleurs que le jeu ; peu d'éléments, gros et lisibles, qui ne couvrent pas l'action.
 9. **Un seul style** pour tout : même trait, même lumière, même niveau de détail, de l'écran titre au dernier niveau.
+10. **À lui seul.** Le héros, les objets et les couleurs ne pourraient pas sortir d'un autre jeu du site. Les ateliers (`docs/boucle/moteurs.md`) donnent la lumière et les effets, pas l'identité : un jeu fait avec leurs réglages d'usine se reconnaît et plafonne à 6.
 
 Test final : regarde une capture prise au hasard en pleine partie, réduite à 200 pixels de large. Voit-on tout de suite qui on est, où est le danger, et a-t-on envie d'y toucher ?
 

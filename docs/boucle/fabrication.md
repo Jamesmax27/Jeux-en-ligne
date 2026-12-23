@@ -13,9 +13,10 @@ L'idée à réaliser et ses paramètres sont dans le message qui t'envoie ici. C
 1. `CONSIGNES-JEU.md` **en entier** : règles obligatoires, minimum de la section 2, langues et sauvegarde (section 3), jaquette et images (section 5), grille du relecteur (section 7).
 2. `docs/boucle/exigences.md` **en entier** : plaisir, beauté, preuve des niveaux, notes. Le testeur et le relecteur l'appliqueront.
 3. `docs/boucle/essai.md` : jouer toi-même à ton jeu.
-4. `node scripts/idees.mjs catalogue` : ton jeu doit être différent de chacun d'eux. Ne lis pas les autres dossiers de `games/`.
-5. Selon le mode de l'idée : la section 9 (temps réel) ou 10 (tour par tour) de ce fichier.
-6. Seconde session : `conception.md` (le cahier de la première), `captures/<id>/essai.md` (l'avis du testeur) et tout le code du prototype.
+4. `docs/boucle/moteurs.md` **en entier** : les ateliers d'image (3D, 2D) et de son, prêts à l'emploi. Ne lis pas les fichiers de `moteurs/` eux-mêmes.
+5. `node scripts/idees.mjs catalogue` : ton jeu doit être différent de chacun d'eux. Ne lis pas les autres dossiers de `games/`.
+6. Selon le mode de l'idée : la section 9 (temps réel) ou 10 (tour par tour) de ce fichier.
+7. Seconde session : `conception.md` (le cahier de la première), `captures/<id>/essai.md` (l'avis du testeur) et tout le code du prototype.
 
 ## 2. Comprendre l'idée
 
@@ -34,10 +35,10 @@ Avant la moindre ligne de code, écris `conception.md` à la racine du dépôt, 
 - **Plaisir** : ce que le joueur ressent et décide dans une boucle de 10 secondes, de 1 minute, de 10 minutes ; ce qui se passe quand il rate ; la réponse à la faiblesse notée par le jury ;
 - **Mécaniques** : chacune, avec le niveau où elle apparaît et la façon dont elle se combine aux autres ;
 - **Niveaux** : un tableau (20 au moins) : nouveauté, objectif, ce qui le rend différent du précédent, difficulté visée (nombre d'essais d'un joueur de l'âge visé), étoiles ;
-- **Direction artistique** : la palette (codes des couleurs), la caméra et la taille du héros en pixels sur 390 × 844, la lumière, les trois plans du décor, les effets forts, ce qui bouge en permanence, le style des personnages ;
+- **Direction artistique** : l'atelier choisi (3D, 2D, ou tes propres dessins) et pourquoi il sert le geste ; ce que tu fabriques toi-même pour que ce jeu ne ressemble à aucun autre ; la palette (codes des couleurs), la caméra et la taille du héros en pixels sur 390 × 844, la lumière, les trois plans du décor, les effets forts, ce qui bouge en permanence, le style des personnages ;
 - **Écrans** : titre, consignes, choix des niveaux débloqués, pause, victoire, défaite, bilan ;
 - **Récompenses** : score ou étoiles, record, déblocages, progression sauvegardée ;
-- **Tutoriel et sons** : le geste montré dans le niveau 1, la liste des sons et de ce qui les déclenche.
+- **Tutoriel et sons** : le geste montré dans le niveau 1, la liste des sons et de ce qui les déclenche, les musiques.
 
 Relis-le comme le ferait le jury : quel niveau est de trop, quelle mécanique n'apporte rien ? Corrige, puis seulement code.
 
@@ -46,6 +47,8 @@ Relis-le comme le ferait le jury : quel niveau est de trop, quelle mécanique n'
 Code **trois niveaux** seulement : un premier niveau, un du milieu, un du dernier tiers avec sa mécanique avancée. Dans le prototype, ce sont les niveaux 1, 2 et 3 ; ils prendront leur vraie place ensuite. Ils ont déjà le geste définitif, les vrais dessins, la lumière, les effets, les sons, l'écran titre, la victoire et la défaite. C'est là que se joue la qualité du jeu entier : passe-y le temps qu'il faut.
 
 Dossier : `games/<id>/index.html` et `game.json` (`<id>` : minuscules, chiffres et tirets, tiré du titre, absent de `games/`). Fiche provisoire : `{"id", "title", "genre", "genres_secondaires", "univers", "ages", "idee", "niveaux": 3, "version": 1}`, plus `"temps_reel": true` et `"places"` pour un jeu en temps réel. Textes affichés : déjà par `t('cle')`, dans `i18n-jeu/<id>/fr.json` (`{"meta": {"title": "…", "description": "…"}, "textes": {…}}`), rangés par `node scripts/i18n-jeu.mjs --assembler <id>` (qui ajoute aussi les modules communs, dont la sauvegarde ; les langues manquantes sont signalées, c'est normal). Pas encore de textes de page, de traductions, d'affiche ni d'images du jeu.
+
+Dès que le squelette d'`index.html` existe : `node scripts/moteurs-jeu.mjs <id> 3d son` (ou `2d son`). L'outil pose les ateliers et dit à quelles lignes commence ton code : à partir de là, donne toujours des numéros de ligne à Read. Les ateliers règlent la lumière, les ombres, les effets et les sons en quelques lignes ; mets le temps gagné dans le geste, puis dans le héros et les objets que l'on regarde le plus.
 
 Le prototype contient déjà la sauvegarde (section 5), les appels `FMG.reportEnd` et le joueur automatique (`docs/boucle/exigences.md`, section 3).
 

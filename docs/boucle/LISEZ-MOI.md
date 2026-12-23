@@ -12,7 +12,7 @@ Ces fichiers sont lus par les agents de `.github/workflows/boucle-de-nuit.yml` a
 | [`reparation.md`](reparation.md) | réparation après le contrôle final ou après la vérification | `games/<id>/`, `i18n-jeu/<id>/` |
 | [`relecture.md`](relecture.md) | relecteur : dernière vérification avant la publication | `revue.md`, `verdict.json` |
 
-Lus par plusieurs d'entre eux : [`exigences.md`](exigences.md) (plaisir, beauté, preuve des niveaux, échelle des notes) et [`essai.md`](essai.md) (jouer vraiment au jeu avec `scripts/essai-jeu.mjs`).
+Lus par plusieurs d'entre eux : [`exigences.md`](exigences.md) (plaisir, beauté, preuve des niveaux, échelle des notes), [`essai.md`](essai.md) (jouer vraiment au jeu avec `scripts/essai-jeu.mjs`) et [`moteurs.md`](moteurs.md) (ateliers communs d'image et de son, dossier `moteurs/`).
 
 Pourquoi ici et pas dans le workflow :
 
