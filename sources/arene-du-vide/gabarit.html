@@ -58,6 +58,23 @@ ul { padding: 0; list-style: none; }
 /* Écran titre */
 #titre { justify-content: space-between; background: linear-gradient(180deg, rgba(2, 4, 9, 0.2), rgba(2, 4, 9, 0) 40%, rgba(2, 4, 9, 0.9)); }
 #titre .haut { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+#titre .haut .gauche { display: flex; gap: 10px; }
+/* Cinématique d'ouverture (jeu/86-cinematique.js) : bandes noires (écran couché), titre, éclair, voile noir */
+#cine { position: fixed; inset: 0; z-index: 40; overflow: hidden; touch-action: none; }
+#cine.sortie { pointer-events: none; }
+#cine.sortie > :not(#cineNoir) { display: none; }
+#cine .bande { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 0.9s ease; pointer-events: none; }
+#cine .bande.h { top: 0; } #cine .bande.b { bottom: 0; }
+@media (min-aspect-ratio: 13/10) { #cine.ouvert .bande { height: max(0px, calc((100vh - 100vw / 2.3) / 2)); } }
+#cineTitre { position: absolute; left: 4vw; right: 4vw; top: 50%; transform: translateY(-50%); text-align: center; font-size: clamp(34px, 8vw, 104px); line-height: 1.02; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: #eafcff; text-shadow: 0 0 22px rgba(70, 240, 255, 0.9), 0 0 60px rgba(70, 240, 255, 0.4), 0 6px 24px rgba(0, 0, 0, 0.85); opacity: 0; pointer-events: none; }
+#cineFlash { position: absolute; inset: 0; background: #f4fdff; opacity: 0; pointer-events: none; }
+#cineNoir { position: absolute; inset: 0; background: #000; opacity: 1; transition: opacity 0.6s ease; pointer-events: none; }
+#cinePasser { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); opacity: 0.8; z-index: 2; }
+#cineLancer { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; padding: 0; background: rgba(6, 16, 28, 0.72); border: 2px solid var(--neon); color: var(--neon); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(70, 240, 255, 0.5); animation: cinePouls 1.6s ease-in-out infinite; z-index: 2; }
+#cineLancer svg { width: 60px; height: 60px; }
+#cineLancer:focus-visible { outline: 3px solid var(--or); outline-offset: 4px; }
+@keyframes cinePouls { 50% { transform: scale(1.08); box-shadow: 0 0 48px rgba(70, 240, 255, 0.85); } }
+@media (prefers-reduced-motion: reduce) { #cineLancer { animation: none; } }
 #titre .nom { text-align: center; margin-top: 5vh; }
 #titre h1 { font-size: clamp(42px, 11vw, 104px); line-height: 0.95; letter-spacing: 4px; font-weight: 900; text-transform: uppercase; color: #eafcff; text-shadow: 0 0 18px rgba(70, 240, 255, 0.85), 0 0 50px rgba(70, 240, 255, 0.35), 0 6px 20px rgba(0, 0, 0, 0.8); }
 #titre .accroche { margin-top: 12px; font-size: clamp(15px, 4vw, 21px); color: var(--texte); text-shadow: 0 2px 8px #000; }
@@ -241,7 +258,7 @@ ul { padding: 0; list-style: none; }
 
 <!-- Écran titre -->
 <section id="titre" class="ecran">
-  <div class="haut"><button id="bOptions" class="rond" data-i18n-aria="options.titre" aria-label="Options">⚙</button><div id="zone-langue" class="zoneLangue"></div></div>
+  <div class="haut"><div class="gauche"><button id="bOptions" class="rond" data-i18n-aria="options.titre" aria-label="Options">⚙</button><button id="bCine" class="rond" data-i18n-aria="cine.revoir" aria-label="Revoir l'introduction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4" stroke-width="1.2"/><path d="M10.5 10.6v2.8l2.6-1.4z" fill="currentColor"/></svg></button></div><div id="zone-langue" class="zoneLangue"></div></div>
   <div class="nom">
     <h1 data-i18n="titre">Arène du Vide</h1>
     <p class="accroche" data-i18n="accroche">Rayons, boules d'énergie, tremplins et portails : jusqu'à 8 pilotes au-dessus du vide.</p>
@@ -476,6 +493,16 @@ ul { padding: 0; list-style: none; }
   <div id="tableau" class="cache"></div>
   <div id="toasts"></div>
   <div id="reseau" class="cache"><span id="reseauTexte"></span></div>
+</div>
+
+<!-- Cinématique d'ouverture -->
+<div id="cine" class="cache">
+  <div class="bande h"></div><div class="bande b"></div>
+  <div id="cineTitre" data-i18n="titre">Arène du Vide</div>
+  <div id="cineFlash"></div>
+  <button id="cineLancer" class="cache" data-i18n-aria="cine.lancer" aria-label="Lancer l'introduction avec le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5.5v13l9.5-6.5z" fill="currentColor" stroke="none"/><path d="M17 9.2a4 4 0 0 1 0 5.6M19.6 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></button>
+  <button id="cinePasser" class="rond" data-i18n-aria="cine.passer" aria-label="Passer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5v13l8-6.5zM12 5.5v13l8-6.5z"/><rect x="19.2" y="5.5" width="2.3" height="13" rx="0.6"/></svg></button>
+  <div id="cineNoir"></div>
 </div>
 
 <script type="application/json" id="av-sons">/*AV:SONS*/</script>

@@ -10,6 +10,9 @@
   if (window.JEL_DEBUG) {
     window.ADV_TEST = {
       lecon(n) { P.vus = 0; return montrerLecon(n); },
+      // cinématique : avance rapide jusqu'à t − 1,5 s, puis lecture ; fige : arrêt sur l'image t (outils/cine.mjs)
+      cine(t, fige) { if (!lancerCine({ test: true })) return false; chercherCine(Math.max(0, t - 1.5)); CINE.cible = fige ? t : -1; return true; },
+      cineEtat() { return { actif: CINE.actif, t: CINE.t, plan: CINE.plan }; },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
       qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
@@ -60,6 +63,8 @@
     VUE.dernier = ms; VUE.t += dt;
     // affiche : la scène composée seule (jeu/87-vitrine.js)
     if (window.JEL_AFFICHE) { if (M) dessinerAffiche(VUE.t); return; }
+    // cinématique d'ouverture (jeu/86-cinematique.js)
+    if (CINE.actif) { if (M) dessinerCine(dt); mesurerImage(dt); return; }
     const enPartie = JEUX.actif && partie && partie.etat && (partie.mode === 'local' || partie.mode === 'en-ligne' || partie.mode === 'fin');
     if (enPartie) majPartie(dt);
     if (enPartie && window.JEL_APERCU) animerApercu(dt);
@@ -91,7 +96,7 @@
     // page fermée (même en pleine partie) : progression, réglages et leçons vues sont gardés
     try { if (window.JEL_SAVE && window.JEL_SAVE.surFermeture) window.JEL_SAVE.surFermeture(() => sauver()); } catch (e) { /* stockage indisponible */ }
     peindreTitre();
-    aller('titre');
+    if (!cineAuDemarrage() || !lancerCine({})) aller('titre');
     requestAnimationFrame(boucle);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
