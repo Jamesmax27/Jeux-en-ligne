@@ -304,7 +304,7 @@ jobs:
             const lire = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
             const etat = lire(`${process.env.RUNNER_TEMP}/etat.txt`).trim() || "panne";
             let relus = null;
-            try { const v = JSON.parse(lire(`captures/${id}/relecture.json`)); if (Array.isArray(v.problemes)) relus = v.problemes.filter((x) => typeof x === "string" && x.trim()).slice(0, 12); } catch { /* illisible */ }
+            try { const v = JSON.parse(lire(`captures/${id}/relecture.json`)); if (Array.isArray(v.problemes)) relus = v.problemes.map((x) => (x && typeof x === "object" ? Object.values(x).join(" : ") : String(x ?? "")).trim()).filter(Boolean).slice(0, 12); } catch { /* illisible */ }
             const problemes = relus || [];
             if (etat !== "ok" || problemes.length) {
               fs.writeFileSync(`captures/${id}/problemes.md`, ["# Problèmes à corriger", "", "## Relecture", "", ...(problemes.length ? problemes.map((p) => `- ${p.replace(/\s+/g, " ")}`) : ["- (rien)"]), "", "## Contrôles du robot", "", "```", lire(`captures/${id}/rapport.txt`).slice(-15000), "```", ""].join("\n"));
