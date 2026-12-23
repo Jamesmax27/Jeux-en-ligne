@@ -747,6 +747,8 @@ jobs:
             exit 1
           fi
           node scripts/i18n-jeu.mjs --assembler "$id"
+          # Les essais du développeur (gestes gagnants, images) disparaissent : le testeur doit trouver seul.
+          rm -rf "captures/$id"
           # Niveau jamais gagné, ou erreur du jeu : le testeur et la reprise le liront ; ce n'est pas éliminatoire ici.
           node scripts/essai-jeu.mjs "$id" --niveaux --delai 900 || echo "::warning::Niveaux du prototype à revoir (ci-dessus)."
           mv conception.md "$RUNNER_TEMP/conception.md" 2>/dev/null || true
@@ -847,6 +849,8 @@ jobs:
             exit 1
           fi
           node scripts/i18n-jeu.mjs --assembler "$id"
+          # Les essais du développeur (gestes gagnants, images) disparaissent : le testeur doit trouver seul.
+          rm -rf "captures/$id"
           # Niveau jamais gagné, ou erreur du jeu : le testeur et la reprise le liront ; ce n'est pas éliminatoire ici.
           node scripts/essai-jeu.mjs "$id" --niveaux --delai 900 || echo "::warning::Niveaux du prototype à revoir (ci-dessus)."
           mv conception.md "$RUNNER_TEMP/conception.md" 2>/dev/null || true
