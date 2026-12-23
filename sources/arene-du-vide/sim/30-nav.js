@@ -4,7 +4,9 @@
   // double saut, tremplin, portail). Bâtie une fois par arène, hors de l'état (cache), au premier besoin.
   // =============================================================================================
 
-  var L_MARCHE = 0, L_CHUTE = 1, L_SAUT = 2, L_DOUBLE = 3, L_TREMPLIN = 4, L_PORTAIL = 5;
+  var L_MARCHE = 0, L_CHUTE = 1, L_SAUT = 2, L_DOUBLE = 3, L_TREMPLIN = 4, L_PORTAIL = 5, L_ASCENSEUR = 6;
+  // manœuvre d'un lien qui mène à un point spécial (1 tremplin, 2 portail, 3 pied d'un ascenseur)
+  function lienSpecial(sp) { return sp === 1 ? L_TREMPLIN : sp === 2 ? L_PORTAIL : L_ASCENSEUR; }
 
   // Corps d'essai (jamais dans l'état).
   function corpsEssai(x, y, z) { return { x: x, y: y, z: z, vx: 0, vy: 0, vz: 0, s: 1, d2: 0, l: 0, pd: 0, tc: 0, tp: 0 }; }
@@ -41,6 +43,8 @@
         if (b.special && (ev & 2)) return t;
         return -1;
       }
+      if (ev & 32) return b.special === 3 && dist2h(c.x, c.z, b.x, b.z) < 4 * 4 ? t : -1;   // pris par un ascenseur
+      if (A.dangers.length && dangerEn(A, c.x, c.y, c.z) >= 0) return -1;                    // jamais par la lave
       if (c.y < b.y - 1.2 && c.s) return -1;                 // tombé plus bas que le but
       if (c.y < A.vide) return -1;
       if (!b.special && c.s && d < cible && abs(c.y - b.y) < 0.4) return t;
@@ -51,17 +55,18 @@
 
   // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche
   // (ou le tremplin, le portail où il retombe : tremplins en chaîne).
-  function arrivee(A, nav, c, pads, teles) {
+  function arrivee(A, nav, c, pads, teles, ascs) {
     for (var i = 0; i < 120; i++) {
       var ax = c.x, ay = c.y, az = c.z;                    // avant le pas (un portail replace le corps)
       var ev = mouvoir(A, c, 0, 0, 0, TICK, 1);
-      if (ev & 3 && i > 2) {
-        var L = ev & 1 ? A.pads : A.teles, ids = ev & 1 ? pads : teles, best = -1, bd = INF;
-        var qx = ev & 1 ? c.x : ax, qy = ev & 1 ? c.y : ay, qz = ev & 1 ? c.z : az;
+      if (ev & 35 && i > 2) {
+        var L = ev & 1 ? A.pads : ev & 2 ? A.teles : A.asc, ids = ev & 1 ? pads : ev & 2 ? teles : ascs, best = -1, bd = INF;
+        var tp = !(ev & 1) && (ev & 2), qx = tp ? ax : c.x, qy = tp ? ay : c.y, qz = tp ? az : c.z;
         for (var j = 0; j < L.length; j++) { var dd = dist2h(qx, qz, L[j].x, L[j].z) + (qy - L[j].y) * (qy - L[j].y); if (dd < bd) { bd = dd; best = j; } }
         return best >= 0 && ids ? ids[best] : -1;
       }
       if (c.y < A.vide) return -1;
+      if (A.dangers.length && dangerEn(A, c.x, c.y, c.z) >= 0) return -1;
       if (c.s && i > 0) break;
     }
     if (!c.s) return -1;
@@ -118,7 +123,16 @@
   // Un pilote peut-il se tenir là (dessus d'un solide, rien au-dessus, hors des zones exclues) ?
   function pointPose(A, x, y, z) {
     if (solSous(A, x, y + 0.05, z, 0.1, 0.6) > y + 0.01) return false;     // recouvert par autre chose
+    if (A.dangers.length && dangerEn(A, x, y, z, R.rayon + 0.3) >= 0) return false;   // lave, acide, plasma
+    if (dansColonne(A, x, y, z)) return false;                                         // gaine d'un ascenseur
     return libre(A, x, y + 0.02, z) && !horsNav(A, x, y, z);
+  }
+  function dansColonne(A, x, y, z) {
+    for (var i = 0; i < A.asc.length; i++) {
+      var a = A.asc[i], r = a.r + R.rayon + 0.3;
+      if (dist2h(x, z, a.x, a.z) < r * r && y >= a.y - 0.4 && y < a.h + 0.7) return true;
+    }
+    return false;
   }
 
   var NAVS = {};
@@ -147,6 +161,8 @@
     var pads = [], teles = [];
     for (i = 0; i < A.pads.length; i++) pads.push(ajouterPoint(nav, A.pads[i].x, A.pads[i].y, A.pads[i].z, 1));
     for (i = 0; i < A.teles.length; i++) teles.push(ajouterPoint(nav, A.teles[i].x, A.teles[i].y, A.teles[i].z, 2));
+    var ascs = [];
+    for (i = 0; i < A.asc.length; i++) ascs.push(ajouterPoint(nav, A.asc[i].x, A.asc[i].y, A.asc[i].z, 3));
     var N = nav.P.length;
     // 3. Liens de marche et de chute, puis de saut depuis les points de bord.
     var voisins = [];
@@ -167,7 +183,7 @@
         var B = nav.P[voisins[q]], dh = dist2h(P.x, P.z, B.x, B.z), dy = B.y - P.y;
         if (dh < 3.4 * 3.4 && dy < 0.7 && dy > -0.7) {
           var t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], B.special ? (B.special === 1 ? L_TREMPLIN : L_PORTAIL) : L_MARCHE, t); marches++; continue; }
+          if (t > 0) { lier(nav, i, voisins[q], B.special ? lienSpecial(B.special) : L_MARCHE, t); marches++; continue; }
         }
       }
       var bord = marches < 6;
@@ -176,9 +192,9 @@
         if (dejaLie(P, voisins[q])) continue;
         if (B.special && dh < 2.6 * 2.6 && dy < 1.0 && dy > -2.5) {
           t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], B.special === 1 ? L_TREMPLIN : L_PORTAIL, t); continue; }
+          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t); continue; }
           t = essaiLien(A, P, B, L_SAUT);
-          if (t > 0) { lier(nav, i, voisins[q], B.special === 1 ? L_TREMPLIN : L_PORTAIL, t + 0.2); continue; }
+          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t + 0.2); continue; }
           continue;
         }
         if (B.special || !bord || dh > portee * portee || dy > haut || dy < -10) continue;
@@ -199,18 +215,32 @@
       if (pads[i] < 0) continue;
       var pd = A.pads[i], cc = corpsEssai(pd.x, pd.y, pd.z);
       cc.vx = pd.vx; cc.vy = pd.vy; cc.vz = pd.vz; cc.s = 0; cc.pd = 0.6; cc.y += 0.05;
-      var arr = arrivee(A, nav, cc, pads, teles);
+      var arr = arrivee(A, nav, cc, pads, teles, ascs);
       if (arr >= 0) lier(nav, pads[i], arr, L_TREMPLIN, pd.T + 0.2);
     }
     for (i = 0; i < teles.length; i++) {
       if (teles[i] < 0) continue;
       var tl = A.teles[i], ct = corpsEssai(tl.dx, tl.dy, tl.dz);
       ct.vx = F.sin(tl.dl) * 4; ct.vz = -F.cos(tl.dl) * 4; ct.s = 0; ct.tc = 0.6;
-      var arr2 = arrivee(A, nav, ct, pads, teles);
+      var arr2 = arrivee(A, nav, ct, pads, teles, ascs);
       if (arr2 < 0) arr2 = plusProche(A, nav, tl.dx, tl.dy, tl.dz, 3);
       if (arr2 >= 0) lier(nav, teles[i], arr2, L_PORTAIL, 0.4);
     }
-    nav.pads = pads; nav.teles = teles;
+    // montée de chaque ascenseur jusqu'à sa sortie, puis là où le pilote retombe
+    for (i = 0; i < ascs.length; i++) {
+      if (ascs[i] < 0) continue;
+      var as = A.asc[i], ca = corpsEssai(as.x, as.y, as.z), ta = 0, sorti = false;
+      for (j = 0; j < 200 && !sorti; j++) {
+        var eva = mouvoir(A, ca, 0, 0, 0, TICK, 1);
+        ta += TICK;
+        if (eva & 64) sorti = true;
+        if (ca.y < A.vide) break;
+      }
+      if (!sorti) continue;
+      var arr3 = arrivee(A, nav, ca, pads, teles, ascs);
+      if (arr3 >= 0 && arr3 !== ascs[i]) lier(nav, ascs[i], arr3, L_ASCENSEUR, ta + 0.6);
+    }
+    nav.pads = pads; nav.teles = teles; nav.ascs = ascs;
     // 5. Tas de la recherche de chemin (réutilisés).
     nav.g = new Float64Array(nav.P.length);
     nav.f = new Float64Array(nav.P.length);

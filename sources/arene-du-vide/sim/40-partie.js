@@ -23,11 +23,12 @@
   for (var fi = 0; fi < FORMATS.length; fi++) for (var ri = 0; ri < 3; ri++) mode(FORMATS[fi][0] + NOMS_REGLES[ri], FORMATS[fi][1], FORMATS[fi][2], CODES_REGLES[ri], FORMATS[fi][0]);
 
   // Durées (ticks) et limites de chaque règle.
+  // Toutes les règles durent 3 minutes (choix du propriétaire, version 3), puis 1 minute de prolongation au plus.
   var LIMITES = [
-    { duree: 6000, limite: 20 },    // chacun pour soi : 5 min ou 20 éliminations
-    { duree: 6000, limite: 40 },    // par équipes : 5 min ou 40 éliminations
-    { duree: 8400, limite: 3 },     // drapeau : 7 min ou 3 captures
-    { duree: 8400, limite: 300 }    // zones : 7 min ou 300 points
+    { duree: 3600, limite: 12, prol: 1200 },    // chacun pour soi : 3 min ou 12 éliminations
+    { duree: 3600, limite: 25, prol: 1200 },    // par équipes : 3 min ou 25 éliminations
+    { duree: 3600, limite: 2, prol: 1200 },     // drapeau : 3 min ou 2 captures
+    { duree: 3600, limite: 150, prol: 1200 }    // zones : 3 min ou 150 points
   ];
   var DUEL = { duree: 2400, limite: 5, prolongation: 1200 };   // 1 contre 1 du robot de contrôle (sans mode)
 
@@ -47,13 +48,13 @@
     config = config || {};
     var camps = Array.isArray(config.ctl) && config.ctl.length >= 2 ? Math.min(8, config.ctl.length) : 2;
     var id = typeof config.mode === 'string' && MODES[config.mode] ? config.mode : '';
-    var defi = entier(config.defi, 1, 20, 0);
+    var defi = entier(config.defi, 1, DEFIS.length, 0);
     var rg, eq, duree, limite, ar, duel = 0, prol = R.prolongationMax, i;
     if (defi) {
       var D = DEFIS[defi - 1];
       rg = D.rg; eq = D.eq.slice(0, camps); duree = D.duree; limite = D.limite; ar = D.ar; prol = D.prol || prol;
     } else if (id) {
-      rg = INFOS[id].rg; eq = MODES[id].equipes.slice(0, camps); duree = LIMITES[rg].duree; limite = LIMITES[rg].limite;
+      rg = INFOS[id].rg; eq = MODES[id].equipes.slice(0, camps); duree = LIMITES[rg].duree; limite = LIMITES[rg].limite; prol = LIMITES[rg].prol;
       ar = NOMS_ARENES.indexOf(config.carte);
       if (ar < 0) ar = graine % NOMS_ARENES.length;
     } else {
@@ -69,6 +70,9 @@
       duree = entier(L.duree, 1200, 36000, duree);
       limite = entier(L.limite, 1, 999, limite);
     }
+    // une arène qui n'a pas ce qu'il faut pour la règle (deux bases pour le drapeau, des zones) est remplacée par
+    // une autre, tirée de la graine : même choix sur tous les appareils
+    ar = areneAutorisee(rg, ar, graine);
     var equipes = rg === RG_CPS ? camps : 2;
     if (rg === RG_CPS) for (i = 0; i < camps; i++) eq[i] = i;
     var humains = 0;
@@ -76,7 +80,7 @@
     var etat = {
       ar: ar, rg: rg, du: duel, df: defi, eq: eq, ne: equipes, sc: [], li: limite, du2: duree, pm: prol,
       ph: 1, t: R.compteARebours, tj: 0, p: [], b: [], o: [], dr: [], zn: [], cp: [], ng: graine % 100000,
-      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0,
+      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0, po: [],
       hi: []    // positions des derniers ticks (cm) : [tick % historique][camp] → x, y, z à la suite
     };
     // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs ; jamais « contre des
@@ -85,6 +89,7 @@
     for (i = 0; i < equipes; i++) etat.sc.push(0);
     var A = arene(NOMS_ARENES[ar]);
     for (i = 0; i < A.obj.length; i++) etat.o.push(0);
+    for (i = 0; i < A.portes.length; i++) etat.po.push(0);
     if (rg === RG_DRAP) for (i = 0; i < 2; i++) etat.dr.push({ e: 0, x: A.drap[i].x, y: A.drap[i].y, z: A.drap[i].z, c: -1, t: 0 });
     if (rg === RG_ZONE) for (i = 0; i < A.zones.length; i++) etat.zn.push({ e: -1, p: 0, q: -1 });
     for (i = 0; i < camps; i++) etat.p.push(pilote(i));
@@ -99,6 +104,23 @@
   }
 
   function areneDe(etat) { return arene(NOMS_ARENES[etat.ar]); }
+
+  // Règles qu'une arène accueille : chacun pour soi et équipes partout ; le drapeau sur une arène à deux bases,
+  // les zones sur une arène qui a des zones.
+  function reglePermise(A, rg) { return rg === RG_DRAP ? A.drap.length === 2 : rg === RG_ZONE ? A.zones.length > 0 : true; }
+  var CARTES_REGLE = [];
+  function cartesPour(rg) {
+    if (CARTES_REGLE[rg]) return CARTES_REGLE[rg];
+    var l = [];
+    for (var i = 0; i < NOMS_ARENES.length; i++) if (reglePermise(arene(NOMS_ARENES[i]), rg)) l.push(i);
+    CARTES_REGLE[rg] = l;
+    return l;
+  }
+  function areneAutorisee(rg, ar, graine) {
+    var l = cartesPour(rg);
+    if (l.indexOf(ar) >= 0 || !l.length) return ar;
+    return l[(graine >>> 5) % l.length];
+  }
 
   // Historique des positions (le tireur a raison) : ligne du tick k, en centimètres.
   function noterPositions(etat, k) {
@@ -263,12 +285,21 @@
     versDe(l, t, VD);
     var v = R.bouleVitesse, x = ox + VD[0] * 0.5, y = oy + VD[1] * 0.5, z = oz + VD[2] * 0.5;
     // départ dans un mur : la boule part de l'œil
-    if (!vueLibre(A, ox, oy, oz, x, y, z)) { x = ox; y = oy; z = oz; }
+    if (!vueLibreP(A, etat.po, ox, oy, oz, x, y, z)) { x = ox; y = oy; z = oz; }
     var p = etat.p[c];
     etat.b.push({ x: x, y: y, z: z, vx: VD[0] * v, vy: VD[1] * v, vz: VD[2] * v, c: c, t: R.bouleVie, n: R.bouleRebonds, f: p.bo[B_DEGATS] > 0 ? 2 : 1, a: 0 });
     sortie('boule', c, x, y, z);
   }
 
+  // Le point (x, y, z), boule de rayon r, est-il dans une porte fermée ? (indice ou −1)
+  function dansPorte(etat, A, x, y, z, r) {
+    for (var i = 0; i < A.portes.length; i++) {
+      if (etat.po[i]) continue;
+      var s = A.portes[i];
+      if (x + r > s.x0 && x - r < s.x1 && z + r > s.z0 && z - r < s.z1 && y + r > s.y0 && y - r < s.y1) return i;
+    }
+    return -1;
+  }
   // Le point (x, y, z), boule de rayon r, est-il dans un solide ? (indice ou −1)
   function dansSolide(A, x, y, z, r) {
     var nb = requete(A, x - r, x + r, z - r, z + r);
@@ -290,11 +321,12 @@
       for (var s = 0; s < n && !boom; s++) {
         // axe par axe : rebond contre les faces des blocs
         var nx = b.x + b.vx * e;
-        if (dansSolide(A, nx, b.y, b.z, r) >= 0) { b.vx = -b.vx * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.x = nx;
+        if (dansSolide(A, nx, b.y, b.z, r) >= 0 || (A.portes.length && dansPorte(etat, A, nx, b.y, b.z, r) >= 0)) { b.vx = -b.vx * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.x = nx;
         var nz = b.z + b.vz * e;
-        if (dansSolide(A, b.x, b.y, nz, r) >= 0) { b.vz = -b.vz * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.z = nz;
+        if (dansSolide(A, b.x, b.y, nz, r) >= 0 || (A.portes.length && dansPorte(etat, A, b.x, b.y, nz, r) >= 0)) { b.vz = -b.vz * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.z = nz;
         var ny = b.y + b.vy * e, sd = dansSolide(A, b.x, ny, b.z, r);
-        if (sd >= 0) {
+        if (sd < 0 && A.portes.length && dansPorte(etat, A, b.x, ny, b.z, r) >= 0) { b.vy = -b.vy * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); }
+        else if (sd >= 0) {
           var S = A.S[sd];
           if (S.r) {
             // rampe : rebond sur la pente (normale du plan)
@@ -330,7 +362,7 @@
       if (p.v <= 0) continue;
       var cx = p.x, cy = p.y + 0.9, cz = p.z, d2 = dist2(b.x, b.y, b.z, cx, cy, cz);
       if (c !== direct && d2 > Z * Z) continue;
-      if (c !== direct && !vueLibre(A, b.x, b.y, b.z, cx, cy, cz)) continue;
+      if (c !== direct && !vueLibreP(A, etat.po, b.x, b.y, b.z, cx, cy, cz)) continue;
       var d = F.sqrt(d2), k = c === direct ? 1 : 1 - d / Z * 0.75;
       if (k < 0) k = 0;
       if (c === b.c || ennemis(etat, b.c, c)) {
@@ -385,7 +417,7 @@
   function tuer(etat, A, v, a, type, zone) {
     var p = etat.p[v];
     p.v = 0; p.m = R.reapparition; p.d++; p.sr = 0;
-    if (p.dra >= 0) lacherDrapeau(etat, A, v, type === 9);
+    if (p.dra >= 0) lacherDrapeau(etat, A, v, type === 9 || type === 8);
     var suicide = a < 0 || a === v;
     if (suicide) {
       p.su++;
@@ -414,7 +446,7 @@
     var p = etat.p[c], d = etat.dr[p.dra];
     p.dra = -1;
     if (!d) return;
-    if (dansLeVide || p.y < A.vide + 2) { rentrerDrapeau(etat, A, d, etat.dr.indexOf(d)); return; }
+    if (dansLeVide || p.y < A.vide + 2 || (A.dangers.length && dangerEn(A, p.x, p.y, p.z) >= 0)) { rentrerDrapeau(etat, A, d, etat.dr.indexOf(d)); return; }
     d.e = 2; d.c = -1; d.x = p.x; d.y = p.y; d.z = p.z; d.t = R.drapeauRetour;
     sortie('annonce', 'drapLache', etat.dr.indexOf(d));
   }
@@ -562,6 +594,25 @@
         p.v = 0;
         tuer(etat, A, c, a, 9, 0);
       }
+    }
+    // lave, acide, plasma : la vie fond à chaque pas (armure ignorée), seulement pendant le jeu ; l'élimination
+    // revient à celui qui a touché le pilote juste avant (comme une chute dans le vide)
+    if (A.dangers.length && enJeu(etat)) for (c = 0; c < n; c++) {
+      p = etat.p[c];
+      if (p.v <= 0 || p.pr > 0) continue;
+      var sd = dangerEn(A, p.x, p.y, p.z);
+      if (sd < 0) continue;
+      p.v -= R.danger[sd];
+      if (p.v <= 0) { p.v = 0; tuer(etat, A, c, (etat.k | 0) - p.dk <= R.credit ? p.dt : -1, 8, sd); }
+    }
+    // portes automatiques : ouvertes tant qu'un pilote vivant est tout près
+    for (i = 0; i < A.portes.length; i++) {
+      var D = A.portes[i], ouv = 0;
+      for (c = 0; c < n && !ouv; c++) {
+        p = etat.p[c];
+        if (p.v > 0 && dist2h(p.x, p.z, D.cx, D.cz) < R.porteDistance * R.porteDistance && abs(p.y - D.cy) < R.porteHauteur) ouv = 1;
+      }
+      if (ouv !== etat.po[i]) { etat.po[i] = ouv; sortie('porte', i, ouv); }
     }
     noterPositions(etat, (etat.k | 0) + 1);
     if (etat.ph === 1) return;

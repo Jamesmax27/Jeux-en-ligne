@@ -139,10 +139,30 @@
     return 1;
   }
 
+  // Ascenseur où se trouve le corps (colonne de rayon ascenseurRayon, du pied jusqu'à 0,6 m au-dessus du
+  // palier), ou null.
+  function ascenseurEn(A, c) {
+    for (var i = 0; i < A.asc.length; i++) {
+      var a = A.asc[i];
+      if (dist2h(c.x, c.z, a.x, a.z) < a.r * a.r && c.y >= a.y - 0.3 && c.y < a.h + 0.6) return a;
+    }
+    return null;
+  }
+  // Zone dangereuse où sont les pieds du corps (sorte, ou −1). Marge : le corps entier, pas seulement son centre.
+  function dangerEn(A, x, y, z, marge) {
+    var m = marge === undefined ? R.rayon * 0.5 : marge;
+    for (var i = 0; i < A.dangers.length; i++) {
+      var d = A.dangers[i];
+      if (x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m && y < d.y1 + 0.05 && y + R.hauteur > d.y0) return d.s;
+    }
+    return -1;
+  }
+
   // Déplace un corps pendant dt secondes.
   //   c : { x, y, z, vx, vy, vz, s (au sol), d2 (double saut fait), l (lacet), pd, tc (délais en s), tp (téléportations) }
   //   mx, mz : direction voulue dans le monde (longueur 0 à 1) ; saut : saut demandé à ce pas ; vit : × vitesse.
-  // Renvoie 0, ou 1 (tremplin), 2 (téléporteur), 4 (saut), 8 (double saut), 16 (atterrissage) : additionnés.
+  // Renvoie 0, ou 1 (tremplin), 2 (téléporteur), 4 (saut), 8 (double saut), 16 (atterrissage),
+  // 32 (pris par un ascenseur), 64 (sorti de l'ascenseur au palier) : additionnés.
   function mouvoir(A, c, mx, mz, saut, dt, vit) {
     var ev = 0, g = graviteEn(A, c.x, c.y + 0.9, c.z), V = R.vitesse * (vit || 1);
     var vx = mx * V, vz = mz * V, dx, dz, d, p;
@@ -162,8 +182,30 @@
       if (c.s) { c.vy = R.saut; c.s = 0; ev |= 4; }
       else if (!c.d2) { c.vy = c.vy > R.saut2 ? c.vy : R.saut2; c.d2 = 1; ev |= 8; }
     }
-    var avant = c.s;
-    c.vy -= R.gravite * g * dt;
+    var avant = c.s, porte = 0;
+    // ascenseur : le pilote entré par le pied (ou déjà en train de monter) est porté jusqu'au palier, puis
+    // poussé vers la sortie ; celui qui tombe dans la colonne depuis le haut est repris au pied
+    if (A.asc.length) {
+      var as = ascenseurEn(A, c);
+      if (as && (c.y <= as.y + 0.6 || c.vy > 1)) {
+        if (c.y >= as.h - 0.05) {
+          if (c.vy > R.ascenseur * 0.5) ev |= 64;
+          var sx = F.sin(as.dl), sz = -F.cos(as.dl);
+          c.vx = sx * R.ascenseurSortie; c.vz = sz * R.ascenseurSortie;
+          if (c.vy < R.ascenseurHop) c.vy = R.ascenseurHop;
+          c.s = 0;
+        } else {
+          if (c.vy < R.ascenseur * 0.9) ev |= 32;
+          c.vy = c.vy > R.ascenseur ? c.vy - R.gravite * dt : R.ascenseur;
+          if (c.vy < R.ascenseur) c.vy = R.ascenseur;
+          // ramené doucement au milieu de la colonne
+          c.vx += ((as.x - c.x) * 6 - c.vx) * (dt * 4 > 1 ? 1 : dt * 4);
+          c.vz += ((as.z - c.z) * 6 - c.vz) * (dt * 4 > 1 ? 1 : dt * 4);
+          c.s = 0; c.d2 = 0; porte = 1;
+        }
+      }
+    }
+    if (!porte) c.vy -= R.gravite * g * dt;
     if (c.vy < -R.chuteMax) c.vy = -R.chuteMax;
     // sous-pas de 0,3 m au plus
     var v = abs(c.vx) + abs(c.vy) + abs(c.vz), n = Math.min(10, Math.max(1, Math.ceil(v * dt / 0.3))), e = dt / n;
@@ -261,11 +303,33 @@
     return best;
   }
 
+  // Portes automatiques fermées (po : état des portes, 1 = ouverte) : entrée du segment dans la première, ou max.
+  // Elles n'arrêtent jamais un pilote (une porte s'ouvre dès qu'il approche) : seulement les tirs des robots,
+  // les boules, les éclats et la vue des robots ; sur l'appareil, le rayon du joueur.
+  function rayonPortes(A, po, ox, oy, oz, dx, dy, dz, max) {
+    var best = max;
+    if (!po) return best;
+    for (var i = 0; i < A.portes.length; i++) {
+      if (po[i]) continue;
+      var t = rayonSolide(A.portes[i], ox, oy, oz, dx, dy, dz);
+      if (t < best) best = t;
+    }
+    return best;
+  }
+
   // Vue dégagée entre deux points ?
   function vueLibre(A, ax, ay, az, bx, by, bz) {
     var dx = bx - ax, dy = by - ay, dz = bz - az, d = F.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 0.01) return true;
     return rayon(A, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
+  }
+  // Vue dégagée, portes fermées comprises.
+  function vueLibreP(A, po, ax, ay, az, bx, by, bz) {
+    if (!vueLibre(A, ax, ay, az, bx, by, bz)) return false;
+    if (!po || !A.portes.length) return true;
+    var dx = bx - ax, dy = by - ay, dz = bz - az, d = F.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < 0.01) return true;
+    return rayonPortes(A, po, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
   }
 
   // Entrée d'un rayon dans un pilote debout en (px, py, pz) : corps (cylindre de 0,45 m jusqu'à 1,38 m)

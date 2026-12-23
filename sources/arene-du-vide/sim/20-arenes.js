@@ -11,6 +11,7 @@
   function Plan(id, borne, vide) {
     this.id = id; this.borne = borne; this.vide = vide;
     this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = []; this.hn = [];
+    this.asc = []; this.portes = []; this.dangers = [];
   }
   var PP = Plan.prototype;
   PP.bloc = function (x0, y0, z0, x1, y1, z1, m, sym) {
@@ -76,6 +77,29 @@
   PP.zone = function (x, y, z, r, sym) {
     this.zones.push({ x: x, y: y, z: z, r: r });
     if (sym) this.zones.push({ x: -x, y: y, z: -z, r: r });
+    return this;
+  };
+  // Ascenseur : colonne de rayon R.ascenseurRayon au pied (x, y, z) qui porte le pilote jusqu'à « haut »,
+  // puis le pousse vers dl (lacet) sur le palier du haut. La gaine reste vide (aucun solide dedans).
+  PP.ascenseur = function (x, y, z, haut, dl, sym) {
+    this.asc.push({ x: x, y: y, z: z, h: haut, r: R.ascenseurRayon, dl: dl });
+    if (sym) this.asc.push({ x: -x, y: y, z: -z, h: haut, r: R.ascenseurRayon, dl: angleNorm(dl + PI) });
+    return this;
+  };
+  // Porte automatique au sol (x, y, z) : panneau de largeur l et de hauteur h, dans le plan x (axe 'x') ou z.
+  // Elle ne gêne jamais la marche ; fermée, elle arrête les tirs, les boules, les souffles et les regards.
+  PP.porte = function (x, y, z, axe, l, h, sym) {
+    var ex = axe === 'x' ? l / 2 : 0.15, ez = axe === 'x' ? 0.15 : l / 2;
+    var d = { x0: x - ex, y0: y, z0: z - ez, x1: x + ex, y1: y + h, z1: z + ez, r: 0, h0: 0, h1: 0, m: 0, cx: x, cy: y, cz: z, axe: axe === 'x' ? 0 : 1 };
+    this.portes.push(d);
+    if (sym) this.portes.push({ x0: -d.x1, y0: d.y0, z0: -d.z1, x1: -d.x0, y1: d.y1, z1: -d.z0, r: 0, h0: 0, h1: 0, m: 0, cx: -x, cy: y, cz: -z, axe: d.axe });
+    return this;
+  };
+  // Zone dangereuse (0 lave, 1 acide, 2 plasma) : un pilote dont les pieds y sont perd de la vie à chaque pas.
+  PP.danger = function (x0, y0, z0, x1, y1, z1, sorte, sym) {
+    var d = { x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), s: sorte | 0 };
+    this.dangers.push(d);
+    if (sym) this.dangers.push({ x0: -d.x1, y0: d.y0, z0: -d.z1, x1: -d.x0, y1: d.y1, z1: -d.z0, s: d.s });
     return this;
   };
   // Lampe du décor (rendu seulement) : couleur et portée.
@@ -366,7 +390,8 @@
     var P = (DEFS[id] || DEFS.forge)();
     var A = {
       id: P.id, petite: !!P.petite, borne: P.borne, vide: P.vide, S: P.S, teles: P.teles, grav: P.grav,
-      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn
+      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn,
+      asc: P.asc, portes: P.portes, dangers: P.dangers, mouvant: P.mouvant | 0
     };
     batirGrille(A);
     // vitesse la plus forte qu'un corps peut prendre (contrôle des positions envoyées) : course, tremplins, recul
@@ -377,6 +402,7 @@
       var vp = F.sqrt(pd.vx * pd.vx + pd.vy * pd.vy + pd.vz * pd.vz) + 6;
       if (vp > A.vmax) A.vmax = vp;
     }
+    if (A.asc.length && R.ascenseur + R.ascenseurSortie + 6 > A.vmax) A.vmax = R.ascenseur + R.ascenseurSortie + 6;
     A.appE = [[], []];
     for (i = 0; i < A.app.length; i++) A.appE[A.app[i].e].push(i);
     ARENES[id] = A;

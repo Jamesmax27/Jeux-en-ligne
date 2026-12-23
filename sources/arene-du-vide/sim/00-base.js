@@ -127,7 +127,13 @@ window.JEL_SIM = (function () {
     // d'après le tick que l'appareil affichait ; le point touché doit être à moins de 3 m du pilote à ce moment-là
     historique: 30, ecartTir: 3,
     // robots
-    robotVoit: 90, robotVoitInvisible: 10
+    robotVoit: 90, robotVoitInvisible: 10,
+    // ascenseurs : colonne qui porte le pilote du pied au palier du haut (m/s), puis l'en sort vers le palier
+    ascenseur: 6.5, ascenseurRayon: 0.95, ascenseurSortie: 5, ascenseurHop: 3.5,
+    // portes automatiques : ouvertes tant qu'un pilote vivant est à moins de 4,5 m (2,6 m en hauteur)
+    porteDistance: 4.5, porteHauteur: 2.6,
+    // zones dangereuses (dégâts par tick, armure ignorée) : 0 lave, 1 acide, 2 plasma
+    danger: [3, 2, 4]
   };
 
   // Types d'ordres
