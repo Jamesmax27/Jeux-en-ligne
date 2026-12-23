@@ -105,7 +105,7 @@
       // cible encore protégée (elle vient d'apparaître) : pas de marque, des étincelles sur son bouclier
       if (M) for (let i = 0; i < 9; i++) M.particule(hx, hy, -hz, (Math.random() - 0.5) * 4, Math.random() * 2.5, (Math.random() - 0.5) * 4, 0.3, 0.1, 0.01, 0.55, 0.9, 1, 1, 3, 1);
     } else if (cible >= 0) {
-      marquer(zone === 1); jouerSon(zone === 1 ? 'tete' : 'touche');
+      marquer(zone === 1 ? 1 : 0); jouerSon(zone === 1 ? 'tete' : 'touche');
       AFF[cible].flash = 0.12;
     }
   }
@@ -331,12 +331,19 @@
     if (!M) return;
     for (let i = 0; i < 10; i++) M.particule(CORPS.x + (Math.random() - 0.5) * 0.4, CORPS.y + 0.6, -(CORPS.z + (Math.random() - 0.5) * 0.4), (Math.random() - 0.5), -3 - Math.random() * 3, (Math.random() - 0.5), 0.3, 0.2, 0.04, 0.5, 0.85, 1, 1, 0, 1);
   }
-  let marqueFin = 0;
-  function marquer(tete) {
-    const m = $('marque');
-    m.classList.add('vu'); m.classList.toggle('tete', !!tete);
-    marqueFin = performance.now() + 140;
-    vibrer(12);
+  // Marque du viseur : elle grossit à chaque touche rapprochée (série), rouge pour un tir à la tête,
+  // dorée et bien plus grande à l'élimination (sorte 0 corps, 1 tête, 2 élimination).
+  let marqueFin = 0, marqueSerie = 0, marqueDerniere = 0;
+  function marquer(sorte) {
+    const m = $('marque'), t = performance.now();
+    marqueSerie = t - marqueDerniere < 650 ? Math.min(marqueSerie + 1, 5) : 1;
+    marqueDerniere = t;
+    const ech = sorte === 2 ? 2.2 : 1 + 0.17 * (marqueSerie - 1) + (sorte === 1 ? 0.25 : 0);
+    m.style.transform = 'scale(' + ech.toFixed(2) + ')';
+    m.classList.add('vu'); m.classList.toggle('tete', sorte === 1); m.classList.toggle('elim', sorte === 2);
+    if (m.animate) m.animate([{ transform: 'scale(' + (ech * (sorte === 2 ? 1.6 : 1.35)).toFixed(2) + ')' }, { transform: 'scale(' + ech.toFixed(2) + ')' }], { duration: sorte === 2 ? 240 : 120, easing: 'ease-out' });
+    marqueFin = t + (sorte === 2 ? 560 : sorte === 1 ? 240 : 170);
+    if (sorte !== 2) vibrer(12);
   }
 
   // --- Sorties de la simulation : sons, effets, annonces --------------------------------------
@@ -376,7 +383,7 @@
         case 'touche':
           if (s.b === moi && s.a !== moi && s.c > 0) { HUD.degats = Math.min(1, HUD.degats + s.c / 60); jouerSon('aie'); vibrer(30); HUD.dirDegats = s.a; HUD.dirFin = performance.now() + 900; }
           else if (s.b === moi && s.c > 0) { HUD.degats = Math.min(1, HUD.degats + s.c / 90); }
-          if (s.a === moi && s.b !== moi && s.e === 2) { marquer(false); jouerSon('touche'); }
+          if (s.a === moi && s.b !== moi && s.e === 2) { marquer(0); jouerSon('touche'); }
           break;
         case 'protege': if (s.a === moi) jouerSon('protege'); break;
         case 'elim': surElimination(e, s.a, s.b, s.c, s.d); break;
@@ -390,6 +397,7 @@
         case 'objetRevient': { const ob = A.obj[s.a]; if (ob) { jouerSon('apparition', ob.x, ob.y, ob.z); apparitionVue(ob.x, ob.y, ob.z, COULEURS_OBJETS[ob.t] || [1, 1, 1]); } break; }
         case 'portail': if (s.a !== moi) { jouerSon('portail', s.b, s.c, s.d); eclatPortail(s.b, s.c, s.d); } break;
         case 'saut': if (s.a !== moi && AFF[s.a]) jouerSon(s.b === 2 ? 'double' : 'saut', AFF[s.a].x, AFF[s.a].y, AFF[s.a].z); break;
+        case 'porte': { const d = A.portes[s.a]; if (d) jouerSon(s.b ? 'porteOuvre' : 'porteFerme', d.cx, d.cy + 1.3, d.cz); break; }
         case 'equipe': ajouterFil(T('fil.equipe', { nom: nomDe(s.a), e: T('equipe.' + s.b) }), s.a === moi); break;
       }
     }
@@ -399,11 +407,11 @@
     const pos = v === moi ? [CORPS.x, CORPS.y, CORPS.z] : f && f.init ? [f.x, f.y, f.z] : null;
     if (pos) { desintegrer(pos[0], pos[1], pos[2], couleurPilote(e, v)); jouerSon('desintegration', pos[0], pos[1], pos[2]); }
     let texte;
-    if (a < 0 || a === v) texte = T(type === 9 ? 'fil.vide' : 'fil.seul', { v: nomDe(v) });
-    else texte = T(type === 9 ? 'fil.pousse' : type === 2 ? 'fil.boule' : zone === 1 ? 'fil.tete' : 'fil.rayon', { a: nomDe(a), v: nomDe(v) });
+    if (a < 0 || a === v) texte = T(type === 9 ? 'fil.vide' : type === 8 ? 'fil.danger' + (zone | 0) : 'fil.seul', { v: nomDe(v) });
+    else texte = T(type === 9 ? 'fil.pousse' : type === 8 ? 'fil.dangerPar' + (zone | 0) : type === 2 ? 'fil.boule' : zone === 1 ? 'fil.tete' : 'fil.rayon', { a: nomDe(a), v: nomDe(v) });
     ajouterFil(texte, v === moi || a === moi);
     if (a === moi && v !== moi) {
-      jouerSon('elim'); vibrer(40);
+      marquer(2); jouerSon('elim'); vibrer(40);
       montrerMessage(T('hud.elimine', { v: nomDe(v) }), 1500);
     }
     if (v === moi) {
@@ -509,7 +517,7 @@
     HUD.degats = Math.max(0, HUD.degats - dt * 1.6);
     $('voileDegats').style.opacity = String(HUD.degats * 0.85);
     $('voileInvisible').style.opacity = p.bo[O.B_INVISIBLE] > 0 ? '1' : '0';
-    if (marqueFin && maintenant > marqueFin) { $('marque').classList.remove('vu'); marqueFin = 0; }
+    if (marqueFin && maintenant > marqueFin) { $('marque').classList.remove('vu'); marqueFin = 0; marqueSerie = 0; }
     if (annonceFin && maintenant > annonceFin) { $('annonce').classList.add('pale'); annonceFin = 0; }
     if (messageFin && maintenant > messageFin) { $('message').textContent = ''; messageFin = 0; }
     // fil des éliminations
@@ -526,7 +534,7 @@
     if (mort) {
       $('mortTitre').textContent = T('mort.titre');
       const reste = Math.max(0, p.m * TICK);
-      const par = PRED.tueur >= 0 && PRED.tueur !== moi ? T('mort.par', { a: nomDe(PRED.tueur) }) : PRED.typeMort === 9 ? T('mort.vide') : '';
+      const par = PRED.tueur >= 0 && PRED.tueur !== moi ? T('mort.par', { a: nomDe(PRED.tueur) }) : PRED.typeMort === 9 ? T('mort.vide') : PRED.typeMort === 8 ? T('mort.danger') : '';
       $('mortTexte').textContent = (par ? par + ' · ' : '') + T('mort.retour', { s: reste.toFixed(1) });
     }
     // tableau des scores
