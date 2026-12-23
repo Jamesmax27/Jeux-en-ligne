@@ -102,10 +102,18 @@
   }
   function arenesPour(mode) { const i = O.INFOS[mode]; return i ? O.cartesPour(i.rg).map((n) => O.NOMS_ARENES[n]) : O.NOMS_ARENES.slice(); }
   function areneValable(mode, a) { return a === '*' || arenesPour(mode).indexOf(a) >= 0 ? a : '*'; }
+  // Bande de deux rangées qui défile de côté (doigt, molette, clavier) : la page reste courte sur téléphone.
   function pucesArenes(id, mode, actuelle, choisir, act) {
-    const z = $(id);
+    const z = $(id), defile = z.scrollLeft, premiere = !z.classList.contains('vignettes');
     vider(z);
     z.classList.add('vignettes');
+    if (premiere) z.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || z.scrollWidth <= z.clientWidth) return;
+      const avant = z.scrollLeft;
+      z.scrollLeft += e.deltaY;
+      if (z.scrollLeft !== avant) e.preventDefault();
+    }, { passive: false });
+    let choisie = null;
     for (const a of ['*'].concat(arenesPour(mode))) {
       const oui = a === actuelle;
       const b = creer('button', 'vign' + (a === '*' ? ' hasard' : '') + (oui ? ' choisi' : ''));
@@ -120,7 +128,14 @@
       b.appendChild(creer('span', 'nom', T(a === '*' ? 'arene.hasard' : 'arene.' + a)));
       b.addEventListener('click', () => { jouerSon('clic'); choisir(a); });
       z.appendChild(b);
+      if (oui) choisie = b;
     }
+    // la bande garde sa place ; une arène choisie hors de vue (choix gardé) y est amenée
+    z.scrollLeft = defile;
+    if (choisie) requestAnimationFrame(() => {
+      const g = choisie.offsetLeft, d = g + choisie.offsetWidth;
+      if (z.clientWidth && (g < z.scrollLeft || d > z.scrollLeft + z.clientWidth)) z.scrollLeft = Math.max(0, g - 8);
+    });
   }
   function peindreLibre() {
     const L = P.lib;

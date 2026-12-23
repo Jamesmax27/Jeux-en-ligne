@@ -6105,7 +6105,9 @@ ul { padding: 0; list-style: none; }
 .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .choix.trois { grid-template-columns: repeat(3, 1fr); }
 .choix .btn { font-size: 15px; padding: 8px 10px; }
-.choix.vignettes { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.choix.vignettes { position: relative; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-columns: 128px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--bord) transparent; }
+.choix.vignettes .vign { scroll-snap-align: start; }
+@media (min-width: 700px) { .choix.vignettes { grid-auto-columns: 146px; } }
 .vign { display: flex; flex-direction: column; padding: 0; min-height: 44px; overflow: hidden; border-radius: 10px; border: 2px solid var(--bord); background: var(--panneau2); color: var(--texte); cursor: pointer; text-align: left; font: inherit; }
 .vign .img { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #0b1322 center / cover no-repeat; color: var(--neon); }
 .vign.hasard .img { background: radial-gradient(circle at 30% 30%, rgba(70, 240, 255, 0.22), transparent 60%), radial-gradient(circle at 75% 70%, rgba(255, 79, 176, 0.2), transparent 55%), #0b1322; }
@@ -12519,10 +12521,18 @@ void main() {
   }
   function arenesPour(mode) { const i = O.INFOS[mode]; return i ? O.cartesPour(i.rg).map((n) => O.NOMS_ARENES[n]) : O.NOMS_ARENES.slice(); }
   function areneValable(mode, a) { return a === '*' || arenesPour(mode).indexOf(a) >= 0 ? a : '*'; }
+  // Bande de deux rangées qui défile de côté (doigt, molette, clavier) : la page reste courte sur téléphone.
   function pucesArenes(id, mode, actuelle, choisir, act) {
-    const z = $(id);
+    const z = $(id), defile = z.scrollLeft, premiere = !z.classList.contains('vignettes');
     vider(z);
     z.classList.add('vignettes');
+    if (premiere) z.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || z.scrollWidth <= z.clientWidth) return;
+      const avant = z.scrollLeft;
+      z.scrollLeft += e.deltaY;
+      if (z.scrollLeft !== avant) e.preventDefault();
+    }, { passive: false });
+    let choisie = null;
     for (const a of ['*'].concat(arenesPour(mode))) {
       const oui = a === actuelle;
       const b = creer('button', 'vign' + (a === '*' ? ' hasard' : '') + (oui ? ' choisi' : ''));
@@ -12537,7 +12547,14 @@ void main() {
       b.appendChild(creer('span', 'nom', T(a === '*' ? 'arene.hasard' : 'arene.' + a)));
       b.addEventListener('click', () => { jouerSon('clic'); choisir(a); });
       z.appendChild(b);
+      if (oui) choisie = b;
     }
+    // la bande garde sa place ; une arène choisie hors de vue (choix gardé) y est amenée
+    z.scrollLeft = defile;
+    if (choisie) requestAnimationFrame(() => {
+      const g = choisie.offsetLeft, d = g + choisie.offsetWidth;
+      if (z.clientWidth && (g < z.scrollLeft || d > z.scrollLeft + z.clientWidth)) z.scrollLeft = Math.max(0, g - 8);
+    });
   }
   function peindreLibre() {
     const L = P.lib;

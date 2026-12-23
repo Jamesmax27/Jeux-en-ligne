@@ -39,7 +39,9 @@ ul { padding: 0; list-style: none; }
 .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .choix.trois { grid-template-columns: repeat(3, 1fr); }
 .choix .btn { font-size: 15px; padding: 8px 10px; }
-.choix.vignettes { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.choix.vignettes { position: relative; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-columns: 128px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--bord) transparent; }
+.choix.vignettes .vign { scroll-snap-align: start; }
+@media (min-width: 700px) { .choix.vignettes { grid-auto-columns: 146px; } }
 .vign { display: flex; flex-direction: column; padding: 0; min-height: 44px; overflow: hidden; border-radius: 10px; border: 2px solid var(--bord); background: var(--panneau2); color: var(--texte); cursor: pointer; text-align: left; font: inherit; }
 .vign .img { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #0b1322 center / cover no-repeat; color: var(--neon); }
 .vign.hasard .img { background: radial-gradient(circle at 30% 30%, rgba(70, 240, 255, 0.22), transparent 60%), radial-gradient(circle at 75% 70%, rgba(255, 79, 176, 0.2), transparent 55%), #0b1322; }
