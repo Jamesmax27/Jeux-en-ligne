@@ -35,6 +35,10 @@
       var saut = 0;
       if ((m === L_SAUT || m === L_DOUBLE) && !sautFait && c.s) { saut = 1; sautFait = true; }
       else if (m === L_DOUBLE && !c.s && !c.d2 && c.vy < 1.5) saut = 1;
+      // corps posé, coincé contre un mur, sans saut à venir : le pas suivant redonnerait exactement le même
+      // état (la physique ne dépend que de lui et de la direction visée) ; l'essai ne réussira jamais.
+      // Arrêt aussitôt : même carte qu'en allant jusqu'au bout, un quart de calcul en moins dans les arènes fermées.
+      var px = c.x, py = c.y, pz = c.z, pvx = c.vx, pvz = c.vz, coince = c.s && !saut && c.vy === 0;
       var ev = mouvoir(A, c, DIR[0], DIR[1], saut, TICK, 1);
       t += TICK;
       if (ev & 3) {
@@ -49,6 +53,7 @@
       if (c.y < A.vide) return -1;
       if (!b.special && c.s && d < cible && abs(c.y - b.y) < 0.4) return t;
       if (m === L_MARCHE && !c.s && c.y < a.y - 0.8 && c.y < b.y - 0.8) return -1;   // la marche ne doit pas tomber
+      if (coince && ev === 0 && c.s && c.vy === 0 && c.x === px && c.y === py && c.z === pz && c.vx === pvx && c.vz === pvz && ((m !== L_SAUT && m !== L_DOUBLE) || sautFait)) return -1;
     }
     return -1;
   }

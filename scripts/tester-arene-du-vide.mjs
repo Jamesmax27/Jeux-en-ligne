@@ -30,6 +30,8 @@
 //   8. Défis      : objectifs des étoiles possibles ; chaque défi gagné par un
 //                   robot difficile à la place du joueur (quelques graines).
 //   9. Textes     : mêmes clés et mêmes {variables} dans les 5 langues.
+//  10. Code       : aucune fonction déclarée deux fois dans la portée commune
+//                   (la seconde remplacerait la première sans erreur).
 // ==========================================================================
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -121,11 +123,31 @@ for (const id of O.NOMS_ARENES) {
   const r = controlerArene(O, id);
   verifier(`${id} : objectifs joignables, drapeaux sans portail, symétrie`, !r.fautes.length, r.fautes.length ? r.fautes.slice(0, 6).join(' ; ') : `${r.nav.P.length} points de navigation, ${r.A.teles.length} portails, ${r.A.pads.length} tremplins`);
 }
-for (const id of ['temple', 'epave']) {
-  const A = O.arene(id);
-  verifier(`${id} : gravité faible`, A.grav.some((g) => g.g < 1), A.grav.map((g) => f2(g.g)).join(', '));
+for (const id of ['temple', 'epave', 'chute', 'vaisseau']) {
+  const A = O.NOMS_ARENES.includes(id) ? O.arene(id) : null;
+  verifier(`${id} : gravité faible`, A && A.grav.some((g) => g.g < 1), A ? A.grav.map((g) => f2(g.g)).join(', ') : 'arène absente');
 }
-verifier('six arènes, déclarées comme cartes', O.NOMS_ARENES.length === 6 && SIM.cartes.length === 6, SIM.cartes.join(', '));
+verifier('21 arènes, déclarées comme cartes', O.NOMS_ARENES.length === 21 && SIM.cartes.length === 21 && SIM.cartes.every((c, i) => c === O.NOMS_ARENES[i]), SIM.cartes.join(', '));
+// Règles de chaque arène (décision du propriétaire) : le drapeau dans les 6 premières et dans les arènes à deux
+// bases ; des zones partout ailleurs. Une arène qui n'a pas la règle demandée est remplacée, d'après la graine.
+{
+  const drap = O.cartesPour(O.RG_DRAP).map((i) => O.NOMS_ARENES[i]), zone = O.cartesPour(O.RG_ZONE).map((i) => O.NOMS_ARENES[i]);
+  const sansRegle = O.NOMS_ARENES.filter((id) => !drap.includes(id) && !zone.includes(id));
+  verifier('drapeau dans les 6 premières arènes', O.NOMS_ARENES.slice(0, 6).every((id) => drap.includes(id)), `drapeau : ${drap.join(', ')}`);
+  verifier('arènes sans drapeau : des zones', !sansRegle.length, sansRegle.length ? `sans règle : ${sansRegle.join(', ')}` : `zones : ${zone.length} arènes`);
+  const fautes = [];
+  for (const [mode, l] of [['e2drap', drap], ['e2zone', zone]]) {
+    for (const carte of O.NOMS_ARENES) for (const graine of [7, 4242, 90001]) {
+      const a = new TR.Simulation(SIM, graine, TR.configMode(SIM, { mode, carte, niveau: 2 }, 1, graine)).etat.ar;
+      const b = new TR.Simulation(SIM, graine, TR.configMode(SIM, { mode, carte, niveau: 2 }, 1, graine)).etat.ar;
+      const nom = O.NOMS_ARENES[a];
+      if (a !== b) fautes.push(`${mode} ${carte} : remplacement différent d'un appareil à l'autre`);
+      else if (!l.includes(nom)) fautes.push(`${mode} ${carte} → ${nom}, sans la règle`);
+      else if (l.includes(carte) && nom !== carte) fautes.push(`${mode} ${carte} → ${nom} sans raison`);
+    }
+  }
+  verifier('arène sans la règle remplacée par une arène qui l\'a, d\'après la graine', !fautes.length, fautes.slice(0, 4).join(' ; '));
+}
 
 // --------------------------------------------------------------------------
 console.log('2. Physique');
@@ -389,6 +411,25 @@ console.log('9. Textes');
     for (const k of Object.keys(t)) if (!(k in ref)) fautes.push(`${l} : ${k} en trop`);
   }
   verifier('mêmes clés et mêmes {variables} dans les 5 langues', !fautes.length, fautes.length ? fautes.slice(0, 8).join(' ; ') : `${Object.keys(ref).length} clés`);
+}
+
+// --------------------------------------------------------------------------
+console.log('10. Code');
+{
+  // Les fichiers jeu/NN-*.js (et sim/NN-*.js) sont mis bout à bout dans une seule fonction : deux fonctions
+  // du même nom ne font aucune erreur, la seconde remplace la première partout. Une seule déclaration par nom.
+  const doubles = [];
+  for (const id of ['jel-sim', 'av-jeu']) {
+    const b = new RegExp(`<script id="${id}">([\\s\\S]*?)<\\/script>`).exec(page);
+    if (!b) { doubles.push(`${id} introuvable`); continue; }
+    const vus = new Map();
+    for (const m of b[1].matchAll(/^  (?:async )?function\s+([A-Za-z_$][\w$]*)|^  (?:const|let|var)\s+([A-Za-z_$][\w$]*)/gm)) {
+      const n = m[1] || m[2];
+      vus.set(n, (vus.get(n) || 0) + 1);
+    }
+    for (const [n, k] of vus) if (k > 1) doubles.push(`${id} : ${n} (${k} fois)`);
+  }
+  verifier('aucun nom déclaré deux fois dans la portée commune', !doubles.length, doubles.join(' ; '));
 }
 
 console.log(`\n${echecs ? `Arène du Vide : ${echecs} contrôle(s) en échec.` : 'Arène du Vide : tout est bon.'} (${((performance.now() - debut) / 1000).toFixed(0)} s)`);
