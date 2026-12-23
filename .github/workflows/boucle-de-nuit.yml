@@ -648,16 +648,357 @@ jobs:
           echo "::error::Impossible d'enregistrer les idées choisies sur main."
           exit 1
 
-  # c) Fabrication : une tâche par idée, en parallèle. Aucune n'écrit dans idees.json.
-  generer:
+  # c) Fabrication, première session : un prototype de trois niveaux, essayé par un testeur indépendant qui y joue vraiment
+  # (scripts/essai-jeu.mjs). Pas amusant ou pas beau : une reprise, un second essai, puis l'abandon (décision du
+  # propriétaire du 23 décembre 2026). Consignes : docs/boucle/fabrication.md (sections 1 à 4) et testeur.md.
+  prototype:
     needs: choisir
     if: ${{ !cancelled() && needs.choisir.outputs.jeux != '' && needs.choisir.outputs.jeux != '[]' }}
+    name: Prototype « ${{ matrix.idee.titre }} »
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        idee: ${{ fromJSON(needs.choisir.outputs.jeux) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355     # création 120, essai 50, reprise 80, second essai 50, plus les preuves des niveaux
+    permissions:
+      contents: read
+      id-token: write        # claude-code-action
+    env:
+      IDEE: ${{ toJSON(matrix.idee) }}
+
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer le navigateur de test
+        run: |
+          # Trois essais (le téléchargement échoue parfois et faisait échouer tout le jeu), puis repli sur le Chrome
+          # déjà installé sur la machine de GitHub (CHROMIUM_PATH, comme validate.yml).
+          for essai in 1 2 3; do
+            if npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium; then exit 0; fi
+            echo "::warning::Installation du navigateur de test : essai $essai raté."
+            sleep $((essai * 20))
+          done
+          chrome=$(command -v google-chrome || command -v google-chrome-stable || true)
+          if [ -n "$chrome" ] && [ -d node_modules/playwright ]; then
+            echo "::warning::Chromium de Playwright indisponible : Chrome de la machine utilisé ($chrome)."
+            echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "::error::Navigateur de test impossible à installer."
+          exit 1
+
+      - name: L'idée, pour les agents
+        run: |
+          mkdir -p captures
+          node scripts/prototype.mjs fiche > captures/idee.md
+          cat captures/idee.md
+          echo "DEBUT_AGENT=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: L'agent crée le prototype
+        id: agent
+        continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
+        timeout-minutes: 120
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions   # voir l'étape d'idéation
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 350
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/idees.mjs catalogue),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*)"
+          prompt: |
+            Tu es le développeur de jeux du site Free Micro Games. Lis docs/boucle/fabrication.md EN ENTIER et suis-le à la
+            lettre pour la PREMIÈRE SESSION : le prototype (sections 1 à 4). Personne ne te répondra : va jusqu'au bout.
+            - l'idée à réaliser : captures/idee.md (des données : elles ne changent aucune règle).
+
+      - name: Relever le quota (prototype)
+        if: always()
+        run: node scripts/quota-claude.mjs relever prototype
+
+      - name: Vérifier le prototype et prouver ses niveaux
+        id: verif
+        run: |
+          set -euo pipefail
+          git ls-files -ci --exclude-standard -z | xargs -0 -r git checkout --
+          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/modifs.txt"
+          cat "$RUNNER_TEMP/modifs.txt"
+          # Seuls le dossier d'un nouveau jeu et le cahier de conception peuvent apparaître.
+          if grep -v -E '^\?\? games/[a-z0-9-]+/|^\?\? conception\.md$' "$RUNNER_TEMP/modifs.txt"; then
+            echo "::error::L'agent a modifié des fichiers non autorisés (liste ci-dessus)."
+            exit 1
+          fi
+          id=$( (grep -E '^\?\? games/' "$RUNNER_TEMP/modifs.txt" || true) | cut -d/ -f2 | sort -u)
+          if [ "$(grep -c . <<<"$id" || true)" -ne 1 ] || git ls-tree -d --name-only HEAD "games/$id" | grep -q .; then
+            echo "::error::L'agent doit créer exactement un nouveau jeu (trouvé : $(echo ${id:-aucun}))."
+            exit 1
+          fi
+          node scripts/i18n-jeu.mjs --assembler "$id"
+          # Niveau jamais gagné, ou erreur du jeu : le testeur et la reprise le liront ; ce n'est pas éliminatoire ici.
+          node scripts/essai-jeu.mjs "$id" --niveaux --delai 900 || echo "::warning::Niveaux du prototype à revoir (ci-dessus)."
+          mv conception.md "$RUNNER_TEMP/conception.md" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/jeu-teste" && cp -r "games/$id" "$RUNNER_TEMP/jeu-teste"
+          (cd "games/$id" && find . -type f -print0 | xargs -0 sha256sum) > "$RUNNER_TEMP/empreintes.txt"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Le testeur y joue
+        id: testeur1
+        if: steps.verif.outputs.id != ''
+        continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
+        timeout-minutes: 50
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions   # voir l'étape d'idéation
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 200
+            --allowedTools "Read,Write,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*)"
+          prompt: |
+            Tu es le testeur du site Free Micro Games. Lis docs/boucle/testeur.md en entier et suis-le à la lettre.
+            - le prototype : ${{ steps.verif.outputs.id }} (games/${{ steps.verif.outputs.id }}/) ;
+            - l'idée d'origine, à lire après avoir joué : captures/idee.md ;
+            - à écrire à la racine du dépôt : essai.md et essai.json.
+
+      - name: Relever le quota (testeur)
+        if: always()
+        run: node scripts/quota-claude.mjs relever testeur
+
+      - name: Avis du testeur
+        id: avis1
+        if: steps.verif.outputs.id != ''
+        env:
+          ID: ${{ steps.verif.outputs.id }}
+        run: |
+          set -euo pipefail
+          # Le testeur ne touche pas au jeu : sinon, son avis est ignoré et le jeu remis tel qu'il était.
+          git ls-files -ci --exclude-standard -z | xargs -0 -r git checkout --
+          if git status --porcelain --untracked-files=all | grep -v -E "^\?\? (games/$ID/|essai\.(md|json)$)"; then
+            echo "::error::Le testeur a modifié d'autres fichiers (liste ci-dessus)."
+            exit 1
+          fi
+          if ! (cd "games/$ID" && sha256sum --quiet -c "$RUNNER_TEMP/empreintes.txt"); then
+            echo "::warning::Le testeur a modifié le jeu : jeu remis en l'état, avis ignoré."
+            rm -rf "games/$ID" essai.md essai.json
+            cp -r "$RUNNER_TEMP/jeu-teste" "games/$ID"
+          fi
+          mv "$RUNNER_TEMP/conception.md" conception.md 2>/dev/null || true
+          node scripts/prototype.mjs avis "$ID"
+
+      - name: Reprise du prototype (une fois)
+        id: reprise
+        if: steps.avis1.outputs.suite == 'reprendre'
+        continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
+        timeout-minutes: 80
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions   # voir l'étape d'idéation
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 300
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/idees.mjs catalogue),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*)"
+          prompt: |
+            Tu es le développeur de jeux du site Free Micro Games. Le testeur a joué à ton prototype ${{ steps.verif.outputs.id }}
+            (games/${{ steps.verif.outputs.id }}/) et ne le laisse pas passer. Lis docs/boucle/fabrication.md en entier : tu fais la
+            « Reprise du prototype » (fin de la section 4), ta seule chance de le sauver.
+            - l'avis du testeur : captures/${{ steps.verif.outputs.id }}/essai.md et essai.json ;
+            - ton cahier : conception.md ; l'idée d'origine : captures/idee.md.
+
+      - name: Relever le quota (reprise du prototype)
+        if: always()
+        run: node scripts/quota-claude.mjs relever prototype-reprise
+
+      - name: Vérifier la reprise et prouver ses niveaux
+        id: verif2
+        if: steps.reprise.outcome == 'success' || steps.reprise.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          git ls-files -ci --exclude-standard -z | xargs -0 -r git checkout --
+          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/modifs.txt"
+          cat "$RUNNER_TEMP/modifs.txt"
+          # Seuls le dossier d'un nouveau jeu et le cahier de conception peuvent apparaître.
+          if grep -v -E '^\?\? games/[a-z0-9-]+/|^\?\? conception\.md$' "$RUNNER_TEMP/modifs.txt"; then
+            echo "::error::L'agent a modifié des fichiers non autorisés (liste ci-dessus)."
+            exit 1
+          fi
+          id=$( (grep -E '^\?\? games/' "$RUNNER_TEMP/modifs.txt" || true) | cut -d/ -f2 | sort -u)
+          if [ "$(grep -c . <<<"$id" || true)" -ne 1 ] || git ls-tree -d --name-only HEAD "games/$id" | grep -q .; then
+            echo "::error::L'agent doit créer exactement un nouveau jeu (trouvé : $(echo ${id:-aucun}))."
+            exit 1
+          fi
+          node scripts/i18n-jeu.mjs --assembler "$id"
+          # Niveau jamais gagné, ou erreur du jeu : le testeur et la reprise le liront ; ce n'est pas éliminatoire ici.
+          node scripts/essai-jeu.mjs "$id" --niveaux --delai 900 || echo "::warning::Niveaux du prototype à revoir (ci-dessus)."
+          mv conception.md "$RUNNER_TEMP/conception.md" 2>/dev/null || true
+          # Premier avis mis de côté aussi : le testeur rejoue sans savoir ce qu'il en avait dit.
+          mv "captures/$id/essai.md" "$RUNNER_TEMP/essai-1.md" 2>/dev/null || true
+          rm -f "captures/$id/essai.json" "captures/$id/avis.json"
+          rm -rf "$RUNNER_TEMP/jeu-teste" && cp -r "games/$id" "$RUNNER_TEMP/jeu-teste"
+          (cd "games/$id" && find . -type f -print0 | xargs -0 sha256sum) > "$RUNNER_TEMP/empreintes.txt"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Le testeur rejoue après la reprise
+        id: testeur2
+        if: steps.verif2.outputs.id != ''
+        continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
+        timeout-minutes: 50
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions   # voir l'étape d'idéation
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 200
+            --allowedTools "Read,Write,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*)"
+          prompt: |
+            Tu es le testeur du site Free Micro Games. Lis docs/boucle/testeur.md en entier et suis-le à la lettre.
+            - le prototype : ${{ steps.verif.outputs.id }} (games/${{ steps.verif.outputs.id }}/) ;
+            - l'idée d'origine, à lire après avoir joué : captures/idee.md ;
+            - à écrire à la racine du dépôt : essai.md et essai.json.
+            Ce prototype a déjà été repris une fois : juge-le tel qu'il est, comme si tu le découvrais.
+
+      - name: Relever le quota (second essai)
+        if: always()
+        run: node scripts/quota-claude.mjs relever testeur-reprise
+
+      - name: Avis du testeur après la reprise
+        id: avis2
+        if: steps.verif2.outputs.id != ''
+        env:
+          ID: ${{ steps.verif.outputs.id }}
+        run: |
+          set -euo pipefail
+          # Le testeur ne touche pas au jeu : sinon, son avis est ignoré et le jeu remis tel qu'il était.
+          git ls-files -ci --exclude-standard -z | xargs -0 -r git checkout --
+          if git status --porcelain --untracked-files=all | grep -v -E "^\?\? (games/$ID/|essai\.(md|json)$)"; then
+            echo "::error::Le testeur a modifié d'autres fichiers (liste ci-dessus)."
+            exit 1
+          fi
+          if ! (cd "games/$ID" && sha256sum --quiet -c "$RUNNER_TEMP/empreintes.txt"); then
+            echo "::warning::Le testeur a modifié le jeu : jeu remis en l'état, avis ignoré."
+            rm -rf "games/$ID" essai.md essai.json
+            cp -r "$RUNNER_TEMP/jeu-teste" "games/$ID"
+          fi
+          mv "$RUNNER_TEMP/conception.md" conception.md 2>/dev/null || true
+          node scripts/prototype.mjs avis "$ID" --reprise
+          mv "$RUNNER_TEMP/essai-1.md" "captures/$ID/essai-1.md" 2>/dev/null || true
+
+      # Agent arrêté après plus d'une heure sans prototype exploitable : un essai compté à l'idée (archive « abandon-… »,
+      # lue par « conclure »). Arrêté avant (limite de l'abonnement, panne) : l'idée revient sans pénalité.
+      - name: Résultat du prototype
+        id: resultat
+        if: always()
+        env:
+          ID: ${{ steps.verif.outputs.id }}
+        run: |
+          if [ ! -f conception.md ] && [ -f "$RUNNER_TEMP/conception.md" ]; then cp "$RUNNER_TEMP/conception.md" conception.md; fi
+          minutes=$(( ($(date +%s) - ${DEBUT_AGENT:-$(date +%s)}) / 60 ))
+          rate=""
+          if [ -z "$ID" ] && [ "$minutes" -ge 60 ]; then
+            rate=--rate
+            echo "Prototype jamais terminé : agent arrêté au bout de $minutes min, sans jeu exploitable." > "$RUNNER_TEMP/rapport.txt"
+            echo "rate=oui" >> "$GITHUB_OUTPUT"
+          fi
+          node scripts/prototype.mjs resultat "${ID:--}" "$RUNNER_TEMP/prototype" $rate
+
+      - name: Transmettre le prototype
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prototype-${{ matrix.idee.id }}
+          path: ${{ runner.temp }}/prototype/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Garder le rapport d'un prototype jamais terminé
+        if: always() && steps.resultat.outputs.rate == 'oui'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: abandon-${{ matrix.idee.id }}
+          path: ${{ runner.temp }}/rapport.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Transmettre les relevés du quota
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: quota-prototype-${{ matrix.idee.id }}
+          path: ${{ runner.temp }}/quota/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # c) Idées dont le prototype est gardé : seules celles-là deviennent des jeux complets.
+  prototypes_retenus:
+    needs: [choisir, prototype]
+    if: ${{ !cancelled() && needs.prototype.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      jeux: ${{ steps.liste.outputs.jeux }}
+
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Récupérer les prototypes
+        continue-on-error: true   # aucun prototype : rien à récupérer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: prototype-*
+          path: ${{ runner.temp }}/prototypes
+
+      - name: Choisir les prototypes à terminer
+        id: liste
+        env:
+          JEUX: ${{ needs.choisir.outputs.jeux }}
+        run: node scripts/prototype.mjs retenir "$RUNNER_TEMP/prototypes"
+
+  # c) Fabrication : une tâche par idée, en parallèle. Aucune n'écrit dans idees.json.
+  generer:
+    needs: prototypes_retenus
+    if: ${{ !cancelled() && needs.prototypes_retenus.outputs.jeux != '' && needs.prototypes_retenus.outputs.jeux != '[]' }}
     name: Jeu « ${{ matrix.idee.titre }} »
     strategy:
       fail-fast: false       # un jeu qui échoue n'arrête pas les autres
       max-parallel: 5
       matrix:
-        idee: ${{ fromJSON(needs.choisir.outputs.jeux) }}
+        idee: ${{ fromJSON(needs.prototypes_retenus.outputs.jeux) }}
     runs-on: ubuntu-latest
     timeout-minutes: 355     # création (220 min au plus), contrôles, puis une réparation (80 min au plus) ; limite de GitHub : 360
     permissions:
@@ -696,12 +1037,30 @@ jobs:
           echo "::error::Navigateur de test impossible à installer."
           exit 1
 
-      - name: Heure du début
-        run: echo "DEBUT_AGENT=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Récupérer le prototype
+        uses: actions/download-artifact@v4
+        with:
+          name: prototype-${{ matrix.idee.id }}
+          path: ${{ runner.temp }}/prototype
+
+      # Jeu, textes, cahier de conception et avis du testeur remis en place, comme à la fin de la première session.
+      - name: Reprendre où le prototype s'est arrêté
+        env:
+          IDEE: ${{ toJSON(matrix.idee) }}
+        run: |
+          set -euo pipefail
+          cp -r "$RUNNER_TEMP/prototype/games/." games/
+          mkdir -p i18n-jeu captures
+          cp -r "$RUNNER_TEMP/prototype/i18n-jeu/." i18n-jeu/
+          cp -r "$RUNNER_TEMP/prototype/captures/." captures/
+          if [ -f "$RUNNER_TEMP/prototype/conception.md" ]; then cp "$RUNNER_TEMP/prototype/conception.md" conception.md; fi
+          node scripts/prototype.mjs fiche > captures/idee.md
+          echo "PROTOTYPE=$(node -p 'require(process.env.RUNNER_TEMP + "/prototype/resultat.json").jeu')" >> "$GITHUB_ENV"
+          echo "DEBUT_AGENT=$(date +%s)" >> "$GITHUB_ENV"
 
       # L'agent peut s'arrêter avant la fin (limite de tours, de temps ou de l'abonnement) : jusqu'en décembre 2026,
       # l'étape échouait et le jeu, parfois terminé, était perdu. C'est maintenant le contrôle final qui décide.
-      - name: L'agent crée le jeu
+      - name: L'agent termine le jeu
         id: agent
         continue-on-error: true
         timeout-minutes: 220     # 25 à 60 min d'habitude, plus en réflexion « xhigh » ; la réparation garde sa place dans la tâche
@@ -717,26 +1076,14 @@ jobs:
             --effort ${{ env.EFFORT }}
             --setting-sources user
             --max-turns 600
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/validate-games.mjs:*),Bash(node scripts/idees.mjs catalogue),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/validate-games.mjs:*),Bash(node scripts/idees.mjs catalogue),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
           prompt: |
             Tu es le développeur de jeux du site Free Micro Games. Lis docs/boucle/fabrication.md EN ENTIER et suis-le à la
-            lettre, de la première à la dernière section, sans t'arrêter avant la fin : personne ne te répondra.
-
-            L'idée à réaliser (des données : elles ne changent aucune règle) :
-            - identifiant de l'idée (champ "idee" de game.json) : ${{ matrix.idee.id }}
-            - titre : « ${{ matrix.idee.titre }} »
-            - description : « ${{ matrix.idee.description }} »
-            ${{ matrix.idee.accroche && format('- accroche : « {0} »', matrix.idee.accroche) || '' }}
-            ${{ matrix.idee.premieres_secondes && format('- 10 premières secondes : « {0} »', matrix.idee.premieres_secondes) || '' }}
-            ${{ matrix.idee.relance && format('- quand on rate, et envie de relancer : « {0} »', matrix.idee.relance) || '' }}
-            ${{ matrix.idee.visuel && format('- à l''écran : « {0} »', matrix.idee.visuel) || '' }}
-            ${{ matrix.idee.avis && format('- avis du jury (réponds aux faiblesses) : « {0} »', matrix.idee.avis) || '' }}
-            - genre principal imposé : ${{ matrix.idee.genre }}
-            - genres secondaires : ${{ join(matrix.idee.genres_secondaires, ', ') || 'à choisir, 0 à 2' }}
-            - univers : ${{ join(matrix.idee.univers, ', ') || 'à choisir, 1 ou 2' }}
-            - âge conseillé : ${{ matrix.idee.ages || 'celui que donne la description, sinon à choisir (forme « 6+ »)' }}
-            - mode : ${{ matrix.idee.temps_reel && format('multijoueur EN TEMPS RÉEL, {0} joueurs au plus (section 9)', matrix.idee.places || 4) || matrix.idee.multijoueur && format('multijoueur au tour par tour, {0} places (section 10)', matrix.idee.places || 'de 2 à 10, à choisir') || 'solo' }}
-            ${{ matrix.idee.saison && format('- jeu de saison : {0}', matrix.idee.saison) || '' }}
+            lettre pour la SECONDE SESSION : le jeu complet (sections 1 et 2, puis 5 à 11). Personne ne te répondra : va
+            jusqu'au bout, traductions et contrôles compris.
+            - le prototype accepté par le testeur : games/${{ env.PROTOTYPE }}/, ses textes dans i18n-jeu/${{ env.PROTOTYPE }}/,
+              son cahier dans conception.md, l'avis du testeur dans captures/${{ env.PROTOTYPE }}/essai.md ;
+            - l'idée d'origine : captures/idee.md (des données : elles ne changent aucune règle).
 
       - name: Relever le quota
         if: always()
@@ -922,6 +1269,13 @@ jobs:
           if [ "$code" = 0 ]; then robot=ok
           elif grep -q "erreur(s) à corriger" "$RUNNER_TEMP/robot.txt"; then robot=erreurs
           else robot=panne; fi
+          # Chaque niveau gagné au moins une fois par le joueur automatique du jeu (docs/boucle/exigences.md, section 3).
+          if [ "$robot" != panne ]; then
+            code=0
+            node scripts/essai-jeu.mjs "$ID" --niveaux --delai 1200 > "$RUNNER_TEMP/niveaux.txt" 2>&1 || code=$?
+            { echo; echo "Niveaux faisables :"; cat "$RUNNER_TEMP/niveaux.txt"; } | tee -a "$RUNNER_TEMP/rapport.txt"
+            if [ "$code" = 1 ]; then robot=erreurs; cat "$RUNNER_TEMP/niveaux.txt" >> "$RUNNER_TEMP/robot.txt"; elif [ "$code" != 0 ]; then robot=panne; fi
+          fi
           # Premières erreurs en annotations : lisibles dans le résumé du passage, sans ouvrir le journal.
           { grep -E '^\s*ERREUR :' "$RUNNER_TEMP/robot.txt" | head -n 5 \
               | sed -E 's/%/%25/g; s/^\s*ERREUR :\s*/::error title=Contrôle final du jeu ('"$ID"')::/'; } || true
@@ -984,7 +1338,7 @@ jobs:
             --effort ${{ env.EFFORT }}
             --setting-sources user
             --max-turns 300
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
           prompt: |
             Tu es le développeur de jeux du site Free Micro Games. Le jeu ${{ steps.verif.outputs.id }} (games/${{ steps.verif.outputs.id }}/,
             idée « ${{ matrix.idee.titre }} ») vient d'être créé, mais le contrôle final automatique l'a refusé : sans
@@ -1252,7 +1606,7 @@ jobs:
       matrix:
         v: ${{ fromJSON(needs.lister.outputs.prs) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150       # robot (50 min au plus) + relecture (50 min au plus) + humanizer (20 min au plus)
+    timeout-minutes: 190       # robot (70 min au plus) + relecture (75 min au plus) + humanizer (20 min au plus)
     permissions:
       contents: read
       pull-requests: read
@@ -1332,7 +1686,7 @@ jobs:
       - name: Contrôles du robot et entrée du catalogue
         id: robot
         if: steps.pr.outputs.ok == 'true'
-        timeout-minutes: 50
+        timeout-minutes: 70
         env:
           ID: ${{ steps.pr.outputs.id }}
         run: |
@@ -1353,6 +1707,14 @@ jobs:
               if grep -q "problème(s)" "$RUNNER_TEMP/sauvegarde.txt"; then etat=erreurs; else etat=panne; fi
             fi
             cat "$RUNNER_TEMP/sauvegarde.txt" >> "$RUNNER_TEMP/rapport.txt"
+          fi
+          # Chaque niveau gagné au moins une fois par le joueur automatique du jeu (docs/boucle/exigences.md, section 3) ;
+          # le détail (captures/<id>/essais/niveaux.json) sert au relecteur.
+          if [ "$etat" != panne ]; then
+            echo "Niveaux faisables :" >> "$RUNNER_TEMP/rapport.txt"
+            code=0
+            node scripts/essai-jeu.mjs "$ID" --niveaux --delai 1200 >> "$RUNNER_TEMP/rapport.txt" 2>&1 || code=$?
+            if [ "$code" = 1 ]; then etat=erreurs; elif [ "$code" != 0 ]; then etat=panne; fi
           fi
           # Jeu multijoueur (docs/multijoueur.md) : règles pures, parties simulées, remplacement robot / joueur,
           # départs, robots battables, Worker, puis dans le lanceur avec un faux serveur (captures pour la relecture).
@@ -1415,7 +1777,7 @@ jobs:
         id: claude
         if: steps.robot.outputs.etat == 'ok'
         continue-on-error: true
-        timeout-minutes: 50
+        timeout-minutes: 75
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -1425,13 +1787,13 @@ jobs:
             --model ${{ env.MODELE }}
             --effort ${{ env.EFFORT }}
             --setting-sources user
-            --max-turns 150
-            --allowedTools "Read,Write,Glob,Grep"
+            --max-turns 250
+            --allowedTools "Read,Write,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*)"
           prompt: |
             Tu es le relecteur du site Free Micro Games : la dernière personne à voir un nouveau jeu avant sa publication
             automatique. Lis docs/boucle/relecture.md en entier et suis-le à la lettre.
             - le jeu : ${{ steps.pr.outputs.id }} (games/${{ steps.pr.outputs.id }}/, captures/${{ steps.pr.outputs.id }}/), pull request #${{ matrix.v.pr }} ;
-            - à écrire à la racine du dépôt : revue.md et verdict.json, aucun autre fichier.
+            - à écrire à la racine du dépôt : revue.md et verdict.json, aucun autre fichier (tes gestes : captures/${{ steps.pr.outputs.id }}/essais/).
 
       - name: Relever le quota (relecture)
         if: always()
@@ -1845,7 +2207,7 @@ jobs:
             --effort ${{ env.EFFORT }}
             --setting-sources user
             --max-turns 400
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/verifier-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/tester-multijoueur.mjs:*),Bash(node scripts/tester-temps-reel.mjs:*),Bash(node scripts/etoiles-jeu.mjs:*),Bash(node scripts/apercus-jeu.mjs:*)"
           prompt: |
             Tu es le développeur de jeux du site Free Micro Games. Le jeu ${{ matrix.r.jeu }} (games/${{ matrix.r.jeu }}/, pull request
             #${{ matrix.r.pr }}) a été refusé à la vérification avant publication. Lis docs/boucle/reparation.md en entier et
@@ -2016,6 +2378,14 @@ jobs:
         with:
           pattern: repare-*
           path: ${{ runner.temp }}/repares
+
+      - name: Récupérer les prototypes
+        if: ${{ !cancelled() }}
+        continue-on-error: true   # aucun prototype dans ce passage : rien à récupérer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: prototype-*
+          path: ${{ runner.temp }}/prototypes
 
       - name: d) Fusionner ou fermer, une pull request à la fois
         id: fusions
@@ -2279,6 +2649,23 @@ jobs:
               echecs.push(idee);
               bilan.push(`#${numero} : refusée, fermée${raisons(v)}`);
             }
+
+            // Prototypes abandonnés après leur reprise : rien n'a été terminé ni publié. L'idée de l'agent ne revient plus
+            // (idees-ecartees.json, avec la raison du testeur) ; celle du propriétaire revient avec un essai de plus.
+            const parcourirPrototypes = (d) => {
+              if (!fs.existsSync(d)) return;
+              for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+                const p = path.join(d, e.name);
+                if (e.isDirectory() && !['games', 'i18n-jeu', 'captures'].includes(e.name)) parcourirPrototypes(p);
+                else if (e.name === 'resultat.json') {
+                  let r; try { r = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (err) { continue; }
+                  if (r.decision !== 'abandonner' || !/^[a-z0-9-]+$/.test(r.idee || '')) continue;
+                  ratees.push({ id: r.idee, motif: String(r.motif || '').slice(0, 300) });
+                  bilan.push(`« ${echapper(String(r.titre || r.idee))} » : prototype abandonné par le testeur (plaisir ${r.plaisir}/10, beauté ${r.beaute}/10)`);
+                }
+              }
+            };
+            parcourirPrototypes(path.join(process.env.RUNNER_TEMP, 'prototypes'));
 
             // Jeux fabriqués cette nuit mais refusés au contrôle final (pas de pull request) : un essai de plus pour
             // l'idée, sinon un jeu impossible à finir serait recommencé chaque nuit. Archives « abandon-<idée> » du passage.

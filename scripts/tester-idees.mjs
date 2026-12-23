@@ -305,6 +305,9 @@ try {
   });
 
   // Suivi du quota Claude de la boucle (scripts/quota-claude.mjs) : même étape de validate.yml.
+  test('prototype et outil d\'essai (tester-prototype.mjs)', () => {
+    execFileSync(process.execPath, [fileURLToPath(new URL('./tester-prototype.mjs', import.meta.url))], { encoding: 'utf8' });
+  });
   test('quota Claude (tester-quota-claude.mjs)', () => {
     execFileSync(process.execPath, [fileURLToPath(new URL('./tester-quota-claude.mjs', import.meta.url))], { encoding: 'utf8' });
   });

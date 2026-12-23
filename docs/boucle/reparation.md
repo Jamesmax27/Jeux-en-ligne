@@ -15,7 +15,7 @@ Le message qui t'envoie ici donne l'identifiant du jeu et le fichier qui liste l
 
 Corrige chaque problème **à la racine**, pas seulement le symptôme cité, sans rien retirer du jeu (contenu, niveaux, textes, gameplay).
 
-Quand le relecteur juge le jeu trop peu amusant ou trop peu beau, une retouche ne suffit pas. Change ce qui est en cause : le geste, la décision, la caméra, la taille des personnages, la lumière, les niveaux qui se ressemblent. Refaire un dessin ou une mécanique de zéro est permis, et souvent plus rapide. Un niveau signalé infaisable ou trop dur : refais la preuve de tous les niveaux (`docs/boucle/exigences.md`, section 3), pas de celui-là seulement.
+Quand le relecteur juge le jeu trop peu amusant ou trop peu beau, une retouche ne suffit pas. Change ce qui est en cause : le geste, la décision, la caméra, la taille des personnages, la lumière, les niveaux qui se ressemblent. Refaire un dessin ou une mécanique de zéro est permis, et souvent plus rapide. Rejoue avec `node scripts/essai-jeu.mjs` (`docs/boucle/essai.md`) les moments cités, avant et après ta correction. Un niveau signalé infaisable ou trop dur : refais la preuve de tous les niveaux (`docs/boucle/exigences.md`, section 3), pas de celui-là seulement.
 
 - Code et dessins : `games/<id>/index.html`.
 - Tous les textes (interface et page du jeu) : seulement dans `i18n-jeu/<id>/*.json`, les 5 langues ensemble (mêmes clés, mêmes `{variables}`), puis `node scripts/i18n-jeu.mjs --assembler <id>` ; jamais le bloc `jel-i18n-textes` ni les champs de texte de `game.json` à la main. Les textes de la page du jeu restent fidèles au jeu corrigé.
@@ -27,7 +27,7 @@ Quand le relecteur juge le jeu trop peu amusant ou trop peu beau, une retouche n
 Jusqu'à « Tout est bon » :
 
 1. `node scripts/validate-games.mjs --jouer --covers <id>`, puis regarde avec Read les captures de `captures/<id>/` (téléphone, ordinateur, affiche) ;
-2. `node scripts/tester-sauvegarde.mjs <id>` ;
+2. `node scripts/essai-jeu.mjs <id> --niveaux` (jusqu'à « Niveaux : tout est bon »), puis `node scripts/tester-sauvegarde.mjs <id>` ;
 3. `node scripts/check-i18n.js <id> --sans-site`, `node scripts/regles-seo.mjs <id>` et `node scripts/verifier-seo.mjs <id>` (les lignes « attention » des autres jeux sont à ignorer) ;
 4. jeu multijoueur : `node scripts/tester-multijoueur.mjs <id> --navigateur` ; jeu en temps réel : `node scripts/tester-temps-reel.mjs <id> --rapide` pendant le travail, puis `--navigateur` (12 à 20 minutes ; 2 fois au plus) ;
 5. si ce qu'on voit du jeu a changé : `node scripts/apercus-jeu.mjs <id>`.
@@ -38,4 +38,4 @@ Reprends enfin la liste des problèmes un par un : est-ce vraiment corrigé ? No
 
 Écris `captures/<id>/reparation.md`, en français, 3 à 8 lignes pour le propriétaire du site : chaque problème et ce que tu as changé.
 
-Interdits : modifier un autre fichier que `games/<id>/*`, `i18n-jeu/<id>/*` et `captures/<id>/reparation.md` ; toucher aux autres jeux ; utiliser la moindre ressource Internet dans le jeu.
+Interdits : modifier un autre fichier que `games/<id>/*`, `i18n-jeu/<id>/*`, `captures/<id>/reparation.md` et ceux de `captures/<id>/essais/` ; toucher aux autres jeux ; utiliser la moindre ressource Internet dans le jeu.
