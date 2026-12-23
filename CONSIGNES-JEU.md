@@ -1,7 +1,7 @@
 # Consignes pour créer un jeu
 
 Règles obligatoires pour toute IA (ou personne) qui ajoute un jeu au site Free Micro Games.
-Elles complètent la section 5 de `CLAUDE.md`. Les robots (`scripts/validate-games.mjs`, `scripts/check-i18n.js`, `scripts/verifier-seo.mjs`…) en vérifient une partie automatiquement ; la relecture de la section 7 vérifie le reste avant toute publication.
+Elles reprennent et complètent la section 5 de `CLAUDE.md` : un agent qui crée un jeu n'a pas besoin de lire ce dernier. Les robots (`scripts/validate-games.mjs`, `scripts/check-i18n.js`, `scripts/verifier-seo.mjs`…) en vérifient une partie automatiquement ; la relecture de la section 7 vérifie le reste avant toute publication.
 
 ## 1. Le public
 
@@ -304,7 +304,7 @@ Le robot ouvre le jeu dans un vrai navigateur, le joue 30 secondes au hasard et 
 
 ## 7. Grille de validation
 
-Avant d'être publié, chaque jeu de la boucle de nuit passe par la vérification automatique (`boucle-de-nuit.yml`, étape d) : le robot, puis un relecteur Claude qui suit cette grille. **Le jeu n'est publié que si tous les points bloquants sont respectés.** Sinon, la pull request est fermée et l'idée remise en attente : un nouveau jeu sera créé à un prochain passage (3 jeux refusés au plus par idée).
+Avant d'être publié, chaque jeu de la boucle de nuit passe par la vérification automatique (`boucle-de-nuit.yml`, étape d) : le robot, puis un relecteur Claude qui suit cette grille. **Le jeu n'est publié que si tous les points bloquants sont respectés.** Sinon, l'agent créateur le répare une fois, puis il est revérifié. Encore trop moyen (plaisir ou beauté) : il est abandonné et son idée ne revient plus. Encore refusé pour une raison technique : l'idée est remise en attente (3 jeux refusés au plus par idée).
 
 ### Contrôles automatiques (robot)
 
@@ -331,7 +331,7 @@ Avant d'être publié, chaque jeu de la boucle de nuit passe par la vérificatio
 
 ### Relecture (Claude)
 
-Points bloquants, vérifiés dans le code et sur les captures d'écran du robot :
+Points bloquants, vérifiés dans le code et sur les captures d'écran du robot (méthode du relecteur : `docs/boucle/relecture.md`) :
 
 1. **Écran titre** : titre, consignes claires en une ou deux phrases, gros bouton « Jouer ».
 2. **Tutoriel** : démonstration animée du geste au début, et à l'arrivée de chaque nouvelle mécanique.
@@ -349,7 +349,9 @@ Points bloquants, vérifiés dans le code et sur les captures d'écran du robot 
 14. **Page du jeu** : les textes de référencement de `game.json` (`titre_seo`, `description_seo`, `presentation`, `regles`, `competences` ; en français, et au moins les nombres dans les traductions) sont fidèles au code : règles et gestes réels (doigt et clavier), nombre réel de niveaux, étoiles, âge cohérent avec `ages`. Ils décrivent **ce** jeu (pas un texte passe-partout), sans promesse fausse (mode, fonction ou contenu absent du jeu) ni marque ou personnage existant (section 4). Les longueurs sont déjà contrôlées par le robot.
 15. **Multijoueur** (jeu `"multijoueur": true`, `docs/multijoueur.md` section 9, captures de `captures/multijoueur/<id>/`) : au tour par tour ; salon d'attente clair (places, chef, compte à rebours, bouton « Lancer la partie » du chef) ; robots crédibles et battables ; places montrées avec « Toi », robot ou vrai joueur, sans nom tapé ni message libre ; pseudo des autres vrais joueurs à la place de « Joueur » (places, salon, tour en cours, classement de fin) ; « Rejoindre » : `"rejoindre": true` et salon de la partie de l'ami ouvert tout seul ; arrivée et départ d'un vrai joueur visibles ; messages traduits (recherche de joueurs, robots locaux, connexion perdue) ; lisible et fluide sur téléphone avec toutes les places occupées ; 20 niveaux solo jouables hors ligne.
 16. **Temps réel** (jeu `"temps_reel": true`, `docs/gabarit-temps-reel.md`, captures de `captures/temps-reel/`) : un geste simple et lisible au doigt ; chaque toucher suivi tout de suite d'un effet visible ; mouvements fluides (rendu interpolé entre `partie.prec` et `partie.etat`) ; chaque joueur repérable (« Toi ») même quand tous sont à l'écran ; robots crédibles, battables au niveau facile ; manche de 2 à 5 minutes qui finit toujours, bilan avec la place de chaque camp ; écrans en ligne clairs et traduits (recherche, salon, code, robots, connexion perdue, joueur parti) ; aucun texte libre ni champ de saisie ; 20 niveaux solo jouables hors ligne.
+17. **Niveaux faisables** : chaque niveau peut être gagné, et c'est prouvé (solveur, joueur automatique ou calcul des marges : `docs/boucle/exigences.md`, section 3) ; les premiers niveaux se gagnent du premier coup à l'âge visé.
+18. **Plaisir et beauté** : deux notes de 0 à 10, avec l'échelle de `docs/boucle/exigences.md` (section 4). Le jeu est publié à partir de **7 en plaisir et 6,5 en beauté** (décision du propriétaire du 23 décembre 2026 : « encore moyen après correction : abandonné »).
 
 À part, non bloquant pour le jeu : **la jaquette** ne contient aucun texte, aucune lettre, aucun chiffre (et, pour un jeu « 13+ », ni sang ni gore : section 1). Sinon, la boucle refait seulement la jaquette (section 5). Le relecteur la **note aussi de 0 à 10 sur l'envie de cliquer** (héros en grand, action, profondeur, lumière, lisibilité en petit, section 5) : la note et ce qui manque figurent dans le commentaire de la pull request.
 
-Conseils (non bloquants, notés dans la relecture) : amusant dès la première minute, variété d'un niveau à l'autre, de quoi jouer 15 minutes ; texte de la jaquette (`jaquette_alt`) qui correspond bien à ce qu'elle montre.
+Conseils (non bloquants, notés dans la relecture) : de quoi jouer 15 minutes ; texte de la jaquette (`jaquette_alt`) qui correspond bien à ce qu'elle montre.

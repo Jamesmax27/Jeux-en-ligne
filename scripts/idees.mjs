@@ -4,6 +4,8 @@
 //
 //   idees.json          idées à faire : statut "en_attente" ou "en_cours"
 //   idees-archive.json  idées réalisées : statut "faite", "jeu_id" rempli
+//   idees-ecartees.json mémoire des refus : idées de l'agent écartées par le jury, jeux ratés
+//                       (voir « Mémoire des refus » plus bas)
 //
 // Une idée : id, titre, description, genre (1 genre principal),
 // genres_secondaires (0 à 2, facultatif), univers (0 à 2 ; liste vide =
@@ -69,11 +71,29 @@
 // dans chacun des quotas.
 //
 // Jury (variable d'environnement JURY_IDEES=1, posée par boucle-de-nuit.yml) : une idée de
-// l'agent n'est fabriquée que si un jury lui a donné au moins SEUIL_NOTE sur 10. Champs
-// "note" et "avis" (posés par « noter » et « appliquer-notes »), "accroche",
-// "premieres_secondes" et "relance" (écrits par l'agent, transmis au créateur du jeu). Les
-// idées notées passent de la meilleure à la moins bonne ; sans idée retenue, aucun jeu
-// n'est fabriqué. Les idées du propriétaire ne passent pas devant le jury.
+// l'agent n'est fabriquée que si elle gagne le concours d'idées. Depuis le 23 décembre 2026,
+// trois juges aux regards différents (docs/boucle/jury.md) notent chaque idée et les rangent
+// de la meilleure à la moins bonne : il faut la moyenne (SEUIL_NOTE), aucun critère essentiel
+// sous PLANCHER_CRITERE, et la moitié haute du classement dans sa catégorie (13+, tout public
+// solo, tout public multijoueur). Champs "note", "avis" et "jury" (JURY_VERSION : une idée
+// notée par l'ancien juge unique est renotée ; en attendant, son ancienne note compte),
+// "accroche", "premieres_secondes", "relance" et "visuel" (écrits par l'agent, transmis avec
+// l'avis du jury au créateur du jeu). Les idées notées passent de la meilleure à la moins bonne ; sans
+// idée retenue, aucun jeu n'est fabriqué. Les idées du propriétaire ne passent pas devant le jury.
+//
+// Une nuit = un jeu 13+ et un jeu tout public (décision du propriétaire du 23 décembre 2026) :
+// la file garde RESERVE idées retenues par catégorie (« besoins »), RESERVE_MAX au plus : au-delà,
+// les moins bien notées sortent (concours permanent). « choisir --alterne » : le jeu tout public
+// est multijoueur une nuit sur deux, solo l'autre (jours UTC pairs et impairs : rien à retenir
+// d'une nuit à l'autre) ; faute d'idée du bon type, l'autre type prend la place, jamais un
+// deuxième 13+ de l'agent.
+//
+// Mémoire des refus (idees-ecartees.json, ECARTEES_MAX entrées) : { titre, accroche, motif,
+// etape, note, date }. Étapes : "jury" (note ou classement insuffisant), "verification" (jeu
+// fabriqué, corrigé, encore moyen : abandonné pour de bon), "essais" (ESSAIS_MAX jeux refusés).
+// Lue par l'idéation et le jury (« ecartees ») pour ne pas reproposer la même idée sous un autre
+// titre ; « ajouter » refuse un titre qui y figure. Seules les étapes b et e de la boucle
+// l'écrivent. Pour redonner sa chance à une idée : la retirer de ce fichier à la main.
 //
 // Les textes pour les moteurs de recherche (titre_seo, description_seo,
 // presentation, regles, competences, jaquette_alt de game.json) ne sont pas
@@ -96,6 +116,11 @@
 //                          effectifs par genre et par univers, et combinaisons
 //                          genre × univers déjà couvertes (jeux et idées)
 //   archive                titres des idées déjà réalisées
+//   ecartees               idées écartées ou jeux ratés, avec la raison (les plus
+//                          récentes d'abord) : à ne pas reproposer
+//   besoins [--multi <k>] [--ados <k>] [--tendances <k>]
+//                          concepts à proposer par catégorie pour regarnir la réserve
+//                          (lignes « clé=valeur » : total, ados, solo, multi, tendances)
 //   manque                 nombre d'idées à ajouter pour en avoir 15 en attente
 //   manque-multi <k>       nombre d'idées multijoueurs (en temps réel, ou du
 //                          propriétaire) à ajouter pour en avoir
@@ -131,11 +156,14 @@
 //                          facultatifs, une valeur illisible est écartée)
 //                          qui ne sont pas déjà dans idees.json ou l'archive
 //   preparer-jury <nouvelles> <sortie>   fichier lu par le jury (nouvelles idées et file sans note)
-//   noter <nouvelles> <notes> <sortie-nouvelles> <sortie-file>
-//                          calcule les notes du jury : nouvelles idées retenues, notes de la file
-//   appliquer-notes <fichier>   range les notes de la file dans idees.json
+//   noter <nouvelles> <dossier> <sortie-nouvelles> <sortie-file> <sortie-ecartees>
+//                          réunit les avis des juges (un fichier .json par juge dans <dossier>) :
+//                          nouvelles idées retenues, notes de la file, nouvelles idées écartées
+//   appliquer-notes <file> [<ecartees>]
+//                          range les notes dans idees.json ; les idées recalées vont dans
+//                          idees-ecartees.json
 //   quota <n> <k>          jeux d'un type (k par nuit) pour un passage de n jeux : k, n au plus
-//   choisir <n> [--multi <k>] [--ados <k>] [--tendances <k>]
+//   choisir <n> [--multi <k>] [--ados <k>] [--tendances <k>] [--alterne]
 //                          passe n idées "en_cours" et écrit leur liste (JSON :
 //                          id, titre, description, genre, genres_secondaires,
 //                          univers, ages — « 6+ », ou "" quand l'idée n'en
@@ -151,14 +179,20 @@
 //                          l'autre complète. Sans --multi, les idées
 //                          multijoueurs ne sont pas choisies (même celles du
 //                          propriétaire). --ados k : k idées 13+ en tout,
-//                          complétées de même ; --ados 0 : aucune idée 13+
-//                          de l'agent.
-//   reconcilier [--ouvertes id,…] [--echecs id,…]
+//                          complétées de même (jamais plus de k idées 13+ de
+//                          l'agent) ; --ados 0 : aucune. --alterne : les idées
+//                          multijoueurs une nuit sur deux seulement.
+//   reconcilier [--ouvertes id,…] [--echecs id,…] [--ratees <fichier>]
 //                          idée dont le jeu est sur main → archive ; idée
 //                          "en_cours" sans pull request ouverte → "en_attente"
 //                          (+1 essai pour celles de --echecs) ; idée de saison
 //                          en attente dont la fenêtre est passée → fête de
-//                          l'année suivante
+//                          l'année suivante. --ratees : liste JSON [{ id, motif }]
+//                          des jeux encore moyens après leur correction : idée de
+//                          l'agent retirée pour de bon (mémoire des refus), idée du
+//                          propriétaire remise en attente (+1 essai). Une idée de
+//                          l'agent sous le seuil du jury, ou à ESSAIS_MAX essais,
+//                          quitte aussi la file.
 //   controler <jeu-id>     entrée de public/catalog.json conforme à l'idée
 //                          (genre, univers, genres secondaires, âge,
 //                          multijoueur ou temps réel, places, inspiration)
@@ -180,12 +214,17 @@ import {
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FICHIER_IDEES = path.join(RACINE, 'idees.json');
 const FICHIER_ARCHIVE = path.join(RACINE, 'idees-archive.json');
+const FICHIER_ECARTEES = path.join(RACINE, 'idees-ecartees.json');
 const DOSSIER_JEUX = path.join(RACINE, 'games');
 const CATALOGUE_CONSTRUIT = path.join(RACINE, 'public', 'catalog.json');
 
 // Jury des idées (boucle de nuit) : voir l'en-tête. Critères notés sur 10 et leur poids.
 const JURY = process.env.JURY_IDEES === '1';
-const SEUIL_NOTE = 7.5, PLANCHER_CRITERE = 6, LONGUEUR_PROMESSE = 300;
+const SEUIL_NOTE = 7.5, PLANCHER_CRITERE = 6, LONGUEUR_PROMESSE = 300, LONGUEUR_AVIS = 900;
+const JURY_VERSION = 2;   // concours à trois juges (décembre 2026) ; une idée sans "jury": 2 est (re)notée
+const RESERVE = 3;        // idées retenues gardées d'avance par catégorie (13+, tout public solo, tout public multijoueur)
+const RESERVE_MAX = 5;    // au-delà, les moins bien notées de la catégorie sortent de la file
+const ECARTEES_MAX = 400, ECARTEES_LUES = 220;   // mémoire des refus : gardées, montrées à l'idéation et au jury
 const CRITERES = { accroche: 0.25, relance: 0.25, clarte: 0.15, profondeur: 0.15, originalite: 0.1, faisabilite: 0.1 };
 const CRITERES_ESSENTIELS = ['accroche', 'relance', 'clarte'];   // sous le plancher, l'idée est écartée
 const IDEES_VISEES = JURY ? 6 : 15;   // idées "en_attente" que l'idéation maintient (avec le jury : 3 nuits d'avance)
@@ -212,7 +251,7 @@ const DATE_VALIDE = /^\d{4}-\d{2}-\d{2}$/;
 const AGE_VALIDE = /^\d{1,2}\+$/;   // « 6+ » : même format que "ages" de game.json (validate-games.mjs)
 // Repli des idées sans "ages" : la phrase « Âge conseillé : 6+. » de la description.
 const AGE_DANS_DESCRIPTION = /Âge\s+conseillé\s*:\s*(\d{1,2})\s*\+/i;
-const ORDRE_CHAMPS = ['id', 'titre', 'description', 'genre', 'genres_secondaires', 'univers', 'ages', 'multijoueur', 'temps_reel', 'places', 'inspiration', 'pour_le', 'accroche', 'premieres_secondes', 'relance', 'note', 'avis', 'source', 'date_ajout', 'statut', 'jeu_id', 'issue', 'essais'];
+const ORDRE_CHAMPS = ['id', 'titre', 'description', 'genre', 'genres_secondaires', 'univers', 'ages', 'multijoueur', 'temps_reel', 'places', 'inspiration', 'pour_le', 'accroche', 'premieres_secondes', 'relance', 'visuel', 'note', 'avis', 'jury', 'source', 'date_ajout', 'statut', 'jeu_id', 'issue', 'essais'];
 const placesValides = (n, tempsReel = false) => Number.isInteger(n) && n >= PLACES_MIN && n <= (tempsReel ? PLACES_MAX_TR : PLACES_MAX);
 const estMulti = (i) => i?.multijoueur === true;
 const estTempsReel = (i) => estMulti(i) && i?.temps_reel === true;
@@ -221,6 +260,11 @@ const estTempsReel = (i) => estMulti(i) && i?.temps_reel === true;
 const multiDeLaBoucle = (i) => estTempsReel(i) || (estMulti(i) && duProprietaire(i));
 // Idée pour adolescents : âge conseillé 13+ (champ "ages" ou phrase de la description).
 const estAdos = (i) => pourAdos(ageDeIdee(i));
+// Catégorie d'une idée : la place qu'elle peut prendre dans une nuit.
+const CATEGORIES = { ados: '13+', solo: 'tout public solo', multi: 'tout public multijoueur' };
+const categorie = (i) => (estAdos(i) ? 'ados' : estMulti(i) ? 'multi' : 'solo');
+// Nuit « multijoueur » ou « solo » de la place tout public (--alterne) : un jour UTC sur deux.
+const nuitMulti = (jour = aujourdhui()) => Math.floor(Date.parse(`${jour}T00:00:00Z`) / 86400000) % 2 === 0;
 
 // Saisons et tendances (scripts/inspirations.mjs). Calendrier lu seulement quand une idée de saison existe.
 const inspirationDe = (i) => (typeof i?.inspiration === 'string' ? i.inspiration : '');
@@ -365,9 +409,11 @@ function problemesIdee(idee, fichier, statutsPermis) {
   }
   if (idee.pour_le !== undefined && idee.inspiration === undefined) p.push('"pour_le" sans "inspiration"');
   if (idee.note !== undefined && !(typeof idee.note === 'number' && idee.note >= 0 && idee.note <= 10)) p.push('"note" (facultatif) : nombre de 0 à 10');
-  for (const k of ['accroche', 'premieres_secondes', 'relance', 'avis']) {
-    if (idee[k] !== undefined && !(typeof idee[k] === 'string' && idee[k].length <= LONGUEUR_PROMESSE)) p.push(`"${k}" (facultatif) : texte de ${LONGUEUR_PROMESSE} caractères au plus`);
+  for (const k of ['accroche', 'premieres_secondes', 'relance', 'visuel', 'avis']) {
+    const max = k === 'avis' ? LONGUEUR_AVIS : LONGUEUR_PROMESSE;
+    if (idee[k] !== undefined && !(typeof idee[k] === 'string' && idee[k].length <= max)) p.push(`"${k}" (facultatif) : texte de ${max} caractères au plus`);
   }
+  if (idee.jury !== undefined && !(Number.isInteger(idee.jury) && idee.jury > 0)) p.push('"jury" (facultatif) : version du jury qui a noté l\'idée');
   return p.map((x) => `${fichier}, idée ${JSON.stringify(idee.id ?? idee.titre ?? '?')} : ${x}`);
 }
 
@@ -428,6 +474,30 @@ async function ecrire(fichier, liste) {
   if (texte !== avant) await writeFile(fichier, texte, 'utf8');
 }
 
+// Mémoire des refus (idees-ecartees.json) : une entrée par ligne, les plus anciennes sortent au-delà de ECARTEES_MAX.
+const ETAPES_REFUS = ['jury', 'verification', 'essais'];
+async function chargerEcartees() {
+  const liste = await lireListe(FICHIER_ECARTEES, false);
+  return liste.filter((e) => e && typeof e === 'object' && typeof e.titre === 'string' && e.titre.trim());
+}
+// Ajoute un refus ; le même titre n'y est qu'une fois (le refus le plus récent remplace l'ancien).
+function ecarter(ecartees, idee, etape, motif) {
+  const titre = uneLigne(idee?.titre, 80);
+  if (!titre) return;
+  const k = ecartees.findIndex((e) => cle(e.titre) === cle(titre));
+  if (k >= 0) ecartees.splice(k, 1);
+  ecartees.push({
+    titre, accroche: uneLigne(idee.accroche || idee.description, 200), motif: uneLigne(motif, 300), etape,
+    ...(typeof idee.note === 'number' ? { note: idee.note } : {}), date: aujourdhui(),
+  });
+}
+async function ecrireEcartees(ecartees) {
+  const lignes = ecartees.slice(-ECARTEES_MAX).map((e) => `  ${JSON.stringify(e)}`);
+  const texte = lignes.length ? `[\n${lignes.join(',\n')}\n]\n` : '[]\n';
+  const avant = existsSync(FICHIER_ECARTEES) ? await readFile(FICHIER_ECARTEES, 'utf8') : '[]\n';
+  if (texte !== avant) await writeFile(FICHIER_ECARTEES, texte, 'utf8');
+}
+
 // Jeux publiés : games/<id>/game.json (les dossiers en . ou _ sont ignorés, comme au build).
 async function lireCatalogue() {
   if (!existsSync(DOSSIER_JEUX)) return [];
@@ -471,6 +541,10 @@ async function verifier() {
   const deCote = idees.filter((i) => (i.essais || 0) >= ESSAIS_MAX);
   console.log(`idees.json : ${idees.length} idée(s), ${n('en_attente')} en attente, ${n('en_cours')} en cours.`);
   console.log(`idees-archive.json : ${archive.length} idée(s) réalisée(s).`);
+  const ecartees = await chargerEcartees();
+  const douteuses = ecartees.filter((e) => !ETAPES_REFUS.includes(e.etape) || !DATE_VALIDE.test(e.date || '') || !e.motif);
+  if (douteuses.length) throw new Error(`idees-ecartees.json : "etape", "motif" ou "date" manquant ou inconnu (${douteuses.map((e) => e.titre).join(', ')})`);
+  console.log(`idees-ecartees.json : ${ecartees.length} idée(s) écartée(s).`);
   for (const i of deCote) console.log(`Mise de côté (${i.essais} jeux refusés) : ${i.titre} — remettre "essais" à 0 pour la retenter.`);
   const sansAge = idees.filter((i) => !ageDeIdee(i));
   if (sansAge.length) console.log(`Sans âge conseillé ("ages" ni « Âge conseillé : N+ » dans la description, l'agent créateur le choisira) : ${sansAge.map((i) => i.id).join(', ')}`);
@@ -537,6 +611,37 @@ async function titresArchive() {
   for (const i of archive) console.log(`- ${i.titre}`);
 }
 
+// Mémoire des refus, pour l'idéation et le jury : titre, accroche et raison, les plus récents d'abord.
+async function listerEcartees() {
+  const ecartees = await chargerEcartees();
+  const quoi = { jury: 'écartée par le jury', verification: 'jeu fabriqué puis abandonné', essais: 'jeux refusés plusieurs fois' };
+  console.log(`Idées écartées : ${ecartees.length} (à ne pas reproposer, même sous un autre titre ou un autre décor)`);
+  for (const e of ecartees.slice(-ECARTEES_LUES).reverse()) {
+    console.log(`- ${e.titre}${e.accroche ? ` : ${uneLigne(e.accroche, 140)}` : ''} [${quoi[e.etape] || e.etape}${typeof e.note === 'number' ? `, ${e.note}/10` : ''} : ${uneLigne(e.motif, 160)}]`);
+  }
+}
+
+// Concepts à proposer cette nuit, par catégorie : de quoi regarnir la réserve, le jury n'en retenant qu'une partie.
+// Une idée de l'agent pas encore notée par ce jury ne compte pas : le premier essai (décembre 2026) a recalé les six de la file.
+// k multijoueurs, 13+ et inspirés par nuit : 0 ferme la catégorie (ados null : pas de quota, l'agent varie les âges).
+async function besoins(args) {
+  const { idees } = await charger();
+  const libres = choisissables(idees).filter((i) => !horsSaison(i));
+  const multi = Math.max(0, parseInt(optionMulti(args), 10) || 0), ados = optionAdos(args), tendances = optionTendances(args);
+  const ouverte = { ados: ados > 0, solo: true, multi: multi > 0 };
+  const proposer = {};
+  for (const c of Object.keys(CATEGORIES)) {
+    const retenues = libres.filter((i) => categorie(i) === c && (c !== 'multi' || multiDeLaBoucle(i)) && (duProprietaire(i) || (i.jury || 0) >= JURY_VERSION)).length;
+    const manquent = ouverte[c] ? Math.max(0, RESERVE - retenues) : 0;
+    proposer[c] = manquent ? Math.min(6, 2 * manquent + 2) : 0;
+  }
+  // Tout est à regarnir : 5 par catégorie au plus, un lot trop long est moins travaillé.
+  if (Object.values(proposer).every((n) => n > 5)) for (const c of Object.keys(proposer)) proposer[c] = 5;
+  const inspirees = Math.max(0, multiVisees(tendances) - libres.filter((i) => enVue(i)).length);
+  const total = proposer.ados + proposer.solo + proposer.multi;
+  console.log(`total=${total}\nados=${proposer.ados}\nsolo=${proposer.solo}\nmulti=${proposer.multi}\ntendances=${total ? Math.min(inspirees, 3) : 0}`);
+}
+
 async function manque() {
   const { idees } = await charger();
   console.log(Math.max(0, IDEES_VISEES - choisissables(idees).length));
@@ -571,6 +676,8 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
 
   const jeux = await lireCatalogue();
   const titresPris = new Set([...jeux.map((j) => j.titre), ...idees.map((i) => i.titre), ...archive.map((i) => i.titre)].map(cle));
+  const ecartees = await chargerEcartees();
+  const titresEcartes = new Set(ecartees.map((e) => cle(e.titre)));
   const ids = new Set([...idees, ...archive].map((i) => i.id));
   let place = Math.max(0, IDEES_VISEES - choisissables(idees).length);
   // Idées multijoueurs : accueillies même file pleine, jusqu'à multiVisees(k) en attente.
@@ -620,13 +727,14 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
       } else pour_le = ajouterJours(jour, FRAICHEUR_TENDANCE);
     }
     const note = JURY && typeof p?.note === 'number' ? p.note : undefined;
-    const promesse = Object.fromEntries(['accroche', 'premieres_secondes', 'relance', ...(note !== undefined ? ['avis'] : [])]
-      .map((k) => [k, uneLigne(p?.[k], LONGUEUR_PROMESSE)]).filter(([, v]) => v));
+    const promesse = Object.fromEntries(['accroche', 'premieres_secondes', 'relance', 'visuel', ...(note !== undefined ? ['avis'] : [])]
+      .map((k) => [k, uneLigne(p?.[k], k === 'avis' ? LONGUEUR_AVIS : LONGUEUR_PROMESSE)]).filter(([, v]) => v));
     let refus = '';
     if (JURY && !(note >= SEUIL_NOTE && note <= 10)) refus = 'note du jury absente ou sous le seuil';
     else if (ados13 && ados === 0) refus = 'idée 13+ alors que ADOS_BOUCLE vaut 0';
     else if (refusInspiration) refus = refusInspiration;
-    else if (place === 0 && !(multijoueur && placeMulti > 0) && !(ados13 && placeAdos > 0) && !(inspiration && placeTendances > 0)) refus = `déjà ${IDEES_VISEES} idées en attente`;
+    // Avec le jury : toute idée retenue entre, puis les moins bien notées sortent (concours permanent, plus bas).
+    else if (!JURY && place === 0 && !(multijoueur && placeMulti > 0) && !(ados13 && placeAdos > 0) && !(inspiration && placeTendances > 0)) refus = `déjà ${IDEES_VISEES} idées en attente`;
     else if (p?.multijoueur !== undefined && typeof p.multijoueur !== 'boolean') refus = '"multijoueur" : true ou false';
     else if (p?.temps_reel !== undefined && typeof p.temps_reel !== 'boolean') refus = '"temps_reel" : true ou false';
     else if (tempsReel && !multijoueur) refus = '"temps_reel": true seulement avec "multijoueur": true';
@@ -634,6 +742,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     else if (places !== undefined && !(multijoueur && placesValides(places, tempsReel))) refus = `"places" : nombre entier de ${PLACES_MIN} à ${tempsReel ? PLACES_MAX_TR : PLACES_MAX}, pour une idée multijoueur`;
     else if (titre.length < 2) refus = 'titre manquant';
     else if (titresPris.has(cle(titre))) refus = 'titre déjà pris (jeu publié ou idée)';
+    else if (titresEcartes.has(cle(titre))) refus = 'idée déjà écartée (idees-ecartees.json)';
     else if (description.length < 80) refus = 'description trop courte (80 caractères au moins)';
     else if (!genre) refus = `genre hors liste (« ${uneLigne(p?.genre, 40)} ») : aucun nouveau genre n'est permis`;
     else if (genres_secondaires.includes('')) refus = `genre secondaire hors liste (${secondairesBruts.join(', ')}) : aucun nouveau genre n'est permis`;
@@ -647,7 +756,7 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
       id, titre, description, genre, genres_secondaires, univers, ...(ages ? { ages } : {}),
       ...(multijoueur ? { multijoueur: true, ...(tempsReel ? { temps_reel: true } : {}), ...(places !== undefined ? { places } : {}) } : {}),
       ...(inspiration ? { inspiration, pour_le } : {}),
-      ...promesse, ...(note !== undefined ? { note } : {}),
+      ...promesse, ...(note !== undefined ? { note, jury: JURY_VERSION } : {}),
       source: 'agent', date_ajout: jour, statut: 'en_attente', jeu_id: null,
     });
     ids.add(id); titresPris.add(cle(titre)); ajoutees++;
@@ -660,8 +769,23 @@ async function ajouter(fichier, k = 0, ados = null, tendances = 0) {
     const insp = inspiration ? ` ; ${inspiration}, pour le ${pour_le}` : '';
     console.log(`Ajoutée : ${titre} (${genre}${sec} ; ${univers.join(', ')} ; âge ${ages || 'non précisé'}${multi}${insp})`);
   }
-  await ecrire(FICHIER_IDEES, idees);
-  console.log(`${ajoutees} idée(s) ajoutée(s) ; ${choisissables(idees).length} en attente.`);
+  // Concours permanent : RESERVE_MAX idées de l'agent au plus par catégorie, les mieux notées. Une idée de saison ou
+  // d'actualité encore utile n'est pas comptée : elle a sa date.
+  let restent = idees;
+  if (JURY) {
+    for (const c of Object.keys(CATEGORIES)) {
+      const enTrop = choisissables(restent).filter((i) => !duProprietaire(i) && categorie(i) === c && !enVue(i, jour) && !horsSaison(i, jour))
+        .sort((a, b) => b.note - a.note).slice(RESERVE_MAX);
+      for (const i of enTrop) {
+        ecarter(ecartees, i, 'jury', `Bonne idée, dépassée par ${RESERVE_MAX} meilleures dans la réserve (${CATEGORIES[c]}).`);
+        console.log(`Sortie de la réserve (${CATEGORIES[c]}, ${i.note}/10) : ${i.titre}`);
+      }
+      restent = restent.filter((i) => !enTrop.includes(i));
+    }
+    await ecrireEcartees(ecartees);
+  }
+  await ecrire(FICHIER_IDEES, restent);
+  console.log(`${ajoutees} idée(s) ajoutée(s) ; ${choisissables(restent).length} en attente.`);
 }
 
 // Idée du formulaire « Nouvelle idée de jeu » (idee-jeu.yml). Écrit le résultat en JSON.
@@ -777,7 +901,11 @@ async function importerPerso(fichier) {
 async function choisir(n, args = []) {
   const nombre = Math.max(0, Math.min(CHOIX_MAX, parseInt(n, 10) || 0));
   const i = args.indexOf('--multi');
-  const voulus = i >= 0 ? Math.max(0, Math.min(nombre, parseInt(args[i + 1], 10) || 0)) : 0;
+  // --alterne : la place tout public est multijoueur une nuit sur deux ; l'autre nuit, les idées multijoueurs
+  // ne servent qu'à compléter.
+  const alterne = args.includes('--alterne');
+  const voulus = i >= 0 && !(alterne && !nuitMulti()) ? Math.max(0, Math.min(nombre, parseInt(args[i + 1], 10) || 0)) : 0;
+  if (alterne) console.error(`Nuit « ${nuitMulti() ? 'multijoueur' : 'solo'} » pour le jeu tout public.`);
   const ados = optionAdos(args, nombre);   // null : aucun quota de jeux 13+
   const tendances = optionTendances(args, nombre);   // 0 : aucune idée inspirée
   const { idees } = await charger();
@@ -812,8 +940,9 @@ async function choisir(n, args = []) {
   prendre((x) => !estMulti(x) && estInspiree(x) && adosPermis(x) && inspireePermise(x), tendances - nbInspirees());  // 3. saisons et tendances
   prendre((x) => !estMulti(x) && (ados === null || !estAdos(x) || duProprietaire(x))
     && (!estInspiree(x) || duProprietaire(x)), nombre);                                                        // 4. autres
-  // 5. S'il manque des idées d'un type, les autres complètent (multijoueurs, 13+ ou inspirées en plus du quota).
-  prendre(() => true, nombre);
+  // 5. S'il manque des idées d'un type, les autres complètent (multijoueurs ou inspirées en plus du quota ;
+  //    jamais plus de 13+ que demandé : une place vide vaut mieux qu'un deuxième jeu pour adolescents).
+  prendre(adosPermis, nombre);
   const choix = ordre.filter((x) => pris.has(x));
   for (const x of choix) x.statut = 'en_cours';
   await ecrire(FICHIER_IDEES, idees);
@@ -832,7 +961,7 @@ async function choisir(n, args = []) {
     multijoueur: estMulti(x), temps_reel: estTempsReel(x),
     places: estMulti(x) && placesValides(x.places, estTempsReel(x)) ? x.places : null,
     inspiration: inspirationDe(x), saison: estSaison(x) ? libelleSaison(x) : '',
-    accroche: x.accroche || '', premieres_secondes: x.premieres_secondes || '', relance: x.relance || '',
+    accroche: x.accroche || '', premieres_secondes: x.premieres_secondes || '', relance: x.relance || '', visuel: x.visuel || '', avis: x.avis || '',
     ...(estPerso(x) ? { issue: x.issue } : {}),
   }))));
 }
@@ -845,6 +974,11 @@ async function reconcilier(args) {
   };
   const ouvertes = liste('--ouvertes'), echecs = liste('--echecs');
   const { idees, archive } = await charger();
+  const ecartees = await chargerEcartees();
+  // Jeux encore moyens après leur correction : { id → raison }.
+  const kRatees = args.indexOf('--ratees');
+  const brutes = kRatees >= 0 ? lireJsonFacultatif(args[kRatees + 1], 'jeux ratés') : null;
+  const ratees = new Map((Array.isArray(brutes) ? brutes : []).filter((x) => typeof x?.id === 'string').map((x) => [x.id, uneLigne(x.motif, 300)]));
 
   // Jeux publiés sur main, par idée (champ "idee" de game.json).
   const publies = new Map();
@@ -864,12 +998,30 @@ async function reconcilier(args) {
       continue;
     }
     if (i.statut === 'en_cours' && !ouvertes.has(i.id)) {
+      if (ratees.has(i.id) && !duProprietaire(i)) {
+        ecarter(ecartees, i, 'verification', ratees.get(i.id) || 'Jeu encore moyen après sa correction.');
+        console.log(`Jeu abandonné, idée retirée : ${i.titre}`);
+        continue;
+      }
       i.statut = 'en_attente';
-      if (echecs.has(i.id)) {
+      if (echecs.has(i.id) || ratees.has(i.id)) {
         i.essais = (i.essais || 0) + 1;
         console.log(`Jeu refusé (${i.essais} sur ${ESSAIS_MAX}) : ${i.titre}${i.essais >= ESSAIS_MAX ? ' — idée mise de côté' : ' — remise en attente'}`);
       } else {
         console.log(`Remise en attente (aucune pull request ouverte) : ${i.titre}`);
+      }
+    }
+    // Idée de l'agent recalée (note sous le seuil) ou refusée trop souvent : elle quitte la file, avec la raison.
+    if (i.statut === 'en_attente' && !duProprietaire(i)) {
+      if ((i.essais || 0) >= ESSAIS_MAX) {
+        ecarter(ecartees, i, 'essais', `${i.essais} jeux fabriqués, tous refusés par les contrôles.`);
+        console.log(`Retirée de la file (${i.essais} jeux refusés) : ${i.titre}`);
+        continue;
+      }
+      if (JURY && typeof i.note === 'number' && i.note < SEUIL_NOTE) {
+        ecarter(ecartees, i, 'jury', i.avis || `Note de ${i.note}/10, sous le seuil de ${SEUIL_NOTE}.`);
+        console.log(`Retirée de la file (${i.note}/10) : ${i.titre}`);
+        continue;
       }
     }
     // Idée de saison dont la fenêtre est passée sans jeu : elle attend la fête de l'année suivante.
@@ -890,6 +1042,7 @@ async function reconcilier(args) {
   }
   await ecrire(FICHIER_IDEES, restent);
   await ecrire(FICHIER_ARCHIVE, archive);
+  await ecrireEcartees(ecartees);
 }
 
 // Entrée du catalogue construit (public/catalog.json) : genre et univers présents et dans les
@@ -961,15 +1114,16 @@ function lireJsonFacultatif(fichier, nom) {
   catch (e) { console.error(`${nom} illisible, ignoré : ${e.message}`); return null; }
 }
 const propositionsDe = (v) => (Array.isArray(v) ? v : Array.isArray(v?.idees) ? v.idees : []);
-const aNoter = (idees) => idees.filter((i) => i.statut === 'en_attente' && (i.essais || 0) < ESSAIS_MAX && !duProprietaire(i) && i.note === undefined);
+const aNoter = (idees) => idees.filter((i) => i.statut === 'en_attente' && (i.essais || 0) < ESSAIS_MAX && !duProprietaire(i)
+  && !(i.note !== undefined && (i.jury || 0) >= JURY_VERSION));
 
-// Fichier lu par le jury : les nouvelles idées (ref « nouvelle-N ») et les idées de la file encore sans note (ref = id).
+// Fichier lu par le jury : les nouvelles idées (ref « nouvelle-N ») et les idées de la file à (re)noter (ref = id).
 async function preparerJury(fichierNouvelles, sortie) {
   if (!sortie) throw new Error('usage : node scripts/idees.mjs preparer-jury <nouvelles.json> <sortie.json>');
   const { idees } = await charger();
   const resume = (x, ref) => ({
     ref, titre: uneLigne(x?.titre, 80), accroche: uneLigne(x?.accroche, LONGUEUR_PROMESSE), premieres_secondes: uneLigne(x?.premieres_secondes, LONGUEUR_PROMESSE),
-    relance: uneLigne(x?.relance, LONGUEUR_PROMESSE), description: uneLigne(x?.description, 2000), genre: uneLigne(x?.genre, 40),
+    relance: uneLigne(x?.relance, LONGUEUR_PROMESSE), visuel: uneLigne(x?.visuel, LONGUEUR_PROMESSE), description: uneLigne(x?.description, 2000), genre: uneLigne(x?.genre, 40),
     univers: nettoyerListe(x?.univers), ages: uneLigne(x?.ages, 6), multijoueur: x?.multijoueur === true,
     temps_reel: x?.multijoueur === true && x?.temps_reel === true, places: Number(x?.places) || null,
   });
@@ -983,62 +1137,96 @@ async function preparerJury(fichierNouvelles, sortie) {
   writeFileSync(sortie, `${JSON.stringify({ candidats }, null, 2)}\n`);
 }
 
-// Note sur 10 d'un avis du jury ; null s'il manque un critère. Un critère essentiel sous le plancher recale l'idée.
-function noteDuJury(avis) {
-  let total = 0;
-  for (const [critere, poids] of Object.entries(CRITERES)) {
-    const n = avis?.[critere];
-    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 10) return null;
-    total += n * poids;
+// Avis d'un juge : { notes: [{ ref, <critères>, avis }], classement: [ref, …] } (une simple liste d'avis est acceptée).
+// Un avis où il manque un critère est ignoré.
+function lireJuge(fichier) {
+  const brut = lireJsonFacultatif(fichier, `avis de ${path.basename(fichier)}`);
+  const notes = new Map();
+  for (const a of Array.isArray(brut) ? brut : Array.isArray(brut?.notes) ? brut.notes : []) {
+    const ref = typeof a?.ref === 'string' ? a.ref : '';
+    const complet = Object.keys(CRITERES).every((c) => typeof a?.[c] === 'number' && a[c] >= 0 && a[c] <= 10);
+    if (!ref || notes.has(ref) || !complet) { console.log(`Avis ignoré : ${JSON.stringify(ref || '?')} (référence en double ou absente, ou critère manquant)`); continue; }
+    notes.set(ref, a);
   }
-  const note = Math.round(total * 10) / 10;
-  return CRITERES_ESSENTIELS.some((c) => avis[c] < PLANCHER_CRITERE) ? Math.min(note, SEUIL_NOTE - 0.1) : note;
+  const classement = [...new Set((Array.isArray(brut?.classement) ? brut.classement : []).filter((r) => typeof r === 'string'))];
+  return { nom: path.basename(fichier, '.json'), notes, classement };
 }
 
-// Calcule les notes (jamais celles écrites par l'auteur des idées) : nouvelles idées retenues, de la meilleure
-// à la moins bonne, dans <sortie-nouvelles> ; notes des idées de la file dans <sortie-file>.
-async function noter(fichierNouvelles, fichierNotes, sortieNouvelles, sortieFile) {
-  if (!sortieFile) throw new Error('usage : node scripts/idees.mjs noter <nouvelles.json> <notes.json> <sortie-nouvelles.json> <sortie-file.json>');
+// Réunit les juges (jamais une note écrite par l'auteur des idées). Une idée est retenue si sa moyenne atteint
+// SEUIL_NOTE, si aucun critère essentiel n'est sous PLANCHER_CRITERE en moyenne, et si les juges la rangent dans la
+// moitié haute de sa catégorie : les notes seules se tassent (7,5 à 8,3 en décembre 2026), le classement oblige à choisir.
+async function noter(fichierNouvelles, dossier, sortieNouvelles, sortieFile, sortieEcartees) {
+  if (!sortieEcartees) throw new Error('usage : node scripts/idees.mjs noter <nouvelles.json> <dossier des juges> <sortie-nouvelles.json> <sortie-file.json> <sortie-ecartees.json>');
   const { idees } = await charger();
-  const propositions = propositionsDe(lireJsonFacultatif(fichierNouvelles, 'nouvelles idées'));
-  const brut = lireJsonFacultatif(fichierNotes, 'notes du jury');
-  const avis = Array.isArray(brut) ? brut : Array.isArray(brut?.notes) ? brut.notes : [];
-  const enFile = new Set(aNoter(idees).map((i) => i.id));
-  const retenues = [], file = [], vus = new Set();
-  for (const a of avis) {
-    const ref = typeof a?.ref === 'string' ? a.ref : '';
-    const note = noteDuJury(a);
-    if (!ref || vus.has(ref) || note === null) { console.log(`Avis ignoré : ${JSON.stringify(ref || '?')} (référence en double ou absente, ou critère manquant)`); continue; }
-    vus.add(ref);
-    const texte = uneLigne(a.avis, LONGUEUR_PROMESSE);
-    const m = /^nouvelle-(\d+)$/.exec(ref);
-    const proposition = m ? propositions[Number(m[1]) - 1] : null;
-    if (m && !proposition) { console.log(`Avis ignoré : ${ref} n'existe pas`); continue; }
-    if (!m && !enFile.has(ref)) { console.log(`Avis ignoré : ${ref} n'est pas une idée à noter`); continue; }
-    console.log(`${note >= SEUIL_NOTE ? 'Retenue' : 'Écartée'} (${note}/10) : ${uneLigne(proposition?.titre, 80) || ref}`);
-    if (!m) file.push({ id: ref, note, avis: texte });
-    else if (note >= SEUIL_NOTE) retenues.push({ ...proposition, note, avis: texte });
+  const juges = (existsSync(dossier) ? await readdir(dossier) : []).filter((f) => f.endsWith('.json')).sort()
+    .map((f) => lireJuge(path.join(dossier, f))).filter((j) => j.notes.size);
+  console.log(`Juges : ${juges.map((j) => `${j.nom} (${j.notes.size} avis)`).join(', ') || 'aucun'}`);
+  const candidats = [
+    ...propositionsDe(lireJsonFacultatif(fichierNouvelles, 'nouvelles idées')).map((p, n) => ({ ref: `nouvelle-${n + 1}`, nouvelle: true, idee: p })),
+    ...aNoter(idees).map((i) => ({ ref: i.id, nouvelle: false, idee: i })),
+  ];
+  const arrondi = (n) => Math.round(n * 10) / 10;
+  const juges2 = Math.min(2, juges.length);   // une idée oubliée par la plupart des juges reste sans note
+  const notees = [];
+  for (const c of candidats) {
+    const avis = juges.map((j) => j.notes.get(c.ref)).filter(Boolean);
+    if (!avis.length || avis.length < juges2) { console.log(`Sans note (${avis.length} avis) : ${uneLigne(c.idee?.titre, 80) || c.ref}`); continue; }
+    const moyenne = (k) => avis.reduce((s, a) => s + a[k], 0) / avis.length;
+    c.note = arrondi(Object.entries(CRITERES).reduce((s, [k, poids]) => s + moyenne(k) * poids, 0));
+    c.faible = CRITERES_ESSENTIELS.find((k) => moyenne(k) < PLANCHER_CRITERE) || '';
+    c.avis = uneLigne(avis.map((a) => uneLigne(a.avis, 280)).filter(Boolean).join(' / '), LONGUEUR_AVIS);
+    // Rang moyen, de 0 (première) à 1 (dernière, ou oubliée dans le classement d'un juge).
+    const rangs = juges.filter((j) => j.classement.length > 1)
+      .map((j) => { const k = j.classement.indexOf(c.ref); return k < 0 ? 1 : k / (j.classement.length - 1); });
+    c.rang = rangs.length ? rangs.reduce((s, x) => s + x, 0) / rangs.length : null;
+    c.categorie = categorie(c.idee);
+    notees.push(c);
   }
-  retenues.sort((a, b) => b.note - a.note);
+  for (const nom of Object.keys(CATEGORIES)) {
+    const groupe = notees.filter((c) => c.categorie === nom).sort((a, b) => (a.rang ?? 0) - (b.rang ?? 0) || b.note - a.note);
+    groupe.forEach((c, k) => {
+      const haute = c.rang === null || k < Math.ceil(groupe.length / 2);
+      c.motif = c.note < SEUIL_NOTE ? `${c.note}/10` : c.faible ? `critère « ${c.faible} » trop faible` : haute ? '' : `${k + 1}e sur ${groupe.length} au classement (${CATEGORIES[nom]})`;
+    });
+  }
+  notees.sort((a, b) => Number(Boolean(a.motif)) - Number(Boolean(b.motif)) || b.note - a.note);
+  const retenues = [], file = [], ecartees = [];
+  for (const c of notees) {
+    const titre = uneLigne(c.idee?.titre, 80) || c.ref;
+    console.log(`${c.motif ? 'Écartée' : 'Retenue'} (${c.note}/10, ${CATEGORIES[c.categorie]}${c.motif ? ` ; ${c.motif}` : ''}) : ${titre}`);
+    const motif = c.motif && uneLigne(`${c.motif}. ${c.avis}`, 300);
+    if (!c.nouvelle) file.push({ id: c.ref, note: c.note, avis: c.avis, ...(motif ? { motif } : {}) });
+    else if (!c.motif) retenues.push({ ...c.idee, note: c.note, avis: c.avis });
+    else ecartees.push({ titre, accroche: uneLigne(c.idee?.accroche || c.idee?.description, 200), note: c.note, motif });
+  }
   writeFileSync(sortieNouvelles, JSON.stringify(retenues));
   writeFileSync(sortieFile, JSON.stringify(file));
-  console.log(`${retenues.length} nouvelle(s) idée(s) retenue(s) sur ${propositions.length} ; ${file.length} idée(s) de la file notée(s).`);
+  writeFileSync(sortieEcartees, JSON.stringify(ecartees));
+  console.log(`${retenues.length} nouvelle(s) idée(s) retenue(s) sur ${candidats.filter((c) => c.nouvelle).length} ; ${file.length} idée(s) de la file notée(s), dont ${file.filter((x) => x.motif).length} recalée(s).`);
 }
 
-// Étape b : range dans idees.json les notes données aux idées de la file (jamais de nouvelle note sur une idée déjà notée).
-async function appliquerNotes(fichier) {
+// Étape b : range dans idees.json les notes données aux idées de la file (jamais deux fois par le même jury) et sort
+// celles qu'il a recalées ; les nouvelles idées écartées rejoignent la mémoire des refus.
+async function appliquerNotes(fichier, fichierEcartees) {
   const { idees } = await charger();
+  const ecartees = await chargerEcartees();
   const liste = lireJsonFacultatif(fichier, 'notes de la file');
+  const recalees = new Set();
   let n = 0;
   for (const x of Array.isArray(liste) ? liste : []) {
     const idee = aNoter(idees).find((i) => i.id === x?.id);
     if (!idee || typeof x.note !== 'number' || x.note < 0 || x.note > 10) continue;
     idee.note = x.note;
-    if (x.avis) idee.avis = uneLigne(x.avis, LONGUEUR_PROMESSE);
+    idee.jury = JURY_VERSION;
+    if (x.avis) idee.avis = uneLigne(x.avis, LONGUEUR_AVIS);
+    if (x.motif) { recalees.add(idee); ecarter(ecartees, idee, 'jury', x.motif); console.log(`Retirée de la file : ${idee.titre} (${uneLigne(x.motif, 80)})`); }
     n++;
   }
-  await ecrire(FICHIER_IDEES, idees);
-  console.log(`${n} note(s) rangée(s) dans idees.json.`);
+  const nouvelles = lireJsonFacultatif(fichierEcartees, 'idées écartées');
+  for (const e of Array.isArray(nouvelles) ? nouvelles : []) ecarter(ecartees, e, 'jury', e?.motif || 'Écartée par le jury.');
+  await ecrire(FICHIER_IDEES, idees.filter((i) => !recalees.has(i)));
+  await ecrireEcartees(ecartees);
+  console.log(`${n} note(s) rangée(s) dans idees.json, ${recalees.size} idée(s) recalée(s) ; mémoire des refus : ${ecartees.length} idée(s).`);
 }
 
 // Quota d'un passage : MULTI_BOUCLE, ADOS_BOUCLE et TENDANCES_BOUCLE donnent un nombre de jeux par nuit (un
@@ -1058,6 +1246,8 @@ const COMMANDES = {
   verifier,
   catalogue,
   archive: titresArchive,
+  ecartees: listerEcartees,
+  besoins: () => besoins(args),
   manque,
   'manque-multi': () => manqueMulti(args[0]),
   'manque-ados': () => manqueAdos(args[0]),
@@ -1066,8 +1256,8 @@ const COMMANDES = {
   'ajouter-humain': ajouterHumain,
   'importer-perso': () => importerPerso(args[0]),
   'preparer-jury': () => preparerJury(args[0], args[1]),
-  noter: () => noter(args[0], args[1], args[2], args[3]),
-  'appliquer-notes': () => appliquerNotes(args[0]),
+  noter: () => noter(...args),
+  'appliquer-notes': () => appliquerNotes(args[0], args[1]),
   quota: async () => console.log(quotaDuPassage(args[0], args[1])),
   choisir: () => choisir(args[0], args.slice(1)),
   reconcilier: () => reconcilier(args),

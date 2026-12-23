@@ -1,6 +1,6 @@
 # Formules qui marchent
 
-Repères pour l'idéation et le jury de la boucle de nuit (`boucle-de-nuit.yml`, étape a). À relire chaque mois et à compléter avec les statistiques du site.
+Repères pour le directeur créatif, l'éditeur et le jury de la boucle de nuit (`boucle-de-nuit.yml`, étape a ; consignes dans `docs/boucle/`). À relire chaque mois et à compléter avec les statistiques du site.
 
 **Règle absolue** : on s'inspire de familles de mécaniques, jamais d'un jeu précis. Aucun nom, personnage, dessin, niveau ou musique d'un jeu existant (`CONSIGNES-JEU.md`, section 1).
 
@@ -12,6 +12,16 @@ Repères pour l'idéation et le jury de la boucle de nuit (`boucle-de-nuit.yml`,
 4. **La partie est courte, le jeu est long.** Une partie dure de 30 secondes à 3 minutes, et une progression donne envie d'en lancer une autre.
 5. **On voit qu'on progresse.** Objets qui grandissent, base qui s'étend, nouveau record, déblocage visible.
 6. **Le téléphone en portrait passe d'abord.** Une main suffit si possible, et le chargement reste léger.
+
+## Familles choisies par le propriétaire (23 décembre 2026)
+
+Les deux tiers au moins de chaque lot de concepts viennent de ces trois familles :
+
+1. **Construire et faire grandir** : fusion, base qui s'étend, créature qui grossit, petit truc qui devient énorme. Le joueur voit le résultat de ses choix à l'écran, d'une partie à l'autre.
+2. **Course, glisse et véhicules** : vitesse, dérapage, élan, frôler le danger.
+3. **Casser, lancer, viser** : trajectoire, ricochet, tout s'écroule d'un coup.
+
+Le reste est libre : un concept excellent d'une autre famille passe devant un concept moyen de celles-ci.
 
 ## Familles de mécaniques à explorer
 
@@ -46,14 +56,16 @@ Le jeu multijoueur de chaque nuit est un jeu de fête en temps réel de 2 à 8 j
 - Un jeu au tour par tour où l'on attend des robots.
 - Beaucoup de systèmes qui n'apportent aucune sensation.
 
-## Ce que disent nos chiffres (18 novembre 2026)
+## Ce que disent nos chiffres (23 décembre 2026)
 
-Avec 119 votes sur tout le site, ce sont des indices, pas des preuves. Les jeux anciens ont aussi été plus exposés.
+306 jeux, 214 votes, 14 jeux dans les Tendances de la semaine. Ce sont des indices, pas des preuves : les jeux anciens ont été plus longtemps exposés.
 
-- Les 26 jeux faits hors de la boucle reçoivent 1,8 vote par jeu, contre 0,4 pour les 166 jeux de la boucle.
-- Parmi les jeux des Tendances : `terres-cubiques` (créer librement), `les-fleches-qui-bougent` (puzzle court), `merge-hollywood` (fusion), `grand-derby-des-poneys` (course), `le-dernier-sas` (survie par vagues), `toboggan-turbo` (course).
-- Temps réel : 3 jeux sur 5 sont dans les Tendances. Multijoueur au tour par tour : 1 sur 35.
-- Stratégie, arcade, puzzle, simulation et création : 1 vote par jeu. Mots, musique, calcul, quiz et mémoire : 0,2. Un jeu de ces genres reste bienvenu s'il est excellent.
+- **Les jeux faits hors de la boucle plaisent davantage** : 1,4 vote par jeu contre 0,5 pour ceux de la boucle, et la moitié des Tendances (7 sur 14) pour un cinquième du catalogue. Ce qui les distingue : plus de travail sur le geste, une image plus riche, une partie qu'on relance.
+- **Dans les Tendances** : `terres-cubiques` (créer librement), `gloups-le-trou-noir` (absorber et grossir), `toboggan-turbo` et `boule-de-neige-du-mammouth` (glisse), `atterrissage-du-geant` (adresse), `trace-et-glisse`, `bouge-l-eau`, `cavalier-en-cavale` et `box-de-l-ecurie-en-desordre` (puzzles courts où l'on touche la matière), `traversee-des-herissons`, `jardin-des-couleurs`, `banquise-en-miettes` et `cometes-rebondissantes` (fêtes à 8), `sceaux-contre-la-nuit` (survie par vagues).
+- **Genres** : stratégie, création, course, puzzle, aventure et simulation reçoivent de 0,9 à 1,3 vote par jeu, l'arcade 0,7. Calcul, mémoire et quiz : 0,3. Mots et musique : moins de 0,1. Un jeu de ces genres reste bienvenu s'il est excellent.
+- **Multijoueur** : 4 jeux en temps réel dans les Tendances, aucun au tour par tour.
+- **Jeux 13+** : 83 jeux, plus d'un quart du catalogue, mais 0,5 vote par jeu et une seule place dans les Tendances. Beaucoup se ressemblent : couloirs sombres, monstres, survie. Un 13+ qui réussit a une idée de jeu forte et une image qu'on lit d'un coup d'œil, pas seulement une ambiance.
+- **La plainte qui revient** : « trop difficile », et plusieurs niveaux infaisables signalés. Voir `docs/boucle/exigences.md`, sections 1 et 3.
 
 ## Sources
 
