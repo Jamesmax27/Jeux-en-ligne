@@ -2,7 +2,11 @@
   // Commandes : clavier et souris (pointeur verrouillé), tactile (manette à gauche, visée en glissant
   // à droite, boutons Rayon, Boule, Saut). Tout aboutit à ENTREE et au regard du pilote (MOI.l, MOI.t).
   // =============================================================================================
-  const ENTREE = { touches: new Set(), tir1: false, tir2: false, saut: false, tir1Tactile: false, tir2Tactile: false };
+  // appui1, appui2 : moment du dernier appui sur un tir (un clic ou un toucher plus bref qu'une image n'est pas
+  // perdu, et un appui juste avant la fin de la recharge part dès qu'elle est finie : APPUI_GARDE).
+  const ENTREE = { touches: new Set(), tir1: false, tir2: false, saut: false, tir1Tactile: false, tir2Tactile: false, appui1: 0, appui2: 0 };
+  const APPUI_GARDE = 160;   // ms
+  function appuyer(n) { ENTREE['appui' + n] = performance.now(); }
   const MANETTE = { id: -1, x0: 0, y0: 0, dx: 0, dy: 0 };
   const REGARD = { id: -1, x: 0, y: 0 };
   // Regard du pilote du joueur (repère de la simulation) ; la partie le remplit à chaque apparition.
@@ -24,13 +28,14 @@
     if (!bas || e.repeat) return;
     if (code === 'Space') ENTREE.saut = true;
     else if (code === 'Escape' || code === 'KeyP') ouvrirPause();
-    else if (code === 'KeyF' || code === 'KeyE') ENTREE.tir2Clavier = true;
+    else if (code === 'KeyF' || code === 'KeyE') appuyer(2);
   }
   window.addEventListener('keydown', (e) => surTouche(e, true));
   window.addEventListener('keyup', (e) => surTouche(e, false));
   window.addEventListener('blur', relacherTout);
   function relacherTout() {
     ENTREE.touches.clear(); ENTREE.tir1 = false; ENTREE.tir2 = false; ENTREE.tir1Tactile = false; ENTREE.tir2Tactile = false;
+    ENTREE.appui1 = 0; ENTREE.appui2 = 0;
     MANETTE.id = -1; MANETTE.dx = 0; MANETTE.dy = 0; REGARD.id = -1; IU.tableau = false;
     montrerEl('manette', false);
   }
@@ -52,7 +57,12 @@
   function pointeurVerrouille() { return document.pointerLockElement === CANVAS; }
   function verrouillerPointeur() {
     if (TACTILE || pointeurVerrouille() || !CANVAS.requestPointerLock || window.JEL_APERCU) return;
-    try { const p = CANVAS.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refusé : on vise en glissant */ }
+    // mouvements bruts de la souris (sans l'accélération du système) quand le navigateur sait les donner
+    const simple = () => { try { const q = CANVAS.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* refusé : on vise en glissant */ } };
+    try {
+      const p = CANVAS.requestPointerLock({ unadjustedMovement: true });
+      if (p && p.catch) p.catch(simple);
+    } catch (e) { simple(); }
   }
   let sortieVoulue = false;
   function sortirPointeur() {
@@ -78,8 +88,8 @@
     if (TACTILE || !enJeuEcran()) return;
     demarrerSon();
     if (!pointeurVerrouille()) verrouillerPointeur();
-    if (e.button === 0) ENTREE.tir1 = true;
-    if (e.button === 2) ENTREE.tir2 = true;
+    if (e.button === 0) { ENTREE.tir1 = true; appuyer(1); }
+    if (e.button === 2) { ENTREE.tir2 = true; appuyer(2); }
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) ENTREE.tir1 = false; if (e.button === 2) ENTREE.tir2 = false; });
   window.addEventListener('mousemove', (e) => {
@@ -141,12 +151,12 @@
     z.addEventListener('touchcancel', finToucher);
   }
   // Boutons de tir : maintenus (tir répété), le même doigt vise en glissant.
-  const BOUTONS_TIR = [{ el: $('bTir'), champ: 'tir1Tactile', id: -1, x: 0, y: 0 }, { el: $('bTir2'), champ: 'tir2Tactile', id: -1, x: 0, y: 0 }];
+  const BOUTONS_TIR = [{ el: $('bTir'), champ: 'tir1Tactile', n: 1, id: -1, x: 0, y: 0 }, { el: $('bTir2'), champ: 'tir2Tactile', n: 2, id: -1, x: 0, y: 0 }];
   for (const b of BOUTONS_TIR) {
     b.el.addEventListener('touchstart', (e) => {
       demarrerSon();
       const p = e.changedTouches[0];
-      b.id = p.identifier; b.x = p.clientX; b.y = p.clientY; ENTREE[b.champ] = true;
+      b.id = p.identifier; b.x = p.clientX; b.y = p.clientY; ENTREE[b.champ] = true; appuyer(b.n);
       b.el.classList.add('appuye');
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
@@ -154,7 +164,7 @@
     b.el.addEventListener('touchend', finToucher);
     b.el.addEventListener('touchcancel', finToucher);
     // souris sur un écran tactile hybride
-    b.el.addEventListener('mousedown', () => { ENTREE[b.champ] = true; });
+    b.el.addEventListener('mousedown', () => { ENTREE[b.champ] = true; appuyer(b.n); });
     b.el.addEventListener('mouseup', () => { ENTREE[b.champ] = false; });
     b.el.addEventListener('mouseleave', () => { ENTREE[b.champ] = false; });
   }
@@ -163,8 +173,9 @@
   bSaut.addEventListener('touchend', () => bSaut.classList.remove('appuye'));
   bSaut.addEventListener('touchcancel', () => bSaut.classList.remove('appuye'));
   bSaut.addEventListener('click', () => { if (!TACTILE) ENTREE.saut = true; });
-  function tir1Demande() { return ENTREE.tir1 || ENTREE.tir1Tactile; }
-  function tir2Demande() { const k = ENTREE.tir2 || ENTREE.tir2Tactile || ENTREE.tir2Clavier; ENTREE.tir2Clavier = false; return k; }
+  // Tir demandé : bouton tenu (tir répété à sa cadence), ou appui récent pas encore servi (effacé au tir).
+  function tir1Demande() { return ENTREE.tir1 || ENTREE.tir1Tactile || performance.now() - ENTREE.appui1 < APPUI_GARDE; }
+  function tir2Demande() { return ENTREE.tir2 || ENTREE.tir2Tactile || performance.now() - ENTREE.appui2 < APPUI_GARDE; }
   function preparerCommandes() {
     montrerEl('tactile', TACTILE);
     relacherTout();

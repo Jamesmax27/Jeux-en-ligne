@@ -351,7 +351,7 @@
     puces('optSens', [1, 2, 3], P.op.sens, (n) => T('options.sens.' + n), (v) => { P.op.sens = v; sauver(); peindreOptions(); });
     puces('optQualite', [-1, 0, 1, 2], P.op.qualite, (q) => T('options.qualite.' + q), (v) => {
       P.op.qualite = v; sauver();
-      if (M) { QUALITE.auto = v < 0; QUALITE.niveau = M.qualite(v < 0 ? (TACTILE ? 1 : 2) : v); QUALITE.echelle = 1; redimensionner(); }
+      if (M) { QUALITE.auto = v < 0; QUALITE.niveau = M.qualite(v < 0 ? (TACTILE ? 1 : 2) : v); echelleDepart(); redimensionner(); }
       peindreOptions();
     });
     $('optSon').textContent = T(P.op.son ? 'options.sonOui' : 'options.sonNon');

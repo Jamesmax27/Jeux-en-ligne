@@ -6,15 +6,31 @@
   const CANVAS = $('vue');
   let M = null;                        // moteur 3D (null : pas de WebGL2, le jeu reste jouable sans image)
   const CAM = { x: 0, y: 2, z: 0, l: 0, t: 0, fov: 75, secousse: 0 };
-  const QUALITE = { niveau: 2, auto: true, mesures: [], echelle: 1, dernierChangement: 0 };
+  // echelle : taille de l'image rendue (1 = pleine définition) ; plafond : cran déjà trouvé trop lent ;
+  // rapides : fenêtres rapides de suite ; montee : le dernier changement était une montée ; avant : moyenne
+  // de la fenêtre précédente ; bloque : écran limité à 30 images par seconde (économie d'énergie), on ne touche plus à rien.
+  const QUALITE = { niveau: 2, auto: true, mesures: [], echelle: 1, plafond: 1, rapides: 0, montee: false, avant: 0, bloque: false };
+  const ECHELLE_MIN = 0.6;
+  // Écran tactile : au départ, pas plus d'environ un million de pixels rendus (un téléphone en a souvent 2 à 3 fois
+  // plus) ; la définition remonte ensuite si l'appareil le permet.
+  const PIXELS_TACTILE = 1.0e6;
+  function echelleDepart() {
+    QUALITE.echelle = 1; QUALITE.plafond = 1; QUALITE.rapides = 0; QUALITE.montee = false; QUALITE.bloque = false; QUALITE.mesures.length = 0;
+    if (!TACTILE || !QUALITE.auto) return;
+    const d = Math.min(window.devicePixelRatio || 1, 2), px = innerWidth * innerHeight * d * d;
+    if (px > PIXELS_TACTILE) QUALITE.echelle = Math.max(ECHELLE_MIN, Math.round(Math.sqrt(PIXELS_TACTILE / px) * 20) / 20);
+  }
 
   function creerMoteur() {
     if (M || !window.ADV_GL) return M;
-    const voulu = P.op.qualite >= 0 ? P.op.qualite : (TACTILE ? 1 : 2);
+    // mode test : qualité imposée (outils/vues.mjs, outils/mesure.mjs), jamais baissée
+    const imposee = window.JEL_DEBUG && Number.isInteger(window.ADV_QUALITE) ? borne(window.ADV_QUALITE, 0, 2) : -1;
+    const voulu = imposee >= 0 ? imposee : P.op.qualite >= 0 ? P.op.qualite : (TACTILE ? 1 : 2);
     try { M = window.ADV_GL.creer(CANVAS, { qualite: voulu }); } catch (e) { M = null; }
     if (!M) return null;
-    QUALITE.auto = P.op.qualite < 0;
+    QUALITE.auto = imposee < 0 && P.op.qualite < 0;
     QUALITE.niveau = M.qualite(M.logiciel ? 0 : voulu);
+    echelleDepart();
     if (M.logiciel) QUALITE.echelle = 0.6;
     redimensionner();
     return M;
@@ -25,19 +41,41 @@
     M.redimensionner(innerWidth, innerHeight, dpr);
   }
   window.addEventListener('resize', redimensionner);
-  // Qualité automatique : on baisse quand les images sont trop lentes (moyenne sur 2 s).
+  // Qualité automatique, sur des fenêtres de 90 images (les 5 plus lentes écartées : un à-coup isolé ne compte pas).
+  // Trop lent (moins de 38 images par seconde) : on réduit d'abord la définition (jusqu'à 60 %), et seulement ensuite
+  // on retire des effets (ombres, halo, occlusion), la définition remontant alors un peu. Rapide (plus de 54 images
+  // par seconde) trois fenêtres de suite : la définition remonte d'un cran, sans jamais revenir à un cran trop lent.
   function mesurerImage(dt) {
-    if (!M || !QUALITE.auto || window.JEL_APERCU || window.JEL_AFFICHE) return;
+    if (!M || !QUALITE.auto || QUALITE.bloque || window.JEL_APERCU || window.JEL_AFFICHE) return;
+    if (document.hidden) { QUALITE.mesures.length = 0; return; }
     QUALITE.mesures.push(dt);
-    if (QUALITE.mesures.length < 120) return;
+    if (QUALITE.mesures.length < 90) return;
+    const t = QUALITE.mesures.sort((a, b) => a - b);
     let s = 0;
-    for (const x of QUALITE.mesures) s += x;
-    const moy = s / QUALITE.mesures.length;
-    QUALITE.mesures.length = 0;
+    for (let i = 0; i < t.length - 5; i++) s += t[i];
+    const moy = s / (t.length - 5), avant = QUALITE.avant;
+    QUALITE.mesures.length = 0; QUALITE.avant = moy;
+    // écran tenu à 30 images par seconde : réduire n'y changerait rien
+    if (Math.abs(moy - 1 / 30) < 0.0015 && Math.abs(avant - 1 / 30) < 0.0015) { QUALITE.bloque = true; return; }
     if (moy > 0.026) {
-      if (QUALITE.niveau > 0) QUALITE.niveau = M.qualite(QUALITE.niveau - 1);
-      else if (QUALITE.echelle > 0.55) { QUALITE.echelle -= 0.15; redimensionner(); }
-    }
+      QUALITE.rapides = 0;
+      if (QUALITE.echelle > ECHELLE_MIN + 0.01) {
+        if (QUALITE.montee) QUALITE.plafond = QUALITE.echelle - 0.1;
+        QUALITE.echelle = Math.max(ECHELLE_MIN, QUALITE.echelle - 0.1);
+        redimensionner();
+      } else if (QUALITE.niveau > 0) {
+        QUALITE.niveau = M.qualite(QUALITE.niveau - 1);
+        QUALITE.echelle = 0.8; QUALITE.plafond = 1;
+        redimensionner();
+      }
+      QUALITE.montee = false;
+    } else if (moy < 0.0185) {
+      QUALITE.montee = false;
+      if (++QUALITE.rapides >= 3 && QUALITE.echelle + 0.1 <= QUALITE.plafond + 1e-6) {
+        QUALITE.echelle = Math.min(1, QUALITE.echelle + 0.1); QUALITE.rapides = 0; QUALITE.montee = true;
+        redimensionner();
+      }
+    } else { QUALITE.rapides = 0; QUALITE.montee = false; }
   }
 
   // --- Matières des solides (indices de MATIERES dans la simulation) -----------------------------
@@ -45,13 +83,13 @@
   function matieres(accent) {
     return [
       ['roche', [0.33, 0.29, 0.28], 0],      // roche
-      ['metal', [0.6, 0.64, 0.7], 0],         // métal
+      ['dalle', [0.6, 0.64, 0.7], 0],         // métal : dalles rivetées
       ['metal', [0.3, 0.34, 0.38], 0],        // grille
-      ['metal', [0.44, 0.48, 0.54], 0],       // acier
+      ['dalle', [0.44, 0.48, 0.54], 0],       // acier : dalles rivetées
       ['roche', [0.66, 0.62, 0.56], 0],       // pierre
       ['cristal', [0.6, 0.8, 0.95], 0.04],    // glace
       ['cristal', [0.42, 0.72, 1.0], 0.35],   // cristal
-      ['peinture', [0.29, 0.32, 0.37], 0],    // coque
+      ['coque', [0.29, 0.32, 0.37], 0],       // coque : panneaux peints
       ['cristal', [0.32, 0.5, 0.6], 0.08],    // verre
       ['peinture', accent, 0.85],             // énergie
       ['beton', [0.5, 0.5, 0.53], 0],         // béton
@@ -84,7 +122,7 @@
     },
     { // 4 vaisseau éventré : nébuleuse rouge sombre, lune fendue
       neon: [1, 0.25, 0.22], energie: [1, 0.3, 0.2], neb1: [0.6, 0.08, 0.08], neb2: [0.2, 0.05, 0.25], nebForce: 0.6,
-      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.42, 0.38, 0.46], ambSol: [0.38, 0.25, 0.25],
+      cielHaut: [0.015, 0.008, 0.012], cielBas: [0.07, 0.025, 0.035], ambCiel: [0.5, 0.46, 0.56], ambSol: [0.46, 0.31, 0.3],
       astres: [[0.3, 0.4, -0.87, 0.2, 1, [0.62, 0.45, 0.42], [0.28, 0.18, 0.18]], [-0.6, -0.2, 0.77, 0.5, 0, [0.5, 0.2, 0.25], [0.8, 0.45, 0.35]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
     },
     { // 5 plateformes au-dessus d'une géante gazeuse : la planète emplit le bas du ciel

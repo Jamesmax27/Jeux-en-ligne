@@ -20,6 +20,7 @@ const nav = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11
 const ctx = await nav.newContext({ viewport: { width: L, height: H }, deviceScaleFactor: 1 });
 await ctx.addInitScript((q) => {
   window.JEL_DEBUG = 1;
+  window.ADV_QUALITE = q;   // qualité imposée : la baisse automatique ne joue pas pendant les photos
   window.JEL_SAUVEGARDES = { 'save_arene-du-vide': JSON.stringify({ v: 1, niveau: 1, score: 0, options: { qualite: q } }) };
 }, Q);
 const page = await ctx.newPage();
@@ -48,7 +49,8 @@ for (const id of ids) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(SORTIE, `${id}-${nom}.png`) });
   }
-  console.log(id, 'fait');
+  const q = await page.evaluate(() => window.ADV_TEST.qualite());
+  console.log(id, 'fait · qualité', q && q.niveau, '· échelle', q && q.echelle);
 }
 console.log('erreurs', erreurs.length ? [...new Set(erreurs)].join('\n') : 'aucune');
 await nav.close();
