@@ -1,0 +1,498 @@
+# ==========================================================================
+# Amélioration d'un jeu publié, une fois par semaine
+#
+# Décision du propriétaire (23 décembre 2026) : la boucle choisit seule, d'après les
+# chiffres des joueurs, un jeu qui marche mais qui a un défaut net (on part trop vite, on
+# ne relance pas…), l'améliore et publie la nouvelle version si tous les contrôles et le
+# testeur sont d'accord. Dans le doute, la version en ligne reste.
+#
+# Étapes (consignes des quatre agents : docs/boucle/amelioration.md ; outil :
+# scripts/ameliorer-jeu.mjs) :
+#  1. choisir   : /api/stats-boucle propose un jeu assez joué, plutôt aimé, avec un défaut.
+#                 Jamais un jeu à plusieurs, à sources ou à test dédié, à dérogation, dans
+#                 une pull request ouverte, ou déjà repris depuis 180 jours.
+#  2. testeur   : il joue à la version en ligne et dit ce qui fait partir les joueurs.
+#  3. développeur : il améliore le jeu, sans changer son principe, ses niveaux ni ses étoiles.
+#  4. contrôles : robot, traductions, sauvegarde, niveaux faisables, référencement ; et une
+#                 partie sauvegardée avec l'ancienne version se reprend sans rien perdre.
+#  5. relecteur : rien d'abîmé dans les changements. Un problème → une seconde passe du
+#                 développeur, puis les mêmes contrôles.
+#  6. comparaison à l'aveugle : un autre testeur joue aux deux versions sans savoir laquelle
+#                 est la nouvelle. Publiée seulement s'il la préfère, avec 0,5 point de
+#                 plaisir en plus au moins, aussi belle, et rien de cassé.
+#  7. pull request « amelioration/<jeu> », fusionnée aussitôt (sauf FUSION_AUTO = « non »),
+#                 et résultat noté dans ameliorations.json (enregistré sur main).
+#
+# Quota Claude : compris dans la part de la boucle (QUOTA_BOUCLE, 25 % de la semaine par
+# défaut) ; part atteinte → pas d'amélioration cette semaine. Même groupe de concurrence que
+# la boucle de nuit : jamais en même temps qu'elle.
+#
+# Secret STATS_SECRET (déjà posé pour stats-jour.yml) ; variables facultatives SITE_URL,
+# MODELE_BOUCLE, EFFORT_BOUCLE. À la main : Actions → « Améliorer un jeu » → Run workflow,
+# avec l'identifiant d'un jeu, ou rien pour laisser choisir. Pour tout arrêter : « Disable workflow ».
+# ==========================================================================
+
+name: Améliorer un jeu (chaque semaine)
+
+on:
+  schedule:
+    - cron: "47 12 * * 0"     # dimanche, après la boucle de nuit (que GitHub lance souvent vers 6 h UTC)
+  workflow_dispatch:
+    inputs:
+      jeu:
+        description: "Identifiant du jeu à améliorer (dossier de games/) ; vide : choisi d'après les chiffres des joueurs"
+        type: string
+        default: ""
+
+concurrency:
+  group: boucle-de-nuit
+  cancel-in-progress: false
+
+env:
+  MODELE: ${{ vars.MODELE_BOUCLE || 'claude-opus-5-6' }}
+  EFFORT: ${{ vars.EFFORT_BOUCLE || 'xhigh' }}
+
+jobs:
+  choisir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      jeu: ${{ steps.choix.outputs.jeu }}
+      titre: ${{ steps.choix.outputs.titre }}
+      defauts: ${{ steps.choix.outputs.defauts }}
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Quota Claude des derniers passages (cache)
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .quota/historique.json
+          key: quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: quota-
+
+      - name: Choisir le jeu
+        id: choix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATS_SECRET: ${{ secrets.STATS_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          QUOTA_BOUCLE: ${{ vars.QUOTA_BOUCLE }}
+          JEU: ${{ inputs.jeu }}
+        run: |
+          set -euo pipefail
+          jeu=$(printf '%s' "$JEU" | tr -cd 'a-z0-9-')
+          permis=$(node scripts/quota-claude.mjs permis .quota/historique.json 1 --budget "$QUOTA_BOUCLE")
+          if [ "$permis" = 0 ]; then
+            if [ -z "$jeu" ]; then
+              echo "::notice::Part de la boucle atteinte pour cette semaine : pas d'amélioration."
+              echo "jeu=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::Part de la boucle dépassée ; lancement à la main : on continue."
+          fi
+          ouverts=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json files \
+            --jq '[.[].files[].path | select(startswith("games/")) | split("/")[1]] | unique | join(",")')
+          node scripts/ameliorer-jeu.mjs choisir --ouverts "$ouverts" ${jeu:+--jeu "$jeu"}
+
+      - name: Résumé
+        env:
+          JEU: ${{ steps.choix.outputs.jeu }}
+          TITRE: ${{ steps.choix.outputs.titre }}
+        run: |
+          { echo "## Amélioration de la semaine"; echo; if [ -n "$JEU" ]; then echo "Jeu choisi : « $TITRE » (\`$JEU\`)."; else echo "Aucun jeu cette semaine."; fi; } >> "$GITHUB_STEP_SUMMARY"
+
+  ameliorer:
+    needs: choisir
+    if: ${{ needs.choisir.outputs.jeu != '' }}
+    name: Améliorer « ${{ needs.choisir.outputs.titre }} »
+    runs-on: ubuntu-latest
+    timeout-minutes: 358     # agents : 40 + 120 + 25 + 45 + 45 min au plus ; le reste pour les contrôles
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write        # claude-code-action
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ needs.choisir.outputs.jeu }}
+      TITRE: ${{ needs.choisir.outputs.titre }}
+      DEFAUTS: ${{ needs.choisir.outputs.defauts }}
+
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer le navigateur de test
+        run: |
+          # Trois essais, puis repli sur le Chrome de la machine (voir boucle-de-nuit.yml).
+          for essai in 1 2 3; do
+            if npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium; then exit 0; fi
+            echo "::warning::Installation du navigateur de test : essai $essai raté."
+            sleep $((essai * 20))
+          done
+          chrome=$(command -v google-chrome || command -v google-chrome-stable || true)
+          if [ -n "$chrome" ] && [ -d node_modules/playwright ]; then echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"; exit 0; fi
+          echo "::error::Navigateur de test impossible à installer."
+          exit 1
+
+      # La version en ligne est gardée hors du dépôt : elle sert aux contrôles, puis à la comparaison à l'aveugle.
+      - name: Mettre de côté la version en ligne
+        run: |
+          set -euo pipefail
+          node scripts/ameliorer-jeu.mjs preparer "$ID" "$RUNNER_TEMP/jeu" --defauts "$DEFAUTS"
+          cat "captures/$ID/demande.md"
+          # Contrôles communs aux deux passes du développeur. Écrit captures/<id>/rapport.txt et
+          # $RUNNER_TEMP/etat.txt : ok, erreurs (le jeu est à corriger) ou panne (l'outil n'est pas allé au bout).
+          cat > "$RUNNER_TEMP/controler.sh" <<'SCRIPT'
+          set -uo pipefail
+          # Pages générées suivies par erreur, remises comme sur main ; seul le dossier du jeu peut avoir bougé.
+          git ls-files -ci --exclude-standard -z | xargs -0 -r git checkout --
+          if git status --porcelain --untracked-files=all | grep -v -E "^.. games/$ID/"; then
+            echo "::error::Le développeur a modifié d'autres fichiers que le jeu (liste ci-dessus) : amélioration abandonnée."
+            exit 1
+          fi
+          # Textes rangés, puis champs fixes remis, version +1 et date du jour (toujours d'après la version en ligne).
+          node scripts/i18n-jeu.mjs --assembler "$ID" || exit 1
+          node scripts/ameliorer-jeu.mjs finir "$ID" "$RUNNER_TEMP/jeu" || exit 1
+          if cmp -s "games/$ID/index.html" "$RUNNER_TEMP/jeu/avant/index.html"; then
+            echo "::error::Le jeu n'a pas changé : amélioration abandonnée."
+            exit 1
+          fi
+          mkdir -p "captures/$ID"
+          rapport="captures/$ID/rapport.txt"; : > "$rapport"; etat=ok
+          # essai <titre> <commande…> : code 1 = le jeu est en cause ; autre code = panne de l'outil.
+          essai() {
+            local titre="$1" code=0; shift
+            [ "$etat" = panne ] && return
+            { echo "=== $titre"; "$@" 2>&1; } > "$RUNNER_TEMP/essai.txt" || code=$?
+            cat "$RUNNER_TEMP/essai.txt" | tee -a "$rapport"
+            if [ "$code" = 1 ]; then etat=erreurs; elif [ "$code" != 0 ]; then etat=panne; fi
+          }
+          robot() {
+            local code=0
+            node scripts/validate-games.mjs --jouer "$ID" > "$RUNNER_TEMP/robot.txt" 2>&1 || code=$?
+            cat "$RUNNER_TEMP/robot.txt"
+            [ "$code" = 0 ] && return 0
+            grep -q "erreur(s) à corriger" "$RUNNER_TEMP/robot.txt" && return 1
+            return 2
+          }
+          referencement() {
+            local code=0
+            node scripts/verifier-seo.mjs "$ID" > "$RUNNER_TEMP/seo.txt" 2>&1 || code=$?
+            grep -E '^ERREUR :' "$RUNNER_TEMP/seo.txt" | head -n 40
+            grep -E "^(Panne|Référencement : tout est bon|[0-9]+ erreur\(s\) à corriger)" "$RUNNER_TEMP/seo.txt" | tail -n 3
+            return "$code"
+          }
+          essai "Robot" robot
+          essai "Traductions" node scripts/check-i18n.js "$ID" --sans-site
+          essai "Sauvegarde" node scripts/tester-sauvegarde.mjs "$ID"
+          essai "Partie sauvegardée avec la version en ligne" node scripts/ameliorer-jeu.mjs sauvegarde "$ID" "$RUNNER_TEMP/jeu"
+          if grep -q 'JEL_ESSAI' "games/$ID/index.html"; then essai "Niveaux faisables" node scripts/essai-jeu.mjs "$ID" --niveaux --delai 900; fi
+          essai "Genres et univers" node scripts/controle-taxonomie.mjs "$ID"
+          essai "Référencement" referencement
+          echo "$etat" > "$RUNNER_TEMP/etat.txt"
+          # Pour le relecteur : ce qui a changé, lignes coupées à 400 caractères (un atelier tient sur quelques lignes géantes).
+          git diff -U4 -- "games/$ID/index.html" "games/$ID/game.json" | cut -c1-400 > "captures/$ID/differences.txt"
+          echo "État des contrôles : $etat"
+          SCRIPT
+
+      - name: Le testeur joue à la version en ligne
+        continue-on-error: true   # sans lui, le développeur part des chiffres des joueurs
+        timeout-minutes: 40
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions   # voir boucle-de-nuit.yml
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 150
+            --allowedTools "Read,Write,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*)"
+          prompt: |
+            Tu es testeur de jeux pour le site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 1 à la
+            lettre, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/). Personne ne te répondra. Tu n'écris que
+            captures/${{ env.ID }}/essai-avant.md et tes gestes dans captures/${{ env.ID }}/essais/.
+
+      - name: Garde-fou (le testeur ne modifie rien) et textes du jeu
+        run: |
+          set -euo pipefail
+          node scripts/quota-claude.mjs relever amelioration-testeur
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            git status --porcelain --untracked-files=all
+            echo "::error::Le testeur a modifié des fichiers du dépôt (liste ci-dessus)."
+            exit 1
+          fi
+          if [ ! -s "captures/$ID/essai-avant.md" ]; then echo "::warning::Pas d'avis du testeur : le développeur part des chiffres des joueurs."; echo "(le testeur n'a pas pu jouer)" > "captures/$ID/essai-avant.md"; fi
+          cp "captures/$ID/essai-avant.md" "$RUNNER_TEMP/jeu/essai-avant.md"
+          node scripts/i18n-jeu.mjs --extraire "$ID"
+          test -s "i18n-jeu/$ID/fr.json"
+
+      - name: Le développeur améliore le jeu
+        continue-on-error: true   # les contrôles décident
+        timeout-minutes: 120
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 400
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/ameliorer-jeu.mjs sauvegarde:*),Bash(node scripts/moteurs-jeu.mjs:*),Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/apercus-jeu.mjs:*),Bash(node scripts/jaquette-sans-texte.mjs:*)"
+          prompt: |
+            Tu es le développeur de jeux du site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 2 à la
+            lettre, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/). Ses textes sont déjà dans i18n-jeu/${{ env.ID }}/, et
+            la version en ligne se rejoue avec l'option « --version avant » de scripts/essai-jeu.mjs. Personne ne te
+            répondra : va jusqu'au bout.
+
+      - name: Contrôles
+        run: |
+          node scripts/quota-claude.mjs relever amelioration-developpeur
+          bash "$RUNNER_TEMP/controler.sh"
+
+      - name: Relecture des changements
+        continue-on-error: true
+        timeout-minutes: 25
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 100
+            --allowedTools "Read,Write,Glob,Grep"
+          prompt: |
+            Tu relis les changements d'un jeu publié du site Free Micro Games. Lis docs/boucle/amelioration.md et suis le
+            rôle 3 à la lettre, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/). Tu n'écris que
+            captures/${{ env.ID }}/relecture.json.
+
+      - name: Problèmes à corriger
+        id: problemes
+        run: |
+          set -euo pipefail
+          node scripts/quota-claude.mjs relever amelioration-relecture
+          # Le relecteur ne modifie rien : le jeu doit être celui des contrôles.
+          node -e '
+            const fs = require("fs"), id = process.env.ID;
+            const lire = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
+            const etat = lire(`${process.env.RUNNER_TEMP}/etat.txt`).trim() || "panne";
+            let relus = null;
+            try { const v = JSON.parse(lire(`captures/${id}/relecture.json`)); if (Array.isArray(v.problemes)) relus = v.problemes.filter((x) => typeof x === "string" && x.trim()).slice(0, 12); } catch { /* illisible */ }
+            const problemes = relus || [];
+            if (etat !== "ok" || problemes.length) {
+              fs.writeFileSync(`captures/${id}/problemes.md`, ["# Problèmes à corriger", "", "## Relecture", "", ...(problemes.length ? problemes.map((p) => `- ${p.replace(/\s+/g, " ")}`) : ["- (rien)"]), "", "## Contrôles du robot", "", "```", lire(`captures/${id}/rapport.txt`).slice(-15000), "```", ""].join("\n"));
+            }
+            if (!relus) console.log("::warning::Pas de relecture des changements.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `corriger=${etat === "erreurs" || problemes.length ? "oui" : "non"}\n`);
+            console.log(`Contrôles : ${etat} ; relecture : ${relus ? `${problemes.length} problème(s)` : "absente"}.`);
+          '
+
+      - name: Le développeur corrige (une seule fois)
+        if: steps.problemes.outputs.corriger == 'oui'
+        continue-on-error: true
+        timeout-minutes: 45
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 200
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node scripts/essai-jeu.mjs:*),Bash(node scripts/ameliorer-jeu.mjs sauvegarde:*),Bash(node scripts/moteurs-jeu.mjs:*),Bash(node scripts/validate-games.mjs:*),Bash(node scripts/i18n-jeu.mjs --assembler:*),Bash(node scripts/check-i18n.js:*),Bash(node scripts/regles-seo.mjs:*),Bash(node scripts/tester-sauvegarde.mjs:*),Bash(node scripts/apercus-jeu.mjs:*),Bash(node scripts/jaquette-sans-texte.mjs:*)"
+          prompt: |
+            Tu es le développeur de jeux du site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 2,
+            **seconde passe**, pour le jeu ${{ env.ID }} (games/${{ env.ID }}/) : les problèmes à corriger sont dans
+            captures/${{ env.ID }}/problemes.md. Personne ne te répondra.
+
+      - name: Contrôles après correction
+        if: steps.problemes.outputs.corriger == 'oui'
+        run: |
+          node scripts/quota-claude.mjs relever amelioration-correction
+          bash "$RUNNER_TEMP/controler.sh"
+
+      # Le jeu final est mis de côté (il ne bougera plus), et les deux versions sont rangées dans un ordre tiré au sort.
+      - name: Préparer la comparaison à l'aveugle
+        id: final
+        run: |
+          set -euo pipefail
+          etat=$(cat "$RUNNER_TEMP/etat.txt")
+          echo "etat=$etat" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/rapports"
+          cp -a "captures/$ID/." "$RUNNER_TEMP/rapports/"
+          if [ "$etat" != ok ]; then echo "::warning::Contrôles : $etat. La version en ligne reste."; exit 0; fi
+          rm -rf "$RUNNER_TEMP/jeu/apres"
+          cp -a "games/$ID" "$RUNNER_TEMP/jeu/apres"
+          node scripts/ameliorer-jeu.mjs versions "$ID" "$RUNNER_TEMP/jeu"
+
+      - name: Un autre testeur compare à l'aveugle
+        if: steps.final.outputs.etat == 'ok'
+        continue-on-error: true
+        timeout-minutes: 45
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
+          show_full_output: true
+          claude_args: |
+            --model ${{ env.MODELE }}
+            --effort ${{ env.EFFORT }}
+            --setting-sources user
+            --max-turns 200
+            --allowedTools "Read,Write,Bash(node scripts/essai-jeu.mjs:*)"
+          prompt: |
+            Tu es testeur de jeux pour le site Free Micro Games. Lis docs/boucle/amelioration.md et suis le rôle 4 à la
+            lettre, pour le jeu ${{ env.ID }}, dont deux versions, a et b, sont prêtes. Personne ne te répondra. Tu n'écris
+            que comparaison.json à la racine du dépôt et tes gestes dans captures/${{ env.ID }}/essais-a/ et essais-b/.
+
+      - name: Décider
+        id: decision
+        if: steps.final.outputs.etat == 'ok'
+        run: |
+          node scripts/quota-claude.mjs relever amelioration-comparaison
+          node scripts/ameliorer-jeu.mjs decider "$ID" "$RUNNER_TEMP/jeu"
+
+      - name: Pull request et fusion
+        id: publier
+        if: steps.decision.outputs.publier == 'oui'
+        env:
+          FUSION_AUTO: ${{ vars.FUSION_AUTO }}
+        run: |
+          set -euo pipefail
+          branche="amelioration/$ID-$GITHUB_RUN_NUMBER"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Commit posé sur main : exactement les fichiers contrôlés et comparés.
+          git checkout -q -f -B "$branche"
+          git clean -fdq
+          rm -rf "games/$ID"
+          cp -a "$RUNNER_TEMP/jeu/apres" "games/$ID"
+          git add -A "games/$ID"
+          git commit -q -m "Amélioration de « $TITRE »"
+          git push -q origin "$branche"
+          node -e '
+            const fs = require("fs"), t = process.env.RUNNER_TEMP;
+            const d = JSON.parse(fs.readFileSync(`${t}/jeu/decision.json`, "utf8"));
+            let changements = ""; try { changements = fs.readFileSync(`${t}/jeu/changements.md`, "utf8").trim().slice(0, 6000); } catch { /* pas de résumé */ }
+            fs.writeFileSync(`${t}/corps.md`, [
+              "Amélioration de la semaine (`.github/workflows/ameliorer-jeu.yml`).", "", "## Ce qui change", "", changements || "_(pas de résumé du développeur)_", "",
+              "## Comparaison à l\u2019aveugle", "", "| Version | Plaisir | Beauté |", "| --- | ---: | ---: |", `| En ligne | ${d.avant.plaisir} | ${d.avant.beaute} |`, `| Nouvelle | ${d.apres.plaisir} | ${d.apres.beaute} |`, "", d.raison, "",
+              "Contrôles : robot, traductions, sauvegarde, reprise d\u2019une ancienne partie, référencement.",
+            ].join("\n"));
+          '
+          url=$(gh pr create --base main --head "$branche" --title "Amélioration : $TITRE" --body-file "$RUNNER_TEMP/corps.md")
+          echo "pr=${url##*/}" >> "$GITHUB_OUTPUT"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(echo "${FUSION_AUTO:-}" | tr '[:upper:]' '[:lower:]')" = "non" ]; then
+            echo "resultat=propose" >> "$GITHUB_OUTPUT"
+            echo "Fusion automatique désactivée (FUSION_AUTO) : la pull request attend." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sleep 20
+          gh pr merge "$url" --merge --delete-branch || { sleep 60; gh pr merge "$url" --merge --delete-branch; }
+          echo "resultat=publie" >> "$GITHUB_OUTPUT"
+
+      # Registre : ce jeu ne sera pas repris avant 180 jours, publié ou non. Une panne n'est pas notée.
+      - name: Noter le résultat
+        if: ${{ !cancelled() && (steps.final.outputs.etat == 'erreurs' || steps.publier.outcome == 'success' || (steps.decision.outputs.publier == 'non' && steps.decision.outputs.panne == 'non')) }}
+        env:
+          RESULTAT: ${{ steps.publier.outputs.resultat || steps.final.outputs.etat == 'erreurs' && 'controles' || 'refuse' }}
+          PR: ${{ steps.publier.outputs.pr }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for essai in 1 2 3; do
+            git fetch -q --depth=1 origin main
+            git checkout -q -f -B registre FETCH_HEAD
+            node scripts/ameliorer-jeu.mjs noter "$ID" "$RESULTAT" "$RUNNER_TEMP/jeu" ${PR:+--pr "$PR"}
+            git add ameliorations.json
+            git commit -q -m "Amélioration de la semaine : résultat noté [CF-Pages-Skip]"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "main a bougé : nouvel essai."
+          done
+          echo "::error::Impossible d'enregistrer le résultat sur main."
+          exit 1
+
+      - name: Garder les rapports
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: amelioration-${{ needs.choisir.outputs.jeu }}
+          path: |
+            ${{ runner.temp }}/rapports/
+            ${{ runner.temp }}/jeu/*.json
+            ${{ runner.temp }}/jeu/*.md
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Quota Claude des derniers passages (cache)
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: .quota/historique.json
+          key: quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: quota-
+
+      - name: Bilan du quota Claude
+        if: always()
+        continue-on-error: true
+        env:
+          QUOTA_BOUCLE: ${{ vars.QUOTA_BOUCLE }}
+        run: |
+          # 0 jeu : le coût moyen d'un jeu neuf (scripts/quota-claude.mjs, permis) ne compte pas les améliorations.
+          node scripts/quota-claude.mjs bilan "$RUNNER_TEMP/quota" .quota/historique.json --budget "$QUOTA_BOUCLE" --passage "amelioration-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" --jeux 0 > "$RUNNER_TEMP/bilan-quota.md"
+          cat "$RUNNER_TEMP/bilan-quota.md"
+          cat "$RUNNER_TEMP/bilan-quota.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Garder l'historique du quota
+        if: ${{ always() && hashFiles('.quota/historique.json') != '' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .quota/historique.json
+          key: quota-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Résumé
+        if: always()
+        env:
+          ETAT: ${{ steps.final.outputs.etat }}
+          PUBLIER: ${{ steps.decision.outputs.publier }}
+        run: |
+          {
+            echo "## « $TITRE »"
+            echo
+            if [ "$PUBLIER" = oui ]; then echo "La nouvelle version est nettement meilleure."
+            elif [ -n "$PUBLIER" ]; then node -e 'console.log("La version en ligne reste : " + JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/jeu/decision.json", "utf8")).motif + ".")'
+            else echo "La version en ligne reste : contrôles « ${ETAT:-non terminés} »."; fi
+          } >> "$GITHUB_STEP_SUMMARY"

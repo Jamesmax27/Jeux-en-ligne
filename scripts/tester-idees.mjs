@@ -311,6 +311,9 @@ try {
   test('ateliers d\'image et de son (tester-moteurs.mjs)', () => {
     execFileSync(process.execPath, [fileURLToPath(new URL('./tester-moteurs.mjs', import.meta.url))], { encoding: 'utf8' });
   });
+  test('résumé des joueurs et amélioration de la semaine (tester-joueurs.mjs)', () => {
+    execFileSync(process.execPath, [fileURLToPath(new URL('./tester-joueurs.mjs', import.meta.url))], { encoding: 'utf8' });
+  });
   test('quota Claude (tester-quota-claude.mjs)', () => {
     execFileSync(process.execPath, [fileURLToPath(new URL('./tester-quota-claude.mjs', import.meta.url))], { encoding: 'utf8' });
   });
