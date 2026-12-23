@@ -94,6 +94,17 @@
       ['peinture', accent, 0.85],             // énergie
       ['beton', [0.5, 0.5, 0.53], 0],         // béton
       ['metal', [0.92, 0.72, 0.32], 0],       // or
+      // arènes intérieures (version 3)
+      ['coque', [0.7, 0.72, 0.75], 0],        // blanc : panneaux de laboratoire
+      ['dalle', [0.56, 0.6, 0.62], 0],        // carrelage
+      ['metal', [0.42, 0.26, 0.17], 0],       // rouille
+      ['roche', [0.46, 0.24, 0.19], 0],       // brique
+      ['coque', [0.14, 0.15, 0.17], 0],       // sombre
+      ['peinture', [0.85, 0.64, 0.12], 0],    // jaune (signalisation)
+      ['roche', [0.32, 0.24, 0.17], 0],       // terre
+      ['beton', [0.8, 0.77, 0.72], 0],        // marbre
+      ['cristal', [0.09, 0.08, 0.11], 0.02],  // obsidienne
+      ['metal', [0.72, 0.42, 0.25], 0],       // cuivre
     ];
   }
 
@@ -232,7 +243,8 @@
       g.pousser(); g.deplacer(d.x, d.y + 0.1, d.z); g.cylindre(1.35, 1.35, 0.02, 24); g.depiler();
       g.emissif(0);
     }
-    // décor sans collision (jeu/25-decor.js)
+    // portes, ascenseurs, zones dangereuses (jeu/26-elements.js), puis décor sans collision (jeu/25-decor.js)
+    tracerElements(g, A, amb);
     tracerDecor(g, A, amb, A.id);
     g.depiler();
     const triangles = g.triangles();
@@ -249,7 +261,7 @@
   // poutres sous les dalles fines, nervures des grilles. Tout est calculé à partir de la forme du bloc.
   function decorerBloc(g, s, nom, amb) {
     const lx = s.x1 - s.x0, ly = s.y1 - s.y0, lz = s.z1 - s.z0, n = amb.neon;
-    const pierre = nom === 'roche' || nom === 'pierre';
+    const pierre = nom === 'roche' || nom === 'pierre' || nom === 'brique' || nom === 'terre' || nom === 'marbre' || nom === 'obsidienne';
     if (ly <= 1.6 && lx * lz >= 6 && !pierre) {
       g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
       const y = s.y1 - 0.06;

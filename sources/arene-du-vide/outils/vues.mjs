@@ -36,7 +36,9 @@ for (const id of ids) {
   const A = O.arene(id), b = A.borne;
   // point d'apparition 0 (vue d'un pilote), puis trois vues hautes
   const ap = A.app[0];
-  const vues = [
+  // arène intérieure : vues choisies dans sa définition (P.vues : [nom, x, y, z (œil), tx, ty, tz (point regardé)])
+  const vise = (v) => [v[0], v[1], v[2], v[3], Math.atan2(v[4] - v[1], -(v[6] - v[3])), Math.atan2(v[5] - v[2], Math.hypot(v[4] - v[1], v[6] - v[3]) || 1e-3)];
+  const vues = A.vues ? A.vues.map(vise).concat([['pilote', ap.x, ap.y + 1.6, ap.z, ap.l, -0.05]]) : [
     ['pilote', ap.x, ap.y + 1.6, ap.z, ap.l, -0.05],
     ['haut-nord', 0, 14, b * 0.95, 0, -0.42],
     ['haut-est', b * 0.95, 10, 0, -Math.PI / 2, -0.3],

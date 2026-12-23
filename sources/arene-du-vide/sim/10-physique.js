@@ -189,11 +189,12 @@
       var as = ascenseurEn(A, c);
       if (as && (c.y <= as.y + 0.6 || c.vy > 1)) {
         if (c.y >= as.h - 0.05) {
-          if (c.vy > R.ascenseur * 0.5) ev |= 64;
-          var sx = F.sin(as.dl), sz = -F.cos(as.dl);
-          c.vx = sx * R.ascenseurSortie; c.vz = sz * R.ascenseurSortie;
-          if (c.vy < R.ascenseurHop) c.vy = R.ascenseurHop;
-          c.s = 0;
+          // arrivé en haut en montant : petit saut vers le palier (une seule fois ; ensuite il retombe librement)
+          if (c.vy > R.ascenseur * 0.5) {
+            ev |= 64;
+            c.vx = F.sin(as.dl) * R.ascenseurSortie; c.vz = -F.cos(as.dl) * R.ascenseurSortie;
+            c.vy = R.ascenseurHop; c.s = 0;
+          }
         } else {
           if (c.vy < R.ascenseur * 0.9) ev |= 32;
           c.vy = c.vy > R.ascenseur ? c.vy - R.gravite * dt : R.ascenseur;

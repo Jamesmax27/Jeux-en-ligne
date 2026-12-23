@@ -669,8 +669,8 @@
     const e = etatCourant();
     if (!M || !JEUX.actif || !e || !JEUX.ar) return false;
     placerCamera(e, t);
-    const A = JEUX.A, ar = JEUX.ar, moi = JEUX.camp, alpha = partie.alpha();
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    const A = JEUX.A, ar = JEUX.ar, moi = JEUX.camp, alpha = partie.alpha(), p0 = e.p[moi];
+    dessinerArene(ar, e, t, p0 && p0.v > 0 ? CORPS : null, moi);
     // pilotes
     for (let c = 0; c < e.p.length; c++) {
       if (c === moi) continue;

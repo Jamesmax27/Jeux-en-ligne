@@ -3340,7 +3340,13 @@ window.JEL_SIM = (function () {
     // d'après le tick que l'appareil affichait ; le point touché doit être à moins de 3 m du pilote à ce moment-là
     historique: 30, ecartTir: 3,
     // robots
-    robotVoit: 90, robotVoitInvisible: 10
+    robotVoit: 90, robotVoitInvisible: 10,
+    // ascenseurs : colonne qui porte le pilote du pied au palier du haut (m/s), puis l'en sort vers le palier
+    ascenseur: 6.5, ascenseurRayon: 0.95, ascenseurSortie: 5, ascenseurHop: 3.5,
+    // portes automatiques : ouvertes tant qu'un pilote vivant est à moins de 4,5 m (2,6 m en hauteur)
+    porteDistance: 4.5, porteHauteur: 2.6,
+    // zones dangereuses (dégâts par tick, armure ignorée) : 0 lave, 1 acide, 2 plasma
+    danger: [3, 2, 4]
   };
 
   // Types d'ordres
@@ -3491,10 +3497,30 @@ window.JEL_SIM = (function () {
     return 1;
   }
 
+  // Ascenseur où se trouve le corps (colonne de rayon ascenseurRayon, du pied jusqu'à 0,6 m au-dessus du
+  // palier), ou null.
+  function ascenseurEn(A, c) {
+    for (var i = 0; i < A.asc.length; i++) {
+      var a = A.asc[i];
+      if (dist2h(c.x, c.z, a.x, a.z) < a.r * a.r && c.y >= a.y - 0.3 && c.y < a.h + 0.6) return a;
+    }
+    return null;
+  }
+  // Zone dangereuse où sont les pieds du corps (sorte, ou −1). Marge : le corps entier, pas seulement son centre.
+  function dangerEn(A, x, y, z, marge) {
+    var m = marge === undefined ? R.rayon * 0.5 : marge;
+    for (var i = 0; i < A.dangers.length; i++) {
+      var d = A.dangers[i];
+      if (x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m && y < d.y1 + 0.05 && y + R.hauteur > d.y0) return d.s;
+    }
+    return -1;
+  }
+
   // Déplace un corps pendant dt secondes.
   //   c : { x, y, z, vx, vy, vz, s (au sol), d2 (double saut fait), l (lacet), pd, tc (délais en s), tp (téléportations) }
   //   mx, mz : direction voulue dans le monde (longueur 0 à 1) ; saut : saut demandé à ce pas ; vit : × vitesse.
-  // Renvoie 0, ou 1 (tremplin), 2 (téléporteur), 4 (saut), 8 (double saut), 16 (atterrissage) : additionnés.
+  // Renvoie 0, ou 1 (tremplin), 2 (téléporteur), 4 (saut), 8 (double saut), 16 (atterrissage),
+  // 32 (pris par un ascenseur), 64 (sorti de l'ascenseur au palier) : additionnés.
   function mouvoir(A, c, mx, mz, saut, dt, vit) {
     var ev = 0, g = graviteEn(A, c.x, c.y + 0.9, c.z), V = R.vitesse * (vit || 1);
     var vx = mx * V, vz = mz * V, dx, dz, d, p;
@@ -3514,8 +3540,31 @@ window.JEL_SIM = (function () {
       if (c.s) { c.vy = R.saut; c.s = 0; ev |= 4; }
       else if (!c.d2) { c.vy = c.vy > R.saut2 ? c.vy : R.saut2; c.d2 = 1; ev |= 8; }
     }
-    var avant = c.s;
-    c.vy -= R.gravite * g * dt;
+    var avant = c.s, porte = 0;
+    // ascenseur : le pilote entré par le pied (ou déjà en train de monter) est porté jusqu'au palier, puis
+    // poussé vers la sortie ; celui qui tombe dans la colonne depuis le haut est repris au pied
+    if (A.asc.length) {
+      var as = ascenseurEn(A, c);
+      if (as && (c.y <= as.y + 0.6 || c.vy > 1)) {
+        if (c.y >= as.h - 0.05) {
+          // arrivé en haut en montant : petit saut vers le palier (une seule fois ; ensuite il retombe librement)
+          if (c.vy > R.ascenseur * 0.5) {
+            ev |= 64;
+            c.vx = F.sin(as.dl) * R.ascenseurSortie; c.vz = -F.cos(as.dl) * R.ascenseurSortie;
+            c.vy = R.ascenseurHop; c.s = 0;
+          }
+        } else {
+          if (c.vy < R.ascenseur * 0.9) ev |= 32;
+          c.vy = c.vy > R.ascenseur ? c.vy - R.gravite * dt : R.ascenseur;
+          if (c.vy < R.ascenseur) c.vy = R.ascenseur;
+          // ramené doucement au milieu de la colonne
+          c.vx += ((as.x - c.x) * 6 - c.vx) * (dt * 4 > 1 ? 1 : dt * 4);
+          c.vz += ((as.z - c.z) * 6 - c.vz) * (dt * 4 > 1 ? 1 : dt * 4);
+          c.s = 0; c.d2 = 0; porte = 1;
+        }
+      }
+    }
+    if (!porte) c.vy -= R.gravite * g * dt;
     if (c.vy < -R.chuteMax) c.vy = -R.chuteMax;
     // sous-pas de 0,3 m au plus
     var v = abs(c.vx) + abs(c.vy) + abs(c.vz), n = Math.min(10, Math.max(1, Math.ceil(v * dt / 0.3))), e = dt / n;
@@ -3613,11 +3662,33 @@ window.JEL_SIM = (function () {
     return best;
   }
 
+  // Portes automatiques fermées (po : état des portes, 1 = ouverte) : entrée du segment dans la première, ou max.
+  // Elles n'arrêtent jamais un pilote (une porte s'ouvre dès qu'il approche) : seulement les tirs des robots,
+  // les boules, les éclats et la vue des robots ; sur l'appareil, le rayon du joueur.
+  function rayonPortes(A, po, ox, oy, oz, dx, dy, dz, max) {
+    var best = max;
+    if (!po) return best;
+    for (var i = 0; i < A.portes.length; i++) {
+      if (po[i]) continue;
+      var t = rayonSolide(A.portes[i], ox, oy, oz, dx, dy, dz);
+      if (t < best) best = t;
+    }
+    return best;
+  }
+
   // Vue dégagée entre deux points ?
   function vueLibre(A, ax, ay, az, bx, by, bz) {
     var dx = bx - ax, dy = by - ay, dz = bz - az, d = F.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 0.01) return true;
     return rayon(A, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
+  }
+  // Vue dégagée, portes fermées comprises.
+  function vueLibreP(A, po, ax, ay, az, bx, by, bz) {
+    if (!vueLibre(A, ax, ay, az, bx, by, bz)) return false;
+    if (!po || !A.portes.length) return true;
+    var dx = bx - ax, dy = by - ay, dz = bz - az, d = F.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < 0.01) return true;
+    return rayonPortes(A, po, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
   }
 
   // Entrée d'un rayon dans un pilote debout en (px, py, pz) : corps (cylindre de 0,45 m jusqu'à 1,38 m)
@@ -3658,12 +3729,16 @@ window.JEL_SIM = (function () {
   // Matières (rendu) : voir MATIERES. Le décor sans collision (lampes, antennes, câbles…) est ajouté par le rendu.
   // =============================================================================================
 
-  var MATIERES = ['roche', 'metal', 'grille', 'acier', 'pierre', 'glace', 'cristal', 'coque', 'verre', 'energie', 'beton', 'or'];
+  // (les arènes intérieures de la version 3 ajoutent les matières 12 et suivantes ; on n'en retire ni n'en déplace jamais)
+  var MATIERES = ['roche', 'metal', 'grille', 'acier', 'pierre', 'glace', 'cristal', 'coque', 'verre', 'energie', 'beton', 'or',
+    'blanc', 'carrelage', 'rouille', 'brique', 'sombre', 'jaune', 'terre', 'marbre', 'obsidienne', 'cuivre'];
   var M_ROCHE = 0, M_METAL = 1, M_GRILLE = 2, M_ACIER = 3, M_PIERRE = 4, M_GLACE = 5, M_CRISTAL = 6, M_COQUE = 7, M_VERRE = 8, M_ENERGIE = 9, M_BETON = 10, M_OR = 11;
+  var M_BLANC = 12, M_CARRELAGE = 13, M_ROUILLE = 14, M_BRIQUE = 15, M_SOMBRE = 16, M_JAUNE = 17, M_TERRE = 18, M_MARBRE = 19, M_OBSIDIENNE = 20, M_CUIVRE = 21;
 
   function Plan(id, borne, vide) {
     this.id = id; this.borne = borne; this.vide = vide;
     this.S = []; this.padsBruts = []; this.teles = []; this.grav = []; this.app = []; this.obj = []; this.drap = []; this.zones = []; this.lum = []; this.hn = [];
+    this.asc = []; this.portes = []; this.dangers = [];
   }
   var PP = Plan.prototype;
   PP.bloc = function (x0, y0, z0, x1, y1, z1, m, sym) {
@@ -3698,6 +3773,28 @@ window.JEL_SIM = (function () {
     if (sym) this.teles.push({ x: -x, y: y, z: -z, r: 0.95, dx: -t.dx, dy: dy, dz: -t.dz, dl: angleNorm(dl + PI), ax: -dx, az: -dz });
     return this;
   };
+  // Mur droit de (x0, z0) à (x1, z1), parallèle à x ou à z, d'épaisseur ep centrée sur la ligne, du sol y à y + h.
+  // trous : [[a, b, h0, h1], …] : de a à b mètres depuis (x0, z0), de h0 à h1 au-dessus de y (porte : h0 = 0).
+  PP.mur = function (x0, z0, x1, z1, y, h, ep, trous, m, sym) {
+    var axeX = abs(z1 - z0) < abs(x1 - x0), L = axeX ? abs(x1 - x0) : abs(z1 - z0), e = ep / 2, self = this;
+    var sx = axeX ? (x1 > x0 ? 1 : -1) : 0, sz = axeX ? 0 : (z1 > z0 ? 1 : -1);
+    function morceau(a, b, ya, yb) {
+      if (b - a < 0.01 || yb - ya < 0.01) return;
+      var ax = x0 + sx * a, az = z0 + sz * a, bx = x0 + sx * b, bz = z0 + sz * b;
+      if (axeX) self.bloc(ax, y + ya, z0 - e, bx, y + yb, z0 + e, m, sym);
+      else self.bloc(x0 - e, y + ya, az, x0 + e, y + yb, bz, m, sym);
+    }
+    var l = (trous || []).slice().sort(function (u, v) { return u[0] - v[0]; }), c = 0;
+    for (var i = 0; i < l.length; i++) {
+      var t = l[i], h0 = t[2] || 0, h1 = t[3] === undefined ? 3.2 : t[3];
+      morceau(c, t[0], 0, h);
+      morceau(t[0], t[1], 0, h0);
+      morceau(t[0], t[1], h1, h);
+      c = t[1];
+    }
+    morceau(c, L, 0, h);
+    return this;
+  };
   // Toits et dessus de murs qu'on n'atteint pas : pas de points de navigation au-dessus de y dans le rectangle.
   PP.horsNav = function (x0, z0, x1, z1, y, sym) {
     this.hn.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), y]);
@@ -3729,6 +3826,29 @@ window.JEL_SIM = (function () {
   PP.zone = function (x, y, z, r, sym) {
     this.zones.push({ x: x, y: y, z: z, r: r });
     if (sym) this.zones.push({ x: -x, y: y, z: -z, r: r });
+    return this;
+  };
+  // Ascenseur : colonne de rayon R.ascenseurRayon au pied (x, y, z) qui porte le pilote jusqu'à « haut »,
+  // puis le pousse vers dl (lacet) sur le palier du haut. La gaine reste vide (aucun solide dedans).
+  PP.ascenseur = function (x, y, z, haut, dl, sym) {
+    this.asc.push({ x: x, y: y, z: z, h: haut, r: R.ascenseurRayon, dl: dl });
+    if (sym) this.asc.push({ x: -x, y: y, z: -z, h: haut, r: R.ascenseurRayon, dl: angleNorm(dl + PI) });
+    return this;
+  };
+  // Porte automatique au sol (x, y, z) : panneau de largeur l et de hauteur h, dans le plan x (axe 'x') ou z.
+  // Elle ne gêne jamais la marche ; fermée, elle arrête les tirs, les boules, les souffles et les regards.
+  PP.porte = function (x, y, z, axe, l, h, sym) {
+    var ex = axe === 'x' ? l / 2 : 0.15, ez = axe === 'x' ? 0.15 : l / 2;
+    var d = { x0: x - ex, y0: y, z0: z - ez, x1: x + ex, y1: y + h, z1: z + ez, r: 0, h0: 0, h1: 0, m: 0, cx: x, cy: y, cz: z, axe: axe === 'x' ? 0 : 1 };
+    this.portes.push(d);
+    if (sym) this.portes.push({ x0: -d.x1, y0: d.y0, z0: -d.z1, x1: -d.x0, y1: d.y1, z1: -d.z0, r: 0, h0: 0, h1: 0, m: 0, cx: -x, cy: y, cz: -z, axe: d.axe });
+    return this;
+  };
+  // Zone dangereuse (0 lave, 1 acide, 2 plasma) : un pilote dont les pieds y sont perd de la vie à chaque pas.
+  PP.danger = function (x0, y0, z0, x1, y1, z1, sorte, sym) {
+    var d = { x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), s: sorte | 0 };
+    this.dangers.push(d);
+    if (sym) this.dangers.push({ x0: -d.x1, y0: d.y0, z0: -d.z1, x1: -d.x0, y1: d.y1, z1: -d.z0, s: d.s });
     return this;
   };
   // Lampe du décor (rendu seulement) : couleur et portée.
@@ -4019,7 +4139,9 @@ window.JEL_SIM = (function () {
     var P = (DEFS[id] || DEFS.forge)();
     var A = {
       id: P.id, petite: !!P.petite, borne: P.borne, vide: P.vide, S: P.S, teles: P.teles, grav: P.grav,
-      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn
+      app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn,
+      asc: P.asc, portes: P.portes, dangers: P.dangers, mouvant: P.mouvant | 0,
+      vues: P.vues || null      // vues des photos de contrôle (outils/vues.mjs), sans effet sur le jeu
     };
     batirGrille(A);
     // vitesse la plus forte qu'un corps peut prendre (contrôle des positions envoyées) : course, tremplins, recul
@@ -4030,18 +4152,106 @@ window.JEL_SIM = (function () {
       var vp = F.sqrt(pd.vx * pd.vx + pd.vy * pd.vy + pd.vz * pd.vz) + 6;
       if (vp > A.vmax) A.vmax = vp;
     }
+    if (A.asc.length && R.ascenseur + R.ascenseurSortie + 6 > A.vmax) A.vmax = R.ascenseur + R.ascenseurSortie + 6;
     A.appE = [[], []];
     for (i = 0; i < A.app.length; i++) A.appE[A.app[i].e].push(i);
     ARENES[id] = A;
     return A;
   }
   // =============================================================================================
+  // Laboratoire (arène intérieure, version 3) : complexe de recherche scellé. Au centre, l'atrium à galerie,
+  // ouvert sous une verrière, avec un bassin d'acide traversé par une passerelle ; deux ascenseurs montent à la
+  // galerie. Au nord (et au sud par symétrie) : la salle des cuves à mezzanine, la salle de contrôle aux grandes
+  // baies sur l'espace ; à l'ouest (et à l'est) : la salle des pompes et sa fosse, reliée par un sas.
+  // Portes automatiques entre l'atrium et les ailes. Règles : chacun pour soi, équipes, zones (pas de drapeau).
+  // =============================================================================================
+  DEFS.laboratoire = function () {
+    var P = new Plan('laboratoire', 38, -30);
+    // --- atrium (24 × 24), bassin d'acide au centre (8 × 8, 0,5 m de fond) ---------------------
+    P.bloc(-12, -3, -12, 12, 0, -4, M_CARRELAGE, true);
+    P.bloc(-12, -3, -4, -4, 0, 4, M_CARRELAGE, true);
+    P.bloc(-4, -3, -4, 4, -0.5, 4, M_SOMBRE, false);
+    P.danger(-4, -0.5, -4, 4, -0.1, 4, 1, false);
+    P.bloc(-4, -0.35, -1.1, 4, 0, 1.1, M_GRILLE, false);                     // passerelle
+    // murs (portes au sol au nord et à l'ouest ; trous de la galerie vers la mezzanine des cuves)
+    P.mur(-12.3, -12, 12.3, -12, 0, 10, 0.6, [[10.7, 13.9, 0, 3.2], [1.3, 4.3, 4.5, 7.5], [20.3, 23.3, 4.5, 7.5]], M_BLANC, true);
+    P.mur(-12, -12.3, -12, 12.3, 0, 10, 0.6, [[10.7, 13.9, 0, 3.2]], M_BLANC, true);
+    // verrière : toit en quatre morceaux autour d'un puits de lumière au-dessus du bassin
+    P.dalle(-12.3, -12.3, 12.3, -4, 10.6, 0.6, M_SOMBRE, true);
+    P.dalle(-12.3, -4, -4, 4, 10.6, 0.6, M_SOMBRE, true);
+    // galerie à 4,5 m (3 m de large) et ses garde-corps (ouverts aux arrivées des tremplins et des ascenseurs)
+    P.dalle(-11.7, -11.7, 11.7, -9, 4.5, 0.4, M_GRILLE, true);
+    P.dalle(-11.7, -9, -9, 9, 4.5, 0.4, M_GRILLE, true);
+    P.bloc(-9, 4.5, -9.2, -6.5, 5.5, -9, M_ACIER, true).bloc(-3.5, 4.5, -9.2, 9, 5.5, -9, M_ACIER, true);
+    P.bloc(-9.2, 4.5, -9, -9, 5.5, 2.4, M_ACIER, true).bloc(-9.2, 4.5, 5.6, -9, 5.5, 9, M_ACIER, true);
+    P.ascenseur(-7.95, 0, 4, 4.5, -PI / 2, true);
+    P.tremplin(-5, 0, -7, -5, 4.5, -10.4, true, 1.2);
+    P.porte(0, 0, -12, 'x', 3.2, 3.2, true);
+    P.porte(-12, 0, 0, 'z', 3.2, 3.2, true);
+    // --- salle des cuves (nord) : sol, murs, toit, mezzanine et rampe, cuves -------------------
+    P.bloc(-26, -3, -28, 12, 0, -12, M_CARRELAGE, true);
+    P.mur(-26.3, -28, 12.3, -28, 0, 8, 0.6, [[16.3, 19.3, 0, 3.2]], M_BLANC, true);
+    P.mur(-26, -28.3, -26, -11.7, 0, 8, 0.6, [], M_BLANC, true);
+    P.mur(12, -28.3, 12, -11.7, 0, 8, 0.6, [], M_BLANC, true);
+    P.mur(-26.3, -12, -11.7, -12, 0, 8, 0.6, [[2.3, 6.3, 0, 3.2]], M_BLANC, true);
+    P.dalle(-26.3, -28.3, 12.3, -11.7, 8.6, 0.6, M_SOMBRE, true);
+    P.dalle(-25.7, -15, 11.7, -12.3, 4.5, 0.4, M_GRILLE, true);
+    P.bloc(-23, 4.5, -15.2, 11.7, 5.5, -15, M_ACIER, true);
+    P.rampe(-25.7, -26, -23, -15, 0, 0, 4.5, 'z', M_GRILLE, true);
+    P.pilier(-16, -21, 0, 5.5, 3, M_METAL, true).pilier(4, -21, 0, 5.5, 3, M_METAL, true);
+    P.bloc(-8.5, 0, -18.5, -7, 1.2, -17, M_JAUNE, true).bloc(-5, 0, -25, -2.6, 1.6, -23.6, M_ACIER, true).bloc(8, 0, -26, 10.6, 2.2, -24.6, M_ACIER, true);
+    // --- salle de contrôle (derrière les cuves) : baies sur l'espace ---------------------------
+    P.bloc(-14, -3, -36, 0, 0, -28, M_CARRELAGE, true);
+    P.mur(-14.3, -36, 0.3, -36, 0, 4.2, 0.6, [[2.3, 12.3, 1.5, 3.3]], M_BLANC, true);
+    P.mur(-14, -36.3, -14, -27.7, 0, 4.2, 0.6, [], M_BLANC, true);
+    P.mur(0, -36.3, 0, -27.7, 0, 4.2, 0.6, [], M_BLANC, true);
+    P.dalle(-14.3, -36.3, 0.3, -27.7, 4.8, 0.6, M_SOMBRE, true);
+    P.bloc(-12, 0, -35.7, -2, 1.0, -34.6, M_SOMBRE, true);                       // pupitres sous les baies
+    // --- sas entre les cuves et la salle des pompes --------------------------------------------
+    P.bloc(-24, -3, -12, -20, 0, -8, M_CARRELAGE, true);
+    P.mur(-24, -12, -24, -8, 0, 3.6, 0.6, [], M_BLANC, true).mur(-20, -12, -20, -8, 0, 3.6, 0.6, [], M_BLANC, true);
+    P.dalle(-24.3, -12, -19.7, -8, 4.2, 0.6, M_SOMBRE, true);
+    P.porte(-22, 0, -10, 'x', 3.4, 3.2, true);
+    // --- salle des pompes (ouest) : fosse et escaliers -----------------------------------------
+    P.bloc(-26, -3, -8, -12, 0, -5, M_CARRELAGE, true).bloc(-26, -3, 5, -12, 0, 8, M_CARRELAGE, true);
+    P.bloc(-26, -3, -5, -22, 0, 5, M_CARRELAGE, true).bloc(-16, -3, -5, -12, 0, 5, M_CARRELAGE, true);
+    P.bloc(-22, -4, -5, -16, -2.5, 5, M_SOMBRE, true);
+    P.rampe(-20.5, -5, -17.5, -1.5, -2.5, 0, -2.5, 'z', M_GRILLE, true);
+    P.rampe(-20.5, 1.5, -17.5, 5, -2.5, -2.5, 0, 'z', M_GRILLE, true);
+    P.mur(-26.3, -8, -11.7, -8, 0, 6, 0.6, [[2.3, 6.3, 0, 3.2]], M_BLANC, true);
+    P.mur(-26, -8.3, -26, 8.3, 0, 6, 0.6, [], M_BLANC, true);
+    P.mur(-26.3, 8, -11.7, 8, 0, 6, 0.6, [[4.3, 10.3, 1.5, 3.6]], M_BLANC, true);
+    P.dalle(-26.3, -8.3, -11.7, 8.3, 6.6, 0.6, M_SOMBRE, true);
+    P.pilier(-21.2, -4.2, -2.5, 3.5, 1.4, M_CUIVRE, true).pilier(-16.8, 4.2, -2.5, 3.5, 1.4, M_CUIVRE, true);
+    P.bloc(-25.6, 0, -7.6, -23.6, 1.8, -5.6, M_ACIER, true);
+    // --- objectifs, apparitions, bonus, lampes -------------------------------------------------
+    P.zone(0, 0, 0, 3.5, false).zone(-19, -2.5, 0, 3, true);
+    P.apparition(-10, 0, -32, PI).apparition(-4, 0, -31.5, PI * 0.9).apparition(-20, 0, -24, PI * 0.8)
+      .apparition(-24, 0, 3, PI / 2).apparition(0, 4.5, -10.4, PI).apparition(6, 4.5, -13.6, PI * 1.25);
+    P.objet('mega', 0, 0, 0, false).objet('armure', -7, 0, -33, true).objet('sante', -20, 0, -19, true).objet('sante', -14, 0, 7, true);
+    P.objet('degats', -10.4, 4.5, -10.4, true).objet('bouclier', -21.2, -2.5, 3, true).objet('vitesse', 8, 0, -16, true);
+    P.lampe(0, 9.2, 0, 0.75, 0.95, 1, 16, false).lampe(0, 0.2, 0, 0.35, 1, 0.3, 8, false)
+      .lampe(-6, 3.6, -32, 0.55, 0.85, 1, 9, true).lampe(-6, 7.4, -20, 0.8, 0.9, 1, 13, true)
+      .lampe(-19, 5.4, 0, 1, 0.55, 0.25, 11, true).lampe(-22, 3.2, -10, 0.4, 1, 0.55, 6, true);
+    P.horsNav(-12.6, -12.6, 12.6, 12.6, 9.5, false).horsNav(-26.6, -28.6, 12.6, -11.4, 7.8, true)
+      .horsNav(-14.6, -36.6, 0.6, -27.4, 4.1, true).horsNav(-24.6, -12.4, -19.4, -7.6, 3.5, true)
+      .horsNav(-26.6, -8.6, -11.4, 8.6, 5.9, true).horsNav(-17.6, -22.6, -14.4, -19.4, 5, true).horsNav(2.4, -22.6, 5.6, -19.4, 5, true);
+    // vues des photos de contrôle : œil, puis point regardé
+    P.vues = [['atrium', -10, 6.3, 10, 2, 0, -2], ['passerelle', 3.5, 1.65, 0, -6, 1.2, 0], ['cuves', -22, 6.2, -14, -4, 1, -24],
+      ['controle', -1.5, 1.7, -29.5, -11, 1.2, -34], ['pompes', -13.5, 1.7, 6.5, -21, -1.5, -2], ['dessus', 0.01, 60, 0.01, 0, 0, 0.02]];
+    P.ambiance = { ciel: 6, soleil: [0.18, 0.95, -0.25], couleurSoleil: [0.85, 0.92, 1] };
+    return P;
+  };
+  NOMS_ARENES.push('laboratoire');
+  // =============================================================================================
   // Carte de navigation des robots : points de passage posés sur les dessus des solides, reliés par
   // des liens vérifiés en faisant vraiment courir un corps avec la même physique (marche, chute, saut,
   // double saut, tremplin, portail). Bâtie une fois par arène, hors de l'état (cache), au premier besoin.
   // =============================================================================================
 
-  var L_MARCHE = 0, L_CHUTE = 1, L_SAUT = 2, L_DOUBLE = 3, L_TREMPLIN = 4, L_PORTAIL = 5;
+  var L_MARCHE = 0, L_CHUTE = 1, L_SAUT = 2, L_DOUBLE = 3, L_TREMPLIN = 4, L_PORTAIL = 5, L_ASCENSEUR = 6;
+  // manœuvre d'un lien qui mène à un point spécial (1 tremplin, 2 portail, 3 pied d'un ascenseur)
+  function lienSpecial(sp) { return sp === 1 ? L_TREMPLIN : sp === 2 ? L_PORTAIL : L_ASCENSEUR; }
 
   // Corps d'essai (jamais dans l'état).
   function corpsEssai(x, y, z) { return { x: x, y: y, z: z, vx: 0, vy: 0, vz: 0, s: 1, d2: 0, l: 0, pd: 0, tc: 0, tp: 0 }; }
@@ -4078,6 +4288,8 @@ window.JEL_SIM = (function () {
         if (b.special && (ev & 2)) return t;
         return -1;
       }
+      if (ev & 32) return b.special === 3 && dist2h(c.x, c.z, b.x, b.z) < 4 * 4 ? t : -1;   // pris par un ascenseur
+      if (A.dangers.length && dangerEn(A, c.x, c.y, c.z) >= 0) return -1;                    // jamais par la lave
       if (c.y < b.y - 1.2 && c.s) return -1;                 // tombé plus bas que le but
       if (c.y < A.vide) return -1;
       if (!b.special && c.s && d < cible && abs(c.y - b.y) < 0.4) return t;
@@ -4088,17 +4300,18 @@ window.JEL_SIM = (function () {
 
   // Où se pose un corps lancé par un tremplin, ou sorti d'un portail : point de navigation le plus proche
   // (ou le tremplin, le portail où il retombe : tremplins en chaîne).
-  function arrivee(A, nav, c, pads, teles) {
+  function arrivee(A, nav, c, pads, teles, ascs) {
     for (var i = 0; i < 120; i++) {
       var ax = c.x, ay = c.y, az = c.z;                    // avant le pas (un portail replace le corps)
       var ev = mouvoir(A, c, 0, 0, 0, TICK, 1);
-      if (ev & 3 && i > 2) {
-        var L = ev & 1 ? A.pads : A.teles, ids = ev & 1 ? pads : teles, best = -1, bd = INF;
-        var qx = ev & 1 ? c.x : ax, qy = ev & 1 ? c.y : ay, qz = ev & 1 ? c.z : az;
+      if (ev & 35 && i > 2) {
+        var L = ev & 1 ? A.pads : ev & 2 ? A.teles : A.asc, ids = ev & 1 ? pads : ev & 2 ? teles : ascs, best = -1, bd = INF;
+        var tp = !(ev & 1) && (ev & 2), qx = tp ? ax : c.x, qy = tp ? ay : c.y, qz = tp ? az : c.z;
         for (var j = 0; j < L.length; j++) { var dd = dist2h(qx, qz, L[j].x, L[j].z) + (qy - L[j].y) * (qy - L[j].y); if (dd < bd) { bd = dd; best = j; } }
         return best >= 0 && ids ? ids[best] : -1;
       }
       if (c.y < A.vide) return -1;
+      if (A.dangers.length && dangerEn(A, c.x, c.y, c.z) >= 0) return -1;
       if (c.s && i > 0) break;
     }
     if (!c.s) return -1;
@@ -4155,7 +4368,16 @@ window.JEL_SIM = (function () {
   // Un pilote peut-il se tenir là (dessus d'un solide, rien au-dessus, hors des zones exclues) ?
   function pointPose(A, x, y, z) {
     if (solSous(A, x, y + 0.05, z, 0.1, 0.6) > y + 0.01) return false;     // recouvert par autre chose
+    if (A.dangers.length && dangerEn(A, x, y, z, R.rayon + 0.3) >= 0) return false;   // lave, acide, plasma
+    if (dansColonne(A, x, y, z)) return false;                                         // gaine d'un ascenseur
     return libre(A, x, y + 0.02, z) && !horsNav(A, x, y, z);
+  }
+  function dansColonne(A, x, y, z) {
+    for (var i = 0; i < A.asc.length; i++) {
+      var a = A.asc[i], r = a.r + R.rayon + 0.3;
+      if (dist2h(x, z, a.x, a.z) < r * r && y >= a.y - 0.4 && y < a.h + 0.7) return true;
+    }
+    return false;
   }
 
   var NAVS = {};
@@ -4184,6 +4406,8 @@ window.JEL_SIM = (function () {
     var pads = [], teles = [];
     for (i = 0; i < A.pads.length; i++) pads.push(ajouterPoint(nav, A.pads[i].x, A.pads[i].y, A.pads[i].z, 1));
     for (i = 0; i < A.teles.length; i++) teles.push(ajouterPoint(nav, A.teles[i].x, A.teles[i].y, A.teles[i].z, 2));
+    var ascs = [];
+    for (i = 0; i < A.asc.length; i++) ascs.push(ajouterPoint(nav, A.asc[i].x, A.asc[i].y, A.asc[i].z, 3));
     var N = nav.P.length;
     // 3. Liens de marche et de chute, puis de saut depuis les points de bord.
     var voisins = [];
@@ -4204,7 +4428,7 @@ window.JEL_SIM = (function () {
         var B = nav.P[voisins[q]], dh = dist2h(P.x, P.z, B.x, B.z), dy = B.y - P.y;
         if (dh < 3.4 * 3.4 && dy < 0.7 && dy > -0.7) {
           var t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], B.special ? (B.special === 1 ? L_TREMPLIN : L_PORTAIL) : L_MARCHE, t); marches++; continue; }
+          if (t > 0) { lier(nav, i, voisins[q], B.special ? lienSpecial(B.special) : L_MARCHE, t); marches++; continue; }
         }
       }
       var bord = marches < 6;
@@ -4213,9 +4437,9 @@ window.JEL_SIM = (function () {
         if (dejaLie(P, voisins[q])) continue;
         if (B.special && dh < 2.6 * 2.6 && dy < 1.0 && dy > -2.5) {
           t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], B.special === 1 ? L_TREMPLIN : L_PORTAIL, t); continue; }
+          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t); continue; }
           t = essaiLien(A, P, B, L_SAUT);
-          if (t > 0) { lier(nav, i, voisins[q], B.special === 1 ? L_TREMPLIN : L_PORTAIL, t + 0.2); continue; }
+          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t + 0.2); continue; }
           continue;
         }
         if (B.special || !bord || dh > portee * portee || dy > haut || dy < -10) continue;
@@ -4236,18 +4460,32 @@ window.JEL_SIM = (function () {
       if (pads[i] < 0) continue;
       var pd = A.pads[i], cc = corpsEssai(pd.x, pd.y, pd.z);
       cc.vx = pd.vx; cc.vy = pd.vy; cc.vz = pd.vz; cc.s = 0; cc.pd = 0.6; cc.y += 0.05;
-      var arr = arrivee(A, nav, cc, pads, teles);
+      var arr = arrivee(A, nav, cc, pads, teles, ascs);
       if (arr >= 0) lier(nav, pads[i], arr, L_TREMPLIN, pd.T + 0.2);
     }
     for (i = 0; i < teles.length; i++) {
       if (teles[i] < 0) continue;
       var tl = A.teles[i], ct = corpsEssai(tl.dx, tl.dy, tl.dz);
       ct.vx = F.sin(tl.dl) * 4; ct.vz = -F.cos(tl.dl) * 4; ct.s = 0; ct.tc = 0.6;
-      var arr2 = arrivee(A, nav, ct, pads, teles);
+      var arr2 = arrivee(A, nav, ct, pads, teles, ascs);
       if (arr2 < 0) arr2 = plusProche(A, nav, tl.dx, tl.dy, tl.dz, 3);
       if (arr2 >= 0) lier(nav, teles[i], arr2, L_PORTAIL, 0.4);
     }
-    nav.pads = pads; nav.teles = teles;
+    // montée de chaque ascenseur jusqu'à sa sortie, puis là où le pilote retombe
+    for (i = 0; i < ascs.length; i++) {
+      if (ascs[i] < 0) continue;
+      var as = A.asc[i], ca = corpsEssai(as.x, as.y, as.z), ta = 0, sorti = false;
+      for (j = 0; j < 200 && !sorti; j++) {
+        var eva = mouvoir(A, ca, 0, 0, 0, TICK, 1);
+        ta += TICK;
+        if (eva & 64) sorti = true;
+        if (ca.y < A.vide) break;
+      }
+      if (!sorti) continue;
+      var arr3 = arrivee(A, nav, ca, pads, teles, ascs);
+      if (arr3 >= 0 && arr3 !== ascs[i]) lier(nav, ascs[i], arr3, L_ASCENSEUR, ta + 0.6);
+    }
+    nav.pads = pads; nav.teles = teles; nav.ascs = ascs;
     // 5. Tas de la recherche de chemin (réutilisés).
     nav.g = new Float64Array(nav.P.length);
     nav.f = new Float64Array(nav.P.length);
@@ -4351,11 +4589,12 @@ window.JEL_SIM = (function () {
   for (var fi = 0; fi < FORMATS.length; fi++) for (var ri = 0; ri < 3; ri++) mode(FORMATS[fi][0] + NOMS_REGLES[ri], FORMATS[fi][1], FORMATS[fi][2], CODES_REGLES[ri], FORMATS[fi][0]);
 
   // Durées (ticks) et limites de chaque règle.
+  // Toutes les règles durent 3 minutes (choix du propriétaire, version 3), puis 1 minute de prolongation au plus.
   var LIMITES = [
-    { duree: 6000, limite: 20 },    // chacun pour soi : 5 min ou 20 éliminations
-    { duree: 6000, limite: 40 },    // par équipes : 5 min ou 40 éliminations
-    { duree: 8400, limite: 3 },     // drapeau : 7 min ou 3 captures
-    { duree: 8400, limite: 300 }    // zones : 7 min ou 300 points
+    { duree: 3600, limite: 12, prol: 1200 },    // chacun pour soi : 3 min ou 12 éliminations
+    { duree: 3600, limite: 25, prol: 1200 },    // par équipes : 3 min ou 25 éliminations
+    { duree: 3600, limite: 2, prol: 1200 },     // drapeau : 3 min ou 2 captures
+    { duree: 3600, limite: 150, prol: 1200 }    // zones : 3 min ou 150 points
   ];
   var DUEL = { duree: 2400, limite: 5, prolongation: 1200 };   // 1 contre 1 du robot de contrôle (sans mode)
 
@@ -4375,13 +4614,13 @@ window.JEL_SIM = (function () {
     config = config || {};
     var camps = Array.isArray(config.ctl) && config.ctl.length >= 2 ? Math.min(8, config.ctl.length) : 2;
     var id = typeof config.mode === 'string' && MODES[config.mode] ? config.mode : '';
-    var defi = entier(config.defi, 1, 20, 0);
+    var defi = entier(config.defi, 1, DEFIS.length, 0);
     var rg, eq, duree, limite, ar, duel = 0, prol = R.prolongationMax, i;
     if (defi) {
       var D = DEFIS[defi - 1];
       rg = D.rg; eq = D.eq.slice(0, camps); duree = D.duree; limite = D.limite; ar = D.ar; prol = D.prol || prol;
     } else if (id) {
-      rg = INFOS[id].rg; eq = MODES[id].equipes.slice(0, camps); duree = LIMITES[rg].duree; limite = LIMITES[rg].limite;
+      rg = INFOS[id].rg; eq = MODES[id].equipes.slice(0, camps); duree = LIMITES[rg].duree; limite = LIMITES[rg].limite; prol = LIMITES[rg].prol;
       ar = NOMS_ARENES.indexOf(config.carte);
       if (ar < 0) ar = graine % NOMS_ARENES.length;
     } else {
@@ -4397,6 +4636,9 @@ window.JEL_SIM = (function () {
       duree = entier(L.duree, 1200, 36000, duree);
       limite = entier(L.limite, 1, 999, limite);
     }
+    // une arène qui n'a pas ce qu'il faut pour la règle (deux bases pour le drapeau, des zones) est remplacée par
+    // une autre, tirée de la graine : même choix sur tous les appareils
+    ar = areneAutorisee(rg, ar, graine);
     var equipes = rg === RG_CPS ? camps : 2;
     if (rg === RG_CPS) for (i = 0; i < camps; i++) eq[i] = i;
     var humains = 0;
@@ -4404,7 +4646,7 @@ window.JEL_SIM = (function () {
     var etat = {
       ar: ar, rg: rg, du: duel, df: defi, eq: eq, ne: equipes, sc: [], li: limite, du2: duree, pm: prol,
       ph: 1, t: R.compteARebours, tj: 0, p: [], b: [], o: [], dr: [], zn: [], cp: [], ng: graine % 100000,
-      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0,
+      pre: 0, res: 0, bn: config.libre && config.libre.bonus === 0 ? 0 : 1, an: 0, po: [],
       hi: []    // positions des derniers ticks (cm) : [tick % historique][camp] → x, y, z à la suite
     };
     // échauffement de 10 s (changement d'équipe) : équipes, au moins deux vrais joueurs ; jamais « contre des
@@ -4413,6 +4655,7 @@ window.JEL_SIM = (function () {
     for (i = 0; i < equipes; i++) etat.sc.push(0);
     var A = arene(NOMS_ARENES[ar]);
     for (i = 0; i < A.obj.length; i++) etat.o.push(0);
+    for (i = 0; i < A.portes.length; i++) etat.po.push(0);
     if (rg === RG_DRAP) for (i = 0; i < 2; i++) etat.dr.push({ e: 0, x: A.drap[i].x, y: A.drap[i].y, z: A.drap[i].z, c: -1, t: 0 });
     if (rg === RG_ZONE) for (i = 0; i < A.zones.length; i++) etat.zn.push({ e: -1, p: 0, q: -1 });
     for (i = 0; i < camps; i++) etat.p.push(pilote(i));
@@ -4427,6 +4670,23 @@ window.JEL_SIM = (function () {
   }
 
   function areneDe(etat) { return arene(NOMS_ARENES[etat.ar]); }
+
+  // Règles qu'une arène accueille : chacun pour soi et équipes partout ; le drapeau sur une arène à deux bases,
+  // les zones sur une arène qui a des zones.
+  function reglePermise(A, rg) { return rg === RG_DRAP ? A.drap.length === 2 : rg === RG_ZONE ? A.zones.length > 0 : true; }
+  var CARTES_REGLE = [];
+  function cartesPour(rg) {
+    if (CARTES_REGLE[rg]) return CARTES_REGLE[rg];
+    var l = [];
+    for (var i = 0; i < NOMS_ARENES.length; i++) if (reglePermise(arene(NOMS_ARENES[i]), rg)) l.push(i);
+    CARTES_REGLE[rg] = l;
+    return l;
+  }
+  function areneAutorisee(rg, ar, graine) {
+    var l = cartesPour(rg);
+    if (l.indexOf(ar) >= 0 || !l.length) return ar;
+    return l[(graine >>> 5) % l.length];
+  }
 
   // Historique des positions (le tireur a raison) : ligne du tick k, en centimètres.
   function noterPositions(etat, k) {
@@ -4591,12 +4851,21 @@ window.JEL_SIM = (function () {
     versDe(l, t, VD);
     var v = R.bouleVitesse, x = ox + VD[0] * 0.5, y = oy + VD[1] * 0.5, z = oz + VD[2] * 0.5;
     // départ dans un mur : la boule part de l'œil
-    if (!vueLibre(A, ox, oy, oz, x, y, z)) { x = ox; y = oy; z = oz; }
+    if (!vueLibreP(A, etat.po, ox, oy, oz, x, y, z)) { x = ox; y = oy; z = oz; }
     var p = etat.p[c];
     etat.b.push({ x: x, y: y, z: z, vx: VD[0] * v, vy: VD[1] * v, vz: VD[2] * v, c: c, t: R.bouleVie, n: R.bouleRebonds, f: p.bo[B_DEGATS] > 0 ? 2 : 1, a: 0 });
     sortie('boule', c, x, y, z);
   }
 
+  // Le point (x, y, z), boule de rayon r, est-il dans une porte fermée ? (indice ou −1)
+  function dansPorte(etat, A, x, y, z, r) {
+    for (var i = 0; i < A.portes.length; i++) {
+      if (etat.po[i]) continue;
+      var s = A.portes[i];
+      if (x + r > s.x0 && x - r < s.x1 && z + r > s.z0 && z - r < s.z1 && y + r > s.y0 && y - r < s.y1) return i;
+    }
+    return -1;
+  }
   // Le point (x, y, z), boule de rayon r, est-il dans un solide ? (indice ou −1)
   function dansSolide(A, x, y, z, r) {
     var nb = requete(A, x - r, x + r, z - r, z + r);
@@ -4618,11 +4887,12 @@ window.JEL_SIM = (function () {
       for (var s = 0; s < n && !boom; s++) {
         // axe par axe : rebond contre les faces des blocs
         var nx = b.x + b.vx * e;
-        if (dansSolide(A, nx, b.y, b.z, r) >= 0) { b.vx = -b.vx * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.x = nx;
+        if (dansSolide(A, nx, b.y, b.z, r) >= 0 || (A.portes.length && dansPorte(etat, A, nx, b.y, b.z, r) >= 0)) { b.vx = -b.vx * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.x = nx;
         var nz = b.z + b.vz * e;
-        if (dansSolide(A, b.x, b.y, nz, r) >= 0) { b.vz = -b.vz * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.z = nz;
+        if (dansSolide(A, b.x, b.y, nz, r) >= 0 || (A.portes.length && dansPorte(etat, A, b.x, b.y, nz, r) >= 0)) { b.vz = -b.vz * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); } else b.z = nz;
         var ny = b.y + b.vy * e, sd = dansSolide(A, b.x, ny, b.z, r);
-        if (sd >= 0) {
+        if (sd < 0 && A.portes.length && dansPorte(etat, A, b.x, ny, b.z, r) >= 0) { b.vy = -b.vy * 0.82; b.n--; sortie('rebond', b.x, b.y, b.z); }
+        else if (sd >= 0) {
           var S = A.S[sd];
           if (S.r) {
             // rampe : rebond sur la pente (normale du plan)
@@ -4658,7 +4928,7 @@ window.JEL_SIM = (function () {
       if (p.v <= 0) continue;
       var cx = p.x, cy = p.y + 0.9, cz = p.z, d2 = dist2(b.x, b.y, b.z, cx, cy, cz);
       if (c !== direct && d2 > Z * Z) continue;
-      if (c !== direct && !vueLibre(A, b.x, b.y, b.z, cx, cy, cz)) continue;
+      if (c !== direct && !vueLibreP(A, etat.po, b.x, b.y, b.z, cx, cy, cz)) continue;
       var d = F.sqrt(d2), k = c === direct ? 1 : 1 - d / Z * 0.75;
       if (k < 0) k = 0;
       if (c === b.c || ennemis(etat, b.c, c)) {
@@ -4713,7 +4983,7 @@ window.JEL_SIM = (function () {
   function tuer(etat, A, v, a, type, zone) {
     var p = etat.p[v];
     p.v = 0; p.m = R.reapparition; p.d++; p.sr = 0;
-    if (p.dra >= 0) lacherDrapeau(etat, A, v, type === 9);
+    if (p.dra >= 0) lacherDrapeau(etat, A, v, type === 9 || type === 8);
     var suicide = a < 0 || a === v;
     if (suicide) {
       p.su++;
@@ -4742,7 +5012,7 @@ window.JEL_SIM = (function () {
     var p = etat.p[c], d = etat.dr[p.dra];
     p.dra = -1;
     if (!d) return;
-    if (dansLeVide || p.y < A.vide + 2) { rentrerDrapeau(etat, A, d, etat.dr.indexOf(d)); return; }
+    if (dansLeVide || p.y < A.vide + 2 || (A.dangers.length && dangerEn(A, p.x, p.y, p.z) >= 0)) { rentrerDrapeau(etat, A, d, etat.dr.indexOf(d)); return; }
     d.e = 2; d.c = -1; d.x = p.x; d.y = p.y; d.z = p.z; d.t = R.drapeauRetour;
     sortie('annonce', 'drapLache', etat.dr.indexOf(d));
   }
@@ -4891,6 +5161,25 @@ window.JEL_SIM = (function () {
         tuer(etat, A, c, a, 9, 0);
       }
     }
+    // lave, acide, plasma : la vie fond à chaque pas (armure ignorée), seulement pendant le jeu ; l'élimination
+    // revient à celui qui a touché le pilote juste avant (comme une chute dans le vide)
+    if (A.dangers.length && enJeu(etat)) for (c = 0; c < n; c++) {
+      p = etat.p[c];
+      if (p.v <= 0 || p.pr > 0) continue;
+      var sd = dangerEn(A, p.x, p.y, p.z);
+      if (sd < 0) continue;
+      p.v -= R.danger[sd];
+      if (p.v <= 0) { p.v = 0; tuer(etat, A, c, (etat.k | 0) - p.dk <= R.credit ? p.dt : -1, 8, sd); }
+    }
+    // portes automatiques : ouvertes tant qu'un pilote vivant est tout près
+    for (i = 0; i < A.portes.length; i++) {
+      var D = A.portes[i], ouv = 0;
+      for (c = 0; c < n && !ouv; c++) {
+        p = etat.p[c];
+        if (p.v > 0 && dist2h(p.x, p.z, D.cx, D.cz) < R.porteDistance * R.porteDistance && abs(p.y - D.cy) < R.porteHauteur) ouv = 1;
+      }
+      if (ouv !== etat.po[i]) { etat.po[i] = ouv; sortie('porte', i, ouv); }
+    }
     noterPositions(etat, (etat.k | 0) + 1);
     if (etat.ph === 1) return;
     pasObjets(etat, A);
@@ -5016,7 +5305,7 @@ window.JEL_SIM = (function () {
       // ce qu'il voit : devant lui (cône large), ou tout près, ou celui qui vient de le toucher
       var dl = abs(angleNorm(lacetDe(q.x - p.x, q.z - p.z) - p.l));
       if (dl > 1.6 && d2 > 6 * 6 && !(p.dt === j && (etat.k | 0) - p.dk < 30)) continue;
-      if (!vueLibre(A, ex, ey, ez, q.x, q.y + 1.1, q.z)) continue;
+      if (!vueLibreP(A, etat.po, ex, ey, ez, q.x, q.y + 1.1, q.z)) continue;
       var score = d2 + (j === ia.c ? -60 : 0) + (q.dra >= 0 ? -400 : 0);
       if (score < bd) { bd = score; best = j; }
     }
@@ -5074,7 +5363,7 @@ window.JEL_SIM = (function () {
     var p = etat.p[c], ox = p.x, oy = p.y + R.oeil, oz = p.z;
     p.r1 = R.rayonRecharge; p.pr = 0;
     versDe(p.l, p.t, VR);
-    var mur = rayon(A, ox, oy, oz, VR[0], VR[1], VR[2], R.portee), best = mur, qui = -1, zone = 0;
+    var mur = rayonPortes(A, etat.po, ox, oy, oz, VR[0], VR[1], VR[2], rayon(A, ox, oy, oz, VR[0], VR[1], VR[2], R.portee)), best = mur, qui = -1, zone = 0;
     for (var j = 0; j < etat.p.length; j++) {
       if (j === c || !ennemis(etat, c, j)) continue;
       var q = etat.p[j];
@@ -5145,8 +5434,9 @@ window.JEL_SIM = (function () {
   // --- Déplacement ---------------------------------------------------------------------------
   // Y a-t-il du sol devant (x, z) ? (ne pas tomber dans le vide pendant un combat)
   function solDevant(A, p, mx, mz) {
-    var x = p.x + mx * 1.3, z = p.z + mz * 1.3;
-    return solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15) > -INF;
+    var x = p.x + mx * 1.3, z = p.z + mz * 1.3, y = solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15);
+    if (y <= -INF) return false;
+    return !(A.dangers.length && dangerEn(A, x, y, z) >= 0);                // ni vide ni lave
   }
 
   // A-t-il une mission qui passe avant le duel ? porteur du drapeau, attaquant ou poursuivant, robot qui va
@@ -5244,7 +5534,7 @@ window.JEL_SIM = (function () {
       var nx = p.x, ny = p.y, nz = p.z;
       p.x = ax; p.y = ay; p.z = az; lacherDrapeau(etat, A, c, false); p.x = nx; p.y = ny; p.z = nz;
     }
-    if (ev & 1) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }
+    if (ev & 33) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }      // tremplin, ascenseur : il se laisse porter
     if (ev & 2) { ia.rc = 0; ia.pi = ia.ch.length; sortie('portail', c, p.x, p.y, p.z); }
     if (ev & 12) sortie('saut', c, ev & 8 ? 2 : 1);
     // coincé ? (moins de 0,8 m en 1,5 s hors combat)
@@ -5417,6 +5707,7 @@ window.JEL_SIM = (function () {
       B_DEGATS: B_DEGATS, B_BOUCLIER: B_BOUCLIER, B_VITESSE: B_VITESSE, B_INVISIBLE: B_INVISIBLE,
       arene: arene, areneDe: areneDe, navDe: navDe, chemin: chemin, plusProche: plusProche,
       mouvoir: mouvoir, graviteEn: graviteEn, rayon: rayon, rayonPilote: rayonPilote, vueLibre: vueLibre, solSous: solSous, libre: libre,
+      rayonPortes: rayonPortes, vueLibreP: vueLibreP, ascenseurEn: ascenseurEn, dangerEn: dangerEn, cartesPour: cartesPour, reglePermise: reglePermise,
       versDe: versDe, lacetDe: lacetDe, tangageDe: tangageDe, angleNorm: angleNorm, ennemis: ennemis, points: points,
       etoilesDefi: etoilesDefi, objectifAtteint: objectifAtteint, configDefi: configDefi, ecartAuTick: ecartAuTick, robotDEquipe: robotDEquipe,
       // sons, effets et annonces des ticks joués depuis la dernière lecture
@@ -8978,6 +9269,17 @@ void main() {
       ['peinture', accent, 0.85],             // énergie
       ['beton', [0.5, 0.5, 0.53], 0],         // béton
       ['metal', [0.92, 0.72, 0.32], 0],       // or
+      // arènes intérieures (version 3)
+      ['coque', [0.7, 0.72, 0.75], 0],        // blanc : panneaux de laboratoire
+      ['dalle', [0.56, 0.6, 0.62], 0],        // carrelage
+      ['metal', [0.42, 0.26, 0.17], 0],       // rouille
+      ['roche', [0.46, 0.24, 0.19], 0],       // brique
+      ['coque', [0.14, 0.15, 0.17], 0],       // sombre
+      ['peinture', [0.85, 0.64, 0.12], 0],    // jaune (signalisation)
+      ['roche', [0.32, 0.24, 0.17], 0],       // terre
+      ['beton', [0.8, 0.77, 0.72], 0],        // marbre
+      ['cristal', [0.09, 0.08, 0.11], 0.02],  // obsidienne
+      ['metal', [0.72, 0.42, 0.25], 0],       // cuivre
     ];
   }
 
@@ -9116,7 +9418,8 @@ void main() {
       g.pousser(); g.deplacer(d.x, d.y + 0.1, d.z); g.cylindre(1.35, 1.35, 0.02, 24); g.depiler();
       g.emissif(0);
     }
-    // décor sans collision (jeu/25-decor.js)
+    // portes, ascenseurs, zones dangereuses (jeu/26-elements.js), puis décor sans collision (jeu/25-decor.js)
+    tracerElements(g, A, amb);
     tracerDecor(g, A, amb, A.id);
     g.depiler();
     const triangles = g.triangles();
@@ -9133,7 +9436,7 @@ void main() {
   // poutres sous les dalles fines, nervures des grilles. Tout est calculé à partir de la forme du bloc.
   function decorerBloc(g, s, nom, amb) {
     const lx = s.x1 - s.x0, ly = s.y1 - s.y0, lz = s.z1 - s.z0, n = amb.neon;
-    const pierre = nom === 'roche' || nom === 'pierre';
+    const pierre = nom === 'roche' || nom === 'pierre' || nom === 'brique' || nom === 'terre' || nom === 'marbre' || nom === 'obsidienne';
     if (ly <= 1.6 && lx * lz >= 6 && !pierre) {
       g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
       const y = s.y1 - 0.06;
@@ -10151,6 +10454,325 @@ void main() {
     g.emissif(0); g.bruit(0); g.matiere('peinture');
   }
   // =============================================================================================
+  // Éléments des arènes de la version 3 : portes automatiques, ascenseurs (colonnes de lumière qui portent le
+  // pilote), surfaces dangereuses (lave, acide, plasma) et décor qui défile (train, vaisseau, chute vers une
+  // planète : MOUVANTS, rempli par les fichiers des arènes).
+  //   tracerElements(g, A, amb) : parties fixes, ajoutées au maillage de l'arène par construireArene ;
+  //   dessinerArene(ar, e, t, corps, moi) : maillage fixe + parties mobiles, dans les quatre boucles de dessin
+  //   (partie, démonstration, affiche, fond des menus). e (état de la partie) peut manquer : portes ouvertes
+  //   à l'approche de la caméra, décor qui défile au rythme du temps.
+  // =============================================================================================
+  const COULEURS_DANGER = [[1, 0.42, 0.08], [0.45, 1, 0.22], [0.78, 0.38, 1]];
+  const MOUVANTS = {};     // numéro de A.mouvant → function (ar, e, t, dt)
+
+  function tracerElements(g, A, amb) {
+    const n = amb.neon;
+    // surfaces dangereuses : nappe lumineuse au ras du dessus de la zone, halos espacés
+    for (const d of A.dangers) {
+      const c = COULEURS_DANGER[d.s] || COULEURS_DANGER[0];
+      g.matiere('peinture'); g.couleur(c[0] * 0.75, c[1] * 0.75, c[2] * 0.75); g.emissif(0.95);
+      boiteEn(g, d.x0, d.y1 - 0.14, d.z0, d.x1, d.y1 - 0.1, d.z1);
+      const nx = Math.max(1, Math.round((d.x1 - d.x0) / 2.6)), nz = Math.max(1, Math.round((d.z1 - d.z0) / 2.6));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        g.lueur(d.x0 + (i + 0.5) * (d.x1 - d.x0) / nx, d.y1 - 0.05, d.z0 + (j + 0.5) * (d.z1 - d.z0) / nz, 2.4, c[0], c[1], c[2], 0.2);
+      }
+      g.emissif(0);
+    }
+    // ascenseurs : socle et anneau au pied, quatre rails lumineux jusqu'au palier, couronne en haut
+    for (const as of A.asc) {
+      g.matiere('metal'); g.couleur(0.28, 0.31, 0.36);
+      g.pousser(); g.deplacer(as.x, as.y - 0.06, as.z); g.cylindre(as.r + 0.3, as.r + 0.22, 0.12, 22); g.depiler();
+      g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
+      g.pousser(); g.deplacer(as.x, as.y + 0.07, as.z); g.cylindre(as.r - 0.05, as.r - 0.05, 0.025, 24); g.depiler();
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4, x = as.x + Math.cos(a) * (as.r + 0.12), z = as.z + Math.sin(a) * (as.r + 0.12);
+        g.matiere('metal'); g.couleur(0.32, 0.35, 0.4); g.emissif(0);
+        g.pousser(); g.deplacer(x, as.y, z); g.cylindre(0.07, 0.07, as.h - as.y + 0.5, 6); g.depiler();
+        g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
+        g.pousser(); g.deplacer(x + Math.cos(a) * -0.05, as.y + 0.2, z + Math.sin(a) * -0.05); g.cylindre(0.025, 0.025, as.h - as.y + 0.1, 4); g.depiler();
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2, x = as.x + Math.cos(a) * (as.r + 0.12), z = as.z + Math.sin(a) * (as.r + 0.12);
+        boiteEn(g, x - 0.1, as.h + 0.42, z - 0.1, x + 0.1, as.h + 0.5, z + 0.1);
+      }
+      for (let y = as.y + 0.8; y < as.h; y += 1.4) g.lueur(as.x, y, as.z, 1.9, n[0], n[1], n[2], 0.12);
+      g.emissif(0);
+    }
+    // portes : montants et linteau lumineux (les battants sont mobiles)
+    for (const D of A.portes) {
+      const axeX = D.axe === 0, l = axeX ? D.x1 - D.x0 : D.z1 - D.z0, h = D.y1 - D.y0;
+      g.matiere('metal'); g.couleur(0.22, 0.24, 0.28);
+      for (const s of [-1, 1]) {
+        const ox = axeX ? s * (l / 2 + 0.1) : 0, oz = axeX ? 0 : s * (l / 2 + 0.1);
+        boiteEn(g, D.cx + ox - (axeX ? 0.12 : 0.36), D.y0, D.cz + oz - (axeX ? 0.36 : 0.12), D.cx + ox + (axeX ? 0.12 : 0.36), D.y1 + 0.05, D.cz + oz + (axeX ? 0.36 : 0.12));
+      }
+      g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
+      if (axeX) { boiteEn(g, D.cx - l / 2, D.y1 + 0.02, D.cz - 0.34, D.cx + l / 2, D.y1 + 0.08, D.cz - 0.3); boiteEn(g, D.cx - l / 2, D.y1 + 0.02, D.cz + 0.3, D.cx + l / 2, D.y1 + 0.08, D.cz + 0.34); }
+      else { boiteEn(g, D.cx - 0.34, D.y1 + 0.02, D.cz - l / 2, D.cx - 0.3, D.y1 + 0.08, D.cz + l / 2); boiteEn(g, D.cx + 0.3, D.y1 + 0.02, D.cz - l / 2, D.cx + 0.34, D.y1 + 0.08, D.cz + l / 2); }
+      g.emissif(0);
+      g.matiere('peinture'); g.couleur(0.85, 0.64, 0.12);
+      // seuil à bandes jaunes et noires
+      const k = Math.max(2, Math.round(l / 0.5));
+      for (let i = 0; i < k; i++) {
+        if (i % 2) g.couleur(0.1, 0.1, 0.11); else g.couleur(0.85, 0.64, 0.12);
+        const a = -l / 2 + (i / k) * l, b = -l / 2 + ((i + 1) / k) * l;
+        if (axeX) boiteEn(g, D.cx + a, D.y0, D.cz - 0.32, D.cx + b, D.y0 + 0.015, D.cz + 0.32);
+        else boiteEn(g, D.cx - 0.32, D.y0, D.cz + a, D.cx + 0.32, D.y0 + 0.015, D.cz + b);
+      }
+    }
+  }
+
+  // Battant d'une porte (moitié de sa largeur), construit le long de x, face vers ±z.
+  const MODELES_PORTES = {};
+  function modeleBattant(w, h, amb) {
+    const k = w.toFixed(2) + 'x' + h.toFixed(2) + cle(amb.neon);
+    if (MODELES_PORTES[k]) return MODELES_PORTES[k];
+    const g = M.geo();
+    g.matiere('coque'); g.couleur(0.36, 0.39, 0.44);
+    g.pousser(); g.deplacer(0, h / 2, 0); g.boite(w, h, 0.16); g.depiler();
+    g.matiere('metal'); g.couleur(0.2, 0.22, 0.25);
+    g.pousser(); g.deplacer(0, h * 0.52, 0); g.boite(w * 0.8, h * 0.6, 0.2); g.depiler();
+    g.matiere('peinture'); g.couleur(0.85, 0.64, 0.12);
+    for (let i = 0; i < 4; i++) { g.pousser(); g.deplacer(-w / 2 + (i + 0.5) * w / 4, 0.22, 0); g.tournerZ(0.6); g.boite(0.12, 0.42, 0.18); g.depiler(); }
+    g.couleur(amb.neon[0], amb.neon[1], amb.neon[2]); g.emissif(1);
+    g.pousser(); g.deplacer(0, h * 0.72, 0); g.boite(w * 0.55, 0.07, 0.22); g.depiler();
+    g.pousser(); g.deplacer(0, h * 0.34, 0); g.boite(w * 0.55, 0.07, 0.22); g.depiler();
+    g.emissif(0);
+    MODELES_PORTES[k] = g.maillage();
+    return MODELES_PORTES[k];
+  }
+  // Plateau lumineux d'un ascenseur (sous le pilote porté, ou au pied de la colonne).
+  let MODELE_PLATEAU = null;
+  function modelePlateau() {
+    if (MODELE_PLATEAU) return MODELE_PLATEAU;
+    const g = M.geo();
+    g.matiere('metal'); g.couleur(0.3, 0.33, 0.38);
+    g.cylindre(0.82, 0.78, 0.08, 22);
+    g.matiere('peinture'); g.couleur(1, 1, 1); g.emissif(1);
+    g.pousser(); g.deplacer(0, 0.08, 0); g.cylindre(0.62, 0.62, 0.015, 22); g.depiler();
+    MODELE_PLATEAU = g.maillage();
+    return MODELE_PLATEAU;
+  }
+
+  function dessinerArene(ar, e, t, corps, moi) {
+    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    const A = ar.A, n = ar.amb.neon;
+    const dt = ar.tDessin === undefined ? 0 : borne(t - ar.tDessin, 0, 0.1);
+    ar.tDessin = t;
+    // portes : ouverture lissée (0,25 s) d'après l'état, ou d'après la caméra sans état
+    if (A.portes.length) {
+      if (!ar.ouv) ar.ouv = A.portes.map(() => 0);
+      for (let i = 0; i < A.portes.length; i++) {
+        const D = A.portes[i], axeX = D.axe === 0, l = axeX ? D.x1 - D.x0 : D.z1 - D.z0, h = D.y1 - D.y0;
+        const cible = e && e.po ? (e.po[i] ? 1 : 0) : (Math.hypot(CAM.x - D.cx, CAM.z - D.cz) < 6 ? 1 : 0);
+        ar.ouv[i] += (cible - ar.ouv[i]) * Math.min(1, dt * 9);
+        const f = ar.ouv[i], w = l / 2, m = modeleBattant(w, h - 0.05, ar.amb);
+        if (Math.hypot(CAM.x - D.cx, CAM.y - D.cy, CAM.z - D.cz) > 90) continue;
+        for (const s of [-1, 1]) {
+          const off = s * (w / 2 + f * w * 0.96);
+          if (axeX) M.poser(m, D.cx + off, D.y0, -D.cz, 0, 1);
+          else M.poser(m, D.cx, D.y0, -(D.cz + off), Math.PI / 2, 1);
+        }
+      }
+    }
+    // ascenseurs : plateau sous chaque pilote porté (sinon au pied), lumière qui monte
+    for (let i = 0; i < A.asc.length; i++) {
+      const as = A.asc[i];
+      let porte = false;
+      const sous = (x, y, z) => {
+        if (Math.hypot(x - as.x, z - as.z) < as.r + 0.2 && y > as.y + 0.25 && y < as.h + 0.3) { M.poser(modelePlateau(), as.x, y - 0.06, -as.z, t, 1, n[0], n[1], n[2], 0.2); porte = true; }
+      };
+      if (e) for (let c = 0; c < e.p.length; c++) {
+        if (c === moi || e.p[c].v <= 0) continue;
+        const f = typeof AFF !== 'undefined' && AFF[c] && AFF[c].init && e === etatCourant() ? AFF[c] : e.p[c];
+        sous(f.x, f.y, f.z);
+      }
+      if (corps) sous(corps.x, corps.y, corps.z);
+      if (!porte) M.poser(modelePlateau(), as.x, as.y + 0.02, -as.z, t * 0.5, 1, n[0], n[1], n[2], 0);
+      if (dt > 0 && Math.hypot(as.x - CAM.x, as.z - CAM.z) < 40 && Math.random() < 0.5) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * as.r * 0.8;
+        M.particule(as.x + Math.cos(a) * r, as.y + 0.2, -(as.z + Math.sin(a) * r), 0, 2.5 + Math.random() * 2, 0, (as.h - as.y) / 4, 0.12, 0.02, n[0], n[1], n[2], 0.55, 0, 1);
+      }
+    }
+    // surfaces dangereuses : bulles et étincelles
+    if (dt > 0) for (const d of A.dangers) {
+      const cx = (d.x0 + d.x1) / 2, cz = (d.z0 + d.z1) / 2;
+      if (Math.hypot(cx - CAM.x, cz - CAM.z) > 45) continue;
+      const surf = (d.x1 - d.x0) * (d.z1 - d.z0), c = COULEURS_DANGER[d.s] || COULEURS_DANGER[0];
+      if (Math.random() < Math.min(0.9, surf / 40)) {
+        const x = d.x0 + Math.random() * (d.x1 - d.x0), z = d.z0 + Math.random() * (d.z1 - d.z0);
+        M.particule(x, d.y1 - 0.08, -z, 0, 0.6 + Math.random() * 0.8, 0, 0.7 + Math.random() * 0.6, 0.18, 0.03, c[0], c[1], c[2], 0.7, 0, 1);
+      }
+    }
+    if (A.mouvant && MOUVANTS[A.mouvant]) MOUVANTS[A.mouvant](ar, e, t, dt);
+  }
+
+  // --- Habillage des arènes intérieures --------------------------------------------------------------
+  // Plafonniers sous les toits, tuyaux, plinthes lumineuses et écrans sur les murs ; tout reste collé aux
+  // solides (0,25 m au plus) et n'est posé que sur les faces qui donnent sur un sol (pas sur le vide).
+  //   o.toits / o.murs : noms des matières (MATIERES) des toits et des murs à habiller ;
+  //   o.lumiere : couleur des plafonniers ; o.tuyau : couleur du second tuyau ; o.ecran : couleur des écrans ;
+  //   o.sansEcrans, o.sansTuyaux, o.sansPlinthes : pour les lieux qui n'en ont pas (ruines…).
+  function interieur(D, o) {
+    const { A } = D, toits = new Set(o.toits || ['sombre']), murs = new Set(o.murs || ['blanc']);
+    for (const s of A.S) {
+      if (s.r) continue;
+      const nom = O.MATIERES[s.m], lx = s.x1 - s.x0, ly = s.y1 - s.y0, lz = s.z1 - s.z0;
+      if (toits.has(nom) && ly <= 0.8 && lx * lz >= 12 && s.y0 >= 2.8) plafonniers(D, s, o);
+      else if (murs.has(nom) && ly >= 1.2 && Math.min(lx, lz) <= 1 && Math.max(lx, lz) >= 1.4) habillerMur(D, s, o);
+    }
+  }
+  function plafonniers(D, s, o) {
+    const { g, A } = D, c = o.lumiere || [0.85, 0.95, 1];
+    const nx = Math.max(1, Math.floor((s.x1 - s.x0) / 4)), nz = Math.max(1, Math.floor((s.z1 - s.z0) / 4));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x = s.x0 + (i + 0.5) * (s.x1 - s.x0) / nx, z = s.z0 + (j + 0.5) * (s.z1 - s.z0) / nz;
+      if (dansUnSolide(A, x, s.y0 - 0.4, z) || dansUnSolide(A, x + 0.8, s.y0 - 0.4, z) || dansUnSolide(A, x - 0.8, s.y0 - 0.4, z)) continue;
+      matiereDe(g, 'metal', [0.2, 0.22, 0.25]);
+      boiteEn(g, x - 0.85, s.y0 - 0.1, z - 0.32, x + 0.85, s.y0, z + 0.32);
+      peint(g, c, 1);
+      boiteEn(g, x - 0.72, s.y0 - 0.13, z - 0.2, x + 0.72, s.y0 - 0.1, z + 0.2);
+      g.lueur(x, s.y0 - 0.25, z, 1.5, c[0], c[1], c[2], 0.22);
+      g.emissif(0);
+    }
+  }
+  // Sol devant une face (x, z) à la hauteur du bas du mur, ou −1e9 s'il n'y en a pas (face sur le vide).
+  function solDevantFace(A, x, y, z) { return O.solSous(A, x, y + 0.6, z, 14, 0.15); }
+  function habillerMur(D, s, o) {
+    const { g, A, h } = D, n = D.amb.neon, surX = s.x1 - s.x0 >= s.z1 - s.z0;
+    const a0 = surX ? s.x0 : s.z0, a1 = surX ? s.x1 : s.z1, L = a1 - a0;
+    for (const sg of [-1, 1]) {
+      const f = surX ? (sg < 0 ? s.z0 : s.z1) : (sg < 0 ? s.x0 : s.x1);
+      // point au milieu de la face, 1 m devant : y a-t-il un sol ?
+      const mx = surX ? (a0 + a1) / 2 : f + sg, mz = surX ? f + sg : (a0 + a1) / 2;
+      const sol = solDevantFace(A, mx, s.y0, mz);
+      if (sol < -1e8 || s.y1 - sol < 1.2) continue;
+      if (dansUnSolide(A, mx, Math.max(sol + 1, s.y0 + 0.5), mz)) continue;       // face collée à un autre bloc
+      const P = (a, y, d) => surX ? [a, y, f + sg * d] : [f + sg * d, y, a];
+      const pave = (a, b, y0, y1, d0, d1) => {
+        const p = P(a, y0, d0), q = P(b, y1, d1);
+        boiteEn(g, Math.min(p[0], q[0]), y0, Math.min(p[2], q[2]), Math.max(p[0], q[0]), y1, Math.max(p[2], q[2]));
+      };
+      // plinthe lumineuse (au pied des murs qui touchent le sol)
+      if (!o.sansPlinthes && s.y0 <= sol + 0.05) { peint(g, n, 1); pave(a0 + 0.05, a1 - 0.05, sol + 0.06, sol + 0.11, 0, 0.03); g.emissif(0); }
+      // tuyaux à 2,9 et 3,15 m du sol, avec leurs colliers
+      const yt = sol + 2.9;
+      if (!o.sansTuyaux && L >= 1.4 && yt > s.y0 + 0.2 && yt + 0.4 < s.y1) {
+        matiereDe(g, 'metal', [0.34, 0.37, 0.41]);
+        g.tube([P(a0 + 0.05, yt, 0.13), P(a1 - 0.05, yt, 0.13)], 0.075, 6);
+        const ct = o.tuyau || [0.3, 0.55, 0.42];
+        matiereDe(g, 'metal', ct);
+        g.tube([P(a0 + 0.05, yt + 0.26, 0.11), P(a1 - 0.05, yt + 0.26, 0.11)], 0.055, 6);
+        matiereDe(g, 'metal', [0.18, 0.19, 0.21]);
+        for (let a = a0 + 0.6; a < a1 - 0.3; a += 2.4) pave(a - 0.05, a + 0.05, yt - 0.12, yt + 0.36, 0, 0.22);
+      }
+      // écrans (murs qui touchent le sol, assez longs)
+      if (!o.sansEcrans && s.y0 <= sol + 0.05 && L >= 2.6 && s.y1 - sol >= 2.4) {
+        const ne = Math.max(1, Math.floor(L / 7));
+        for (let i = 0; i < ne; i++) {
+          if (h() < 0.35) continue;
+          const c = (a0 + a1) / 2 + (i - (ne - 1) / 2) * (L / ne), w = h.entre(0.9, 1.5), y0 = sol + 1.25, y1 = y0 + h.entre(0.55, 0.85);
+          matiereDe(g, 'metal', [0.1, 0.11, 0.13]);
+          pave(c - w / 2 - 0.06, c + w / 2 + 0.06, y0 - 0.06, y1 + 0.06, 0, 0.05);
+          const ce = o.ecran || n;
+          peint(g, [ce[0] * 0.25, ce[1] * 0.25, ce[2] * 0.25], 0.9);
+          pave(c - w / 2, c + w / 2, y0, y1, 0.05, 0.065);
+          peint(g, ce, 1);
+          const lignes = 3 + Math.floor(h() * 3);
+          for (let k = 0; k < lignes; k++) {
+            const yy = y0 + 0.08 + (k + 0.5) * (y1 - y0 - 0.16) / lignes, l = w * h.entre(0.25, 0.85);
+            pave(c - w / 2 + 0.07, c - w / 2 + 0.07 + l, yy - 0.012, yy + 0.012, 0.065, 0.075);
+          }
+          g.lueur(...P(c, (y0 + y1) / 2, 0.2), 1.1, ce[0], ce[1], ce[2], 0.12);
+          g.emissif(0);
+        }
+      }
+    }
+  }
+  // =============================================================================================
+  // Laboratoire : ambiance (n° 6) et décor (plafonniers, tuyaux, écrans, cuves vitrées, pompes, anneau
+  // de confinement sous la verrière, pupitres de la salle de contrôle).
+  // =============================================================================================
+  AMBIANCES[6] = { // complexe scellé : lumière froide, acide vert, nébuleuse turquoise derrière les baies
+    neon: [0.55, 0.95, 1], energie: [0.4, 1, 0.5], neb1: [0.08, 0.3, 0.38], neb2: [0.18, 0.42, 0.32], nebForce: 0.45,
+    cielHaut: [0.01, 0.014, 0.02], cielBas: [0.03, 0.05, 0.06], ambCiel: [0.52, 0.58, 0.64], ambSol: [0.36, 0.4, 0.42],
+    astres: [[0.62, 0.26, -0.74, 0.55, 0, [0.3, 0.58, 0.55], [0.72, 0.88, 0.82]], [-0.5, 0.5, 0.7, 0.04, 1, [0.7, 0.7, 0.72], [0.35, 0.35, 0.4]], [0, 1, 0, 0, 1, [0, 0, 0], [0, 0, 0]]],
+  };
+  TEINTES_DECOR.laboratoire = { metalSous: [0.3, 0.32, 0.35] };
+  DECORS.laboratoire = function (D) {
+    const { g, A } = D, n = D.amb.neon, acide = [0.45, 1, 0.25];
+    interieur(D, { toits: ['sombre'], murs: ['blanc'], lumiere: [0.82, 0.95, 1], tuyau: [0.25, 0.5, 0.36], ecran: [0.4, 0.95, 1] });
+    // anneau de confinement suspendu sous la verrière (hors d'atteinte), et ses quatre bras
+    matiereDe(g, 'metal', [0.3, 0.33, 0.37]);
+    const pts = [];
+    for (let i = 0; i <= 32; i++) { const a = (i / 32) * Math.PI * 2; pts.push([Math.cos(a) * 3.2, 9.4, Math.sin(a) * 3.2]); }
+    g.tube(pts, 0.2, 8);
+    peint(g, acide, 1);
+    const pts2 = pts.map((p) => [p[0] * 0.93, p[1] - 0.18, p[2] * 0.93]);
+    g.tube(pts2, 0.05, 5);
+    g.emissif(0);
+    matiereDe(g, 'metal', [0.24, 0.26, 0.3]);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.segment([Math.cos(a) * 3.2, 9.4, Math.sin(a) * 3.2], [Math.cos(a) * 5.6, 10, Math.sin(a) * 5.6], 0.12, 0.1, 6); }
+    g.lueur(0, 9.2, 0, 5, acide[0], acide[1], acide[2], 0.18);
+    // rebord du bassin : bandes jaunes et noires
+    for (let i = 0; i < 16; i++) {
+      const c = i % 2 ? [0.1, 0.1, 0.11] : [0.85, 0.64, 0.12];
+      peint(g, c, 0);
+      const a = -4 + i * 0.5;
+      if (a + 0.5 <= -1.1 || a >= 1.1) { boiteEn(g, a, 0, -4.12, a + 0.5, 0.012, -3.98); boiteEn(g, a, 0, 3.98, a + 0.5, 0.012, 4.12); }
+      boiteEn(g, -4.12, 0, a, -3.98, 0.012, a + 0.5); boiteEn(g, 3.98, 0, a, 4.12, 0.012, a + 0.5);
+    }
+    doubler(D, () => {
+      // cuves : vitres de liquide sur les quatre faces, colliers, tuyau vers le plafond
+      for (const [cx, cz, liq] of [[-16, -21, [0.3, 0.9, 1]], [4, -21, acide]]) {
+        for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+          matiereDe(g, 'metal', [0.16, 0.17, 0.19]);
+          if (dx === 0) boiteEn(g, cx - 1.1, 0.6, cz + dz * 1.5 - 0.06, cx + 1.1, 4.9, cz + dz * 1.5 + 0.06);
+          else boiteEn(g, cx + dx * 1.5 - 0.06, 0.6, cz - 1.1, cx + dx * 1.5 + 0.06, 4.9, cz + 1.1);
+          peint(g, [liq[0] * 0.55, liq[1] * 0.55, liq[2] * 0.55], 0.85);
+          if (dx === 0) boiteEn(g, cx - 0.95, 0.75, cz + dz * 1.5 - 0.08, cx + 0.95, 4.75, cz + dz * 1.5 + 0.08);
+          else boiteEn(g, cx + dx * 1.5 - 0.08, 0.75, cz - 0.95, cx + dx * 1.5 + 0.08, 4.75, cz + 0.95);
+          g.emissif(0);
+        }
+        // bulles figées dans le liquide (petites sphères claires contre les vitres)
+        peint(g, [0.9, 1, 1], 0.6);
+        for (let i = 0; i < 14; i++) {
+          const f = D.h(), cote = Math.floor(D.h() * 4), y = 0.9 + D.h() * 3.7;
+          const px = cote < 2 ? cx - 0.85 + f * 1.7 : cx + (cote === 2 ? -1.59 : 1.59), pz = cote < 2 ? cz + (cote === 0 ? -1.59 : 1.59) : cz - 0.85 + f * 1.7;
+          g.pousser(); g.deplacer(px, y, pz); g.sphere(0.04 + D.h() * 0.05, 5, 3); g.depiler();
+        }
+        g.emissif(0);
+        matiereDe(g, 'metal', [0.34, 0.36, 0.4]);
+        for (const y of [0.35, 5.2]) boiteEn(g, cx - 1.62, y, cz - 1.62, cx + 1.62, y + 0.3, cz + 1.62);
+        g.tube([[cx, 5.5, cz], [cx, 7.4, cz], [cx + 2.5, 7.9, cz]], 0.22, 8);
+        g.lueur(cx, 2.6, cz - 1.7, 2.4, liq[0], liq[1], liq[2], 0.2);
+        g.lueur(cx, 2.6, cz + 1.7, 2.4, liq[0], liq[1], liq[2], 0.2);
+      }
+      // pupitres de la salle de contrôle : écrans inclinés et voyants
+      for (let x = -11.5; x < -2.3; x += 1.6) {
+        matiereDe(g, 'metal', [0.1, 0.11, 0.12]);
+        g.pousser(); g.deplacer(x + 0.65, 1.12, -35.15); g.tournerX(-0.5); g.boite(1.3, 0.5, 0.08); g.depiler();
+        peint(g, [0.3, 0.8, 1], 0.95);
+        g.pousser(); g.deplacer(x + 0.65, 1.14, -35.1); g.tournerX(-0.5); g.boite(1.15, 0.4, 0.085); g.depiler();
+        for (let k = 0; k < 4; k++) { peint(g, k % 2 ? [1, 0.6, 0.2] : [0.4, 1, 0.5], 1); boiteEn(g, x + 0.2 + k * 0.28, 1.0, -34.66, x + 0.3 + k * 0.28, 1.04, -34.58); }
+      }
+      g.emissif(0);
+      // cadres des baies
+      matiereDe(g, 'metal', [0.22, 0.24, 0.27]);
+      for (let x = -11.7; x <= -1.6; x += 2.5) boiteEn(g, x - 0.06, 1.5, -36.32, x + 0.06, 3.3, -35.68);
+      // pompes de la fosse : brides, manomètres, conduites vers le plafond
+      for (const [px, pz] of [[-21.2, -4.2], [-16.8, 4.2]]) {
+        matiereDe(g, 'metal', [0.5, 0.32, 0.2]);
+        for (const y of [-2.2, -0.6, 1.2, 2.9]) boiteEn(g, px - 0.85, y, pz - 0.85, px + 0.85, y + 0.18, pz + 0.85);
+        matiereDe(g, 'metal', [0.3, 0.32, 0.35]);
+        g.tube([[px, 3.5, pz], [px, 6, pz]], 0.3, 8);
+        peint(g, [1, 0.55, 0.2], 1);
+        g.pousser(); g.deplacer(px + 0.72, 0.4, pz); g.tournerZ(Math.PI / 2); g.cylindre(0.16, 0.16, 0.05, 10); g.depiler();
+        g.emissif(0);
+      }
+    });
+  };
+  // =============================================================================================
   // Commandes : clavier et souris (pointeur verrouillé), tactile (manette à gauche, visée en glissant
   // à droite, boutons Rayon, Boule, Saut). Tout aboutit à ENTREE et au regard du pilote (MOI.l, MOI.t).
   // =============================================================================================
@@ -11003,8 +11625,8 @@ void main() {
     const e = etatCourant();
     if (!M || !JEUX.actif || !e || !JEUX.ar) return false;
     placerCamera(e, t);
-    const A = JEUX.A, ar = JEUX.ar, moi = JEUX.camp, alpha = partie.alpha();
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    const A = JEUX.A, ar = JEUX.ar, moi = JEUX.camp, alpha = partie.alpha(), p0 = e.p[moi];
+    dessinerArene(ar, e, t, p0 && p0.v > 0 ? CORPS : null, moi);
     // pilotes
     for (let c = 0; c < e.p.length; c++) {
       if (c === moi) continue;
@@ -11867,7 +12489,7 @@ void main() {
     }
     CAM.fov = fovVertical();
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, e, t, null, -1);
     // pilotes
     for (let c = 0; c < e.p.length; c++) {
       const p = e.p[c];
@@ -11937,7 +12559,7 @@ void main() {
     const bx = P.regard[0] - CAM.x, by = P.regard[1] - CAM.y, bz = P.regard[2] - CAM.z;
     CAM.l = O.lacetDe(bx, bz); CAM.t = Math.atan2(by, Math.hypot(bx, bz)); CAM.fov = P.fov; CAM.secousse = 0;
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0, exposition: P.expo });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, null, t, null, -1);
     // le héros en plein saut (jambes écartées), l'adversaire touché (éclat)
     M.poser(modelePilote(COUL_HEROS), H[0], H[1], -H[2], H[3], 1, 1, 1, 1, 0.1, 0.9, 1, 0, 1);
     M.poser(modelePilote(COUL_ENNEMI), E[0], E[1], -E[2], E[3], 1, 1.1, 0.9, 1, 0.45 + 0.1 * Math.sin(t * 18), 2.3, 0.8, 0, 1);
@@ -12070,7 +12692,7 @@ void main() {
     if (F) { CAM.x = F.x; CAM.y = F.y; CAM.z = F.z; CAM.l = F.l; CAM.t = F.t; }
     CAM.fov = fovVertical();
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, null, t, null, -1);
     const proches = ar.lampes.slice().sort((p, q) => (Math.hypot(p.x - CAM.x, p.y - CAM.y, p.z - CAM.z) - p.p) - (Math.hypot(q.x - CAM.x, q.y - CAM.y, q.z - CAM.z) - q.p));
     for (let i = 0; i < proches.length && i < 6; i++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
     M.fin();

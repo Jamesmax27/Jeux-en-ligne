@@ -104,7 +104,7 @@
     }
     CAM.fov = fovVertical();
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, e, t, null, -1);
     // pilotes
     for (let c = 0; c < e.p.length; c++) {
       const p = e.p[c];

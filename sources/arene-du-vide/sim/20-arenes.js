@@ -5,8 +5,11 @@
   // Matières (rendu) : voir MATIERES. Le décor sans collision (lampes, antennes, câbles…) est ajouté par le rendu.
   // =============================================================================================
 
-  var MATIERES = ['roche', 'metal', 'grille', 'acier', 'pierre', 'glace', 'cristal', 'coque', 'verre', 'energie', 'beton', 'or'];
+  // (les arènes intérieures de la version 3 ajoutent les matières 12 et suivantes ; on n'en retire ni n'en déplace jamais)
+  var MATIERES = ['roche', 'metal', 'grille', 'acier', 'pierre', 'glace', 'cristal', 'coque', 'verre', 'energie', 'beton', 'or',
+    'blanc', 'carrelage', 'rouille', 'brique', 'sombre', 'jaune', 'terre', 'marbre', 'obsidienne', 'cuivre'];
   var M_ROCHE = 0, M_METAL = 1, M_GRILLE = 2, M_ACIER = 3, M_PIERRE = 4, M_GLACE = 5, M_CRISTAL = 6, M_COQUE = 7, M_VERRE = 8, M_ENERGIE = 9, M_BETON = 10, M_OR = 11;
+  var M_BLANC = 12, M_CARRELAGE = 13, M_ROUILLE = 14, M_BRIQUE = 15, M_SOMBRE = 16, M_JAUNE = 17, M_TERRE = 18, M_MARBRE = 19, M_OBSIDIENNE = 20, M_CUIVRE = 21;
 
   function Plan(id, borne, vide) {
     this.id = id; this.borne = borne; this.vide = vide;
@@ -44,6 +47,28 @@
     var t = { x: x, y: y, z: z, r: 0.95, dx: dx + F.sin(dl) * 1.6, dy: dy, dz: dz - F.cos(dl) * 1.6, dl: dl, ax: dx, az: dz };
     this.teles.push(t);
     if (sym) this.teles.push({ x: -x, y: y, z: -z, r: 0.95, dx: -t.dx, dy: dy, dz: -t.dz, dl: angleNorm(dl + PI), ax: -dx, az: -dz });
+    return this;
+  };
+  // Mur droit de (x0, z0) à (x1, z1), parallèle à x ou à z, d'épaisseur ep centrée sur la ligne, du sol y à y + h.
+  // trous : [[a, b, h0, h1], …] : de a à b mètres depuis (x0, z0), de h0 à h1 au-dessus de y (porte : h0 = 0).
+  PP.mur = function (x0, z0, x1, z1, y, h, ep, trous, m, sym) {
+    var axeX = abs(z1 - z0) < abs(x1 - x0), L = axeX ? abs(x1 - x0) : abs(z1 - z0), e = ep / 2, self = this;
+    var sx = axeX ? (x1 > x0 ? 1 : -1) : 0, sz = axeX ? 0 : (z1 > z0 ? 1 : -1);
+    function morceau(a, b, ya, yb) {
+      if (b - a < 0.01 || yb - ya < 0.01) return;
+      var ax = x0 + sx * a, az = z0 + sz * a, bx = x0 + sx * b, bz = z0 + sz * b;
+      if (axeX) self.bloc(ax, y + ya, z0 - e, bx, y + yb, z0 + e, m, sym);
+      else self.bloc(x0 - e, y + ya, az, x0 + e, y + yb, bz, m, sym);
+    }
+    var l = (trous || []).slice().sort(function (u, v) { return u[0] - v[0]; }), c = 0;
+    for (var i = 0; i < l.length; i++) {
+      var t = l[i], h0 = t[2] || 0, h1 = t[3] === undefined ? 3.2 : t[3];
+      morceau(c, t[0], 0, h);
+      morceau(t[0], t[1], 0, h0);
+      morceau(t[0], t[1], h1, h);
+      c = t[1];
+    }
+    morceau(c, L, 0, h);
     return this;
   };
   // Toits et dessus de murs qu'on n'atteint pas : pas de points de navigation au-dessus de y dans le rectangle.
@@ -391,7 +416,8 @@
     var A = {
       id: P.id, petite: !!P.petite, borne: P.borne, vide: P.vide, S: P.S, teles: P.teles, grav: P.grav,
       app: P.app, obj: P.obj, drap: P.drap, zones: P.zones, lum: P.lum, ambiance: P.ambiance, pads: [], hn: P.hn,
-      asc: P.asc, portes: P.portes, dangers: P.dangers, mouvant: P.mouvant | 0
+      asc: P.asc, portes: P.portes, dangers: P.dangers, mouvant: P.mouvant | 0,
+      vues: P.vues || null      // vues des photos de contrôle (outils/vues.mjs), sans effet sur le jeu
     };
     batirGrille(A);
     // vitesse la plus forte qu'un corps peut prendre (contrôle des positions envoyées) : course, tremplins, recul

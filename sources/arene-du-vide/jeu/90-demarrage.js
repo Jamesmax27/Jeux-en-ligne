@@ -48,7 +48,7 @@
     if (F) { CAM.x = F.x; CAM.y = F.y; CAM.z = F.z; CAM.l = F.l; CAM.t = F.t; }
     CAM.fov = fovVertical();
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0 });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, null, t, null, -1);
     const proches = ar.lampes.slice().sort((p, q) => (Math.hypot(p.x - CAM.x, p.y - CAM.y, p.z - CAM.z) - p.p) - (Math.hypot(q.x - CAM.x, q.y - CAM.y, q.z - CAM.z) - q.p));
     for (let i = 0; i < proches.length && i < 6; i++) { const L = proches[i]; M.lumiere(L.x, L.y, -L.z, L.r, L.v, L.b, L.p); }
     M.fin();

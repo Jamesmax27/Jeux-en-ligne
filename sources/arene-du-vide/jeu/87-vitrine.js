@@ -30,7 +30,7 @@
     const bx = P.regard[0] - CAM.x, by = P.regard[1] - CAM.y, bz = P.regard[2] - CAM.z;
     CAM.l = O.lacetDe(bx, bz); CAM.t = Math.atan2(by, Math.hypot(bx, bz)); CAM.fov = P.fov; CAM.secousse = 0;
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0, exposition: P.expo });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, null, t, null, -1);
     // le héros en plein saut (jambes écartées), l'adversaire touché (éclat)
     M.poser(modelePilote(COUL_HEROS), H[0], H[1], -H[2], H[3], 1, 1, 1, 1, 0.1, 0.9, 1, 0, 1);
     M.poser(modelePilote(COUL_ENNEMI), E[0], E[1], -E[2], E[3], 1, 1.1, 0.9, 1, 0.45 + 0.1 * Math.sin(t * 18), 2.3, 0.8, 0, 1);
