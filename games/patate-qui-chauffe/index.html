@@ -2759,6 +2759,8 @@ window.JEL_SIM = (function () {
   var CHUTE = 24;                       // la patate tombe du plafond (1,2 s)
   var REAPPARAIT = 30;                  // attente avant la patate suivante (1,5 s)
   var TOQUES = 3;
+  // Solo : vitesse des robots selon leur niveau (%), pour que le joueur puisse les rattraper et les fuir.
+  var VIT_ROBOT = [100, 84, 91, 97];
   var GLACON_ATT = 240, GLACON_BONUS = 80, R_GLACON = 24 * U;
   var TANG_CYCLE = 240, TANG_ALERTE = 40, TANG_DUREE = 50, TANG_FORCE = 3 * U;
   var TAPIS_FORCE = 3 * U;
@@ -2797,24 +2799,24 @@ window.JEL_SIM = (function () {
   var NIVEAUX = [
     { pl: 0, n: 4, rb: [1, 1, 1], fz: [9, 12], t: 180, nouveau: 'base' },
     { pl: 0, n: 4, rb: [1, 1, 1], fz: [9, 12], t: 180, gl: 1, nouveau: 'glissade' },
-    { pl: 0, n: 5, rb: [1, 1, 2, 1], fz: [9, 12], t: 200, gl: 1, tab: 1, nouveau: 'tables' },
-    { pl: 0, n: 5, rb: [1, 2, 1, 2], fz: [9, 12], t: 200, gl: 1, tab: 1, hu: 1, nouveau: 'huile' },
-    { pl: 0, n: 6, rb: [2, 1, 2, 1, 2], fz: [8, 11], t: 220, gl: 1, tab: 1, hu: 1 },
-    { pl: 1, n: 5, rb: [2, 1, 2, 2], fz: [6, 8], t: 200, gl: 1, nouveau: 'pressee' },
-    { pl: 1, n: 6, rb: [2, 2, 1, 2, 2], fz: [6, 9], t: 220, gl: 1, gc: 1, nouveau: 'glacons' },
-    { pl: 1, n: 6, rb: [2, 1, 2, 2, 2], fz: [9, 12], t: 220, gl: 1, de: 1, nouveau: 'deux' },
-    { pl: 1, n: 7, rb: [2, 2, 2, 1, 2, 2], fz: [8, 11], t: 240, gl: 1, hu: 1, gc: 1, de: 1 },
-    { pl: 1, n: 7, rb: [2, 2, 3, 2, 2, 2], fz: [6, 9], t: 240, gl: 1, hu: 1, de: 1 },
-    { pl: 2, n: 6, rb: [2, 2, 2, 2, 2], fz: [8, 11], t: 220, gl: 1, po: 1, nouveau: 'portes' },
-    { pl: 2, n: 7, rb: [2, 3, 2, 2, 2, 2], fz: [7, 10], t: 240, gl: 1, po: 1, gc: 1 },
-    { pl: 2, n: 6, rb: [2, 3, 2, 3, 2], fz: [8, 11], t: 220, gl: 1, po: 1, fo: 1, nouveau: 'fourneaux' },
-    { pl: 2, n: 7, rb: [3, 2, 2, 3, 2, 2], fz: [8, 11], t: 240, gl: 1, po: 1, fo: 1, de: 1 },
-    { pl: 2, n: 8, rb: [2, 3, 2, 3, 2, 2, 3], fz: [7, 10], t: 240, gl: 1, po: 1, fo: 1, hu: 1, gc: 1, de: 1 },
-    { pl: 3, n: 6, rb: [2, 3, 2, 3, 2], fz: [8, 11], t: 220, gl: 1, tp: 1, nouveau: 'tapis' },
-    { pl: 3, n: 7, rb: [3, 2, 3, 2, 2, 3], fz: [8, 11], t: 240, gl: 1, tp: 1, ta: 1, nouveau: 'tangage' },
-    { pl: 3, n: 7, rb: [3, 2, 3, 3, 2, 2], fz: [7, 10], t: 240, gl: 1, tp: 1, dor: 1, nouveau: 'doree' },
-    { pl: 3, n: 8, rb: [3, 2, 3, 2, 3, 2, 3], fz: [7, 10], t: 240, gl: 1, tp: 1, ta: 1, dor: 1, de: 1, hu: 1 },
-    { pl: 3, n: 8, rb: [3, 3, 2, 3, 3, 3, 3], fz: [5, 8], t: 240, gl: 1, tp: 1, ta: 1, dor: 1, de: 1, hu: 1, gc: 1 }
+    { pl: 0, n: 5, rb: [1, 1, 1, 1], fz: [9, 12], t: 200, gl: 1, tab: 1, nouveau: 'tables' },
+    { pl: 0, n: 5, rb: [1, 1, 1, 1], fz: [9, 12], t: 200, gl: 1, tab: 1, hu: 1, nouveau: 'huile' },
+    { pl: 0, n: 6, rb: [1, 1, 2, 1, 1], fz: [8, 11], t: 220, gl: 1, tab: 1, hu: 1 },
+    { pl: 1, n: 5, rb: [1, 1, 2, 1], fz: [7, 9], t: 200, gl: 1, nouveau: 'pressee' },
+    { pl: 1, n: 6, rb: [1, 2, 1, 1, 2], fz: [6, 9], t: 220, gl: 1, gc: 1, nouveau: 'glacons' },
+    { pl: 1, n: 6, rb: [2, 1, 1, 2, 1], fz: [9, 12], t: 220, gl: 1, de: 1, nouveau: 'deux' },
+    { pl: 1, n: 7, rb: [1, 2, 1, 1, 2, 1], fz: [8, 11], t: 240, gl: 1, hu: 1, gc: 1, de: 1 },
+    { pl: 1, n: 7, rb: [2, 1, 2, 1, 2, 1], fz: [7, 10], t: 240, gl: 1, hu: 1, de: 1 },
+    { pl: 2, n: 6, rb: [2, 1, 2, 1, 2], fz: [8, 11], t: 220, gl: 1, po: 1, nouveau: 'portes' },
+    { pl: 2, n: 7, rb: [2, 2, 1, 2, 1, 2], fz: [7, 10], t: 240, gl: 1, po: 1, gc: 1 },
+    { pl: 2, n: 6, rb: [2, 2, 1, 2, 2], fz: [8, 11], t: 220, gl: 1, po: 1, fo: 1, nouveau: 'fourneaux' },
+    { pl: 2, n: 7, rb: [2, 2, 2, 1, 2, 2], fz: [8, 11], t: 240, gl: 1, po: 1, fo: 1, de: 1 },
+    { pl: 2, n: 8, rb: [2, 2, 1, 2, 2, 1, 2], fz: [7, 10], t: 240, gl: 1, po: 1, fo: 1, hu: 1, gc: 1, de: 1 },
+    { pl: 3, n: 6, rb: [2, 2, 2, 2, 2], fz: [8, 11], t: 220, gl: 1, tp: 1, nouveau: 'tapis' },
+    { pl: 3, n: 7, rb: [2, 3, 2, 2, 2, 2], fz: [8, 11], t: 240, gl: 1, tp: 1, ta: 1, nouveau: 'tangage' },
+    { pl: 3, n: 7, rb: [3, 2, 2, 2, 2, 2], fz: [7, 10], t: 240, gl: 1, tp: 1, dor: 1, nouveau: 'doree' },
+    { pl: 3, n: 8, rb: [3, 2, 2, 2, 3, 2, 2], fz: [7, 10], t: 240, gl: 1, tp: 1, ta: 1, dor: 1, de: 1, hu: 1 },
+    { pl: 3, n: 8, rb: [3, 2, 3, 2, 3, 2, 3], fz: [6, 9], t: 240, gl: 1, tp: 1, ta: 1, dor: 1, de: 1, hu: 1, gc: 1 }
   ];
   // Mécaniques de chaque cuisine en ligne (deux patates à partir de 4 cuistots).
   var OPTIONS_LIGNE = [
@@ -2859,7 +2861,8 @@ window.JEL_SIM = (function () {
     for (var c = 0; c < e.nc; c++) {
       var an = base + Math.floor(c * 64 / e.nc);
       var r = { c: c, x: mx + Math.trunc(cos64(an) * rho / 1024), y: my + Math.trunc(sin64(an) * rho / 1024), vx: 0, vy: 0, d: 16,
-        gl: GL_MAX, gk: 0, to: e.tq, el: 0, ek: 0, pu: 0, pt: 0, pa: 0, pr: -1, cd: 0, ig: -1, igt: 0, br: 0, ex: 0, bx: mx, by: my };
+        gl: GL_MAX, gk: 0, vr: 100, to: e.tq, el: 0, ek: 0, pu: 0, pt: 0, pa: 0, pr: -1, cd: 0, ig: -1, igt: 0, br: 0, ex: 0, bx: mx, by: my };
+      if (e.md === 0 && Array.isArray(config.ctl) && Number.isInteger(config.ctl[c]) && config.ctl[c] >= 1 && config.ctl[c] <= 3) r.vr = VIT_ROBOT[config.ctl[c]];
       sortir(e, r);
       e.c.push(r);
     }
@@ -2935,7 +2938,7 @@ window.JEL_SIM = (function () {
   function vivants(e) { var n = 0; for (var i = 0; i < e.c.length; i++) if (!e.c[i].el) n++; return n; }
 
   function vitesse(e, r) {
-    var f = r.pr >= 0 ? BONUS_PORTEUR : 100;
+    var f = Math.floor((r.pr >= 0 ? BONUS_PORTEUR : 100) * (r.vr || 100) / 100);
     if (r.gk > 0) f = Math.floor(f * 230 / 100);
     if (r.pu > 0) f = Math.floor(f * 55 / 100);
     return Math.floor(VIT * f / 100);
