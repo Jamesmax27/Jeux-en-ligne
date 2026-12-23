@@ -10840,7 +10840,7 @@ void main() {
     g.pousser(); g.deplacer(cx, s.y0 - prof - 1.85, cz); g.cylindre(0.55, 0.55, 0.06, 12); g.depiler();
     g.lueur(cx, s.y0 - prof - 1.95, cz, 2.2, n[0], n[1], n[2], 0.35);
     g.emissif(0);
-    if (D.amb.propulseurs && aire >= 100 && W >= 6) propulseurs(D, s, prof);
+    if (D.amb.propulseurs && aire >= 100 && W >= 6) propulseursSous(D, s, prof);
     if (D.amb.cables) {
       matiereDe(g, 'metal', [0.12, 0.12, 0.14]);
       for (let i = 0; i < 2; i++) {
@@ -10854,7 +10854,7 @@ void main() {
   }
 
   // Propulseurs sous une plateforme (géante gazeuse) : tuyère, anneau lumineux, lueur vers le bas.
-  function propulseurs(D, s, prof) {
+  function propulseursSous(D, s, prof) {
     const { g } = D, n = D.amb.neon, lx = s.x1 - s.x0, lz = s.z1 - s.z0;
     const coins = [[s.x0 + lx * 0.2, s.z0 + lz * 0.2], [s.x1 - lx * 0.2, s.z1 - lz * 0.2], [s.x0 + lx * 0.2, s.z1 - lz * 0.2], [s.x1 - lx * 0.2, s.z0 + lz * 0.2]];
     for (const [x, z] of coins) {
@@ -15154,7 +15154,7 @@ void main() {
 
   // --- Trajectoires --------------------------------------------------------------------------------
   // Courbe d'Hermite par le temps : clés [t, x, y, z, arrêt] (arrêt : vitesse nulle à la clé).
-  function chemin(cles) {
+  function cheminCine(cles) {
     const n = cles.length, m = [];
     for (let i = 0; i < n; i++) {
       const k = cles[i];
@@ -15178,7 +15178,7 @@ void main() {
   }
   // La fusée du pilote : passe à côté de la caméra, longe la station, freine devant le hangar nord,
   // reste en vol stationnaire pendant l'éjection, puis repart.
-  const FUSEE = chemin([
+  const FUSEE = cheminCine([
     [-1.5, 55, 26.5, 282], [0, 48, 23.5, 246], [1, 42, 21, 215], [5, 25, 11, 105], [8, 37, 6, 15],
     [9.5, 38.5, 4.5, -21], [10.5, 25, 3.4, -30.5], [11.1, 18.5, 3, -31.5, 1], [12.1, 18.2, 3.1, -31.5, 1],
     [13, 25, 9, -26], [14.2, 50, 25, -14],
@@ -15258,7 +15258,7 @@ void main() {
   }
   function visible(V, s) { for (const v of V) if (s >= v[0] && s < v[1]) return true; return false; }
   // Bouche du canon d'un pilote (pour les rayons) : devant, à droite, à hauteur de poitrine.
-  function bouche(p, l) { return [p.x + Math.sin(l) * 0.86 + Math.cos(l) * 0.16, p.y + 1.31, p.z - Math.cos(l) * 0.86 + Math.sin(l) * 0.16]; }
+  function boucheCine(p, l) { return [p.x + Math.sin(l) * 0.86 + Math.cos(l) * 0.16, p.y + 1.31, p.z - Math.cos(l) * 0.86 + Math.sin(l) * 0.16]; }
 
   // --- Modèles : fusée, astéroïdes ----------------------------------------------------------------
   // Fusée de transport (nez vers −z, 10 m de long) : coque claire, verrière, ailes en flèche, dérive,
@@ -15522,7 +15522,7 @@ void main() {
   function rival(s) { return poseTrace(TRACE_RIVAL, s === undefined ? CINE.s : s, POSE[1]); }
   // Rayon de a vers un point ; touche : le point est sur b (poitrine ou tête).
   function rayonCine(a, b, cible, coul, son, toucheB, tete) {
-    const l = b ? lacetVers(a, b) : O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = bouche(a, l);
+    const l = b ? lacetVers(a, b) : O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = boucheCine(a, l);
     const p = toucheB ? [b.x, b.y + (tete ? 1.62 : 1.15), b.z] : cible;
     traceurRayon(m[0], m[1], m[2], p[0], p[1], p[2], coul, false);
     impact(p[0], p[1], p[2], !!toucheB);
@@ -15530,12 +15530,12 @@ void main() {
     if (toucheB) jouerSon(tete ? 'tete' : 'touche', p[0], p[1], p[2]);
   }
   function bouleCine(a, cible, coul, duree) {
-    const l = O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = bouche(a, l);
+    const l = O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = boucheCine(a, l);
     CINE.boules.push({ s0: CINE.s, s1: CINE.s + duree, de: m, vers: cible, coul, fait: false });
     jouerSon('boule', m[0], m[1], m[2]);
   }
   const COUPS = [[], []];
-  function touche(i) { COUPS[i].push(CINE.s); }
+  function toucheCine(i) { COUPS[i].push(CINE.s); }
   const EVENEMENTS = [
     [11.15, () => { const p = [16.3, 4.4, -31.5]; eclatPortail(p[0], p[1] - 1, p[2]); for (let i = 0; i < 26; i++) M.particule(p[0], p[1], -p[2], (Math.random() - 0.5) * 6, 2 + Math.random() * 5, (Math.random() - 0.5) * 6, 0.5, 0.18, 0.02, 0.6, 1, 1, 1, 4, 1); lumiereBreve(p[0], p[1], p[2], CINE_HEROS, 8, 0.35); jouerSon('tremplin', p[0], p[1], p[2]); }],
     [11.75, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
@@ -15544,7 +15544,7 @@ void main() {
     [13, () => { eclatPortail(8.5, 4.5, -3); apparitionVue(8.5, 4.5, -3, CINE_HEROS, false); jouerSon('portail', 8.5, 5.5, -3); }],
     [13.2, () => { const h = heros(); jouerSon('saut', h.x, h.y, h.z); }],
     [13.55, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
-    [13.72, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); touche(1); }],
+    [13.72, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); toucheCine(1); }],
     [14.1, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); bouleCine(rival(), [2.4, 0.55, -2.9], CINE_RIVAL, 0.5); }],
     [14.75, () => { rayonCine(rival(), null, [-1.5, 0.05, 0.4], CINE_RIVAL, 'rayonLoin'); }],
     [15.35, () => { const h = heros(); jouerSon('tremplin', h.x, h.y, h.z); for (let i = 0; i < 18; i++) M.particule(-6 + (Math.random() - 0.5), 0.1, -(6 + (Math.random() - 0.5)), (Math.random() - 0.5) * 2, 4 + Math.random() * 5, (Math.random() - 0.5) * 2, 0.5, 0.14, 0.02, 0.4, 1, 0.9, 1, 2, 1); }],
@@ -15552,7 +15552,7 @@ void main() {
     [16.35, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); }],
     [16.9, () => { rayonCine(rival(), null, [-7.15, 4.55, 4.7], CINE_RIVAL, 'rayon'); CAM.secousse = Math.max(CAM.secousse, 0.7); }],
     [T_MORT, () => {
-      const h = heros(), r = rival(), l = lacetVers(h, r), m = bouche(h, l), p = [r.x, r.y + 1.62, r.z];
+      const h = heros(), r = rival(), l = lacetVers(h, r), m = boucheCine(h, l), p = [r.x, r.y + 1.62, r.z];
       traceurRayon(m[0], m[1], m[2], p[0], p[1], p[2], CINE_HEROS, false);
       impact(p[0], p[1], p[2], true);
       sonsRalenti();
@@ -15563,12 +15563,12 @@ void main() {
     [22.35, () => { const h = heros(); jouerSon('saut', h.x, h.y, h.z); }],
     [22.6, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
     [23.15, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); }],
-    [23.3, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); touche(1); }],
+    [23.3, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); toucheCine(1); }],
     [23.65, () => { rayonCine(rival(), null, [-10, 2.6, 4.2], CINE_RIVAL, 'rayonLoin'); }],
   ];
   // Échanges de tirs pendant la montée finale.
   for (let t = 24.4, i = 0; t < 34.5; t += 0.75, i++) {
-    if (i % 3 === 0) EVENEMENTS.push([t, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayonLoin', true, false); touche(1); }]);
+    if (i % 3 === 0) EVENEMENTS.push([t, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayonLoin', true, false); toucheCine(1); }]);
     else if (i % 3 === 1) EVENEMENTS.push([t, () => { const h = heros(); rayonCine(rival(), null, [h.x + 1.2, 0.05, h.z - 0.8], CINE_RIVAL, 'rayonLoin'); }]);
     else if (i % 6 === 2) EVENEMENTS.push([t, () => { const h = heros(); bouleCine(rival(), [h.x - 0.8, 0.5, h.z + 1], CINE_RIVAL, 0.6); }]);
   }
@@ -16201,6 +16201,8 @@ void main() {
       // cinématique : avance rapide jusqu'à t − 1,5 s, puis lecture ; fige : arrêt sur l'image t (outils/cine.mjs)
       cine(t, fige) { if (!lancerCine({ test: true })) return false; chercherCine(Math.max(0, t - 1.5)); CINE.cible = fige ? t : -1; return true; },
       cineEtat() { return { actif: CINE.actif, t: CINE.t, plan: CINE.plan }; },
+      // marqueur de touche au viseur (0 touche, 1 tête, 2 élimination)
+      marque(sorte) { marquer(sorte); return true; },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
       qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },

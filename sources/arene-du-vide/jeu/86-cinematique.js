@@ -40,7 +40,7 @@
 
   // --- Trajectoires --------------------------------------------------------------------------------
   // Courbe d'Hermite par le temps : clés [t, x, y, z, arrêt] (arrêt : vitesse nulle à la clé).
-  function chemin(cles) {
+  function cheminCine(cles) {
     const n = cles.length, m = [];
     for (let i = 0; i < n; i++) {
       const k = cles[i];
@@ -64,7 +64,7 @@
   }
   // La fusée du pilote : passe à côté de la caméra, longe la station, freine devant le hangar nord,
   // reste en vol stationnaire pendant l'éjection, puis repart.
-  const FUSEE = chemin([
+  const FUSEE = cheminCine([
     [-1.5, 55, 26.5, 282], [0, 48, 23.5, 246], [1, 42, 21, 215], [5, 25, 11, 105], [8, 37, 6, 15],
     [9.5, 38.5, 4.5, -21], [10.5, 25, 3.4, -30.5], [11.1, 18.5, 3, -31.5, 1], [12.1, 18.2, 3.1, -31.5, 1],
     [13, 25, 9, -26], [14.2, 50, 25, -14],
@@ -144,7 +144,7 @@
   }
   function visible(V, s) { for (const v of V) if (s >= v[0] && s < v[1]) return true; return false; }
   // Bouche du canon d'un pilote (pour les rayons) : devant, à droite, à hauteur de poitrine.
-  function bouche(p, l) { return [p.x + Math.sin(l) * 0.86 + Math.cos(l) * 0.16, p.y + 1.31, p.z - Math.cos(l) * 0.86 + Math.sin(l) * 0.16]; }
+  function boucheCine(p, l) { return [p.x + Math.sin(l) * 0.86 + Math.cos(l) * 0.16, p.y + 1.31, p.z - Math.cos(l) * 0.86 + Math.sin(l) * 0.16]; }
 
   // --- Modèles : fusée, astéroïdes ----------------------------------------------------------------
   // Fusée de transport (nez vers −z, 10 m de long) : coque claire, verrière, ailes en flèche, dérive,
@@ -408,7 +408,7 @@
   function rival(s) { return poseTrace(TRACE_RIVAL, s === undefined ? CINE.s : s, POSE[1]); }
   // Rayon de a vers un point ; touche : le point est sur b (poitrine ou tête).
   function rayonCine(a, b, cible, coul, son, toucheB, tete) {
-    const l = b ? lacetVers(a, b) : O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = bouche(a, l);
+    const l = b ? lacetVers(a, b) : O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = boucheCine(a, l);
     const p = toucheB ? [b.x, b.y + (tete ? 1.62 : 1.15), b.z] : cible;
     traceurRayon(m[0], m[1], m[2], p[0], p[1], p[2], coul, false);
     impact(p[0], p[1], p[2], !!toucheB);
@@ -416,12 +416,12 @@
     if (toucheB) jouerSon(tete ? 'tete' : 'touche', p[0], p[1], p[2]);
   }
   function bouleCine(a, cible, coul, duree) {
-    const l = O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = bouche(a, l);
+    const l = O.lacetDe(cible[0] - a.x, cible[2] - a.z), m = boucheCine(a, l);
     CINE.boules.push({ s0: CINE.s, s1: CINE.s + duree, de: m, vers: cible, coul, fait: false });
     jouerSon('boule', m[0], m[1], m[2]);
   }
   const COUPS = [[], []];
-  function touche(i) { COUPS[i].push(CINE.s); }
+  function toucheCine(i) { COUPS[i].push(CINE.s); }
   const EVENEMENTS = [
     [11.15, () => { const p = [16.3, 4.4, -31.5]; eclatPortail(p[0], p[1] - 1, p[2]); for (let i = 0; i < 26; i++) M.particule(p[0], p[1], -p[2], (Math.random() - 0.5) * 6, 2 + Math.random() * 5, (Math.random() - 0.5) * 6, 0.5, 0.18, 0.02, 0.6, 1, 1, 1, 4, 1); lumiereBreve(p[0], p[1], p[2], CINE_HEROS, 8, 0.35); jouerSon('tremplin', p[0], p[1], p[2]); }],
     [11.75, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
@@ -430,7 +430,7 @@
     [13, () => { eclatPortail(8.5, 4.5, -3); apparitionVue(8.5, 4.5, -3, CINE_HEROS, false); jouerSon('portail', 8.5, 5.5, -3); }],
     [13.2, () => { const h = heros(); jouerSon('saut', h.x, h.y, h.z); }],
     [13.55, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
-    [13.72, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); touche(1); }],
+    [13.72, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); toucheCine(1); }],
     [14.1, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); bouleCine(rival(), [2.4, 0.55, -2.9], CINE_RIVAL, 0.5); }],
     [14.75, () => { rayonCine(rival(), null, [-1.5, 0.05, 0.4], CINE_RIVAL, 'rayonLoin'); }],
     [15.35, () => { const h = heros(); jouerSon('tremplin', h.x, h.y, h.z); for (let i = 0; i < 18; i++) M.particule(-6 + (Math.random() - 0.5), 0.1, -(6 + (Math.random() - 0.5)), (Math.random() - 0.5) * 2, 4 + Math.random() * 5, (Math.random() - 0.5) * 2, 0.5, 0.14, 0.02, 0.4, 1, 0.9, 1, 2, 1); }],
@@ -438,7 +438,7 @@
     [16.35, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); }],
     [16.9, () => { rayonCine(rival(), null, [-7.15, 4.55, 4.7], CINE_RIVAL, 'rayon'); CAM.secousse = Math.max(CAM.secousse, 0.7); }],
     [T_MORT, () => {
-      const h = heros(), r = rival(), l = lacetVers(h, r), m = bouche(h, l), p = [r.x, r.y + 1.62, r.z];
+      const h = heros(), r = rival(), l = lacetVers(h, r), m = boucheCine(h, l), p = [r.x, r.y + 1.62, r.z];
       traceurRayon(m[0], m[1], m[2], p[0], p[1], p[2], CINE_HEROS, false);
       impact(p[0], p[1], p[2], true);
       sonsRalenti();
@@ -449,12 +449,12 @@
     [22.35, () => { const h = heros(); jouerSon('saut', h.x, h.y, h.z); }],
     [22.6, () => { const h = heros(); jouerSon('double', h.x, h.y, h.z); anneauSaut(h); }],
     [23.15, () => { const h = heros(); poussiere(h); jouerSon('atterrir', h.x, h.y, h.z); }],
-    [23.3, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); touche(1); }],
+    [23.3, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayon', true, false); toucheCine(1); }],
     [23.65, () => { rayonCine(rival(), null, [-10, 2.6, 4.2], CINE_RIVAL, 'rayonLoin'); }],
   ];
   // Échanges de tirs pendant la montée finale.
   for (let t = 24.4, i = 0; t < 34.5; t += 0.75, i++) {
-    if (i % 3 === 0) EVENEMENTS.push([t, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayonLoin', true, false); touche(1); }]);
+    if (i % 3 === 0) EVENEMENTS.push([t, () => { rayonCine(heros(), rival(), null, CINE_HEROS, 'rayonLoin', true, false); toucheCine(1); }]);
     else if (i % 3 === 1) EVENEMENTS.push([t, () => { const h = heros(); rayonCine(rival(), null, [h.x + 1.2, 0.05, h.z - 0.8], CINE_RIVAL, 'rayonLoin'); }]);
     else if (i % 6 === 2) EVENEMENTS.push([t, () => { const h = heros(); bouleCine(rival(), [h.x - 0.8, 0.5, h.z + 1], CINE_RIVAL, 0.6); }]);
   }

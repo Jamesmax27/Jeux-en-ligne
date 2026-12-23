@@ -13,6 +13,8 @@
       // cinématique : avance rapide jusqu'à t − 1,5 s, puis lecture ; fige : arrêt sur l'image t (outils/cine.mjs)
       cine(t, fige) { if (!lancerCine({ test: true })) return false; chercherCine(Math.max(0, t - 1.5)); CINE.cible = fige ? t : -1; return true; },
       cineEtat() { return { actif: CINE.actif, t: CINE.t, plan: CINE.plan }; },
+      // marqueur de touche au viseur (0 touche, 1 tête, 2 élimination)
+      marque(sorte) { marquer(sorte); return true; },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
       qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
