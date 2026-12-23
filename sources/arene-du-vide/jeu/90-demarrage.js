@@ -13,6 +13,12 @@
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
       qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
+      // autres pilotes : position dessinée, position visée et écart qui s'efface (essai de majAutres)
+      autres() {
+        const e = partie && partie.etat;
+        if (!e) return null;
+        return { camp: JEUX.camp, k: e.k, ctl: e.ctl.slice(), aff: e.p.map((p, c) => (AFF[c] && AFF[c].init ? { x: AFF[c].x, y: AFF[c].y, z: AFF[c].z, px: AFF[c].px, py: AFF[c].py, pz: AFF[c].pz, ex: AFF[c].ex, ey: AFF[c].ey, ez: AFF[c].ez, nv: p.nv, sx: p.x, sy: p.y, sz: p.z, kb: p.kb } : null)) };
+      },
       decor(id) {
         if (!M) return null;
         const A = O.arene(id), g = M.geo();
