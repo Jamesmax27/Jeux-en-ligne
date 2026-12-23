@@ -3,8 +3,9 @@
   //   window.JEL_AFFICHE : affiche sans interface ni texte, d'où la jaquette est tirée : dans la forge, un
   //     pilote vu de trois quarts tire au rayon depuis une passerelle, la planète orange derrière lui ;
   //   window.JEL_APERCU = 1, 2, 3 : une vraie partie, figée en pleine action, avec son interface :
-  //     1 = défi 1 dans la forge, 2 = drapeau de la station à 8 (défi 16), 3 = zones de l'épave (défi 17,
-  //     vue d'ordinateur). La partie est jouée d'avance par des robots (camp du joueur compris),
+  //     1 = défi 1 dans la forge, 2 = drapeau dans le train à 8 (défi 34, une arène de la version 3),
+  //     3 = zones de l'épave (défi 17, vue d'ordinateur).
+  //     La partie est jouée d'avance par des robots (camp du joueur compris),
   //     reprise à un moment où un adversaire est en vue, puis mise en pause ; le rayon part en boucle.
   // Rien n'est écrit dans la sauvegarde (sauver() s'en garde), aucun son (10-son.js).
   // =============================================================================================
@@ -58,7 +59,7 @@
   }
 
   // --- Images du jeu ------------------------------------------------------------------------------
-  const APERCUS = { 1: { defi: 1, apres: 420 }, 2: { defi: 16, apres: 1500 }, 3: { defi: 17, apres: 2200 } };
+  const APERCUS = { 1: { defi: 1, apres: 420 }, 2: { defi: 34, apres: 1500 }, 3: { defi: 17, apres: 2200 } };
   const VITRINE = { cible: -1, tir: 0 };
   function ouvrirApercu(n) {
     const V = APERCUS[n] || APERCUS[1], defi = V.defi, graine = 4242 + n;

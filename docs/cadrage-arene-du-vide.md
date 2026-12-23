@@ -159,3 +159,53 @@ Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.
 | 18 | 13 | vaisseau | vaisseau en vol | épine de la proue à la poupe, passerelles de coque en gravité faible | portes | grande | oui | 2 (étoiles qui filent) |
 | 19 | 14 | train | train lancé | wagons en ligne, toits et intérieurs, bases aux deux bouts | aucun | grande | oui | 1 (paysage qui défile) |
 | 20 | 15 | chute | astéroïde qui tombe | station creusée dans l'astéroïde, cratères ouverts | gravité faible | moyenne-grande | non | 3 (planète qui grossit, entrée en feu à la dernière minute) |
+
+### 9.2 Simulation : éléments, règles par arène, parties de 3 minutes
+
+- **La simulation change** (`sim/`) : son empreinte entre dans la version du Worker, qui se redéploie à la fusion (`multijoueur.yml`). Un appareil qui a gardé la version 2 voit sa recherche refusée par le Worker (« Simulation différente ») et joue contre des robots ; la version 3 arrive quand le lanceur relit le jeu (`version` 3).
+- **Éléments** (`sim/20-arenes.js`, `sim/40-partie.js`) : ascenseurs (plateau qui monte quand un pilote s'y tient), portes automatiques (ouvertes à l'approche d'un pilote, état dans `etat.po`), zones dangereuses (lave, acide, plasma : dégâts à chaque pas, armure ignorée, élimination comptée « danger »). Les robots les connaissent : liens « ascenseur » dans leur carte, portes traversées, zones dangereuses évitées.
+- **Règles par arène** : chacun pour soi et équipes partout ; zones dans toute arène qui a des zones ; drapeau seulement dans les arènes à deux bases (les 6 premières, bastion, citadelle, vaisseau, train). Une règle impossible sur l'arène demandée : la simulation prend une arène qui l'a, tirée de la graine (`areneAutorisee`), la même sur tous les appareils. Le choix de l'arène ne montre que les arènes de la règle choisie.
+- **Parties de 3 minutes** (décision du propriétaire) : en ligne, toutes les règles durent 3 minutes, avec une limite de 12 éliminations (chacun pour soi), 25 (équipes), 2 captures (drapeau) ou 150 points (zones) ; prolongation inchangée. La partie libre reste réglable. Les défis 1 à 20 gardent leurs durées.
+- **Carte des robots plus rapide à bâtir** (`sim/30-nav.js`) : un essai de lien s'arrête dès que le corps posé, coincé contre un mur, retrouve exactement le même état d'un pas à l'autre (point fixe de la physique) ; même carte au bit près sur les 21 arènes (empreinte comparée), un quart de calcul en moins dans les arènes fermées. La carte est bâtie une fois par arène et par appareil, au premier match : de 0,3 à 2,6 s selon l'arène sur le PC du propriétaire (moins d'une demi-seconde pour les arènes de la version 1).
+
+### 9.3 Arènes
+
+- 15 arènes intérieures de plus (21 en tout), table 9.1. Chacune : plan symétrique (les deux camps à égalité, carte des robots comprise), 8 à 16 apparitions, 13 objets environ, 2 à 4 zones, ambiance et décor propres, vignette du choix (`vignettes/<id>.webp`, `outils/vignettes.mjs`). Inspirées des principes des arènes de tir des années 2000 (boucles, hauteurs, lignes de vue coupées, raccourcis par portail ou tremplin), sans rien en reprendre.
+- Trois arènes qui bougent (le sol de la simulation ne bouge jamais : c'est le décor qui défile, `MOUVANTS[n]`) : le **croiseur en route** (étoiles qui filent, passerelles de coque en gravité faible), le **train du désert** (paysage qui défile sous les toits), l'**astéroïde en chute** (la planète grossit au fil du match, à mesure du temps ou du meilleur score ; entrée dans l'atmosphère, ciel en feu et braises pendant la dernière minute ; foreuses qui tournent).
+- **Contrôles de chaque arène** : `outils/arenes.mjs <id>` (tout est joignable, drapeaux ramenés sans portail, symétrie), `outils/controle-decor.mjs <id>` (aucun triangle du décor dans la colonne d'un point de navigation, d'un tremplin, d'une apparition ou d'un objet), `outils/vues.mjs <id>` (photos), `outils/equilibre.mjs` (matchs entre robots : durée, score, chutes dans le vide, morts dans une zone dangereuse, montées en ascenseur). Aucune chute dans le vide entre robots dans les arènes fermées ; le contrôle a trouvé un trou sous les portes de l'astéroïde (sol prolongé).
+- Fabriquées en partie par des agents, deux arènes chacun, d'après une consigne commune (table, règles, contrôles) ; chaque arène a été revue sur photos puis recontrôlée avant d'entrer.
+
+### 9.4 Sons et marque du viseur
+
+- **Sons** (`outils/sons.mjs`, `sons/*.mp3`, `jeu/10-son.js`) : échantillons Kenney CC0 (packs « Sci-Fi Sounds », « Impact Sounds », « Digital Audio », bibliothèque locale) coupés, en mono 32 kHz, MP3 48 kbit/s (13 sons, 36 Ko), recopiés en base64 par l'assembleur (bloc `av-sons`). Le jeu y superpose une basse et un écho de salle calculés, et place les sons du monde à gauche ou à droite. Refaits : rayon (proche et lointain), boule, rebond, touche, tir à la tête, élimination, désintégration, explosion, portes. Les sons de déplacement ne changent pas. Sans échantillon (décodage refusé), chaque son garde sa version calculée.
+- **Marque du viseur** (`marquer`, `jeu/50-partie.js`) : à chaque touche, une marque autour du viseur, plus grande à chaque touche rapprochée (jusqu'à 5) ; rouge sur un tir à la tête ; grande et dorée sur une élimination. Petite vibration du téléphone à la touche.
+
+### 9.5 Choix de l'arène et défis
+
+- **Choix de l'arène** en vignettes (bande de deux rangées qui défile de côté), « Au hasard » en premier, filtré par la règle choisie ; en ligne, en partie libre et en partie privée.
+- **35 défis** (105 étoiles) : les 20 premiers ne changent pas ; un défi par nouvelle arène (21 à 35, de « Bassin d'acide » à « Dernière chute »), de plus en plus durs, chacun avec sa règle et ses deux objectifs. `niveaux` 35, `etoiles` 105.
+
+### 9.6 Cinématique d'ouverture
+
+- 36 s, dessinée par le moteur du jeu, sans fichier vidéo ni texte sauf le titre à la fin (`jeu/86-cinematique.js`) : une fusée traverse un champ d'astéroïdes vers la station où le tournoi a commencé, se met en vol stationnaire devant le hangar et éjecte son pilote, qui file dans le portail et surgit dans le hall : rayons, boule, tremplin, double saut, élimination au ralenti, réapparition ; la caméra s'élève et le titre apparaît. De vrais robots se battent en fond (la simulation du jeu sur l'appareil). Musique calculée et sons du jeu.
+- Jouée d'elle-même à la première ouverture (sauf robots, affiche, images du jeu, mouvements réduits), puis par le bouton « Revoir » de l'écran titre ; « Passer », Échap, Entrée ou Espace la coupent.
+- Un téléphone garde le son muet tant qu'on n'a pas touché l'écran : à la première ouverture, la première image attend un toucher (gros bouton sans texte), puis le film part avec le son (`CINE_ATTENDRE_SON`). Avec `false`, le film partirait aussitôt et le son le rejoindrait au premier toucher.
+
+### 9.7 Corrigé au passage
+
+- **Propulseurs de la géante gazeuse** (version 2) : le décor appelait une fonction `propulseurs` qui portait le même nom que l'effet du double saut, déclaré plus loin dans la même portée ; la seconde remplaçait la première sans erreur. Renommée `propulseursSous`, comme `boucheCine`, `toucheCine` et `cheminCine` de la cinématique. Le test dédié refuse désormais tout nom déclaré deux fois dans `jel-sim` et dans le jeu (section 10).
+
+### 9.8 Mesures (23 et 24 décembre 2026, PC du propriétaire)
+
+- **Durée des matchs entre robots** (`outils/equilibre.mjs <niveau> 2 cps8,e4elim,e4zone,e4drap`, 8 robots du même niveau, 2 matchs par arène, limites de la section 9.2) : presque tous finissent à la limite avant les 3 minutes.
+
+  | Règle (à 8) | Robots faciles | Robots moyens | Robots difficiles |
+  | --- | --- | --- | --- |
+  | Chacun pour soi (12) | 1,5 à 3,0 min, 2,3 en moyenne | 1,4 à 2,5 min | 0,7 à 1,5 min, 1,1 en moyenne |
+  | Équipes (25) | 0,9 à 2,8 min, 1,8 en moyenne | 1,1 à 2,2 min | 0,6 à 1,7 min, 1,0 en moyenne |
+  | Zones (150) | 1,6 à 2,3 min, 1,9 en moyenne | 1,5 à 2,2 min | 1,5 à 2,5 min, 2,0 en moyenne |
+  | Drapeau (2) | 0,7 à 2,6 min | — | 0,6 à 3,5 min (4 arènes sur 9 vont au temps) |
+
+  Les robots éliminent plus vite que des joueurs qui débutent ; entre vrais joueurs, les matchs dureront plus longtemps. Si les matchs en ligne s'avèrent trop courts, relever les limites (par exemple 20 éliminations chacun pour soi, 40 en équipes, 250 points de zones) ferait du temps la fin habituelle : décision du propriétaire, non faite.
+- **Chutes dans le vide** entre robots (un match chacun pour soi à 8 par arène) : aucune dans les 15 arènes intérieures ; le train et les arènes ouvertes de la version 1 en gardent (bords du vide, voulus).
+- **Images du jeu** : l'image 2 montre maintenant le train (drapeau à 8, défi 34) ; les images 1 (forge) et 3 (épave) ne changent pas. Le cœur du réacteur et la fonderie ont été essayés pour l'image 3 : trop sombres, sans action au moment choisi.
