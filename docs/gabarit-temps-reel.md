@@ -173,6 +173,22 @@ Tous les textes passent par `t('cle')`, en 5 langues, avec les autres textes du 
 2. `node scripts/tester-temps-reel.mjs <id> --navigateur` avant de finir, jusqu'à « Temps réel : tout est bon » (partie contre les robots en moins de 16 s sans réseau, pair-à-pair, relais, partie à 3, coupures). Code de sortie : 0 tout est bon, 1 un problème du jeu (à corriger), 2 une panne de l'outil (rien n'est décidé sur le jeu) ;
 3. puis les contrôles de tout jeu (`validate-games.mjs --jouer`, `tester-sauvegarde.mjs`, `check-i18n.js`, `verifier-seo.mjs`).
 
+4. `node scripts/essai-jeu.mjs <id> --niveaux` : le robot moyen, mis à ta place, gagne les 20 niveaux solo (ci-dessous).
+
+**Joueur automatique** (`window.JEL_ESSAI`, `docs/boucle/exigences.md`, section 3). En temps réel, il tient en quatre lignes, puisque le robot existe déjà :
+
+```js
+// Au lancement d'un niveau solo : le camp 0 est tenu par le robot moyen, sans tutoriel.
+partie.local({ graine: …, camp: 0, config: { sol: i, camps: 2, ctl: [window.JEL_ESSAI ? 2 : 0, 0] } });
+if (!window.JEL_ESSAI && niv.nouveau) ouvrirTuto(niv.nouveau);
+// À la fin d'un niveau solo, avant FMG.reportEnd :
+window.JEL_ESSAI_ETOILES = nb;
+// À la fin de l'initialisation, après JEL_AFFICHE et JEL_APERCU :
+if (window.JEL_ESSAI) lancerNiveau(window.JEL_ESSAI - 1);
+```
+
+La graine d'un niveau contient un tirage `Math.random()` : l'outil le change à chaque essai. Le robot doit savoir poursuivre **l'objectif du niveau** (ramasser, survivre, toucher la cible…), pas seulement battre l'adversaire : sinon il perd des niveaux qu'un joueur gagnerait.
+
 Pièges vus dans les jeux existants :
 
 - un nombre à virgule glissé dans l'état (division sans `Math.floor`) : rejeu différent d'un appareil à l'autre ;
