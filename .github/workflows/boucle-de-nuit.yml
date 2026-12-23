@@ -661,7 +661,7 @@ jobs:
       matrix:
         idee: ${{ fromJSON(needs.choisir.outputs.jeux) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355     # création 120, essai 50, reprise 80, second essai 50, plus les preuves des niveaux
+    timeout-minutes: 355     # création 160, essai 40, reprise 80, second essai 40, plus les preuves des niveaux
     permissions:
       contents: read
       id-token: write        # claude-code-action
@@ -708,7 +708,7 @@ jobs:
       - name: L'agent crée le prototype
         id: agent
         continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
-        timeout-minutes: 120
+        timeout-minutes: 160     # 98 min mesurées pour « Chat Chewing-Gum » (23 décembre 2026)
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -760,7 +760,7 @@ jobs:
         id: testeur1
         if: steps.verif.outputs.id != ''
         continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
-        timeout-minutes: 50
+        timeout-minutes: 40      # 15 min mesurées
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -865,7 +865,7 @@ jobs:
         id: testeur2
         if: steps.verif2.outputs.id != ''
         continue-on-error: true   # l'étape suivante lit ce qui a été écrit et décide
-        timeout-minutes: 50
+        timeout-minutes: 40
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
