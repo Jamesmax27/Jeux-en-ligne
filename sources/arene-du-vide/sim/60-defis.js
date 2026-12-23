@@ -1,11 +1,13 @@
   // =============================================================================================
-  // Les 20 défis du mode seul. Chacun : arène, règle, équipes de chaque camp, niveau des robots
+  // Les 35 défis du mode seul (20 d'origine, puis un par arène intérieure). Chacun : arène (numéro, ou nom
+  // pour les arènes intérieures, remplacé par son numéro au chargement), règle, équipes de chaque camp, niveau des robots
   // (camp 0 = le joueur), durée (ticks), limite ; doux : ses adversaires de niveau 1 sont des
   // débutants (NIV_DEBUTANT, 50-robots.js). Étoiles : 1 pour la victoire,
   // puis deux objectifs [type, nombre] lus sur le pilote du joueur à la fin :
   //   morts (au plus n), elims (au moins n), tetes, boules, serie, captures, zones (au moins n),
   //   temps (gagné avant n secondes de jeu).
-  // Arènes : 0 forge, 1 station, 2 temple, 3 glace, 4 épave, 5 géante.
+  // Arènes : 0 forge, 1 station, 2 temple, 3 glace, 4 épave, 5 géante, puis les arènes intérieures par leur nom.
+  // Le drapeau ne se joue que sur les arènes à deux bases (bastion, citadelle, vaisseau, train et les six premières).
   // =============================================================================================
 
   var M = 1200;   // une minute en ticks
@@ -49,8 +51,41 @@
     // 19. Duel du temple contre le meilleur robot
     { ar: 2, rg: RG_CPS, eq: [0, 1], niv: [0, 3], duree: 5 * M, limite: 7, e2: ['morts', 5], e3: ['temps', 240] },
     // 20. La grande finale : chacun pour soi à huit, un robot redoutable, dans la station
-    { ar: 1, rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5, 6, 7], niv: [0, 3, 2, 2, 2, 2, 2, 2], duree: 6 * M, limite: 20, e2: ['morts', 8], e3: ['serie', 5] }
+    { ar: 1, rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5, 6, 7], niv: [0, 3, 2, 2, 2, 2, 2, 2], duree: 6 * M, limite: 20, e2: ['morts', 8], e3: ['serie', 5] },
+    // --- Arènes intérieures ---
+    // 21. Le laboratoire : zones autour du bassin d'acide, trois contre trois
+    { ar: 'laboratoire', rg: RG_ZONE, eq: [0, 0, 0, 1, 1, 1], niv: [0, 2, 2, 2, 2, 2], duree: 4 * M, limite: 150, e2: ['zones', 2], e3: ['morts', 4] },
+    // 22. Le bastion : drapeau d'une base à l'autre, quatre contre quatre
+    { ar: 'bastion', rg: RG_DRAP, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 2, 2, 2, 2, 2], duree: 4 * M, limite: 2, e2: ['captures', 1], e3: ['elims', 6] },
+    // 23. La caserne : chacun pour soi à six dans les couloirs
+    { ar: 'caserne', rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5], niv: [0, 2, 2, 2, 2, 2], duree: 3 * M, limite: 12, e2: ['morts', 5], e3: ['serie', 3] },
+    // 24. La fonderie : par équipes autour de la fosse de lave
+    { ar: 'fonderie', rg: RG_ELIM, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 2, 2, 2, 2, 2], duree: 3 * M, limite: 25, e2: ['elims', 7], e3: ['morts', 4] },
+    // 25. La mine : duel dans le puits contre le meilleur robot
+    { ar: 'mine', rg: RG_CPS, eq: [0, 1], niv: [0, 3], duree: 3 * M, limite: 7, e2: ['morts', 4], e3: ['tetes', 2] },
+    // 26. L'usine : zones entre les machines, quatre contre quatre
+    { ar: 'usine', rg: RG_ZONE, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 2, 2, 2, 2, 2], duree: 4 * M, limite: 150, e2: ['zones', 3], e3: ['morts', 5] },
+    // 27. Le réacteur : mêlée à huit autour du cœur, un robot redoutable
+    { ar: 'reacteur', rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5, 6, 7], niv: [0, 3, 2, 2, 2, 2, 2, 2], duree: 3 * M, limite: 15, e2: ['morts', 6], e3: ['boules', 2] },
+    // 28. La crypte : trois contre trois sous les voûtes
+    { ar: 'crypte', rg: RG_ELIM, eq: [0, 0, 0, 1, 1, 1], niv: [0, 2, 2, 2, 3, 2], duree: 3 * M, limite: 20, e2: ['elims', 6], e3: ['tetes', 2] },
+    // 29. Le sanctuaire : zones sur les terrasses, trois contre trois
+    { ar: 'sanctuaire', rg: RG_ZONE, eq: [0, 0, 0, 1, 1, 1], niv: [0, 2, 2, 2, 3, 2], duree: 4 * M, limite: 150, e2: ['zones', 2], e3: ['morts', 4] },
+    // 30. Les catacombes : chacun pour soi à six dans les galeries
+    { ar: 'catacombes', rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5], niv: [0, 2, 2, 3, 2, 2], duree: 3 * M, limite: 12, e2: ['morts', 5], e3: ['serie', 4] },
+    // 31. La citadelle : drapeau d'un donjon à l'autre, contre des robots forts
+    { ar: 'citadelle', rg: RG_DRAP, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 3, 2, 3, 2, 2, 3], duree: 5 * M, limite: 3, e2: ['captures', 1], e3: ['elims', 7] },
+    // 32. La serre : quatre contre quatre sous la verrière
+    { ar: 'serre', rg: RG_ELIM, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 3, 2, 2, 3, 2], duree: 3 * M, limite: 25, e2: ['elims', 7], e3: ['morts', 4] },
+    // 33. Le vaisseau : drapeau entre la proue et la poupe, trois contre trois
+    { ar: 'vaisseau', rg: RG_DRAP, eq: [0, 0, 0, 1, 1, 1], niv: [0, 2, 2, 3, 2, 2], duree: 4 * M, limite: 2, e2: ['captures', 1], e3: ['morts', 4] },
+    // 34. Le train : drapeau sur les wagons, quatre contre quatre
+    { ar: 'train', rg: RG_DRAP, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 2, 3, 2, 2, 2], duree: 4 * M, limite: 2, e2: ['captures', 1], e3: ['elims', 6] },
+    // 35. La chute : la grande finale, chacun pour soi à huit sur l'astéroïde qui tombe
+    { ar: 'chute', rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5, 6, 7], niv: [0, 3, 3, 2, 2, 2, 2, 2], duree: 3 * M, limite: 15, e2: ['morts', 6], e3: ['serie', 5] }
   ];
+  // arène des défis donnée par son nom : son numéro (−1 si elle manque : remplacée au départ, et refusée par le test)
+  for (var di = 0; di < DEFIS.length; di++) if (typeof DEFIS[di].ar === 'string') DEFIS[di].ar = NOMS_ARENES.indexOf(DEFIS[di].ar);
 
   // Étoiles gagnées (0 à 3) à la fin d'un défi, pour le camp 0.
   function etoilesDefi(etat) {

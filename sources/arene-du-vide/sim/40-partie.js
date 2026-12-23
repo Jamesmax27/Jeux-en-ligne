@@ -52,7 +52,7 @@
     var rg, eq, duree, limite, ar, duel = 0, prol = R.prolongationMax, i;
     if (defi) {
       var D = DEFIS[defi - 1];
-      rg = D.rg; eq = D.eq.slice(0, camps); duree = D.duree; limite = D.limite; ar = D.ar; prol = D.prol || prol;
+      rg = D.rg; eq = D.eq.slice(0, camps); duree = D.duree; limite = D.limite; ar = D.ar >= 0 ? D.ar : graine % NOMS_ARENES.length; prol = D.prol || prol;
     } else if (id) {
       rg = INFOS[id].rg; eq = MODES[id].equipes.slice(0, camps); duree = LIMITES[rg].duree; limite = LIMITES[rg].limite; prol = LIMITES[rg].prol;
       ar = NOMS_ARENES.indexOf(config.carte);

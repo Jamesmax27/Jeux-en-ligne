@@ -7,7 +7,8 @@
 // 1. Recopie dans gabarit.html la simulation (sim/*.js, à la suite : bloc jel-sim), le moteur 3D
 //    (rendu/gl.js) et le jeu (jeu/NN-*.js, à la suite : une seule fonction, ouverte par 00-base.js
 //    et fermée par 99-fin.js), et les échantillons sonores (sons/*.mp3, en base64 : bloc av-sons,
-//    préparés par outils/sons.mjs).
+//    préparés par outils/sons.mjs), et les vignettes des arènes (vignettes/*.webp : bloc av-vignettes,
+//    préparées par outils/vignettes.mjs).
 // 2. Lance scripts/i18n-jeu.mjs --assembler arene-du-vide --sources sources/arene-du-vide/textes :
 //    textes des 5 langues, modules communs du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
 // 3. Affiche le poids de index.html (limite du site : 2 Mo).
@@ -31,10 +32,12 @@ async function suite(dossier) {
   return texte;
 }
 
-async function sons() {
+async function base64(dossier, ext) {
   const tab = {};
-  for (const f of (await readdir(path.join(ICI, 'sons'))).filter((n) => /\.mp3$/.test(n)).sort()) {
-    tab[f.replace(/\.mp3$/, '')] = (await readFile(path.join(ICI, 'sons', f))).toString('base64');
+  let fichiers = [];
+  try { fichiers = await readdir(path.join(ICI, dossier)); } catch (e) { fichiers = []; }
+  for (const f of fichiers.filter((n) => n.endsWith(ext)).sort()) {
+    tab[f.slice(0, -ext.length)] = (await readFile(path.join(ICI, dossier, f))).toString('base64');
   }
   return JSON.stringify(tab);
 }
@@ -43,7 +46,8 @@ const morceaux = {
   SIM: await suite('sim'),
   GL: await lire(path.join('rendu', 'gl.js')),
   JEU: await suite('jeu'),
-  SONS: await sons(),
+  SONS: await base64('sons', '.mp3'),
+  VIGNETTES: await base64('vignettes', '.webp'),
 };
 for (const [nom, contenu] of Object.entries(morceaux)) {
   if (/<\/script/i.test(contenu)) throw new Error(`${nom} contient « </script » : la page serait coupée`);
