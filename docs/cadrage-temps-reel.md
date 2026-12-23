@@ -751,10 +751,11 @@ Demande du propriétaire, notée « pour plus tard » dans la version 2 d'Arène
 | 150 ms | 531 → 437 ms | 493 → 457 ms | 507 → 442 ms |
 
 - Le gain est constant (environ 95 ms pour une action isolée, 35 à 65 ms pour un joueur qui agit sans arrêt) : le trajet Internet, le tick de 50 ms et le délai d'entrée ne changent pas.
+- Dans un vrai navigateur (Edge, deux pages, relais forcé, `wrangler dev`, Rotors Rivaux), entre l'ordre donné par le jeu et son envoi : 7,6 ms au lieu de 110,6 pour un ordre isolé, 25,9 ms au lieu de 53,8 en continu (médianes) ; Jardin des Couleurs 7,8 ms, Le Dernier Sas 11,3 ms, Arène du Vide 34,6 ms (elle envoie déjà sa position toutes les 50 ms).
 - Au plus 196 messages en 10 s, 245 avec des coupures de 3 s ; aucune connexion fermée, aucun ordre perdu ni dans le désordre.
 - Ancien lanceur gardé par un appareil et nouveau serveur : comme avant. Nouveau lanceur et ancien serveur : l'action isolée gagne déjà ses 92 ms, 133 messages au plus en 10 s (limite 150).
 
-**Contrôles** : `testerLots` (fausse horloge : ordre isolé, ordres continus pendant 10 s, annonce absente ou hors bornes, gros lots) et `testerDebit` (rythme annoncé accepté pendant 10 s avec une coupure, déconnexion bien au-delà) dans `scripts/tester-temps-reel.mjs`. « Contrôle des jeux » n'ouvre que Serpentin dans le navigateur, qui n'utilise pas les ordres groupés : après un changement du regroupement, lancer aussi `--navigateur` sur un jeu au tick de 50 ms (`jardin-des-couleurs`, `arene-du-vide`).
+**Contrôles** : `testerLots` (fausse horloge : ordre isolé, ordres continus pendant 10 s, annonce absente ou hors bornes, gros lots) et `testerDebit` (rythme annoncé accepté pendant 10 s avec une coupure, déconnexion bien au-delà) dans `scripts/tester-temps-reel.mjs`. « Contrôle des jeux » n'ouvre que Serpentin dans le navigateur, qui n'utilise pas les ordres groupés : après un changement du regroupement, lancer aussi `--navigateur` sur un jeu au tick de 50 ms (`jardin-des-couleurs`, `arene-du-vide`). Sur une machine occupée à 100 %, ce test dépasse ses délais d'attente et une connexion reprise lui fait dire « états différents (null / null) » (aucun hachage à comparer) : le relancer au calme avant de conclure.
 
 **Coût** : jusqu'à deux fois plus de messages reçus pour un joueur qui agit sans arrêt, durée facturée inchangée (`docs/couts-temps-reel.md`, section 1).
 
