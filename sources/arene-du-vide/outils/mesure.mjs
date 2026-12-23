@@ -7,6 +7,7 @@
 //      [--apercu 1|2|3 | --defi 1..20] [--secondes 8]
 // --telephone : 390 × 844, densité 2, écran tactile (comme un téléphone tenu droit).
 // --cpu : sans gl.finish() : seulement le calcul fait par le processeur (JavaScript et appels WebGL).
+// --page <fichier> : une autre version du jeu (par exemple celle de main, pour comparer avant et après).
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +24,9 @@ const nav = await chromium.launch({ channel: 'msedge', headless: false,
 const ctx = await nav.newContext({ viewport: { width: L, height: H }, deviceScaleFactor: TEL ? 2 : 1, hasTouch: TEL, isMobile: TEL });
 await ctx.addInitScript(([q, ap, cpuSeul]) => {
   if (cpuSeul) window.name = 'cpu';
-  window.JEL_DEBUG = 1; window.ADV_QUALITE = q; const cpu = window.name === "cpu";
+  window.JEL_DEBUG = 1; window.ADV_QUALITE = q;
+  // la même qualité par la sauvegarde, pour une version du jeu qui ne connaît pas ADV_QUALITE
+  window.JEL_SAUVEGARDES = { 'save_arene-du-vide': JSON.stringify({ v: 1, niveau: 1, score: 0, av: { op: { qualite: q } } }) }; const cpu = window.name === "cpu";
   // contexte WebGL2 du jeu, et durée de chaque image du jeu jusqu'à la fin du travail de la carte graphique
   let gl = null;
   const gc = HTMLCanvasElement.prototype.getContext;
@@ -41,7 +44,7 @@ const page = await ctx.newPage();
 const erreurs = [];
 page.on('pageerror', (e) => erreurs.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
-await page.goto(pathToFileURL(path.join(RACINE, 'games', 'arene-du-vide', 'index.html')).href);
+await page.goto(pathToFileURL(path.resolve(opt('page', path.join(RACINE, 'games', 'arene-du-vide', 'index.html')))).href);
 await page.waitForTimeout(2500);
 if (!APERCU) {
   // défi joué par les robots autour du joueur : mode test, tous les défis ouverts
@@ -60,10 +63,10 @@ const r = await page.evaluate((s) => new Promise((ok) => {
   function f(now) { d.push(now - prec); prec = now; if (now < fin) requestAnimationFrame(f); else ok(d); }
   requestAnimationFrame(f);
 }), S);
-const q = await page.evaluate(() => window.ADV_TEST && window.ADV_TEST.qualite());
+const q = await page.evaluate(() => window.ADV_TEST && window.ADV_TEST.qualite ? window.ADV_TEST.qualite() : null);
 const w = await page.evaluate(() => window.__travail.slice());
 const cent = (t, p) => { const u = t.slice().sort((a, b) => a - b); return u[Math.min(u.length - 1, Math.floor(u.length * p))].toFixed(2); };
-console.log(`${L}×${H}${TEL ? ' téléphone (densité 2)' : ''} · qualité ${q && q.niveau} · ${APERCU ? 'image ' + APERCU : 'défi ' + DEFI}`);
+console.log(`${L}×${H}${TEL ? ' téléphone (densité 2)' : ''} · qualité ${q ? q.niveau : Q + ' (demandée)'} · ${APERCU ? 'image ' + APERCU : 'défi ' + DEFI}`);
 console.log(`  ${CPU ? 'calcul (processeur)' : 'travail'} par image : médiane ${cent(w, 0.5)} ms, 90 % ${cent(w, 0.9)} ms, 99 % ${cent(w, 0.99)} ms (${w.length} images)`);
 console.log(`  écart entre images : médiane ${cent(r, 0.5)} ms, 90 % ${cent(r, 0.9)} ms (${r.length} images en ${S} s)`);
 console.log('erreurs', erreurs.length ? [...new Set(erreurs)].join('\n') : 'aucune');
