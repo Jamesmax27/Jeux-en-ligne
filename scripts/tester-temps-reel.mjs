@@ -95,7 +95,7 @@ const PRIVEE_DEPUIS = '2026-12-19';
 globalThis.window = globalThis;
 await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'moteur.js')).href);
 const TR = globalThis.JEL_TR;
-const { texteSim } = await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'lanceur.js')).href);
+const { texteSim, creerLot } = await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'lanceur.js')).href);
 
 let problemes = 0, pannes = 0;
 const lignes = [];
@@ -728,6 +728,97 @@ async function appareil(W, jeu, empreinteSim, sim, { mode = 'relais', choix = {}
     return true;
   };
   return client;
+}
+
+// Ordres groupés du lanceur en relais (creerLot de public/temps-reel/lanceur.js), avec une fausse horloge.
+function testerLots() {
+  const sujet = 'ordres groupés du lanceur';
+  let t = 0, prochain = 1;
+  const minuteurs = new Map();
+  const avancer = (fin) => {
+    for (;;) {
+      const [id, m] = [...minuteurs].sort((x, y) => x[1].quand - y[1].quand)[0] || [];
+      if (!m || m.quand > fin) break;
+      t = m.quand; minuteurs.delete(id); m.f();
+    }
+    t = fin;
+  };
+  const monter = (annonce) => {
+    const x = { messages: [] };
+    minuteurs.clear();
+    x.lot = creerLot({ envoyer: (m) => x.messages.push({ t, m }), maintenant: () => t, armer: (f, ms) => { minuteurs.set(prochain, { f, quand: t + ms }); return prochain++; }, desarmer: (id) => minuteurs.delete(id) });
+    x.rythme = x.lot.rythme(annonce);
+    x.ordres = () => x.messages.flatMap(({ m }) => (m.t === 'ol' ? m.l : [[m.seq, m.o]]));
+    return x;
+  };
+  const avant = problemes;
+  // Rythme annoncé par le serveur : absent ou illisible → 100 ms (Worker d'avant), sinon entre 50 et 100.
+  const rythmes = [undefined, null, '50', 50.5, 50, 80, 10, 0, 5000].map((a) => monter(a).rythme);
+  if (rythmes.join() !== '100,100,100,100,50,80,50,50,100') probleme(sujet, `rythmes retenus : ${rythmes}`);
+  // Un ordre isolé part aussitôt ; deux ordres de la même image partent ensemble.
+  let x = monter(50);
+  avancer(t + 1000);
+  let depart = t;
+  x.lot.ajouter(1, [1, 0]); avancer(t + 1); x.lot.ajouter(2, [2]); avancer(t + 500);
+  if (x.messages.length !== 1 || x.messages[0].m.t !== 'ol' || x.messages[0].t - depart > 5) probleme(sujet, `deux ordres de la même image : ${JSON.stringify(x.messages)}`);
+  depart = t; x.lot.ajouter(3, [1, 1]); avancer(t + 500);
+  if (x.messages.length !== 2 || x.messages[1].m.t !== 'o' || x.messages[1].t - depart > 5) probleme(sujet, `ordre isolé : ${JSON.stringify(x.messages.slice(1))}`);
+  // 10 s d'ordres sans arrêt (un toutes les 7 ms) : débit borné, chaque ordre une fois et dans l'ordre, attente bornée.
+  const debits = [];
+  for (const annonce of [50, undefined]) {
+    x = monter(annonce); avancer(t + 1000); depart = t;
+    let seq = 0, pire = 0;
+    const donnes = [];
+    while (t < depart + 10000) { donnes[++seq] = t; x.lot.ajouter(seq, [1, seq, 0]); avancer(t + 7); }
+    avancer(t + 200);
+    for (const { t: quand, m } of x.messages) for (const [s] of m.t === 'ol' ? m.l : [[m.seq]]) pire = Math.max(pire, quand - donnes[s]);
+    const ecartMin = Math.min(...x.messages.slice(1).map((m, i) => m.t - x.messages[i].t));
+    if (x.ordres().map((o) => o[0]).join() !== Array.from({ length: seq }, (_, i) => i + 1).join()) probleme(sujet, `ordres perdus, doublés ou mélangés (rythme ${x.rythme})`);
+    if (x.messages.length > 10000 / x.rythme + 3 || ecartMin < x.rythme || pire > x.rythme) probleme(sujet, `rythme ${x.rythme} : ${x.messages.length} messages en 10 s, ${ecartMin} ms au moins entre deux, attente de ${pire} ms au plus`);
+    debits.push(`${x.messages.length} messages en 10 s à ${x.rythme} ms`);
+  }
+  // Gros ordres : plusieurs messages, chacun sous la limite du Duel ; « oublier » n'envoie plus rien.
+  x = monter(50); avancer(t + 1000);
+  for (let i = 1; i <= 12; i++) x.lot.ajouter(i, [1, ...Array(150).fill(123)]);
+  for (let i = 13; i <= 90; i++) x.lot.ajouter(i, [2]);
+  avancer(t + 200);
+  if (x.ordres().length !== 90 || x.messages.some(({ m }) => JSON.stringify(m).length > 2500 || (m.l && m.l.length > 60))) probleme(sujet, `gros ordres : ${x.messages.map(({ m }) => JSON.stringify(m).length)}`);
+  const n = x.messages.length;
+  x.lot.ajouter(91, [2]); x.lot.oublier(); avancer(t + 500);
+  if (x.messages.length !== n) probleme(sujet, 'un lot oublié est parti quand même');
+  if (problemes === avant) ok(`${sujet} : ordre isolé envoyé en 5 ms au plus, ordres d'une même image réunis, ${debits.join(', ')} (serveur sans annonce : 100 ms)`);
+}
+
+// Débit accepté par le Duel : le rythme annoncé, plus une coupure de 3 s qui arrive d'un coup ; au-delà, déconnexion.
+async function testerDebit(jeux, id) {
+  const fiches = fichesDe(jeux);
+  const sujet = `Worker (débit, ${id})`;
+  const { sim, empreinte } = fiches[id];
+  const W = await monterWorker(fiches);
+  const lancee = reunionLancee(sim);
+  const a = await appareil(W, id, empreinte, sim), b = await appareil(W, id, empreinte, sim);
+  await attendre(30);
+  if (lancee) b.recherche.send(JSON.stringify({ t: 'lancer' }));
+  const m = await a.trouvee;
+  if (!m || !(await b.trouvee)) { probleme(sujet, 'partie non trouvée'); return; }
+  const recus = [];
+  const d = await W.ouvrir(`/tr/duel?nom=${encodeURIComponent(m.duel)}&jeton=${m.jeton}`);
+  d.ws.surMessage = (t) => recus.push(JSON.parse(t));
+  await attendre(20);
+  const bienvenue = recus.find((x) => x.t === 'bienvenue');
+  const lotMs = bienvenue && bienvenue.lotMs;
+  if (!bienvenue || bienvenue.lots !== true || !Number.isInteger(lotMs) || lotMs < 50 || lotMs > 100) { probleme(sujet, `« bienvenue » : ${JSON.stringify(bienvenue)}`); return; }
+  // En 10 s : ordres au rythme annoncé, 3 s de plus (coupure du réseau, MUET_RELAIS_MS du lanceur), un hachage par seconde.
+  const permis = Math.ceil(13000 / lotMs) + 13;
+  let seq = 0;
+  for (let i = 0; i < permis; i++) d.ws.send(JSON.stringify({ t: 'ol', l: [[++seq, [1, 0]], [++seq, [1, 0]]] }));
+  await attendre(100);
+  if (d.ws.fermee) { probleme(sujet, `connexion fermée après ${permis} messages en 10 s au rythme annoncé (${lotMs} ms)`); return; }
+  for (let i = 0; i < 400 && !d.ws.fermee; i++) { try { d.ws.send(JSON.stringify({ t: 'ol', l: [[++seq, [1, 0]]] })); } catch { break; } if (i % 50 === 0) await attendre(1); }
+  await attendre(100);
+  if (!d.ws.fermee) probleme(sujet, `${permis + 400} messages en 10 s acceptés : plus aucune limite de débit`);
+  else ok(`débit : un message d'ordres toutes les ${lotMs} ms annoncé, ${permis} messages en 10 s acceptés, déconnexion bien au-delà`);
+  a.recherche.close(); b.recherche.close();
 }
 
 // Fiches des jeux pour le faux Worker (comme multijoueur/src/jeux.js).
@@ -1990,6 +2081,7 @@ async function testerNavigateur(jeux) {
 const jeux = await jeuxTempsReel();
 console.log(`Temps réel : ${jeux.length} jeu(x)${jeux.length ? ` (${jeux.map((j) => j.id).join(', ')})` : ''}\n`);
 if (!jeux.length) { console.log('Aucun jeu en temps réel ("temps_reel": true) : rien à contrôler.'); process.exit(0); }
+testerLots();
 const valides = jeux.filter((j) => testerSimulation(j));
 if (valides.length) {
   // jeux.js doit contenir les simulations (comme au déploiement).
@@ -2009,6 +2101,8 @@ if (valides.length) {
   if (duel) { try { await testerWorker(valides, duel.id); } catch (e) { probleme('Worker', e.stack || e.message); } }
   if (coop) { try { await testerWorkerCooperatif(valides, coop.id); } catch (e) { probleme('Worker (jeu coopératif)', e.stack || e.message); } }
   if (large) { try { await testerWorkerCooperatif(valides, large.id, true); } catch (e) { probleme(`Worker (salle d'attente, ${large.id})`, e.stack || e.message); } }
+  const premier = duel || coop;
+  if (premier) { try { await testerDebit(valides, premier.id); } catch (e) { probleme(`Worker (débit, ${premier.id})`, e.stack || e.message); } }
   for (const jeu of [...new Set([duel, large].filter(Boolean))]) { try { await testerPseudos(valides, jeu.id); } catch (e) { probleme(`Worker (pseudos, ${jeu.id})`, e.stack || e.message); } }
   // Parties créées : le premier jeu qui a un mode à 3 vrais joueurs au moins.
   const aTrois = (j) => { const s = chargerSim(j.texte); return Object.keys(s.modes || {}).some((m) => TR.placesHumaines(s, m).length >= 3); };
