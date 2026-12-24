@@ -397,6 +397,7 @@ async function principal(args) {
       const niveaux = lireNiveaux(o.niveaux, fiche.niveaux || 0);
       if (!niveaux.length) throw new ErreurEssai('aucun niveau à essayer ("niveaux" absent de game.json ?)');
       const r = await prouver(navigateur, serveur.adresse, ECRANS[o.ecran], niveaux, Math.max(1, Math.min(9, o.essais)), o.delai);
+      await mkdir(dossier, { recursive: true });      // le robot (validate-games.mjs --jouer) vide captures/<id>/ : lancé en même temps, il faisait perdre toute la preuve
       await writeFile(path.join(dossier, 'niveaux.json'), JSON.stringify(r, null, 1));
       console.log('Niveau | Gagné | Durée | Étoiles | Remarque');
       for (const x of r) console.log(`${String(x.niveau).padStart(6)} | ${x.gagnes}/${x.essais}   | ${x.duree === null ? '  —  ' : `${String(x.duree).padStart(3)} s`} | ${String(x.etoiles ?? '—').padStart(4)}    | ${x.ok ? '' : '✗ '}${x.remarque}`);
