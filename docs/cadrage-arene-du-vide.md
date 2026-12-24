@@ -166,7 +166,7 @@ Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.
 - **Éléments** (`sim/20-arenes.js`, `sim/40-partie.js`) : ascenseurs (plateau qui monte quand un pilote s'y tient), portes automatiques (ouvertes à l'approche d'un pilote, état dans `etat.po`), zones dangereuses (lave, acide, plasma : dégâts à chaque pas, armure ignorée, élimination comptée « danger »). Les robots les connaissent : liens « ascenseur » dans leur carte, portes traversées, zones dangereuses évitées.
 - **Règles par arène** : chacun pour soi et équipes partout ; zones dans toute arène qui a des zones ; drapeau seulement dans les arènes à deux bases (les 6 premières, bastion, citadelle, vaisseau, train). Une règle impossible sur l'arène demandée : la simulation prend une arène qui l'a, tirée de la graine (`areneAutorisee`), la même sur tous les appareils. Le choix de l'arène ne montre que les arènes de la règle choisie.
 - **Parties de 3 minutes** (décision du propriétaire) : en ligne, toutes les règles durent 3 minutes, avec une limite de 12 éliminations (chacun pour soi), 25 (équipes), 2 captures (drapeau) ou 150 points (zones) ; prolongation inchangée. La partie libre reste réglable. Les défis 1 à 20 gardent leurs durées.
-- **Carte des robots plus rapide à bâtir** (`sim/30-nav.js`) : un essai de lien s'arrête dès que le corps posé, coincé contre un mur, retrouve exactement le même état d'un pas à l'autre (point fixe de la physique) ; même carte au bit près sur les 21 arènes (empreinte comparée), un quart de calcul en moins dans les arènes fermées. La carte est bâtie une fois par arène et par appareil, au premier match : de 0,3 à 2,6 s selon l'arène sur le PC du propriétaire (moins d'une demi-seconde pour les arènes de la version 1).
+- **Carte des robots plus rapide à bâtir** (`sim/30-nav.js`) : un essai de lien s'arrête dès que le corps posé, coincé contre un mur, retrouve exactement le même état d'un pas à l'autre (point fixe de la physique) ; même carte au bit près sur les 21 arènes (empreinte comparée), un quart de calcul en moins dans les arènes fermées. La carte est bâtie une fois par arène et par appareil, au début du premier match qui s'y joue (pendant le compte à rebours) : de 0,2 à 2,4 s selon l'arène sur le PC du propriétaire, la caserne la plus longue (0,4 à 0,7 s pour les arènes de la version 1) ; un téléphone met plusieurs fois plus, puis rattrape les ticks manqués.
 
 ### 9.3 Arènes
 
@@ -197,15 +197,16 @@ Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.
 
 ### 9.8 Mesures (23 et 24 décembre 2026, PC du propriétaire)
 
-- **Durée des matchs entre robots** (`outils/equilibre.mjs <niveau> 2 cps8,e4elim,e4zone,e4drap`, 8 robots du même niveau, 2 matchs par arène, limites de la section 9.2) : presque tous finissent à la limite avant les 3 minutes.
+- **Durée des matchs entre robots** (`outils/equilibre.mjs <niveau> 2 cps8,e4elim,e4zone,e4drap`, 8 robots du même niveau, 2 matchs par arène sur les 21 arènes, limites de la section 9.2 ; la serre et le croiseur, mesurés après les autres, entrent dans les mêmes fourchettes) : presque tous finissent à la limite avant les 3 minutes.
 
   | Règle (à 8) | Robots faciles | Robots moyens | Robots difficiles |
   | --- | --- | --- | --- |
   | Chacun pour soi (12) | 1,5 à 3,0 min, 2,3 en moyenne | 1,4 à 2,5 min | 0,7 à 1,5 min, 1,1 en moyenne |
   | Équipes (25) | 0,9 à 2,8 min, 1,8 en moyenne | 1,1 à 2,2 min | 0,6 à 1,7 min, 1,0 en moyenne |
   | Zones (150) | 1,6 à 2,3 min, 1,9 en moyenne | 1,5 à 2,2 min | 1,5 à 2,5 min, 2,0 en moyenne |
-  | Drapeau (2) | 0,7 à 2,6 min | — | 0,6 à 3,5 min (4 arènes sur 9 vont au temps) |
+  | Drapeau (2) | 0,7 à 2,6 min | — | 0,6 à 3,5 min (4 arènes sur 10 vont au temps) |
 
   Les robots éliminent plus vite que des joueurs qui débutent ; entre vrais joueurs, les matchs dureront plus longtemps. Si les matchs en ligne s'avèrent trop courts, relever les limites (par exemple 20 éliminations chacun pour soi, 40 en équipes, 250 points de zones) ferait du temps la fin habituelle : décision du propriétaire, non faite.
-- **Chutes dans le vide** entre robots (un match chacun pour soi à 8 par arène) : aucune dans les 15 arènes intérieures ; le train et les arènes ouvertes de la version 1 en gardent (bords du vide, voulus).
+- **Chutes dans le vide** entre robots (un match chacun pour soi à 8 par arène) : aucune dans les 14 arènes fermées ; le train (toits des wagons) et les arènes ouvertes de la version 1 en gardent (bords du vide, voulus).
+- **Défi 31** (siège de la citadelle) : un robot difficile à la place du joueur perdait les 10 essais du test (deux robots difficiles en face, un seul allié difficile). Entre robots de même niveau, la citadelle reste équilibrée au drapeau (13 victoires contre 11 sur 24 matchs) : seul le défi était trop dur. Le défenseur allié passe au niveau difficile ; le robot gagne 6 essais sur 10.
 - **Images du jeu** : l'image 2 montre maintenant le train (drapeau à 8, défi 34) ; les images 1 (forge) et 3 (épave) ne changent pas. Le cœur du réacteur et la fonderie ont été essayés pour l'image 3 : trop sombres, sans action au moment choisi.
