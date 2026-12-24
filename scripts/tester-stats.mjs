@@ -19,7 +19,8 @@
 // durée plafonnée à 2 h, regroupement des morceaux d'une session (y compris à
 // cheval sur minuit), calcul par jour (lancements, médiane, abandons, relances,
 // terminées, votes), jours « before », rattrapage sans double calcul,
-// effacement à 60 jours, lecture des 3 périodes, accès protégé.
+// effacement à 60 jours, lecture des 3 périodes, accès protégé, résumé pour la
+// boucle de nuit (/api/stats-boucle : familles, jeu à améliorer, aucun nombre).
 // Navigateur : nécessite Playwright et Chromium (CHROMIUM_PATH = Edge possible).
 // Code de sortie 1 si un test échoue.
 // ==========================================================================
@@ -98,6 +99,7 @@ async function modules() {
     tendances: await import('../functions/api/tendances.js'),
     idees: await import('../functions/api/idees.js'),
     stats: await import('../functions/_stats.js'),
+    statsBoucle: await import('../functions/api/stats-boucle.js'),
   };
 }
 
@@ -243,6 +245,45 @@ async function testerServeur(formatTexte) {
   // 7. L'onglet « Stats » est derrière Cloudflare Access, comme le reste de /idees.
   r = await m.idees.onRequest({ request: new Request(`${SITE}/api/idees`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'stats', periode: '7j' }) }), env });
   verifier(r.status === 403, '/api/idees { type: "stats" } sans connexion Access refusé (403)', r.status);
+
+  // 8. Résumé pour la boucle de nuit : des appréciations par famille, jamais un nombre ni un classement de jeux.
+  const boucle = (corps, secret) => m.statsBoucle.onRequest({ request: new Request(`${SITE}/api/stats-boucle`, { method: 'POST', headers: secret ? { Authorization: `Bearer ${secret}` } : {}, body: JSON.stringify(corps) }), env });
+  verifier((await boucle({ demande: 'familles' })).status === 401 && (await boucle({ demande: 'familles' }, 'faux')).status === 401, '/api/stats-boucle sans le bon secret refusé (401)');
+  verifier((await boucle({ demande: 'tout' }, 'secret-stats')).status === 400, '/api/stats-boucle : demande inconnue refusée (400)');
+  r = await boucle({ demande: 'familles' }, 'secret-stats');
+  verifier(r.status === 200 && (await r.json()).familles.length === 0, 'presque aucune partie : aucune famille citée');
+  db.exec('DELETE FROM game_stats_daily; DELETE FROM votes;');
+  const jourAvant = (j) => new Date(minuit - j * JOUR).toISOString().slice(0, 10);
+  const jeux = new Map();
+  // parties par jour, part qui part tout de suite, part de relances, part de victoires, durée médiane
+  const poser = (id, fiche, [parJour, fuite, relance, fin, duree], votes = [0, 0], enLigne = 100) => {
+    jeux.set(id, { id, genre: 'puzzle', univers: ['espace'], ages: '7+', added: jourAvant(enLigne), ...fiche });
+    for (let j = 2; j <= Math.min(31, enLigne); j++) db.prepare('INSERT INTO game_stats_daily (game_id, day, launches, median_duration, quick_quit_count, replay_count, completed_count) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, jourAvant(j), parJour, duree, Math.round(parJour * fuite), Math.round(parJour * relance), Math.round(parJour * fin));
+    votes.forEach((n, k) => { for (let i = 0; i < n; i++) db.prepare('INSERT INTO votes (game_id, voter, value, country, created_at) VALUES (?, ?, ?, ?, ?)').run(id, `${id}-${k}-${i}`, k ? -1 : 1, 'FR', minuit); });
+  };
+  for (const n of [1, 2, 3, 4]) {
+    poser(`course-${n}`, { genre: 'course', univers: ['vehicules'], ages: '9+' }, [20, 0.1, 0.4, 0.5, 300], [4, 0]);
+    poser(`quiz-${n}`, { genre: 'quiz', univers: ['monde'], ages: '10+' }, [5, 0.6, 0, 0.2, 40], [1, 3]);
+    poser(`puzzle-${n}`, {}, [10, 0.3, 0.2, 0.5, 150], [2, 1]);
+  }
+  for (const n of [1, 2]) poser(`musique-${n}`, { genre: 'musique' }, [10, 0.3, 0.2, 0.5, 150]);
+  for (const n of [1, 2, 3]) poser(`mots-${n}`, { genre: 'mots', univers: ['ocean'] }, [0, 0, 0, 0, null]);
+  poser('puzzle-fuite', {}, [20, 0.6, 0.2, 0.5, 150], [3, 1]);       // très joué, mais on part tout de suite
+  poser('puzzle-deteste', {}, [20, 0.7, 0, 0.1, 30], [1, 6]);        // très joué, mais on ne l'aime pas
+  poser('puzzle-neuf', {}, [20, 0.8, 0, 0.1, 30], [1, 0], 10);       // en ligne depuis 10 jours
+  const { trancheDeAge } = await import('../public/taxonomie.js');
+  const f = await m.stats.familles(env, jeux, trancheDeAge);
+  const famille = (type, id) => f.familles.find((x) => x.type === type && x.id === id);
+  verifier(famille('genre', 'course')?.accroche === 'plus' && famille('genre', 'course').relance === 'plus' && famille('genre', 'course').duree === 'plus' && famille('genre', 'course').attrait === 'plus', 'famille qui plaît : attrait, accroche, relance et durée au-dessus', famille('genre', 'course'));
+  verifier(famille('genre', 'quiz')?.accroche === 'moins' && famille('genre', 'quiz').relance === 'moins' && famille('genre', 'quiz').avis === 'moins', 'famille qui déçoit : accroche, relance et avis en dessous', famille('genre', 'quiz'));
+  verifier(!famille('genre', 'musique') && !famille('genre', 'mots'), 'deux jeux seulement, ou aucune partie : famille non citée', f.familles.map((x) => x.id));
+  verifier(famille('age', '10-12') && famille('mode', 'niveaux') && famille('univers', 'vehicules'), 'âges, façons de jouer et univers compris', f.familles.map((x) => `${x.type}:${x.id}`));
+  verifier(f.familles.every((x) => Object.entries(x).every(([k, v]) => ['type', 'id', 'jeux'].includes(k) || ['plus', 'egal', 'moins'].includes(v))) && ![...jeux.keys()].some((id) => JSON.stringify(f).includes(id)), 'ni nombre de parties, ni nom de jeu dans le résumé', f);
+  const choix = await m.stats.jeuAAmeliorer(env, jeux, new Set());
+  verifier(choix?.id === 'puzzle-fuite' && choix.defauts[0] === 'accroche' && Object.keys(choix).join() === 'id,defauts', 'à améliorer : le jeu très joué et aimé que l\'on quitte trop vite, sans chiffre', choix);
+  const suivant = await m.stats.jeuAAmeliorer(env, jeux, new Set(['puzzle-fuite']));
+  verifier(suivant && !['puzzle-fuite', 'puzzle-deteste', 'puzzle-neuf'].includes(suivant.id), 'jeu déjà amélioré, mal aimé ou trop récent : jamais choisi', suivant);
 }
 
 // --- Lanceur dans le navigateur ---------------------------------------------------------
