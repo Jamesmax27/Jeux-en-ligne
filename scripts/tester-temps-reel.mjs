@@ -387,6 +387,11 @@ function robotsCooperatifs(sim, sujet, mode) {
 // Modes à plusieurs (sim.modes) : configuration des places, partie où chaque vrai joueur donne des
 // ordres (un joueur part en cours de route : robot), rejeu et reprise depuis un instantané ; puis,
 // sauf --rapide, une partie entre robots jusqu'au bout dans chaque mode (elle finit, gagnant valide).
+// Les ordres viennent d'un hasard à graine : même jeu, même verdict, sur toutes les machines. Une partie
+// peut finir avant le départ du joueur (qui-a-jete-le-sort : le chef d'essai règle le salon au hasard, peu
+// de tâches = partie gagnée en 15 à 30 s) : elle est alors rejouée avec d'autres ordres, ESSAIS_DEPART fois
+// au plus, pour que le départ soit toujours vraiment joué et contrôlé.
+const TICK_DEPART = 300, ESSAIS_DEPART = 10;
 function testerModes(sim, sujet) {
   if (!sim.modes) return;
   const lignes = [];
@@ -403,22 +408,30 @@ function testerModes(sim, sujet) {
     if (seul.ctl[0] !== 0 || seul.ctl.filter((x) => x === 0).length !== 1 || (cartes.length && !cartes.includes(seul.carte))) probleme(sujet, `mode ${id} : partie seul contre les robots mal configurée (${JSON.stringify(seul)})`);
     const deux = TR.configMode(sim, { mode: id, niveau: 1 }, 2, graine);
     if (deux.ctl.filter((x) => x === 0).length !== 2 || deux.ctl[places[1]] !== 0) probleme(sujet, `mode ${id} : partie à deux joueurs mal configurée (${deux.ctl})`);
-    const s = new TR.Simulation(sim, graine, cfg);
-    if (s.etat.ctl.length !== m.equipes.length) { probleme(sujet, `mode ${id} : ${s.etat.ctl.length} camps dans l'état (${m.equipes.length} attendus)`); continue; }
-    const cad = new TR.Cadenceur({ camps: cfg.camps, systeme: sim.camps, delai: s.r.delaiEntree, depart: 0, envoyer: () => {} });
-    const journal = [], seqs = {};
-    let ms = 0;
+    const camps = new TR.Simulation(sim, graine, cfg).etat.ctl.length;
+    if (camps !== m.equipes.length) { probleme(sujet, `mode ${id} : ${camps} camps dans l'état (${m.equipes.length} attendus)`); continue; }
     const N = RAPIDE ? 600 : 2400;
-    for (let k = 0; k < N && !s.resultat; k++) {
-      if (k % 7 === 0) for (const c of places) for (const o of ordresHumains(sim, s.etat, c, Math.random)) cad.recevoir(c, (seqs[c] = (seqs[c] || 0) + 1), o);
-      if (k === 300 && places.length > 1) cad.controle(places[1], 2);     // un joueur part : le robot prend sa place
-      const p = cad.pas();
-      journal.push([p.k, p.o]);
-      const t0 = performance.now();
-      s.avancer(p.o);
-      ms += performance.now() - t0;
-    }
-    if (places.length > 1 && s.etat.ctl[places[1]] !== 2) probleme(sujet, `mode ${id} : le camp du joueur parti n'est pas passé au robot`);
+    let s, journal, ms, parti, graineOrdres, essai = 0;
+    do {
+      graineOrdres = ((graine ^ 0x9e3779b9) + essai * 104729) >>> 0;
+      const hasard = hasardGraine(graineOrdres);
+      s = new TR.Simulation(sim, graine, cfg);
+      const cad = new TR.Cadenceur({ camps: cfg.camps, systeme: sim.camps, delai: s.r.delaiEntree, depart: 0, envoyer: () => {} });
+      const seqs = {};
+      journal = []; ms = 0; parti = false;
+      for (let k = 0; k < N && !s.resultat; k++) {
+        if (k % 7 === 0) for (const c of places) for (const o of ordresHumains(sim, s.etat, c, () => hasard(1000000) / 1000000)) cad.recevoir(c, (seqs[c] = (seqs[c] || 0) + 1), o);
+        if (k === TICK_DEPART && places.length > 1) { cad.controle(places[1], 2); parti = true; }     // un joueur part : le robot prend sa place
+        const p = cad.pas();
+        journal.push([p.k, p.o]);
+        const t0 = performance.now();
+        s.avancer(p.o);
+        ms += performance.now() - t0;
+      }
+      essai++;
+    } while (places.length > 1 && !parti && essai < ESSAIS_DEPART);
+    if (places.length > 1 && !parti) probleme(sujet, `mode ${id} : départ d'un joueur non contrôlé, la partie finit avant le tick ${TICK_DEPART} dans les ${ESSAIS_DEPART} essais (dernière : ${journal.length} ticks)`);
+    else if (places.length > 1 && s.etat.ctl[places[1]] !== 2) probleme(sujet, `mode ${id} : le camp du joueur parti n'est pas passé au robot (graine ${graine}, ordres ${graineOrdres})`);
     const a = TR.rejouer(sim, graine, cfg, journal);
     if (a.hachage() !== s.hachage()) { probleme(sujet, `mode ${id} : rejeu différent`); continue; }
     const milieu = Math.floor(journal.length / 2);
