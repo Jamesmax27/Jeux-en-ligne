@@ -39,6 +39,17 @@ ul { padding: 0; list-style: none; }
 .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .choix.trois { grid-template-columns: repeat(3, 1fr); }
 .choix .btn { font-size: 15px; padding: 8px 10px; }
+.choix.vignettes { position: relative; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-columns: 128px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--bord) transparent; }
+.choix.vignettes .vign { scroll-snap-align: start; }
+@media (min-width: 700px) { .choix.vignettes { grid-auto-columns: 146px; } }
+.vign { display: flex; flex-direction: column; padding: 0; min-height: 44px; overflow: hidden; border-radius: 10px; border: 2px solid var(--bord); background: var(--panneau2); color: var(--texte); cursor: pointer; text-align: left; font: inherit; }
+.vign .img { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #0b1322 center / cover no-repeat; color: var(--neon); }
+.vign.hasard .img { background: radial-gradient(circle at 30% 30%, rgba(70, 240, 255, 0.22), transparent 60%), radial-gradient(circle at 75% 70%, rgba(255, 79, 176, 0.2), transparent 55%), #0b1322; }
+.vign .img svg { width: 40%; height: auto; }
+.vign .nom { padding: 5px 8px 6px; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.vign.choisi { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon), 0 0 14px rgba(70, 240, 255, 0.3); }
+.vign.choisi .nom { color: var(--neon); }
+.vign:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
 .menu { display: flex; flex-direction: column; gap: 10px; }
 .rond { width: 48px; height: 48px; border-radius: 50%; background: rgba(10, 16, 28, 0.85); border: 1px solid var(--bord); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; }
 .rond svg { width: 24px; height: 24px; }
@@ -47,6 +58,23 @@ ul { padding: 0; list-style: none; }
 /* Écran titre */
 #titre { justify-content: space-between; background: linear-gradient(180deg, rgba(2, 4, 9, 0.2), rgba(2, 4, 9, 0) 40%, rgba(2, 4, 9, 0.9)); }
 #titre .haut { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+#titre .haut .gauche { display: flex; gap: 10px; }
+/* Cinématique d'ouverture (jeu/86-cinematique.js) : bandes noires (écran couché), titre, éclair, voile noir */
+#cine { position: fixed; inset: 0; z-index: 40; overflow: hidden; touch-action: none; }
+#cine.sortie { pointer-events: none; }
+#cine.sortie > :not(#cineNoir) { display: none; }
+#cine .bande { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 0.9s ease; pointer-events: none; }
+#cine .bande.h { top: 0; } #cine .bande.b { bottom: 0; }
+@media (min-aspect-ratio: 13/10) { #cine.ouvert .bande { height: max(0px, calc((100vh - 100vw / 2.3) / 2)); } }
+#cineTitre { position: absolute; left: 4vw; right: 4vw; top: 50%; transform: translateY(-50%); text-align: center; font-size: clamp(34px, 8vw, 104px); line-height: 1.02; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: #eafcff; text-shadow: 0 0 22px rgba(70, 240, 255, 0.9), 0 0 60px rgba(70, 240, 255, 0.4), 0 6px 24px rgba(0, 0, 0, 0.85); opacity: 0; pointer-events: none; }
+#cineFlash { position: absolute; inset: 0; background: #f4fdff; opacity: 0; pointer-events: none; }
+#cineNoir { position: absolute; inset: 0; background: #000; opacity: 1; transition: opacity 0.6s ease; pointer-events: none; }
+#cinePasser { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); opacity: 0.8; z-index: 2; }
+#cineLancer { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; padding: 0; background: rgba(6, 16, 28, 0.72); border: 2px solid var(--neon); color: var(--neon); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(70, 240, 255, 0.5); animation: cinePouls 1.6s ease-in-out infinite; z-index: 2; }
+#cineLancer svg { width: 60px; height: 60px; }
+#cineLancer:focus-visible { outline: 3px solid var(--or); outline-offset: 4px; }
+@keyframes cinePouls { 50% { transform: scale(1.08); box-shadow: 0 0 48px rgba(70, 240, 255, 0.85); } }
+@media (prefers-reduced-motion: reduce) { #cineLancer { animation: none; } }
 #titre .nom { text-align: center; margin-top: 5vh; }
 #titre h1 { font-size: clamp(42px, 11vw, 104px); line-height: 0.95; letter-spacing: 4px; font-weight: 900; text-transform: uppercase; color: #eafcff; text-shadow: 0 0 18px rgba(70, 240, 255, 0.85), 0 0 50px rgba(70, 240, 255, 0.35), 0 6px 20px rgba(0, 0, 0, 0.8); }
 #titre .accroche { margin-top: 12px; font-size: clamp(15px, 4vw, 21px); color: var(--texte); text-shadow: 0 2px 8px #000; }
@@ -96,9 +124,13 @@ ul { padding: 0; list-style: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #hud button, #hud .tactile { pointer-events: auto; }
 #viseur { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
-#marque { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .12s; }
+#marque { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; opacity: 0; transition: opacity .12s; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9)); }
 #marque.vu { opacity: 1; transition: none; }
-#marque.tete path { stroke: var(--or); }
+#marque circle { opacity: 0; }
+#marque.tete path { stroke: var(--rouge); }
+#marque.elim { filter: drop-shadow(0 0 5px rgba(255, 207, 74, .85)); }
+#marque.elim path { stroke: var(--or); stroke-width: 3.6; }
+#marque.elim circle { opacity: 1; stroke: var(--or); }
 #recharge { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; fill: none; stroke-width: 2.5; stroke-linecap: round; }
 #recharge path { stroke-dasharray: 100 100; opacity: 0.22; }
 #rch1 { stroke: #46f0ff; }
@@ -226,7 +258,7 @@ ul { padding: 0; list-style: none; }
 
 <!-- Écran titre -->
 <section id="titre" class="ecran">
-  <div class="haut"><button id="bOptions" class="rond" data-i18n-aria="options.titre" aria-label="Options">⚙</button><div id="zone-langue" class="zoneLangue"></div></div>
+  <div class="haut"><div class="gauche"><button id="bOptions" class="rond" data-i18n-aria="options.titre" aria-label="Options">⚙</button><button id="bCine" class="rond" data-i18n-aria="cine.revoir" aria-label="Revoir l'introduction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4" stroke-width="1.2"/><path d="M10.5 10.6v2.8l2.6-1.4z" fill="currentColor"/></svg></button></div><div id="zone-langue" class="zoneLangue"></div></div>
   <div class="nom">
     <h1 data-i18n="titre">Arène du Vide</h1>
     <p class="accroche" data-i18n="accroche">Rayons, boules d'énergie, tremplins et portails : jusqu'à 8 pilotes au-dessus du vide.</p>
@@ -426,7 +458,7 @@ ul { padding: 0; list-style: none; }
 <!-- Interface de jeu -->
 <div id="hud" class="cache">
   <svg id="viseur" viewBox="0 0 34 34" aria-hidden="true"><g stroke="#e9fdff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".9"><path d="M17 4v7M17 23v7M4 17h7M23 17h7"/><circle cx="17" cy="17" r="1.4" fill="#e9fdff"/></g></svg>
-  <svg id="marque" viewBox="0 0 46 46" aria-hidden="true"><path d="M8 8l9 9M38 8l-9 9M8 38l9-9M38 38l-9-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+  <svg id="marque" viewBox="0 0 46 46" aria-hidden="true"><path d="M8 8l9 9M38 8l-9 9M8 38l9-9M38 38l-9-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="23" cy="23" r="12" fill="none" stroke-width="1.6"/></svg>
   <svg id="recharge" viewBox="0 0 60 60" aria-hidden="true"><path id="rch1" pathLength="100" d="M13.15 44.14A22 22 0 0 1 13.15 15.86"/><path id="rch2" pathLength="100" d="M46.85 44.14A22 22 0 0 0 46.85 15.86"/></svg>
   <div id="dirDegats" aria-hidden="true"><i></i></div>
   <div id="voileDegats"></div>
@@ -463,6 +495,18 @@ ul { padding: 0; list-style: none; }
   <div id="reseau" class="cache"><span id="reseauTexte"></span></div>
 </div>
 
+<!-- Cinématique d'ouverture -->
+<div id="cine" class="cache">
+  <div class="bande h"></div><div class="bande b"></div>
+  <div id="cineTitre" data-i18n="titre">Arène du Vide</div>
+  <div id="cineFlash"></div>
+  <button id="cineLancer" class="cache" data-i18n-aria="cine.lancer" aria-label="Lancer l'introduction avec le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5.5v13l9.5-6.5z" fill="currentColor" stroke="none"/><path d="M17 9.2a4 4 0 0 1 0 5.6M19.6 6.8a7.5 7.5 0 0 1 0 10.4"/></svg></button>
+  <button id="cinePasser" class="rond" data-i18n-aria="cine.passer" aria-label="Passer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5v13l8-6.5zM12 5.5v13l8-6.5z"/><rect x="19.2" y="5.5" width="2.3" height="13" rx="0.6"/></svg></button>
+  <div id="cineNoir"></div>
+</div>
+
+<script type="application/json" id="av-sons">/*AV:SONS*/</script>
+<script type="application/json" id="av-vignettes">/*AV:VIGNETTES*/</script>
 <script id="av-gl">/*AV:GL*/</script>
 <script id="av-jeu">/*AV:JEU*/</script>
 </body>

@@ -15,7 +15,10 @@
 //   1. Arènes     : objectifs joignables depuis chaque apparition (aller et
 //                   retour), drapeaux ramenés sans portail, rien dans un mur ni
 //                   dans le vide, symétrie de tout (carte des robots comprise) ;
-//                   gravité faible au temple et dans l'épave.
+//                   gravité faible au temple, dans l'épave, la Chute et le vaisseau ;
+//                   21 arènes ; drapeau dans les 6 premières et les arènes à deux
+//                   bases, zones ailleurs ; arène sans la règle remplacée (graine) ;
+//                   carte des robots bâtie par morceaux (menus) = bâtie d'un coup.
 //   2. Physique   : saut ≈ 1,15 m, double saut plus haut, pas de traversée de mur.
 //   3. Positions  : BOUGER vraisemblable accepté ; trop loin, à travers un mur,
 //                   ancienne vie ou portail sans sortie refusés ; recalage accepté.
@@ -23,13 +26,18 @@
 //                   cadence, origine, portée et point touché trop loin refusés ;
 //                   deux pilotes s'éliminent au même tick ; égalité à la limite.
 //   5. Drapeau    : prise, capture, drapeau lâché à l'entrée d'un portail ;
-//                   entre robots : des captures dans chaque arène, aucun portail.
-//   6. Zones      : des zones prises dans chaque arène, entre robots.
+//                   entre robots : des captures dans chaque arène à drapeau,
+//                   aucun portail.
+//   6. Zones      : des zones prises dans chaque arène à zones, entre robots.
 //   7. Équipes    : changement d'équipe pendant l'échauffement entre amis ;
 //                   jamais contre des robots, jamais après l'échauffement.
-//   8. Défis      : objectifs des étoiles possibles ; chaque défi gagné par un
-//                   robot difficile à la place du joueur (quelques graines).
+//   8. Défis      : 35 défis, chacun sur son arène et avec sa règle, un par
+//                   nouvelle arène (21 à 35) ; objectifs des étoiles possibles ;
+//                   chaque défi gagné par un robot difficile à la place du
+//                   joueur (quelques graines).
 //   9. Textes     : mêmes clés et mêmes {variables} dans les 5 langues.
+//  10. Code       : aucune fonction déclarée deux fois dans la portée commune
+//                   (la seconde remplacerait la première sans erreur).
 // ==========================================================================
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -117,15 +125,55 @@ function paireMur(A, nav) {
 
 // --------------------------------------------------------------------------
 console.log('1. Arènes');
+// Dans les menus, le jeu bâtit la carte des robots par morceaux (jeu/84-cartes.js) ; le serveur et les autres
+// appareils la bâtissent d'un coup. Elle doit être la même : bâtie ici à tour de rôle, par morceaux de taille
+// variable, dans une seconde copie de la simulation, puis comparée.
+{
+  // eslint-disable-next-line no-new-func
+  const O2 = new Function('window', ...masques, `"use strict";\n${bloc[1]}\nreturn window.JEL_SIM;`)({ JEL_TR: TR }).outils;
+  const ids = ['temple', 'caserne', 'train'], reste = ids.slice();
+  let h = 7, tours = 0;
+  while (O2.navPreparer && reste.length && tours < 1e6) {
+    for (const id of reste.slice()) {
+      h = (h * 1103515245 + 12345) >>> 0;
+      if (O2.navPreparer(O2.arene(id), 1 + (h >>> 8) % 9)) reste.splice(reste.indexOf(id), 1);
+    }
+    tours++;
+  }
+  const empreinte = (nav) => JSON.stringify({ o: nav.o, n: nav.n, T: Array.from(nav.T), H: nav.H, P: nav.P, pads: nav.pads, teles: nav.teles, ascs: nav.ascs });
+  const differentes = reste.length ? [] : ids.filter((id) => empreinte(O2.navDe(O2.arene(id))) !== empreinte(O.navDe(O.arene(id))));
+  verifier('carte des robots bâtie par morceaux = bâtie d\'un coup', !!O2.navPreparer && !reste.length && !differentes.length,
+    !O2.navPreparer ? 'navPreparer absent' : reste.length ? `pas finie : ${reste.join(', ')}` : differentes.length ? `différente : ${differentes.join(', ')}` : `${ids.join(', ')} en ${tours} tours`);
+}
 for (const id of O.NOMS_ARENES) {
   const r = controlerArene(O, id);
   verifier(`${id} : objectifs joignables, drapeaux sans portail, symétrie`, !r.fautes.length, r.fautes.length ? r.fautes.slice(0, 6).join(' ; ') : `${r.nav.P.length} points de navigation, ${r.A.teles.length} portails, ${r.A.pads.length} tremplins`);
 }
-for (const id of ['temple', 'epave']) {
-  const A = O.arene(id);
-  verifier(`${id} : gravité faible`, A.grav.some((g) => g.g < 1), A.grav.map((g) => f2(g.g)).join(', '));
+for (const id of ['temple', 'epave', 'chute', 'vaisseau']) {
+  const A = O.NOMS_ARENES.includes(id) ? O.arene(id) : null;
+  verifier(`${id} : gravité faible`, A && A.grav.some((g) => g.g < 1), A ? A.grav.map((g) => f2(g.g)).join(', ') : 'arène absente');
 }
-verifier('six arènes, déclarées comme cartes', O.NOMS_ARENES.length === 6 && SIM.cartes.length === 6, SIM.cartes.join(', '));
+verifier('21 arènes, déclarées comme cartes', O.NOMS_ARENES.length === 21 && SIM.cartes.length === 21 && SIM.cartes.every((c, i) => c === O.NOMS_ARENES[i]), SIM.cartes.join(', '));
+// Règles de chaque arène (décision du propriétaire) : le drapeau dans les 6 premières et dans les arènes à deux
+// bases ; des zones partout ailleurs. Une arène qui n'a pas la règle demandée est remplacée, d'après la graine.
+{
+  const drap = O.cartesPour(O.RG_DRAP).map((i) => O.NOMS_ARENES[i]), zone = O.cartesPour(O.RG_ZONE).map((i) => O.NOMS_ARENES[i]);
+  const sansRegle = O.NOMS_ARENES.filter((id) => !drap.includes(id) && !zone.includes(id));
+  verifier('drapeau dans les 6 premières arènes', O.NOMS_ARENES.slice(0, 6).every((id) => drap.includes(id)), `drapeau : ${drap.join(', ')}`);
+  verifier('arènes sans drapeau : des zones', !sansRegle.length, sansRegle.length ? `sans règle : ${sansRegle.join(', ')}` : `zones : ${zone.length} arènes`);
+  const fautes = [];
+  for (const [mode, l] of [['e2drap', drap], ['e2zone', zone]]) {
+    for (const carte of O.NOMS_ARENES) for (const graine of [7, 4242, 90001]) {
+      const a = new TR.Simulation(SIM, graine, TR.configMode(SIM, { mode, carte, niveau: 2 }, 1, graine)).etat.ar;
+      const b = new TR.Simulation(SIM, graine, TR.configMode(SIM, { mode, carte, niveau: 2 }, 1, graine)).etat.ar;
+      const nom = O.NOMS_ARENES[a];
+      if (a !== b) fautes.push(`${mode} ${carte} : remplacement différent d'un appareil à l'autre`);
+      else if (!l.includes(nom)) fautes.push(`${mode} ${carte} → ${nom}, sans la règle`);
+      else if (l.includes(carte) && nom !== carte) fautes.push(`${mode} ${carte} → ${nom} sans raison`);
+    }
+  }
+  verifier('arène sans la règle remplacée par une arène qui l\'a, d\'après la graine', !fautes.length, fautes.slice(0, 4).join(' ; '));
+}
 
 // --------------------------------------------------------------------------
 console.log('2. Physique');
@@ -284,7 +332,7 @@ console.log('5. Drapeau');
   // entre robots : des captures dans chaque arène, jamais un drapeau lâché à un portail
   const lignes = [];
   let sansCapture = [], auPortail = 0;
-  for (const carte of SIM.cartes) {
+  for (const carte of O.cartesPour(O.RG_DRAP).map((i) => O.NOMS_ARENES[i])) {
     let cap = 0;
     for (const graine of [1000, 8919]) {
       const cfg = TR.configMode(SIM, { mode: 'e2drap', carte, niveau: 2 }, 1, graine);
@@ -308,7 +356,7 @@ console.log('5. Drapeau');
 console.log('6. Zones');
 {
   const lignes = [], sans = [];
-  for (const carte of SIM.cartes) {
+  for (const carte of O.cartesPour(O.RG_ZONE).map((i) => O.NOMS_ARENES[i])) {
     const cfg = TR.configMode(SIM, { mode: 'e2zone', carte, niveau: 2 }, 1, 2024);
     cfg.ctl = cfg.ctl.map(() => 2);
     const s = new TR.Simulation(SIM, 2024, cfg);
@@ -340,7 +388,13 @@ console.log('7. Équipes');
 // --------------------------------------------------------------------------
 console.log('8. Défis');
 {
-  verifier('20 défis', O.DEFIS.length === 20 && SIM.modes && Object.keys(SIM.modes).length === 17);
+  verifier('35 défis', O.DEFIS.length === 35 && SIM.modes && Object.keys(SIM.modes).length === 17, `${O.DEFIS.length} défis, ${Object.keys(SIM.modes || {}).length} modes`);
+  // chaque défi joue sur l'arène écrite (jamais remplacée : la règle y est permise) ; un défi par nouvelle arène
+  const arenesDefis = O.DEFIS.map((D) => D.ar), mal = [];
+  O.DEFIS.forEach((D, i) => { if (!(D.ar >= 0 && D.ar < O.NOMS_ARENES.length) || !O.reglePermise(O.arene(O.NOMS_ARENES[D.ar]), D.rg)) mal.push(i + 1); });
+  verifier('chaque défi sur son arène, avec sa règle', !mal.length, mal.length ? `défis ${mal.join(', ')}` : '');
+  const nouvelles = O.NOMS_ARENES.slice(6), couvertes = new Set(arenesDefis.slice(20).map((a) => O.NOMS_ARENES[a]));
+  verifier('défis 21 à 35 : un par nouvelle arène', nouvelles.every((id) => couvertes.has(id)) && couvertes.size === 15, nouvelles.filter((id) => !couvertes.has(id)).join(', '));
   // objectifs des étoiles possibles avant la limite et la durée
   const fautes = [];
   O.DEFIS.forEach((D, i) => {
@@ -356,7 +410,7 @@ console.log('8. Défis');
   // un robot difficile à la place du joueur gagne chaque défi (quelques graines)
   const perdus = [], details = [];
   const t0 = performance.now();
-  for (let n = 1; n <= 20; n++) {
+  for (let n = 1; n <= O.DEFIS.length; n++) {
     const D = O.DEFIS[n - 1], essais = D.niv.length >= 6 || D.niv.slice(1).some((x) => x === 3) ? 10 : 4;
     let gagne = 0, etoiles = 0, nb = 0, duree = 0;
     for (let k = 0; k < essais && !gagne; k++) {
@@ -389,6 +443,25 @@ console.log('9. Textes');
     for (const k of Object.keys(t)) if (!(k in ref)) fautes.push(`${l} : ${k} en trop`);
   }
   verifier('mêmes clés et mêmes {variables} dans les 5 langues', !fautes.length, fautes.length ? fautes.slice(0, 8).join(' ; ') : `${Object.keys(ref).length} clés`);
+}
+
+// --------------------------------------------------------------------------
+console.log('10. Code');
+{
+  // Les fichiers jeu/NN-*.js (et sim/NN-*.js) sont mis bout à bout dans une seule fonction : deux fonctions
+  // du même nom ne font aucune erreur, la seconde remplace la première partout. Une seule déclaration par nom.
+  const doubles = [];
+  for (const id of ['jel-sim', 'av-jeu']) {
+    const b = new RegExp(`<script id="${id}">([\\s\\S]*?)<\\/script>`).exec(page);
+    if (!b) { doubles.push(`${id} introuvable`); continue; }
+    const vus = new Map();
+    for (const m of b[1].matchAll(/^  (?:async )?function\s+([A-Za-z_$][\w$]*)|^  (?:const|let|var)\s+([A-Za-z_$][\w$]*)/gm)) {
+      const n = m[1] || m[2];
+      vus.set(n, (vus.get(n) || 0) + 1);
+    }
+    for (const [n, k] of vus) if (k > 1) doubles.push(`${id} : ${n} (${k} fois)`);
+  }
+  verifier('aucun nom déclaré deux fois dans la portée commune', !doubles.length, doubles.join(' ; '));
 }
 
 console.log(`\n${echecs ? `Arène du Vide : ${echecs} contrôle(s) en échec.` : 'Arène du Vide : tout est bon.'} (${((performance.now() - debut) / 1000).toFixed(0)} s)`);

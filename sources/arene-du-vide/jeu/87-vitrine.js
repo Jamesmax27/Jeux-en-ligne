@@ -3,8 +3,9 @@
   //   window.JEL_AFFICHE : affiche sans interface ni texte, d'où la jaquette est tirée : dans la forge, un
   //     pilote vu de trois quarts tire au rayon depuis une passerelle, la planète orange derrière lui ;
   //   window.JEL_APERCU = 1, 2, 3 : une vraie partie, figée en pleine action, avec son interface :
-  //     1 = défi 1 dans la forge, 2 = drapeau de la station à 8 (défi 16), 3 = zones de l'épave (défi 17,
-  //     vue d'ordinateur). La partie est jouée d'avance par des robots (camp du joueur compris),
+  //     1 = défi 1 dans la forge, 2 = drapeau dans le train à 8 (défi 34, une arène de la version 3),
+  //     3 = zones de l'épave (défi 17, vue d'ordinateur).
+  //     La partie est jouée d'avance par des robots (camp du joueur compris),
   //     reprise à un moment où un adversaire est en vue, puis mise en pause ; le rayon part en boucle.
   // Rien n'est écrit dans la sauvegarde (sauver() s'en garde), aucun son (10-son.js).
   // =============================================================================================
@@ -30,7 +31,7 @@
     const bx = P.regard[0] - CAM.x, by = P.regard[1] - CAM.y, bz = P.regard[2] - CAM.z;
     CAM.l = O.lacetDe(bx, bz); CAM.t = Math.atan2(by, Math.hypot(bx, bz)); CAM.fov = P.fov; CAM.secousse = 0;
     M.debut({ x: CAM.x, y: CAM.y, z: -CAM.z, lacet: CAM.l, tangage: CAM.t, fov: CAM.fov, temps: t, secousse: 0, exposition: P.expo });
-    M.poser(ar.fixe, 0, 0, 0, 0, 1);
+    dessinerArene(ar, null, t, null, -1);
     // le héros en plein saut (jambes écartées), l'adversaire touché (éclat)
     M.poser(modelePilote(COUL_HEROS), H[0], H[1], -H[2], H[3], 1, 1, 1, 1, 0.1, 0.9, 1, 0, 1);
     M.poser(modelePilote(COUL_ENNEMI), E[0], E[1], -E[2], E[3], 1, 1.1, 0.9, 1, 0.45 + 0.1 * Math.sin(t * 18), 2.3, 0.8, 0, 1);
@@ -58,7 +59,7 @@
   }
 
   // --- Images du jeu ------------------------------------------------------------------------------
-  const APERCUS = { 1: { defi: 1, apres: 420 }, 2: { defi: 16, apres: 1500 }, 3: { defi: 17, apres: 2200 } };
+  const APERCUS = { 1: { defi: 1, apres: 420 }, 2: { defi: 34, apres: 1500 }, 3: { defi: 17, apres: 2200 } };
   const VITRINE = { cible: -1, tir: 0 };
   function ouvrirApercu(n) {
     const V = APERCUS[n] || APERCUS[1], defi = V.defi, graine = 4242 + n;

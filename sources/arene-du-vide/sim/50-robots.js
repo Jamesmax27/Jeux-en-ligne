@@ -68,7 +68,7 @@
       // ce qu'il voit : devant lui (cône large), ou tout près, ou celui qui vient de le toucher
       var dl = abs(angleNorm(lacetDe(q.x - p.x, q.z - p.z) - p.l));
       if (dl > 1.6 && d2 > 6 * 6 && !(p.dt === j && (etat.k | 0) - p.dk < 30)) continue;
-      if (!vueLibre(A, ex, ey, ez, q.x, q.y + 1.1, q.z)) continue;
+      if (!vueLibreP(A, etat.po, ex, ey, ez, q.x, q.y + 1.1, q.z)) continue;
       var score = d2 + (j === ia.c ? -60 : 0) + (q.dra >= 0 ? -400 : 0);
       if (score < bd) { bd = score; best = j; }
     }
@@ -126,7 +126,7 @@
     var p = etat.p[c], ox = p.x, oy = p.y + R.oeil, oz = p.z;
     p.r1 = R.rayonRecharge; p.pr = 0;
     versDe(p.l, p.t, VR);
-    var mur = rayon(A, ox, oy, oz, VR[0], VR[1], VR[2], R.portee), best = mur, qui = -1, zone = 0;
+    var mur = rayonPortes(A, etat.po, ox, oy, oz, VR[0], VR[1], VR[2], rayon(A, ox, oy, oz, VR[0], VR[1], VR[2], R.portee)), best = mur, qui = -1, zone = 0;
     for (var j = 0; j < etat.p.length; j++) {
       if (j === c || !ennemis(etat, c, j)) continue;
       var q = etat.p[j];
@@ -197,8 +197,9 @@
   // --- Déplacement ---------------------------------------------------------------------------
   // Y a-t-il du sol devant (x, z) ? (ne pas tomber dans le vide pendant un combat)
   function solDevant(A, p, mx, mz) {
-    var x = p.x + mx * 1.3, z = p.z + mz * 1.3;
-    return solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15) > -INF;
+    var x = p.x + mx * 1.3, z = p.z + mz * 1.3, y = solSous(A, x, p.y + 0.6, z, 3.5, 0.2, 0.15);
+    if (y <= -INF) return false;
+    return !(A.dangers.length && dangerEn(A, x, y, z) >= 0);                // ni vide ni lave
   }
 
   // A-t-il une mission qui passe avant le duel ? porteur du drapeau, attaquant ou poursuivant, robot qui va
@@ -296,7 +297,7 @@
       var nx = p.x, ny = p.y, nz = p.z;
       p.x = ax; p.y = ay; p.z = az; lacherDrapeau(etat, A, c, false); p.x = nx; p.y = ny; p.z = nz;
     }
-    if (ev & 1) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }
+    if (ev & 33) { ia.vol = 1; ia.rc = 0; ia.pi = ia.ch.length; }      // tremplin, ascenseur : il se laisse porter
     if (ev & 2) { ia.rc = 0; ia.pi = ia.ch.length; sortie('portail', c, p.x, p.y, p.z); }
     if (ev & 12) sortie('saut', c, ev & 8 ? 2 : 1);
     // coincé ? (moins de 0,8 m en 1,5 s hors combat)

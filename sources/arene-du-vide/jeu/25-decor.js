@@ -175,7 +175,7 @@
     g.pousser(); g.deplacer(cx, s.y0 - prof - 1.85, cz); g.cylindre(0.55, 0.55, 0.06, 12); g.depiler();
     g.lueur(cx, s.y0 - prof - 1.95, cz, 2.2, n[0], n[1], n[2], 0.35);
     g.emissif(0);
-    if (D.amb.propulseurs && aire >= 100 && W >= 6) propulseurs(D, s, prof);
+    if (D.amb.propulseurs && aire >= 100 && W >= 6) propulseursSous(D, s, prof);
     if (D.amb.cables) {
       matiereDe(g, 'metal', [0.12, 0.12, 0.14]);
       for (let i = 0; i < 2; i++) {
@@ -189,7 +189,7 @@
   }
 
   // Propulseurs sous une plateforme (géante gazeuse) : tuyère, anneau lumineux, lueur vers le bas.
-  function propulseurs(D, s, prof) {
+  function propulseursSous(D, s, prof) {
     const { g } = D, n = D.amb.neon, lx = s.x1 - s.x0, lz = s.z1 - s.z0;
     const coins = [[s.x0 + lx * 0.2, s.z0 + lz * 0.2], [s.x1 - lx * 0.2, s.z1 - lz * 0.2], [s.x0 + lx * 0.2, s.z1 - lz * 0.2], [s.x1 - lx * 0.2, s.z0 + lz * 0.2]];
     for (const [x, z] of coins) {
