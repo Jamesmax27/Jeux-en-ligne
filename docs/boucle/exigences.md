@@ -25,18 +25,32 @@ Grille commune au créateur, au réparateur et au relecteur. Elle s'ajoute à `C
 7. **Des personnages, pas des formes.** De grands yeux, une silhouette reconnaissable, des poses et des réactions : peur, joie, effort.
 8. **Une interface assortie.** Même trait, mêmes couleurs que le jeu ; peu d'éléments, gros et lisibles, qui ne couvrent pas l'action.
 9. **Un seul style** pour tout : même trait, même lumière, même niveau de détail, de l'écran titre au dernier niveau.
+10. **À lui seul.** Le héros, les objets et les couleurs ne pourraient pas sortir d'un autre jeu du site. Les ateliers (`docs/boucle/moteurs.md`) donnent la lumière et les effets, pas l'identité : un jeu fait avec leurs réglages d'usine se reconnaît et plafonne à 6.
 
 Test final : regarde une capture prise au hasard en pleine partie, réduite à 200 pixels de large. Voit-on tout de suite qui on est, où est le danger, et a-t-on envie d'y toucher ?
 
 ## 3. Prouver que chaque niveau est faisable
 
-Des joueurs ont signalé des niveaux impossibles. Écris donc la preuve, adaptée au jeu :
+Des joueurs ont signalé des niveaux impossibles. Chaque jeu contient donc son propre joueur automatique, et un niveau que ce joueur ne gagne jamais empêche la publication.
 
-- **puzzle, ordre, chemin** : un petit solveur dans le code, qui trouve une solution de chaque niveau et le nombre de coups ; les étoiles se calculent d'après elle ;
-- **adresse, esquive, course, survie** : un joueur automatique qui joue avec des réflexes humains (200 à 300 ms de retard, visée imparfaite), et finit chaque niveau ; ou, à défaut, un calcul écrit des marges (temps nécessaire et temps donné, largeur du passage et largeur du héros, vitesse maximale, hauteur de saut) ;
-- **niveaux tirés au hasard** : une graine fixe par niveau, ou une génération qui part de la solution.
+**Contrat `window.JEL_ESSAI`.** Quand cette variable existe (posée avant le code du jeu, comme `JEL_APERCU`), elle vaut un numéro de niveau. À la fin de l'initialisation : `if (window.JEL_ESSAI) { essayer(window.JEL_ESSAI); return; }`. Le jeu ouvre aussitôt ce niveau, sans écran titre, ni tutoriel, ni son, ni sauvegarde, et un joueur automatique le joue jusqu'à la vraie victoire ou la vraie défaite, avec le `FMG.reportEnd` habituel (même numéro de niveau). Juste avant, il range les étoiles obtenues dans `window.JEL_ESSAI_ETOILES`.
 
-La preuve figure dans le cahier de conception : un tableau, un niveau par ligne, avec la marge (temps restant, coups de trop permis, essais du joueur automatique). Un niveau sans marge est à refaire.
+Ce joueur ne triche pas :
+
+- il passe par **les mêmes fonctions que le doigt ou le clavier** (celles que les événements appellent) ; il ne change jamais l'état, la vitesse, le chrono ni l'objectif, et le niveau est exactement celui des joueurs ;
+- il a des **réflexes humains** : il décide d'après ce qui était visible 250 ms plus tôt, agit 4 fois par seconde au plus, vise à 5 % de la largeur près ;
+- dans un **puzzle**, un solveur trouve la solution à partir du départ réel, puis la joue coup par coup, une action par seconde ; les étoiles se calculent d'après son nombre de coups ;
+- en **temps réel**, c'est le robot de niveau moyen, mis à la place du joueur dans les niveaux solo ;
+- niveau tiré au hasard : une graine fixe par niveau, ou une génération qui part de la solution. Le hasard des adversaires et du joueur automatique vient de `Math.random` : l'outil le change à chaque essai.
+
+Contrôle : `node scripts/essai-jeu.mjs <id> --niveaux` (3 essais par niveau ; `docs/boucle/essai.md`). Ce qu'on attend :
+
+- niveaux 1 à 3 : 3 victoires sur 3, avec de la marge ;
+- niveaux du milieu : 2 ou 3 sur 3 ; derniers niveaux : au moins 1 sur 3 ;
+- 3 étoiles atteintes au moins une fois sur chaque niveau, sinon une explication chiffrée de la façon de les avoir ;
+- 30 secondes à 3 minutes par niveau.
+
+Range le tableau dans le cahier de conception. Un niveau gagné de justesse à chaque fois par un joueur automatique bien réglé est trop dur pour un enfant : donne plus de temps ou de place.
 
 ## 4. Noter un jeu
 

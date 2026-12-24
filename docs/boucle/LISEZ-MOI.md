@@ -7,9 +7,12 @@ Ces fichiers sont lus par les agents de `.github/workflows/boucle-de-nuit.yml` a
 | [`idees.md`](idees.md) | directeur créatif : propose les concepts | `nouvelles-idees.json` |
 | [`editeur.md`](editeur.md) | éditeur : critique, élimine, retravaille les concepts | `nouvelles-idees.json` |
 | [`jury.md`](jury.md) | trois juges aux regards différents, l'un après l'autre | `avis-juge.json` |
-| [`fabrication.md`](fabrication.md) | créateur du jeu | `games/<id>/`, `i18n-jeu/<id>/`, `conception.md` |
+| [`fabrication.md`](fabrication.md) | créateur du jeu : le prototype (3 niveaux), sa reprise, puis le jeu complet | `games/<id>/`, `i18n-jeu/<id>/`, `conception.md` |
+| [`testeur.md`](testeur.md) | testeur : joue au prototype, décide s'il mérite d'être terminé | `essai.md`, `essai.json` |
 | [`reparation.md`](reparation.md) | réparation après le contrôle final ou après la vérification | `games/<id>/`, `i18n-jeu/<id>/` |
 | [`relecture.md`](relecture.md) | relecteur : dernière vérification avant la publication | `revue.md`, `verdict.json` |
+
+Lus par plusieurs d'entre eux : [`exigences.md`](exigences.md) (plaisir, beauté, preuve des niveaux, échelle des notes), [`essai.md`](essai.md) (jouer vraiment au jeu avec `scripts/essai-jeu.mjs`) et [`moteurs.md`](moteurs.md) (ateliers communs d'image et de son, dossier `moteurs/`).
 
 Pourquoi ici et pas dans le workflow :
 
