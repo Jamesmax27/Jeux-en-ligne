@@ -542,7 +542,7 @@
     // Texte qui s'envole d'un point du monde (« +10 », ou un mot déjà traduit par t()).
     M.flotte = function (texte, pos, r) {
       r = r || {}; if (textes.length > 14) { textes[0].el.remove(); textes.shift(); } var el = document.createElement('div'); el.textContent = texte;
-      el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:900 ' + (r.taille || 30) + 'px/1 system-ui,sans-serif;color:' + (r.couleur || '#fff') + ';-webkit-text-stroke:5px rgba(20,16,40,.72);paint-order:stroke fill;z-index:3;will-change:transform'; dans.appendChild(el);
+      el.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:900 ' + (r.taille > 0 ? (r.taille < 8 ? r.taille * 30 : r.taille) : 30) + 'px/1 system-ui,sans-serif;color:' + (r.couleur || '#fff') + ';-webkit-text-stroke:5px rgba(20,16,40,.72);paint-order:stroke fill;z-index:3;will-change:transform'; dans.appendChild(el);
       textes.push({ el: el, p: vec(pos, new T.Vector3()).clone(), t: 0, vie: r.vie || 0.95, x: 0, y: 0 }); return M;
     };
     // Dans l'air, autour de la caméra : 'neige', 'pluie', 'poussiere', 'petales', 'cendres', 'lucioles', 'bulles', ou null.

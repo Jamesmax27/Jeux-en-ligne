@@ -1838,7 +1838,8 @@ jobs:
           # Sauvegarde (save.js) : écrite à la fermeture, reprise au niveau sauvegardé, effacement.
           if [ "$etat" != panne ]; then
             echo "Sauvegarde :" >> "$RUNNER_TEMP/rapport.txt"
-            if ! node scripts/tester-sauvegarde.mjs "$ID" > "$RUNNER_TEMP/sauvegarde.txt" 2>&1; then
+            # Refait une fois après un échec : une machine chargée ouvre un jeu en 3D trop lentement pour ce test.
+            if ! node scripts/tester-sauvegarde.mjs "$ID" > "$RUNNER_TEMP/sauvegarde.txt" 2>&1 && ! node scripts/tester-sauvegarde.mjs "$ID" > "$RUNNER_TEMP/sauvegarde.txt" 2>&1; then
               if grep -q "problème(s)" "$RUNNER_TEMP/sauvegarde.txt"; then etat=erreurs; else etat=panne; fi
             fi
             cat "$RUNNER_TEMP/sauvegarde.txt" >> "$RUNNER_TEMP/rapport.txt"

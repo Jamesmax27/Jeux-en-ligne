@@ -245,7 +245,7 @@
       return M;
     };
     M.onde = function (x, y, r) { r = r || {}; ondes.push({ x: x, y: y, t: 0, vie: r.vie || 0.45, r: r.rayon || 22 * M.u, c: r.couleur || '#ffffff', a: r.aplati || 1 }); return M; };
-    M.flotte = function (texte, x, y, r) { r = r || {}; textes.push({ s: String(texte), x: x, y: y, t: 0, vie: r.vie || 0.95, c: r.couleur || '#ffffff', k: r.taille || 7 * M.u }); if (textes.length > 14) textes.shift(); return M; };
+    M.flotte = function (texte, x, y, r) { r = r || {}; textes.push({ s: String(texte), x: x, y: y, t: 0, vie: r.vie || 0.95, c: r.couleur || '#ffffff', k: r.taille > 0 ? (r.taille < 5 ? r.taille * 7 * M.u : r.taille) : 7 * M.u }); if (textes.length > 14) textes.shift(); return M; };
     // Traînée : tr.ajouter(x, y) à chaque image ; se dessine avec les effets, s'efface seule.
     M.trainee = function (r) { r = Object.assign({ couleur: '#ffffff', largeur: 4 * M.u, points: 18 }, r || {}); var tr = { l: [], o: r, vu: 0, ajouter: function (x, y) { tr.l.unshift([x, y]); if (tr.l.length > r.points) tr.l.pop(); tr.vu = 1; }, vider: function () { tr.l.length = 0; } }; traits.push(tr); return tr; };
     var dtE = 0;

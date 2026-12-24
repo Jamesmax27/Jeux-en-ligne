@@ -92,7 +92,7 @@ M.prechauffer();
 
 **Personnages** : `J.creature({ corps: 'oeuf'|'haricot'|'boule'|'cube'|'goutte', couleur, ventre, oreilles: 'rondes'|'pointues'|'longues'|'cornes'|'antennes', chapeau: 'casque'|'couronne'|'pointu'|'haut', accent, yeux: 1 à 3, bras, pieds, queue, aspect })` → `.objet`, `.anime(dt, { vitesse: 0 à 1.6, air, effort })` à chaque image, `.humeur(nom)`, `.regarder(x, y)`, `.choc(1)` (écrasement), `.main(1 ou -1)` (pour lui faire tenir un objet).
 
-**Effets** : `M.eclats(nom, position, options)`, `M.onde(position, { rayon, couleur })`, `M.trainee(objet, { couleur, largeur, y })` → `.finir()`, `M.flotte(texte, position, { couleur, taille })`, `M.air(nom)`. Une position : `[x, y, z]`, un `Vector3` ou un objet.
+**Effets** : `M.eclats(nom, position, options)`, `M.onde(position, { rayon, couleur })`, `M.trainee(objet, { couleur, largeur, y })` → `.finir()`, `M.flotte(texte, position, { couleur, taille })` (`taille` : 1 = normal, 1.5 = une fois et demie plus grand), `M.air(nom)`. Une position : `[x, y, z]`, un `Vector3` ou un objet.
 
 **Vitesse** : 120 dessins (`draw calls`) au plus, 150 000 triangles au plus ; tout ce qui se répète passe par `semer`, tout ce qui ne bouge pas par `fusion`. Pas de lumière en plus du soleil (une ou deux `PointLight` sans ombre au plus) : `lumineux` et le halo suffisent. Ne crée ni forme, ni matière, ni `Vector3` dans la boucle : prépare une réserve et sers-t'en (`visible = false`). L'atelier baisse seul la finesse sur un appareil lent, à commencer par le rendu sans carte graphique du robot : ses captures montrent la qualité la plus basse, celles d'`essai-jeu.mjs`, l'affiche et les images du jeu la meilleure.
 
