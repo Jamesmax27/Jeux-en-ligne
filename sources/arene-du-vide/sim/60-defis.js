@@ -74,7 +74,7 @@
     // 30. Les catacombes : chacun pour soi à six dans les galeries
     { ar: 'catacombes', rg: RG_CPS, eq: [0, 1, 2, 3, 4, 5], niv: [0, 2, 2, 3, 2, 2], duree: 3 * M, limite: 12, e2: ['morts', 5], e3: ['serie', 4] },
     // 31. La citadelle : drapeau d'un donjon à l'autre, contre des robots forts
-    { ar: 'citadelle', rg: RG_DRAP, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 3, 2, 3, 2, 2, 3], duree: 5 * M, limite: 3, e2: ['captures', 1], e3: ['elims', 7] },
+    { ar: 'citadelle', rg: RG_DRAP, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 3, 3, 2, 3, 2, 2, 3], duree: 5 * M, limite: 3, e2: ['captures', 1], e3: ['elims', 7] },
     // 32. La serre : quatre contre quatre sous la verrière
     { ar: 'serre', rg: RG_ELIM, eq: [0, 0, 0, 0, 1, 1, 1, 1], niv: [0, 2, 2, 3, 2, 2, 3, 2], duree: 3 * M, limite: 25, e2: ['elims', 7], e3: ['morts', 4] },
     // 33. Le vaisseau : drapeau entre la proue et la poupe, trois contre trois
