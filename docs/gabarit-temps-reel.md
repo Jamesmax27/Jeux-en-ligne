@@ -100,7 +100,7 @@ window.JEL_SIM = (function () {
 })();
 ```
 
-- **Ordres** : tableaux de quelques entiers (`[1, direction, turbo]` dans Serpentin). Un ordre ne part que **quand il change** (au plus un par tick et par joueur) : le relais garde 10 messages par seconde et par joueur au plus.
+- **Ordres** : tableaux de quelques entiers (`[1, direction, turbo]` dans Serpentin). Un ordre ne part que **quand il change** (au plus un par tick et par joueur) : le relais garde 20 messages par seconde et par joueur au plus, et chacun compte dans le quota gratuit.
 - **`modes`** : chacun pour soi (`equipes` toutes différentes) ou par équipes (`[0, 0, 1, 1]`). `robots` liste les camps toujours tenus par un robot (aucun pour un jeu de fête). Le camp 0 est toujours un vrai joueur. Le testeur joue une partie à 3 joueurs (pair-à-pair en étoile, puis relais) si un mode a 3 camps, et une partie à 4 places lancée à 2 si un mode a 4 camps : un jeu de 3 places ou plus gagne à avoir ces deux modes.
 - **Cartes symétriques** : en ligne, chaque camp part dans les mêmes conditions (angle, distance, objets autour). Le testeur mesure l'**équité** : entre deux robots moyens, le camp 0 doit gagner entre 35 et 65 % des parties.
 - **Robots** (`bot`) : de vrais adversaires, pas du hasard. Le testeur exige que le difficile batte le facile 80 % du temps, le moyen 65 %, et que le difficile ne perde pas contre le moyen. Le facile doit rester battable par un enfant ; donner aux robots des défauts humains (réaction en retard, erreurs de visée), jamais des informations cachées. Les robots ne sont jamais présentés comme des joueurs (pas de faux pseudo).
