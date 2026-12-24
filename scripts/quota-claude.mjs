@@ -33,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 export const BUDGET = 25;             // % de la semaine
 // Mesuré du 20 au 23 décembre 2026 : 173 $ équivalents pour 5 points en 4 passages. À refaire si l'abonnement change.
 export const COUT_PAR_POINT = 35;
-export const COUT_JEU = 65;           // $ équivalents d'un jeu tant que l'historique n'en a mesuré aucun (prototype 18 et testeur 3, mesurés ; suite estimée)
+export const COUT_JEU = 65;           // $ équivalents d'un jeu tant que l'historique n'en a mesuré aucun (mesuré le 24 décembre 2026 : 50 à 75 par jeu solo complet)
 export const SEMAINE_PLEINE = 0.93;   // tout le compte : au-delà, un jeu commencé risque d'être coupé en route
 const HISTORIQUE_JOURS = 35;
 const JOUR = 24 * 3600 * 1000;
