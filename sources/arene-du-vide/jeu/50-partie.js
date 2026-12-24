@@ -31,7 +31,7 @@
     JEUX.camp = partie.camp;
     JEUX.A = O.areneDe(e);
     creerMoteur();
-    if (M) { JEUX.ar = construireArene(O.NOMS_ARENES[e.ar]); poserAmbiance(JEUX.ar); M.vider(); }
+    if (M) { const avant = JEUX.ar; JEUX.ar = construireArene(O.NOMS_ARENES[e.ar]); if (avant !== JEUX.ar) oublierArene(avant); poserAmbiance(JEUX.ar); M.vider(); }
     AFF.length = 0; LUMS.length = 0;
     for (let c = 0; c < e.p.length; c++) AFF.push({ x: 0, y: 0, z: 0, l: 0, t: 0, nv: -1, marche: 0, vit: 0, init: false, flash: 0,
       vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pl: 0, ex: 0, ey: 0, ez: 0, el: 0 });

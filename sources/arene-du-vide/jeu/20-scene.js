@@ -257,6 +257,13 @@
     ARENES_3D[id] = ar;
     return ar;
   }
+  // Arène que la démonstration des menus ou la partie quitte : son maillage (20 000 à 45 000 triangles) est
+  // libéré, sauf si elle sert encore à l'autre, au fond des menus, à l'affiche ou à la cinématique. Sans
+  // cela, un téléphone resté longtemps dans les menus finirait par garder les 21 arènes en mémoire.
+  function oublierArene(ar) {
+    if (!ar || !M || ar === VUE.fond || ar === VUE.affiche || ar === JEUX.ar || ar === DEMO.ar || ar === CINE.ar) return;
+    for (const k in ARENES_3D) if (ARENES_3D[k] === ar) { delete ARENES_3D[k]; M.liberer(ar.fixe); }
+  }
 
   // Décor d'un bloc : bandes de néon au bord des plateformes, bande lumineuse sur les grands murs,
   // poutres sous les dalles fines, nervures des grilles. Tout est calculé à partir de la forme du bloc.

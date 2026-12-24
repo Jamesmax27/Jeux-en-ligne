@@ -17,7 +17,8 @@
 //                   dans le vide, symétrie de tout (carte des robots comprise) ;
 //                   gravité faible au temple, dans l'épave, la Chute et le vaisseau ;
 //                   21 arènes ; drapeau dans les 6 premières et les arènes à deux
-//                   bases, zones ailleurs ; arène sans la règle remplacée (graine).
+//                   bases, zones ailleurs ; arène sans la règle remplacée (graine) ;
+//                   carte des robots bâtie par morceaux (menus) = bâtie d'un coup.
 //   2. Physique   : saut ≈ 1,15 m, double saut plus haut, pas de traversée de mur.
 //   3. Positions  : BOUGER vraisemblable accepté ; trop loin, à travers un mur,
 //                   ancienne vie ou portail sans sortie refusés ; recalage accepté.
@@ -124,6 +125,26 @@ function paireMur(A, nav) {
 
 // --------------------------------------------------------------------------
 console.log('1. Arènes');
+// Dans les menus, le jeu bâtit la carte des robots par morceaux (jeu/84-cartes.js) ; le serveur et les autres
+// appareils la bâtissent d'un coup. Elle doit être la même : bâtie ici à tour de rôle, par morceaux de taille
+// variable, dans une seconde copie de la simulation, puis comparée.
+{
+  // eslint-disable-next-line no-new-func
+  const O2 = new Function('window', ...masques, `"use strict";\n${bloc[1]}\nreturn window.JEL_SIM;`)({ JEL_TR: TR }).outils;
+  const ids = ['temple', 'caserne', 'train'], reste = ids.slice();
+  let h = 7, tours = 0;
+  while (O2.navPreparer && reste.length && tours < 1e6) {
+    for (const id of reste.slice()) {
+      h = (h * 1103515245 + 12345) >>> 0;
+      if (O2.navPreparer(O2.arene(id), 1 + (h >>> 8) % 9)) reste.splice(reste.indexOf(id), 1);
+    }
+    tours++;
+  }
+  const empreinte = (nav) => JSON.stringify({ o: nav.o, n: nav.n, T: Array.from(nav.T), H: nav.H, P: nav.P, pads: nav.pads, teles: nav.teles, ascs: nav.ascs });
+  const differentes = reste.length ? [] : ids.filter((id) => empreinte(O2.navDe(O2.arene(id))) !== empreinte(O.navDe(O.arene(id))));
+  verifier('carte des robots bâtie par morceaux = bâtie d\'un coup', !!O2.navPreparer && !reste.length && !differentes.length,
+    !O2.navPreparer ? 'navPreparer absent' : reste.length ? `pas finie : ${reste.join(', ')}` : differentes.length ? `différente : ${differentes.join(', ')}` : `${ids.join(', ')} en ${tours} tours`);
+}
 for (const id of O.NOMS_ARENES) {
   const r = controlerArene(O, id);
   verifier(`${id} : objectifs joignables, drapeaux sans portail, symétrie`, !r.fautes.length, r.fautes.length ? r.fautes.slice(0, 6).join(' ; ') : `${r.nav.P.length} points de navigation, ${r.A.teles.length} portails, ${r.A.pads.length} tremplins`);

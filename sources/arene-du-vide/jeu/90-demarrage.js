@@ -76,7 +76,9 @@
     if (enPartie) { fait = dessinerPartie(VUE.t); if (fait) VUE.posee = 'partie'; }
     else if (demoPossible()) { avancerDemo(dt); fait = dessinerDemo(VUE.t, dt); }
     if (!fait) dessinerFond(VUE.t);
-    mesurerImage(dt);
+    // dans les menus, quelques millisecondes pour les cartes des robots (jeu/84-cartes.js)
+    if (!enPartie && !window.JEL_APERCU) preparerCartes();
+    if (!imagePreparee()) mesurerImage(dt);
   }
 
   function demarrer() {

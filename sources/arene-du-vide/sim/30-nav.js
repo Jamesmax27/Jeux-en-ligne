@@ -140,10 +140,31 @@
     return false;
   }
 
-  var NAVS = {};
+  // Carte des robots de chaque arène, bâtie une fois par appareil (et par Durable Object en partie relayée).
+  // On la bâtit d'un coup (navDe) ou par morceaux (navPreparer, quelques points à la fois) : même ordre de
+  // calcul, même carte au bit près. Le jeu en prépare un peu à chaque image dans les menus, pour qu'aucune
+  // grande arène ne fige l'écran au début d'une démonstration ou d'un match.
+  var NAVS = {}, NAVS_EN_COURS = {};
   function navDe(A) {
-    if (NAVS[A.id]) return NAVS[A.id];
-    var b = A.borne + 12, T = 4, n = Math.ceil(2 * b / T), i, j;
+    if (!NAVS[A.id]) navPreparer(A, INF);
+    return NAVS[A.id];
+  }
+  function navPrete(A) { return !!NAVS[A.id]; }
+  // Avance la carte de A d'au plus `pas` points (étape 3, la plus longue) ; vrai quand elle est finie.
+  function navPreparer(A, pas) {
+    if (NAVS[A.id]) return true;
+    var w = NAVS_EN_COURS[A.id];
+    if (!w) w = NAVS_EN_COURS[A.id] = navCommencer(A);
+    var fin = w.i + pas < w.N ? w.i + pas : w.N;
+    for (; w.i < fin; w.i++) navLiensDe(A, w.nav, w.i, w.voisins);
+    if (w.i < w.N) return false;
+    navFinir(A, w);
+    delete NAVS_EN_COURS[A.id];
+    return true;
+  }
+  // Étapes 1 et 2 : les points.
+  function navCommencer(A) {
+    var b = A.borne + 12, T = 4, n = Math.ceil(2 * b / T), i;
     var nav = { o: -b, T: T, n: n, H: [], P: [] };
     for (i = 0; i < n * n; i++) nav.H.push([]);
     // 1. Points sur les dessus des solides (tous les 2,2 m environ, à 0,5 m des bords).
@@ -168,53 +189,56 @@
     for (i = 0; i < A.teles.length; i++) teles.push(ajouterPoint(nav, A.teles[i].x, A.teles[i].y, A.teles[i].z, 2));
     var ascs = [];
     for (i = 0; i < A.asc.length; i++) ascs.push(ajouterPoint(nav, A.asc[i].x, A.asc[i].y, A.asc[i].z, 3));
-    var N = nav.P.length;
-    // 3. Liens de marche et de chute, puis de saut depuis les points de bord.
-    var voisins = [];
-    for (i = 0; i < N; i++) {
-      var P = nav.P[i];
-      if (P.special) continue;
-      var g = graviteEn(A, P.x, P.y + 0.9, P.z), portee = g < 1 ? 13 : 6.5, haut = g < 1 ? 7 : 2.3;
-      voisins.length = 0;
-      var cx0 = Math.floor((P.x - portee - nav.o) / T), cx1 = Math.floor((P.x + portee - nav.o) / T);
-      var cz0 = Math.floor((P.z - portee - nav.o) / T), cz1 = Math.floor((P.z + portee - nav.o) / T);
-      for (j = Math.max(0, cz0); j <= Math.min(n - 1, cz1); j++) for (var k = Math.max(0, cx0); k <= Math.min(n - 1, cx1); k++) {
-        var L = nav.H[j * n + k];
-        for (var q = 0; q < L.length; q++) if (L[q] !== i) voisins.push(L[q]);
-      }
-      voisins.sort(function (u, v) { return u - v; });
-      var marches = 0;
-      for (q = 0; q < voisins.length; q++) {
-        var B = nav.P[voisins[q]], dh = dist2h(P.x, P.z, B.x, B.z), dy = B.y - P.y;
-        if (dh < 3.4 * 3.4 && dy < 0.7 && dy > -0.7) {
-          var t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], B.special ? lienSpecial(B.special) : L_MARCHE, t); marches++; continue; }
-        }
-      }
-      var bord = marches < 6;
-      for (q = 0; q < voisins.length; q++) {
-        B = nav.P[voisins[q]]; dh = dist2h(P.x, P.z, B.x, B.z); dy = B.y - P.y;
-        if (dejaLie(P, voisins[q])) continue;
-        if (B.special && dh < 2.6 * 2.6 && dy < 1.0 && dy > -2.5) {
-          t = essaiLien(A, P, B, L_MARCHE);
-          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t); continue; }
-          t = essaiLien(A, P, B, L_SAUT);
-          if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t + 0.2); continue; }
-          continue;
-        }
-        if (B.special || !bord || dh > portee * portee || dy > haut || dy < -10) continue;
-        if (dy < -0.9 && dh < 5 * 5) {
-          t = essaiLien(A, P, B, L_CHUTE);
-          if (t > 0) { lier(nav, i, voisins[q], L_CHUTE, t); continue; }
-        }
-        if (dy < 1.2) {
-          t = essaiLien(A, P, B, L_SAUT);
-          if (t > 0) { lier(nav, i, voisins[q], L_SAUT, t + 0.15); continue; }
-        }
-        t = essaiLien(A, P, B, L_DOUBLE);
-        if (t > 0) lier(nav, i, voisins[q], L_DOUBLE, t + 0.3);
+    return { nav: nav, pads: pads, teles: teles, ascs: ascs, N: nav.P.length, i: 0, voisins: [] };
+  }
+  // 3. Liens de marche et de chute, puis de saut depuis les points de bord : ceux du point i.
+  function navLiensDe(A, nav, i, voisins) {
+    var P = nav.P[i], T = nav.T, n = nav.n, j;
+    if (P.special) return;
+    var g = graviteEn(A, P.x, P.y + 0.9, P.z), portee = g < 1 ? 13 : 6.5, haut = g < 1 ? 7 : 2.3;
+    voisins.length = 0;
+    var cx0 = Math.floor((P.x - portee - nav.o) / T), cx1 = Math.floor((P.x + portee - nav.o) / T);
+    var cz0 = Math.floor((P.z - portee - nav.o) / T), cz1 = Math.floor((P.z + portee - nav.o) / T);
+    for (j = Math.max(0, cz0); j <= Math.min(n - 1, cz1); j++) for (var k = Math.max(0, cx0); k <= Math.min(n - 1, cx1); k++) {
+      var L = nav.H[j * n + k];
+      for (var q = 0; q < L.length; q++) if (L[q] !== i) voisins.push(L[q]);
+    }
+    voisins.sort(function (u, v) { return u - v; });
+    var marches = 0;
+    for (q = 0; q < voisins.length; q++) {
+      var B = nav.P[voisins[q]], dh = dist2h(P.x, P.z, B.x, B.z), dy = B.y - P.y;
+      if (dh < 3.4 * 3.4 && dy < 0.7 && dy > -0.7) {
+        var t = essaiLien(A, P, B, L_MARCHE);
+        if (t > 0) { lier(nav, i, voisins[q], B.special ? lienSpecial(B.special) : L_MARCHE, t); marches++; continue; }
       }
     }
+    var bord = marches < 6;
+    for (q = 0; q < voisins.length; q++) {
+      B = nav.P[voisins[q]]; dh = dist2h(P.x, P.z, B.x, B.z); dy = B.y - P.y;
+      if (dejaLie(P, voisins[q])) continue;
+      if (B.special && dh < 2.6 * 2.6 && dy < 1.0 && dy > -2.5) {
+        t = essaiLien(A, P, B, L_MARCHE);
+        if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t); continue; }
+        t = essaiLien(A, P, B, L_SAUT);
+        if (t > 0) { lier(nav, i, voisins[q], lienSpecial(B.special), t + 0.2); continue; }
+        continue;
+      }
+      if (B.special || !bord || dh > portee * portee || dy > haut || dy < -10) continue;
+      if (dy < -0.9 && dh < 5 * 5) {
+        t = essaiLien(A, P, B, L_CHUTE);
+        if (t > 0) { lier(nav, i, voisins[q], L_CHUTE, t); continue; }
+      }
+      if (dy < 1.2) {
+        t = essaiLien(A, P, B, L_SAUT);
+        if (t > 0) { lier(nav, i, voisins[q], L_SAUT, t + 0.15); continue; }
+      }
+      t = essaiLien(A, P, B, L_DOUBLE);
+      if (t > 0) lier(nav, i, voisins[q], L_DOUBLE, t + 0.3);
+    }
+  }
+  // Étapes 4 et 5 : sorties des tremplins, des portails et des ascenseurs, tas de la recherche de chemin.
+  function navFinir(A, w) {
+    var nav = w.nav, pads = w.pads, teles = w.teles, ascs = w.ascs, i, j;
     // 4. Sorties des tremplins et des portails.
     for (i = 0; i < pads.length; i++) {
       if (pads[i] < 0) continue;
@@ -254,7 +278,6 @@
     nav.tour = 0;
     nav.tas = [];
     NAVS[A.id] = nav;
-    return nav;
   }
   function dejaLie(P, b) { for (var i = 0; i < P.v.length; i++) if (P.v[i] === b) return true; return false; }
 

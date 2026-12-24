@@ -7,26 +7,33 @@
   const DEMO = { s: null, ar: null, A: null, acc: 0, prec: [], aff: [], suivi: -1, depuis: 0, attente: 0, prochain: -1, n: 0, coupe: true, cam: { x: 0, y: 0, z: 0 } };
   function demoPossible() { return !!M && !window.JEL_AFFICHE && !window.JEL_APERCU && !VUE.fixe; }
 
+  // Seulement dans une arène dont la carte des robots est prête (jeu/84-cartes.js) : la bâtir d'un coup
+  // figerait l'écran plusieurs secondes sur un téléphone lent. Aucune encore : faux, le fond tourne seul.
   function demarrerDemo() {
-    const graine = (Math.random() * 0x7fffffff) >>> 0, N = O.NOMS_ARENES.length;
-    const arene = O.NOMS_ARENES[(graine + DEMO.n++) % N];
+    const pretes = O.NOMS_ARENES.filter(cartePrete);
+    if (!pretes.length) return false;
+    const graine = (Math.random() * 0x7fffffff) >>> 0;
+    const arene = pretes[(graine + DEMO.n++) % pretes.length];
     const config = TR.configMode(SIM, { mode: 'cps8', carte: arene, niveau: 3 }, 0, graine);
     for (let c = 0; c < config.ctl.length; c++) config.ctl[c] = c % 3 === 2 ? 2 : 3;
     const s = new TR.Simulation(SIM, graine, config);
     // le compte à rebours passe sans être montré
     for (let i = 0; i < 200 && s.etat.ph < 2 && !s.resultat; i++) s.avancer([]);
     O.sorties();
+    const avant = DEMO.ar;
     DEMO.s = s; DEMO.A = O.areneDe(s.etat); DEMO.ar = construireArene(O.NOMS_ARENES[s.etat.ar]);
+    if (avant !== DEMO.ar) oublierArene(avant);
     DEMO.acc = 0; DEMO.suivi = -1; DEMO.depuis = 0; DEMO.attente = 0; DEMO.prochain = -1; DEMO.coupe = true;
     DEMO.prec = s.etat.p.map((p) => ({ x: p.x, y: p.y, z: p.z, l: p.l, nv: p.nv }));
     DEMO.aff = s.etat.p.map(() => ({ marche: 0, vit: 0, x: 0, z: 0 }));
     if (M) M.vider();
+    return true;
   }
 
   // Ticks de la démonstration (3 au plus par image) et leurs effets.
   function avancerDemo(dt) {
     if (!demoPossible()) return;
-    if (!DEMO.s) demarrerDemo();
+    if (!DEMO.s && !demarrerDemo()) return;
     const s = DEMO.s;
     DEMO.acc += Math.min(dt, 0.1);
     let n = 0;
@@ -83,7 +90,7 @@
 
   function dessinerDemo(t, dt) {
     if (!demoPossible()) return false;
-    if (!DEMO.s) demarrerDemo();
+    if (!DEMO.s && !demarrerDemo()) return false;
     const s = DEMO.s, e = s.etat, ar = DEMO.ar, A = DEMO.A, a = borne(DEMO.acc / TICK, 0, 1);
     if (VUE.posee !== ar) { poserAmbiance(ar); VUE.posee = ar; }
     if (DEMO.suivi < 0 || (DEMO.attente <= 0 && (e.p[DEMO.suivi].v <= 0 || DEMO.depuis > 9))) choisirSuivi(e);
