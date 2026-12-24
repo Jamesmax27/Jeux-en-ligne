@@ -2201,7 +2201,9 @@ jobs:
         with:
           script: |
             // Refusée par le robot (erreurs) ou par le relecteur (robot ok), jamais réparée (étiquette « reparee »),
-            // et dont la branche n'a pas bougé depuis la vérification. Une pull request non conforme (autres fichiers
+            // et dont la branche n'a pas bougé depuis la vérification. Un jeu déjà réparé mais bien noté (plaisir et
+            // beauté au-dessus des seuils) a droit à une seconde et dernière réparation (étiquette « reparee-2 ») :
+            // il ne lui reste qu'une faute à corriger, le jeter coûterait bien plus cher. Une pull request non conforme (autres fichiers
             // que le jeu) ou une vérification en panne ne se répare pas.
             const fs = require('fs');
             const path = require('path');
@@ -2222,8 +2224,10 @@ jobs:
               const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: v.pr });
               if (pr.state !== 'open' || pr.head.sha !== v.sha || pr.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) continue;
               if (!/^nouveau-jeu\/n\d+\/[a-z0-9-]+$/.test(pr.head.ref)) continue;
-              if (pr.labels.some((l) => l.name === 'reparee')) { core.info(`PR #${v.pr} : déjà réparée une fois, pas de seconde réparation.`); continue; }
-              liste.push({ pr: v.pr, idee: v.idee, jeu: v.jeu, sha: v.sha, branche: pr.head.ref, titre: pr.title.replace(/^Nouveau jeu : /, '') });
+              const a = (nom) => pr.labels.some((l) => l.name === nom);
+              const bienNote = v.robot === 'ok' && v.qualite?.refus === false && v.qualite.plaisir >= 7 && v.qualite.beaute >= 6.5;
+              if (a('reparee') && (a('reparee-2') || !bienNote)) { core.info(`PR #${v.pr} : déjà réparée, pas d'autre réparation.`); continue; }
+              liste.push({ etiquette: a('reparee') ? 'reparee-2' : 'reparee', pr: v.pr, idee: v.idee, jeu: v.jeu, sha: v.sha, branche: pr.head.ref, titre: pr.title.replace(/^Nouveau jeu : /, '') });
             }
             core.info(`À réparer : ${liste.map((r) => `#${r.pr}`).join(', ') || 'aucune'}`);
             core.setOutput('prs', JSON.stringify(liste));
@@ -2251,18 +2255,20 @@ jobs:
       SHA: ${{ matrix.r.sha }}
       BRANCHE: ${{ matrix.r.branche }}
       TITRE: ${{ matrix.r.titre }}
+      ETIQUETTE: ${{ matrix.r.etiquette }}
 
     steps:
-      # Une seule réparation par pull request : l'étiquette est posée AVANT la réparation (si elle ne peut pas l'être,
+      # Une réparation par pull request (deux pour un jeu bien noté) : l'étiquette est posée AVANT la réparation (si elle ne peut pas l'être,
       # rien n'est réparé). Posée à la fin, une réparation envoyée sans étiquette aurait pu être refaite et relancer
       # la boucle à chaque passage.
       - name: Marquer la pull request comme réparée
         uses: actions/github-script@v7
         with:
           script: |
-            await github.rest.issues.getLabel({ ...context.repo, name: 'reparee' }).catch(() =>
-              github.rest.issues.createLabel({ ...context.repo, name: 'reparee', color: 'fbca04', description: 'Jeu refusé puis réparé une fois par la boucle de nuit' }));
-            await github.rest.issues.addLabels({ ...context.repo, issue_number: Number(process.env.NUMERO), labels: ['reparee'] });
+            const name = process.env.ETIQUETTE;
+            await github.rest.issues.getLabel({ ...context.repo, name }).catch(() =>
+              github.rest.issues.createLabel({ ...context.repo, name, color: 'fbca04', description: name === 'reparee' ? 'Jeu refusé puis réparé une fois par la boucle de nuit' : 'Jeu bien noté, réparé une seconde et dernière fois' }));
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: Number(process.env.NUMERO), labels: [name] });
 
       # Comme la vérification : scripts et site de main, dossier du jeu tiré de la pull request (les scripts de la
       # branche datent de sa création).
