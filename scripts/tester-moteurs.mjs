@@ -113,6 +113,13 @@ if (process.argv.includes('--navigateur')) {
     for (const [i, nom] of noms.entries()) { await page.evaluate(([n, h]) => { M.ambiance(n); l.forEach((p) => p.humeur(h)); }, [nom, ['calme', 'joie', 'peur', 'surprise', 'colere', 'triste', 'effort', 'dort', 'ko'][i % 9]]); await page.waitForTimeout(250); await regarder(page, `3d-${nom}`); }
     await page.close();
   }]);
+  // Les programmes préparés d'avance sont ceux de la première image : préparés pour l'écran, ils étaient tous refaits d'un bloc (gel d'une demi-seconde à une seconde et demie).
+  lots.push(['préchauffage : rien à refaire à la première image', async () => {
+    const page = await ouvrir(['3d'], `var J = JEL_3D, M = J.monde({}); M.scene.add(J.sol({ largeur: 40 })); var p = J.creature({ corps: 'oeuf', couleur: 0xff8a4c }); M.scene.add(p.objet); M.prechauffer();
+      var compte = function () { return M.rendu.info.programs.filter(function (x) { return /^Mesh(?!Depth|Distance)/.test(x.type); }).length; }, avant = compte(), images = 0; M.boucle(function () { images++; });`);
+    await page.waitForFunction(() => images > 3); const [avant, apres] = await page.evaluate(() => [avant, compte()]);
+    assert.ok(avant > 0, 'rien n\'a été préparé'); assert.equal(apres, avant, `${apres - avant} programme(s) refait(s)`); assert.deepEqual(page.fautes, []); await page.close();
+  }]);
   lots.push(['ambiances en 2D', async () => {
     const page = await ouvrir(['2d'], `var J = JEL_2D, M = J.monde({}), p = J.creature({ corps: 'oeuf', couleur: '#ff8a4c', oreilles: 'rondes' }); M.boucle(function (dt, t, c) { M.fond({ x: t * 20 }); M.sol(M.h * 0.74, { x: t * 60 }); p.maj(dt, { vitesse: 1 }); p.dessiner(c, M.l / 2, M.h * 0.74, 30 * M.u); M.effets(); });`);
     for (const nom of noms) { await page.evaluate((n) => M.ambiance(n), nom); await page.waitForTimeout(150); await regarder(page, `2d-${nom}`); }

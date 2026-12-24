@@ -588,7 +588,7 @@
     M.boucle = function (f) { var neuf = !fn; fn = f; if (neuf) { M.mesurer(); requestAnimationFrame(tour); } return M; };
     M.dessiner = function () { M.mesurer(); if (cible) { camera.updateMatrixWorld(); image(); } return M; };
     // Tout préparer d'avance (programmes de dessin) pour que rien ne gèle en pleine partie : à appeler une fois la scène bâtie.
-    M.prechauffer = function () { M.mesurer(); try { rendu.compile(scene, camera); } catch (e) { /* tant pis */ } return M; };
+    M.prechauffer = function () { M.mesurer(); var avant = rendu.getRenderTarget(); try { rendu.setRenderTarget(cible); rendu.compile(scene, camera); } catch (e) { /* tant pis */ } rendu.setRenderTarget(avant); return M; };
     // Vide la scène d'un niveau : retire un groupe et libère sa mémoire (matières partagées gardées si garder = true).
     M.retirer = function (ob, garder) { ob = ob.objet || ob; if (ob.parent) ob.parent.remove(ob); ob.traverse(function (x) { if (x.geometry) x.geometry.dispose(); if (!garder && x.material && x.material.dispose) x.material.dispose(); }); return M; };
     M.calculerCadre = calculerCadre;

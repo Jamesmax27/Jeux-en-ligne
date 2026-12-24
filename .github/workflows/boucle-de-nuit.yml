@@ -1135,7 +1135,7 @@ jobs:
       matrix:
         idee: ${{ fromJSON(needs.prototypes_retenus.outputs.jeux) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355     # création (220 min au plus), contrôles, puis une réparation (80 min au plus) ; limite de GitHub : 360
+    timeout-minutes: 355     # création (240 min au plus), contrôles, puis une réparation (80 min au plus) ; limite de GitHub : 360
     permissions:
       contents: write
       pull-requests: write
@@ -1198,7 +1198,7 @@ jobs:
       - name: L'agent termine le jeu
         id: agent
         continue-on-error: true
-        timeout-minutes: 220     # 197 à 232 min mesurées pour trois jeux solo (24 décembre 2026, PC chargé, trois fabrications à la fois) ; la réparation garde sa place dans la tâche
+        timeout-minutes: 240     # 123 à 232 min mesurées pour quatre jeux (24 décembre 2026, PC chargé, trois fabrications à la fois) ; la réparation garde sa place dans la tâche
         uses: anthropics/claude-code-action@v1
         with:
           # Abonnement Claude (jeton créé avec « claude setup-token »).
