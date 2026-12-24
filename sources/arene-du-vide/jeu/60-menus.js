@@ -92,6 +92,51 @@
       z.appendChild(b);
     }
   }
+  // Choix de l'arène : vignettes (bloc av-vignettes, WebP en base64, préparées par outils/vignettes.mjs),
+  // « Au hasard » en premier, seulement les arènes où se joue la règle choisie ; un choix gardé qui
+  // n'y convient plus revient à « Au hasard ».
+  let VIGNETTES = null;
+  function vignette(id) {
+    if (!VIGNETTES) { try { VIGNETTES = JSON.parse(($('av-vignettes') || {}).textContent || '{}') || {}; } catch (e) { VIGNETTES = {}; } }
+    return VIGNETTES[id] ? 'url(data:image/webp;base64,' + VIGNETTES[id] + ')' : '';
+  }
+  function arenesPour(mode) { const i = O.INFOS[mode]; return i ? O.cartesPour(i.rg).map((n) => O.NOMS_ARENES[n]) : O.NOMS_ARENES.slice(); }
+  function areneValable(mode, a) { return a === '*' || arenesPour(mode).indexOf(a) >= 0 ? a : '*'; }
+  // Bande de deux rangées qui défile de côté (doigt, molette, clavier) : la page reste courte sur téléphone.
+  function pucesArenes(id, mode, actuelle, choisir, act) {
+    const z = $(id), defile = z.scrollLeft, premiere = !z.classList.contains('vignettes');
+    vider(z);
+    z.classList.add('vignettes');
+    if (premiere) z.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || z.scrollWidth <= z.clientWidth) return;
+      const avant = z.scrollLeft;
+      z.scrollLeft += e.deltaY;
+      if (z.scrollLeft !== avant) e.preventDefault();
+    }, { passive: false });
+    let choisie = null;
+    for (const a of ['*'].concat(arenesPour(mode))) {
+      const oui = a === actuelle;
+      const b = creer('button', 'vign' + (a === '*' ? ' hasard' : '') + (oui ? ' choisi' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', oui ? 'true' : 'false');
+      if (act) b.dataset.act = act;
+      const img = creer('span', 'img');
+      img.setAttribute('aria-hidden', 'true');
+      if (a !== '*') { const v = vignette(a); if (v) img.style.backgroundImage = v; }
+      else img.innerHTML = '<svg viewBox="0 0 48 48"><path d="M6 15h9c6 0 9 4 12 9s6 9 12 9h3M6 33h9c3 0 5-1.5 7-4M30 19c2-2.5 4-4 9-4h3M37 10l6 5-6 5M37 28l6 5-6 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      b.appendChild(img);
+      b.appendChild(creer('span', 'nom', T(a === '*' ? 'arene.hasard' : 'arene.' + a)));
+      b.addEventListener('click', () => { jouerSon('clic'); choisir(a); });
+      z.appendChild(b);
+      if (oui) choisie = b;
+    }
+    // la bande garde sa place ; une arène choisie hors de vue (choix gardé) y est amenée
+    z.scrollLeft = defile;
+    if (choisie) requestAnimationFrame(() => {
+      const g = choisie.offsetLeft, d = g + choisie.offsetWidth;
+      if (z.clientWidth && (g < z.scrollLeft || d > z.scrollLeft + z.clientWidth)) z.scrollLeft = Math.max(0, g - 8);
+    });
+  }
   function peindreLibre() {
     const L = P.lib;
     if (FORMATS_LIBRE.indexOf(L.format) < 0) L.format = 'cps8';
@@ -99,7 +144,9 @@
     const equipes = !/^cps/.test(L.format);
     montrerEl($('libRegles').previousElementSibling, equipes); montrerEl('libRegles', equipes);
     puces('libRegles', REGLES, L.regle, (r) => T('regle.' + r), (v) => { L.regle = v; peindreLibre(); });
-    puces('libArenes', ['*'].concat(O.NOMS_ARENES), L.arene, (a) => T(a === '*' ? 'arene.hasard' : 'arene.' + a), (v) => { L.arene = v; peindreLibre(); });
+    const modeLibre = modeDe(L.format, L.regle);
+    L.arene = areneValable(modeLibre, L.arene);
+    pucesArenes('libArenes', modeLibre, L.arene, (v) => { L.arene = v; peindreLibre(); });
     puces('libNiveaux', [1, 2, 3], L.niveau, (n) => T('niveau.' + n), (v) => { L.niveau = v; peindreLibre(); });
     puces('libDurees', DUREES_LIBRE, L.duree, (d) => d ? T('libre.minutes', { n: d }) : T('libre.standard'), (v) => { L.duree = v; peindreLibre(); });
     puces('libLimites', LIMITES_LIBRE, L.limite, (d) => T('libre.limite.' + d), (v) => { L.limite = v; peindreLibre(); });
@@ -131,8 +178,8 @@
     montrerEl('trReglesBloc', !/^cps/.test(f));
     document.querySelectorAll('[data-act="trRegle"]').forEach((b) => { const oui = b.dataset.v === P.ligne.regle; b.classList.toggle('choisi', oui); b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
     document.querySelectorAll('[data-act="trNiveau"]').forEach((b) => { const oui = Number(b.dataset.v) === P.ligne.niveau; b.classList.toggle('choisi', oui); b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
-    puces('trArenes', ['*'].concat(O.NOMS_ARENES), P.ligne.carte, (a) => T(a === '*' ? 'arene.hasard' : 'arene.' + a), (v) => { P.ligne.carte = v; peindreLigne(); sauver(); });
-    for (const b of $('trArenes').children) b.dataset.act = 'trCarte';
+    P.ligne.carte = areneValable(modeLigne(), P.ligne.carte);
+    pucesArenes('trArenes', modeLigne(), P.ligne.carte, (v) => { P.ligne.carte = v; peindreLigne(); sauver(); }, 'trCarte');
   }
   function ouvrirLigne(cleMessage, appelCreer) {
     ouvrirCarriere();

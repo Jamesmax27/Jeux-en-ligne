@@ -12,7 +12,7 @@
 // O = sim.outils (simulation publiée ou sources).
 // =============================================================================================
 
-const SORTES = ['marche', 'chute', 'saut', 'double', 'tremplin', 'portail'];
+const SORTES = ['marche', 'chute', 'saut', 'double', 'tremplin', 'portail', 'ascenseur'];
 
 export function controlerArene(O, id) {
   const t0 = performance.now();

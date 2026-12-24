@@ -94,11 +94,23 @@
       ['peinture', accent, 0.85],             // énergie
       ['beton', [0.5, 0.5, 0.53], 0],         // béton
       ['metal', [0.92, 0.72, 0.32], 0],       // or
+      // arènes intérieures (version 3)
+      ['coque', [0.7, 0.72, 0.75], 0],        // blanc : panneaux de laboratoire
+      ['dalle', [0.56, 0.6, 0.62], 0],        // carrelage
+      ['metal', [0.42, 0.26, 0.17], 0],       // rouille
+      ['roche', [0.46, 0.24, 0.19], 0],       // brique
+      ['coque', [0.14, 0.15, 0.17], 0],       // sombre
+      ['peinture', [0.85, 0.64, 0.12], 0],    // jaune (signalisation)
+      ['roche', [0.32, 0.24, 0.17], 0],       // terre
+      ['beton', [0.8, 0.77, 0.72], 0],        // marbre
+      ['cristal', [0.09, 0.08, 0.11], 0.02],  // obsidienne
+      ['metal', [0.72, 0.42, 0.25], 0],       // cuivre
     ];
   }
 
   // --- Ambiances des six arènes (ciel, lumière, couleur des néons) -------------------------------
   // astres : [x, y, z (repère de la simulation), rayon apparent, sorte, couleur 1, couleur 2]
+  // brume et densiteBrume (facultatifs) : couleur et densité de la brume (arènes sur une planète : horizon fondu)
   const AMBIANCES = [
     { // 0 forge : astéroïde de roche rouge, noyau en fusion, géante orange
       neon: [1, 0.55, 0.2], energie: [1, 0.42, 0.12], neb1: [0.6, 0.18, 0.08], neb2: [0.3, 0.08, 0.32], nebForce: 0.45,
@@ -232,24 +244,32 @@
       g.pousser(); g.deplacer(d.x, d.y + 0.1, d.z); g.cylindre(1.35, 1.35, 0.02, 24); g.depiler();
       g.emissif(0);
     }
-    // décor sans collision (jeu/25-decor.js)
+    // portes, ascenseurs, zones dangereuses (jeu/26-elements.js), puis décor sans collision (jeu/25-decor.js)
+    tracerElements(g, A, amb);
     tracerDecor(g, A, amb, A.id);
     g.depiler();
     const triangles = g.triangles();
     const fixe = g.maillage();
     const ar = {
-      A, amb, fixe, triangles, boite: [-A.borne - 6, Math.max(A.vide, ymin) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
+      A, amb, fixe, triangles, boite: [-A.borne - 6, (A.mouvant ? Math.min(A.vide - 1, ymin) : Math.max(A.vide, ymin)) - 2, -A.borne - 6, A.borne + 6, ymax + 6, A.borne + 6], num,
       lampes: A.lum.map((l) => ({ x: l[0], y: l[1], z: l[2], r: l[3], v: l[4], b: l[5], p: l[6] })),
     };
     ARENES_3D[id] = ar;
     return ar;
+  }
+  // Arène que la démonstration des menus ou la partie quitte : son maillage (20 000 à 45 000 triangles) est
+  // libéré, sauf si elle sert encore à l'autre, au fond des menus, à l'affiche ou à la cinématique. Sans
+  // cela, un téléphone resté longtemps dans les menus finirait par garder les 21 arènes en mémoire.
+  function oublierArene(ar) {
+    if (!ar || !M || ar === VUE.fond || ar === VUE.affiche || ar === JEUX.ar || ar === DEMO.ar || ar === CINE.ar) return;
+    for (const k in ARENES_3D) if (ARENES_3D[k] === ar) { delete ARENES_3D[k]; M.liberer(ar.fixe); }
   }
 
   // Décor d'un bloc : bandes de néon au bord des plateformes, bande lumineuse sur les grands murs,
   // poutres sous les dalles fines, nervures des grilles. Tout est calculé à partir de la forme du bloc.
   function decorerBloc(g, s, nom, amb) {
     const lx = s.x1 - s.x0, ly = s.y1 - s.y0, lz = s.z1 - s.z0, n = amb.neon;
-    const pierre = nom === 'roche' || nom === 'pierre';
+    const pierre = nom === 'roche' || nom === 'pierre' || nom === 'brique' || nom === 'terre' || nom === 'marbre' || nom === 'obsidienne';
     if (ly <= 1.6 && lx * lz >= 6 && !pierre) {
       g.matiere('peinture'); g.couleur(n[0], n[1], n[2]); g.emissif(1);
       const y = s.y1 - 0.06;
@@ -534,7 +554,7 @@
   function poserAmbiance(ar) {
     const A = ar.A, a = ar.amb, s = (A.ambiance && A.ambiance.soleil) || [0.5, 0.6, -0.5], cs = (A.ambiance && A.ambiance.couleurSoleil) || [1, 0.9, 0.8];
     M.ambiance({
-      cielHaut: a.cielHaut, cielBas: a.cielBas, brume: [a.cielBas[0] * 0.8, a.cielBas[1] * 0.8, a.cielBas[2] * 0.9], densiteBrume: 0.0035,
+      cielHaut: a.cielHaut, cielBas: a.cielBas, brume: a.brume || [a.cielBas[0] * 0.8, a.cielBas[1] * 0.8, a.cielBas[2] * 0.9], densiteBrume: a.densiteBrume || 0.0035,
       soleilDir: [s[0], s[1], -s[2]], soleilCouleur: cs, ambianteCiel: a.ambCiel, ambianteSol: a.ambSol,
       neb1: a.neb1, neb2: a.neb2, nebDir: [0.3, 0.75, 0.55], nebForce: a.nebForce,
       astres: a.astres.map((x) => [x[0], x[1], -x[2], x[3], x[4], x[5], x[6]]),

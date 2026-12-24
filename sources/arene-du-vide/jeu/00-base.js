@@ -61,6 +61,7 @@
   // --- Progression et réglages (sauvegarde du site) ---------------------------------------------
   const P = {
     et: [], prochain: 1, vus: 0,   // vus : leçons animées déjà montrées (un bit par défi)
+    cine: 0,                       // 1 : cinématique d'ouverture déjà vue (jamais remis à 0)
     op: { sens: 2, qualite: -1, son: true, inverser: false, vibre: true },
     lib: { format: 'cps8', regle: 'elim', arene: '*', niveau: 2, duree: 0, limite: 0, bonus: 1 },
     ligne: { format: 'cps8', regle: 'elim', carte: '*', niveau: 2 },
@@ -73,6 +74,7 @@
     P.et = [];
     for (let i = 0; i < NB_DEFIS; i++) P.et.push(Array.isArray(a.et) && Number.isInteger(a.et[i]) ? borne(a.et[i], 0, 3) : 0);
     P.vus = Number.isInteger(a.vus) ? a.vus : 0;
+    if (a.cine === 1) P.cine = 1;
     P.prochain = borne(Number.isInteger(d.niveau) ? d.niveau : 1, 1, NB_DEFIS);
     for (let i = 0; i < NB_DEFIS; i++) if (P.et[i] > 0) P.prochain = Math.max(P.prochain, Math.min(NB_DEFIS, i + 2));
     const op = a.op && typeof a.op === 'object' ? a.op : (d.options && typeof d.options === 'object' ? d.options : {});
@@ -89,7 +91,7 @@
   function tousGagnes() { for (const x of P.et) if (!x) return false; return true; }
   function donnees() {
     return { v: 1, niveau: P.prochain, score: totalEtoiles(), options: { son: P.op.son },
-      av: { et: P.et.slice(), vus: P.vus, op: Object.assign({}, P.op), lib: Object.assign({}, P.lib), ligne: Object.assign({}, P.ligne), stats: Object.assign({}, P.stats) } };
+      av: { et: P.et.slice(), vus: P.vus, cine: P.cine ? 1 : 0, op: Object.assign({}, P.op), lib: Object.assign({}, P.lib), ligne: Object.assign({}, P.ligne), stats: Object.assign({}, P.stats) } };
   }
   function sauver() {
     if (window.JEL_APERCU || window.JEL_AFFICHE || !carriere) return;

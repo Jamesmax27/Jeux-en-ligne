@@ -22,8 +22,9 @@
       O_BOUGER: O_BOUGER, O_RAYON: O_RAYON, O_BOULE: O_BOULE, O_EQUIPE: O_EQUIPE,
       RG_CPS: RG_CPS, RG_ELIM: RG_ELIM, RG_DRAP: RG_DRAP, RG_ZONE: RG_ZONE,
       B_DEGATS: B_DEGATS, B_BOUCLIER: B_BOUCLIER, B_VITESSE: B_VITESSE, B_INVISIBLE: B_INVISIBLE,
-      arene: arene, areneDe: areneDe, navDe: navDe, chemin: chemin, plusProche: plusProche,
+      arene: arene, areneDe: areneDe, navDe: navDe, navPreparer: navPreparer, navPrete: navPrete, chemin: chemin, plusProche: plusProche,
       mouvoir: mouvoir, graviteEn: graviteEn, rayon: rayon, rayonPilote: rayonPilote, vueLibre: vueLibre, solSous: solSous, libre: libre,
+      rayonPortes: rayonPortes, vueLibreP: vueLibreP, ascenseurEn: ascenseurEn, dangerEn: dangerEn, cartesPour: cartesPour, reglePermise: reglePermise,
       versDe: versDe, lacetDe: lacetDe, tangageDe: tangageDe, angleNorm: angleNorm, ennemis: ennemis, points: points,
       etoilesDefi: etoilesDefi, objectifAtteint: objectifAtteint, configDefi: configDefi, ecartAuTick: ecartAuTick, robotDEquipe: robotDEquipe,
       // sons, effets et annonces des ticks joués depuis la dernière lecture
