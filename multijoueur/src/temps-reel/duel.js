@@ -47,7 +47,8 @@ const INACTIF_MS = 2 * 60000;            // Duel abandonné avant la fin du choi
 const SECOURS_MS = 4000;                 // délai pour recevoir l'instantané d'un appareil
 const MESSAGE_MAX = 2500;                // caractères d'un message de joueur (ordre : liste des unités choisies)
 const SNAP_MAX = 900000;                 // caractères d'un instantané envoyé par un appareil (jeu de stratégie : 100 à 300 Ko)
-const DEBIT_MAX = 150;                   // messages par joueur et par fenêtre de 10 s (jeu de stratégie : clics rapides)
+const LOT_MS = 50;                       // temps minimal entre deux messages d'ordres d'un joueur (annoncé dans « bienvenue », lotMs)
+const DEBIT_MAX = 320;                   // messages par joueur et par fenêtre de 10 s : 200 au plus à ce rythme, les hachages, et ceux qui arrivent d'un coup après une coupure de quelques secondes
 const DEBIT_FENETRE_MS = 10000;
 const NIVEAU_RELAIS = 2;                 // robot moyen à la place d'un joueur absent
 const LOT_ORDRES_MAX = 60;               // ordres d'un message groupé « ol », au plus
@@ -138,8 +139,9 @@ export class Duel {
     serveur.serializeAttachment({ camp });
     this.dernier[camp] = Date.now();
     if (!d.vus[camp]) { d.vus[camp] = true; await this.sauver(); }
-    // lots : ce serveur accepte les ordres groupés (message « ol », voir plus bas).
-    try { serveur.send(JSON.stringify({ t: 'bienvenue', camp, mode: d.mode, k: this.cad ? this.cad.k : null, lots: true })); } catch { /* fermée */ }
+    // lots : ce serveur accepte les ordres groupés (message « ol », voir plus bas) ; lotMs : un message par 50 ms
+    // au plus (un lanceur d'avant l'ignore et garde 100 ms ; un Worker d'avant ne l'annonce pas : 100 ms aussi).
+    try { serveur.send(JSON.stringify({ t: 'bienvenue', camp, mode: d.mode, k: this.cad ? this.cad.k : null, lots: true, lotMs: LOT_MS })); } catch { /* fermée */ }
     // Offres et candidats WebRTC arrivés avant ce joueur (le pair horloge a pu être plus rapide).
     const signaux = this.signaux && this.signaux[camp];
     if (signaux) { delete this.signaux[camp]; for (const t of signaux) { try { serveur.send(t); } catch { /* fermée */ } } }
@@ -211,7 +213,7 @@ export class Duel {
         return;
       case 'ol':
         // Ordres groupés d'un jeu d'action (position, tirs : des dizaines par seconde) : un seul
-        // message reçu (1/20 de requête) pour tous les ordres de 100 ms. l : [[seq, ordre], …].
+        // message reçu (1/20 de requête) pour tous les ordres de 50 ms. l : [[seq, ordre], …].
         if (this.cad && Array.isArray(m.l)) {
           for (let i = 0; i < m.l.length && i < LOT_ORDRES_MAX; i++) {
             const x = m.l[i];

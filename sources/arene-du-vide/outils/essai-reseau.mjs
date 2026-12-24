@@ -4,14 +4,17 @@
 // (wrangler dev), avec le client du jeu tel qu'il joue : chaque appareil déplace SON corps sans attendre
 // (O.mouvoir, 60 images par seconde, sauts et doubles sauts), envoie sa position toutes les 50 ms (comme le jeu
 // depuis la version 2 ; --envoi 100 : comme la version 1) et
-// tire au rayon sur ce qu'il voit, ordres groupés comme le lanceur (un message toutes les 100 ms au plus).
+// tire au rayon sur ce qu'il voit, ordres groupés par le code du lanceur (creerLot : départ immédiat, puis un
+// message par lotMs au plus, annoncé par le Duel ; --ancien : comme avant le 23 décembre 2026, 100 ms d'attente).
 // Une partie par latence (0, 150, 400 ms, gigue de 40 %), en même temps.
 //
-// Contrôles : 8 vrais joueurs réunis ; aucune connexion fermée (débit : 150 messages par 10 s) ; mêmes
+// Contrôles : 8 vrais joueurs réunis ; aucune connexion fermée (débit : DEBIT_MAX du Duel) ; mêmes
 // hachages sur les 8 appareils ; ticks à l'heure ; ordres BOUGER refusés seulement autour d'une
 // réapparition (numéro de vie changé) ; part des rayons visés qui touchent (le tireur a raison).
+// Mesure : délai entre un ordre donné et l'arrivée, sur le même appareil, du tick qui le contient (aller-retour,
+// attente du lanceur, tick et délai d'entrée compris), pour tous les ordres et pour les tirs.
 //
-//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400] [--appareils 8] [--cartes station,temple…] [--envoi 50]
+//   node sources/arene-du-vide/outils/essai-reseau.mjs [secondes] [--latences 0,150,400] [--appareils 8] [--cartes station,temple…] [--envoi 50] [--ancien]
 //   (moins de 8 appareils : le dernier lance la partie, des robots prennent les places libres ; le serveur
 //   les fait alors penser lui aussi)
 //
@@ -34,13 +37,15 @@ const iC = args.indexOf('--cartes');
 const CARTES = iC >= 0 ? args[iC + 1].split(',') : ['station', 'temple', 'geante', 'epave', 'forge', 'glace'];
 const iE = args.indexOf('--envoi');
 const ENVOI = (iE >= 0 ? Number(args[iE + 1]) || 50 : 50) / 1000;   // s entre deux positions envoyées
+const ANCIEN = args.includes('--ancien');
 const PORT = 8798;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 globalThis.window = globalThis;
 await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'moteur.js')).href);
 const TR = globalThis.JEL_TR;
-const { texteSim } = await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'lanceur.js')).href);
+const { texteSim, creerLot } = await import(pathToFileURL(path.join(RACINE, 'public', 'temps-reel', 'lanceur.js')).href);
+const DEBIT = Number(/const DEBIT_MAX = (\d+)/.exec(await readFile(path.join(RACINE, 'multijoueur', 'src', 'temps-reel', 'duel.js'), 'utf8'))[1]);
 const html = await readFile(path.join(RACINE, 'games', 'arene-du-vide', 'index.html'), 'utf8');
 const texte = texteSim(html);
 const empreinte = createHash('sha256').update(texte, 'utf8').digest('hex');
@@ -90,10 +95,27 @@ class Lien {
   }
 }
 
+// Ordres groupés du lanceur d'avant le 23 décembre 2026 : le premier ordre d'un lot attend toujours 100 ms.
+function lotAncien(envoyer) {
+  let lot = [], minuteur = 0;
+  return {
+    rythme() { return 100; },
+    ajouter(seq, o) {
+      lot.push([seq, o]);
+      if (!minuteur) minuteur = setTimeout(() => {
+        minuteur = 0;
+        const l = lot; lot = [];
+        envoyer(l.length === 1 ? { t: 'o', seq: l[0][0], o: l[0][1] } : { t: 'ol', l });
+      }, 100);
+    },
+    oublier() { clearTimeout(minuteur); lot = []; },
+  };
+}
+
 // --- Un appareil : le client du jeu, réduit à ce qui compte pour le réseau -------------------------
 function appareil(partie, n) {
   const a = { n, partie, s: null, camp: -1, file: [], hashes: new Map(), seq: 0, envoyes: 0, fen: [], maxFenetre: 0, fermetures: [],
-    lot: [], minuteurLot: 0, corps: null, nv: -1, but: -1, tBut: 0, envoi: 0, cd1: 0, ev: { tremplin: 0, portail: 0, saut: 0, double: 0, vitesse: 0 }, snaps: 0, attendSnap: false };
+    lot: null, donnes: new Map(), delais: [], delaisTir: [], corps: null, nv: -1, but: -1, tBut: 0, envoi: 0, cd1: 0, ev: { tremplin: 0, portail: 0, saut: 0, double: 0, vitesse: 0 }, snaps: 0, attendSnap: false };
   const montant = new Lien(partie.latence), descendant = new Lien(partie.latence);
   const ouvrir = (url, surMessage) => new Promise((ok, ko) => {
     const ws = new WebSocket(url, { headers: { Origin: 'http://localhost:8080' } });
@@ -109,15 +131,9 @@ function appareil(partie, n) {
     a.maxFenetre = Math.max(a.maxFenetre, a.fen.length);
     montant.passer(() => { if (a.ws && a.ws.readyState === 1) a.ws.send(t); });
   };
-  // ordres groupés, comme le lanceur en relais (LOT_MS = 100)
-  const ordre = (o) => {
-    a.lot.push([++a.seq, o]);
-    if (!a.minuteurLot) a.minuteurLot = setTimeout(() => {
-      a.minuteurLot = 0;
-      const l = a.lot; a.lot = [];
-      if (l.length) envoyer(l.length === 1 ? { t: 'o', seq: l[0][0], o: l[0][1] } : { t: 'ol', l });
-    }, 100);
-  };
+  // ordres groupés par le code du lanceur ; --ancien : tout attend 100 ms, comme avant
+  a.lot = ANCIEN ? lotAncien(envoyer) : creerLot({ envoyer });
+  const ordre = (o) => { a.donnes.set(++a.seq, [Date.now(), o[0] === O.O_RAYON]); a.lot.ajouter(a.seq, o); };
   a.chercher = async () => {
     const trouve = await new Promise((ok, ko) => {
       a.recherche = ouvrir(`ws://127.0.0.1:${PORT}/tr/ws?jeu=arene-du-vide&sim=${empreinte}&proto=${TR.PROTOCOLE}&mode=cps8&niveau=2&carte=${partie.carte}`, (m) => { if (m.t === 'trouve') ok(m); if (m.t === 'refus') ko(new Error(m.raison)); });
@@ -133,8 +149,14 @@ function appareil(partie, n) {
     else if (m.t === 'k') {
       const now = Date.now();
       if (a.tk) a.ecartMax = Math.max(a.ecartMax || 0, now - a.tk);
-      a.tk = now; a.file.push(m); jouer();
+      a.tk = now; a.file.push(m);
+      for (const [camp, seq] of m.o) {
+        const x = camp === a.camp && a.donnes.get(seq);
+        if (x) { a.donnes.delete(seq); a.delais.push(now - x[0]); if (x[1]) a.delaisTir.push(now - x[0]); }
+      }
+      jouer();
     }
+    else if (m.t === 'bienvenue') partie.rythme = a.lot.rythme(m.lotMs);
     else if (m.t === 'fin') a.fin = true;
   }
   function jouer() {
@@ -216,7 +238,7 @@ function appareil(partie, n) {
     partie.envois.rayons++;
     a.cd1 = R.rayonRecharge * TICK + 0.02;
   };
-  a.fermer = () => { clearTimeout(a.minuteurLot); try { a.ws && a.ws.close(1000); } catch { /* */ } a.recherche && a.recherche.then((w) => w.close(1000), () => {}); };
+  a.fermer = () => { a.lot.oublier(); try { a.ws && a.ws.close(1000); } catch { /* */ } a.recherche && a.recherche.then((w) => w.close(1000), () => {}); };
   return a;
 }
 
@@ -311,13 +333,15 @@ for (const P of parties) {
   const pire = Math.max(...P.js.map((j) => j.maxFenetre));
   console.log(`— ${P.carte}, latence ${P.latence} ms (gigue 40 %)`);
   console.log(`  hachages : ${communs} comparés, ${diff} écart(s) ; fermetures : ${ferm.join(' | ') || 'aucune'} ; instantanés : ${P.js.reduce((n, j) => n + j.snaps, 0)}`);
-  console.log(`  débit : pire fenêtre de 10 s ${pire} messages (limite 150) ; cadence des ticks ${Math.min(...cad).toFixed(3)} à ${Math.max(...cad).toFixed(3)} ; plus long silence entre deux ticks reçus ${Math.max(...P.js.map((j) => j.ecartMax || 0))} ms (latence comprise)`);
+  console.log(`  débit : pire fenêtre de 10 s ${pire} messages (limite ${DEBIT}) ; cadence des ticks ${Math.min(...cad).toFixed(3)} à ${Math.max(...cad).toFixed(3)} ; plus long silence entre deux ticks reçus ${Math.max(...P.js.map((j) => j.ecartMax || 0))} ms (latence comprise)`);
+  const delai = (l) => { l.sort((x, y) => x - y); return l.length ? `médiane ${l[l.length >> 1]} ms, 90 % ${l[Math.floor(0.9 * l.length)]} ms (${l.length})` : '-'; };
+  console.log(`  délai ordre → tick reçu (un message par ${P.rythme} ms au plus${ANCIEN ? ', ancien regroupement' : ''}) : ${delai(P.js.flatMap((j) => j.delais))} ; tirs : ${delai(P.js.flatMap((j) => j.delaisTir))}`);
   console.log(`  BOUGER : ${b.ok} acceptés, ${b.non} refusés (${P.refusBouger.vie} autour d'une réapparition, ${P.refusBouger.autres} autres ${JSON.stringify(P.refusBouger.raisons)})`);
   console.log(`  RAYON : ${r.ok} acceptés, ${r.non} refusés ; ${P.envois.vises} visés sur une cible → ${P.touches} touches (${P.envois.vises ? Math.round(100 * P.touches / P.envois.vises) : 0} %), ${P.proteges} sur un pilote protégé`);
   const ec = (P.ecarts || []).sort((x, y) => x - y), qe = (q) => ec.length ? ec[Math.min(ec.length - 1, Math.floor(q * ec.length))].toFixed(1) : '-';
   console.log(`  rayons visés : ${JSON.stringify(P.rayons)} ; écart à la cible (m) : médiane ${qe(0.5)}, 90 % ${qe(0.9)}, 99 % ${qe(0.99)} ; retard du tick affiché : ${(() => { const r = (P.retards || []).sort((x, y) => x - y); return r.length ? r[Math.floor(r.length / 2)] + ' ticks (médiane), ' + r[Math.floor(0.95 * r.length)] + ' (95 %)' : '-'; })()}`);
   console.log(`  parcours : ${ev.saut} sauts, ${ev.double} doubles sauts, ${ev.tremplin} tremplins, ${ev.portail} portails, ${ev.vitesse.toFixed(1)} s avec le bonus de vitesse`);
-  if (diff || ferm.length || pire > 150 || !communs) echec = true;
+  if (diff || ferm.length || pire > DEBIT || !communs) echec = true;
   if (b.ok && P.refusBouger.autres / (b.ok + b.non) > 0.02) echec = true;
 }
 for (const P of parties) for (const j of P.js) j.fermer();
