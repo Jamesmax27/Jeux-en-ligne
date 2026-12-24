@@ -19869,6 +19869,16 @@ void main() {
       marque(sorte) { marquer(sorte); return true; },
       vue(id, x, y, z, l, t) { if (!M) return false; VUE.fond = construireArene(id); VUE.fixe = { x, y, z, l, t }; return true; },
       triangles(id) { return M ? construireArene(id).triangles : 0; },
+      // arènes gardées en mémoire graphique, et celles de la démonstration, de la partie, du fond et de la
+      // cinématique (« libérée » : maillage rendu par oublierArene alors qu'elle sert encore, à ne jamais voir)
+      arenes3d() {
+        const nom = (ar) => (ar ? O.NOMS_ARENES[ar.num] + (ar.fixe._mort ? ' (libérée)' : '') : null);
+        return { cache: Object.keys(ARENES_3D), demo: nom(DEMO.ar), partie: nom(JEUX.ar), fond: nom(VUE.fond), cine: nom(CINE.ar) };
+      },
+      demoSuivante() { DEMO.s = null; return true; },
+      defi(n) { lancerDefi(n); return true; },
+      quitter() { quitterPartie(); return true; },
+      preparerTout() { for (const id of O.NOMS_ARENES) O.navDe(O.arene(id)); return true; },
       qualite() { return M ? { niveau: QUALITE.niveau, auto: QUALITE.auto, echelle: QUALITE.echelle, logiciel: !!M.logiciel } : null; },
       // autres pilotes : position dessinée, position visée et écart qui s'efface (essai de majAutres)
       autres() {
