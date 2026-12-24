@@ -332,3 +332,153 @@ export async function lireStats(env, periode, maintenant = Date.now()) {
   const donnees = periode === '24h' ? await lire24h(env, format, maintenant) : await lireJours(env, PERIODES[periode], maintenant);
   return { periode, ...donnees, rattrapes: rattrapes.length };
 }
+
+// --- Résumé pour la boucle de nuit (/api/stats-boucle) --------------------------------
+//
+// Décision du propriétaire (23 décembre 2026) : les chiffres des joueurs guident le choix des idées, et un
+// bon jeu existant est amélioré chaque semaine. Le dépôt est public, ses journaux aussi : aucun nombre ne
+// sort d'ici, ni aucun classement de jeux (comme pour les Tendances). Les familles (genre, univers, âge,
+// façon de jouer) reçoivent une appréciation par rapport à la moyenne du site ; pour l'amélioration, un
+// seul jeu est nommé, avec ses points faibles.
+
+export const FENETRE_BOUCLE_JOURS = 60;
+const FAMILLE_LANCEMENTS_MIN = 40;   // en dessous, la famille n'est pas citée : on ne conclut rien
+const FAMILLE_JEUX_MIN = 3;
+const FAMILLE_LISSAGE = 60;          // parties « moyennes » ajoutées : un petit nombre ne donne pas un grand écart
+const JEU_LANCEMENTS_MIN = 15;
+const JEU_LISSAGE = 20;
+const JEU_AGE_MIN_JOURS = 21;        // un jeu tout neuf n'a pas encore de vrais chiffres
+const ECART = 0.12;                  // 12 % d'écart avec la moyenne, au moins
+const BRUIT = 1.3;                   // écart en écarts types, au moins
+
+const cumulVide = () => ({ jeux: 0, jours: 0, parties: 0, fuite: 0, relance: 0, fin: 0, partiesFin: 0, durees: [], pour: 0, contre: 0 });
+
+function ajouterJeu(cumul, j) {
+  cumul.jeux++; cumul.jours += j.jours; cumul.parties += j.parties; cumul.fuite += j.fuite; cumul.relance += j.relance;
+  if (!j.sansFin) { cumul.fin += j.fin; cumul.partiesFin += j.parties; }
+  cumul.durees.push(...j.durees); cumul.pour += j.pour; cumul.contre += j.contre;
+}
+
+// Part d'un total ramenée vers celle du site, puis comparée à elle : 1 = comme la moyenne.
+const rapport = (n, total, site, lissage) => (site > 0 ? ((n + lissage * site) / (total + lissage)) / site : 1);
+const depasse = (n, total, site) => (total > 0 && site > 0 && site < 1 ? Math.abs(n - total * site) / Math.sqrt(total * site * (1 - site)) >= BRUIT : false);
+
+/** Mesures de chaque jeu publié sur les FENETRE_BOUCLE_JOURS derniers jours complets. */
+async function lireMesures(env, jeux, maintenant) {
+  const dernier = dernierJourComplet(maintenant);
+  const premier = dernier - (FENETRE_BOUCLE_JOURS - 1) * JOUR_MS;
+  const [{ results: lignes }, { results: votes }] = await Promise.all([
+    env.DB.prepare('SELECT game_id, launches, median_duration, quick_quit_count, replay_count, completed_count FROM game_stats_daily WHERE day >= ? AND day <= ?')
+      .bind(jourTexte(premier), jourTexte(dernier)).all(),
+    env.DB.prepare(`SELECT game_id, SUM(CASE WHEN value = 1 THEN 1 ELSE 0 END) AS pour, SUM(CASE WHEN value = -1 THEN 1 ELSE 0 END) AS contre
+      FROM votes GROUP BY game_id`).all(),
+  ]);
+  const mesures = new Map();
+  for (const [id, fiche] of jeux) {
+    const depuis = Math.max(premier, Date.parse(fiche.added) || premier);
+    const jours = Math.floor((dernier - depuis) / JOUR_MS) + 1;
+    if (jours < 1) continue;     // publié aujourd'hui
+    mesures.set(id, { id, fiche, jours, sansFin: !!fiche.sans_fin, parties: 0, fuite: 0, relance: 0, fin: 0, durees: [], pour: 0, contre: 0 });
+  }
+  for (const l of lignes || []) {
+    const j = mesures.get(String(l.game_id));
+    if (!j) continue;
+    j.parties += l.launches; j.fuite += l.quick_quit_count; j.relance += l.replay_count; j.fin += l.completed_count;
+    j.durees.push([l.median_duration, l.launches]);
+  }
+  for (const v of votes || []) {
+    const j = mesures.get(String(v.game_id));
+    if (j) { j.pour = Number(v.pour) || 0; j.contre = Number(v.contre) || 0; }
+  }
+  const site = cumulVide();
+  for (const j of mesures.values()) ajouterJeu(site, j);
+  return {
+    mesures, du: jourTexte(premier), au: jourTexte(dernier),
+    site: {
+      parJour: site.jours ? site.parties / site.jours : 0,
+      fuite: site.parties ? site.fuite / site.parties : 0,
+      relance: site.parties ? site.relance / site.parties : 0,
+      fin: site.partiesFin ? site.fin / site.partiesFin : 0,
+      duree: medianePonderee(site.durees) || 0,
+      contre: site.pour + site.contre ? site.contre / (site.pour + site.contre) : 0,
+    },
+  };
+}
+
+/** Familles d'un jeu : [type, identifiant]. */
+function famillesDe(fiche, trancheDe) {
+  const f = [['genre', fiche.genre], ...(fiche.univers || []).map((u) => ['univers', u]), ['age', trancheDe(fiche.ages)]];
+  f.push(['mode', fiche.temps_reel ? 'temps-reel' : fiche.multijoueur ? 'tour-par-tour' : fiche.sans_fin ? 'sans-fin' : 'niveaux']);
+  if (fiche.inspiration) f.push(['mode', 'saison']);
+  return f.filter(([, id]) => id && id !== 'autre');
+}
+
+/**
+ * Appréciation de chaque famille par rapport à la moyenne du site : « plus », « egal » ou « moins » pour
+ *   attrait (on lance ces jeux), accroche (on ne part pas dans les 10 premières secondes), relance (on y
+ *   rejoue aussitôt), fin (on gagne au moins un niveau), duree (on y reste), avis (votes).
+ * « plus » est toujours une bonne nouvelle. Aucun nombre, sauf celui des jeux publiés (déjà public).
+ */
+export async function familles(env, jeux, trancheDe, maintenant = Date.now()) {
+  await preparerTablesStats(env);
+  const { mesures, site, du, au } = await lireMesures(env, jeux, maintenant);
+  const groupes = new Map();
+  for (const j of mesures.values()) {
+    for (const [type, id] of famillesDe(j.fiche, trancheDe)) {
+      const cle = `${type}:${id}`;
+      if (!groupes.has(cle)) groupes.set(cle, { type, id, cumul: cumulVide() });
+      ajouterJeu(groupes.get(cle).cumul, j);
+    }
+  }
+  const avis = (r, sur) => (!sur ? 'egal' : r >= 1 + ECART ? 'plus' : r <= 1 - ECART ? 'moins' : 'egal');
+  const inverse = (a) => ({ plus: 'moins', moins: 'plus', egal: 'egal' })[a];
+  const liste = [];
+  for (const { type, id, cumul: c } of groupes.values()) {
+    if (c.jeux < FAMILLE_JEUX_MIN || c.parties < FAMILLE_LANCEMENTS_MIN) continue;
+    const part = (n, total, s) => avis(rapport(n, total, s, FAMILLE_LISSAGE), depasse(n, total, s));
+    const attendu = c.jours * site.parJour, votes = c.pour + c.contre;
+    liste.push({
+      type, id, jeux: c.jeux,
+      attrait: avis((c.parties + FAMILLE_LISSAGE) / (attendu + FAMILLE_LISSAGE), Math.abs(c.parties - attendu) >= BRUIT * Math.sqrt(attendu)),
+      accroche: inverse(part(c.fuite, c.parties, site.fuite)),
+      relance: part(c.relance, c.parties, site.relance),
+      fin: c.partiesFin ? part(c.fin, c.partiesFin, site.fin) : 'egal',
+      duree: avis(site.duree ? (medianePonderee(c.durees) || 0) / site.duree : 1, true),
+      avis: votes >= 8 ? inverse(part(c.contre, votes, site.contre)) : 'egal',
+    });
+  }
+  liste.sort((a, b) => `${a.type}:${a.id}`.localeCompare(`${b.type}:${b.id}`));   // jamais dans l'ordre des chiffres
+  return { du, au, familles: liste };
+}
+
+/**
+ * Le jeu à améliorer cette semaine : assez joué, plutôt aimé, et avec un défaut visible. Renvoie
+ * { id, defauts } ou null. Défauts (du plus net au moins net) : accroche, relance, duree, fin, avis.
+ */
+export async function jeuAAmeliorer(env, jeux, exclus, maintenant = Date.now()) {
+  await preparerTablesStats(env);
+  const { mesures, site } = await lireMesures(env, jeux, maintenant);
+  const joues = [...mesures.values()].filter((j) => j.jours >= JEU_AGE_MIN_JOURS && j.parties >= JEU_LANCEMENTS_MIN);
+  const milieu = mediane(joues.map((j) => j.parties / j.jours)) || 0;
+  let choix = null;
+  for (const j of joues) {
+    if (exclus.has(j.id) || j.parties / j.jours < milieu || j.contre > j.pour) continue;
+    const manque = (n, total, s) => Math.min(1, Math.max(0, 1 - rapport(n, total, s, JEU_LISSAGE)));
+    const trop = (n, total, s) => Math.min(1, Math.max(0, rapport(n, total, s, JEU_LISSAGE) - 1));
+    const votes = j.pour + j.contre;
+    const poids = j.parties / (j.parties + JEU_LISSAGE);
+    const notes = {
+      accroche: trop(j.fuite, j.parties, site.fuite),
+      relance: manque(j.relance, j.parties, site.relance),
+      duree: site.duree ? 0.7 * poids * Math.min(1, Math.max(0, 1 - (medianePonderee(j.durees) || 0) / site.duree)) : 0,
+      fin: j.sansFin ? 0 : 0.7 * manque(j.fin, j.parties, site.fin),
+      avis: votes >= 4 ? 0.5 * Math.min(1, j.contre / votes / 0.5) : 0,
+    };
+    const defauts = Object.entries(notes).filter(([, n]) => n >= ECART).sort((a, b) => b[1] - a[1]).map(([d]) => d);
+    if (!defauts.length) continue;
+    // Beaucoup de joueurs et un défaut net : c'est là qu'une amélioration profite au plus de monde.
+    const gain = Math.sqrt(j.parties) * defauts.reduce((n, d) => n + notes[d], 0);
+    if (!choix || gain > choix.gain || (gain === choix.gain && j.id < choix.id)) choix = { id: j.id, defauts, gain };
+  }
+  return choix && { id: choix.id, defauts: choix.defauts };
+}

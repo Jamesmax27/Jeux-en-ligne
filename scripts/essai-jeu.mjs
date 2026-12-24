@@ -18,6 +18,8 @@
 //    gestes, et écrit dans captures/<id>/essais/ :
 //      planche.png   8 images entre --de et --a (par défaut les 4 dernières secondes), avec leur heure ;
 //      fin.png       la dernière image en grand, avec une grille de 0 à 1 pour viser.
+//    --version a : joue captures/versions/<id>/a/index.html (deux versions d'un jeu comparées à l'aveugle,
+//    docs/boucle/amelioration.md) ; les images vont alors dans captures/<id>/essais-a/.
 //    Affiche les boutons visibles (texte et position), les fins de partie signalées par le jeu
 //    (gagné ou perdu, et quand) et les erreurs JavaScript.
 //    Gestes : liste JSON ; t en secondes depuis le début de la partie, positions de 0 à 1
@@ -124,7 +126,7 @@ export function lireNiveaux(texte, nombre) {
 // Navigateur et page du jeu
 // --------------------------------------------------------------------------
 
-async function lancerNavigateur() {
+export async function lancerNavigateur() {
   let playwright;
   try { playwright = await import('playwright'); } catch { throw Object.assign(new Error('Playwright absent (npm install --no-save playwright)'), { panne: true }); }
   try {
@@ -161,13 +163,13 @@ function sansDessin(tout) {
   CanvasRenderingContext2D.prototype.getImageData = function (...a) { if (this.canvas && this.canvas.isConnected) permis = false; return lire.apply(this, a); };
 }
 
-async function servir(html) {
+export async function servir(html) {
   const serveur = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(html); });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   return { adresse: `http://127.0.0.1:${serveur.address().port}/`, fermer: () => new Promise((ok) => { serveur.closeAllConnections?.(); serveur.close(ok); }) };
 }
 
-async function ouvrir(navigateur, adresse, { ecran, graine, sauvegardes = {}, essai = 0 }) {
+export async function ouvrir(navigateur, adresse, { ecran, graine, sauvegardes = {}, essai = 0 }) {
   const contexte = await navigateur.newContext({
     viewport: { width: ecran.largeur, height: ecran.hauteur }, deviceScaleFactor: 1,
     isMobile: ecran.tactile, hasTouch: ecran.tactile, locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block',
@@ -218,6 +220,28 @@ function pointeurs(jeu, cdp, ecran) {
   };
 }
 
+/** Boutons touchés comme un joueur, et passage de l'écran titre à la partie (« Jouer », puis « Continuer »). */
+export async function commandes(jeu, ecran) {
+  const cdp = await jeu.contexte.newCDPSession(jeu.page);
+  const doigt = pointeurs(jeu, cdp, ecran);
+  const taper = async (el) => { const ev = { d: 999, x: el.x / ecran.largeur, y: el.y / ecran.hauteur }; await doigt.bas(ev); await jeu.souffle(); await jeu.avancer(4); await doigt.haut(ev); await jeu.souffle(); };
+  const cliquer = async (textes, attente = 1.5) => {
+    for (let t = 0; t <= attente; t += 0.1) {
+      for (const texte of textes) { const [el] = await jeu.boutons({ texte }); if (el) { await taper(el); return texte; } }
+      await jeu.avancer(6);
+    }
+    return null;
+  };
+  const demarrer = async (reprendre) => {
+    const jouer = await cliquer(['Jouer', 'Commencer', "C'est parti", 'Démarrer', 'Partir', 'Go']);
+    if (reprendre) await jeu.avancer(12);
+    const continuer = reprendre ? await cliquer(['Continuer']) : null;
+    await jeu.avancer(6);
+    return { jouer, continuer };
+  };
+  return { cdp, doigt, taper, cliquer, demarrer };
+}
+
 // --------------------------------------------------------------------------
 // 1. Jouer des gestes
 // --------------------------------------------------------------------------
@@ -229,24 +253,13 @@ async function jouer(navigateur, adresse, id, o) {
   const a = Math.min(duree, o.a ?? duree), de = Math.max(0, Math.min(a, o.de ?? a - 4));
   const sauvegardes = o.niveau > 1 ? { [`save_${id}`]: JSON.stringify({ v: 1, niveau: o.niveau, score: 0, options: {} }) } : {};
   const jeu = await ouvrir(navigateur, adresse, { ecran, graine: o.graine, sauvegardes });
-  const cdp = await jeu.contexte.newCDPSession(jeu.page);
-  const doigt = pointeurs(jeu, cdp, ecran);
-  const taper = async (el) => { const ev = { d: 999, x: el.x / ecran.largeur, y: el.y / ecran.hauteur }; await doigt.bas(ev); await jeu.souffle(); await jeu.avancer(4); await doigt.haut(ev); await jeu.souffle(); };
-  const cliquer = async (textes, attente = 1.5) => {
-    for (let t = 0; t <= attente; t += 0.1) {
-      for (const texte of textes) { const [el] = await jeu.boutons({ texte }); if (el) { await taper(el); return texte; } }
-      await jeu.avancer(6);
-    }
-    return null;
-  };
+  const { cdp, doigt, taper, demarrer } = await commandes(jeu, ecran);
   // Jusqu'en pleine partie : « Jouer », puis « Continuer » (sauvegarde du niveau demandé).
   await jeu.avancer(60);
-  const demarrage = [];
   if (!o.titre) {
-    demarrage.push(await cliquer(['Jouer', 'Commencer', "C'est parti", 'Démarrer', 'Partir', 'Go']));
-    if (o.niveau > 1) { await jeu.avancer(12); demarrage.push(await cliquer(['Continuer'])); if (!demarrage[1]) remarques.push('fenêtre « Continuer » absente : le jeu a peut-être démarré au niveau 1'); }
-    if (!demarrage[0]) remarques.push('aucun bouton « Jouer » trouvé : le temps 0 est l\'écran titre');
-    await jeu.avancer(6);
+    const { jouer: lance, continuer } = await demarrer(o.niveau > 1);
+    if (o.niveau > 1 && !continuer) remarques.push('fenêtre « Continuer » absente : le jeu a peut-être démarré au niveau 1');
+    if (!lance) remarques.push('aucun bouton « Jouer » trouvé : le temps 0 est l\'écran titre');
   }
   await jeu.avancer(2, true);   // première image dessinée
   const depart = (await jeu.etat()).t;
@@ -278,7 +291,7 @@ async function jouer(navigateur, adresse, id, o) {
   const boutons = (await jeu.boutons()).slice(0, 25).map((b) => ({ texte: b.texte || b.id || b.classe, x: +(b.x / ecran.largeur).toFixed(3), y: +(b.y / ecran.hauteur).toFixed(3), largeur: b.l, hauteur: b.h }));
   await jeu.contexte.close();
   return {
-    duree, images, derniere, boutons, remarques, demarrage, sons,
+    duree, images, derniere, boutons, remarques, sons,
     fins: etat.fins.map((f) => ({ t: +((f.t - depart) / 1000).toFixed(2), gagne: f.gagne, niveau: f.niveau })),
     erreurs: [...new Set([...jeu.erreurs, ...etat.erreurs])].slice(0, 5),
   };
@@ -358,20 +371,24 @@ async function prouver(navigateur, adresse, ecran, niveaux, essais, delai) {
 
 // --------------------------------------------------------------------------
 
+/** Fichier du jeu : celui du dépôt, ou une version préparée par scripts/ameliorer-jeu.mjs. */
+const fichierDe = (o) => (o.version ? path.join(RACINE, 'captures', 'versions', o.id, o.version, 'index.html') : path.join(RACINE, 'games', o.id, 'index.html'));
+
 function lireArguments(args) {
-  const o = { ecran: '', graine: 1, niveau: 1, gestes: [], essais: 3, delai: DELAI_S };
+  const o = { ecran: '', graine: 1, niveau: 1, gestes: [], essais: 3, delai: DELAI_S, version: '' };
   const nombre = (v, nom) => { const n = Number(v); if (!Number.isFinite(n)) throw new ErreurEssai(`${nom} : nombre attendu`); return n; };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--niveaux') { o.niveaux = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : ''; }
     else if (a === '--gestes') o.fichier = args[++i];
     else if (a === '--ecran') o.ecran = args[++i];
+    else if (a === '--version') { o.version = String(args[++i] || ''); if (!/^[a-z0-9]{1,12}$/.test(o.version)) throw new ErreurEssai(`version illisible : « ${o.version} »`); }
     else if (a === '--titre') o.titre = true;       // rester sur l'écran titre
     else if (['--niveau', '--duree', '--de', '--a', '--graine', '--essais', '--delai'].includes(a)) o[a.slice(2)] = nombre(args[++i], a);
     else if (a.startsWith('--')) throw new ErreurEssai(`option inconnue : ${a}`);
     else if (!o.id) o.id = a;
   }
-  if (!o.id || !/^[a-z0-9-]+$/.test(o.id) || !existsSync(path.join(RACINE, 'games', o.id, 'index.html'))) throw new ErreurEssai(`jeu introuvable : « ${o.id || ''} » (usage en tête du fichier)`);
+  if (!o.id || !/^[a-z0-9-]+$/.test(o.id) || !existsSync(fichierDe(o))) throw new ErreurEssai(`jeu introuvable : « ${o.id || ''}${o.version ? `, version ${o.version}` : ''} » (usage en tête du fichier)`);
   if (!o.ecran) o.ecran = derogation(o.id).paysage ? 'paysage' : 'telephone';
   if (!ECRANS[o.ecran]) throw new ErreurEssai(`écran inconnu : ${o.ecran} (telephone, ordinateur ou paysage)`);
   return o;
@@ -379,8 +396,9 @@ function lireArguments(args) {
 
 async function principal(args) {
   const o = lireArguments(args);
-  const html = await readFile(path.join(RACINE, 'games', o.id, 'index.html'));
-  const dossier = path.join(RACINE, 'captures', o.id, 'essais');
+  const html = await readFile(fichierDe(o));
+  const essais = o.version ? `essais-${o.version}` : 'essais';
+  const dossier = path.join(RACINE, 'captures', o.id, essais);
   await mkdir(dossier, { recursive: true });
   if (o.fichier) {
     let texte;
@@ -408,8 +426,8 @@ async function principal(args) {
     }
     const r = await jouer(navigateur, serveur.adresse, o.id, o);
     await composer(navigateur, dossier, r, ECRANS[o.ecran]);
-    const ici = `captures/${o.id}/essais`;
-    console.log(`${o.id}, niveau ${o.niveau}, ${r.duree.toFixed(1)} s de jeu (${o.ecran}). Images : ${ici}/planche.png (de ${r.images[0]?.t.toFixed(1)} à ${r.images.at(-1)?.t.toFixed(1)} s), ${ici}/fin.png (grille).`);
+    const ici = `captures/${o.id}/${essais}`;
+    console.log(`${o.id}${o.version ? ` (version ${o.version})` : ''}, niveau ${o.niveau}, ${r.duree.toFixed(1)} s de jeu (${o.ecran}). Images : ${ici}/planche.png (de ${r.images[0]?.t.toFixed(1)} à ${r.images.at(-1)?.t.toFixed(1)} s), ${ici}/fin.png (grille).`);
     console.log(r.fins.length ? `Fins de partie : ${r.fins.map((f) => `${f.gagne ? 'GAGNÉ' : 'PERDU'} à ${f.t} s (niveau ou score ${f.niveau})`).join(' ; ')}` : 'Partie en cours : aucune fin signalée.');
     console.log(`Boutons visibles : ${r.boutons.map((b) => `« ${b.texte} » [${b.x}, ${b.y}] ${b.largeur}×${b.hauteur}`).join(' ; ') || 'aucun'}`);
     if (r.sons) console.log(`Sons demandés : ${Object.entries(r.sons).map(([nom, n]) => `${nom} ×${n}`).join(', ') || 'aucun (le jeu est muet)'}`);

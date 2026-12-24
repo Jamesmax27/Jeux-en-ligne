@@ -11,6 +11,7 @@ Les paramètres de la nuit (nombre de concepts par catégorie, saisons et tendan
 3. `node scripts/idees.mjs catalogue` : tous les jeux publiés. Ne lis pas les dossiers de `games/`.
 4. `node scripts/idees.mjs ecartees` : concepts déjà refusés et jeux ratés, **avec la raison**. C'est ta meilleure source : elle dit ce que le jury n'aime pas.
 5. `idees.json` (déjà prévues) et `node scripts/idees.mjs archive` (déjà réalisées).
+6. `.joueurs/resume.md`, s'il existe : ce que font et disent les vrais joueurs du site, famille par famille, et les jeux les mieux et les moins bien notés. Cherche **pourquoi** : quand on part d'une famille dans les 10 premières secondes, ce n'est pas la famille qu'il faut éviter, c'est ce début-là. Une famille aimée dont on relance peu les parties mérite un concept où rater donne envie de recommencer. Ne recopie jamais un jeu bien noté : prends ce qui le rend bon.
 
 ## 2. Comment trouver un bon concept
 

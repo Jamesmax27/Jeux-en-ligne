@@ -4,7 +4,7 @@
 
 Une fois par nuit (programmée à 1 h 17 du matin à Paris en hiver, 2 h 17 en été ; GitHub la lance souvent plus tard), GitHub lance la **boucle de nuit**, sans votre ordinateur. Chaque passage suit 5 étapes :
 
-1. **Concours d'idées** : la boucle garde 3 idées retenues d'avance dans chacune de vos trois catégories (13 ans et +, tout public solo, tout public multijoueur). S'il en manque, un **directeur créatif** (Claude) propose des concepts d'après `docs/formules-qui-marchent.md`, vos familles préférées et la liste des idées déjà ratées ; un **éditeur** les critique, jette les faibles et retravaille les autres ; puis **trois juges** les notent et les classent sans se lire : un joueur, un concepteur de jeux, l'éditeur du catalogue. Une idée est retenue avec 7,5 sur 10 de moyenne et une place dans la moitié haute de sa catégorie. Les autres sont rangées dans `idees-ecartees.json` avec la raison, et ne sont plus reproposées. Vos propres idées ne sont pas filtrées.
+1. **Concours d'idées** : la boucle garde 3 idées retenues d'avance dans chacune de vos trois catégories (13 ans et +, tout public solo, tout public multijoueur). S'il en manque, un **directeur créatif** (Claude) propose des concepts d'après `docs/formules-qui-marchent.md`, vos familles préférées, ce que font vraiment vos joueurs (quelles familles de jeux ils ouvrent, relancent ou quittent) et la liste des idées déjà ratées ; un **éditeur** les critique, jette les faibles et retravaille les autres ; puis **trois juges** les notent et les classent sans se lire : un joueur, un concepteur de jeux, l'éditeur du catalogue. Une idée est retenue avec 7,5 sur 10 de moyenne et une place dans la moitié haute de sa catégorie. Les autres sont rangées dans `idees-ecartees.json` avec la raison, et ne sont plus reproposées. Vos propres idées ne sont pas filtrées.
 2. **Choix** : 2 idées au plus passent « en cours » : d'abord celles de votre page privée `/idees` (la plus ancienne en tête ; y compris les propositions des visiteurs que vous y avez acceptées), puis vos autres idées (source `humain`), dans l'ordre de la liste, puis celles de l'agent. Vos idées restent toujours prioritaires. Viennent ensuite les idées de l'agent, de la meilleure note à la moins bonne : **un jeu 13+ et un jeu tout public**, ce dernier solo une nuit, multijoueur la nuit suivante. Si aucune idée n'est assez bonne, la nuit ne produit aucun jeu. Même chose si la boucle a déjà utilisé sa part de votre abonnement cette semaine (voir « Consommation » en bas de page).
 3. **Prototype** : un agent par jeu, en même temps. Chacun écrit un cahier de conception, puis code seulement **trois niveaux** (un début, un milieu, un niveau avancé), avec les vrais dessins, sons et effets. Il peut partir des **ateliers communs** (dossier `moteurs/`) : une base en 3D ou en 2D avec lumière, décors, personnages expressifs et particules, plus une soixantaine de bruitages et quinze styles de musique. Un second agent, le **testeur**, n'a rien vu du travail : il joue au jeu dans un navigateur, geste par geste, puis lui donne une note de plaisir et une note de beauté. À partir de 7 et 6,5, le jeu continue. Sinon, le créateur a **une** reprise, d'après les remarques du testeur, puis le testeur rejoue. Encore trop moyen : le jeu est **abandonné** la nuit même et l'idée ne revient plus (raison gardée dans `idees-ecartees.json`).
 4. **Fabrication** : le prototype retenu devient un jeu complet. L'agent ajoute les autres niveaux, prouve que **chaque niveau peut être gagné** (le jeu contient un joueur automatique qui passe par les mêmes commandes que vous ; un robot le regarde jouer tous les niveaux), se relit avec la grille de plaisir et de beauté (`docs/boucle/exigences.md`), puis écrit les **textes de la page du jeu** d'après le jeu fini (titre et description pour Google, « À propos du jeu », « Comment jouer », compétences, texte de la jaquette), les traduit avec le reste du jeu, les contrôle (`scripts/regles-seo.mjs`, puis `scripts/verifier-seo.mjs`) et ouvre une **pull request**. La fiche du jeu reprend le genre, les univers et l'âge de l'idée. Pour un jeu multijoueur en temps réel, l'agent part d'un modèle annoté (`docs/gabarit-temps-reel.md`) et fait jouer de vraies parties à plusieurs dans un navigateur avant d'ouvrir la pull request. Avant la pull request, un contrôle final rejoue le jeu et vérifie le référencement : s'il refuse le jeu, l'agent le **répare une fois** d'après le rapport, puis le contrôle est refait, et la pull request ne s'ouvre que s'il passe (avant décembre 2026, tout le travail de la nuit était perdu). La description de la pull request indique si le référencement est conforme ; s'il ne l'est toujours pas, elle est ouverte quand même et c'est la vérification qui refusera le jeu. Rien n'est encore en ligne.
@@ -181,6 +181,22 @@ Ce qui se passe ensuite :
 - Vos propres idées passent toujours en premier. Un jeu à la fois multijoueur, 13+ et de saison compte dans chacun des nombres.
 - L'onglet **« Stats »** de `/idees` a une colonne « Inspiration » et compare les lancements de ces jeux à ceux des autres.
 
+## Chaque dimanche : un jeu déjà publié est amélioré
+
+Le dimanche vers 14 h (parfois plus tard, selon GitHub), un second programme, **Améliorer un jeu (chaque semaine)**, reprend un jeu en ligne. Il s'occupe de tout, comme vous l'avez choisi le 23 décembre 2026 :
+
+1. Il choisit un jeu **assez joué, plutôt aimé, mais avec un défaut net** d'après les chiffres de vos joueurs : on le quitte dans les premières secondes, on ne relance pas, on s'arrête avant la fin… Jamais un jeu à plusieurs, ni un de vos gros jeux (Marmoria, Terres Cubiques…), ni un jeu déjà repris dans les 6 derniers mois.
+2. Un testeur y joue, un développeur le retravaille sans changer son principe, ses niveaux ni son titre, puis tous les contrôles habituels repassent. Un contrôle en plus vérifie que **personne ne perd sa partie** : une sauvegarde de l'ancienne version doit se reprendre avec la nouvelle.
+3. Un autre testeur joue aux deux versions **sans savoir laquelle est la nouvelle**. Elle n'est publiée que s'il la préfère clairement. Dans le doute, la version en ligne reste.
+
+Le résultat est noté dans `ameliorations.json`. La variable `FUSION_AUTO` = `non` vaut aussi ici : la pull request attend alors votre accord. Consommation : comprise dans les 25 % de la boucle.
+
+- **Choisir le jeu vous-même** : Actions → **Améliorer un jeu (chaque semaine)** → **Run workflow**, avec le nom du dossier du jeu (ex. `vallee-des-clans`).
+- **Arrêter** : même page, menu « … » → **Disable workflow**.
+- **Revenir en arrière** : ouvrez la pull request fusionnée, bouton **Revert**, puis fusionnez la pull request que GitHub propose. L'ancienne version revient chez tous les joueurs à leur prochaine visite, avec leur progression.
+
+---
+
 ## Proposer une idée depuis mon téléphone
 
 Un formulaire GitHub ajoute l'idée à `idees.json` tout seul, sans ordinateur.
@@ -254,6 +270,7 @@ Bon à savoir :
 | Changer la part de l'abonnement que la boucle peut utiliser | Variable `QUOTA_BOUCLE` = un nombre de `1` à `100` (25 par défaut : 25 % de la semaine) |
 | Changer de modèle ou de niveau de réflexion | Variables `MODELE_BOUCLE` (ex. `claude-opus-5-6`) et `EFFORT_BOUCLE` (`low`, `medium`, `high`, `xhigh`, `max`) ; absentes : Opus 5.6 et `xhigh` |
 | Voir ce que la boucle a consommé | Résumé du passage (onglet Actions), tableau « Quota Claude » |
+| Faire améliorer un jeu publié | Actions → Améliorer un jeu (chaque semaine) → Run workflow, avec le nom de son dossier (ou rien : elle choisit) |
 | Mettre la boucle en pause | Actions → Créer des jeux (boucle de nuit) → menu « … » → **Disable workflow** |
 | Comprendre un échec | Actions → cliquer sur le passage en rouge → lire l'étape en échec |
 | Vérifier `idees.json` sur mon PC | `npm run idees` |

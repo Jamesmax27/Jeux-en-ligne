@@ -110,7 +110,9 @@ const choixSalle = (m) => {
   return s;
 };
 const PING_RECHERCHE_MS = 20000;    // battement de la connexion de recherche (salon privé : attente de plusieurs minutes)
-const LOT_MS = 100;                 // relais : les ordres d'un joueur partent groupés, un message toutes les 100 ms au plus
+const LOT_MS = 100;                 // relais : temps minimal entre deux messages d'ordres, si le serveur n'annonce pas le sien (lotMs)
+const LOT_MS_MIN = 50;              // le plus court temps accepté (le Duel annonce 50 : multijoueur/src/temps-reel/duel.js)
+const LOT_GROUPE_MS = 5;            // les ordres d'une même image du jeu (position, puis tir) arrivent un par un : on les réunit
 const LOT_MAX = 2000;               // caractères d'un lot d'ordres (le Duel refuse un message de plus de 2 500)
 const LOT_ORDRES = 50;              // ordres d'un lot, au plus (le Duel en lit 60)
 
@@ -119,6 +121,38 @@ const LOT_ORDRES = 50;              // ordres d'un lot, au plus (le Duel en lit 
 export function texteSim(html) {
   const m = RE_SIM.exec(String(html || ''));
   return m ? m[1].replace(/\r\n/g, '\n').trim() : null;
+}
+
+// Ordres groupés d'un jeu d'action, en relais ({ t: 'ol', l: [[seq, ordre], …] }, ou { t: 'o' } pour un seul).
+// Un ordre isolé part TOUT DE SUITE (5 ms, le temps de réunir ceux de la même image) ; s'ils s'enchaînent, un
+// message par « rythme » au plus, avec tous les ordres arrivés entre-temps. Un jeu d'action envoie des dizaines
+// d'ordres par seconde (position, tirs) : sans cela, chaque ordre serait un message facturé (1/20 de requête) et
+// le Duel fermerait la connexion (DEBIT_MAX). Seulement pour un jeu dont le tick fait moins de 100 ms.
+// rythme : lotMs de « bienvenue » ; absent (Worker d'avant) ou illisible → 100 ms, que tous les Worker acceptent.
+// Exportée pour les tests (fausse horloge) et sources/arene-du-vide/outils/essai-reseau.mjs.
+export function creerLot({ envoyer, maintenant = () => performance.now(), armer = (f, ms) => setTimeout(f, ms), desarmer = (id) => clearTimeout(id) }) {
+  let lot = [], taille = 0, minuteur = 0, dernier = -Infinity, ms = LOT_MS;
+  const oublier = () => { desarmer(minuteur); minuteur = 0; lot = []; taille = 0; };
+  const vider = () => {
+    const l = lot;
+    oublier();
+    if (!l.length) return;
+    dernier = maintenant();
+    envoyer(l.length === 1 ? { t: 'o', seq: l[0][0], o: l[0][1] } : { t: 'ol', l });
+  };
+  return {
+    rythme(annonce) { ms = Number.isInteger(annonce) ? Math.min(LOT_MS, Math.max(LOT_MS_MIN, annonce)) : LOT_MS; return ms; },
+    ajouter(seq, o) {
+      const t = JSON.stringify(o).length + 12;
+      if (lot.length && (taille + t > LOT_MAX || lot.length >= LOT_ORDRES)) vider();
+      lot.push([seq, o]);
+      taille += t;
+      if (minuteur) return;
+      minuteur = armer(vider, Math.max(LOT_GROUPE_MS, Math.ceil(dernier + ms - maintenant())));
+    },
+    vider,
+    oublier,
+  };
 }
 
 async function empreinte(texte) {
@@ -181,13 +215,13 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
   };
 
   function nouvelle() {
-    return {
+    const q = {
       phase: 'recherche',             // recherche | duel | jeu | secours
       wsR: null, wsD: null,
       liens: new Map(),               // pair-à-pair : camp → lien (pair horloge : un par joueur ; sinon : le camp 0)
       camp: 0, duel: null, jeton: null, graine: 0, config: null, humains: [0, 1], systeme: 2,
       tickMs: TR.REGLAGES.tickMs, delai: TR.REGLAGES.delaiEntree,   // rythme de la simulation du jeu (op « chercher »)
-      lots: false, lot: [], lotTaille: 0, minuteurLot: 0,           // ordres groupés (relais, si le Duel les accepte)
+      lots: false, lot: null,         // ordres groupés (relais, si le Duel les accepte)
       mode: null, cad: null, minuteurCad: 0, t0: 0, kDebut: 0,
       jeuPret: false, demarre: false, fini: false,
       dernierK: 0, recents: [], hashesMoi: new Map(),
@@ -200,6 +234,8 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
       debutReco: 0, essai: 0, minuteurReco: 0, minuteurGel: 0,
       minuteurs: [],
     };
+    q.lot = creerLot({ envoyer: (m) => { if (p === q && q.mode === 'relais' && !q.coupe) envoyerD(m); } });
+    return q;
   }
 
   // Lien direct avec un autre appareil (pair-à-pair).
@@ -228,7 +264,7 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
     clearInterval(q.minuteurCad);
     clearTimeout(q.minuteurReco);
     clearTimeout(q.minuteurGel);
-    clearTimeout(q.minuteurLot);
+    q.lot.oublier();
     for (const ws of [q.wsR, q.wsD]) {
       if (!ws) continue;
       ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
@@ -557,6 +593,7 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
     switch (m.t) {
       case 'bienvenue':
         q.lots = m.lots === true;      // ce serveur accepte les ordres groupés (message « ol »)
+        q.lot.rythme(m.lotMs);         // et le temps minimal entre deux messages qu'il supporte
         // Première connexion : le relais a pu être décidé avant notre arrivée (annonce manquée).
         if (!reprise) { if (m.mode === 'relais' && !q.mode) surDuel({ t: 'mode', mode: 'relais' }, false); return; }
         journal('reconnecté au serveur', `(mode ${m.mode || 'aucun'})`);
@@ -833,29 +870,6 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
     q.attenteSnapPairs.clear();
   }
 
-  // Relais : les ordres partent groupés ({ t: 'ol', l: [[seq, ordre], …] }), un message toutes les
-  // LOT_MS au plus. Un jeu d'action envoie des dizaines d'ordres par seconde (position, tirs) : sans
-  // cela, chaque ordre serait un message facturé (1/20 de requête) et le Duel fermerait la connexion
-  // (150 messages par 10 s au plus). Le serveur dit s'il les accepte (« bienvenue », lots). Seulement
-  // pour un jeu dont le tick fait moins de 100 ms : les jeux de stratégie envoient leurs ordres un par un.
-  function ajouterAuLot(seq, o) {
-    const q = p;
-    const taille = JSON.stringify(o).length + 12;
-    if (q.lot.length && (q.lotTaille + taille > LOT_MAX || q.lot.length >= LOT_ORDRES)) viderLot();
-    q.lot.push([seq, o]);
-    q.lotTaille += taille;
-    if (!q.minuteurLot) q.minuteurLot = setTimeout(() => { if (p === q) viderLot(); }, LOT_MS);
-  }
-  function viderLot() {
-    const q = p;
-    clearTimeout(q.minuteurLot);
-    q.minuteurLot = 0;
-    if (!q.lot.length) return;
-    const l = q.lot;
-    q.lot = []; q.lotTaille = 0;
-    if (q.mode === 'relais' && !q.coupe) envoyerD(l.length === 1 ? { t: 'o', seq: l[0][0], o: l[0][1] } : { t: 'ol', l });
-  }
-
   // --- 4. Pair-à-pair coupé (un joueur perd le pair horloge) : secours par le Duel
 
   function surPerteP2P(raison) {
@@ -904,8 +918,9 @@ export function brancherTempsReel({ jeu, html, cadre, ticket, nommer }) {
           if (q.mode === 'p2p' && q.camp === 0 && q.cad) q.cad.recevoir(0, d.seq, d.o);
           else if (q.mode === 'p2p' && q.camp !== 0) envoyerPair({ t: 'o', seq: d.seq, o: d.o });
           else if (q.mode === 'relais' && JSON.stringify(d.o).length < MESSAGE_MAX) {
-            // Jeu d'action (tick de moins de 100 ms) : ordres groupés ; les autres jeux : un par un, comme avant.
-            if (q.lots && q.tickMs < 100) ajouterAuLot(d.seq, d.o); else envoyerD({ t: 'o', seq: d.seq, o: d.o });
+            // Jeu d'action (tick de moins de 100 ms) : ordres groupés si le serveur les accepte (creerLot) ;
+            // les autres jeux (stratégie) : un par un, comme avant.
+            if (q.lots && q.tickMs < 100) q.lot.ajouter(d.seq, d.o); else envoyerD({ t: 'o', seq: d.seq, o: d.o });
           }
           return;
         }

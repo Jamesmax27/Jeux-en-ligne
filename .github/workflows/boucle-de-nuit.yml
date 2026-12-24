@@ -268,6 +268,18 @@ jobs:
           path: .inspirations/historique.json
           key: inspirations-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # Ce que font et disent les joueurs (scripts/joueurs.mjs) : appréciations par famille de jeux, sans aucun nombre de
+      # parties, et votes déjà publics. Lu par le directeur créatif, l'éditeur et le juge « éditeur du catalogue ».
+      - name: Ce que disent les joueurs
+        if: steps.compte.outputs.total != '0'
+        continue-on-error: true   # sans ce résumé, le concours a lieu comme avant
+        env:
+          STATS_SECRET: ${{ secrets.STATS_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          node scripts/joueurs.mjs resumer
+          if [ -f .joueurs/resume.md ]; then sha256sum .joueurs/resume.md >> "$RUNNER_TEMP/empreintes.txt"; fi
+
       - name: Le directeur créatif propose des concepts
         if: steps.compte.outputs.total != '0'
         continue-on-error: true   # sans nouveaux concepts, la boucle continue avec les idées de la file
@@ -2892,7 +2904,7 @@ jobs:
 
       # Pull requests réparées (ou modifiées) depuis leur vérification : un passage de vérification seule (0 jeu) est
       # relancé ; il attend la fin de celui-ci (même groupe de concurrence). Mais GitHub annulerait un passage déjà en
-      # attente dans ce groupe (boucle de nuit, rattrapage des affiches) pour le remplacer : dans ce cas, rien n'est
+      # attente dans ce groupe (boucle de nuit, rattrapage des affiches, amélioration de la semaine) pour le remplacer : dans ce cas, rien n'est
       # relancé, et la pull request est revérifiée au passage suivant de la boucle.
       - name: Revérifier aussitôt les pull requests réparées
         if: ${{ !cancelled() && steps.fusions.outputs.reverifier == 'oui' }}
@@ -2904,7 +2916,7 @@ jobs:
             for (const status of ['queued', 'pending', 'waiting', 'requested']) {
               const { data } = await github.rest.actions.listWorkflowRunsForRepo({ ...context.repo, status, per_page: 100 });
               enAttente.push(...data.workflow_runs.filter((r) => r.id !== context.runId
-                && /\/(boucle-de-nuit|rattrapage-affiches)\.yml$/.test(r.path || '')));
+                && /\/(boucle-de-nuit|rattrapage-affiches|ameliorer-jeu)\.yml$/.test(r.path || '')));
             }
             if (enAttente.length) {
               core.notice(`Un passage attend déjà (${enAttente.map((r) => r.name).join(', ')}) : pas de relance ; les pull requests réparées seront revérifiées au passage suivant de la boucle.`);

@@ -98,7 +98,7 @@ Demande du propriétaire : « améliorer le jeu graphiquement et en termes de r�
 
 ### Réactivité
 
-- **Position envoyée 20 fois par seconde** au lieu de 10 (`PRED.envoi`, `jeu/50-partie.js`) : en pair-à-pair, les autres appareils reçoivent une position à chaque tick. En relais, le moteur commun groupe les ordres toutes les 100 ms (`LOT_MS`) : les positions arrivent par deux, aucune n'est perdue. Débit mesuré : 82 messages au plus par fenêtre de 10 s (73 en version 1, limite du Duel 150).
+- **Position envoyée 20 fois par seconde** au lieu de 10 (`PRED.envoi`, `jeu/50-partie.js`) : en pair-à-pair, les autres appareils reçoivent une position à chaque tick. En relais, le lanceur commun groupait les ordres toutes les 100 ms : les positions arrivaient par deux, aucune n'était perdue (82 messages au plus par fenêtre de 10 s ; 73 en version 1). Depuis le même jour, elles partent une par une, comme en pair-à-pair (`docs/cadrage-temps-reel.md`, section 31).
 - **Autres pilotes sans retard ni saut** (`majAutres`) : on dessine la cible (dernière position reçue prolongée par la vitesse pour un vrai joueur, 0,15 s au plus ; entre les deux derniers ticks pour un robot) plus un écart qui s'efface en 80 ms (`EFFACE`). À chaque nouvelle position, l'écart absorbe le saut, puis le pilote rejoint la vraie position sans à-coup ; la vitesse de marche n'est pas comptée l'image du saut. Au-delà de 3,5 m (portail, réapparition), recalage net avec l'effet du portail. Même chose pour l'angle de visée.
 - **Saut gardé 0,14 s** (un appui juste avant de toucher le sol fait sauter à l'atterrissage) et **saut de bord** de 0,1 s (on saute encore juste après avoir quitté une plateforme, sans tremplin ni portail).
 - **Tir gardé 160 ms** (`APPUI_GARDE`, `jeu/40-commandes.js`) : un clic, une touche ou un toucher trop bref entre deux images, ou pendant le temps de recharge, part dès que l'arme est prête. Le clic droit et F (ou E) font pareil pour la boule.
@@ -126,12 +126,12 @@ Demande du propriétaire : « améliorer le jeu graphiquement et en termes de r�
 ### Outils
 
 - `outils/mesure.mjs` : temps de travail par image dans Edge visible (`--qualite`, `--l --h`, `--telephone`, `--apercu n` ou `--defi n`, `--secondes`, `--cpu`, `--page <fichier>` pour comparer avec une autre version).
-- `outils/essai-reseau.mjs --envoi <ms>` : intervalle d'envoi des positions (50 par défaut, comme le jeu).
+- `outils/essai-reseau.mjs --envoi <ms>` : intervalle d'envoi des positions (50 par défaut, comme le jeu) ; `--ancien` : groupe les ordres comme avant le 23 décembre 2026 (toutes les 100 ms). L'essai donne aussi le délai entre l'ordre et son arrivée dans la simulation.
 - `window.ADV_QUALITE` (lu seulement avec `JEL_DEBUG`, posé par `vues.mjs` et `mesure.mjs`) : impose un niveau de qualité et coupe la baisse automatique ; `ADV_TEST.qualite()` donne le niveau, l'échelle et le rendu logiciel ; `ADV_TEST.autres()` donne, pour chaque pilote, la position dessinée, la position visée, l'écart qui s'efface et la position de la simulation.
 
 ### Pour plus tard (pas fait)
 
-- En relais, le moteur commun n'envoie les ordres groupés que toutes les 100 ms (`LOT_MS` de `public/temps-reel/lanceur.js`) : descendre à 50 ms rendrait le relais aussi fluide que le pair-à-pair pour ce jeu, mais touche le serveur commun et le débit de tous les jeux (pull request à part, sur décision du propriétaire).
+- Envoi plus rapide des ordres en relais : fait le 23 décembre 2026 pour tous les jeux d'action (`docs/cadrage-temps-reel.md`, section 31).
 - Reste pour le propriétaire : essai sur de vrais téléphones et ordinateurs (souris brute, sensation du champ de vision, fluidité à 8), accord écrit pour fusionner.
 
 ## 9. Version 3 : arènes intérieures, sons, impacts, parties de 3 minutes, cinématique (23 décembre 2026)
