@@ -54,7 +54,8 @@ export function resumer(messages, agent, maintenant = Date.now()) {
   return {
     agent,
     session: resultat.session_id || liste.find((m) => m?.session_id)?.session_id || '',
-    modele: Object.keys(resultat.modelUsage || {})[0] || '',
+    // Le modèle qui a fait le travail : Claude Code en appelle parfois un petit, nommé en premier, pour un détail.
+    modele: Object.entries(resultat.modelUsage || {}).sort((x, y) => (y[1].costUSD || 0) - (x[1].costUSD || 0))[0]?.[0] || '',
     tours: resultat.num_turns || 0,
     minutes: arrondi((resultat.duration_ms || 0) / 60000),
     cout: arrondi(resultat.total_cost_usd || 0, 2),
