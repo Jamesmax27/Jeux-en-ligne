@@ -33,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 export const BUDGET = 25;             // % de la semaine
 // Mesuré du 20 au 23 décembre 2026 : 173 $ équivalents pour 5 points en 4 passages. À refaire si l'abonnement change.
 export const COUT_PAR_POINT = 35;
-export const COUT_JEU = 45;           // $ équivalents d'un jeu tant que l'historique n'en a mesuré aucun
+export const COUT_JEU = 70;           // $ équivalents d'un jeu tant que l'historique n'en a mesuré aucun (mesuré le 24 décembre 2026 sur quatre jeux : 50 à 75 en solo, 90 en temps réel)
 export const SEMAINE_PLEINE = 0.93;   // tout le compte : au-delà, un jeu commencé risque d'être coupé en route
 const HISTORIQUE_JOURS = 35;
 const JOUR = 24 * 3600 * 1000;
@@ -54,7 +54,8 @@ export function resumer(messages, agent, maintenant = Date.now()) {
   return {
     agent,
     session: resultat.session_id || liste.find((m) => m?.session_id)?.session_id || '',
-    modele: Object.keys(resultat.modelUsage || {})[0] || '',
+    // Le modèle qui a fait le travail : Claude Code en appelle parfois un petit, nommé en premier, pour un détail.
+    modele: Object.entries(resultat.modelUsage || {}).sort((x, y) => (y[1].costUSD || 0) - (x[1].costUSD || 0))[0]?.[0] || '',
     tours: resultat.num_turns || 0,
     minutes: arrondi((resultat.duration_ms || 0) / 60000),
     cout: arrondi(resultat.total_cost_usd || 0, 2),

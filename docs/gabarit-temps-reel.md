@@ -28,6 +28,7 @@ Ordre des blocs dans la page :
 - Pose `"temps_reel": true` dans `game.json` **avant** le premier `node scripts/i18n-jeu.mjs --assembler <id>` : c'est ce champ qui fait recopier le moteur dans `jel-tr` (le bloc est ajouté juste après `jel-sauvegarde` s'il manque). Ne recopie jamais le moteur à la main.
 - `game.json` : `"temps_reel": true`, `"places": <2 à 8>` (joueurs d'une partie en ligne au plus), **jamais** `"multijoueur"` (le catalogue l'ajoute seul), plus les champs habituels (`"consignes": 2`, `"niveaux": 20`, `"etoiles"`).
 - Le jeu reste un seul fichier, sans ressource externe, moins de 2 Mo (un jeu 2D bien fait pèse de 200 à 300 Ko).
+- **Image et sons** : les ateliers communs (`docs/boucle/moteurs.md`) conviennent aussi au temps réel. Ils servent **seulement au dessin et au son**, dans le dernier bloc ; rien d'eux dans `jel-sim` (ni `THREE`, ni `JEL_3D.hasard`, ni `Math.sin` : le serveur fait tourner ce bloc sans page). Dans `M.boucle`, le dessin place chaque chose entre `partie.prec` et `partie.etat` (`partie.alpha()`) ; particules, secousses et sons partent quand l'état change d'un tick à l'autre (un score qui monte, un joueur touché). Jamais `M.figer`, `M.ralenti` ni `M.pause` : la partie continue chez les autres.
 
 ## 3. La simulation (`jel-sim`)
 
@@ -172,6 +173,22 @@ Tous les textes passent par `t('cle')`, en 5 langues, avec les autres textes du 
 1. `node scripts/tester-temps-reel.mjs <id> --rapide` pendant le travail (simulation, robots, équité, Worker simulé) ;
 2. `node scripts/tester-temps-reel.mjs <id> --navigateur` avant de finir, jusqu'à « Temps réel : tout est bon » (partie contre les robots en moins de 16 s sans réseau, pair-à-pair, relais, partie à 3, coupures). Code de sortie : 0 tout est bon, 1 un problème du jeu (à corriger), 2 une panne de l'outil (rien n'est décidé sur le jeu) ;
 3. puis les contrôles de tout jeu (`validate-games.mjs --jouer`, `tester-sauvegarde.mjs`, `check-i18n.js`, `verifier-seo.mjs`).
+
+4. `node scripts/essai-jeu.mjs <id> --niveaux` : le robot moyen, mis à ta place, gagne les 20 niveaux solo (ci-dessous).
+
+**Joueur automatique** (`window.JEL_ESSAI`, `docs/boucle/exigences.md`, section 3). En temps réel, il tient en quatre lignes, puisque le robot existe déjà :
+
+```js
+// Au lancement d'un niveau solo : le camp 0 est tenu par le robot moyen, sans tutoriel.
+partie.local({ graine: …, camp: 0, config: { sol: i, camps: 2, ctl: [window.JEL_ESSAI ? 2 : 0, 0] } });
+if (!window.JEL_ESSAI && niv.nouveau) ouvrirTuto(niv.nouveau);
+// À la fin d'un niveau solo, avant FMG.reportEnd :
+window.JEL_ESSAI_ETOILES = nb;
+// À la fin de l'initialisation, après JEL_AFFICHE et JEL_APERCU :
+if (window.JEL_ESSAI) lancerNiveau(window.JEL_ESSAI - 1);
+```
+
+La graine d'un niveau contient un tirage `Math.random()` : l'outil le change à chaque essai. Le robot doit savoir poursuivre **l'objectif du niveau** (ramasser, survivre, toucher la cible…), pas seulement battre l'adversaire : sinon il perd des niveaux qu'un joueur gagnerait.
 
 Pièges vus dans les jeux existants :
 

@@ -15,7 +15,7 @@ const session = (id, cout, part = 0.5) => [
   { type: 'assistant', session_id: id, message: { usage: { input_tokens: 10, cache_creation_input_tokens: 5000, cache_read_input_tokens: 10000 } } },
   { type: 'rate_limit_event', rate_limit_info: { unifiedWindows: { seven_day: { utilization: part, resetsAt: (T + 48 * H) / 1000 } } } },
   { type: 'rate_limit_event', rate_limit_info: { unifiedWindows: { seven_day: { utilization: part + 0.01, resetsAt: (T + 48 * H) / 1000 } } } },
-  { type: 'result', subtype: 'success', is_error: false, session_id: id, num_turns: 42, duration_ms: 600000, total_cost_usd: cout, modelUsage: { 'claude-opus-5-6': {} } },
+  { type: 'result', subtype: 'success', is_error: false, session_id: id, num_turns: 42, duration_ms: 600000, total_cost_usd: cout, modelUsage: { 'claude-haiku-5-5': { costUSD: 0.0002 }, 'claude-opus-5-6': { costUSD: cout } } },
 ];
 const tests = {
   'relevé d’une session : coût, tours, départ, semaine du compte'() {
