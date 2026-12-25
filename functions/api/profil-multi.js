@@ -15,7 +15,7 @@
 // Réponse : { "ok": true, "statuts": ["ok" | "deja" | "court" | "inconnu" | "invalide", …] }
 // ==========================================================================
 
-import { json, bonSecret, lireJeux } from '../_commun.js';
+import { json, bonSecret, lireJeuxConnus } from '../_commun.js';
 import { preparerTablesProfil, appliquerResultatMulti } from '../_profil.js';
 
 export async function onRequestPost({ request, env }) {
@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
   const resultats = Array.isArray(corps?.resultats) ? corps.resultats.slice(0, 20) : [];
   try {
     await preparerTablesProfil(env);
-    const catalogue = await lireJeux(env, request);
+    const catalogue = await lireJeuxConnus(env, request);
     const maintenant = Date.now();
     const statuts = [];
     for (const r of resultats) statuts.push(await appliquerResultatMulti(env, r, catalogue, maintenant));
