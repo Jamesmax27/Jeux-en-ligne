@@ -7,7 +7,8 @@
 // 1. Recopie dans gabarit.html la simulation (sim/*.js, à la suite : bloc jel-sim), le moteur 3D
 //    (rendu/gl.js) et le jeu (jeu/NN-*.js, à la suite : une seule fonction, ouverte par 00-base.js
 //    et fermée par 99-fin.js), et les échantillons sonores (sons/*.mp3, en base64 : bloc av-sons,
-//    préparés par outils/sons.mjs), et les vignettes des arènes (vignettes/*.webp : bloc av-vignettes,
+//    préparés par outils/sons.mjs), la musique de la cinématique (musique/*.mp3 : bloc av-musique, calculée
+//    par outils/cine-musique.mjs) et les vignettes des arènes (vignettes/*.webp : bloc av-vignettes,
 //    préparées par outils/vignettes.mjs).
 // 2. Lance scripts/i18n-jeu.mjs --assembler arene-du-vide --sources sources/arene-du-vide/textes :
 //    textes des 5 langues, modules communs du site (jel-i18n, jel-sauvegarde, jel-tr) et fiche game.json.
@@ -32,12 +33,19 @@ async function suite(dossier) {
   return texte;
 }
 
-async function base64(dossier, ext) {
+// tranche : un « > » tous les `tranche` caractères. scripts/check-i18n.js cherche les boutons du CSS
+// avec une expression qui parcourt toute suite de caractères sans accolade ni chevron, en un temps qui
+// croît comme le carré de sa longueur : les 540 000 caractères de la musique d'un seul tenant lui
+// demandaient plus de dix minutes, contre 2 s en tranches de 1 000. Le jeu retire ces « > » avant de
+// décoder (decoderMusique, jeu/86-cinematique.js).
+async function base64(dossier, ext, tranche = 0) {
   const tab = {};
   let fichiers = [];
   try { fichiers = await readdir(path.join(ICI, dossier)); } catch (e) { fichiers = []; }
   for (const f of fichiers.filter((n) => n.endsWith(ext)).sort()) {
-    tab[f.slice(0, -ext.length)] = (await readFile(path.join(ICI, dossier, f))).toString('base64');
+    let b64 = (await readFile(path.join(ICI, dossier, f))).toString('base64');
+    if (tranche) b64 = b64.replace(new RegExp(`.{${tranche}}`, 'g'), '$&>');
+    tab[f.slice(0, -ext.length)] = b64;
   }
   return JSON.stringify(tab);
 }
@@ -47,6 +55,7 @@ const morceaux = {
   GL: await lire(path.join('rendu', 'gl.js')),
   JEU: await suite('jeu'),
   SONS: await base64('sons', '.mp3'),
+  MUSIQUE: await base64('musique', '.mp3', 1000),
   VIGNETTES: await base64('vignettes', '.webp'),
 };
 for (const [nom, contenu] of Object.entries(morceaux)) {
