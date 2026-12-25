@@ -28,6 +28,7 @@ import { classementAmis, changerInvisible } from './amis.js';
 
 const $ = (id) => document.getElementById(id);
 let catalogue = new Map();
+let retires = new Map();       // jeux retirés du site (« retires » de catalog.json) : leur titre
 let tousLesTrophees = false;   // « Voir plus » touché : toute la liste des trophées
 const TROPHEES_VISIBLES = 10;  // trophées listés avant « Voir plus »
 const JEUX_VISIBLES = 6;       // jeux listés avant « Voir tous mes jeux »
@@ -159,7 +160,11 @@ function afficher() {
   const filtres = $('profil-jeux-filtres');
   filtres.hidden = e.jeux.length === 0;
   for (const b of filtres.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.filtre === filtreJeux));
-  const choisis = e.jeux.filter((j) => (filtreJeux === 'enCours' ? !j.termine : filtreJeux === 'termines' ? !!j.termine : true));
+  // Jeu retiré du site : il garde son temps, ses étoiles et son badge, sans lien ni bouton ; après les
+  // jeux encore proposés, et jamais dans « En cours » (on ne peut plus le continuer).
+  const retire = (j) => catalogue.size > 0 && !catalogue.has(j.id);
+  const choisis = e.jeux.filter((j) => (filtreJeux === 'enCours' ? !j.termine && !retire(j) : filtreJeux === 'termines' ? !!j.termine : true))
+    .sort((a, b) => Number(retire(a)) - Number(retire(b)));
   const montres = tousLesJeux ? choisis : choisis.slice(0, JEUX_VISIBLES);
   const plus = $('profil-jeux-plus');
   plus.hidden = montres.length >= choisis.length;
@@ -171,12 +176,14 @@ function afficher() {
   vide.textContent = t(e.jeux.length ? 'profil.jeux.videFiltre' : 'profil.jeux.vide');
   for (const j of montres) {
     const fiche = catalogue.get(j.id);
+    const nom = titre(fiche || retires.get(j.id), j.id);
     const li = document.createElement('li');
-    li.className = 'profil-jeu';
+    li.className = `profil-jeu${retire(j) ? ' profil-jeu-retire' : ''}`;
     li.dataset.jeu = j.id;
-    const lien = document.createElement('a');
+    const lien = document.createElement(retire(j) ? 'div' : 'a');
     lien.className = 'profil-jeu-lien';
-    lien.href = urlJeu(fiche || j.id, langue()); // slugs traduits du catalogue
+    // Slugs traduits du catalogue ; sans lui (hors connexion), le lanceur, qui ne demande que l'identifiant.
+    if (!retire(j)) lien.href = fiche ? urlJeu(fiche, langue()) : urlLanceur(j.id, langue());
     const jaquette = document.createElement('div');
     jaquette.className = 'jaquette';
     const img = document.createElement('img');
@@ -191,10 +198,10 @@ function afficher() {
     const texte = document.createElement('div');
     texte.className = 'profil-jeu-texte';
     const h = document.createElement('h3');
-    h.textContent = titre(fiche, j.id);
+    h.textContent = nom;
     const infos = document.createElement('p');
     infos.textContent = [
-      j.termine ? t('profil.jeux.termine', { date: date(j.termine) }) : t('profil.jeux.enCours'),
+      j.termine ? t('profil.jeux.termine', { date: date(j.termine) }) : retire(j) ? '' : t('profil.jeux.enCours'),
       t('profil.jeux.temps', { duree: duree(j.secondes) }),
       j.max ? t('profil.jeux.etoiles', { n: j.etoiles || 0, max: j.max }) : '',
     ].filter(Boolean).join(' · ');
@@ -205,11 +212,19 @@ function afficher() {
       badge.textContent = t('profil.jeux.badge');
       texte.append(badge);
     }
+    if (retire(j)) {
+      const plusPropose = document.createElement('p');
+      plusPropose.textContent = t('profil.jeux.retire');
+      texte.append(plusPropose);
+      li.append(lien, texte);
+      liste.append(li);
+      continue;
+    }
     const rejouer = document.createElement('a');
     rejouer.className = `bouton profil-rejouer${j.termine ? ' bouton-secondaire' : ''}`;
     rejouer.href = urlLanceur(j.id, langue());
     rejouer.textContent = t(j.termine ? 'profil.jeux.rejouer' : 'profil.jeux.continuer');
-    rejouer.setAttribute('aria-label', t(j.termine ? 'profil.jeux.rejouerAria' : 'profil.jeux.continuerAria', { titre: titre(fiche, j.id) }));
+    rejouer.setAttribute('aria-label', t(j.termine ? 'profil.jeux.rejouerAria' : 'profil.jeux.continuerAria', { titre: nom }));
     li.append(lien, texte, rejouer);
     liste.append(li);
   }
@@ -488,6 +503,7 @@ async function demarrer() {
   try {
     const c = await (await fetch('/catalog.json')).json();
     catalogue = new Map((c.games || []).map((j) => [j.id, j]));
+    retires = new Map((c.retires || []).map((j) => [j.id, j]));
   } catch { /* hors connexion : identifiants à la place des titres */ }
   brancherPseudo();
   brancherFiltresJeux();

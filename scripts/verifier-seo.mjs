@@ -7,7 +7,8 @@
 //                                                  touchent ces jeux bloquent (pull request
 //                                                  d'un jeu) ; les autres deviennent « attention »
 //   options :
-//     --sans-build           contrôle public/ tel quel (le build vient d'être fait)
+//     --sans-build           contrôle public/ tel quel (le build vient d'être fait) ;
+//                            sans jeu ni cette option, lance aussi scripts/tester-retrait.mjs
 //     --en-ligne [adresse]   ajoute des contrôles HTTP du site publié (par défaut :
 //                            SITE_URL ou https://freemicrogames.com/)
 //     --echantillon N        en ligne : N adresses du sitemap au plus (défaut : toutes)
@@ -249,8 +250,9 @@ async function compterFichiers(dossier) {
 
 async function principal() {
   // Modules du site (mêmes règles et mêmes adresses que le générateur).
-  let regles, pagesSeo, chemins, taxonomie;
+  let regles, pagesSeo, chemins, taxonomie, redir;
   try {
+    redir = await import(pathToFileURL(path.join(RACINE, 'scripts', 'redirections.mjs')).href);
     regles = await import(pathToFileURL(path.join(RACINE, 'scripts', 'regles-seo.mjs')).href);
     pagesSeo = await import(pathToFileURL(path.join(RACINE, 'scripts', 'pages-seo.mjs')).href);
     chemins = await import(pathToFileURL(path.join(RACINE, 'public', 'chemins.js')).href);
@@ -277,7 +279,13 @@ async function principal() {
   const jeuxPublies = new Map((catalogue.games || []).map((j) => [j.id, j]));
   const inconnus = IDS.filter((id) => !existsSync(path.join(RACINE, 'games', id, 'game.json')));
   if (inconnus.length) panne(`jeu(x) introuvable(s) dans games/ : ${inconnus.join(', ')}`);
-  for (const id of IDS) if (!jeuxPublies.has(id)) erreur(id, 'jeu absent du catalogue construit (refusé par le build : voir son journal)', id);
+  // Jeux retirés (jeux-retires.json) : pas de page, seulement des redirections. Leurs textes
+  // restent contrôlés avec les autres (étape 1) : un jeu rétabli doit être publiable tel quel.
+  const jeuxRetires = new Map((catalogue.retires || []).map((j) => [j.id, j]));
+  for (const id of IDS) {
+    if (jeuxRetires.has(id)) attention(id, 'jeu retiré du site (jeux-retires.json) : seuls ses textes et ses redirections sont contrôlés', id);
+    else if (!jeuxPublies.has(id)) erreur(id, 'jeu absent du catalogue construit (refusé par le build : voir son journal)', id);
+  }
 
   // 1. Textes des jeux et des catégories.
   const fiches = [];
@@ -431,14 +439,14 @@ async function principal() {
     return null;
   };
 
-  // Redirections publiées (public/_redirects) : source → { cible, code }.
-  const redirections = new Map();
-  const texteRedirections = existsSync(path.join(PUBLIC, '_redirects')) ? await readFile(path.join(PUBLIC, '_redirects'), 'utf8') : '';
-  for (const ligne of texteRedirections.split(/\r?\n/)) {
-    const [source, cible, code] = ligne.trim().split(/\s+/);
-    if (!source || source.startsWith('#')) continue;
-    if (redirections.has(source)) erreur('_redirects', `règle en double pour ${source}`);
-    redirections.set(source, { cible, code: Number(code) || 302 });
+  // Redirections publiées (public/_redirects) : adresse → { cible, code }. Un motif « /x* » vaut
+  // pour deux adresses, avec et sans « / » final ; un motif « /jeux/:id » ajoute seulement le « / ».
+  const reglesRedirection = redir.lireRedirections(existsSync(path.join(PUBLIC, '_redirects')) ? await readFile(path.join(PUBLIC, '_redirects'), 'utf8') : '');
+  for (const source of reglesRedirection.doublons) erreur('_redirects', `règle en double pour ${source}`);
+  const redirections = new Map(reglesRedirection.fixes);
+  for (const { source, cible, code } of reglesRedirection.motifs) {
+    if (source.endsWith('*')) for (const fin of ['/', '']) redirections.set(source.replace(/\*$/, fin), { cible, code });
+    else if (cible !== `${source}/` || code !== 301) erreur('_redirects', `${source} → ${cible} : motif inattendu (seulement « /adresse* » ou l'ajout du « / » final)`);
   }
 
   // Contrôles de chaque page.
@@ -696,8 +704,22 @@ async function principal() {
   // 6 bis. Redirections (public/_redirects, écrit par pages-seo.mjs) : 301, un
   // seul saut, vers une page publiée de la même langue, jamais vers un accueil
   // (Google y voit une 404 déguisée) ; limite de Cloudflare Pages.
-  if (redirections.size > pagesSeo.MAX_REDIRECTIONS) erreur('_redirects', `${redirections.size} règles (Cloudflare Pages en accepte ${pagesSeo.MAX_REDIRECTIONS})`);
-  else if (redirections.size > pagesSeo.ALERTE_REDIRECTIONS) attention('_redirects', `${redirections.size} règles sur ${pagesSeo.MAX_REDIRECTIONS} permises`);
+  const nombreRegles = { fixes: reglesRedirection.fixes.size, motifs: reglesRedirection.motifs.length };
+  const { arret, alerte } = redir.controlerNombre(nombreRegles);
+  if (arret) erreur('_redirects', arret);
+  if (alerte) attention('_redirects', alerte);
+  // Cloudflare suit une règle même si la page existe : aucune page publiée ne doit être couverte.
+  for (const p of pages.values()) {
+    const r = redir.suivre(reglesRedirection, p.adresse);
+    if (r) erreur('_redirects', `${r.source} : couvre la page publiée ${p.adresse} (elle ne serait plus servie)`, p.jeu);
+  }
+  // Jeux retirés : leur adresse et leur ancienne adresse mènent quelque part dans chaque langue.
+  for (const jeu of jeuxRetires.values()) {
+    for (const lang of regles.languesDuJeu(ficheDe.get(jeu.id) || jeu)) {
+      const adresse = chemins.urlJeu(jeu, lang);
+      if (!redirections.has(adresse)) erreur('_redirects', `${adresse} : adresse d'un jeu retiré sans redirection`, jeu.id);
+    }
+  }
   const accueils = new Set(LANGUES.map((l) => chemins.urlAccueil(l)));
   const langueDe = (c) => /^\/(en|es|pt|de)\//.exec(c)?.[1] || 'fr';
   for (const [source, { cible, code }] of redirections) {
@@ -753,12 +775,19 @@ async function principal() {
   // Contrôles en ligne (facultatifs).
   if (EN_LIGNE) await controlerEnLigne({ entrees, jeuxPublies, chemins, SITE, redirections });
 
+  // 9. Contrôle de tout le site (« Contrôle des jeux », validate.yml) : le retrait d'un jeu, son
+  // rétablissement et sa remise en avant sont essayés sur une petite copie du site.
+  if (!IDS.length && !EN_LIGNE && !SANS_BUILD) {
+    const essai = spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'tester-retrait.mjs')], { encoding: 'utf8' });
+    if (essai.status !== 0) erreur('scripts/tester-retrait.mjs', `échec du test du retrait :\n${essai.stdout || ''}${essai.stderr || ''}`);
+  }
+
   // Bilan.
   const erreurs = rapport.filter((r) => r.niveau === 'erreur');
   const attentions = rapport.filter((r) => r.niveau === 'attention');
   for (const r of rapport) console.log(`${r.niveau === 'erreur' ? 'ERREUR' : 'attention'} : ${r.sujet} : ${r.message}`);
   const indexables = [...pages.values()].filter((p) => p.indexable).length;
-  const chiffres = `${pages.size} pages, dont ${indexables} indexables ; ${jeuxPublies.size} jeux ; ${entrees.length} adresses dans le sitemap ; ${redirections.size} redirections`;
+  const chiffres = `${pages.size} pages, dont ${indexables} indexables ; ${jeuxPublies.size} jeux ; ${entrees.length} adresses dans le sitemap ; ${redirections.size} redirections (${nombreRegles.fixes} règles fixes et ${nombreRegles.motifs} à motif)`;
   console.log(erreurs.length
     ? `\n${erreurs.length} erreur(s) à corriger${attentions.length ? `, ${attentions.length} attention(s)` : ''} (${chiffres}).`
     : `\nRéférencement : tout est bon (${chiffres}${attentions.length ? ` ; ${attentions.length} attention(s)` : ''}).`);

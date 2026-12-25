@@ -28,6 +28,7 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lireRetires } from './retraits.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JEUX = path.join(RACINE, 'games');
@@ -67,8 +68,9 @@ async function file({ exclure = [] } = {}) {
   const ids = (await readdir(JEUX, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   const ordre = { 'affiche+images': 0, images: 1, 'image-ordi': 2 };
   const liste = [];
+  const retires = lireRetires(RACINE);   // jeux retirés du site : rien à refaire
   for (const id of ids) {
-    if (EXCLUS.includes(id) || exclure.includes(id) || !existsSync(path.join(JEUX, id, 'game.json'))) continue;
+    if (Object.hasOwn(retires, id) || EXCLUS.includes(id) || exclure.includes(id) || !existsSync(path.join(JEUX, id, 'game.json'))) continue;
     const travail = await travailDe(id);
     if (travail) liste.push({ id, travail });
   }

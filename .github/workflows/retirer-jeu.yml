@@ -1,0 +1,215 @@
+# ==========================================================================
+# Retirer un jeu du site, ou le rétablir, depuis une issue.
+#
+# Une issue « [Retrait] <titre> » ou « [Rétablir] <titre> » avec l'étiquette
+# retrait-jeu (créée par la page privée /idees, ou à la main) déclenche ce qui
+# suit. Son corps a trois rubriques :
+#   ### Jeu      l'identifiant du jeu, seul
+#   ### Action   retirer ou retablir
+#   ### Raison   une phrase (peut être vide ; elle devient publique)
+#
+#  1. Toutes les demandes ouvertes sont lues ensemble : un seul passage à la
+#     fois, et GitHub ne garde qu'une exécution en attente. Celle qui reste
+#     traite donc aussi les demandes des exécutions qu'elle a remplacées.
+#     Seules celles du propriétaire et des collaborateurs comptent (la page
+#     /idees crée ses issues avec le compte du propriétaire), comme dans
+#     demande-modification.yml.
+#  2. scripts/retirer-jeu.mjs les applique à jeux-retires.json, seul fichier
+#     changé. Le texte des issues passe par un fichier, jamais par une commande.
+#  3. Contrôles : site construit, référencement et redirections
+#     (verifier-seo.mjs), essai du retrait (tester-retrait.mjs).
+#  4. Pull request, puis fusion (Cloudflare Pages publie) ; variable
+#     FUSION_AUTO = « non » : étiquette « valide », fusion à la main. Si main a
+#     bougé entre-temps et que la fusion est refusée, tout est refait sur le
+#     nouveau main, trois fois au plus.
+#  5. Chaque issue reçoit sa réponse. Faite : elle est fermée. Refusée ou en
+#     échec : étiquette echec-ia, et retrait-jeu est enlevée ; la remettre
+#     relance la demande.
+#
+# À la main : node scripts/retirer-jeu.mjs (en-tête du fichier).
+# ==========================================================================
+
+name: Retirer un jeu
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:   # traite les demandes restées ouvertes
+
+jobs:
+  traiter:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!github.event.issue.pull_request &&
+       github.event.issue.state == 'open' &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) &&
+       ((github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'retrait-jeu')) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'retrait-jeu')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: retirer-jeu
+      cancel-in-progress: false
+    permissions:
+      contents: write        # branche, fusion
+      pull-requests: write
+      issues: write          # étiquettes, commentaires, fermeture
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCHE: retrait/${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lire les demandes ouvertes
+        id: lire
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const PERMIS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+            const issues = (await github.paginate(github.rest.issues.listForRepo,
+              { ...context.repo, state: 'open', labels: 'retrait-jeu', per_page: 100 }))
+              .filter((i) => !i.pull_request && PERMIS.includes(i.author_association))
+              .sort((a, b) => a.number - b.number);
+            // Contenu d'une rubrique « ### Nom », jusqu'à la rubrique suivante.
+            const rubrique = (corps, nom) => {
+              const morceaux = corps.split(/^###[ \t]*(.+?)[ \t]*$/m);
+              for (let i = 1; i < morceaux.length; i += 2) if (morceaux[i].toLowerCase() === nom) return morceaux[i + 1].trim();
+              return '';
+            };
+            const demandes = issues.map((i) => {
+              const corps = (i.body || '').replace(/\r\n?/g, '\n');
+              const mot = (nom) => (rubrique(corps, nom).split('\n')[0] || '').trim().replace(/^`+|`+$/g, '');
+              return {
+                issue: i.number, id: mot('jeu'), action: mot('action').toLowerCase().replace(/é/g, 'e'),
+                raison: rubrique(corps, 'raison').replace(/^_no response_$/i, '').slice(0, 1000),
+              };
+            });
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/demandes.json`, JSON.stringify(demandes));
+            for (const d of demandes) await github.rest.reactions.createForIssue({ ...context.repo, issue_number: d.issue, content: 'eyes' }).catch(() => {});
+            core.info(`${demandes.length} demande(s) : ${demandes.map((d) => `#${d.issue}`).join(', ') || 'aucune'}`);
+            core.setOutput('nombre', demandes.length);
+
+      # etat : fusionnee, attente (FUSION_AUTO = « non »), protegee (fusion refusée par GitHub),
+      # rien (aucun changement à faire), controles (site refusé) ou panne.
+      - name: Appliquer, contrôler et fusionner
+        id: faire
+        if: steps.lire.outputs.nombre != '0'
+        env:
+          FUSION_AUTO: ${{ vars.FUSION_AUTO }}
+        run: |
+          set -uo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          finir() { echo "etat=$1" >> "$GITHUB_OUTPUT"; echo "Résultat : $1"; exit 0; }
+          pr=""
+          for essai in 1 2 3; do
+            echo "--- Essai $essai"
+            # Toujours à partir du dernier main : un essai précédent est entièrement refait.
+            git fetch -q --depth 1 origin main && git checkout -q -f -B "$BRANCHE" FETCH_HEAD || finir panne
+            node scripts/retirer-jeu.mjs traiter "$RUNNER_TEMP/demandes.json" "$RUNNER_TEMP/resultats.json" || finir panne
+            if git diff --quiet -- jeux-retires.json; then finir rien; fi
+
+            if ! { node scripts/build-catalog.mjs && node scripts/verifier-seo.mjs --sans-build && node scripts/tester-retrait.mjs; } > "$RUNNER_TEMP/controles.txt" 2>&1; then
+              grep -v '^attention' "$RUNNER_TEMP/controles.txt" | tail -n 60
+              finir controles
+            fi
+            tail -n 3 "$RUNNER_TEMP/controles.txt"
+
+            # Message et description : identifiants et titres du dépôt, écrits dans des fichiers.
+            node -e '
+              const fs = require("fs"); const t = process.env.RUNNER_TEMP;
+              const faits = JSON.parse(fs.readFileSync(`${t}/resultats.json`, "utf8")).filter((r) => r.statut === "fait");
+              const ids = (a) => faits.filter((r) => r.action === a).map((r) => r.id);
+              const titre = [["Retrait", ids("retirer")], ["Rétablissement", ids("retablir")]].filter(([, l]) => l.length).map(([n, l]) => `${n} : ${l.join(", ")}`).join(" ; ");
+              fs.writeFileSync(`${t}/titre.txt`, titre.length > 200 ? `Jeux retirés ou rétablis : ${faits.length}` : titre);
+              fs.writeFileSync(`${t}/corps.md`, [...faits.map((r) => `- ${r.message} (#${r.issue})`), "", "Seul `jeux-retires.json` change : les dossiers des jeux restent entiers. Site construit, référencement et redirections contrôlés, essai du retrait passé.", "", ...faits.map((r) => `Closes #${r.issue}`)].join("\n"));
+            ' || finir panne
+            git add jeux-retires.json && git commit -q -F "$RUNNER_TEMP/titre.txt" || finir panne
+            git push -q --force origin "HEAD:refs/heads/$BRANCHE" || finir panne
+            sha=$(git rev-parse HEAD)
+            if [ -z "$pr" ]; then
+              pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=main -f head="$BRANCHE" -F title=@"$RUNNER_TEMP/titre.txt" -F body=@"$RUNNER_TEMP/corps.md" --jq .number) || finir panne
+              echo "pr=$pr" >> "$GITHUB_OUTPUT"
+            fi
+
+            if [ "$(printf '%s' "$FUSION_AUTO" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" = non ]; then
+              gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-label valide || true
+              finir attente
+            fi
+            # GitHub met quelques secondes à dire si la pull request peut être fusionnée.
+            for attente in 5 5 10 10 20; do
+              sleep "$attente"
+              if gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/merge" -f merge_method=merge -f sha="$sha" > /dev/null 2> "$RUNNER_TEMP/fusion.txt"; then
+                git push -q origin --delete "$BRANCHE" || true
+                finir fusionnee
+              fi
+              cat "$RUNNER_TEMP/fusion.txt"
+            done
+            echo "Fusion refusée : main a peut-être bougé, tout est refait dessus."
+          done
+          gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-label valide || true
+          finir protegee
+
+      - name: Répondre aux demandes
+        if: always() && steps.lire.outputs.nombre != '0' && steps.lire.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          ETAT: ${{ steps.faire.outputs.etat }}
+          PR: ${{ steps.faire.outputs.pr }}
+        with:
+          script: |
+            const fs = require('fs');
+            const lire = (f) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${f}`, 'utf8'); } catch (e) { return ''; } };
+            const etat = process.env.ETAT || 'panne';
+            const pr = process.env.PR ? `pull request #${process.env.PR}` : '';
+            const lienRun = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const demandes = JSON.parse(lire('demandes.json') || '[]');
+            let resultats = [];
+            try { resultats = JSON.parse(lire('resultats.json')); } catch (e) { /* arrêt avant la fin */ }
+            const relancer = 'Pour relancer : corrige cette issue si besoin, puis remets l\'étiquette `retrait-jeu`.';
+
+            for (const d of demandes) {
+              const cible = { ...context.repo, issue_number: d.issue };
+              const commenter = (lignes) => github.rest.issues.createComment({ ...cible, body: lignes.join('\n') });
+              const fermer = (raison) => github.rest.issues.update({ ...cible, state: 'closed', state_reason: raison });
+              const enlever = (name) => github.rest.issues.removeLabel({ ...cible, name }).catch(() => {});
+              const echouer = async (lignes) => {
+                await commenter([...lignes, '', relancer]);
+                await enlever('retrait-jeu');
+                await github.rest.issues.addLabels({ ...cible, labels: ['echec-ia'] });
+              };
+              const r = resultats.find((x) => x.issue === d.issue);
+              await enlever('echec-ia');
+              if (r?.statut === 'deja') {
+                await commenter([`Rien à faire : ${r.message}.`]);
+                await fermer('not_planned');
+              } else if (r?.statut === 'refus') {
+                await echouer([`❌ **Demande refusée** : ${r.message}.`]);
+              } else if (r && etat === 'rien') {
+                await commenter(['Rien à changer : des demandes contraires sur ce jeu s\'annulent.']);
+                await fermer('not_planned');
+              } else if (r && etat === 'fusionnee') {
+                await commenter([`✅ ${r.message}. En ligne dans quelques minutes (${pr}).`]);
+                await fermer('completed');
+              } else if (r && (etat === 'attente' || etat === 'protegee')) {
+                await commenter([`✅ ${r.message}. Tout est contrôlé : ${pr} attend une fusion à la main${etat === 'attente' ? ' (variable `FUSION_AUTO` = `non`)' : ' (GitHub a refusé la fusion automatique)'}.`]);
+                await enlever('retrait-jeu');
+              } else {
+                const erreurs = lire('controles.txt').split('\n').filter((l) => /^ERREUR|ÉCHEC|^Panne|échoué/.test(l)).slice(0, 15);
+                await echouer([
+                  `❌ **Demande non aboutie** : ${etat === 'controles' ? 'le site construit avec ce changement n\'a pas passé les contrôles' : 'le traitement s\'est arrêté avant la fin'}. Rien n'a changé sur le site.`,
+                  ...(erreurs.length ? ['', '```', ...erreurs, '```'] : []), '', `Détails : ${lienRun}`,
+                ]);
+              }
+            }
