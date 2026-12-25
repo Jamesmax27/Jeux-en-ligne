@@ -795,7 +795,8 @@
     const fini = (b) => { if (seance === MUS.seance) { MUS.decodage = false; MUS.tampon = b || null; } };
     MUS.decodage = true;
     try {
-      const bin = atob(b64), u = new Uint8Array(bin.length);
+      // base64 coupé d'un « > » tous les 1 000 caractères par l'assembleur (assembler.mjs, base64)
+      const bin = atob(b64.replace(/>/g, '')), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       const p = a.decodeAudioData(u.buffer, fini, () => fini(null));
       if (p && p.catch) p.catch(() => fini(null));
