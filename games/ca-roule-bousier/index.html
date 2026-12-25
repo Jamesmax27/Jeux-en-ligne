@@ -5911,7 +5911,7 @@ window.BOUSIER = (function () {
   };
   const boueMat = J.matiere(0x6b3d1e, { aspect: 'doux', reflet: 0.34 });
   let decor = null, allege = LENT, theme = THEMES.or, airActuel = '', fetes = [];
-  const superflu = [];                                        // ce qu'un appareil trop lent ne dessine plus
+  const superflu = [], dessous = new THREE.Color();           // ce qu'un appareil trop lent ne dessine plus ; le fond d'une partie
   const rochers = lot(FORMES.roche, peinte('mat'), 14);
   // Termitières à défoncer : plus elles sont hautes, plus il faut une grosse boule.
   const tour = (h, r, x, z) => [F.oeuf(r, h, 0.62), [x, h * 0.4, z], J.degrade(0x7a3518, 0xe8955a, 0, h * 0.95)], porte = (x, y, z, r) => [F.boule(r), { p: [x, y, z], e: [1, 1.15, 0.5] }, 0x35140c];
@@ -5939,6 +5939,8 @@ window.BOUSIER = (function () {
   function savane(o) {                                        // o : { R (unités), ar, id, boue: [[x, z, r]], butte }
     if (decor) M.retirer(decor, true);
     decor = new THREE.Group(); theme = THEMES[THEME_DE[o.id]] || THEMES.or; M.ambiance(theme.amb);
+    // En partie, la caméra plonge et ne voit jamais l'horizon : le ciel (des nuages calculés point par point, sous le sol) ne se dessine pas ; sa couleur du bas suffit derrière le décor.
+    M.ciel.visible = o.id === 'titre' || o.id === 'affiche'; M.scene.background = M.ciel.visible ? null : dessous.setHex(theme.amb.bas);
     if (airActuel !== theme.air) { airActuel = theme.air; M.air(theme.air); }
     const T = theme, matVent = teinter(T.herbe, { vent: 0.07 }), matArbre = teinter(T.arbre, { vent: 0.012, aspect: 'mat' }), matRoche = teinter(T === THEMES.nuit ? 0x8c9ce0 : 0xffffff, { aspect: 'mat' });
     const R = o.R, haut = (x, z) => { const d = Math.hypot(x, z); return d < R + 0.2 ? (o.butte ? butte(x, z) : 0) : Math.min(1, (d - R - 0.2) / 1.7) * (0.55 + J.relief(x * 0.3 + 3, z * 0.3, 3) * 0.75); };
@@ -6784,7 +6786,7 @@ window.BOUSIER = (function () {
   const ECRANS = ['titre', 'niveaux', 'tenue', 'pause', 'fin', 'ligne', 'code', 'salon'];
   function montrer(id) {
     if (id !== 'tenue') jeu.garde = false;
-    if (['niveaux', 'ligne', 'code', 'salon'].includes(id)) { M.pause(true); if (leger || lenteur > 58) geler(true); } else if (id !== 'pause') { M.pause(false); geler(false); }      // derrière une fenêtre, la scène attend
+    if (['niveaux', 'ligne', 'code', 'salon'].includes(id)) { M.pause(true); if (leger || lenteur > 58) aGeler = true; } else if (id !== 'pause') { M.pause(false); geler(false); }      // derrière une fenêtre, la scène attend
     for (const x of ECRANS) $(x).classList.toggle('hidden', x !== id); $('jeu').classList.toggle('hidden', !jeu.actif || id === 'fin'); }
   const graineNeuve = () => (Math.random() * 2147483647) | 0 || 7;
   function musique(nom) { if (!muet) SON.musique(nom, { graine: { fete: 417, combat: 233, mystere: 58, nature: 171 }[nom] || 92 }); }
@@ -6819,7 +6821,7 @@ window.BOUSIER = (function () {
   // ---- événements du moteur
   let bilanFait = false;
   function surEvenement(ev) {
-    if (ev.type === 'debut') { bilanFait = false; entrer(partie.etat); if (jeu.ligne) { bandeau(null); annoncer(t('butLigne'), ev.raison && ev.raison !== 'choix' && ev.raison !== 'en-ligne' ? t('personne') : ''); } }
+    if (ev.type === 'debut') { bilanFait = false; entrer(partie.etat); if (ev.mode === 'local' && !muet) tenirDepart(); if (jeu.ligne) { bandeau(null); annoncer(t('butLigne'), ev.raison && ev.raison !== 'choix' && ev.raison !== 'en-ligne' ? t('personne') : ''); } }
     else if (ev.type === 'recherche') majSalon(ev);
     else if (ev.type === 'connexion') { mettre($('salonTitre'), t('connexion')); $('trLancer').classList.add('hidden'); mettre($('gros'), ''); }
     else if (ev.type === 'reseau') bandeau(ev.ok || ev.fin ? null : ev.qui === 'moi' ? 'coupeMoi' : 'coupeAutre');
@@ -7008,20 +7010,37 @@ window.BOUSIER = (function () {
   function premierPlan(temps) { const nuit = D.nuit(); if (herbes.nuit !== nuit) { herbes.nuit = nuit; herbes.forEach((s) => { s.style.filter = nuit ? 'hue-rotate(185deg) saturate(.55) brightness(.5)' : ''; }); } const x = jeu.actif ? cam.x : 0, z = jeu.actif ? cam.z : 0; herbes.forEach((s, k) => { const c = k ? -1 : 1; s.style.transform = `translate(${(-x * 5).toFixed(1)}px, ${(18 - z * 3).toFixed(1)}px) scaleX(${c}) skewX(${(Math.sin(temps * 1.3 + k * 2) * 2.4).toFixed(2)}deg)`; }); }
   // un appareil trop lent (vrai temps entre deux images) perd d'abord ce qui n'est que décor ; s'il reste débordé (plus de 110 ms par image),
   // il saute des images : la partie, elle, garde son rythme et le réseau aussi
-  let derniere = 0, lenteur = 0, vues = 0, leger = D.LENT, saute = false, dessinee = 0;
-  { const rendre = M.rendu.render.bind(M.rendu); M.rendu.render = (s, c) => { if (!saute) rendre(s, c); }; }      // rien n'est redessiné : l'image précédente reste à l'écran
+  let derniere = 0, lenteur = D.LENT ? 90 : 0, vues = 0, leger = D.LENT, saute = false, dessinee = 0;
+  let gelee = false;
+  // Image sautée : rien n'est redessiné, la précédente reste à l'écran. Derrière une photo (gelee), rien du tout : des images que personne n'affiche
+  // s'empilent sans frein, et un appareil sans carte graphique mettait ensuite des secondes à les écouler, juste quand la partie commençait.
+  { const rendre = M.rendu.render.bind(M.rendu); M.rendu.render = (s, c) => { if (!saute && !gelee) rendre(s, c); }; }
   function surveiller() {
-    const m = performance.now(), d = m - derniere; derniere = m; if (d > 4000 || ++vues < 4) return;      // les premières images préparent les dessins
-    if (!saute) lenteur += (Math.min(d, 1200) - lenteur) * (vues < 14 ? 0.3 : 0.08);
-    saute = jeu.actif && leger && lenteur > 110 && m - dessinee < Math.min(900, lenteur * 2.4); if (!saute) dessinee = m;
+    const m = performance.now(), d = m - derniere; derniere = m; if (d > 4000) return;
+    if (++vues >= 4 && !saute) lenteur += (Math.min(d, 1200) - lenteur) * (vues < 14 ? 0.3 : 0.08);      // les premières images préparent les dessins : on ne les compte pas
+    // hors partie, sans carte graphique, une image sur deux environ : entre deux, les boutons répondent tout de suite
+    saute = jeu.actif ? leger && lenteur > 110 && m - dessinee < Math.min(900, lenteur * 2.4) : D.LENT && !aGeler && lenteur > 50 && m - dessinee < Math.min(600, lenteur * 2);
+    if (!saute) dessinee = m; if (vues < 4) return;
     if (!leger && ((vues > 45 && lenteur > 58) || (vues > 8 && lenteur > 170))) { leger = true; D.alleger(); herbes.forEach((s) => s.remove()); }
-    if (leger && lenteur > 170 && !jeu.actif) geler(true);
+    if (leger && lenteur > 170 && !jeu.actif) aGeler = true;
+  }
+  // Sur l'appareil, l'horloge de la partie ne part qu'une fois l'arène vraiment affichée : un appareil lent ne perd rien du début.
+  let depart = 0;
+  function tenirDepart() { depart = 2; dessinee = 0; partie.pause(true); }
+  function lacherDepart() {
+    if (!depart || (depart === 2 && saute)) return;
+    if (--depart) return;                                     // cette image-ci se dessine ; à la suivante, elle est à l'écran
+    if (jeu.pause || !jeu.actif || partie.mode !== 'local') return;
+    partie.pause(false); geste.envoye = -1; if (tenues.size) { clavier(); return; }      // un doigt ou une touche déjà posés comptent
+    if (geste.id !== null) { const dx = geste.x - geste.x0, dy = geste.y - geste.y0, l = Math.hypot(dx, dy); if (l > 11) envoyerDir(versDir(dx, dy), true, l); else partie.ordre([3]); }
   }
   // … et derrière un menu, il ne garde qu'une photo de la scène : les boutons répondent tout de suite
-  let gelee = false;
+  // (demandée par aGeler, prise à la fin d'une image, une fois l'écran posé : sinon la garde-robe montrait la scène d'avant)
+  let aGeler = false;
   function geler(oui) {
-    if (oui === gelee || muet) return;
+    aGeler = false; if (oui === gelee || muet) return;
     if (oui) {
+      saute = false;                                          // l'image à photographier se dessine toujours
       const essai = document.createElement('canvas'), c = essai.getContext('2d', { willReadFrequently: true }); let photo; essai.width = essai.height = 8; M.dessiner();
       try { c.drawImage(M.toile, 0, 0, 8, 8); if (c.getImageData(0, 0, 8, 8).data.reduce((a, b, i) => a + (i % 4 < 3 ? b : 0), 0) < 1500) return; photo = M.toile.toDataURL('image/jpeg', 0.82); } catch (e) { return; }      // photo noire : on garde la vraie scène
       $('scene').style.background = `url(${photo}) center / 100% 100%`; } else $('scene').style.background = '';
@@ -7074,7 +7093,7 @@ window.BOUSIER = (function () {
   // ================================================================ boucle
   M.boucle((dt, temps) => {
     if (window.JEL_ESSAI) { const e = partie.etat; if (e && e.fd && !jeu.fini) { jeu.fini = true; jeu.gagne = e.ga === partie.camp; } return; }      // preuve des niveaux : personne ne regarde, on ne dessine rien
-    if (!muet) surveiller(); D.debutImage();
+    if (!muet) { surveiller(); lacherDepart(); } D.debutImage();
     if (window.JEL_AFFICHE) { imageAffiche(dt, temps); D.finImage(); return; }
     if (vitrine) { if (vitrine.reste > 0) { vitrine.reste--; partie.s.avancer([]); dt = 0.05; } else { M.pause(true); if (!vitrine.fini) { vitrine.fini = true; vitrine.dt = 0; } dt = 0; } }
     const e = jeu.actif ? partie.etat : null;
@@ -7082,7 +7101,7 @@ window.BOUSIER = (function () {
     else if (jeu.garde) imageTenue(dt, temps); else imageTitre(dt, temps);
     dessinerVoles(dt); D.souffler(temps); premierPlan(temps);
     for (const q of D.listeTraces) { if (!q) continue; const age = temps - q[6]; if (age > 14) continue; D.poser(D.traces, D.place(mA, q[0], q[1], q[2], 0, q[3], 0, q[5] * Math.min(1, (14 - age) / 5), 1, q[4])); }
-    D.finImage();
+    D.finImage(); if (aGeler) geler(true);
   });
   habillerHeros();
   if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
