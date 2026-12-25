@@ -453,6 +453,82 @@
     .stats-tableau th[aria-sort="ascending"] button::after { content: " ▲"; }
     .stats-tableau th[aria-sort="descending"] button::after { content: " ▼"; }
 
+    /* Onglet « Analyse » : filtres, puis tableau dont chaque jeu se déplie. */
+    .analyse-filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+    .analyse-filtres input,
+    .analyse-filtres select,
+    .analyse-confirmation input {
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--orbite);
+      border-radius: 12px;
+      background: var(--nuit);
+      color: var(--craie);
+      font: inherit;
+      font-size: 16px;
+    }
+    .analyse-filtres input { flex: 2 1 220px; }
+    .analyse-filtres select { flex: 1 1 100px; }
+    .analyse-filtres input:focus-visible,
+    .analyse-filtres select:focus-visible,
+    .analyse-confirmation input:focus-visible,
+    .analyse-titre:focus-visible {
+      outline: 2px solid var(--lavande);
+      outline-offset: 2px;
+    }
+    .analyse-tri { display: none; flex: 1 1 100%; gap: 8px; }
+    .analyse-tri select { flex: 1 1 auto; }
+    #panneau-analyse .case-simple { margin: 0 0 6px; font-size: 15px; }
+
+    .analyse-tableau tbody th { padding: 0; }
+    .analyse-tableau tbody tr:last-child th { border-bottom: 0; }
+    .analyse-tableau .analyse-titre { display: flex; align-items: center; gap: 8px; padding: 6px 10px; color: var(--craie); font-weight: 600; line-height: 1.3; }
+    .analyse-titre::before { content: "▸"; flex: none; color: var(--lavande); }
+    .analyse-titre[aria-expanded="true"]::before { content: "▾"; }
+    .analyse-titre small { display: block; font-weight: 400; color: var(--craie-douce); }
+
+    .analyse-marque {
+      display: inline-block;
+      margin: 2px 6px 0 0;
+      padding: 1px 8px;
+      border: 1px solid var(--orbite);
+      border-radius: 999px;
+      color: var(--craie-douce);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .analyse-marque.retire { border-color: #c96b6b; color: #f3b2b2; }
+    .analyse-marque.refait { border-color: #6ec896; color: #a9e6c2; }
+
+    .stats-tableau .analyse-detail > td { padding: 12px 14px 16px; background: var(--nuit); text-align: left; white-space: normal; }
+    .analyse-mesures { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin: 0 0 12px; }
+    .analyse-mesures dt { font-size: 13px; color: var(--craie-douce); }
+    .analyse-mesures dd { margin: 0; font-weight: 600; }
+    .analyse-detail p { margin: 0 0 10px; overflow-wrap: anywhere; }
+    .analyse-detail .message { margin: 12px 0 0; }
+    .analyse-detail a.bouton-second { display: inline-flex; align-items: center; text-decoration: none; }
+    .analyse-confirmation { max-width: 560px; margin: 12px 0 0; padding: 14px; border: 1px solid var(--orbite); border-radius: 14px; }
+    .analyse-confirmation label { display: block; margin: 0 0 6px; font-weight: 600; }
+    .analyse-confirmation label small { font-weight: 400; color: var(--craie-douce); }
+    .analyse-confirmation input { width: 100%; }
+    .analyse-confirmation .idees-note { margin: 6px 0 12px; }
+
+    /* Téléphone : quatre colonnes ; les autres sont dans le détail de chaque jeu. */
+    @media (max-width: 759px) {
+      .analyse-tri { display: flex; }
+      #analyse-vues { display: contents; }
+      #panneau-analyse .stats-barre { justify-content: flex-start; gap: 8px; }
+      #panneau-analyse .stats-barre button { padding: 8px 12px; }
+      .analyse-filtres input { flex-basis: 100%; }
+      .analyse-tableau .col-large { display: none; }
+      .analyse-tableau thead th { white-space: normal; font-size: 13px; line-height: 1.2; }
+      .analyse-tableau thead th button, .analyse-tableau td, .analyse-tableau .analyse-titre { padding-left: 6px; padding-right: 6px; }
+      .stats-tableau.analyse-tableau th:first-child { min-width: 0; }
+      .analyse-mesures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
     /* Onglet « Nouveautés » : liste des annonces, puis formulaire (5 langues). */
     .nouveaute-statut { padding: 2px 10px; border-radius: 999px; font-weight: 700; color: var(--nuit); }
     .nouveaute-statut.en-cours { background: #a9e6c2; }
@@ -525,12 +601,13 @@
       <span id="entete-titre">Nouvelle idée de jeu<small>Elle sera fabriquée en priorité par la boucle de nuit.</small></span>
     </h1>
 
-    <!-- Liens directs vers les autres onglets : /idees/#demande, /idees/#publiques, /idees/#stats, /idees/#nouveautes -->
+    <!-- Liens directs vers les autres onglets : /idees/#demande, /idees/#publiques, /idees/#stats, /idees/#analyse, /idees/#nouveautes -->
     <div class="onglets" role="tablist" aria-label="Que veux-tu faire ?">
       <button type="button" role="tab" id="onglet-idee" aria-controls="formulaire" aria-selected="true">Nouvelle idée</button>
       <button type="button" role="tab" id="onglet-demande" aria-controls="formulaire-demande" aria-selected="false" tabindex="-1">Modifier un jeu</button>
       <button type="button" role="tab" id="onglet-publiques" aria-controls="panneau-publiques" aria-selected="false" tabindex="-1">Demandes publiques</button>
       <button type="button" role="tab" id="onglet-stats" aria-controls="panneau-stats" aria-selected="false" tabindex="-1">Stats</button>
+      <button type="button" role="tab" id="onglet-analyse" aria-controls="panneau-analyse" aria-selected="false" tabindex="-1">Analyse</button>
       <button type="button" role="tab" id="onglet-nouveautes" aria-controls="panneau-nouveautes" aria-selected="false" tabindex="-1">Nouveautés</button>
     </div>
 
@@ -654,6 +731,43 @@
       <p class="idees-note">Actifs : profils venus ce jour-là (jour de leur appareil). Retour J+1 : part des profils créés la veille revenus ce jour. Retour à 7 j (à 30 j) : part des profils créés 7 (30) jours plus tôt revenus au moins une fois depuis. Série moy. : jours consécutifs des actifs. Niveau moy. : profils venus dans les 30 derniers jours. Classés : profils présents dans le classement général de la semaine (niveau 2 au moins). Calcul quotidien avec les statistiques des jeux (06:37 UTC) ; même base et mêmes jours UTC, pour les rapprocher. Amis (docs/consigne-amis.md) : profils des 30 derniers jours qui ont au moins un ami (et leur part), amis par profil, demandes envoyées et acceptées ce jour, boutons « Rejoindre » touchés ce jour (dont vers la partie en ligne d'un ami).</p>
     </section>
 
+    <!-- Analyse du catalogue, une ligne par jeu, et boutons « Retirer » et « Rétablir » :
+         POST { type: "analyse" } puis { type: "retrait", jeu, action, raison } vers /api/idees
+         (functions/_analyse.js : calculs, filtres, limites des données). -->
+    <section id="panneau-analyse" role="tabpanel" aria-labelledby="onglet-analyse" hidden>
+      <div class="stats-barre">
+        <div class="stats-periodes" id="analyse-vues" role="group" aria-label="Jeux montrés"></div>
+        <button type="button" class="bouton-second" id="analyse-actualiser">Actualiser</button>
+      </div>
+      <div class="analyse-filtres">
+        <input type="search" id="analyse-recherche" aria-label="Chercher un jeu par son titre" placeholder="Chercher un titre…" autocomplete="off">
+        <select id="analyse-genre" aria-label="Genre"><option value="">Genre</option></select>
+        <select id="analyse-age" aria-label="Âge conseillé"><option value="">Âge</option></select>
+        <select id="analyse-joueurs" aria-label="Seul ou à plusieurs">
+          <option value="">Joueurs</option>
+          <option value="multi">À plusieurs</option>
+          <option value="seul">Seul</option>
+        </select>
+        <div class="analyse-tri">
+          <select id="analyse-tri" aria-label="Trier par"></select>
+          <button type="button" class="bouton-second" id="analyse-sens"></button>
+        </div>
+      </div>
+      <label class="case-simple" id="analyse-depuis-cadre" hidden><input id="analyse-depuis" type="checkbox"> Jeux refaits : seulement depuis la reprise</label>
+      <p class="message" id="analyse-message" role="status" aria-live="polite"></p>
+      <p class="idees-note" id="analyse-resume" aria-live="polite">Chargement…</p>
+      <div class="stats-tableau-cadre">
+        <table class="stats-tableau analyse-tableau" id="analyse-tableau">
+          <caption class="sr-only">Analyse du catalogue (toucher un titre de colonne pour trier, un jeu pour le déplier)</caption>
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="idees-note" id="analyse-limites"></p>
+      <p class="idees-note">Jamais joués : en ligne depuis au moins 14 jours, aucune partie d'une minute ou plus, aucun vote. Vite abandonnés : en ligne depuis au moins 14 jours, au moins une partie, aucune de plus de 3 minutes, aucun vote, et pas dans « Jamais joués ». Partie : une ouverture du jeu, retours sur la page compris (comme dans « Stats »).</p>
+      <p class="idees-note">Quand des parties sont effacées, le doute profite au jeu : il sort de ces deux filtres si un jour ancien compte assez de temps de jeu pour cacher une partie plus longue, ou si un profil garde une étoile, le jeu terminé ou assez de temps de jeu. « Depuis la reprise » compte à partir du lendemain de la reprise. Parties jouées hors connexion : jamais reçues, donc jamais comptées.</p>
+    </section>
+
     <!-- Nouveautés : bannière en haut de l'accueil (public/nouveautes.js,
          docs/cadrage-fidelisation.md, section 14.15). POST { type: "nouveautes" },
          { type: "nouveaute-enregistrer", … }, { type: "nouveaute-effacer", id } vers
@@ -733,7 +847,7 @@
     // qui vérifie la connexion Cloudflare Access et crée une issue « idee-perso » sur GitHub.
     // Genres, univers et âges : les listes fermées complètes de public/taxonomie.js, dans leur ordre
     // (mêmes âges que le formulaire GitHub, .github/ISSUE_TEMPLATE/idee-jeu.yml).
-    import { GENRES, UNIVERS, UNIVERS_MAX, AGES } from '/taxonomie.js';
+    import { GENRES, UNIVERS, UNIVERS_MAX, AGES, TRANCHES_AGE, trancheDeAge } from '/taxonomie.js';
     // Limites des nouveautés (mêmes valeurs que le serveur, functions/_nouveautes.js).
     import * as R from '/profil-reglages.js';
 
@@ -846,7 +960,7 @@
 
     // --- Onglets --------------------------------------------------------------
     // Les autres onglets s'ouvrent aussi directement : /idees/#demande, /idees/#publiques,
-    // /idees/#stats, /idees/#nouveautes.
+    // /idees/#stats, /idees/#analyse, /idees/#nouveautes.
     const onglets = {
       idee: { bouton: document.getElementById('onglet-idee'), panneau: formulaire,
         titre: 'Nouvelle idée de jeu', sous: 'Elle sera fabriquée en priorité par la boucle de nuit.' },
@@ -856,6 +970,8 @@
         titre: 'Demandes publiques', sous: "Propositions et signalements des visiteurs, déjà validés par l'IA." },
       stats: { bouton: document.getElementById('onglet-stats'), panneau: document.getElementById('panneau-stats'),
         titre: 'Stats des jeux', sous: 'Lancements, durée, abandons, relances et parties terminées.' },
+      analyse: { bouton: document.getElementById('onglet-analyse'), panneau: document.getElementById('panneau-analyse'),
+        titre: 'Analyse du catalogue', sous: 'Tous les jeux, pour décider jeu par jeu.' },
       nouveautes: { bouton: document.getElementById('onglet-nouveautes'), panneau: document.getElementById('panneau-nouveautes'),
         titre: 'Nouveautés', sous: "Annonces montrées en bannière en haut de l'accueil." },
     };
@@ -878,9 +994,10 @@
       document.title = o.titre;
       if (focus) o.bouton.focus();
       history.replaceState(null, '', nom === 'idee' ? location.pathname : `#${nom}`);
-      document.querySelector('main.idees').classList.toggle('idees-large', nom === 'stats');
+      document.querySelector('main.idees').classList.toggle('idees-large', nom === 'stats' || nom === 'analyse');
       if (nom === 'publiques' && !publiquesChargees) chargerPubliques();
       if (nom === 'stats' && !statsChargees) chargerStats();
+      if (nom === 'analyse' && !analyseChargee) chargerAnalyse();
       if (nom === 'nouveautes' && !nouveautesChargees) chargerNouveautes();
     }
     for (const nom of NOMS_ONGLETS) onglets[nom].bouton.addEventListener('click', () => ouvrirOnglet(nom));
@@ -1220,7 +1337,7 @@
       courbeTitre: document.getElementById('stats-courbe-titre'),
       tableau: document.getElementById('stats-tableau'),
       actualiser: document.getElementById('stats-actualiser'),
-      periodes: [...document.querySelectorAll('.stats-periodes button')],
+      periodes: [...document.querySelectorAll('#panneau-stats .stats-periodes button')],
     };
     let statsChargees = false;
     let periodeStats = '7j';
@@ -1546,6 +1663,356 @@
       minuteurCourbe = setTimeout(() => { if (donneesStats && !onglets.stats.panneau.hidden) afficherCourbe(donneesStats); }, 150);
     });
 
+    // --- Analyse du catalogue ---------------------------------------------------------
+    // POST { type: "analyse" } vers /api/idees : une ligne par jeu, filtres déjà calculés
+    // (functions/_analyse.js). Recherche, filtres et tris se font ici, sans rien redemander à la base.
+    const an = Object.fromEntries(['vues', 'actualiser', 'recherche', 'genre', 'age', 'joueurs', 'tri', 'sens', 'depuis', 'depuis-cadre', 'message', 'resume', 'limites', 'tableau']
+      .map((nom) => [nom, document.getElementById(`analyse-${nom}`)]));
+    const FICHES_LOT = 40;    // comme FICHES_MAX de functions/_analyse.js
+    const RAISON_MAX = 200;   // comme RAISON_MAX de functions/_analyse.js
+    const VERDICTS = { garde: 'Gardé', refait: 'Refait', retire: 'Retiré' };
+    let analyseChargee = false;
+    let analyse = null;                   // dernière réponse du serveur
+    let vueAnalyse = 'tous';
+    let triAnalyse = { cle: 'lancements', sens: -1 };
+    const lignesAnalyse = new Map();      // id → { tr, detail } déjà construits (refaits si les colonnes ou les chiffres changent)
+    const demandesRetrait = new Map();    // id → { action, numero } : demandes envoyées depuis l'ouverture de la page
+
+    for (const g of GENRES) an.genre.append(new Option(`${g.picto} ${g.court}`, g.id));
+    for (const t of TRANCHES_AGE) an.age.append(new Option(`${t.picto} ${t.id.endsWith('+') ? `${t.id.slice(0, -1)} ans et plus` : `${t.id.replace('-', ' à ')} ans`}`, t.id));
+
+    const formatJour = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const dateJour = (jour) => (Number.isFinite(Date.parse(jour ?? '')) ? formatJour.format(Date.parse(jour)) : '—');
+    // Jeu retiré dont la fiche n'est pas encore lue : son identifiant, rendu lisible.
+    const titreAnalyse = (j) => j.titre ?? j.id.charAt(0).toUpperCase() + j.id.slice(1).replace(/-/g, ' ');
+    // Jeu refait, case « depuis la reprise » cochée : seulement ce qui a suivi la reprise.
+    const mesures = (j) => (an.depuis.checked && j.depuis) || j.total;
+    const partDe = (m, cle) => (m.lancements && m[cle] ? ` (${pourcent(m[cle] / m.lancements)})` : '');
+    const noteReprise = (j, k) => { const r = j.reprise; return r?.apres ? `${r.avant[k]} → ${r.apres[k]}` : `${r?.avant?.[k] ?? '—'}`; };
+
+    const VUES_ANALYSE = [
+      ['tous', 'Tous', () => true],
+      ['jamais', 'Jamais joués', (j) => mesures(j).jamais],
+      ['vite', 'Vite abandonnés', (j) => mesures(j).vite],
+      ['repris', 'Repris', (j) => !!j.reprise],
+      ['retires', 'Retirés', (j) => !!j.retire],
+    ];
+
+    const mesure = (cle, nom, plus) => ({ cle, nom, valeur: (j) => mesures(j)[cle], texte: (j) => nombre(mesures(j)[cle]), ...plus });
+    const COLONNES = Object.fromEntries([
+      { cle: 'titre', nom: 'Jeu', valeur: titreAnalyse, croissant: true },
+      mesure('lancements', 'Lancements'),
+      mesure('joueurs', 'Joueurs'),
+      mesure('mediane', 'Durée médiane', { texte: (j) => duree(mesures(j).mediane) }),
+      mesure('longue', 'Plus longue', { texte: (j) => duree(mesures(j).longue) }),
+      mesure('rapides', 'Départs rapides', { bulle: (j) => partDe(mesures(j), 'rapides') }),
+      mesure('relances', 'Relances', { bulle: (j) => partDe(mesures(j), 'relances') }),
+      mesure('victoires', 'Victoires', { bulle: (j) => partDe(mesures(j), 'victoires') }),
+      mesure('pour', '👍'),
+      mesure('contre', '👎'),
+      { cle: 'ajoute', nom: 'Ajouté le', valeur: (j) => j.ajoute, texte: (j) => dateJour(j.ajoute) },
+      { cle: 'verdict', nom: 'Verdict', valeur: (j) => VERDICTS[j.reprise?.verdict] ?? null, texte: (j) => VERDICTS[j.reprise?.verdict] ?? '—', croissant: true },
+      { cle: 'plaisir', nom: 'Plaisir', valeur: (j) => j.reprise?.apres?.[0] ?? j.reprise?.avant?.[0], texte: (j) => noteReprise(j, 0) },
+      { cle: 'beaute', nom: 'Beauté', valeur: (j) => j.reprise?.apres?.[1] ?? j.reprise?.avant?.[1], texte: (j) => noteReprise(j, 1) },
+      { cle: 'reprise', nom: 'Repris le', valeur: (j) => j.reprise?.le, texte: (j) => dateJour(j.reprise?.le) },
+    ].map((c) => [c.cle, c]));
+    // Les quatre premières restent sur un téléphone ; les autres sont dans le détail du jeu.
+    const COLONNES_TELEPHONE = 4;
+    const colonnesAnalyse = () => (vueAnalyse === 'repris'
+      ? ['titre', 'verdict', 'plaisir', 'beaute', 'reprise', 'lancements', 'joueurs', 'mediane', 'pour', 'contre']
+      : ['titre', 'lancements', 'joueurs', 'mediane', 'longue', 'rapides', 'relances', 'victoires', 'pour', 'contre', 'ajoute']).map((c) => COLONNES[c]);
+
+    const marqueAnalyse = (texte, classe = '', bulle = '') => {
+      const m = element('span', `analyse-marque ${classe}`, texte);
+      if (bulle) m.title = bulle;
+      return m;
+    };
+
+    function ligneAnalyse(j) {
+      const tr = element('tr');
+      colonnesAnalyse().forEach((c, i) => {
+        if (i === 0) {
+          const th = element('th');
+          th.scope = 'row';
+          const bouton = element('button', 'analyse-titre');
+          bouton.type = 'button';
+          bouton.setAttribute('aria-expanded', 'false');
+          const texte = element('span', '', titreAnalyse(j));
+          if (vueAnalyse === 'repris' && j.reprise?.raison) texte.append(element('small', '', j.reprise.raison));
+          const marques = element('small');
+          if (j.retire) marques.append(marqueAnalyse('Retiré', 'retire'));
+          if (j.reprise && vueAnalyse !== 'repris' && j.reprise.verdict !== 'retire') marques.append(marqueAnalyse(VERDICTS[j.reprise.verdict], j.reprise.verdict));
+          if (an.depuis.checked && j.depuis) marques.append(marqueAnalyse('depuis la reprise', '', `Reprise du ${dateJour(j.reprise.le)}`));
+          else if ((mesures(j).jamais || mesures(j).vite) && analyse.statsDepuis && j.ajoute < analyse.statsDepuis) {
+            marques.append(marqueAnalyse('début inconnu', '', `En ligne avant le début des statistiques (${dateJour(analyse.statsDepuis)}) : ses premières parties n'ont laissé aucune trace.`));
+          }
+          if (marques.childNodes.length) texte.append(marques);
+          bouton.append(texte);
+          bouton.addEventListener('click', () => deplierAnalyse(j));
+          th.append(bouton);
+          tr.append(th);
+          return;
+        }
+        const vide = c.valeur(j) == null || (!mesures(j).lancements && c.cle in mesures(j) && !c.valeur(j));
+        const td = element('td', `${vide ? 'inactif' : ''}${i >= COLONNES_TELEPHONE ? ' col-large' : ''}`, c.texte(j));
+        const bulle = c.bulle?.(j);
+        if (bulle) td.title = bulle.trim();
+        tr.append(td);
+      });
+      return tr;
+    }
+
+    // Détail d'un jeu : toutes les mesures, reprise, retrait, traces anciennes, boutons.
+    function detailAnalyse(j) {
+      const m = mesures(j);
+      const cellule = element('td');
+      cellule.colSpan = colonnesAnalyse().length;
+      const liste = element('dl', 'analyse-mesures');
+      const ajouter = (nom, texte) => { const d = element('div'); d.append(element('dt', '', nom), element('dd', '', texte)); liste.append(d); };
+      const depuisLe = dateJour(analyse.detailDepuis);
+      ajouter('Lancements', `${nombre(m.lancements)}${m.recents !== m.lancements ? `, dont ${nombre(m.recents)} depuis le ${depuisLe}` : ''}`);
+      ajouter('Joueurs différents', nombre(m.joueurs));
+      ajouter('Durée médiane', duree(m.mediane));
+      ajouter('Partie la plus longue', duree(m.longue));
+      ajouter('Départs rapides (< 10 s)', nombre(m.rapides) + partDe(m, 'rapides'));
+      ajouter('Relances', nombre(m.relances) + partDe(m, 'relances'));
+      ajouter('Victoires', nombre(m.victoires) + partDe(m, 'victoires'));
+      ajouter('Votes', `${nombre(m.pour)} 👍 · ${nombre(m.contre)} 👎`);
+      ajouter('Ajouté le', `${dateJour(j.ajoute)}${j.jours != null ? ` (${nombre(j.jours)} j en ligne)` : ''}`);
+      const genres = j.genres.map((id) => GENRES.find((g) => g.id === id)?.court || id).join(', ');
+      ajouter('Genre et âge', [genres, j.ages, j.multi ? 'à plusieurs' : ''].filter(Boolean).join(' · ') || '—');
+      cellule.append(liste);
+
+      if (j.reprise) {
+        const r = j.reprise;
+        cellule.append(element('p', '', `Reprise du ${dateJour(r.le)} : ${VERDICTS[r.verdict].toLowerCase()} · plaisir ${noteReprise(j, 0)} · beauté ${noteReprise(j, 1)}${r.raison ? ` · ${r.raison}` : ''}`));
+      }
+      if (j.depuis) {
+        const autre = m === j.depuis ? j.total : j.depuis;
+        cellule.append(element('p', 'idees-note', `${autre === j.depuis ? 'Depuis la reprise' : 'Avec tout son passé'} : lancements ${nombre(autre.lancements)}, joueurs ${nombre(autre.joueurs)}, durée médiane ${duree(autre.mediane)}, plus longue partie ${duree(autre.longue)}, ${nombre(autre.pour)} 👍, ${nombre(autre.contre)} 👎.`));
+      }
+      if (j.retire) {
+        const vers = /^genre:/.test(j.retire.vers || '') ? `la page « ${GENRES.find((g) => g.id === j.retire.vers.slice(6))?.court || j.retire.vers.slice(6)} »`
+          : j.retire.vers ? `« ${titreAnalyse(analyse.jeux.find((x) => x.id === j.retire.vers) || { id: j.retire.vers })} »` : '';
+        cellule.append(element('p', '', `Retiré du site${j.retire.le ? ` le ${dateJour(j.retire.le)}` : ''}${vers ? ` · son adresse mène à ${vers}` : ''}${j.retire.raison ? ` · ${j.retire.raison}` : ''}`));
+      }
+      const t = m.traces;
+      const traces = [
+        t.plafond ? `jusqu'à ${duree(t.plafond)} de jeu en un jour avant le ${depuisLe}` : '',
+        t.temps ? `un joueur y a passé ${duree(t.temps)} en tout` : '',
+        t.reussi ? 'une étoile gagnée ou le jeu terminé dans un profil' : '',
+      ].filter(Boolean);
+      if (traces.length) cellule.append(element('p', 'idees-note', `Autres traces de jeu : ${traces.join(' ; ')}.`));
+
+      const actions = element('div', 'demande-actions');
+      const retirer = element('button', 'bouton-second bouton-danger', 'Retirer');
+      const retablir = element('button', 'bouton-second', 'Rétablir');
+      for (const b of [retirer, retablir]) b.type = 'button';
+      actions.append(retirer, retablir);
+      if (!j.retire) {
+        const lien = element('a', 'bouton-second', 'Page du jeu');
+        lien.href = `/jeux/${j.id}/`;
+        lien.target = '_blank';
+        lien.rel = 'noopener';
+        actions.append(lien);
+      }
+      const message = element('p', 'message');
+      message.setAttribute('role', 'status');
+      const zone = element('div');
+      cellule.append(actions, zone, message);
+
+      const majBoutons = () => {
+        const envoyee = demandesRetrait.get(j.id);
+        retirer.disabled = !!j.retire || !!envoyee;
+        retablir.disabled = !j.retire || !!envoyee;
+        if (envoyee) (envoyee.action === 'retirer' ? retirer : retablir).textContent = 'Demande envoyée';
+      };
+      majBoutons();
+      retirer.addEventListener('click', () => confirmerRetrait(j, 'retirer', { zone, message, bouton: retirer, majBoutons }));
+      retablir.addEventListener('click', () => confirmerRetrait(j, 'retablir', { zone, message, bouton: retablir, majBoutons }));
+
+      const tr = element('tr', 'analyse-detail');
+      tr.append(cellule);
+      return tr;
+    }
+
+    // Confirmation dans la page, avec la raison (facultative) ; l'envoi crée une issue sur GitHub.
+    function confirmerRetrait(j, action, { zone, message, bouton, majBoutons }) {
+      message.textContent = '';
+      const cadre = element('form', 'analyse-confirmation');
+      cadre.append(element('p', '', action === 'retirer' ? `Retirer « ${titreAnalyse(j)} » du site ?` : `Remettre « ${titreAnalyse(j)} » sur le site ?`));
+      const raison = element('input');
+      raison.id = `raison-${j.id}`;
+      raison.maxLength = RAISON_MAX;
+      raison.autocomplete = 'off';
+      const etiquette = element('label', '', 'Raison ');
+      etiquette.append(element('small', '', '(facultative, une phrase)'));
+      etiquette.htmlFor = raison.id;
+      const note = element('p', 'idees-note', "Visible sur GitHub : n'y mets aucun chiffre de joueurs. N'écris pas non plus qu'il est peu joué.");
+      note.id = `raison-note-${j.id}`;
+      raison.setAttribute('aria-describedby', note.id);
+      const boutons = element('div', 'demande-actions');
+      const confirmer = element('button', 'envoyer', action === 'retirer' ? 'Confirmer le retrait' : 'Confirmer le retour');
+      confirmer.type = 'submit';
+      const annuler = element('button', 'bouton-second', 'Annuler');
+      annuler.type = 'button';
+      boutons.append(confirmer, annuler);
+      cadre.append(etiquette, raison, note, boutons);
+      annuler.addEventListener('click', () => { zone.replaceChildren(); message.textContent = ''; bouton.focus(); });
+      cadre.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        confirmer.disabled = annuler.disabled = true;
+        message.className = 'message ok';
+        message.textContent = 'Envoi en cours…';
+        try {
+          const { numero } = await appelApi({ type: 'retrait', jeu: j.id, action, raison: raison.value });
+          demandesRetrait.set(j.id, { action, numero });
+          zone.replaceChildren();
+          majBoutons();
+          message.textContent = `Demande n° ${numero} envoyée. Le site change quand elle est traitée ; le résultat arrive sur GitHub.`;
+        } catch (erreur) {
+          message.className = 'message erreur';
+          message.textContent = erreur.message;
+          confirmer.disabled = annuler.disabled = false;
+        }
+      });
+      zone.replaceChildren(cadre);
+      raison.focus();
+    }
+
+    function deplierAnalyse(j) {
+      const ligne = lignesAnalyse.get(j.id);
+      const ouvrir = !ligne.detail;
+      if (ouvrir) { ligne.detail = detailAnalyse(j); ligne.tr.after(ligne.detail); }
+      else { ligne.detail.remove(); ligne.detail = null; }
+      ligne.tr.querySelector('.analyse-titre').setAttribute('aria-expanded', String(ouvrir));
+    }
+
+    const sansAccents = (texte) => texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, ' ');
+    const ordreTexte = new Intl.Collator('fr');
+
+    function afficherAnalyse() {
+      if (!analyse) return;
+      const colonnes = colonnesAnalyse();
+      if (!colonnes.some((c) => c.cle === triAnalyse.cle)) triAnalyse = { cle: colonnes[1].cle, sens: colonnes[1].croissant ? 1 : -1 };
+      const { cle, sens } = triAnalyse;
+
+      const cherche = sansAccents(an.recherche.value.trim());
+      const garder = VUES_ANALYSE.find(([v]) => v === vueAnalyse)[2];
+      const jeux = analyse.jeux.filter((j) => garder(j)
+        && (!cherche || sansAccents(titreAnalyse(j)).includes(cherche) || j.id.includes(cherche))
+        && (!an.genre.value || j.genres.includes(an.genre.value))
+        && (!an.age.value || trancheDeAge(j.ages) === an.age.value)
+        && (!an.joueurs.value || j.multi === (an.joueurs.value === 'multi')));
+      const { valeur } = COLONNES[cle];
+      const parTitre = (a, b) => ordreTexte.compare(titreAnalyse(a), titreAnalyse(b));
+      jeux.sort((a, b) => {
+        const x = valeur(a);
+        const y = valeur(b);
+        // Valeur inconnue : toujours en bas, quel que soit le sens.
+        if (x == null || y == null) return (x == null) - (y == null) || parTitre(a, b);
+        return sens * (typeof x === 'string' ? ordreTexte.compare(x, y) : x - y) || parTitre(a, b);
+      });
+
+      an.vues.replaceChildren(...VUES_ANALYSE.map(([v, nom, garde]) => {
+        const b = element('button', '', `${nom} · ${analyse.jeux.filter(garde).length}`);
+        b.type = 'button';
+        b.dataset.vue = v;
+        b.setAttribute('aria-pressed', String(v === vueAnalyse));
+        return b;
+      }));
+      const trier = (c) => { triAnalyse = { cle: c.cle, sens: c.cle === cle ? -sens : (c.croissant ? 1 : -1) }; afficherAnalyse(); };
+      an.tableau.tHead.rows[0].replaceChildren(...colonnes.map((c, i) => {
+        const th = element('th', i >= COLONNES_TELEPHONE ? 'col-large' : '');
+        th.scope = 'col';
+        if (c.cle === cle) th.setAttribute('aria-sort', sens > 0 ? 'ascending' : 'descending');
+        const bouton = element('button', '', c.nom);
+        bouton.type = 'button';
+        bouton.addEventListener('click', () => { trier(c); an.tableau.querySelector('th[aria-sort] button')?.focus(); });
+        th.append(bouton);
+        return th;
+      }));
+      an.tri.replaceChildren(...colonnes.map((c) => new Option(`Trier : ${c.nom}`, c.cle, false, c.cle === cle)));
+      an.sens.textContent = sens > 0 ? '▲ Croissant' : '▼ Décroissant';
+
+      const lignes = [];
+      for (const j of jeux) {
+        if (!lignesAnalyse.has(j.id)) lignesAnalyse.set(j.id, { tr: ligneAnalyse(j), detail: null });
+        const { tr, detail } = lignesAnalyse.get(j.id);
+        lignes.push(tr);
+        if (detail) lignes.push(detail);
+      }
+      if (!lignes.length) {
+        const tr = element('tr');
+        const td = element('td', '', 'Aucun jeu ne correspond à ces filtres.');
+        td.colSpan = colonnes.length;
+        tr.append(td);
+        lignes.push(tr);
+      }
+      an.tableau.tBodies[0].replaceChildren(...lignes);
+      an.resume.textContent = `${jeux.length} jeu${jeux.length > 1 ? 'x' : ''} sur ${analyse.jeux.length}. Parties détaillées gardées 60 jours (ici depuis le ${dateJour(analyse.detailDepuis)}) ; avant, seulement les statistiques par jour.${analyse.retiresLus ? '' : ' Liste des jeux retirés illisible (GitHub ne répond pas) : certains peuvent manquer.'}`;
+    }
+
+    // Colonnes ou chiffres changés : lignes à reconstruire.
+    const refaireAnalyse = () => { lignesAnalyse.clear(); afficherAnalyse(); };
+
+    // Jeux retirés, absents du catalogue : leur titre et leur genre arrivent ensuite, par lots.
+    async function completerFiches(source) {
+      const manquants = source.jeux.filter((j) => j.titre == null);
+      for (let i = 0; i < manquants.length && source === analyse; i += FICHES_LOT) {
+        const lot = manquants.slice(i, i + FICHES_LOT);
+        try {
+          const { fiches } = await appelApi({ type: 'analyse', fiches: lot.map((j) => j.id) });
+          for (const j of lot) { if (fiches[j.id]) { Object.assign(j, fiches[j.id]); lignesAnalyse.delete(j.id); } }
+          if (source === analyse) afficherAnalyse();
+        } catch (erreur) {
+          console.error('Fiches des jeux retirés illisibles :', erreur);
+          return;
+        }
+      }
+    }
+
+    async function chargerAnalyse() {
+      analyseChargee = true;
+      an.actualiser.disabled = true;
+      an.message.textContent = '';
+      an.message.className = 'message';
+      an.resume.textContent = 'Chargement…';
+      try {
+        const recu = await appelApi({ type: 'analyse' });
+        analyse = recu;
+        const refaits = recu.jeux.some((j) => j.depuis);
+        an['depuis-cadre'].hidden = !refaits;
+        if (!refaits) an.depuis.checked = false;
+        an.limites.textContent = `Limites des données. Les parties détaillées ne sont gardées que 60 jours : joueurs, durée médiane et partie la plus longue sont comptés depuis le ${dateJour(recu.detailDepuis)}. Avant, il ne reste que les statistiques par jour${recu.statsDepuis ? ` (commencées le ${dateJour(recu.statsDepuis)})` : ''}, ajoutées aux lancements, départs rapides, relances et victoires. « — » : on ne sait plus.`;
+        refaireAnalyse();
+        completerFiches(recu);
+      } catch (erreur) {
+        an.resume.textContent = '';
+        an.message.textContent = erreur.message;
+        an.message.className = 'message erreur';
+      } finally {
+        an.actualiser.disabled = false;
+      }
+    }
+
+    an.vues.addEventListener('click', (e) => {
+      const vue = e.target.closest('button')?.dataset.vue;
+      if (!vue) return;
+      const memesColonnes = (vue === 'repris') === (vueAnalyse === 'repris');
+      vueAnalyse = vue;
+      if (memesColonnes) afficherAnalyse(); else refaireAnalyse();
+      an.vues.querySelector(`[data-vue="${vue}"]`).focus();
+    });
+    // Recherche : le tableau suit une courte pause, pour ne pas freiner la frappe.
+    let minuteurRecherche;
+    an.recherche.addEventListener('input', () => { clearTimeout(minuteurRecherche); minuteurRecherche = setTimeout(afficherAnalyse, 120); });
+    for (const choix of [an.genre, an.age, an.joueurs]) choix.addEventListener('change', afficherAnalyse);
+    an.tri.addEventListener('change', () => { const c = COLONNES[an.tri.value]; triAnalyse = { cle: c.cle, sens: c.croissant ? 1 : -1 }; afficherAnalyse(); });
+    an.sens.addEventListener('click', () => { triAnalyse.sens *= -1; afficherAnalyse(); });
+    an.depuis.addEventListener('change', refaireAnalyse);
+    an.actualiser.addEventListener('click', chargerAnalyse);
+
     // --- Nouveautés (bannière de l'accueil) ------------------------------------------
     // POST { type: "nouveautes" }, { type: "nouveaute-enregistrer", id?, textes, cible, action,
     // rappel, debut, fin, active } et { type: "nouveaute-effacer", id } vers /api/idees
@@ -1769,6 +2236,7 @@
     if (location.hash === '#demande') ouvrirOnglet('demande');
     else if (location.hash === '#publiques') ouvrirOnglet('publiques');
     else if (location.hash === '#stats') ouvrirOnglet('stats');
+    else if (location.hash === '#analyse') ouvrirOnglet('analyse');
     else if (location.hash === '#nouveautes') ouvrirOnglet('nouveautes');
   </script>
 </body>
