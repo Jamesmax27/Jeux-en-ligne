@@ -52,6 +52,15 @@
 // par /api/stats-jour, functions/_profil.js) :
 //   { "type": "fidelisation" } → { ok, profils, jours: [{ jour, actifs, nouveaux, retour, series, … }] }
 //
+// Analyse du catalogue (onglet « Analyse », même accès ; calcul : functions/_analyse.js) :
+//   { "type": "analyse" } → { ok, jour, detailDepuis, statsDepuis, retiresLus, jeux: [{ id, titre, …, total, depuis }] }
+//       une ligne par jeu du catalogue, repris ou retiré ; lecture seule de la base DB ;
+//   { "type": "analyse", "fiches": ["<id>", …] } → { ok, fiches: { <id>: { titre, genres, ages, … } } }
+//       fiches des jeux retirés, absents du catalogue (40 au plus, lues dans le dépôt public) ;
+//   { "type": "retrait", "jeu": "<id>", "action": "retirer" | "retablir", "raison": "..." (facultative) }
+//       → issue « [Retrait] <titre> » ou « [Rétablir] <titre> » (étiquette « retrait-jeu »), traitée par
+//       .github/workflows/retirer-jeu.yml. Retirer : jeu du catalogue ; rétablir : jeu de jeux-retires.json.
+//
 // Nouveautés (onglet « Nouveautés », même accès ; bannière de l'accueil, functions/_nouveautes.js,
 // docs/cadrage-fidelisation.md, section 14.15). Ne demande pas GitHub, seulement la base DB :
 //   { "type": "nouveautes" } → { ok, nouveautes: [{ id, textes, cible, action, rappel, debut, fin, active, … }] }
@@ -62,13 +71,14 @@
 // Réponse : { "ok": true, "numero": n } ou { "erreur": "..." }
 // ==========================================================================
 
-import { json, titreJeu, creerIssueGitHub, verifierJetonAccess } from '../_commun.js';
+import { json, lireJeux, titreJeu, creerIssueGitHub, verifierJetonAccess } from '../_commun.js';
 import {
   corpsIdee, problemeClassement, listerPubliques, accepterPublique, refuserPublique,
   preparerTables, listerBlocages, debloquer, bannir,
 } from '../_demandes.js';
 import { lireStats, PERIODES } from '../_stats.js';
 import { preparerTablesProfil } from '../_profil.js';
+import { lireAnalyse, lireFiches, lireRetires, nettoyerRaison, problemeRetrait, issueRetrait } from '../_analyse.js';
 import { controlerNouveaute, listerNouveautes, enregistrerNouveaute, effacerNouveaute } from '../_nouveautes.js';
 
 const ETIQUETTE = 'idee-perso';
@@ -114,6 +124,40 @@ async function traiterDemande(env, request, corps, auteur) {
   if (!numero) {
     return json({ erreur: "La demande n'a pas pu être enregistrée sur GitHub. Réessaie plus tard." }, 502);
   }
+  return json({ ok: true, numero });
+}
+
+// --- Analyse du catalogue : lecture, puis « Retirer » et « Rétablir » ----------------
+
+async function traiterAnalyse(env, request, corps) {
+  if (Array.isArray(corps.fiches)) return json({ ok: true, fiches: await lireFiches(env, corps.fiches) });
+  if (!env.DB) return json({ erreur: 'Base DB non configurée.' }, 503);
+  try {
+    const jeux = await lireJeux(env, request);
+    if (!jeux) return json({ erreur: 'Catalogue illisible. Réessaie plus tard.' }, 503);
+    return json({ ok: true, ...(await lireAnalyse(env, jeux)) });
+  } catch (erreur) {
+    console.error("Lecture de l'analyse impossible :", erreur);
+    return json({ erreur: 'Analyse indisponible pour le moment. Réessaie plus tard.' }, 503);
+  }
+}
+
+async function traiterRetrait(env, request, corps) {
+  const demande = { jeu: corps.jeu, action: corps.action, raison: nettoyerRaison(corps.raison) };
+  const probleme = problemeRetrait(demande);
+  if (probleme) return json({ erreur: probleme }, 400);
+  let titre;
+  if (demande.action === 'retirer') {
+    titre = await titreJeu(env, request, demande.jeu);
+    if (!titre) return json({ erreur: 'Jeu inconnu : recharge la page.' }, 400);
+  } else {
+    const retires = await lireRetires(env);
+    if (!retires) return json({ erreur: 'Liste des jeux retirés illisible (GitHub ne répond pas). Réessaie plus tard.' }, 502);
+    if (!Object.hasOwn(retires, demande.jeu)) return json({ erreur: "Ce jeu n'est pas dans la liste des jeux retirés : recharge la page." }, 400);
+    titre = (await lireFiches(env, [demande.jeu]))[demande.jeu]?.titre || demande.jeu;
+  }
+  const numero = await creerIssueGitHub(env, issueRetrait({ ...demande, titre }));
+  if (!numero) return json({ erreur: "La demande n'a pas pu être enregistrée sur GitHub. Réessaie plus tard." }, 502);
   return json({ ok: true, numero });
 }
 
@@ -240,6 +284,8 @@ export async function onRequest({ request, env }) {
     }
   }
 
+  if (corps?.type === 'analyse') return traiterAnalyse(env, request, corps);
+
   if (typeof corps?.type === 'string' && corps.type.startsWith('nouveaute')) {
     if (!env.DB) return json({ erreur: 'Base DB non configurée.' }, 503);
     try {
@@ -259,6 +305,7 @@ export async function onRequest({ request, env }) {
   if (corps?.type === 'demande') {
     return traiterDemande(env, request, corps, auteur);
   }
+  if (corps?.type === 'retrait') return traiterRetrait(env, request, corps);
   if (typeof corps?.type === 'string') {
     try {
       const reponse = await traiterPublique(env, request, corps, auteur);

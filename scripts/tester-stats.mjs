@@ -21,6 +21,7 @@
 // terminées, votes), jours « before », rattrapage sans double calcul,
 // effacement à 60 jours, lecture des 3 périodes, accès protégé, résumé pour la
 // boucle de nuit (/api/stats-boucle : familles, jeu à améliorer, aucun nombre).
+// Lance aussi scripts/tester-analyse.mjs (onglet « Analyse » de /idees, mêmes données).
 // Navigateur : nécessite Playwright et Chromium (CHROMIUM_PATH = Edge possible).
 // Code de sortie 1 si un test échoue.
 // ==========================================================================
@@ -393,6 +394,7 @@ for (const f of ['nombre', 'texte']) {
   const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--format=${f}`], { stdio: 'inherit' });
   if (r.status !== 0) echecs++;
 }
+if (spawnSync(process.execPath, [path.join(RACINE, 'scripts', 'tester-analyse.mjs')], { stdio: 'inherit' }).status !== 0) echecs++;
 if (args.includes('--navigateur')) {
   const ids = args.filter((a) => !a.startsWith('--'));
   await testerNavigateur(ids.length ? ids : ['pommes-du-poney']);
