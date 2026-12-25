@@ -8,7 +8,7 @@
 // d'afficher le lanceur dans le cadre d'un autre site, comme en ligne,
 // et les adresses de Cloudflare Pages : « /play » sert play.html, un dossier sert
 // son index.html, une adresse inconnue reçoit 404.html avec le code 404, et les
-// redirections de public/_redirects (adresses exactes, écrites par le build) s'appliquent.
+// redirections de public/_redirects (écrites par le build) s'appliquent.
 // L'API des votes n'existe pas en local ; celle du suivi des parties répond à vide ;
 // celles du profil, du classement et des amis tournent pour de vrai (base en mémoire).
 // TENDANCES_EXEMPLE=1 : /api/tendances renvoie les 24 premiers jeux du catalogue
@@ -23,6 +23,7 @@ import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lireRedirections, suivre } from './redirections.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const PORT = Number(process.env.PORT) || 8080;
@@ -47,14 +48,9 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-// Redirections de public/_redirects (« /source /cible 301 », une par ligne, # = commentaire).
+// Redirections de public/_redirects, suivies comme par Cloudflare (scripts/redirections.mjs).
 async function redirection(chemin) {
-  const texte = await readFile(path.join(RACINE, '_redirects'), 'utf8').catch(() => '');
-  for (const ligne of texte.split(/\r?\n/)) {
-    const [source, cible, code] = ligne.trim().split(/\s+/);
-    if (source && !source.startsWith('#') && source === chemin && cible) return { cible, code: Number(code) || 302 };
-  }
-  return null;
+  return suivre(lireRedirections(await readFile(path.join(RACINE, '_redirects'), 'utf8').catch(() => '')), chemin);
 }
 
 const CSP_JEUX = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
@@ -155,7 +151,7 @@ createServer(async (req, res) => {
     }
 
     const redirige = await redirection(url.pathname);
-    if (redirige) { res.writeHead(redirige.code, { Location: redirige.cible }).end(); return; }
+    if (redirige) { res.writeHead(redirige.code, { Location: `${redirige.cible}${url.search}` }).end(); return; }
 
     let chemin = path.normalize(path.join(RACINE, decodeURIComponent(url.pathname)));
     if (!chemin.startsWith(RACINE)) { res.writeHead(403).end(); return; }

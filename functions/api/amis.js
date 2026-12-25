@@ -30,7 +30,7 @@
 // 401 jeton inconnu ; 403 provenance ; 503 base indisponible (mode dégradé).
 // ==========================================================================
 
-import { json, empreinteVisiteur, lireJeux, verifierTurnstile } from '../_commun.js';
+import { json, empreinteVisiteur, lireJeux, lireJeuxConnus, verifierTurnstile } from '../_commun.js';
 import { preparerTablesProfil, profilParJeton, perimetreValide, periodeClassement, resumeAmis, compterEvenement, assurerPodiums, couronnesPrecedentes } from '../_profil.js';
 import {
   relations, demander, accepter, effacer, bloquer, debloquer, changerInvisible, ticketPresence,
@@ -124,7 +124,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       const perimetre = corps.perimetre || 'general';
       const periode = periodeClassement(perimetre, corps.periode);
       const catalogue = await lireJeux(env, request);
-      if (!perimetreValide(perimetre, catalogue)) return json({ erreur: 'Classement inconnu.' }, 400);
+      if (!perimetreValide(perimetre, await lireJeuxConnus(env, request))) return json({ erreur: 'Classement inconnu.' }, 400);
       const debut = debutPeriode(periode, maintenant);
       const { amis } = await relations(env, moi.id);
       // Calculé à la demande puis gardé quelques minutes (clé : période, périmètre, groupe d'amis).

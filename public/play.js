@@ -26,13 +26,15 @@
 // (&rejoindre=<nom de sa partie>) : pour un jeu "rejoindre", on vérifie que sa
 // partie a une place, puis le jeu l'ouvre directement (window.JEL_REJOINDRE) ;
 // sinon, un message clair et « Ouvrir le jeu quand même ».
+// Un jeu retiré du site (« retires » de catalog.json) ne s'ouvre plus : un message le
+// dit et propose un jeu proche (afficherRetire).
 // Et le comptoir de province (province/lanceur.js) : pour un jeu "province"
 // (« Cités voisines » de Marmoria), les échanges avec les cités voisines,
 // envoyés quand le jeu les demande (message « jel-province »).
 // ==========================================================================
 
 import { monVote, voter, votesEnAttente, envoyerEnAttente } from './votes.js';
-import { activerHorsLigne } from './hors-ligne.js';
+import { activerHorsLigne, jeuxHorsLigne } from './hors-ligne.js';
 import { SCRIPT_SUIVI, suivreJeu, noterErreur, noterFin } from './suivi.js';
 import { suivreTemps, noterTermine, ticketMulti, sauvegardeAuLancement } from './profil.js';
 import { noter as noterSauvegarde } from './sauvegardes-nuage.js';
@@ -43,10 +45,10 @@ import { brancherProvince, RE_PROVINCE_AMI } from './province/lanceur.js';
 import { annoncer } from './amis.js';
 // Grosses données des jeux (stockage.js : mondes, plusieurs parties, fichiers exportés) : IndexedDB du site.
 import { traiterStockage } from './stockage-lanceur.js';
-import { urlJeu, urlAccueil, urlProposer, urlAmis } from './chemins.js';
+import { urlJeu, urlAccueil, urlCategorie, urlProposer, urlAmis } from './chemins.js';
 import {
   t, getLang, demarrerLangue, surChangementLangue, majSeo,
-  titreJeu, presentationJeu, jeuEnFrancais, jeuDisponible,
+  titreJeu, presentationJeu, jeuEnFrancais, jeuDisponible, nomGenre,
 } from './langue.js';
 
 const ID_VALIDE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -68,7 +70,10 @@ const el = {
   message: document.getElementById('message'),
   messageTitre: document.getElementById('message-titre'),
   messageTexte: document.getElementById('message-texte'),
-  voirTous: document.querySelector('#message a.bouton'),
+  voirTous: document.querySelector('#message a.bouton:not(.message-proche)'),
+  proche: document.getElementById('message-proche'),
+  procheTitre: document.getElementById('message-proche-titre'),
+  procheJaquette: document.getElementById('message-proche-jaquette'),
   rejoindre: document.getElementById('rejoindre'),
   rejoindreTitre: document.getElementById('rejoindre-titre'),
   rejoindreTexte: document.getElementById('rejoindre-texte'),
@@ -79,6 +84,7 @@ const el = {
 let jeuCourant = null;   // fiche du jeu affiché (catalog.json)
 let htmlJeu = null;      // code du jeu, gardé pour le relancer dans une autre langue
 let message = null;      // { titre, texte } : clés du message affiché à la place du jeu
+let retire = null;       // { jeu, proche, genre } : jeu retiré du site, et où aller à la place
 let multi = null;        // connexion multijoueur du jeu affiché (jeux "multijoueur" seulement)
 let tempsReel = null;    // connexions d'un jeu en temps réel ("temps_reel" seulement)
 let province = null;     // comptoir de province d'un jeu "province" (« Cités voisines »)
@@ -97,6 +103,42 @@ function afficherMessage(titre, texte) {
   el.messageTexte.textContent = t(texte);
   el.message.hidden = false;
   el.cadre.hidden = true;
+}
+
+// Jeu retiré du site (jeux-retires.json, « retires » de catalog.json) : ancien lien, favori,
+// appli installée, avec ou sans connexion, même s'il est encore gardé sur l'appareil. On le
+// dit simplement, avec un gros bouton vers le jeu proche, sinon vers les jeux de son genre,
+// et toujours un bouton vers tous les jeux.
+async function trouverSuite(jeu, jeux) {
+  // Hors connexion, on n'envoie que vers un jeu déjà gardé sur l'appareil.
+  const horsConnexion = navigator.onLine === false;
+  const gardes = horsConnexion ? await jeuxHorsLigne() : null;
+  const proche = jeux.find((j) => j.id === jeu.vers && (!gardes || gardes.has(j.id)));
+  const id = /^genre:([a-z-]+)$/.exec(jeu.vers || '')?.[1];
+  const genre = !horsConnexion && jeux.some((j) => j.genre === id && jeuDisponible(j)) ? id : null;
+  return { jeu, proche, genre };
+}
+
+function afficherRetire() {
+  const { jeu, proche, genre } = retire;
+  const titre = t('jeu.retire.titre', { titre: titreJeu(jeu) });
+  afficherMessage('jeu.introuvable', 'jeu.retire.texte');
+  el.messageTitre.textContent = titre;
+  majSeo({ titre: t('jeu.titreDocument', { titre: titreJeu(jeu) }), description: titre });
+  // Lanceur gardé d'une version plus ancienne (service worker) : sans ce bouton, « Voir tous les jeux » suffit.
+  if (!el.proche || !(proche || genre)) return;
+  if (proche) {
+    el.messageTexte.textContent = `${t('jeu.retire.texte')} ${t('jeu.retire.proche')}`;
+    el.proche.href = urlJeu(proche, jeuDisponible(proche) ? getLang() : 'fr');
+    el.procheTitre.textContent = t('jeu.retire.bouton', { titre: titreJeu(proche) });
+    el.procheJaquette.src = `/${proche.cover}`;
+  } else {
+    el.proche.href = urlCategorie('genre', genre, getLang());
+    el.procheTitre.textContent = t('jeu.retire.genre', { genre: nomGenre(genre, true) });
+  }
+  el.procheJaquette.hidden = !proche;
+  el.proche.hidden = false;
+  el.voirTous.classList.add('bouton-secondaire');
 }
 
 // Arrivée hors connexion depuis une fiche qui n'était pas gardée (sw.js) : le
@@ -127,7 +169,8 @@ function afficherTextes() {
   } else {
     el.cadre.title = t('jeu.cadre');
     majSeo({ titre: t('jeu.titrePage'), description: t('meta.description') });
-    if (message) afficherMessage(message.titre, message.texte);
+    if (retire) afficherRetire();
+    else if (message) afficherMessage(message.titre, message.texte);
     else el.titre.textContent = t('jeu.chargement');
   }
   el.pleinEcran.setAttribute('aria-label', document.fullscreenElement ? t('jeu.quitterPleinEcran') : t('jeu.pleinEcran'));
@@ -414,10 +457,11 @@ async function demarrer() {
   }
 
   let jeu;
+  let catalogue;
   try {
     const reponse = await fetch('catalog.json', { cache: 'no-cache' });
     if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-    const catalogue = await reponse.json();
+    catalogue = await reponse.json();
     jeu = (catalogue.games || []).find((j) => j.id === id);
   } catch (erreur) {
     console.error('Impossible de charger le catalogue :', erreur);
@@ -425,6 +469,12 @@ async function demarrer() {
     return;
   }
 
+  const ancien = !jeu && (catalogue.retires || []).find((j) => j.id === id);
+  if (ancien) {
+    retire = await trouverSuite(ancien, catalogue.games || []);
+    afficherRetire();
+    return;
+  }
   if (!jeu) {
     afficherMessage('jeu.introuvable', 'jeu.introuvableTexte');
     return;

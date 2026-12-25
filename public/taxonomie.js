@@ -184,3 +184,20 @@ export const CLASSES_PAR_LANGUE = {
   en: ['cp', 'ce1', 'ce2', 'cm1', 'cm2'],
   de: ['cp', 'ce1', 'ce2', 'cm1'],
 };
+
+// Rang dans les Nouveautés (accueil, pages générées) : la date d'ajout, ou celle
+// de "remis" (game.json, scripts/retirer-jeu.mjs remettre) pour un jeu repris, dès
+// que ce jour est arrivé ; une date future n'a aucun effet. Jours UTC, comme la
+// boucle de nuit. "added" ne change jamais : d'autres règles du site en dépendent.
+export function dateNouveaute(jeu, jour) {
+  const added = String(jeu?.added ?? '');
+  const remis = jeu?.remis;
+  if (typeof remis !== 'string' || remis <= added) return added;
+  return remis <= (jour ?? new Date().toISOString().slice(0, 10)) ? remis : added;
+}
+
+// Du plus récent au plus ancien ; le même jour, un jeu ajouté passe avant un jeu remis.
+export function parNouveaute(a, b, jour) {
+  const [da, db] = [dateNouveaute(a, jour), dateNouveaute(b, jour)];
+  return db.localeCompare(da) || Number(da !== String(a.added ?? '')) - Number(db !== String(b.added ?? ''));
+}

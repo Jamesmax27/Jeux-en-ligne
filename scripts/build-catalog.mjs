@@ -8,11 +8,18 @@
 //      Cloudflare (variable CF_PAGES), un jeu ajouté depuis REGLES_SEO_DEPUIS
 //      dont les textes de référencement ne respectent pas scripts/regles-seo.mjs
 //      n'est pas publié non plus
-//   3. copie les jeux valides dans public/games/ (index.html et jaquette)
-//   4. écrit public/catalog.json (avec les titres et descriptions traduits)
-//   5. écrit les pages HTML du site, le sitemap et robots.txt
+//   3. met de côté les jeux retirés (jeux-retires.json, scripts/retirer-jeu.mjs) :
+//      ni copiés, ni au catalogue, ni dans les pages ; leurs adresses sont redirigées
+//   4. copie les autres jeux valides dans public/games/ (index.html et jaquette)
+//   5. écrit public/catalog.json (avec les titres et descriptions traduits) :
+//      « games », les jeux publiés, et « retires », ce qu'il faut encore savoir des
+//      jeux retirés (titre et jeu proche pour le lanceur, étoiles pour le profil)
+//   6. écrit les pages HTML du site, le sitemap et robots.txt
 //      (scripts/pages-seo.mjs : accueils, fiches des jeux, catégories, 404).
 //      Adresse du site : variable SITE_URL, sinon https://freemicrogames.com/.
+//
+// AVEC_RETIRES=1 : construit le site comme si aucun jeu n'était retiré, pour
+// essayer un jeu retiré dans le lanceur (validate-games.mjs, tester-multijoueur.mjs…).
 //
 // Lancé automatiquement par Cloudflare Pages (commande de build),
 // et en local avec :  npm run build   (ou  npm run dev  pour tester).
@@ -27,6 +34,8 @@ import { IDS_GENRES, IDS_UNIVERS, SECONDAIRES_MAX, UNIVERS_MAX } from '../public
 import { genererPages } from './pages-seo.mjs';
 import { problemesChamps, languesDuJeu, REGLES_SEO_DEPUIS } from './regles-seo.mjs';
 import { RE_SLUG } from './slugs-jeux.mjs';
+import { lireRetires, cibleFinale } from './retraits.mjs';
+import { MAX_REDIRECTIONS, MAX_MOTIFS } from './redirections.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOSSIER_JEUX = path.join(RACINE, 'games');
@@ -35,6 +44,10 @@ const SORTIE_JEUX = path.join(DOSSIER_PUBLIC, 'games');
 const SORTIE_CATALOGUE = path.join(DOSSIER_PUBLIC, 'catalog.json');
 const LANGUES = ['fr', 'en', 'es', 'pt', 'de'];          // même liste que public/i18n/i18n.js
 const SUR_CLOUDFLARE = process.env.CF_PAGES === '1';      // posée par Cloudflare Pages pendant ses builds
+// Jeux retirés publiés quand même : à la demande, et dans le job « jeux » de « Contrôle des
+// jeux » (validate.yml), qui essaie chaque dossier de games/ dans le lanceur, retiré ou non.
+const AVEC_RETIRES = process.env.AVEC_RETIRES === '1'
+  || (process.env.GITHUB_WORKFLOW === 'Contrôle des jeux' && process.env.GITHUB_JOB === 'jeux');
 
 const ID_VALIDE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_VALIDE = /^\d{4}-\d{2}-\d{2}$/;
@@ -115,6 +128,9 @@ async function lireJeu(nomDossier) {
     avertir(nomDossier, '"added" absent ou invalide (format AAAA-MM-JJ) : date du jour utilisée');
     added = new Date().toISOString().slice(0, 10);
   }
+  // Jeu repris, remis dans les Nouveautés à cette date (public/taxonomie.js, dateNouveaute).
+  const remis = typeof fiche.remis === 'string' && DATE_VALIDE.test(fiche.remis) ? fiche.remis : '';
+  if (fiche.remis !== undefined && !remis) avertir(nomDossier, '"remis" invalide (format AAAA-MM-JJ) : ignoré');
 
   const version = Number.isInteger(fiche.version) && fiche.version > 0 ? fiche.version : 1;
 
@@ -210,6 +226,7 @@ async function lireJeu(nomDossier) {
     ages: typeof fiche.ages === 'string' ? fiche.ages.trim().slice(0, 10) : '',
     author: typeof fiche.author === 'string' ? fiche.author.trim().slice(0, 60) : '',
     added,
+    ...(remis ? { remis } : {}),
     version,
     cover,
     play: `games/${fiche.id}/?v=${version}`,
@@ -229,14 +246,24 @@ async function main() {
     .map((e) => e.name)
     .sort();
 
-  const jeux = [];
+  const valides = [];
   for (const nom of dossiers) {
     try {
       const jeu = await lireJeu(nom);
-      if (jeu) jeux.push(jeu);
+      if (jeu) valides.push(jeu);
     } catch (e) {
       rejeter(nom, `erreur inattendue (${e.message})`);
     }
+  }
+
+  // Jeux retirés : mis de côté, avec la cible de leurs adresses (un jeu publié, sinon un genre).
+  const retraits = AVEC_RETIRES ? {} : lireRetires(RACINE);
+  const jeux = valides.filter((j) => !Object.hasOwn(retraits, j.id));
+  const publies = new Set(jeux.map((j) => j.id));
+  const retires = valides.filter((j) => Object.hasOwn(retraits, j.id))
+    .map((j) => ({ ...j, vers: cibleFinale(j.id, retraits, (id) => publies.has(id), j.genre) }));
+  for (const id of Object.keys(retraits)) {
+    if (!retires.some((j) => j.id === id)) avertir(id, 'jeu retiré (jeux-retires.json) sans dossier valide dans games/ : ses adresses ne sont pas redirigées');
   }
 
   // Copie des jeux valides vers public/games/ (repart d'un dossier vide) : le jeu
@@ -258,16 +285,27 @@ async function main() {
     count: jeux.length,
     // listes et ordre des genres et des univers : public/taxonomie.js
     games: jeux.map(({ fiche, fichierJaquette, apercus, fichiersApercus, ...entree }) => entree),
+    // Jeux retirés, jamais proposés : le lanceur dit où aller à la place (public/play.js), le
+    // profil garde leur nom (public/profil-page.js) et l'API accepte les étoiles et les
+    // sauvegardes qui arrivent en retard (functions/_commun.js, lireJeuxConnus).
+    retires: retires.map((j) => ({
+      id: j.id,
+      title: j.title,
+      i18n: Object.fromEntries(Object.entries(j.i18n).filter(([, t]) => t.title).map(([l, t]) => [l, { title: t.title }])),
+      ...Object.fromEntries(['slugs', 'multijoueur', 'etoiles', 'sans_fin'].filter((c) => j[c] !== undefined).map((c) => [c, j[c]])),
+      vers: j.vers,
+    })),
   };
   await writeFile(SORTIE_CATALOGUE, JSON.stringify(catalogue, null, 2) + '\n', 'utf8');
 
   // Pages HTML (accueils, fiches, catégories, 404), sitemap.xml et robots.txt.
-  const { pages, avertissements: avertissementsPages, fichiers } = await genererPages({ jeux, racine: RACINE, dossierPublic: DOSSIER_PUBLIC });
+  const { pages, avertissements: avertissementsPages, fichiers, redirections } = await genererPages({ jeux, retires, racine: RACINE, dossierPublic: DOSSIER_PUBLIC, surCloudflare: SUR_CLOUDFLARE });
   avertissements.push(...avertissementsPages.map((texte) => `  ⚠  ${texte}`));
 
   const indexees = pages.filter((p) => p.indexable).length;
-  console.log(`\nCatalogue : ${jeux.length} jeu(x) publié(s), ${rejets.length} ignoré(s).`);
+  console.log(`\nCatalogue : ${jeux.length} jeu(x) publié(s), ${rejets.length} ignoré(s)${retires.length ? `, ${retires.length} retiré(s)` : ''}.`);
   console.log(`Pages : ${pages.length} générée(s), dont ${indexees} dans le sitemap ; ${fichiers} fichiers dans public/.`);
+  console.log(`Redirections : ${redirections.fixes} fixes sur ${MAX_REDIRECTIONS} permises, ${redirections.motifs} à motif sur ${MAX_MOTIFS}.`);
   if (rejets.length) console.log('\nJeux ignorés :\n' + rejets.join('\n'));
   if (avertissements.length) console.log('\nAvertissements :\n' + avertissements.join('\n'));
   console.log('');

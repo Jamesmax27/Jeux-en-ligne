@@ -112,7 +112,8 @@
 //
 // Commandes (boucle-de-nuit.yml, idee-jeu.yml, ou à la main) :
 //   verifier               contrôle idees.json et idees-archive.json
-//   catalogue              titre, genres et univers de chaque jeu publié, puis
+//   catalogue              titre, genres et univers de chaque jeu publié (et de
+//                          chaque jeu retiré du site, marqué « retiré »), puis
 //                          effectifs par genre et par univers, et combinaisons
 //                          genre × univers déjà couvertes (jeux et idées)
 //   archive                titres des idées déjà réalisées
@@ -215,6 +216,7 @@ const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FICHIER_IDEES = path.join(RACINE, 'idees.json');
 const FICHIER_ARCHIVE = path.join(RACINE, 'idees-archive.json');
 const FICHIER_ECARTEES = path.join(RACINE, 'idees-ecartees.json');
+const FICHIER_RETIRES = path.join(RACINE, 'jeux-retires.json');
 const DOSSIER_JEUX = path.join(RACINE, 'games');
 const CATALOGUE_CONSTRUIT = path.join(RACINE, 'public', 'catalog.json');
 
@@ -498,9 +500,12 @@ async function ecrireEcartees(ecartees) {
   if (texte !== avant) await writeFile(FICHIER_ECARTEES, texte, 'utf8');
 }
 
-// Jeux publiés : games/<id>/game.json (les dossiers en . ou _ sont ignorés, comme au build).
+// Jeux déjà faits : games/<id>/game.json (les dossiers en . ou _ sont ignorés, comme au build).
+// Un jeu retiré du site (jeux-retires.json, scripts/retirer-jeu.mjs) garde son dossier : il est
+// lu aussi, marqué "retire", et son titre reste pris.
 async function lireCatalogue() {
   if (!existsSync(DOSSIER_JEUX)) return [];
+  const retires = lireJsonFacultatif(FICHIER_RETIRES, 'jeux-retires.json') || {};
   const dossiers = (await readdir(DOSSIER_JEUX, { withFileTypes: true }))
     .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !e.name.startsWith('_'))
     .map((e) => e.name).sort();
@@ -523,6 +528,7 @@ async function lireCatalogue() {
       places: (f.multijoueur === true || f.temps_reel === true) && placesValides(f.places, f.temps_reel === true) ? f.places : null,
       inspiration: typeof f.inspiration === 'string' ? f.inspiration : '',
       added: typeof f.added === 'string' ? f.added : '',
+      retire: Object.hasOwn(retires, nom),
     });
   }
   return jeux;
@@ -553,8 +559,11 @@ async function verifier() {
 // Résumé du catalogue pour l'idéation et la fabrication : titre, genres et univers de chaque
 // jeu, effectifs par genre et par univers, combinaisons genre × univers déjà couvertes.
 // Identifiants entre crochets : ce sont eux qu'on écrit dans les idées et les fiches.
+// Un jeu retiré est dans la liste, marqué (concept déjà fait) ; les effectifs ne comptent que les jeux publiés.
 async function catalogue() {
-  const jeux = await lireCatalogue();
+  const tous = await lireCatalogue();
+  const jeux = tous.filter((j) => !j.retire);
+  const nbRetires = tous.length - jeux.length;
   const { idees } = await charger();
   const compter = (liste, cles) => {
     const m = new Map();
@@ -565,13 +574,13 @@ async function catalogue() {
   const lignes = [
     'Listes fermées (public/taxonomie.js) : aucun autre genre ni univers n\'est permis.',
     '',
-    `Catalogue : ${jeux.length} jeu(x) publié(s) — titre | genre principal (+ secondaires) | univers`,
+    `Catalogue : ${jeux.length} jeu(x) publié(s)${nbRetires ? ` et ${nbRetires} retiré(s) du site, marqué(s) « retiré » : concepts déjà faits, à ne pas reproposer` : ''} — titre | genre principal (+ secondaires) | univers`,
   ];
-  for (const j of jeux) {
+  for (const j of tous) {
     const sec = j.genres_secondaires.length ? ` (+ ${j.genres_secondaires.join(', ')})` : '';
     const multi = j.multijoueur ? ` | multijoueur au tour par tour, ${j.places ?? '?'} places`
       : j.temps_reel ? ` | multijoueur en temps réel${j.places ? `, ${j.places} places` : ''}` : '';
-    lignes.push(`- ${j.titre} | ${j.genre || 'sans genre'}${sec} | ${j.univers.join(', ') || 'sans univers'}${multi}`);
+    lignes.push(`- ${j.titre} | ${j.genre || 'sans genre'}${sec} | ${j.univers.join(', ') || 'sans univers'}${multi}${j.retire ? ' | retiré' : ''}`);
   }
   // Jeux multijoueurs : publiés (au tour par tour, docs/multijoueur.md ; en temps réel, docs/cadrage-temps-reel.md) et prévus.
   const titres = (l) => (l.length ? ` (${l.map((x) => x.titre).join(' ; ')})` : '');
