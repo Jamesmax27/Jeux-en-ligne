@@ -4708,6 +4708,7 @@ function reglerSon() {
 /* --- Le doigt : un seul compte ------------------------------------------------- */
 let doigt = null;                          // position à l'écran, en pixels
 const touches = new Set(); let lache = 0;
+let garde = 0;                             // tant qu'elle court, relâcher les flèches freine sans claquer : Espace vient de le faire, ou la flèche a servi à repartir
 let main_ = 'doigt';                       // avec quoi joue-t-on ? le doigt, la souris ou le clavier : les conseils s'adaptent
 let relance = null;                        // le doigt qui vient de toucher « Repartir » : il ne conduit que s'il reste posé ou s'il glisse
 const geste = (cle) => `${cle}${main_ === 'clavier' ? '_clavier' : main_ === 'souris' ? '_souris' : ''}`;
@@ -4727,7 +4728,13 @@ const FLECHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], Arrow
 function viserClavier(dt) {
   if (doigt || !etat || mode !== 'jeu') return;
   let x = 0, z = 0; for (const k of touches) { x += FLECHES[k][0]; z += FLECHES[k][1]; }
-  if (x || z) { lache = 0.18; conduire(etat, Math.atan2(x, z)); }     // le temps de passer d'une flèche à l'autre ; Espace claque tout de suite else if (lache > 0 && !touches.size) { lache -= dt; if (lache <= 0) lacher(etat); }
+  // 0,18 s : le temps de passer d'une flèche à l'autre ; Espace claque tout de suite
+  if (x || z) { lache = 0.18; conduire(etat, Math.atan2(x, z)); if (etat.phase === 'roule') garde -= dt; }
+  else if (lache > 0 && !touches.size) { lache -= dt; if (lache <= 0) lacherFleches(); }
+}
+function lacherFleches() {
+  if (garde > 0 && tuto.affiche !== geste('dit_leve')) etat.touche = 0;      // frein seul ; mais quand le jeu dit « Lâche les flèches ! », lâcher claque toujours
+  garde = 0; lacher(etat);
 }
 
 /* --- Écrans ----------------------------------------------------------------------- */
@@ -4746,7 +4753,7 @@ function mettrePause(oui) { enPause = oui; M.pause(oui); figerImage(oui); if (!w
 
 function lancerNiveau(n) {
   const encore = n === dernierNiveau && Q && Q.numero === n;                                // on recommence : la ville est déjà là
-  dernierNiveau = n; vitrine = false; mode = 'jeu'; mettrePause(false); doigt = null; relance = null; touches.clear();
+  dernierNiveau = n; vitrine = false; mode = 'jeu'; mettrePause(false); doigt = null; relance = null; touches.clear(); garde = 0;
   etat = nouvelEtat(n); evenements = []; volants.length = 0; morceaux.length = 0; gommes.length = 0; secousses = {}; joie = 0; vue.pret = false; M.champ(38); eclairage(1.15);
   batir(etat); if (!encore && !sansTrace && etat.def.montre) etat.visite = { cle: etat.def.montre[0], x: etat.def.montre[1], z: etat.def.montre[2], t: 0 };
   cadrer(etat, 0.016); montrerEcran(null); enJeu(true); viderBadges(); tuto = { pose: false, dits: {} }; finDit = 0; finCombo = 0; finale = 0; enAttente = null; el('dit').classList.remove('vu', 'fort'); majCompteur();
@@ -5134,10 +5141,10 @@ function brancher() {
   document.addEventListener('contextmenu', (ev) => ev.preventDefault());
   window.addEventListener('resize', () => { if (etat && Q && innerWidth > innerHeight && Q.marge < 32) { Q.numero = 0; batir(etat); } });   // écran couché : il faut plus de ville sur les côtés
   window.addEventListener('keydown', (ev) => {
-    if (FLECHES[ev.code] && mode === 'jeu') { ev.preventDefault(); main_ = 'clavier'; if (etat && etat.phase === 'attrape' && etat.perduVu && !ev.repeat) repartir(); touches.add(ev.code); return; }
+    if (FLECHES[ev.code] && mode === 'jeu') { ev.preventDefault(); main_ = 'clavier'; if (!ev.repeat) garde = 0; if (etat && etat.phase === 'attrape' && etat.perduVu && !ev.repeat) { repartir(); garde = 0.4; } touches.add(ev.code); return; }
     if (ev.repeat) return;
     if (ev.code === 'Escape' || ev.code === 'KeyP') { if (mode === 'jeu') basculerPause(); return; }
-    if (ev.code === 'Space' || ev.code === 'Enter') { if (ev.target.closest && ev.target.closest('button')) return; ev.preventDefault(); if (!el('titre').hidden) el('bJouer').click(); else if (!el('victoire').hidden) (el('bSuivant').hidden ? el('bRejouer') : el('bSuivant')).click(); else if (!el('defaite').hidden) repartir(); else if (mode === 'jeu' && !enPause) lacher(etat); }
+    if (ev.code === 'Space' || ev.code === 'Enter') { if (ev.target.closest && ev.target.closest('button')) return; ev.preventDefault(); if (!el('titre').hidden) el('bJouer').click(); else if (!el('victoire').hidden) (el('bSuivant').hidden ? el('bRejouer') : el('bSuivant')).click(); else if (!el('defaite').hidden) repartir(); else if (mode === 'jeu' && !enPause) { lacher(etat); if (etat.phase === 'fouet' && touches.size) garde = 1.5; } }
   });
   window.addEventListener('keyup', (ev) => touches.delete(ev.code)); window.addEventListener('blur', () => touches.clear());
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'jeu' && !enPause && etat && etat.phase !== 'attrape') basculerPause(); });
