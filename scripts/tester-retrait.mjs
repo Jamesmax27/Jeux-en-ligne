@@ -417,6 +417,11 @@ try {
   test('workflow retirer-jeu.yml : le texte de l\'issue n\'entre dans aucune commande', () => {
     const yml = readFileSync(path.join(RACINE, '.github', 'workflows', 'retirer-jeu.yml'), 'utf8');
     assert.doesNotMatch(yml, /\$\{\{[^}]*issue\.(?:title|body)/);
+    // Tout fichier que l'outil peut changer est regardé, puis enregistré.
+    for (const f of ['jeux-retires.json', 'sorties.json']) {
+      assert.match(yml, new RegExp(`git diff --quiet -- [^;]*${f}`));
+      assert.match(yml, new RegExp(`git add [^&]*${f}`));
+    }
   });
 } catch (e) {
   echecs++;

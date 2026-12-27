@@ -11,7 +11,8 @@
 // ou en date ISO). Vérifie : seuils des filtres « Jamais joués » et « Vite abandonnés »,
 // parties en plusieurs morceaux, traces plus anciennes que les parties gardées, jeux refaits
 // et retirés, mêmes chiffres que functions/_stats.js, lecture seule, accès, aucune fuite dans
-// les réponses publiques, issue « Retirer » ou « Rétablir ».
+// les réponses publiques, issue « Retirer » ou « Rétablir », jeux repris à venir dans les
+// Nouveautés (dates, « Sortir en premier », « Sortir aujourd'hui », nombre par jour).
 // Tous les identifiants de jeux sont inventés. Code de sortie 1 si un test échoue.
 // ==========================================================================
 
@@ -405,6 +406,37 @@ for (const [nom, corps] of refuses) {
   r = await appeler({ type: 'retrait', ...corps });
   verifier(r.statut === 400 && !!r.corps.erreur && issues.length === avantRefus, `${nom} : refusé (400), aucune issue`, r);
 }
+
+console.log(' Jeux repris à venir dans les Nouveautés');
+const demain = jour(-1);
+depot['sorties.json'] = { par_jour: 2, premiers: ['sans-partie'], dates: { 'sans-partie': demain, 'jeu-retire': demain, 'jeu-inconnu': null } };
+const vus = Object.fromEntries((await appeler({ type: 'analyse' })).corps.jeux.map((j) => [j.id, j.sortie]));
+verifier(JSON.stringify(vus['sans-partie']) === JSON.stringify({ le: demain, premier: true }) && Object.values(vus).filter(Boolean).length === 1, 'seul un jeu publié qui attend a une date de sortie', vus);
+verifier((await appeler({ type: 'analyse' })).corps.parJour === 2, 'nombre par jour lu dans sorties.json');
+for (const [action, fin] of [['premier', ' : en premier'], ['maintenant', " : aujourd'hui"]]) {
+  r = await appeler({ type: 'retrait', jeu: 'sans-partie', action });
+  issue = issues.at(-1);
+  verifier(r.statut === 200 && issue.title === `[Nouveautés] Titre de sans-partie${fin}` && issue.labels.join() === 'retrait-jeu'
+    && JSON.stringify(rubriques(issue.body)) === JSON.stringify({ Jeu: 'sans-partie', Action: action }), `« ${action} » : issue avec Jeu et Action seulement`, issue);
+}
+for (const [nombre, fin] of [[0, 'jeux repris en pause'], [1, '1 jeu repris par jour'], [3, '3 jeux repris par jour']]) {
+  r = await appeler({ type: 'retrait', action: 'rythme', nombre });
+  issue = issues.at(-1);
+  verifier(r.statut === 200 && issue.title === `[Nouveautés] ${fin}` && JSON.stringify(rubriques(issue.body)) === JSON.stringify({ Nombre: String(nombre), Action: 'rythme' }), `rythme ${nombre} : issue avec Nombre et Action seulement`, issue);
+}
+const avantSorties = issues.length;
+depot['sorties.json'].dates['vite-1'] = jour(0);
+for (const [nom, corps] of [['jeu déjà passé', { jeu: 'vite-1', action: 'premier' }], ['jeu hors de la file', { jeu: 'jeu-retire-2', action: 'maintenant' }],
+  ['rythme trop grand', { action: 'rythme', nombre: 4 }], ['rythme en texte', { action: 'rythme', nombre: '2' }], ['rythme absent', { action: 'rythme' }], ['action absente', { jeu: 'sans-partie' }]]) {
+  r = await appeler({ type: 'retrait', ...corps });
+  verifier(r.statut === 400 && !!r.corps.erreur && issues.length === avantSorties, `${nom} : refusé (400), aucune issue`, r);
+}
+depot['sorties.json'] = { par_jour: 'x' };
+const illisible = (await appeler({ type: 'analyse' })).corps;
+verifier(illisible.ok && illisible.parJour === null && illisible.jeux.every((j) => j.sortie === null), 'sorties.json illisible : le reste de l\'analyse s\'affiche');
+r = await appeler({ type: 'retrait', jeu: 'sans-partie', action: 'premier' });
+verifier(r.statut === 502 && issues.length === avantSorties, 'sorties.json illisible : demande refusée', r);
+
 githubEnPanne = true;
 console.error = () => {};
 r = await appeler({ type: 'retrait', jeu: 'sans-partie', action: 'retirer' });
