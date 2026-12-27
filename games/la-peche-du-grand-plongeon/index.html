@@ -47,6 +47,9 @@
   },
   "fiche.profondeur": "Ta ligne descend à {ligne} m, le fond est à {fond} m.",
   "fiche.conseil": "Il faut descendre à {n} m au moins : achète une ligne plus longue au port !",
+  "fiche.conseilPrix": "Il faut descendre à {n} m : la ligne de {l} m coûte {p} pièces au port.",
+  "fiche.conseilPause": "Il t'en manque {n} : pêche d'abord plus haut, puis va au port entre deux plongées (Pause). Tes pièces restent même si tu perds.",
+  "fiche.conseilHamecon": "Le géant ne mord qu'avec {n} prises sur l'hameçon : achète un hameçon plus gros au port.",
   "mer.lagon": "Le lagon",
   "mer.recif": "Le récif de corail",
   "mer.glacier": "La mer du glacier",
@@ -245,6 +248,9 @@
   },
   "fiche.profondeur": "Your line reaches {ligne} m, the seabed is at {fond} m.",
   "fiche.conseil": "You need to reach at least {n} m: buy a longer line at the harbor!",
+  "fiche.conseilPrix": "You need to reach {n} m: the {l} m line costs {p} coins at the harbor.",
+  "fiche.conseilPause": "You need {n} more: fish higher up first, then visit the harbor between two dives (Pause). You keep your coins even if you lose.",
+  "fiche.conseilHamecon": "The giant only bites with {n} catches on the hook: buy a bigger hook at the harbor.",
   "mer.lagon": "The lagoon",
   "mer.recif": "The coral reef",
   "mer.glacier": "The glacier sea",
@@ -443,6 +449,9 @@
   },
   "fiche.profondeur": "Tu sedal baja hasta {ligne} m y el fondo está a {fond} m.",
   "fiche.conseil": "Hay que bajar al menos a {n} m: ¡compra un sedal más largo en el puerto!",
+  "fiche.conseilPrix": "Hay que bajar a {n} m: el sedal de {l} m cuesta {p} monedas en el puerto.",
+  "fiche.conseilPause": "Te faltan {n}: pesca primero más arriba y luego ve al puerto entre dos inmersiones (Pausa). Conservas tus monedas aunque pierdas.",
+  "fiche.conseilHamecon": "El gigante solo muerde con {n} presas en el anzuelo: compra un anzuelo más grande en el puerto.",
   "mer.lagon": "La laguna",
   "mer.recif": "El arrecife de coral",
   "mer.glacier": "El mar del glaciar",
@@ -641,6 +650,9 @@
   },
   "fiche.profondeur": "Sua linha desce até {ligne} m, e o fundo fica a {fond} m.",
   "fiche.conseil": "É preciso descer pelo menos {n} m: compre uma linha mais comprida no porto!",
+  "fiche.conseilPrix": "É preciso descer {n} m: a linha de {l} m custa {p} moedas no porto.",
+  "fiche.conseilPause": "Faltam {n}: pesque primeiro mais em cima e depois vá ao porto entre dois mergulhos (Pausa). Você guarda suas moedas mesmo se perder.",
+  "fiche.conseilHamecon": "O gigante só morde com {n} presas no anzol: compre um anzol maior no porto.",
   "mer.lagon": "A lagoa",
   "mer.recif": "O recife de coral",
   "mer.glacier": "O mar da geleira",
@@ -839,6 +851,9 @@
   },
   "fiche.profondeur": "Deine Schnur reicht bis {ligne} m, der Meeresboden liegt bei {fond} m.",
   "fiche.conseil": "Du musst mindestens {n} m tief: Kauf im Hafen eine längere Schnur!",
+  "fiche.conseilPrix": "Du musst {n} m tief: Die {l}-m-Schnur kostet im Hafen {p} Münzen.",
+  "fiche.conseilPause": "Dir fehlen {n}: Angle zuerst weiter oben, dann geh zwischen zwei Tauchgängen in den Hafen (Pause). Deine Münzen bleiben, auch wenn du verlierst.",
+  "fiche.conseilHamecon": "Der Riese beißt nur mit {n} Fängen am Haken: Kauf im Hafen einen größeren Haken.",
   "mer.lagon": "Die Lagune",
   "mer.recif": "Das Korallenriff",
   "mer.glacier": "Das Gletschermeer",
@@ -2029,6 +2044,7 @@
     <h2 data-i18n="pause.titre"></h2>
     <div class="rangee" style="flex-direction:column;align-items:stretch">
       <button id="btn-reprendre" class="btn vert grand" data-primaire data-i18n="btn.reprendre"></button>
+      <button id="btn-pause-port" class="btn clair" data-i18n="btn.port" hidden></button>
       <button id="btn-recommencer" class="btn" data-i18n="btn.recommencer"></button>
       <button id="btn-pause-niveaux" class="btn clair" data-i18n="btn.niveaux"></button>
       <button id="btn-pause-accueil" class="btn clair" data-i18n="btn.accueil"></button>
@@ -2165,29 +2181,29 @@
     { mer: 1, fond: 130, obj: [['poissons', 40]], nouv: 'courant', courants: { n: 3, de: 20, a: 120, f: 4 }, meduses: { n: 5, de: 20, a: 125 },
       pop: [{ e: 'papillon', n: 8, de: 8, a: 100 }, { e: 'chirurgien', banc: 8, n: 2, de: 30, a: 125, tourne: true }, { e: 'ballon', n: 3, de: 30, a: 125 }, { e: 'merou', n: 3, de: 60, a: 125 }, { e: 'hippocampe', n: 4, de: 40, a: 125 }] },
     { mer: 1, fond: 150, obj: [['manta', 1]], nouv: 'manta', courants: { n: 3, de: 30, a: 140, f: 4.5 }, epaves: { n: 1, de: 80, a: 145 }, meduses: { n: 6, de: 20, a: 145 },
-      pop: [{ e: 'papillon', banc: 8, n: 2, de: 10, a: 110, tourne: true }, { e: 'chirurgien', n: 6, de: 30, a: 140 }, { e: 'ballon', n: 3, de: 40, a: 140 }, { e: 'merou', n: 4, de: 70, a: 145 }, { e: 'hippocampe', n: 4, de: 50, a: 145 }, { e: 'manta', n: 2, de: 118, a: 147 }] },
+      pop: [{ e: 'papillon', banc: 8, n: 2, de: 10, a: 110, tourne: true }, { e: 'chirurgien', n: 6, de: 30, a: 140 }, { e: 'ballon', n: 3, de: 40, a: 140 }, { e: 'merou', n: 4, de: 70, a: 145 }, { e: 'hippocampe', n: 4, de: 50, a: 145 }, { e: 'manta', n: 2, de: 95, a: 147 }] },
     // --- Le glacier ---
     { mer: 2, fond: 200, obj: [['morue', 8]], nouv: 'glace', glaces: { n: 12, de: 10, a: 195 },
-      pop: [{ e: 'glace', n: 7, de: 20, a: 160 }, { e: 'calmar', n: 4, de: 80, a: 180 }, { e: 'morue', n: 8, de: 140, a: 198 }, { e: 'morue', banc: 6, n: 2, de: 150, a: 197 }] },
+      pop: [{ e: 'glace', n: 7, de: 20, a: 160 }, { e: 'calmar', n: 4, de: 80, a: 180 }, { e: 'morue', n: 8, de: 125, a: 198 }, { e: 'morue', banc: 6, n: 2, de: 130, a: 197 }] },
     { mer: 2, fond: 210, obj: [['poissons', 45]], nouv: 'crabe', glaces: { n: 9, de: 10, a: 205 }, crabes: { n: 8, de: 20, a: 205 }, meduses: { n: 3, de: 40, a: 200 }, courants: { n: 2, de: 60, a: 200, f: 4 },
       pop: [{ e: 'glace', banc: 7, n: 3, de: 20, a: 180, tourne: true }, { e: 'glace', n: 4, de: 20, a: 150 }, { e: 'morue', n: 8, de: 100, a: 207 }, { e: 'calmar', n: 5, de: 60, a: 205 }] },
     { mer: 2, fond: 250, sombre: 120, obj: [['luciole', 10]], nouv: 'sombre', glaces: { n: 7, de: 10, a: 200 }, crabes: { n: 5, de: 40, a: 245 }, meduses: { n: 4, de: 60, a: 245 },
       pop: [{ e: 'glace', n: 7, de: 20, a: 150 }, { e: 'morue', n: 5, de: 100, a: 200 }, { e: 'luciole', n: 9, de: 128, a: 248 }, { e: 'luciole', banc: 6, n: 2, de: 150, a: 247 }, { e: 'calmar', n: 4, de: 100, a: 240 }] },
     { mer: 2, fond: 280, sombre: 150, obj: [['narval', 1]], nouv: 'narval', glaces: { n: 7, de: 10, a: 220 }, crabes: { n: 5, de: 40, a: 270 }, meduses: { n: 5, de: 60, a: 275 }, courants: { n: 2, de: 80, a: 260, f: 4.5 },
-      pop: [{ e: 'glace', banc: 7, n: 2, de: 20, a: 150, tourne: true }, { e: 'morue', n: 6, de: 90, a: 220 }, { e: 'calmar', n: 5, de: 100, a: 260 }, { e: 'luciole', n: 7, de: 160, a: 275 }, { e: 'narval', n: 2, de: 230, a: 276 }] },
+      pop: [{ e: 'glace', banc: 7, n: 2, de: 20, a: 150, tourne: true }, { e: 'morue', n: 6, de: 90, a: 220 }, { e: 'calmar', n: 5, de: 100, a: 260 }, { e: 'luciole', n: 7, de: 160, a: 275 }, { e: 'narval', n: 2, de: 185, a: 276 }] },
     { mer: 2, fond: 290, sombre: 150, obj: [['coffres', 3], ['poissons', 30]], nouv: 'melange', epaves: { n: 4, de: 100, a: 285 }, glaces: { n: 8, de: 10, a: 250 }, crabes: { n: 6, de: 40, a: 285 }, meduses: { n: 6, de: 60, a: 285 }, courants: { n: 3, de: 60, a: 280, f: 5 },
       pop: [{ e: 'glace', n: 6, de: 20, a: 160 }, { e: 'morue', banc: 7, n: 2, de: 90, a: 230, tourne: true }, { e: 'calmar', n: 5, de: 100, a: 270 }, { e: 'luciole', n: 8, de: 160, a: 287 }, { e: 'narval', n: 1, de: 230, a: 285 }] },
     // --- La fosse profonde ---
     { mer: 3, fond: 360, sombre: 40, obj: [['baudroie', 2]], nouv: 'baudroie', meduses: { n: 6, de: 40, a: 350 }, crabes: { n: 4, de: 100, a: 355 }, courants: { n: 2, de: 80, a: 330, f: 4.5 },
       pop: [{ e: 'lanterne', n: 10, de: 30, a: 340 }, { e: 'hachette', n: 7, de: 100, a: 350 }, { e: 'dragon', n: 4, de: 180, a: 355 }, { e: 'baudroie', n: 3, de: 220, a: 355 }] },
     { mer: 3, fond: 400, sombre: 40, obj: [['calmarGeant', 1]], nouv: 'geant', meduses: { n: 7, de: 40, a: 395 }, crabes: { n: 4, de: 100, a: 395 },
-      pop: [{ e: 'lanterne', banc: 7, n: 3, de: 30, a: 380, tourne: true }, { e: 'lanterne', n: 6, de: 30, a: 390 }, { e: 'hachette', n: 7, de: 100, a: 390 }, { e: 'dragon', n: 5, de: 180, a: 395 }, { e: 'baudroie', n: 2, de: 250, a: 395 }, { e: 'calmarGeant', n: 1, de: 340, a: 394 }] },
+      pop: [{ e: 'lanterne', banc: 7, n: 3, de: 30, a: 380, tourne: true }, { e: 'lanterne', n: 6, de: 30, a: 390 }, { e: 'hachette', n: 7, de: 100, a: 390 }, { e: 'dragon', n: 5, de: 180, a: 395 }, { e: 'baudroie', n: 2, de: 250, a: 395 }, { e: 'calmarGeant', n: 1, de: 300, a: 394 }] },
     { mer: 3, fond: 480, sombre: 40, obj: [['baudroieGeante', 1]], nouv: 'geant2', meduses: { n: 9, de: 40, a: 475 }, crabes: { n: 5, de: 100, a: 475 }, courants: { n: 4, de: 80, a: 470, f: 5 },
-      pop: [{ e: 'lanterne', banc: 7, n: 3, de: 30, a: 450, tourne: true }, { e: 'hachette', n: 8, de: 100, a: 470 }, { e: 'dragon', n: 6, de: 180, a: 475 }, { e: 'baudroie', n: 3, de: 250, a: 470 }, { e: 'baudroieGeante', n: 1, de: 412, a: 474 }] },
+      pop: [{ e: 'lanterne', banc: 7, n: 3, de: 30, a: 450, tourne: true }, { e: 'hachette', n: 8, de: 100, a: 470 }, { e: 'dragon', n: 6, de: 180, a: 475 }, { e: 'baudroie', n: 3, de: 250, a: 470 }, { e: 'baudroieGeante', n: 1, de: 380, a: 474 }] },
     { mer: 3, fond: 500, sombre: 40, obj: [['calmarGeant', 1], ['coffres', 3]], nouv: 'melange2', epaves: { n: 4, de: 150, a: 495 }, meduses: { n: 9, de: 40, a: 495 }, crabes: { n: 5, de: 100, a: 495 }, courants: { n: 4, de: 80, a: 490, f: 5.5 }, glaces: { n: 4, de: 10, a: 120 },
       pop: [{ e: 'lanterne', banc: 7, n: 3, de: 30, a: 470, tourne: true }, { e: 'hachette', n: 8, de: 100, a: 490 }, { e: 'dragon', n: 6, de: 180, a: 495 }, { e: 'baudroie', n: 3, de: 250, a: 490 }, { e: 'calmarGeant', n: 2, de: 320, a: 494 }] },
     { mer: 3, fond: 600, sombre: 40, obj: [['cachalot', 1]], nouv: 'cachalot', epaves: { n: 2, de: 200, a: 590 }, meduses: { n: 11, de: 40, a: 595 }, crabes: { n: 6, de: 100, a: 595 }, courants: { n: 5, de: 80, a: 580, f: 5.5 },
-      pop: [{ e: 'lanterne', banc: 8, n: 3, de: 30, a: 560, tourne: true }, { e: 'lanterne', n: 6, de: 30, a: 500 }, { e: 'hachette', n: 9, de: 100, a: 590 }, { e: 'dragon', n: 7, de: 180, a: 595 }, { e: 'baudroie', n: 4, de: 250, a: 590 }, { e: 'calmarGeant', n: 1, de: 380, a: 520 }, { e: 'cachalot', n: 1, de: 545, a: 594 }] },
+      pop: [{ e: 'lanterne', banc: 8, n: 3, de: 30, a: 560, tourne: true }, { e: 'lanterne', n: 6, de: 30, a: 500 }, { e: 'hachette', n: 9, de: 100, a: 590 }, { e: 'dragon', n: 7, de: 180, a: 595 }, { e: 'baudroie', n: 4, de: 250, a: 590 }, { e: 'calmarGeant', n: 1, de: 380, a: 520 }, { e: 'cachalot', n: 1, de: 490, a: 594 }] },
   ];
   window.JEL_NIVEAUX = NIVEAUX.length;
 
@@ -2436,8 +2452,20 @@
     const besoin = profondeurBesoin();
     $('fiche-profondeur').textContent = tr('fiche.profondeur', { ligne: valAmelio('ligne'), fond: d.fond });
     const conseil = $('fiche-conseil');
-    if (besoin > valAmelio('ligne')) { conseil.hidden = false; conseil.textContent = tr('fiche.conseil', { n: besoin }); }
-    else conseil.hidden = true;
+    const morceaux = [];
+    if (besoin > valAmelio('ligne')) {
+      // Prix de la ligne qui suffit, et ce qu'il manque : on peut pêcher plus haut d'abord,
+      // puis acheter la ligne entre deux plongées (Pause → Port) sans perdre le niveau.
+      const a = AMELIO.ligne;
+      let niv = prog.amelio.ligne, prix = 0;
+      while (niv < a.val.length - 1 && a.val[niv] < besoin) { niv++; prix += a.prix[niv]; }
+      if (prog.pieces >= prix) morceaux.push(tr('fiche.conseil', { n: besoin }));
+      else morceaux.push(tr('fiche.conseilPrix', { n: besoin, l: a.val[niv], p: nb(prix) }), tr('fiche.conseilPause', { n: nb(prix - prog.pieces) }));
+    }
+    const prises = hameconBesoin();
+    if (prises > valAmelio('hamecon')) morceaux.push(tr('fiche.conseilHamecon', { n: prises }));
+    conseil.hidden = !morceaux.length;
+    conseil.textContent = morceaux.join(' ');
     $('fen-fiche').hidden = false;
     $('btn-plonger').focus({ preventScroll: true });
   }
@@ -2447,9 +2475,18 @@
     let besoin = 0;
     for (const [k] of d.obj) {
       if (k === 'coffres' && d.epaves) besoin = Math.max(besoin, Math.round(d.epaves.de + 4));
-      for (const p of d.pop) if (p.e === k) besoin = Math.max(besoin, Math.round(p.de + 3));
+      // L'espèce peut vivre dans plusieurs groupes : le moins profond suffit.
+      let haut = Infinity;
+      for (const p of d.pop) if (p.e === k) haut = Math.min(haut, Math.round(p.de + 3));
+      if (haut < Infinity) besoin = Math.max(besoin, haut);
     }
     return besoin;
+  }
+  // Prises à porter sur l'hameçon pour qu'un géant demandé morde
+  function hameconBesoin() {
+    let n = 0;
+    for (const [k] of def().obj) if (ESP[k] && ESP[k].geant) n = Math.max(n, ESP[k].geant);
+    return n;
   }
   function commencerNiveau() {
     $('fen-fiche').hidden = true;
@@ -2985,7 +3022,7 @@
   function montrerPort(depuis) {
     retourPort = depuis;
     cacherTout();
-    if (depuis !== 'fiche' && etat.mode === 'jeu') menuFond(def().mer);
+    if (depuis !== 'fiche' && depuis !== 'pause' && etat.mode === 'jeu') menuFond(def().mer);
     if (depuis === 'titre' || depuis === 'niveaux') menuFond(etat.merMenu);
     remplirPort();
     $('ecran-port').hidden = false;
@@ -3057,6 +3094,7 @@
   function quitterPort() {
     cacherTout();
     if (retourPort === 'fiche') { $('hud').hidden = false; preparerNiveau(etat.niv); etat.pause = true; montrerFiche(); }
+    else if (retourPort === 'pause') { $('hud').hidden = false; majHud(); montrerPause(); }
     else if (retourPort === 'fin') { lancerNiveau(etat.dernierFin != null ? etat.dernierFin : etat.niv); }
     else if (retourPort === 'niveaux') montrerNiveaux();
     else montrerTitre();
@@ -4098,6 +4136,8 @@
     if (etat.fige) return;
     etat.pause = true;
     clavier.g = clavier.d = false;
+    // Le port n'ouvre qu'entre deux plongées, l'hameçon à la surface
+    $('btn-pause-port').hidden = !(etat.mode === 'jeu' && etat.phase === 'surface');
     $('fen-pause').hidden = false;
     $('btn-reprendre').focus({ preventScroll: true });
   }
@@ -4130,6 +4170,7 @@
     $('btn-pause').addEventListener('click', () => { if (fenetreOuverte()) return; Son.init(); Son.clic(); montrerPause(); });
     $('btn-reprendre').addEventListener('click', () => { Son.clic(); reprendre(); });
     $('btn-recommencer').addEventListener('click', () => { Son.clic(); $('fen-pause').hidden = true; lancerNiveau(etat.niv); });
+    $('btn-pause-port').addEventListener('click', () => { Son.clic(); sauver(etat.niv + 1); montrerPort('pause'); });
     $('btn-pause-niveaux').addEventListener('click', () => { Son.clic(); sauver(etat.niv + 1); montrerNiveaux(); });
     $('btn-pause-accueil').addEventListener('click', () => { Son.clic(); sauver(etat.niv + 1); montrerTitre(); });
     $('btn-fin-principal').addEventListener('click', () => {
