@@ -26,7 +26,8 @@
 // Jeu refait (functions/_reprises.js) : les mêmes mesures une deuxième fois, « depuis la
 // reprise », avec les seules parties et les seuls votes des jours qui suivent la date de reprise.
 //
-// Jeux retirés : jeux-retires.json et games/<id>/game.json, lus sur la branche principale du
+// Jeux retirés : jeux-retires.json et games/<id>/game.json ; jeux repris qui attendent leur
+// passage dans les Nouveautés : sorties.json (scripts/sorties.mjs). Lus sur la branche principale du
 // dépôt public par l'API de GitHub. Pas d'import de ces JSON dans la fonction : la version de
 // l'outil qui assemble les fonctions chez Cloudflare n'est pas connue du dépôt, et une syntaxe
 // refusée bloquerait la publication de tout le site. Le retrait se voit aussi plus tôt.
@@ -77,6 +78,24 @@ export async function lireRetires(env) {
   if (!donnees || typeof donnees !== 'object' || Array.isArray(donnees)) return null;
   return Object.fromEntries(Object.entries(donnees).filter(([id, r]) => ID_JEU.test(id) && r && typeof r === 'object'));
 }
+
+const JOUR_VALIDE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Sorties des jeux repris : { parJour, dates: Map id → { le, premier } } ; null si illisible. le : null = en attente (pause). */
+export async function lireSorties(env) {
+  const { statut, donnees } = await lireFichierDepot(env, 'sorties.json');
+  if (statut === 404) return { parJour: 1, dates: new Map() };
+  if (!donnees || !Number.isInteger(donnees.par_jour) || !donnees.dates || typeof donnees.dates !== 'object') return null;
+  const premiers = Array.isArray(donnees.premiers) ? donnees.premiers : [];
+  return {
+    parJour: donnees.par_jour,
+    dates: new Map(Object.entries(donnees.dates).filter(([id, le]) => ID_JEU.test(id) && (le === null || JOUR_VALIDE.test(le)))
+      .map(([id, le]) => [id, { le, premier: premiers.includes(id) }])),
+  };
+}
+
+/** Le jeu attend-il encore son passage dans les Nouveautés ? */
+export const attendSortie = (sortie, jour) => !!sortie && (sortie.le === null || sortie.le > jour);
 
 // Ce que le tableau montre d'un jeu (mêmes champs dans catalog.json et dans game.json).
 const ficheDe = (j) => ({
@@ -188,8 +207,9 @@ export function classer({ jours, lancements, longue, plafond, temps, reussi, vot
 
 /**
  * Données de l'onglet « Analyse ». jeux : Map id → entrée du catalogue (lireJeux).
- * Renvoie { jour, detailDepuis, statsDepuis, retiresLus, jeux: [{ id, titre, genres, ages, multi,
- * ajoute, jours, retire, reprise, total, depuis }] } ; titre null : fiche à demander (lireFiches).
+ * Renvoie { jour, detailDepuis, statsDepuis, retiresLus, parJour, jeux: [{ id, titre, genres, ages,
+ * multi, ajoute, jours, retire, reprise, sortie, total, depuis }] } ; titre null : fiche à demander
+ * (lireFiches) ; parJour null : sorties.json illisible ; sortie : { le, premier } d'un jeu en attente.
  */
 export async function lireAnalyse(env, jeux, maintenant = Date.now()) {
   const format = await lireFormatSessions(env);
@@ -204,7 +224,8 @@ export async function lireAnalyse(env, jeux, maintenant = Date.now()) {
   const refaitsAvec = (valeur) => JSON.stringify(refaits.map(([id, ms]) => [id, valeur(ms)]));
   const refaitsMs = refaitsAvec((ms) => ms);
 
-  const retires = await lireRetires(env);
+  const [retires, sorties] = await Promise.all([lireRetires(env), lireSorties(env)]);
+  const jour = jourTexte(aujourdhui);
   const ids = [...new Set([...jeux.keys(), ...Object.keys(retires || {}), ...Object.keys(REPRISES)])];
 
   const [parties, joursAnciens, votes, profils, premier] = await Promise.all([
@@ -245,37 +266,49 @@ export async function lireAnalyse(env, jeux, maintenant = Date.now()) {
     const fiche = publie ? ficheDe(publie) : { titre: null, genres: [], ages: '', multi: false, ajoute: null };
     const jours = retire || !fiche.ajoute ? null : enLigneDepuis(fiche.ajoute);
     const refait = refaits.some(([jeu]) => jeu === id);
+    const sortie = publie ? sorties?.dates.get(id) : null;
     return {
-      id, ...fiche, jours, retire, reprise,
+      id, ...fiche, jours, retire, reprise, sortie: attendSortie(sortie, jour) ? sortie : null,
       total: mesurer(id, 0, jours),
       depuis: refait ? mesurer(id, 1, jours === null ? null : enLigneDepuis(reprise.le)) : null,
     };
   });
-  return { jour: jourTexte(aujourdhui), detailDepuis: jourDetail, statsDepuis, retiresLus: retires !== null, jeux: lignes };
+  return { jour, detailDepuis: jourDetail, statsDepuis, retiresLus: retires !== null, parJour: sorties?.parJour ?? null, jeux: lignes };
 }
 
-// --- Issue « Retirer » ou « Rétablir » -------------------------------------------------------
-// Lue par .github/workflows/retirer-jeu.yml : trois rubriques, rien d'autre. Dépôt public :
-// ni auteur, ni chiffre.
+// --- Issues : retirer, rétablir, sorties dans les Nouveautés -----------------------------------
+// Lues par .github/workflows/retirer-jeu.yml : rubriques « Jeu » (ou « Nombre » pour le rythme),
+// « Action » et « Raison », rien d'autre. Dépôt public : ni auteur, ni chiffre de joueurs.
 
 export const ETIQUETTE_RETRAIT = 'retrait-jeu';
 export const RAISON_MAX = 200;
-const ACTIONS = { retirer: 'Retrait', retablir: 'Rétablir' };
+export const PAR_JOUR_MAX = 3;          // comme scripts/sorties.mjs
+const ACTIONS = { retirer: 'Retrait', retablir: 'Rétablir', premier: 'Nouveautés', maintenant: 'Nouveautés', rythme: 'Nouveautés' };
+/** Actions sur un jeu qui attend son passage dans les Nouveautés. */
+export const ACTIONS_SORTIE = ['premier', 'maintenant'];
 
 /** Raison sur une ligne, sans ce que GitHub ou le workflow liraient autrement (mention, balise, rubrique). */
 export const nettoyerRaison = (texte) => String(texte ?? '').replace(/[<>@`]/g, '').replace(/\s+/g, ' ').replace(/^[\s#*_=-]+/, '').trim();
 
 /** Problème d'une demande (texte à montrer), ou null. */
-export function problemeRetrait({ jeu, action, raison }) {
+export function problemeRetrait({ jeu, action, raison, nombre }) {
+  if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) return 'Action inconnue.';
+  if (action === 'rythme') return Number.isInteger(nombre) && nombre >= 0 && nombre <= PAR_JOUR_MAX ? null : `Choisis de 0 à ${PAR_JOUR_MAX} jeux par jour.`;
   if (typeof jeu !== 'string' || !ID_JEU.test(jeu)) return 'Jeu inconnu : recharge la page.';
-  if (!Object.hasOwn(ACTIONS, action)) return 'Action inconnue.';
   if (raison.length > RAISON_MAX) return `La raison ne doit pas dépasser ${RAISON_MAX} caractères.`;
   if (/\p{N}/u.test(raison)) return "La raison est publique : écris-la sans aucun chiffre.";
   return null;
 }
 
-export const issueRetrait = ({ jeu, titre, action, raison }) => ({
-  title: `[${ACTIONS[action]}] ${titre}`,
-  body: ['### Jeu', '', jeu, '', '### Action', '', action, '', '### Raison', '', raison].join('\n').trimEnd() + '\n',
-  labels: [ETIQUETTE_RETRAIT],
-});
+const PRECISIONS = { premier: ' : en premier', maintenant: ' : aujourd\'hui' };
+
+export const issueRetrait = ({ jeu, titre, action, raison, nombre }) => {
+  const rubriques = action === 'rythme' ? { Nombre: nombre, Action: action }
+    : { Jeu: jeu, Action: action, ...(ACTIONS_SORTIE.includes(action) ? {} : { Raison: raison }) };
+  const quoi = action === 'rythme' ? (nombre ? `${nombre} ${nombre > 1 ? 'jeux repris' : 'jeu repris'} par jour` : 'jeux repris en pause') : `${titre}${PRECISIONS[action] ?? ''}`;
+  return {
+    title: `[${ACTIONS[action]}] ${quoi}`,
+    body: `${Object.entries(rubriques).map(([nom, texte]) => `### ${nom}\n\n${texte}`).join('\n\n').trimEnd()}\n`,
+    labels: [ETIQUETTE_RETRAIT],
+  };
+};

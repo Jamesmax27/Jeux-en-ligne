@@ -1,12 +1,15 @@
 # ==========================================================================
-# Retirer un jeu du site, ou le rétablir, depuis une issue.
+# Retirer un jeu du site, le rétablir, ou régler le passage des jeux repris dans
+# les Nouveautés, depuis une issue.
 #
-# Une issue « [Retrait] <titre> » ou « [Rétablir] <titre> » avec l'étiquette
-# retrait-jeu (créée par la page privée /idees, ou à la main) déclenche ce qui
-# suit. Son corps a trois rubriques :
+# Une issue « [Retrait] <titre> », « [Rétablir] <titre> » ou « [Nouveautés] … »
+# avec l'étiquette retrait-jeu (créée par la page privée /idees, ou à la main)
+# déclenche ce qui suit. Rubriques de son corps :
 #   ### Jeu      l'identifiant du jeu, seul
-#   ### Action   retirer ou retablir
-#   ### Raison   une phrase (peut être vide ; elle devient publique)
+#   ### Action   retirer, retablir, premier (il passe avant les autres dans les
+#                Nouveautés), maintenant (il y passe aujourd'hui) ou rythme
+#   ### Nombre   pour rythme, à la place de Jeu : jeux repris par jour (0 : pause)
+#   ### Raison   une phrase, pour un retrait (peut être vide ; elle devient publique)
 #
 #  1. Toutes les demandes ouvertes sont lues ensemble : un seul passage à la
 #     fois, et GitHub ne garde qu'une exécution en attente. Celle qui reste
@@ -14,8 +17,9 @@
 #     Seules celles du propriétaire et des collaborateurs comptent (la page
 #     /idees crée ses issues avec le compte du propriétaire), comme dans
 #     demande-modification.yml.
-#  2. scripts/retirer-jeu.mjs les applique à jeux-retires.json, seul fichier
-#     changé. Le texte des issues passe par un fichier, jamais par une commande.
+#  2. scripts/retirer-jeu.mjs les applique à jeux-retires.json et sorties.json,
+#     seuls fichiers changés. Le texte des issues passe par un fichier, jamais
+#     par une commande.
 #  3. Contrôles : site construit, référencement et redirections
 #     (verifier-seo.mjs), essai du retrait (tester-retrait.mjs).
 #  4. Pull request, puis fusion (Cloudflare Pages publie) ; variable
@@ -91,7 +95,7 @@ jobs:
               const corps = (i.body || '').replace(/\r\n?/g, '\n');
               const mot = (nom) => (rubrique(corps, nom).split('\n')[0] || '').trim().replace(/^`+|`+$/g, '');
               return {
-                issue: i.number, id: mot('jeu'), action: mot('action').toLowerCase().replace(/é/g, 'e'),
+                issue: i.number, id: mot('jeu') || mot('nombre'), action: mot('action').toLowerCase().replace(/é/g, 'e'),
                 raison: rubrique(corps, 'raison').replace(/^_no response_$/i, '').slice(0, 1000),
               };
             });
@@ -118,7 +122,7 @@ jobs:
             # Toujours à partir du dernier main : un essai précédent est entièrement refait.
             git fetch -q --depth 1 origin main && git checkout -q -f -B "$BRANCHE" FETCH_HEAD || finir panne
             node scripts/retirer-jeu.mjs traiter "$RUNNER_TEMP/demandes.json" "$RUNNER_TEMP/resultats.json" || finir panne
-            if git diff --quiet -- jeux-retires.json; then finir rien; fi
+            if git diff --quiet -- jeux-retires.json sorties.json; then finir rien; fi
 
             if ! { node scripts/build-catalog.mjs && node scripts/verifier-seo.mjs --sans-build && node scripts/tester-retrait.mjs; } > "$RUNNER_TEMP/controles.txt" 2>&1; then
               grep -v '^attention' "$RUNNER_TEMP/controles.txt" | tail -n 60
@@ -131,11 +135,11 @@ jobs:
               const fs = require("fs"); const t = process.env.RUNNER_TEMP;
               const faits = JSON.parse(fs.readFileSync(`${t}/resultats.json`, "utf8")).filter((r) => r.statut === "fait");
               const ids = (a) => faits.filter((r) => r.action === a).map((r) => r.id);
-              const titre = [["Retrait", ids("retirer")], ["Rétablissement", ids("retablir")]].filter(([, l]) => l.length).map(([n, l]) => `${n} : ${l.join(", ")}`).join(" ; ");
-              fs.writeFileSync(`${t}/titre.txt`, titre.length > 200 ? `Jeux retirés ou rétablis : ${faits.length}` : titre);
-              fs.writeFileSync(`${t}/corps.md`, [...faits.map((r) => `- ${r.message} (#${r.issue})`), "", "Seul `jeux-retires.json` change : les dossiers des jeux restent entiers. Site construit, référencement et redirections contrôlés, essai du retrait passé.", "", ...faits.map((r) => `Closes #${r.issue}`)].join("\n"));
+              const titre = [["Retrait", ids("retirer")], ["Rétablissement", ids("retablir")], ["Nouveautés, en premier", ids("premier")], ["Nouveautés, aujourd\u2019hui", ids("maintenant")], ["Nouveautés, jeux repris par jour", ids("rythme")]].filter(([, l]) => l.length).map(([n, l]) => `${n} : ${l.join(", ")}`).join(" ; ");
+              fs.writeFileSync(`${t}/titre.txt`, titre.length > 200 ? `Jeux retirés, rétablis ou remis en avant : ${faits.length}` : titre);
+              fs.writeFileSync(`${t}/corps.md`, [...faits.map((r) => `- ${r.message} (#${r.issue})`), "", "Seuls `jeux-retires.json` et `sorties.json` peuvent changer : les dossiers des jeux restent entiers. Site construit, référencement et redirections contrôlés, essai du retrait passé.", "", ...faits.map((r) => `Closes #${r.issue}`)].join("\n"));
             ' || finir panne
-            git add jeux-retires.json && git commit -q -F "$RUNNER_TEMP/titre.txt" || finir panne
+            git add jeux-retires.json sorties.json && git commit -q -F "$RUNNER_TEMP/titre.txt" || finir panne
             git push -q --force origin "HEAD:refs/heads/$BRANCHE" || finir panne
             sha=$(git rev-parse HEAD)
             if [ -z "$pr" ]; then
@@ -197,7 +201,7 @@ jobs:
               } else if (r?.statut === 'refus') {
                 await echouer([`❌ **Demande refusée** : ${r.message}.`]);
               } else if (r && etat === 'rien') {
-                await commenter(['Rien à changer : des demandes contraires sur ce jeu s\'annulent.']);
+                await commenter(['Rien à changer : c\'est déjà le cas, ou des demandes contraires s\'annulent.']);
                 await fermer('not_planned');
               } else if (r && etat === 'fusionnee') {
                 await commenter([`✅ ${r.message}. En ligne dans quelques minutes (${pr}).`]);

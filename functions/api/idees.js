@@ -57,6 +57,9 @@
 //       une ligne par jeu du catalogue, repris ou retiré ; lecture seule de la base DB ;
 //   { "type": "analyse", "fiches": ["<id>", …] } → { ok, fiches: { <id>: { titre, genres, ages, … } } }
 //       fiches des jeux retirés, absents du catalogue (40 au plus, lues dans le dépôt public) ;
+//   { "type": "retrait", "jeu": "<id>", "action": "premier" | "maintenant" }   passage d'un jeu repris dans les Nouveautés
+//   { "type": "retrait", "action": "rythme", "nombre": 0 à 3 }                jeux repris par jour (0 : pause)
+//       → issue « [Nouveautés] … », même étiquette et même workflow que ci-dessous (sorties.json)
 //   { "type": "retrait", "jeu": "<id>", "action": "retirer" | "retablir", "raison": "..." (facultative) }
 //       → issue « [Retrait] <titre> » ou « [Rétablir] <titre> » (étiquette « retrait-jeu »), traitée par
 //       .github/workflows/retirer-jeu.yml. Retirer : jeu du catalogue ; rétablir : jeu de jeux-retires.json.
@@ -78,7 +81,7 @@ import {
 } from '../_demandes.js';
 import { lireStats, PERIODES } from '../_stats.js';
 import { preparerTablesProfil } from '../_profil.js';
-import { lireAnalyse, lireFiches, lireRetires, nettoyerRaison, problemeRetrait, issueRetrait } from '../_analyse.js';
+import { ACTIONS_SORTIE, attendSortie, lireAnalyse, lireFiches, lireRetires, lireSorties, nettoyerRaison, problemeRetrait, issueRetrait } from '../_analyse.js';
 import { controlerNouveaute, listerNouveautes, enregistrerNouveaute, effacerNouveaute } from '../_nouveautes.js';
 
 const ETIQUETTE = 'idee-perso';
@@ -143,11 +146,19 @@ async function traiterAnalyse(env, request, corps) {
 }
 
 async function traiterRetrait(env, request, corps) {
-  const demande = { jeu: corps.jeu, action: corps.action, raison: nettoyerRaison(corps.raison) };
+  const demande = { jeu: corps.jeu, action: corps.action, raison: nettoyerRaison(corps.raison), nombre: corps.nombre };
   const probleme = problemeRetrait(demande);
   if (probleme) return json({ erreur: probleme }, 400);
   let titre;
-  if (demande.action === 'retirer') {
+  if (demande.action === 'rythme') {
+    titre = null;                                        // aucun jeu en particulier
+  } else if (ACTIONS_SORTIE.includes(demande.action)) {
+    const sorties = await lireSorties(env);
+    if (!sorties) return json({ erreur: 'Dates des jeux repris illisibles (GitHub ne répond pas). Réessaie plus tard.' }, 502);
+    if (!attendSortie(sorties.dates.get(demande.jeu), new Date().toISOString().slice(0, 10))) return json({ erreur: "Ce jeu n'attend plus son passage dans les Nouveautés : recharge la page." }, 400);
+    titre = await titreJeu(env, request, demande.jeu);
+    if (!titre) return json({ erreur: 'Jeu inconnu : recharge la page.' }, 400);
+  } else if (demande.action === 'retirer') {
     titre = await titreJeu(env, request, demande.jeu);
     if (!titre) return json({ erreur: 'Jeu inconnu : recharge la page.' }, 400);
   } else {
