@@ -599,7 +599,7 @@
   "oups": "Oups !",
   "detail": "💧 {bien} gouttes bien rangées sur {total}\u003cbr>✏️ Encre utilisée : {encre} %",
   "deuxEtoiles": "★★ : range {n} % des gouttes.",
-  "troisEtoiles": "★★★ : utilise moins de 60 % de l’encre.",
+  "troisEtoiles": "★★★ : utilise moins de {n} % de l’encre.",
   "enTout": "⭐ {e} / {max} étoiles en tout !",
   "nouveauRecord": "🎉 Nouveau record ! (avant : {n})",
   "premierRecord": "🎉 Premier record pour ce niveau !",
@@ -1210,7 +1210,7 @@
   "oups": "Oops!",
   "detail": "💧 {bien} drops in the right place out of {total}\u003cbr>✏️ Ink used: {encre}%",
   "deuxEtoiles": "★★: put {n}% of the drops in place.",
-  "troisEtoiles": "★★★: use less than 60% of the ink.",
+  "troisEtoiles": "★★★: use less than {n}% of the ink.",
   "enTout": "⭐ {e} / {max} stars in total!",
   "nouveauRecord": "🎉 New record! (before: {n})",
   "premierRecord": "🎉 First record for this level!",
@@ -1821,7 +1821,7 @@
   "oups": "¡Uy!",
   "detail": "💧 {bien} gotas en su sitio de {total}\u003cbr>✏️ Tinta usada: {encre} %",
   "deuxEtoiles": "★★: coloca el {n} % de las gotas.",
-  "troisEtoiles": "★★★: usa menos del 60 % de la tinta.",
+  "troisEtoiles": "★★★: usa menos del {n} % de la tinta.",
   "enTout": "¡⭐ {e} / {max} estrellas en total!",
   "nouveauRecord": "🎉 ¡Nuevo récord! (antes: {n})",
   "premierRecord": "🎉 ¡Primer récord en este nivel!",
@@ -2432,7 +2432,7 @@
   "oups": "Ops!",
   "detail": "💧 {bien} gotas no lugar certo de {total}\u003cbr>✏️ Tinta usada: {encre}%",
   "deuxEtoiles": "★★: coloque {n}% das gotas no lugar.",
-  "troisEtoiles": "★★★: use menos de 60% da tinta.",
+  "troisEtoiles": "★★★: use menos de {n}% da tinta.",
   "enTout": "⭐ {e} / {max} estrelas no total!",
   "nouveauRecord": "🎉 Novo recorde! (antes: {n})",
   "premierRecord": "🎉 Primeiro recorde deste nível!",
@@ -3043,7 +3043,7 @@
   "oups": "Hoppla!",
   "detail": "💧 {bien} von {total} Tropfen am richtigen Platz\u003cbr>✏️ Verbrauchte Tinte: {encre} %",
   "deuxEtoiles": "★★: Bring {n} % der Tropfen an ihren Platz.",
-  "troisEtoiles": "★★★: Verbrauch weniger als 60 % der Tinte.",
+  "troisEtoiles": "★★★: Verbrauch weniger als {n} % der Tinte.",
   "enTout": "⭐ {e} / {max} Sterne insgesamt!",
   "nouveauRecord": "🎉 Neuer Rekord! (vorher: {n})",
   "premierRecord": "🎉 Erster Rekord für dieses Level!",
@@ -5316,13 +5316,13 @@ const NIVEAUX = [
     murs: [[220, 230, 220, 600], [220, 230, 360, 230]],
     tuyaux: [{ ax: 120, ay: 420, bx: 300, by: 330 }] },
   // 205. L’éponge du milieu
-  { encre: 450, seuil: 0.5, astuce: true,
+  { encre: 450, seuil: 0.5, encre3: 0.7, astuce: true,
     bacs: [{ x: 250, c: 'r', n: 45 }],
     verres: [{ x: 60, y: 575, w: 66, h: 85, veut: { r: 25 } }],
     rochers: [[300, 440, 22]],
     eponges: [[110, 340, 140, 30]] },
   // 206. Le violet qui se balance
-  { encre: 700, seuil: 0.45, astuce: true,
+  { encre: 700, seuil: 0.45, encre3: 0.7, astuce: true,
     bacs: [{ x: 20, c: 'b', n: 45 }, { x: 250, c: 'r', n: 45 }],
     verres: [{ x: 180, y: 575, w: 86, h: 85, veut: { b: 15, r: 15 }, mobile: { amp: 60, vit: 0.6 } }],
     zones: [[0, 420, 360, 50]] },
@@ -6234,12 +6234,13 @@ function finirNiveau(reussi) {
   const bien = verres.reduce((a, v) => a + Object.keys(v.veut).reduce((s, c) => s + v.compte[c], 0), 0);
   const part = bien / totalGouttes;
   const seuil = N.seuil || 0.6;
+  const encre3 = N.encre3 || 0.6;   // part d'encre permise pour la 3e étoile (réglable par niveau)
   let etoiles = 0, score = 0;
   if (reussi) {
     if (window.FMG) window.FMG.reportEnd({ completed: true, level: niv + 1 });
     etoiles = 1;
     if (part >= seuil) etoiles = 2;
-    if (part >= seuil && encrePic <= N.encre * 0.6) etoiles = 3;
+    if (part >= seuil && encrePic <= N.encre * encre3) etoiles = 3;
     score = bien * 10 + Math.round(300 * Math.max(0, 1 - encrePic / N.encre));
   }
   const ancienScore = sauve.scores[niv] || 0;
@@ -6264,7 +6265,7 @@ function finirNiveau(reussi) {
   $('score').textContent = '0';
   if (reussi) {
     $('detail').innerHTML = t('detail', { bien, total: totalGouttes, encre: Math.round(encrePic / N.encre * 100) }) +
-      (etoiles < 3 ? '<br><small>' + (etoiles < 2 ? t('deuxEtoiles', { n: Math.round(seuil * 100) }) : t('troisEtoiles')) + '</small>' : '') +
+      (etoiles < 3 ? '<br><small>' + (etoiles < 2 ? t('deuxEtoiles', { n: Math.round(seuil * 100) }) : t('troisEtoiles', { n: Math.round(encre3 * 100) })) + '</small>' : '') +
       (fini ? '<br><b>' + t('enTout', { e: totalEtoiles(), max: NIVEAUX.length * 3 }) + '</b>' : '');
     $('record').textContent = record ? (ancienScore ? t('nouveauRecord', { n: ancienScore }) : t('premierRecord')) : t('recordNiveau', { n: ancienScore });
     $('record').className = record ? 'battu' : '';
