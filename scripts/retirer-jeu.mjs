@@ -4,7 +4,9 @@
 //
 //   node scripts/retirer-jeu.mjs retirer <id> [--vers <id|genre:g>] [--raison "…"]
 //   node scripts/retirer-jeu.mjs retablir <id>
-//   node scripts/retirer-jeu.mjs remettre <id> [--le AAAA-MM-JJ]
+//   node scripts/retirer-jeu.mjs remettre <id> [--quand premier|maintenant]
+//   node scripts/retirer-jeu.mjs rythme <n>
+//   node scripts/retirer-jeu.mjs planifier
 //   node scripts/retirer-jeu.mjs liste
 //   node scripts/retirer-jeu.mjs traiter <demandes.json> <resultats.json>
 //
@@ -14,13 +16,16 @@
 //            (sans --vers : le jeu publié le plus proche, comme les « jeux similaires »
 //            de sa page ; à défaut, son genre). Étoiles, expérience et badges restent.
 // retablir   enlève le jeu de jeux-retires.json : le site redevient ce qu'il était.
-// remettre   pose "remis" dans game.json : à partir de ce jour, le jeu repasse dans les
-//            Nouveautés comme s'il venait d'arriver ("added" ne change jamais). Trois jeux
-//            par jour au plus : sans --le, la première date libre à partir d'aujourd'hui.
+// remettre   met le jeu dans la file de sorties.json (scripts/sorties.mjs) : à la date
+//            calculée, il repasse dans les Nouveautés comme s'il venait d'arriver ("added" ne
+//            change jamais). « premier » : avant les autres ; « maintenant » : aujourd'hui.
+// rythme     jeux repris par jour dans les Nouveautés (0 : pause) ; les dates à venir suivent.
+// planifier  recalcule les dates à venir (après un changement de notes dans _reprises.js).
 // traiter    demandes du workflow retirer-jeu.yml : liste [{ issue, id, action, raison }]
 //            lue dans un fichier (jamais dans une commande) ; écrit
 //            [{ issue, id, titre, action, statut, message }], statut « fait », « deja »
-//            (rien à faire) ou « refus ».
+//            (rien à faire) ou « refus ». Actions : retirer, retablir, premier, maintenant,
+//            et rythme (le nombre est alors dans « id »).
 //
 // Ensuite : node scripts/build-catalog.mjs, ou le build de Cloudflare après la fusion.
 // Le dépôt est public : "raison" l'est aussi.
@@ -31,12 +36,14 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPRISES } from '../functions/_reprises.js';
 import { IDS_GENRES, IDS_UNIVERS, ID_AUTRE } from '../public/taxonomie.js';
-import { aujourdhui, ajouterJours } from './inspirations.mjs';
+import { aujourdhui } from './inspirations.mjs';
 import { jeuxSimilaires } from './pages-seo.mjs';
-import { DATE_VALIDE, ID_VALIDE, cibleFinale, ecrireRetires, genreCible, lireRetires } from './retraits.mjs';
+import { ID_VALIDE, cibleFinale, ecrireRetires, genreCible, lireRetires } from './retraits.mjs';
+import { PAR_JOUR_MAX, ecrireSorties, enAttente, lendemain, lireSorties, planifier, rythmeValide } from './sorties.mjs';
 
-export const REMIS_PAR_JOUR = 3;
+const REPOS_JOURS = 30;        // un jeu sorti depuis moins longtemps ne repasse pas
 const RAISON_MAX = 300;
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cheminFiche = (id) => path.join(RACINE, 'games', id, 'game.json');
@@ -46,7 +53,6 @@ class Refus extends Error {
   constructor(message, statut = 'refus') { super(message); this.statut = statut; }
 }
 
-const dateReelle = (d) => DATE_VALIDE.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 const uneLigne = (t, max) => String(t ?? '').replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, max);
 
 // Fiches de games/, avec les champs que lit le calcul des jeux similaires.
@@ -60,7 +66,7 @@ function lireJeux() {
     jeux.set(e.name, {
       id: e.name, titre: String(f.title || e.name), genre: IDS_GENRES.includes(f.genre) ? f.genre : '',
       genres_secondaires: liste(f.genres_secondaires, IDS_GENRES), univers: liste(f.univers, IDS_UNIVERS),
-      ages: String(f.ages || ''), added: String(f.added || ''), remis: typeof f.remis === 'string' ? f.remis : '',
+      ages: String(f.ages || ''), added: String(f.added || ''),
     });
   }
   return jeux;
@@ -96,6 +102,8 @@ export function retirer(id, { vers = null, raison = '' } = {}) {
     if (Object.hasOwn(retires, cible)) throw new Refus(`la cible « ${jeux.get(cible).titre} » est elle-même retirée`);
   }
   ecrireRetires(RACINE, { ...retires, [id]: { le: aujourdhui(), vers: cible, raison: uneLigne(raison, RAISON_MAX) } });
+  const sorties = lireSorties(RACINE);
+  if (enAttente(sorties, aujourdhui()).includes(id)) replanifier(sorties, jeux);   // il quitte la file des sorties
   return { titre: jeu.titre, message: `« ${jeu.titre} » est retiré : ses adresses mènent à ${nomCible(cible, jeux)}` };
 }
 
@@ -110,34 +118,52 @@ export function retablir(id) {
   return { titre: jeu.titre, message: `« ${jeu.titre} » est rétabli, à ses adresses d'avant` };
 }
 
-// "remis" dans le texte de la fiche, juste après "added", sans toucher au reste.
-function poserRemis(texte, date) {
-  const attendu = JSON.stringify({ ...JSON.parse(texte.replace(/^﻿/, '')), remis: date }, null, 2);
-  const essai = /^[ \t]*"remis"\s*:/m.test(texte)
-    ? texte.replace(/^([ \t]*"remis"\s*:\s*)"[^"]*"/m, `$1"${date}"`)
-    : texte.replace(/^([ \t]*)"added"\s*:\s*"[^"]*"/m, (ligne, marge) => `${ligne},${texte.includes('\r\n') ? '\r\n' : '\n'}${marge}"remis": "${date}"`);
-  const pareil = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-  try { if (pareil(JSON.parse(essai.replace(/^﻿/, '')), JSON.parse(attendu))) return essai; } catch { /* mise en forme inattendue */ }
-  return `${attendu}\n`;
+// --- Sorties : passage d'un jeu repris dans les Nouveautés (scripts/sorties.mjs) ---
+
+const note = (id) => {
+  const r = Object.hasOwn(REPRISES, id) ? REPRISES[id].apres ?? REPRISES[id].avant : null;
+  return r ? r[0] + r[1] : null;
+};
+
+/** Recalcule les dates à venir et les écrit ; renvoie la nouvelle file. */
+function replanifier(sorties, jeux = lireJeux()) {
+  const retires = lireRetires(RACINE);
+  const s = planifier(sorties, { jeux: new Map([...jeux].filter(([id]) => !Object.hasOwn(retires, id))), note, jour: aujourdhui() });
+  ecrireSorties(RACINE, s);
+  return s;
 }
 
-/** Remet un jeu dans les Nouveautés, à la date « le » ou à la première date libre. */
-export function remettre(id, { le = null } = {}) {
+/** Met un jeu dans la file des Nouveautés ; quand : null (à son tour), « premier » ou « maintenant ». */
+export function remettre(id, { quand = null } = {}) {
   const jeux = lireJeux();
   const jeu = trouver(jeux, id);
+  const jour = aujourdhui();
+  if (![null, 'premier', 'maintenant'].includes(quand)) throw new Refus(`« ${uneLigne(quand, 20)} » : « premier » ou « maintenant » attendu`);
   if (Object.hasOwn(lireRetires(RACINE), id)) throw new Refus(`« ${jeu.titre} » est retiré : le rétablir d'abord`);
-  const places = (jour) => REMIS_PAR_JOUR - [...jeux.values()].filter((j) => j.id !== id && j.remis === jour).length;
-  let date = le;
-  if (date === null) {
-    date = aujourdhui();
-    while (date <= jeu.added || places(date) <= 0) date = ajouterJours(date, 1);
-  } else {
-    if (!dateReelle(date)) throw new Refus(`date illisible (« ${uneLigne(date, 20)} ») : AAAA-MM-JJ attendu`);
-    if (date <= jeu.added) throw new Refus(`« ${jeu.titre} » a été ajouté le ${jeu.added} : une date plus tardive est attendue`);
-    if (places(date) <= 0) throw new Refus(`déjà ${REMIS_PAR_JOUR} jeux repris le ${date} : choisir un autre jour`);
-  }
-  writeFileSync(cheminFiche(id), poserRemis(readFileSync(cheminFiche(id), 'utf8'), date), 'utf8');
-  return { titre: jeu.titre, message: `« ${jeu.titre} » repasse dans les Nouveautés le ${date}` };
+  const s = lireSorties(RACINE);
+  const date = s.dates[id];
+  if (date && date <= jour && lendemain(date, REPOS_JOURS) > jour) throw new Refus(`« ${jeu.titre} » est déjà passé dans les Nouveautés le ${date}`, 'deja');
+  if (jeu.added >= jour) throw new Refus(`« ${jeu.titre} » vient d'être ajouté : il est déjà dans les Nouveautés`, 'deja');
+  if (quand === null && enAttente(s, jour).includes(id)) throw new Refus(`« ${jeu.titre} » est déjà dans la file${date ? ` (sortie le ${date})` : ''}`, 'deja');
+  const autres = s.premiers.filter((x) => x !== id);
+  const nouvelle = replanifier({
+    par_jour: s.par_jour,
+    premiers: quand === 'premier' ? [id, ...autres] : autres,
+    dates: { ...s.dates, [id]: quand === 'maintenant' ? jour : null },
+  }, jeux).dates[id];
+  return { titre: jeu.titre, message: nouvelle ? `« ${jeu.titre} » repasse dans les Nouveautés le ${nouvelle}` : `« ${jeu.titre} » attend dans la file : les sorties sont en pause` };
+}
+
+/** Jeux repris par jour dans les Nouveautés (0 : pause). */
+export function rythme(nombre) {
+  const n = /^\d$/.test(String(nombre ?? '')) ? Number(nombre) : NaN;
+  if (!rythmeValide(n)) throw new Refus(`nombre par jour illisible (« ${uneLigne(nombre, 20)} ») : de 0 à ${PAR_JOUR_MAX} attendu`);
+  const s = lireSorties(RACINE);
+  const titre = 'Rythme des Nouveautés';
+  if (s.par_jour === n) throw new Refus(n ? `le rythme est déjà de ${n} par jour` : 'les sorties sont déjà en pause', 'deja');
+  const dates = Object.values(replanifier({ ...s, par_jour: n }).dates).filter(Boolean).sort();
+  if (!n) return { titre, message: 'les sorties de jeux repris sont en pause' };
+  return { titre, message: `${n} ${n > 1 ? 'jeux repris' : 'jeu repris'} par jour dans les Nouveautés${dates.at(-1) > aujourdhui() ? `, dernière sortie prévue le ${dates.at(-1)}` : ''}` };
 }
 
 function liste() {
@@ -151,18 +177,23 @@ function liste() {
     const suite = fin === r.vers ? '' : ` (${r.vers} n'est plus publié)`;
     console.log(`- ${id}, « ${jeux.get(id)?.titre || '?'} », le ${r.le}, vers ${fin ? nomCible(fin, jeux) : 'aucune page'}${suite}${r.raison ? ` : ${r.raison}` : ''}`);
   }
-  const remis = [...jeux.values()].filter((j) => j.remis >= ajouterJours(aujourdhui(), -7)).sort((a, b) => a.remis.localeCompare(b.remis) || a.id.localeCompare(b.id));
-  console.log(`Jeux repris remis dans les Nouveautés (depuis 7 jours et à venir) : ${remis.length}`);
-  for (const j of remis) console.log(`- ${j.remis} : ${j.id}, « ${j.titre} »`);
+  const s = lireSorties(RACINE);
+  const file = enAttente(s, aujourdhui());
+  console.log(`Jeux repris à venir dans les Nouveautés : ${file.length} (${s.par_jour ? `${s.par_jour} par jour` : 'pause'})`);
+  for (const id of file) console.log(`- ${s.dates[id] ?? 'sans date'} : ${id}, « ${jeux.get(id)?.titre || '?'} »${s.premiers.includes(id) ? ' (en premier)' : ''}`);
 }
 
 function traiter(fichier, sortie) {
   const demandes = JSON.parse(readFileSync(fichier, 'utf8'));
-  const actions = { retirer: (d) => retirer(d.id, { raison: d.raison }), retablir: (d) => retablir(d.id) };
+  const actions = {
+    retirer: (d) => retirer(d.id, { raison: d.raison }), retablir: (d) => retablir(d.id),
+    premier: (d) => remettre(d.id, { quand: 'premier' }), maintenant: (d) => remettre(d.id, { quand: 'maintenant' }),
+    rythme: (d) => rythme(d.id),
+  };
   const resultats = demandes.map((d) => {
     const base = { issue: d.issue, id: uneLigne(d.id, 80), action: uneLigne(d.action, 20) };
     try {
-      if (!Object.hasOwn(actions, base.action)) throw new Refus(`action inconnue (« ${base.action} ») : « retirer » ou « retablir » attendu`);
+      if (!Object.hasOwn(actions, base.action)) throw new Refus(`action inconnue (« ${base.action} ») : ${Object.keys(actions).map((a) => `« ${a} »`).join(', ')} attendu`);
       const { titre, message } = actions[base.action](d);
       return { ...base, titre, statut: 'fait', message };
     } catch (e) {
@@ -186,14 +217,15 @@ function options(args, permises) {
 }
 
 function principal([commande, ...args]) {
-  const permises = { retirer: ['vers', 'raison'], retablir: [], remettre: ['le'] };
-  const mode = 'Usage : node scripts/retirer-jeu.mjs retirer <id> [--vers <id|genre:g>] [--raison "…"] | retablir <id> | remettre <id> [--le AAAA-MM-JJ] | liste';
+  const permises = { retirer: ['vers', 'raison'], retablir: [], remettre: ['quand'], rythme: [] };
+  const mode = 'Usage : node scripts/retirer-jeu.mjs retirer <id> [--vers <id|genre:g>] [--raison "…"] | retablir <id> | remettre <id> [--quand premier|maintenant] | rythme <n> | planifier | liste';
   if (commande === 'liste' && !args.length) return liste();
+  if (commande === 'planifier' && !args.length) { replanifier(lireSorties(RACINE)); return liste(); }
   if (commande === 'traiter' && args.length === 2) return traiter(...args);
   const o = Object.hasOwn(permises, commande ?? '') && args.length ? options(args.slice(1), permises[commande]) : null;
   if (!o) { console.error(mode); process.exitCode = 2; return undefined; }
   try {
-    console.log(`${{ retirer, retablir, remettre }[commande](args[0], o).message}.`);
+    console.log(`${{ retirer, retablir, remettre, rythme }[commande](args[0], o).message}.`);
   } catch (e) {
     console.error(e instanceof Refus ? `Refusé : ${e.message}.` : `Erreur : ${e.message}`);
     process.exitCode = 1;

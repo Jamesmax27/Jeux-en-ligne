@@ -4113,7 +4113,10 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
     if (!ESSAI) { animerMains(s); if (enJeu) M.alerte(triste ? 0.35 : 0, 0xff2a4a); if (jeu.boum) majHud(); }
   }
   let dernierB = 0;
+  // Derrière la fenêtre « Continuer », le décor s'arrête : sur un appareil lent, les touchers répondent tout de suite.
+  const VOILE = { oui: false, l: 0, h: 0, peindre: M.rendu.render }; M.rendu.render = function () { if (!VOILE.oui) VOILE.peindre.apply(this, arguments); };
   M.boucle((dt) => {
+    VOILE.oui = !!document.querySelector('jel-sauvegarde') && VOILE.l === M.largeur && VOILE.h === M.hauteur; VOILE.l = M.largeur; VOILE.h = M.hauteur;
     if (AFFICHE || APERCU) { imageFigee(dt); return; }
     avancerJeu(dt); avancerDifferes(ecran === 'pause' ? 0 : dt);
     if (ESSAI) jouerRobot(jeu.temps);
