@@ -3918,7 +3918,10 @@ JEL_SAVE.surFermeture(() => { if (partie && !muet && !partie.fin) garder(reprise
 
 /* La boucle : règles à l'heure réelle (la musique n'attend pas), image à la suite. */
 let fige = false;
+// Derrière la fenêtre « Continuer », le décor s'arrête : sur un appareil lent, les touchers répondent tout de suite.
+let voile = false, vuL = 0, vuH = 0; const peindre = M.rendu.render; M.rendu.render = function () { if (!voile) peindre.apply(this, arguments); };
 M.boucle((dt, temps) => {
+  voile = !!document.querySelector('jel-sauvegarde') && vuL === M.largeur && vuH === M.hauteur; vuL = M.largeur; vuH = M.hauteur;
   const maintenant = performance.now(), reel = Math.min(0.25, Math.max(0, (maintenant - avant) / 1000)); avant = maintenant;
   if (affiche) { animerAffiche(dt, temps); return; }
   const P = partie;

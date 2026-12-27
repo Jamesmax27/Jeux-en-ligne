@@ -3750,7 +3750,10 @@
 
   // --- La boucle -------------------------------------------------------------------
   let pannePrec = false;
+  // Derrière la fenêtre « Continuer », le décor s'arrête : sur un appareil lent, les touchers répondent tout de suite.
+  let voile = false, vuL = 0, vuH = 0; const peindre = M.rendu.render; M.rendu.render = function () { if (!voile) peindre.apply(this, arguments); };
   M.boucle((dt, t) => {
+    voile = !!document.querySelector('jel-sauvegarde') && vuL === M.largeur && vuH === M.hauteur; vuL = M.largeur; vuH = M.hauteur;
     if (P) {
       if (!X.fige) { if (X.vitrine) vivreVitrine(dt); if (ESSAI) robot(dt); avancer(dt); }
       if (P.evs.length) { const l = P.evs.splice(0); for (const e of l) if (!X.vitrine || e.nom === 'eteint' || e.nom === 'allume' || e.nom === 'oeil') traiter(e); }
