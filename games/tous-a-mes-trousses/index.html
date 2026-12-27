@@ -4754,7 +4754,7 @@ function mettrePause(oui) { enPause = oui; M.pause(oui); figerImage(oui); if (!w
 function lancerNiveau(n) {
   const encore = n === dernierNiveau && Q && Q.numero === n;                                // on recommence : la ville est déjà là
   dernierNiveau = n; vitrine = false; mode = 'jeu'; mettrePause(false); doigt = null; relance = null; touches.clear(); garde = 0;
-  etat = nouvelEtat(n); evenements = []; volants.length = 0; morceaux.length = 0; gommes.length = 0; secousses = {}; joie = 0; vue.pret = false; M.champ(38); eclairage(1.15);
+  etat = nouvelEtat(n); evenements = []; volants.length = 0; morceaux.length = 0; gommes.length = 0; nGomme = 0; secousses = {}; joie = 0; vue.pret = false; M.champ(38); eclairage(1.15);
   batir(etat); if (!encore && !sansTrace && etat.def.montre) etat.visite = { cle: etat.def.montre[0], x: etat.def.montre[1], z: etat.def.montre[2], t: 0 };
   cadrer(etat, 0.016); montrerEcran(null); enJeu(true); viderBadges(); tuto = { pose: false, dits: {} }; finDit = 0; finCombo = 0; finale = 0; enAttente = null; el('dit').classList.remove('vu', 'fort'); majCompteur();
   if (!encore) { el('nom').textContent = `${nombre(n)} · ${dire(etat.def.cle)}`; el('nom').classList.add('vu'); finNom = 2.2; }
@@ -4765,7 +4765,7 @@ function allerTitre() {
   etat = nouvelEtat(1); evenements = []; etat.x = 6; etat.z = -41; etat.cap = NORD; poserTrace(etat); etat.vitrine = true;
   etat.feux = []; etat.meubles.forEach((m) => { const r = Math.hypot(m.x, m.z + 41); if (r < 8.6 || (r < 15.5 && !['cone', 'caisse', 'fleurs', 'banc'].includes(m.type) && Math.abs(m.x) < 13 && Math.abs(m.z + 41) < 13)) m.debout = false; });
   for (let i = 0; i < 8; i++) { recruter(etat, 'police', 0, etat.x, etat.z + 3, NORD); etat.file[i].arrive = 1; }
-  evenements = []; volants.length = 0; morceaux.length = 0; gommes.length = 0; batir(etat); Q.numero = 0; montrerEcran('titre'); enJeu(false); M.champ(46); eclairage(1.7); Object.assign(champVu, { x: 0, l: 30, n: -80, s: -5 });
+  evenements = []; volants.length = 0; morceaux.length = 0; gommes.length = 0; nGomme = 0; batir(etat); Q.numero = 0; montrerEcran('titre'); enJeu(false); M.champ(46); eclairage(1.7); Object.assign(champVu, { x: 0, l: 30, n: -80, s: -5 });
   if (!sansTrace) JEL_SON.musique('malice', { graine: 78 });
 }
 function ouvrirChoix() {
