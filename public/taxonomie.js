@@ -186,7 +186,7 @@ export const CLASSES_PAR_LANGUE = {
 };
 
 // Rang dans les Nouveautés (accueil, pages générées) : la date d'ajout, ou celle
-// de "remis" (game.json, scripts/retirer-jeu.mjs remettre) pour un jeu repris, dès
+// de "remis" (sorties.json, scripts/retirer-jeu.mjs remettre) pour un jeu repris, dès
 // que ce jour est arrivé ; une date future n'a aucun effet. Jours UTC, comme la
 // boucle de nuit. "added" ne change jamais : d'autres règles du site en dépendent.
 export function dateNouveaute(jeu, jour) {

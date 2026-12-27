@@ -35,6 +35,7 @@ import { genererPages } from './pages-seo.mjs';
 import { problemesChamps, languesDuJeu, REGLES_SEO_DEPUIS } from './regles-seo.mjs';
 import { RE_SLUG } from './slugs-jeux.mjs';
 import { lireRetires, cibleFinale } from './retraits.mjs';
+import { lireSorties } from './sorties.mjs';
 import { MAX_REDIRECTIONS, MAX_MOTIFS } from './redirections.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,6 +73,11 @@ const avertissements = [];
 const rejets = [];
 
 function avertir(id, texte) { avertissements.push(`  ⚠  ${id} : ${texte}`); }
+
+// Dates de passage des jeux repris dans les Nouveautés. Illisibles : le site se construit sans elles.
+const SORTIES = (() => {
+  try { return lireSorties(RACINE); } catch (e) { avertir('sorties.json', `${e.message} (aucun jeu repris dans les Nouveautés)`); return { dates: {} }; }
+})();
 function rejeter(id, texte) { rejets.push(`  ✗  ${id} : ${texte}`); }
 
 async function lireJeu(nomDossier) {
@@ -128,9 +134,9 @@ async function lireJeu(nomDossier) {
     avertir(nomDossier, '"added" absent ou invalide (format AAAA-MM-JJ) : date du jour utilisée');
     added = new Date().toISOString().slice(0, 10);
   }
-  // Jeu repris, remis dans les Nouveautés à cette date (public/taxonomie.js, dateNouveaute).
-  const remis = typeof fiche.remis === 'string' && DATE_VALIDE.test(fiche.remis) ? fiche.remis : '';
-  if (fiche.remis !== undefined && !remis) avertir(nomDossier, '"remis" invalide (format AAAA-MM-JJ) : ignoré');
+  // Jeu repris, qui passe dans les Nouveautés à cette date (sorties.json ; public/taxonomie.js, dateNouveaute).
+  const remis = (Object.hasOwn(SORTIES.dates, nomDossier) && SORTIES.dates[nomDossier]) || '';
+  if (fiche.remis !== undefined) avertir(nomDossier, '"remis" n\'existe plus (remplacé par sorties.json) : champ ignoré');
 
   const version = Number.isInteger(fiche.version) && fiche.version > 0 ? fiche.version : 1;
 

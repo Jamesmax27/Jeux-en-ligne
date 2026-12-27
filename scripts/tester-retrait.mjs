@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { LANGUES, urlCategorie, urlJeu } from '../public/chemins.js';
 import { dateNouveaute, parNouveaute } from '../public/taxonomie.js';
 import { DERNIER_AJOUT_REDIRIGE, SORTIES } from './pages-seo.mjs';
+import { planifier } from './sorties.mjs';
 import { ARRET_REDIRECTIONS, MAX_MOTIFS, MAX_REDIRECTIONS, compacter, controlerNombre, lireRedirections, suivre, texteRedirections } from './redirections.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +42,10 @@ for (const f of readdirSync(path.join(RACINE, 'scripts'))) if (/\.(?:mjs|js|json
 for (const f of ['package.json', 'calendrier-saisons.json']) cpSync(path.join(RACINE, f), dans(f));
 for (const f of ['idees.json', 'idees-archive.json']) writeFileSync(dans(f), '[]\n');
 writeFileSync(dans('jeux-retires.json'), '{}\n');
+// Notes inventées, au format de functions/_reprises.js : elles donnent l'ordre des sorties.
+mkdirSync(dans('functions'));
+const NOTES = { 'essai-autre-1': [6, 6], 'essai-autre-2': [8, 8], 'essai-autre-3': [7, 7], 'essai-simple': [7.5, 7], 'essai-fusee': [5, 5] };
+writeFileSync(dans('functions/_reprises.js'), `export const REPRISES = ${JSON.stringify(Object.fromEntries(Object.entries(NOTES).map(([id, n]) => [id, { le: '2026-12-01', verdict: 'refait', avant: [5, 5], apres: n, raison: '' }])))};\n`);
 
 // Jeux inventés, avec les textes d'un vrai jeu (conformes aux règles de référencement : ils
 // sont donc dans le sitemap). ages, genre et univers décident du jeu le plus proche.
@@ -83,13 +88,15 @@ function lancer(script, args = [], env = {}) {
 const outil = (...args) => lancer('retirer-jeu.mjs', args);
 function reussir(...args) { const r = outil(...args); assert.equal(r.code, 0, `${args.join(' ')} : ${r.texte}`); return r.texte; }
 function refuser(motif, ...args) {
-  const avant = empreinte(dans('games')) + lire('jeux-retires.json');
+  const avant = etatEcrit();
   const r = outil(...args);
   assert.equal(r.code, 1, `${args.join(' ')} aurait dû être refusé : ${r.texte}`);
   assert.match(r.texte, motif);
-  assert.equal(empreinte(dans('games')) + lire('jeux-retires.json'), avant, 'un refus ne doit rien écrire');
+  assert.equal(etatEcrit(), avant, 'un refus ne doit rien écrire');
 }
 const lire = (f) => readFileSync(dans(f), 'utf8');
+const sorties = () => JSON.parse(lire('sorties.json'));
+const etatEcrit = () => empreinte(dans('games')) + lire('jeux-retires.json') + (existsSync(dans('sorties.json')) ? lire('sorties.json') : '');
 const retires = () => JSON.parse(lire('jeux-retires.json'));
 const catalogue = () => JSON.parse(lire('public/catalog.json'));
 const jour = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -283,26 +290,77 @@ try {
     reussir('retablir', 'essai-orbite');
   });
 
-  test('remettre : aujourd\'hui, trois par jour, le quatrième demain ; "added" ne change pas', () => {
-    const texteAvant = readFileSync(cheminFiche('essai-autre-1'), 'utf8');
-    for (const n of [1, 2, 3]) assert.match(reussir('remettre', `essai-autre-${n}`), new RegExp(jour(0)));
-    refuser(/déjà 3 jeux repris/, 'remettre', 'essai-autre-4', '--le', jour(0));
-    refuser(/date illisible/, 'remettre', 'essai-autre-4', '--le', '2026-13-01');
-    refuser(/a été ajouté le/, 'remettre', 'essai-autre-4', '--le', '2026-09-01');
-    assert.match(reussir('remettre', 'essai-autre-4'), new RegExp(jour(1)));
-    assert.equal(fiche('essai-autre-1').remis, jour(0));
-    assert.equal(fiche('essai-autre-1').added, '2026-09-01');
-    assert.equal(readFileSync(cheminFiche('essai-autre-1'), 'utf8').replace(/ *"remis": "[^"]*",\n/, ''), texteAvant, 'seule la ligne "remis" est ajoutée');
-    reussir('remettre', 'essai-autre-1', '--le', jour(0));
-    assert.equal(readFileSync(cheminFiche('essai-autre-1'), 'utf8').match(/"remis"/g).length, 1);
+  test('remettre : un jeu par jour, les mieux notés d\'abord ; aucune fiche ne change', () => {
+    const jeuxAvant = empreinte(dans('games'));
+    for (const n of [1, 2, 3]) reussir('remettre', `essai-autre-${n}`);
+    assert.deepEqual(sorties(), { par_jour: 1, premiers: [], dates: { 'essai-autre-1': jour(0), 'essai-autre-2': jour(1), 'essai-autre-3': jour(2) } }, 'une date arrivée ne bouge plus');
+    refuser(/déjà passé dans les Nouveautés/, 'remettre', 'essai-autre-1');
+    refuser(/déjà dans la file/, 'remettre', 'essai-autre-2');
+    refuser(/vient d'être ajouté/, 'remettre', 'essai-nuit');
+    refuser(/jeu inconnu/, 'remettre', 'jamais-vu');
+    refuser(/« premier » ou « maintenant » attendu/, 'remettre', 'essai-simple', '--quand', 'demain');
+    reussir('remettre', 'essai-fusee');
+    reussir('remettre', 'essai-simple');
+    // Même genre et même âge d'un jour à l'autre : évité tant que la file le permet.
+    assert.deepEqual(Object.keys(sorties().dates), ['essai-autre-1', 'essai-simple', 'essai-autre-2', 'essai-fusee', 'essai-autre-3']);
+    assert.deepEqual(Object.values(sorties().dates), [0, 1, 2, 3, 4].map(jour));
+    assert.equal(empreinte(dans('games')), jeuxAvant);
     construire();
     const accueil = /<ul class="plan-derniers">.*?<\/ul>/s.exec(lire('public/index.html'))[0];
     const rang = (id) => { const k = accueil.indexOf(`/jeux/${id}/`); return k < 0 ? Infinity : k; };
-    assert.ok(rang('essai-nuit') < rang('essai-autre-1'), 'le jeu ajouté aujourd\'hui passe avant le jeu remis aujourd\'hui');
-    assert.ok(rang('essai-autre-1') < rang('essai-simple'), 'le jeu remis aujourd\'hui passe avant les plus anciens');
-    assert.ok(rang('essai-autre-4') > rang('essai-simple'), 'le jeu remis demain n\'a pas encore bougé');
-    const j = catalogue().games.find((x) => x.id === 'essai-autre-4');
-    assert.deepEqual([j.added, j.remis], ['2026-09-04', jour(1)]);
+    assert.ok(rang('essai-nuit') < rang('essai-autre-1'), 'le jeu ajouté aujourd\'hui passe avant le jeu sorti aujourd\'hui');
+    assert.ok(rang('essai-autre-1') < rang('essai-voisin'), 'le jeu sorti aujourd\'hui passe avant les plus anciens');
+    assert.ok(rang('essai-autre-2') > rang('essai-voisin'), 'le jeu qui sort après-demain n\'a pas encore bougé');
+    const j = catalogue().games.find((x) => x.id === 'essai-autre-2');
+    assert.deepEqual([j.added, j.remis], ['2026-09-02', jour(2)]);
+  });
+
+  test('sorties : en premier, maintenant, rythme, pause ; un jeu retiré quitte la file', () => {
+    const file = () => Object.entries(sorties().dates).filter(([, d]) => d === null || d > jour(0)).map(([id]) => id);
+    assert.match(reussir('remettre', 'essai-autre-3', '--quand', 'premier'), new RegExp(jour(1)));
+    assert.deepEqual([file()[0], sorties().premiers], ['essai-autre-3', ['essai-autre-3']]);
+    assert.match(reussir('remettre', 'essai-fusee', '--quand', 'maintenant'), new RegExp(jour(0)));
+    assert.equal(sorties().dates['essai-fusee'], jour(0));
+    assert.deepEqual(Object.values(sorties().dates), [0, 0, 1, 2, 3].map(jour), 'les autres avancent, sans trou ni doublon');
+    refuser(/nombre par jour illisible/, 'rythme', '9');
+    refuser(/déjà de 1 par jour/, 'rythme', '1');
+    assert.match(reussir('rythme', '2'), new RegExp(`dernière sortie prévue le ${jour(2)}`));
+    assert.deepEqual(Object.values(sorties().dates), [0, 0, 1, 1, 2].map(jour));
+    reussir('rythme', '0');
+    assert.deepEqual(Object.values(sorties().dates), [jour(0), jour(0), null, null, null], 'pause : les dates arrivées restent');
+    assert.match(reussir('remettre', 'essai-voisin'), /en pause/);
+    construire();
+    assert.equal(catalogue().games.find((x) => x.id === 'essai-autre-2').remis, undefined);
+    assert.equal(catalogue().games.find((x) => x.id === 'essai-fusee').remis, jour(0));
+    reussir('retirer', 'essai-autre-3');
+    assert.ok(!file().includes('essai-autre-3') && !sorties().premiers.length);
+    reussir('retablir', 'essai-autre-3');
+    writeFileSync(dans('demandes.json'), JSON.stringify([{ issue: 1, id: '1', action: 'rythme' }, { issue: 2, id: 'essai-autre-3', action: 'premier' }, { issue: 3, id: 'essai-simple', action: 'maintenant' }, { issue: 4, id: '1; touch piege', action: 'rythme' }]));
+    assert.equal(outil('traiter', 'demandes.json', 'resultats.json').code, 0);
+    assert.deepEqual(JSON.parse(lire('resultats.json')).map((r) => r.statut), ['fait', 'fait', 'fait', 'refus']);
+    assert.deepEqual([file()[0], sorties().dates['essai-simple'], sorties().dates['essai-autre-3']], ['essai-autre-3', jour(0), jour(1)]);
+    const s = sorties();
+    reussir('planifier');
+    assert.deepEqual(sorties(), s, 'recalculer sans rien changer ne change rien');
+  });
+
+  test('sorties.json abîmé : le site se construit quand même, l\'outil refuse d\'y toucher', () => {
+    const bon = lire('sorties.json');
+    writeFileSync(dans('sorties.json'), '{ "par_jour": 12 }');
+    assert.match(construire(), /aucun jeu repris dans les Nouveautés/);
+    assert.equal(outil('remettre', 'essai-orbite').code, 1);
+    assert.equal(lire('sorties.json'), '{ "par_jour": 12 }');
+    writeFileSync(dans('sorties.json'), bon);
+  });
+
+  test('planifier : 90 jeux, un par jour, sans trou ; deux 13+ de suite seulement en fin de file', () => {
+    const jeux = new Map(Array.from({ length: 90 }, (_, n) => [`j${n}`, { genre: ['arcade', 'puzzle', 'course'][n % 3], ages: ['5+', '8+', '13+'][Math.floor(n / 3) % 3], added: '2026-01-01' }]));
+    const depart = { par_jour: 1, premiers: ['j40'], dates: Object.fromEntries([...jeux.keys()].map((id) => [id, null])) };
+    const s = planifier(depart, { jeux, note: (id) => (Number(id.slice(1)) * 7) % 10, jour: '2026-12-28' });
+    const dates = Object.values(s.dates).sort();
+    assert.deepEqual([new Set(dates).size, dates[0], dates.at(-1), s.dates.j40], [90, '2026-12-28', '2027-03-27', '2026-12-28']);
+    const suite = Object.entries(s.dates).sort(([, a], [, b]) => a.localeCompare(b)).map(([id]) => jeux.get(id));
+    assert.ok(suite.slice(1, 60).every((j, k) => j.genre !== suite[k].genre && j.ages !== suite[k].ages));
   });
 
   test('"remis" dans le navigateur : sans effet avant le jour dit, même sans reconstruire le site', () => {
