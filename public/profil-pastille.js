@@ -32,6 +32,7 @@ import {
 import { peindreAvatar } from './avatars.js';
 import { chargerTextes, t, langue, surChangementLangue } from './profil-textes.js';
 import { urlProfil, urlClassement, urlAmis, urlJeu } from './chemins.js';
+import { dateNouveaute, parNouveaute } from './taxonomie.js';
 import { annoncer as annoncerPresence } from './amis.js';
 import { compterJour, demarrer as demarrerInvite } from './invite-pseudo.js';
 import { demarrer as demarrerNouveautes } from './nouveautes.js';
@@ -247,8 +248,8 @@ async function bienvenue({ serie, bonus }) {
   if (precedente) {
     try {
       const catalogue = await (await fetch('/catalog.json')).json();
-      nouveaux = (catalogue.games || []).filter((j) => j.added > precedente && !String(j.ages || '').startsWith('13'))
-        .sort((a, b) => (a.added < b.added ? 1 : -1));
+      nouveaux = (catalogue.games || []).filter((j) => dateNouveaute(j) > precedente && !String(j.ages || '').startsWith('13'))
+        .sort((a, b) => parNouveaute(a, b));
     } catch { /* hors connexion : sans la liste */ }
   }
   const carte = document.createElement('section');

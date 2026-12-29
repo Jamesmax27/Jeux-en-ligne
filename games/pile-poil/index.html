@@ -1,0 +1,2516 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="titre">Pile-poil</title>
+<script type="application/json" id="jel-i18n-textes" data-place="langue-accueil">
+{
+ "fr": {
+  "titre": "Pile-poil",
+  "accroche": "Case toutes les pièces poilues dans la boîte. Trois façons de jouer !",
+  "jouer": "Jouer",
+  "sansFin": "Partie sans fin",
+  "casse": "Casse-tête",
+  "record": "Record : {n}",
+  "son": "Couper ou remettre le son",
+  "pause": "Pause",
+  "reprendre": "Reprendre",
+  "recommencer": "Recommencer",
+  "accueil": "Accueil",
+  "retour": "Retour",
+  "niveauN": "Niveau {n}",
+  "niveauEtoiles": "Niveau {n}, {e} étoiles sur 3",
+  "niveauFerme": "Niveau {n}, encore fermé",
+  "totalEtoiles": "{n} / {total} étoiles",
+  "casseTexte": "Toutes les pièces doivent rentrer. Trouve où, et dans quel ordre.",
+  "ensuite": "Ensuite",
+  "annuler": "Annuler le dernier coup",
+  "annulerCourt": "Annuler",
+  "serie": "Série ×{n}",
+  "vide": "Boîte vide ! +{n}",
+  "perdu": "Ça ne rentre plus !",
+  "perduLibre": "Ces trois pièces pouvaient toutes rentrer. Tu veux voir comment ?",
+  "coince": "Ça coince !",
+  "coinceTexte": "Aucune des pièces restantes ne rentre. Reviens en arrière ou change l'ordre.",
+  "solution": "Voir la solution",
+  "nouveauRecord": "Nouveau record !",
+  "rejouer": "Rejouer",
+  "niveaux": "Niveaux",
+  "suivant": "Niveau suivant",
+  "gagne": "Pile-poil !",
+  "gagneTexte": "Toutes les pièces sont rentrées.",
+  "sansAnnuler": "3 étoiles : sans annuler. 2 étoiles : jusqu'à 3 annulations.",
+  "fini": "Tout est rentré !",
+  "finiTexte": "Tu as réussi les {n} niveaux. Chapeau !",
+  "demo": "Regarde bien où elles vont, et dans quel ordre.",
+  "demoFin": "Et voilà, tout rentrait !",
+  "bilan": "Retour au bilan",
+  "essayer": "À moi de jouer",
+  "tuto1": "Fais glisser cette pièce dans le trou.",
+  "tuto2": "Pouf ! Une ligne ou une colonne pleine disparaît.",
+  "tuto3": "Case les trois pièces pour en recevoir trois autres. Il y a toujours une solution : trouve le bon ordre.",
+  "tutoN1": "Ici, toutes les pièces doivent rentrer. Pas une de plus, pas une de moins.",
+  "tutoN2": "Nouveau : d'autres pièces attendent leur tour. Regarde-les en petit avant de poser.",
+  "clavier": "Clavier : 1, 2, 3 pour choisir, flèches pour bouger, Entrée pour poser.",
+  "grille": "Boîte de 8 cases sur 8 et réserve de trois pièces",
+  "ordre": "Bon ordre",
+  "sousOrdre": "Les lignes disparaissent",
+  "sousCasse": "Remplis toute la boîte",
+  "boiteTexte": "Remplis toute la boîte avec toutes les pièces. Aucune ligne ne disparaît.",
+  "boiteEtoiles": "3 étoiles : {a} poses ou moins. 2 étoiles : {b} ou moins.",
+  "boiteGagne": "La boîte est pleine, sans un seul trou.",
+  "tutoB1": "Remplis toute la boîte. Ici, aucune ligne ne disparaît.",
+  "tutoB2": "Une pièce est mal placée ? Touche-la pour la remettre de côté.",
+  "deCote": "De côté",
+  "tutoCote": "Une pièce te gêne ? Glisse-la dans « De côté » et garde-la pour plus tard.",
+  "coteAide": "Plus de place ? Tu peux encore mettre cette pièce de côté.",
+  "demoBoite": "Regarde bien où elles vont.",
+  "clavierLibre": "Clavier : 1, 2, 3 pour choisir, flèches pour bouger, Entrée pour poser, C pour mettre de côté, 4 pour la reprendre.",
+  "clavierBoite": "Clavier : N pour changer de pièce, flèches pour bouger, Entrée pour poser, Retour arrière pour retirer.",
+  "grilleBoite": "Boîte à remplir et pièces à placer",
+  "sansFinCourt": "Sans fin",
+  "tutoDort": "Les bestioles grises dorment : elles ne bougent pas. Remplis la boîte autour d'elles.",
+  "tutoTrop": "Attention : une pièce est en trop ! Remplis la boîte sans elle.",
+  "rappelTrop": "Une pièce est en trop.",
+  "tutoOC": "Nouveau : glisse une pièce dans « De côté » et pose-la plus tard.",
+  "pagePrec": "Niveaux précédents",
+  "pageSuiv": "Niveaux suivants",
+  "page": "Page {n} sur {total}",
+  "sousBon": "Que poser en premier ?"
+ },
+ "en": {
+  "titre": "Fuzzy Fit",
+  "accroche": "Fit all the furry pieces into the box. Three ways to play!",
+  "jouer": "Play",
+  "sansFin": "Endless game",
+  "casse": "Puzzles",
+  "record": "Best: {n}",
+  "son": "Turn sound on or off",
+  "pause": "Pause",
+  "reprendre": "Resume",
+  "recommencer": "Restart",
+  "accueil": "Home",
+  "retour": "Back",
+  "niveauN": "Level {n}",
+  "niveauEtoiles": "Level {n}, {e} stars out of 3",
+  "niveauFerme": "Level {n}, still locked",
+  "totalEtoiles": "{n} / {total} stars",
+  "casseTexte": "Every piece has to fit. Work out where, and in what order.",
+  "ensuite": "Next up",
+  "annuler": "Undo the last move",
+  "annulerCourt": "Undo",
+  "serie": "Streak ×{n}",
+  "vide": "Empty box! +{n}",
+  "perdu": "No more room!",
+  "perduLibre": "All three pieces could have fit. Want to see how?",
+  "coince": "You're stuck!",
+  "coinceTexte": "None of the pieces left will fit. Step back or change the order.",
+  "solution": "Show the solution",
+  "nouveauRecord": "New best score!",
+  "rejouer": "Play again",
+  "niveaux": "Levels",
+  "suivant": "Next level",
+  "gagne": "Perfect fit!",
+  "gagneTexte": "Every piece is in the box.",
+  "sansAnnuler": "3 stars: no undo. 2 stars: up to 3 undos.",
+  "fini": "Everything fits!",
+  "finiTexte": "You beat all {n} levels. Well done!",
+  "demo": "Watch where they go, and in what order.",
+  "demoFin": "There, everything fit!",
+  "bilan": "Back to results",
+  "essayer": "My turn",
+  "tuto1": "Drag this piece into the gap.",
+  "tuto2": "Poof! A full row or column disappears.",
+  "tuto3": "Place all three pieces to get three more. There is always a solution: find the right order.",
+  "tutoN1": "Here, every piece has to fit. Not one more, not one less.",
+  "tutoN2": "New: more pieces are waiting. Look at the small ones before you place anything.",
+  "clavier": "Keyboard: 1, 2, 3 to choose, arrows to move, Enter to place.",
+  "grille": "Box of 8 by 8 squares and a tray of three pieces",
+  "ordre": "Right order",
+  "sousOrdre": "Full lines disappear",
+  "sousCasse": "Fill the whole box",
+  "boiteTexte": "Fill the whole box with all the pieces. No line disappears.",
+  "boiteEtoiles": "3 stars: {a} placements or fewer. 2 stars: {b} or fewer.",
+  "boiteGagne": "The box is full, without a single gap.",
+  "tutoB1": "Fill the whole box. Here, no line disappears.",
+  "tutoB2": "Piece in the wrong place? Tap it to set it aside again.",
+  "deCote": "Set aside",
+  "tutoCote": "Is a piece in your way? Drag it to “Set aside” and keep it for later.",
+  "coteAide": "No room left? You can still set this piece aside.",
+  "demoBoite": "Watch where they go.",
+  "clavierLibre": "Keyboard: 1, 2, 3 to choose, arrows to move, Enter to place, C to set aside, 4 to take it back.",
+  "clavierBoite": "Keyboard: N to change piece, arrows to move, Enter to place, Backspace to remove.",
+  "grilleBoite": "Box to fill and pieces to place",
+  "sansFinCourt": "Endless",
+  "tutoDort": "The grey critters are asleep: they won't move. Fill the box around them.",
+  "tutoTrop": "Careful: there is one piece too many! Fill the box without it.",
+  "rappelTrop": "There is one piece too many.",
+  "tutoOC": "New: drag a piece to “Set aside” and place it later.",
+  "pagePrec": "Previous levels",
+  "pageSuiv": "Next levels",
+  "page": "Page {n} of {total}",
+  "sousBon": "What goes first?"
+ },
+ "es": {
+  "titre": "Peludos a medida",
+  "accroche": "Encaja todas las piezas peludas en la caja. ¡Tres formas de jugar!",
+  "jouer": "Jugar",
+  "sansFin": "Partida sin fin",
+  "casse": "Rompecabezas",
+  "record": "Récord: {n}",
+  "son": "Activar o quitar el sonido",
+  "pause": "Pausa",
+  "reprendre": "Continuar",
+  "recommencer": "Reiniciar",
+  "accueil": "Inicio",
+  "retour": "Volver",
+  "niveauN": "Nivel {n}",
+  "niveauEtoiles": "Nivel {n}, {e} estrellas de 3",
+  "niveauFerme": "Nivel {n}, aún cerrado",
+  "totalEtoiles": "{n} / {total} estrellas",
+  "casseTexte": "Todas las piezas tienen que caber. Descubre dónde y en qué orden.",
+  "ensuite": "Después",
+  "annuler": "Deshacer la última jugada",
+  "annulerCourt": "Deshacer",
+  "serie": "Racha ×{n}",
+  "vide": "¡Caja vacía! +{n}",
+  "perdu": "¡Ya no cabe nada!",
+  "perduLibre": "Las tres piezas podían caber. ¿Quieres ver cómo?",
+  "coince": "¡Atascado!",
+  "coinceTexte": "Ninguna de las piezas que quedan cabe. Vuelve atrás o cambia el orden.",
+  "solution": "Ver la solución",
+  "nouveauRecord": "¡Nuevo récord!",
+  "rejouer": "Jugar otra vez",
+  "niveaux": "Niveles",
+  "suivant": "Nivel siguiente",
+  "gagne": "¡A medida!",
+  "gagneTexte": "Todas las piezas están en la caja.",
+  "sansAnnuler": "3 estrellas: sin deshacer. 2 estrellas: hasta 3 veces.",
+  "fini": "¡Todo encaja!",
+  "finiTexte": "Has superado los {n} niveles. ¡Enhorabuena!",
+  "demo": "Fíjate en dónde van y en qué orden.",
+  "demoFin": "¡Listo, cabía todo!",
+  "bilan": "Volver al resumen",
+  "essayer": "Me toca a mí",
+  "tuto1": "Arrastra esta pieza hasta el hueco.",
+  "tuto2": "¡Puf! Una fila o columna llena desaparece.",
+  "tuto3": "Coloca las tres piezas para recibir otras tres. Siempre hay una solución: encuentra el orden correcto.",
+  "tutoN1": "Aquí tienen que caber todas las piezas. Ni una más, ni una menos.",
+  "tutoN2": "Nuevo: hay más piezas esperando. Míralas en pequeño antes de colocar.",
+  "clavier": "Teclado: 1, 2, 3 para elegir, flechas para mover, Enter para colocar.",
+  "grille": "Caja de 8 por 8 casillas y reserva de tres piezas",
+  "ordre": "El buen orden",
+  "sousOrdre": "Las líneas desaparecen",
+  "sousCasse": "Llena toda la caja",
+  "boiteTexte": "Llena toda la caja con todas las piezas. Ninguna línea desaparece.",
+  "boiteEtoiles": "3 estrellas: {a} jugadas o menos. 2 estrellas: {b} o menos.",
+  "boiteGagne": "La caja está llena, sin un solo hueco.",
+  "tutoB1": "Llena toda la caja. Aquí no desaparece ninguna línea.",
+  "tutoB2": "¿Una pieza está mal puesta? Tócala para volver a apartarla.",
+  "deCote": "Apartada",
+  "tutoCote": "¿Te estorba una pieza? Arrástrala a «Apartada» y guárdala para después.",
+  "coteAide": "¿No queda sitio? Todavía puedes apartar esta pieza.",
+  "demoBoite": "Fíjate en dónde van.",
+  "clavierLibre": "Teclado: 1, 2, 3 para elegir, flechas para mover, Enter para colocar, C para apartar, 4 para recuperarla.",
+  "clavierBoite": "Teclado: N para cambiar de pieza, flechas para mover, Enter para colocar, Retroceso para quitar.",
+  "grilleBoite": "Caja para llenar y piezas para colocar",
+  "sansFinCourt": "Sin fin",
+  "tutoDort": "Los bichitos grises duermen: no se mueven. Llena la caja a su alrededor.",
+  "tutoTrop": "¡Cuidado, sobra una pieza! Llena la caja sin ella.",
+  "rappelTrop": "Sobra una pieza.",
+  "tutoOC": "Nuevo: arrastra una pieza a «Apartada» y colócala más tarde.",
+  "pagePrec": "Niveles anteriores",
+  "pageSuiv": "Niveles siguientes",
+  "page": "Página {n} de {total}",
+  "sousBon": "¿Cuál va primero?"
+ },
+ "pt": {
+  "titre": "Peludos na medida",
+  "accroche": "Encaixe todas as peças peludas na caixa. Três jeitos de jogar!",
+  "jouer": "Jogar",
+  "sansFin": "Jogo sem fim",
+  "casse": "Quebra-cabeças",
+  "record": "Recorde: {n}",
+  "son": "Ligar ou desligar o som",
+  "pause": "Pausa",
+  "reprendre": "Continuar",
+  "recommencer": "Recomeçar",
+  "accueil": "Início",
+  "retour": "Voltar",
+  "niveauN": "Nível {n}",
+  "niveauEtoiles": "Nível {n}, {e} estrelas de 3",
+  "niveauFerme": "Nível {n}, ainda fechado",
+  "totalEtoiles": "{n} / {total} estrelas",
+  "casseTexte": "Todas as peças precisam caber. Descubra onde e em que ordem.",
+  "ensuite": "Depois",
+  "annuler": "Desfazer a última jogada",
+  "annulerCourt": "Desfazer",
+  "serie": "Sequência ×{n}",
+  "vide": "Caixa vazia! +{n}",
+  "perdu": "Não cabe mais nada!",
+  "perduLibre": "As três peças podiam caber. Quer ver como?",
+  "coince": "Travou!",
+  "coinceTexte": "Nenhuma das peças que sobraram cabe. Volte atrás ou mude a ordem.",
+  "solution": "Ver a solução",
+  "nouveauRecord": "Novo recorde!",
+  "rejouer": "Jogar de novo",
+  "niveaux": "Níveis",
+  "suivant": "Próximo nível",
+  "gagne": "Na medida!",
+  "gagneTexte": "Todas as peças entraram na caixa.",
+  "sansAnnuler": "3 estrelas: sem desfazer. 2 estrelas: até 3 vezes.",
+  "fini": "Tudo encaixou!",
+  "finiTexte": "Você venceu os {n} níveis. Parabéns!",
+  "demo": "Repare onde elas vão e em que ordem.",
+  "demoFin": "Pronto, cabia tudo!",
+  "bilan": "Voltar ao resumo",
+  "essayer": "Minha vez",
+  "tuto1": "Arraste esta peça até o buraco.",
+  "tuto2": "Puf! Uma linha ou coluna cheia desaparece.",
+  "tuto3": "Coloque as três peças para receber outras três. Sempre há uma solução: encontre a ordem certa.",
+  "tutoN1": "Aqui, todas as peças precisam caber. Nem uma a mais, nem uma a menos.",
+  "tutoN2": "Novidade: outras peças estão esperando. Olhe as pequenas antes de colocar.",
+  "clavier": "Teclado: 1, 2, 3 para escolher, setas para mover, Enter para colocar.",
+  "grille": "Caixa de 8 por 8 casas e reserva de três peças",
+  "ordre": "A ordem certa",
+  "sousOrdre": "As linhas desaparecem",
+  "sousCasse": "Encha a caixa toda",
+  "boiteTexte": "Encha a caixa toda com todas as peças. Nenhuma linha desaparece.",
+  "boiteEtoiles": "3 estrelas: {a} jogadas ou menos. 2 estrelas: {b} ou menos.",
+  "boiteGagne": "A caixa está cheia, sem nenhum buraco.",
+  "tutoB1": "Encha a caixa toda. Aqui nenhuma linha desaparece.",
+  "tutoB2": "Uma peça ficou no lugar errado? Toque nela para deixá-la de lado.",
+  "deCote": "De lado",
+  "tutoCote": "Uma peça está atrapalhando? Arraste até “De lado” e guarde para depois.",
+  "coteAide": "Sem espaço? Você ainda pode deixar esta peça de lado.",
+  "demoBoite": "Repare onde elas vão.",
+  "clavierLibre": "Teclado: 1, 2, 3 para escolher, setas para mover, Enter para colocar, C para deixar de lado, 4 para pegar de volta.",
+  "clavierBoite": "Teclado: N para trocar de peça, setas para mover, Enter para colocar, Backspace para tirar.",
+  "grilleBoite": "Caixa para encher e peças para colocar",
+  "sansFinCourt": "Sem fim",
+  "tutoDort": "Os bichinhos cinza estão dormindo: não saem do lugar. Encha a caixa em volta deles.",
+  "tutoTrop": "Atenção: sobra uma peça! Encha a caixa sem ela.",
+  "rappelTrop": "Sobra uma peça.",
+  "tutoOC": "Novidade: arraste uma peça para “De lado” e coloque mais tarde.",
+  "pagePrec": "Níveis anteriores",
+  "pageSuiv": "Próximos níveis",
+  "page": "Página {n} de {total}",
+  "sousBon": "Qual vai primeiro?"
+ },
+ "de": {
+  "titre": "Passt wie Plüsch",
+  "accroche": "Leg alle flauschigen Teile in die Kiste. Drei Arten zu spielen!",
+  "jouer": "Spielen",
+  "sansFin": "Endloses Spiel",
+  "casse": "Knobeleien",
+  "record": "Rekord: {n}",
+  "son": "Ton an oder aus",
+  "pause": "Pause",
+  "reprendre": "Weiter",
+  "recommencer": "Neu starten",
+  "accueil": "Start",
+  "retour": "Zurück",
+  "niveauN": "Level {n}",
+  "niveauEtoiles": "Level {n}, {e} von 3 Sternen",
+  "niveauFerme": "Level {n}, noch gesperrt",
+  "totalEtoiles": "{n} / {total} Sterne",
+  "casseTexte": "Alle Teile müssen hinein. Finde heraus, wohin und in welcher Reihenfolge.",
+  "ensuite": "Danach",
+  "annuler": "Letzten Zug zurücknehmen",
+  "annulerCourt": "Zurück",
+  "serie": "Serie ×{n}",
+  "vide": "Kiste leer! +{n}",
+  "perdu": "Nichts passt mehr!",
+  "perduLibre": "Alle drei Teile hätten gepasst. Willst du sehen, wie?",
+  "coince": "Es klemmt!",
+  "coinceTexte": "Keins der übrigen Teile passt. Geh zurück oder ändere die Reihenfolge.",
+  "solution": "Lösung ansehen",
+  "nouveauRecord": "Neuer Rekord!",
+  "rejouer": "Noch mal",
+  "niveaux": "Level",
+  "suivant": "Nächstes Level",
+  "gagne": "Passt genau!",
+  "gagneTexte": "Alle Teile sind in der Kiste.",
+  "sansAnnuler": "3 Sterne: nichts zurückgenommen. 2 Sterne: bis zu 3-mal.",
+  "fini": "Alles passt!",
+  "finiTexte": "Du hast alle {n} Level geschafft. Klasse!",
+  "demo": "Achte darauf, wohin sie kommen und in welcher Reihenfolge.",
+  "demoFin": "Siehst du, alles hat gepasst!",
+  "bilan": "Zurück zum Ergebnis",
+  "essayer": "Jetzt ich",
+  "tuto1": "Zieh dieses Teil in die Lücke.",
+  "tuto2": "Puff! Eine volle Reihe oder Spalte verschwindet.",
+  "tuto3": "Leg alle drei Teile ab, dann bekommst du drei neue. Es gibt immer eine Lösung: Finde die richtige Reihenfolge.",
+  "tutoN1": "Hier müssen alle Teile hinein. Keins mehr, keins weniger.",
+  "tutoN2": "Neu: Weitere Teile warten. Sieh dir die kleinen an, bevor du etwas ablegst.",
+  "clavier": "Tastatur: 1, 2, 3 zum Wählen, Pfeile zum Bewegen, Enter zum Ablegen.",
+  "grille": "Kiste mit 8 mal 8 Feldern und drei Teile zur Auswahl",
+  "ordre": "Reihenfolge",
+  "sousOrdre": "Volle Reihen verschwinden",
+  "sousCasse": "Füll die ganze Kiste",
+  "boiteTexte": "Füll die ganze Kiste mit allen Teilen. Keine Reihe verschwindet.",
+  "boiteEtoiles": "3 Sterne: höchstens {a} Züge. 2 Sterne: höchstens {b}.",
+  "boiteGagne": "Die Kiste ist voll, ohne eine einzige Lücke.",
+  "tutoB1": "Füll die ganze Kiste. Hier verschwindet keine Reihe.",
+  "tutoB2": "Liegt ein Teil falsch? Tipp darauf, um es wieder beiseitezulegen.",
+  "deCote": "Beiseite",
+  "tutoCote": "Ist ein Teil im Weg? Zieh es auf „Beiseite“ und heb es für später auf.",
+  "coteAide": "Kein Platz mehr? Du kannst dieses Teil noch beiseitelegen.",
+  "demoBoite": "Achte darauf, wohin sie kommen.",
+  "clavierLibre": "Tastatur: 1, 2, 3 zum Wählen, Pfeile zum Bewegen, Enter zum Ablegen, C zum Beiseitelegen, 4 zum Zurückholen.",
+  "clavierBoite": "Tastatur: N für das nächste Teil, Pfeile zum Bewegen, Enter zum Ablegen, Rücktaste zum Entfernen.",
+  "grilleBoite": "Kiste zum Füllen und Teile zum Ablegen",
+  "sansFinCourt": "Endlos",
+  "tutoDort": "Die grauen Tierchen schlafen und bleiben liegen. Füll die Kiste um sie herum.",
+  "tutoTrop": "Vorsicht, ein Teil ist zu viel! Füll die Kiste ohne dieses Teil.",
+  "rappelTrop": "Ein Teil ist zu viel.",
+  "tutoOC": "Neu: Zieh ein Teil auf „Beiseite“ und leg es später ab.",
+  "pagePrec": "Vorige Level",
+  "pageSuiv": "Weitere Level",
+  "page": "Seite {n} von {total}",
+  "sousBon": "Was kommt zuerst?"
+ }
+}
+</script>
+<script id="jel-i18n">
+/* ==========================================================================
+   Jeux-en-ligne — module commun de traduction (site ET jeux)        jel-i18n v1
+   JavaScript pur, sans dépendance, fonctionne hors ligne.
+
+   Langues : fr (source), en, es, pt (Brésil), de. Langue de secours : en.
+   Détection, dans l'ordre :
+     1. paramètre d'adresse ?lang=xx (enregistré comme choix) ;
+     2. choix enregistré : localStorage « lang » (dans un jeu affiché par le
+        site, le lanceur transmet ce choix par window.JEL_LANG, car le cadre
+        isolé n'a pas accès au stockage du site) ;
+     3. navigator.languages (préfixe seul : « pt-BR » → « pt ») ;
+     4. « en ».
+
+   API (window.JEL_I18N, et raccourci global t() s'il est libre) :
+     getLang()            langue courante
+     setLang(code)        change de langue (enregistre, <html lang>, textes)
+     t(cle, variables)    texte traduit ; {variables} remplacées ; pluriels
+                          via Intl.PluralRules si la valeur est un objet
+                          { "one": "…", "other": "…" } (variable n)
+     has(cle)             la clé existe-t-elle (langue courante ou fr) ?
+     nombre(x, options)   nombre formaté selon la langue (Intl.NumberFormat)
+     date(d, options)     date formatée selon la langue (Intl.DateTimeFormat)
+     appliquer(racine)    traduit le DOM : data-i18n (texte), data-i18n-html
+                          (dictionnaire de confiance seulement),
+                          data-i18n-placeholder, data-i18n-title, data-i18n-aria
+     ajouter(lang, dico)  ajoute des textes ; charger(dossier) : site seulement
+     surChangement(f)     appelle f(lang) après chaque changement de langue
+     creerSelecteur(opts) sélecteur de langue (code + nom dans sa langue)
+
+   Clé absente dans la langue choisie : texte français, sinon la clé brute,
+   avec un avertissement dans la console (une seule fois par clé).
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, juste après
+   le bloc <script type="application/json" id="jel-i18n-textes"> qui contient
+   { "fr": {…}, "en": {…}, … }. Un petit bouton de langue s'ajoute dans le coin
+   indiqué par data-coin (haut-gauche, haut-droite, bas-gauche, bas-droite ;
+   data-coin-decalage="52px" l'éloigne du bord haut ou bas, ex. sous une barre ;
+   data-place="id1 id2" le met plutôt dans ces éléments du jeu (barre d'outils…) ;
+   data-coin="aucun" pour le placer soi-même avec creerSelecteur). Changer de
+   langue relance le jeu dans la nouvelle langue.
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie ce fichier).
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_I18N) return;
+
+  var LANGUES = ['fr', 'en', 'es', 'pt', 'de'];
+  var NOMS = { fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch' };
+  var ETIQUETTE = { fr: 'Langue', en: 'Language', es: 'Idioma', pt: 'Idioma', de: 'Sprache' }; // nom du bouton
+  var SOURCE = 'fr';
+  var SECOURS = 'en';
+  var CLE_STOCKAGE = 'lang';
+
+  var dicos = {};          // { fr: { cle: texte }, en: {…} }
+  var ecouteurs = [];
+  var avertis = {};
+  var dossierSite = null;  // site : dossier des fichiers JSON (charger)
+  var blocJeu = document.getElementById('jel-i18n-textes');
+  var modeJeu = !!blocJeu;
+
+  // --- Outils ---------------------------------------------------------------
+
+  function valide(code) {
+    var c = String(code || '').trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUES.indexOf(c) >= 0 ? c : null;
+  }
+  function lireStockage() { try { return localStorage.getItem(CLE_STOCKAGE); } catch (e) { return null; } }
+  function ecrireStockage(v) { try { localStorage.setItem(CLE_STOCKAGE, v); } catch (e) { /* stockage refusé */ } }
+  function paramAdresse() { try { return new URLSearchParams(location.search).get('lang'); } catch (e) { return null; } }
+
+  function detecter() {
+    var c = valide(paramAdresse());
+    if (c) { ecrireStockage(c); return c; }
+    c = valide(window.JEL_LANG) || valide(lireStockage());
+    if (c) return c;
+    var liste = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (var i = 0; i < liste.length; i++) {
+      c = valide(liste[i]);
+      if (c) return c;
+    }
+    return SECOURS;
+  }
+
+  var langue = detecter();
+  document.documentElement.lang = langue;
+
+  function avertir(texte) {
+    if (avertis[texte]) return;
+    avertis[texte] = true;
+    try { console.warn('[i18n] ' + texte); } catch (e) { /* pas de console */ }
+  }
+
+  function trouver(lang, cle) {
+    var d = dicos[lang];
+    return d && Object.prototype.hasOwnProperty.call(d, cle) ? d[cle] : undefined;
+  }
+
+  function nombre(x, options) {
+    try { return new Intl.NumberFormat(langue, options).format(x); } catch (e) { return String(x); }
+  }
+
+  function date(d, options) {
+    try { return new Intl.DateTimeFormat(langue, options).format(d instanceof Date ? d : new Date(d)); } catch (e) { return String(d); }
+  }
+
+  // Valeur au pluriel : { one, other, … } selon Intl.PluralRules (variable n).
+  function pluriel(valeur, lang, variables) {
+    var n = variables && typeof variables.n === 'number' ? variables.n : 0;
+    var forme = 'other';
+    try { forme = new Intl.PluralRules(lang).select(n); } catch (e) { /* navigateur ancien */ }
+    if (n === 0 && typeof valeur.zero === 'string') return valeur.zero;
+    return typeof valeur[forme] === 'string' ? valeur[forme] : valeur.other;
+  }
+
+  function remplacer(texte, variables) {
+    if (!variables) return texte;
+    return texte.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!Object.prototype.hasOwnProperty.call(variables, nom)) return tout;
+      var v = variables[nom];
+      return typeof v === 'number' ? nombre(v) : String(v);
+    });
+  }
+
+  // --- Traduction -----------------------------------------------------------
+
+  function t(cle, variables) {
+    var lang = langue;
+    var valeur = trouver(lang, cle);
+    if (valeur === undefined) {
+      lang = SOURCE;
+      valeur = trouver(SOURCE, cle);
+      if (langue !== SOURCE || valeur === undefined) avertir('clé manquante en ' + langue + ' : ' + cle);
+      if (valeur === undefined) return cle;
+    }
+    if (valeur && typeof valeur === 'object') valeur = pluriel(valeur, lang, variables);
+    return remplacer(String(valeur), variables);
+  }
+
+  function has(cle) {
+    return trouver(langue, cle) !== undefined || trouver(SOURCE, cle) !== undefined;
+  }
+
+  // Traduit tous les éléments marqués sous « racine » (document par défaut).
+  function appliquer(racine) {
+    racine = racine || document;
+    if (!racine.querySelectorAll) return;
+    var regles = [
+      ['data-i18n', function (el, v) { el.textContent = v; }],
+      ['data-i18n-html', function (el, v) { el.innerHTML = v; }],
+      ['data-i18n-placeholder', function (el, v) { el.setAttribute('placeholder', v); }],
+      ['data-i18n-title', function (el, v) { el.setAttribute('title', v); }],
+      ['data-i18n-aria', function (el, v) { el.setAttribute('aria-label', v); }],
+    ];
+    regles.forEach(function (regle) {
+      var liste = racine.querySelectorAll('[' + regle[0] + ']');
+      for (var i = 0; i < liste.length; i++) regle[1](liste[i], t(liste[i].getAttribute(regle[0])));
+    });
+  }
+
+  function ajouter(lang, dico) {
+    var c = valide(lang);
+    if (!c || !dico || typeof dico !== 'object') return;
+    dicos[c] = dicos[c] || {};
+    for (var cle in dico) {
+      if (Object.prototype.hasOwnProperty.call(dico, cle)) dicos[c][cle] = dico[cle];
+    }
+  }
+
+  // Site : charge <dossier><lang>.json (fr toujours, pour le repli).
+  function chargerUne(lang) {
+    if (dicos[lang] || !dossierSite) return Promise.resolve();
+    return fetch(dossierSite + lang + '.json')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { ajouter(lang, d); })
+      .catch(function (e) { avertir('textes « ' + lang + ' » indisponibles (' + e.message + ')'); });
+  }
+
+  function charger(dossier) {
+    dossierSite = dossier;
+    return Promise.all([chargerUne(SOURCE), chargerUne(langue)]).then(function () { appliquer(document); });
+  }
+
+  function surChangement(f) { if (typeof f === 'function') ecouteurs.push(f); }
+
+  function prevenir() {
+    for (var i = 0; i < ecouteurs.length; i++) {
+      try { ecouteurs[i](langue); } catch (e) { setTimeout(function () { throw e; }); }
+    }
+  }
+
+  // Changement de langue appliqué sur place (sans recharger la page).
+  function changerSurPlace(c) {
+    langue = c;
+    document.documentElement.lang = c;
+    appliquer(document);
+    majSelecteurs();
+    prevenir();
+  }
+
+  function setLang(code) {
+    var c = valide(code);
+    if (!c) return Promise.resolve(langue);
+    ecrireStockage(c);
+    if (modeJeu) {
+      if (c === langue) return Promise.resolve(langue);
+      // Jeu affiché par le site : le lanceur enregistre le choix et relance le jeu.
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'jel-langue', lang: c }, '*'); } catch (e) { /* cadre isolé */ }
+        // Si personne ne répond (jeu ouvert ailleurs), on change sur place.
+        setTimeout(function () { changerSurPlace(c); }, 700);
+        return Promise.resolve(c);
+      }
+      // Jeu ouvert seul : on le relance dans la nouvelle langue.
+      if (/^https?:$/.test(location.protocol)) {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', c);
+        location.replace(u.href);
+        return Promise.resolve(c);
+      }
+      changerSurPlace(c);
+      return Promise.resolve(c);
+    }
+    // Site : l'adresse suit le choix si elle porte déjà ?lang=.
+    try {
+      var adresse = new URL(location.href);
+      if (adresse.searchParams.has('lang')) {
+        adresse.searchParams.set('lang', c);
+        history.replaceState(history.state, '', adresse.href);
+      }
+    } catch (e) { /* adresse spéciale */ }
+    return chargerUne(c).then(function () { changerSurPlace(c); return c; });
+  }
+
+  // --- Sélecteur de langue ---------------------------------------------------
+  // Bouton (code de la langue) qui ouvre la liste des 5 langues, chacune avec
+  // son code et son nom dans sa propre langue. Pas de drapeaux. Doigt et clavier
+  // (Entrée, Espace, flèches, Échap).
+  // Dans un jeu, il est isolé dans un Shadow DOM (élément <jel-langue>) : le CSS
+  // du jeu (button {…}, * {…}) ne peut pas le déformer, et inversement.
+
+  var CSS_SELECTEUR =
+    '.jel-langue{position:relative;display:inline-block;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif;text-align:left;color:#eceae4}' +
+    '.jel-langue *{box-sizing:border-box}' +
+    '.jel-langue-bouton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:999px;background:rgba(11,16,32,.55);color:#eceae4;font:inherit;line-height:1;cursor:pointer;box-shadow:none}' +
+    '.jel-langue-code{font-weight:800;letter-spacing:.04em}' +
+    '.jel-langue-menu{position:absolute;z-index:2147483001;min-width:170px;margin:6px 0 0;padding:6px;list-style:none;border-radius:14px;background:#161f38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid #434e6b}' +
+    '.jel-langue-menu[hidden]{display:none}' +
+    '.jel-langue-menu li{margin:0;padding:0}' +
+    '.jel-langue-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:#eceae4;font:inherit;text-align:left;cursor:pointer;box-shadow:none;white-space:nowrap}' +
+    '.jel-langue-menu button b{min-width:2.2em;color:#a8b3f0}' +
+    '.jel-langue-menu button[aria-current="true"]{background:#a8b3f0;color:#0b1020}' +
+    '.jel-langue-menu button[aria-current="true"] b{color:#0b1020}' +
+    '.jel-langue-menu button:hover:not([aria-current="true"]),.jel-langue-menu button:focus-visible{background:#1d2745}' +
+    '.jel-langue :focus-visible{outline:3px solid #a8b3f0;outline-offset:2px}' +
+    // Jeu : petit bouton discret (code seul) ; liste ouverte vers l'intérieur de l'écran.
+    '.jel-langue.compact .jel-langue-bouton{min-width:40px;min-height:40px;padding:0 8px;font-size:12px;background:rgba(11,16,32,.45);border:1px solid rgba(255,255,255,.3)}' +
+    '.jel-langue.compact .jel-langue-nom{display:none}' +
+    '.jel-langue.vers-gauche .jel-langue-menu{right:0}' +
+    '.jel-langue.vers-haut .jel-langue-menu{bottom:100%;margin:0 0 6px}';
+
+  // Place du bouton dans un jeu, selon le coin choisi (data-coin).
+  var COINS = {
+    'haut-gauche': { top: 'max(6px, env(safe-area-inset-top))', left: 'max(6px, env(safe-area-inset-left))' },
+    'haut-droite': { top: 'max(6px, env(safe-area-inset-top))', right: 'max(6px, env(safe-area-inset-right))' },
+    'bas-gauche': { bottom: 'max(6px, env(safe-area-inset-bottom))', left: 'max(6px, env(safe-area-inset-left))' },
+    'bas-droite': { bottom: 'max(6px, env(safe-area-inset-bottom))', right: 'max(6px, env(safe-area-inset-right))' },
+  };
+
+  var selecteurs = [];
+
+  function majSelecteurs() {
+    selecteurs.forEach(function (s) { s.maj(); });
+  }
+
+  // options : { conteneur, classe, coin, decalage, isole } ;
+  // - coin : sélecteur de jeu isolé, fixé dans ce coin, éloigné du bord haut ou bas de
+  //   « decalage » (longueur CSS, ex. « 52px ») s'il est donné ;
+  // - isole : sélecteur de jeu isolé, placé dans « conteneur » (ex. la barre du jeu).
+  function creerSelecteur(options) {
+    options = options || {};
+    var coin = options.coin && COINS[options.coin] ? options.coin : null;
+    var isole = !!(coin || options.isole);
+    var boite = document.createElement('div');
+    boite.className = 'jel-langue' + (options.classe ? ' ' + options.classe : '') +
+      (isole ? ' compact' : '') + (coin && /droite/.test(coin) ? ' vers-gauche' : '') + (coin && /bas/.test(coin) ? ' vers-haut' : '');
+
+    var bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'jel-langue-bouton';
+    bouton.setAttribute('aria-haspopup', 'true');
+    bouton.setAttribute('aria-expanded', 'false');
+    var code = document.createElement('span');
+    code.className = 'jel-langue-code';
+    var nom = document.createElement('span');
+    nom.className = 'jel-langue-nom';
+    bouton.append(code, nom);
+
+    var menu = document.createElement('ul');
+    menu.className = 'jel-langue-menu';
+    menu.hidden = true;
+    var choix = LANGUES.map(function (l) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = l;
+      b.dataset.lang = l;
+      var c = document.createElement('b');
+      c.textContent = l.toUpperCase();
+      b.append(c, document.createTextNode(' ' + NOMS[l]));
+      b.addEventListener('click', function () { fermer(true); setLang(l); });
+      li.append(b);
+      menu.append(li);
+      return b;
+    });
+
+    var hote = null; // jeu : élément <jel-langue> (un peu transparent, sauf liste ouverte)
+    function opacite(v) { if (hote) hote.style.setProperty('opacity', v, 'important'); }
+    function ouvrir() {
+      // Dans une barre : la liste s'ouvre vers l'intérieur de l'écran.
+      if (isole && !coin && hote) {
+        var r = hote.getBoundingClientRect();
+        boite.classList.toggle('vers-gauche', r.left > window.innerWidth / 2);
+        boite.classList.toggle('vers-haut', r.top > window.innerHeight / 2);
+      }
+      menu.hidden = false;
+      opacite('1');
+      bouton.setAttribute('aria-expanded', 'true');
+      var actuel = choix[LANGUES.indexOf(langue)] || choix[0];
+      actuel.focus();
+    }
+    function fermer(rendreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      opacite('.85');
+      bouton.setAttribute('aria-expanded', 'false');
+      if (rendreFocus) bouton.focus();
+    }
+
+    bouton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (menu.hidden) ouvrir(); else fermer(false);
+    });
+    menu.addEventListener('keydown', function (e) {
+      var racine = boite.getRootNode();
+      var i = choix.indexOf(racine.activeElement || document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); fermer(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); choix[(i + 1) % choix.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); choix[(i - 1 + choix.length) % choix.length].focus(); }
+      else if (e.key === 'Tab') fermer(false);
+      e.stopPropagation(); // les touches du menu ne pilotent pas le jeu
+    });
+    bouton.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && menu.hidden) { e.preventDefault(); ouvrir(); }
+      e.stopPropagation();
+    });
+    // Un toucher ailleurs referme la liste (sans gêner le jeu).
+    document.addEventListener('pointerdown', function (e) {
+      var chemin = e.composedPath ? e.composedPath() : [e.target];
+      if (chemin.indexOf(boite) < 0) fermer(false);
+    }, true);
+    // Les gestes sur le sélecteur ne doivent pas arriver au jeu.
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
+      boite.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+    boite.append(bouton, menu);
+
+    // Élément ajouté à la page : la boîte elle-même (site), ou un hôte isolé (jeu).
+    var element = boite;
+    if (isole) {
+      element = hote = document.createElement('jel-langue');
+      element.className = 'jel-langue';
+      var place = coin ? COINS[coin] : {};
+      var style = coin
+        ? { position: 'fixed', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'block' }
+        : { position: 'relative', 'z-index': '2147483000', opacity: '.85', margin: '0', padding: '0', display: 'inline-block', 'vertical-align': 'middle', flex: 'none' };
+      for (var p in place) style[p] = options.decalage && /^(top|bottom)$/.test(p) ? 'calc(' + place[p] + ' + ' + options.decalage + ')' : place[p];
+      for (var nomStyle in style) element.style.setProperty(nomStyle, style[nomStyle], 'important');
+      var ombre = element.attachShadow ? element.attachShadow({ mode: 'open' }) : element;
+      var feuille = document.createElement('style');
+      feuille.textContent = CSS_SELECTEUR;
+      ombre.append(feuille, boite);
+    }
+
+    var s = {
+      element: element,
+      maj: function () {
+        code.textContent = langue.toUpperCase();
+        nom.textContent = NOMS[langue];
+        var etiquette = ETIQUETTE[langue] + ' : ' + NOMS[langue];
+        bouton.setAttribute('aria-label', etiquette);
+        bouton.title = etiquette;
+        choix.forEach(function (b) {
+          if (b.dataset.lang === langue) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+      },
+    };
+    s.maj();
+    selecteurs.push(s);
+    if (options.conteneur) options.conteneur.append(element);
+    return element;
+  }
+
+  // Site : style de base du sélecteur dans la page (style.css le complète).
+  function ajouterStyle() {
+    if (document.getElementById('jel-langue-style')) return;
+    var style = document.createElement('style');
+    style.id = 'jel-langue-style';
+    style.textContent = CSS_SELECTEUR;
+    (document.head || document.documentElement).append(style);
+  }
+
+  // --- Démarrage ----------------------------------------------------------------
+
+  if (modeJeu) {
+    try {
+      var textes = JSON.parse(blocJeu.textContent);
+      for (var l in textes) if (Object.prototype.hasOwnProperty.call(textes, l)) ajouter(l, textes[l]);
+    } catch (e) {
+      avertir('textes du jeu illisibles (' + e.message + ')');
+    }
+  }
+
+  window.JEL_I18N = {
+    LANGUES: LANGUES.slice(),
+    NOMS: NOMS,
+    SOURCE: SOURCE,
+    getLang: function () { return langue; },
+    setLang: setLang,
+    t: t,
+    has: has,
+    nombre: nombre,
+    date: date,
+    appliquer: appliquer,
+    ajouter: ajouter,
+    charger: charger,
+    surChangement: surChangement,
+    creerSelecteur: creerSelecteur,
+  };
+  if (!('t' in window)) window.t = t;
+
+  if (!modeJeu) ajouterStyle();
+
+  if (modeJeu) {
+    var demarrer = function () {
+      appliquer(document);
+      // data-place="id1 id2" : bouton(s) dans ces éléments du jeu ; sinon dans le coin data-coin.
+      var places = (blocJeu.getAttribute('data-place') || '').split(/\s+/).map(function (id) { return id && document.getElementById(id); }).filter(Boolean);
+      var coin = blocJeu.getAttribute('data-coin') || 'haut-gauche';
+      if (places.length) places.forEach(function (el) { creerSelecteur({ conteneur: el, isole: true }); });
+      else if (coin !== 'aucun' && document.body) {
+        creerSelecteur({ conteneur: document.body, coin: coin, decalage: blocJeu.getAttribute('data-coin-decalage') || '' });
+      }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
+})();
+</script>
+<script id="jel-sauvegarde">
+/* ==========================================================================
+   Free Micro Games — module commun de sauvegarde des jeux     jel-sauvegarde v1
+   JavaScript pur, sans dépendance, sans compte ni serveur, hors ligne.
+
+   Garde la progression d'un jeu sur l'appareil, sous la clé « save_<id> »
+   (ex. « save_pommes-du-poney ») du localStorage du site.
+
+   Où sont les données ?
+     - Jeu ouvert seul (adresse /games/<id>/, test local) : localStorage direct.
+     - Jeu affiché par le site (cadre isolé, sans accès au stockage) : le
+       lanceur (public/play.js) donne la sauvegarde au démarrage
+       (window.JEL_SAUVEGARDES = { "save_<id>": "<JSON>" }) et enregistre
+       chaque écriture reçue par le message { type: "jel-sauvegarde", cle,
+       valeur } (valeur null = effacer). Le jeu ne peut écrire que sa clé.
+     - Sans aucun stockage : la sauvegarde vit le temps de la page.
+
+   Données (version de format SAUVEGARDE_VERSION) :
+     { v: 1, niveau: 1, score: 0, options: {}, date: <ms> }
+     niveau  numéro du niveau où reprendre (1 = premier)
+     score   score à ce moment-là
+     options réglages utiles (son coupé, difficulté…)
+     Le jeu peut ajouter ses propres champs (étoiles, record…).
+   Sauvegarde absente, illisible ou d'un format inconnu : valeurs par défaut.
+
+   API (window.JEL_SAVE) :
+     save(jeu, donnees)     enregistre (fusionné avec la sauvegarde actuelle) ;
+                            renvoie true si c'est fait
+     load(jeu)              données (valeurs par défaut si rien d'utilisable)
+     clear(jeu)             efface la sauvegarde
+     existe(jeu)            une sauvegarde utilisable existe-t-elle ?
+     surFermeture(f)        appelle f() quand la page est cachée ou quittée
+                            (visibilitychange, pagehide, beforeunload)
+     reprise(options)       fenêtre « Continuer » / « Nouvelle partie » /
+                            « Effacer la sauvegarde » (voir plus bas)
+     boutonEffacer(options) bouton « Effacer la sauvegarde » seul
+     texte(cle, vars)       textes du module dans la langue du jeu
+
+   Dans un jeu : ce fichier est recopié tel quel dans index.html, dans une
+   balise script d'identifiant « jel-sauvegarde », juste après le module de
+   traduction (jel-i18n). Il ne doit jamais contenir la fermeture de balise
+   script (elle couperait le jeu).
+   Mise à jour des jeux : node scripts/i18n-jeu.mjs (recopie aussi ce fichier).
+   Règles d'intégration : CONSIGNES-JEU.md, section « Sauvegarde ».
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.JEL_SAVE) return;
+
+  var SAUVEGARDE_VERSION = 1;
+  var PREFIXE = 'save_';
+  var TAILLE_MAX = 100000; // caractères : le lanceur refuse au-delà
+
+  // --- Stockage -------------------------------------------------------------
+
+  var direct = (function () {
+    try {
+      var essai = '__jel_essai__';
+      localStorage.setItem(essai, '1');
+      localStorage.removeItem(essai);
+      return localStorage;
+    } catch (e) { return null; } // cadre isolé du site, stockage refusé
+  })();
+
+  var memoire = {};
+  try {
+    var donnees = window.JEL_SAUVEGARDES;
+    if (donnees && typeof donnees === 'object') {
+      for (var c in donnees) {
+        if (Object.prototype.hasOwnProperty.call(donnees, c) && typeof donnees[c] === 'string') memoire[c] = donnees[c];
+      }
+    }
+  } catch (e) { /* rien reçu du lanceur */ }
+
+  function lire(cle) {
+    if (direct) { try { return direct.getItem(cle); } catch (e) { /* stockage devenu indisponible */ } }
+    return Object.prototype.hasOwnProperty.call(memoire, cle) ? memoire[cle] : null;
+  }
+
+  // valeur null = effacer
+  function ecrire(cle, valeur) {
+    if (valeur === null) delete memoire[cle]; else memoire[cle] = valeur;
+    var ok = false;
+    if (direct) {
+      try {
+        if (valeur === null) direct.removeItem(cle); else direct.setItem(cle, valeur);
+        ok = true;
+      } catch (e) { /* stockage plein ou refusé */ }
+    }
+    if (!ok && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'jel-sauvegarde', cle: cle, valeur: valeur }, '*'); ok = true; } catch (e) { /* pas de lanceur */ }
+    }
+    return ok;
+  }
+
+  // --- Données ----------------------------------------------------------------
+
+  function cleDe(jeu) { return PREFIXE + String(jeu || '').trim(); }
+
+  function defauts() { return { v: SAUVEGARDE_VERSION, niveau: 1, score: 0, options: {} }; }
+
+  function objet(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+
+  // Données relues, ou null si absentes, illisibles ou d'un format inconnu.
+  function lireDonnees(jeu) {
+    var brut = lire(cleDe(jeu));
+    if (typeof brut !== 'string' || !brut) return null;
+    var d;
+    try { d = JSON.parse(brut); } catch (e) { return null; }
+    if (!objet(d) || d.v !== SAUVEGARDE_VERSION) return null;
+    var propre = defauts();
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) propre[k] = d[k];
+    var n = Number(propre.niveau);
+    propre.niveau = isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    var s = Number(propre.score);
+    propre.score = isFinite(s) ? s : 0;
+    if (!objet(propre.options)) propre.options = {};
+    return propre;
+  }
+
+  function load(jeu) { return lireDonnees(jeu) || defauts(); }
+
+  function existe(jeu) { return lireDonnees(jeu) !== null; }
+
+  function save(jeu, donnees) {
+    if (!String(jeu || '').trim()) return false;
+    var tout = load(jeu);
+    if (objet(donnees)) for (var k in donnees) if (Object.prototype.hasOwnProperty.call(donnees, k)) tout[k] = donnees[k];
+    tout.v = SAUVEGARDE_VERSION;
+    tout.date = Date.now();
+    var texte;
+    try { texte = JSON.stringify(tout); } catch (e) { return false; }
+    if (texte.length > TAILLE_MAX) {
+      try { console.warn('[sauvegarde] trop grosse, ignorée (' + texte.length + ' caractères)'); } catch (e) { /* pas de console */ }
+      return false;
+    }
+    return ecrire(cleDe(jeu), texte);
+  }
+
+  function clear(jeu) { return ecrire(cleDe(jeu), null); }
+
+  // --- Fermeture de la page -------------------------------------------------
+
+  function surFermeture(f) {
+    if (typeof f !== 'function') return;
+    var appeler = function () { try { f(); } catch (e) { setTimeout(function () { throw e; }); } };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') appeler(); });
+    window.addEventListener('pagehide', appeler);
+    window.addEventListener('beforeunload', appeler);
+  }
+
+  // --- Textes (5 langues) -----------------------------------------------------
+
+  var TEXTES = {
+    fr: { titre: 'Une partie est sauvegardée', niveau: 'Niveau {n}', score: 'Score : {n}', continuer: 'Continuer', nouvelle: 'Nouvelle partie', effacer: 'Effacer la sauvegarde', confirmer: 'Toucher encore pour effacer', efface: 'Sauvegarde effacée' },
+    en: { titre: 'You have a saved game', niveau: 'Level {n}', score: 'Score: {n}', continuer: 'Continue', nouvelle: 'New game', effacer: 'Delete saved game', confirmer: 'Tap again to delete', efface: 'Saved game deleted' },
+    es: { titre: 'Tienes una partida guardada', niveau: 'Nivel {n}', score: 'Puntos: {n}', continuer: 'Continuar', nouvelle: 'Nueva partida', effacer: 'Borrar la partida guardada', confirmer: 'Toca otra vez para borrar', efface: 'Partida guardada borrada' },
+    pt: { titre: 'Você tem um jogo salvo', niveau: 'Nível {n}', score: 'Pontos: {n}', continuer: 'Continuar', nouvelle: 'Novo jogo', effacer: 'Apagar o jogo salvo', confirmer: 'Toque de novo para apagar', efface: 'Jogo salvo apagado' },
+    de: { titre: 'Du hast einen gespeicherten Spielstand', niveau: 'Level {n}', score: 'Punkte: {n}', continuer: 'Weiterspielen', nouvelle: 'Neues Spiel', effacer: 'Spielstand löschen', confirmer: 'Zum Löschen noch mal tippen', efface: 'Spielstand gelöscht' },
+  };
+
+  function langue() {
+    var l = '';
+    try { l = window.JEL_I18N ? window.JEL_I18N.getLang() : (window.JEL_LANG || document.documentElement.lang); } catch (e) { /* rien */ }
+    l = String(l || '').toLowerCase().split(/[-_]/)[0];
+    return TEXTES[l] ? l : 'fr';
+  }
+
+  function texte(cle, vars) {
+    var l = langue();
+    var s = TEXTES[l][cle] || TEXTES.fr[cle] || cle;
+    return s.replace(/\{(\w+)\}/g, function (tout, nom) {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, nom)) return tout;
+      var v = vars[nom];
+      if (typeof v === 'number') { try { return new Intl.NumberFormat(l).format(v); } catch (e) { return String(v); } }
+      return String(v);
+    });
+  }
+
+  // --- Interface ------------------------------------------------------------------
+  // Isolée dans un Shadow DOM (comme le bouton de langue) : le CSS du jeu ne la
+  // déforme pas. Les gestes et les touches n'arrivent pas au jeu.
+
+  var CSS =
+    ':host{all:initial}' +
+    '*{box-sizing:border-box}' +
+    '.fond{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(7,10,20,.72);font:600 16px/1.3 ui-rounded,"Segoe UI",system-ui,sans-serif;color:#eceae4}' +
+    '.carte{width:min(360px,100%);padding:20px 18px 14px;border-radius:20px;background:#161f38;border:1px solid #5a6688;box-shadow:0 14px 40px rgba(0,0,0,.5);text-align:center}' +
+    'h2{margin:0 0 6px;font-size:19px;line-height:1.25;color:#eceae4}' +
+    'p{margin:0 0 16px;color:#a3adc2;font-size:15px}' +
+    'button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 10px;padding:8px 14px;border-radius:999px;border:2px solid #a8b3f0;background:transparent;color:#eceae4;font:inherit;font-size:17px;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    'button.principal{background:#a8b3f0;color:#0b1020;border-color:#a8b3f0}' +
+    'button.discret{min-height:44px;margin:4px 0 0;border:0;color:#a3adc2;font-size:14px;text-decoration:underline}' +
+    'button.discret.armer{color:#f2d27a;text-decoration:none}' +
+    'button:focus-visible{outline:3px solid #f2d27a;outline-offset:2px}' +
+    '.seul{display:inline-flex;width:auto;min-height:44px;margin:0;padding:6px 14px;border:1px solid #5a6688;background:rgba(11,16,32,.6);color:#eceae4;font:600 14px/1.2 ui-rounded,"Segoe UI",system-ui,sans-serif}' +
+    '.seul.armer{border-color:#f2d27a;color:#f2d27a}';
+
+  function isoler(element) {
+    ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'touchmove', 'click', 'keydown', 'keyup', 'wheel'].forEach(function (type) {
+      element.addEventListener(type, function (e) { e.stopPropagation(); });
+    });
+  }
+
+  function creerHote(nom, style) {
+    var hote = document.createElement(nom);
+    for (var p in style) hote.style.setProperty(p, style[p], 'important');
+    var ombre = hote.attachShadow ? hote.attachShadow({ mode: 'open' }) : hote;
+    var feuille = document.createElement('style');
+    feuille.textContent = CSS;
+    ombre.appendChild(feuille);
+    return { hote: hote, ombre: ombre };
+  }
+
+  function bouton(classe, contenu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (classe) b.className = classe;
+    b.textContent = contenu;
+    return b;
+  }
+
+  // Bouton d'effacement en deux temps (les fenêtres du navigateur sont interdites) :
+  // 1er toucher → « Toucher encore pour effacer », 2e toucher dans les 3 s → efface.
+  function armerEffacement(b, jeu, fait) {
+    var minuteur = null;
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('armer')) {
+        b.classList.add('armer');
+        b.textContent = texte('confirmer');
+        clearTimeout(minuteur);
+        minuteur = setTimeout(function () { b.classList.remove('armer'); b.textContent = texte('effacer'); }, 3000);
+        return;
+      }
+      clearTimeout(minuteur);
+      b.classList.remove('armer');
+      clear(jeu);
+      fait();
+    });
+  }
+
+  var ouverte = null; // fenêtre de reprise affichée
+
+  // Fenêtre de reprise. options :
+  //   jeu          identifiant du jeu (obligatoire)
+  //   onContinuer  f(donnees) : reprendre au niveau donnees.niveau
+  //   onNouvelle   f() : partie depuis le début (la sauvegarde reste jusqu'à la
+  //                prochaine écriture du jeu)
+  //   onEffacer    f() facultatif, après effacement (par défaut : onNouvelle)
+  //   sansNiveau   true pour un jeu sans niveaux (partie sans fin) : la fenêtre
+  //                montre seulement le score (rien s'il est nul)
+  // Sans sauvegarde utilisable : rien ne s'affiche, onNouvelle() est appelé
+  // tout de suite. Renvoie true si la fenêtre s'affiche.
+  function reprise(options) {
+    options = options || {};
+    var jeu = options.jeu;
+    var nouvelle = typeof options.onNouvelle === 'function' ? options.onNouvelle : function () {};
+    var continuer = typeof options.onContinuer === 'function' ? options.onContinuer : nouvelle;
+    var effacer = typeof options.onEffacer === 'function' ? options.onEffacer : nouvelle;
+    var d = lireDonnees(jeu);
+    if (!d) { nouvelle(); return false; }
+    if (ouverte) ouverte.fermer();
+
+    var precedent = document.activeElement;
+    var h = creerHote('jel-sauvegarde', { position: 'fixed', inset: '0', 'z-index': '2147483002', display: 'block', margin: '0', padding: '0' });
+    var fond = document.createElement('div');
+    fond.className = 'fond';
+    var carte = document.createElement('div');
+    carte.className = 'carte';
+    carte.setAttribute('role', 'dialog');
+    carte.setAttribute('aria-modal', 'true');
+    var titre = document.createElement('h2');
+    titre.id = 'jel-sauvegarde-titre';
+    titre.textContent = texte('titre');
+    carte.setAttribute('aria-labelledby', titre.id);
+    var detail = document.createElement('p');
+    detail.textContent = options.sansNiveau
+      ? (d.score ? texte('score', { n: d.score }) : '')
+      : texte('niveau', { n: d.niveau }) + (d.score ? ' · ' + texte('score', { n: d.score }) : '');
+    if (!detail.textContent) detail.hidden = true;
+    var bContinuer = bouton('principal', texte('continuer'));
+    var bNouvelle = bouton('', texte('nouvelle'));
+    var bEffacer = bouton('discret', texte('effacer'));
+    carte.append(titre, detail, bContinuer, bNouvelle, bEffacer);
+    fond.appendChild(carte);
+    h.ombre.appendChild(fond);
+    isoler(h.hote);
+
+    var fenetre = {
+      fermer: function () {
+        if (h.hote.parentNode) h.hote.parentNode.removeChild(h.hote);
+        if (ouverte === fenetre) ouverte = null;
+        try { if (precedent && precedent.focus) precedent.focus(); } catch (e) { /* rien */ }
+      },
+    };
+    ouverte = fenetre;
+    var choisir = function (f, arg) { return function () { fenetre.fermer(); f(arg); }; };
+    bContinuer.addEventListener('click', choisir(continuer, d));
+    bNouvelle.addEventListener('click', choisir(nouvelle));
+    armerEffacement(bEffacer, jeu, function () { fenetre.fermer(); effacer(); });
+
+    // Clavier : Tab et les flèches restent dans la fenêtre, Entrée et Espace
+    // activent le bouton choisi. Échap ne ferme pas : le choix doit être explicite.
+    var boutons = [bContinuer, bNouvelle, bEffacer];
+    fond.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var actif = h.ombre.activeElement || document.activeElement;
+      var i = boutons.indexOf(actif);
+      var recul = e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey);
+      boutons[(i + (recul ? boutons.length - 1 : 1)) % boutons.length].focus();
+    });
+
+    (document.body || document.documentElement).appendChild(h.hote);
+    try { bContinuer.focus(); } catch (e) { /* rien */ }
+    return true;
+  }
+
+  // Bouton « Effacer la sauvegarde » seul (écran titre, menu pause…). options :
+  //   jeu, conteneur (élément où le placer), apres f() facultatif.
+  // Caché tant qu'il n'y a pas de sauvegarde ; appeler .maj() pour le rafraîchir.
+  // Renvoie l'élément ajouté (avec sa méthode maj).
+  function boutonEffacer(options) {
+    options = options || {};
+    var h = creerHote('jel-sauvegarde-effacer', { display: 'inline-block', margin: '0', padding: '0', 'vertical-align': 'middle' });
+    var b = bouton('seul', texte('effacer'));
+    h.ombre.appendChild(b);
+    isoler(h.hote);
+    h.hote.maj = function () {
+      b.classList.remove('armer');
+      b.textContent = texte('effacer');
+      h.hote.style.setProperty('display', existe(options.jeu) ? 'inline-block' : 'none', 'important');
+    };
+    armerEffacement(b, options.jeu, function () {
+      h.hote.maj();
+      if (typeof options.apres === 'function') options.apres();
+    });
+    h.hote.maj();
+    if (options.conteneur) options.conteneur.appendChild(h.hote);
+    return h.hote;
+  }
+
+  window.JEL_SAVE = {
+    VERSION: SAUVEGARDE_VERSION,
+    save: save,
+    load: load,
+    clear: clear,
+    existe: existe,
+    surFermeture: surFermeture,
+    reprise: reprise,
+    boutonEffacer: boutonEffacer,
+    texte: texte,
+  };
+})();
+</script>
+<style>
+  :root { --petrole:#12606b; --nuit:#0b323a; --creme:#fbeed3; --creme2:#ecd6a8; --encre:#17333a; --safran:#ffc931; --safran2:#c98c06; --rose:#ff5f93; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; margin:0; }
+  body { overflow:hidden; background:var(--petrole); color:var(--creme); font:600 17px/1.4 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif; user-select:none; -webkit-user-select:none; overscroll-behavior:none; }
+  [hidden] { display:none !important; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #scene { touch-action:none; }
+  #scene:focus { outline:none; }
+  button { font:inherit; color:var(--encre); cursor:pointer; touch-action:manipulation; border:0; }
+  button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  .b { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:54px; padding:8px 24px 11px; border-radius:20px; background:var(--creme); box-shadow:inset 0 -5px 0 var(--creme2), 0 5px 0 rgba(4,30,36,.45); font-weight:800; font-size:18px; line-height:1.15; text-align:center; }
+  .b.or { background:var(--safran); box-shadow:inset 0 -5px 0 var(--safran2), 0 5px 0 rgba(4,30,36,.45); }
+  .b:active { transform:translateY(3px); box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), 0 2px 0 rgba(4,30,36,.45); }
+  .b small { font-size:14px; font-weight:600; opacity:.78; margin-top:2px; }
+  .rond { flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:var(--creme); box-shadow:inset 0 -4px 0 var(--creme2), 0 3px 0 rgba(4,30,36,.4); padding:0 0 3px; }
+  .rond svg { width:24px; height:24px; }
+  .rond:disabled { opacity:.4; cursor:default; }
+
+  /* Accueil : le texte en haut, le tas de pièces (dessiné) en bas */
+  #accueil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:max(3.4vh,16px) 20px 0; text-align:center; pointer-events:none; }
+  #accueil > * { pointer-events:auto; }
+  #haut-accueil { align-self:stretch; display:flex; justify-content:space-between; align-items:center; min-height:48px; }
+  h1 { margin:.5vh 0 0; font-size:clamp(46px,min(15vw,13vh),118px); line-height:1; font-weight:900; letter-spacing:-.02em; color:var(--creme); filter:url(#poil); text-shadow:0 .06em 0 rgba(4,30,36,.55); }
+  #accroche { margin:1.4vh 0 2.2vh; max-width:23em; font-size:clamp(16px,2.3vh,20px); text-wrap:balance; }
+  #boutons-accueil { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; width:min(100%,430px); }
+  #boutons-accueil .b { flex:1 1 140px; min-height:66px; padding-inline:10px; font-size:clamp(18px,5.4vw,22px); }
+  #boutons-accueil span { white-space:nowrap; }
+  #boutons-accueil small { font-size:13.5px; }
+  #boutons-accueil #b-jouer { flex-basis:100%; }
+  @media (min-aspect-ratio:1/1) { #boutons-accueil { width:min(100%,660px); flex-wrap:nowrap; } #boutons-accueil #b-jouer { flex-basis:140px; } }
+
+  /* Pendant la partie */
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  #barre { position:absolute; top:0; left:0; right:0; height:var(--haut,84px); display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px max(14px,calc(50% - var(--demi,200px))) 0; }
+  #barre button, #outils button { pointer-events:auto; }
+  #centre { flex:1; text-align:center; line-height:1.05; min-width:0; }
+  #grand { font-size:38px; font-weight:900; font-variant-numeric:tabular-nums; text-shadow:0 3px 0 rgba(4,30,36,.45); }
+  #petit { font-size:15px; margin-top:4px; min-height:20px; }
+  #petit svg { width:22px; height:22px; margin:0 1px; }
+  #outils { position:absolute; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #de-cote { position:absolute; display:grid; place-items:center; padding:0 8px; font-size:16px; line-height:1.15; text-align:center; opacity:.8; }
+  #ensuite { position:absolute; font-size:14px; text-align:center; opacity:.9; }
+  body.paysage #barre { right:auto; bottom:0; height:auto; width:var(--gauche); padding:24px 18px; flex-direction:column; justify-content:center; gap:24px; }
+  body.paysage #centre { flex:none; order:-1; }
+  body.paysage #grand { font-size:clamp(34px,5vw,72px); }
+  body.paysage #petit { font-size:18px; margin-top:10px; }
+  body.paysage #petit svg { width:34px; height:34px; }
+  #aide-clavier { display:none; }
+  @media (hover:hover) and (pointer:fine) { body.paysage #aide-clavier { display:block; font-size:14px; line-height:1.45; max-width:17em; text-align:center; opacity:.85; } }
+
+  body.paysage.couche #barre { flex-direction:row; flex-wrap:wrap; align-content:center; gap:16px 20px; padding:12px; }
+  body.paysage.couche.ordonne #barre { padding-bottom:84px; }
+  body.paysage.couche #centre { flex:0 0 100%; }
+  body.paysage.couche #aide-clavier { display:none; }
+
+  .vol { position:fixed; transform:translate(-50%,-50%); font-weight:900; font-size:30px; color:#fff; text-shadow:0 2px 0 rgba(4,30,36,.8),0 0 12px rgba(4,30,36,.7); pointer-events:none; white-space:nowrap; animation:vol 1s ease-out forwards; }
+  .vol.serie { color:var(--safran); font-size:25px; }
+  @keyframes vol { 0% { opacity:0; transform:translate(-50%,-30%) scale(.5); } 18% { opacity:1; transform:translate(-50%,-55%) scale(1.15); } 70% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-150%) scale(1); } }
+
+  #bulle { position:fixed; left:50%; transform:translateX(-50%); width:min(340px,calc(100vw - 48px)); padding:12px 18px 14px; border-radius:18px; background:var(--creme); color:var(--encre); text-align:center; font-size:17px; line-height:1.3; box-shadow:0 5px 0 rgba(4,30,36,.5); pointer-events:none; text-wrap:balance; }
+
+  /* Choix du niveau */
+  #ecran-niveaux { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding:14px 16px; overflow:auto; }
+  #tete-niveaux { width:min(100%,620px); display:flex; align-items:center; gap:12px; }
+  #tete-niveaux h2 { flex:1; margin:0; font-size:28px; line-height:1.05; font-weight:900; text-align:center; }
+  #total { min-width:48px; font-size:15px; text-align:right; }
+  #ecran-niveaux p { margin:10px 0 14px; text-align:center; max-width:26em; text-wrap:balance; }
+  #liste { width:min(100%,900px); display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(8px,1.4vh,14px); margin:auto 0; }
+  @media (min-aspect-ratio:1/1) { #liste { grid-template-columns:repeat(10,minmax(0,1fr)); } }
+  .niv { min-height:clamp(60px,11.5vh,96px); border-radius:18px; padding:4px 2px 8px; background:var(--creme); box-shadow:inset 0 -5px 0 var(--creme2),0 4px 0 rgba(4,30,36,.4); font-size:22px; font-weight:900; line-height:1.1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #pages { display:flex; align-items:center; justify-content:center; gap:18px; margin-top:14px; font-size:16px; }
+  #page { min-width:8.5em; text-align:center; }
+  .niv.actuel { background:var(--safran); box-shadow:inset 0 -5px 0 var(--safran2),0 4px 0 rgba(4,30,36,.4); }
+  .niv:disabled { background:#0d4852; color:#a9cdd0; box-shadow:inset 0 3px 0 rgba(0,0,0,.2); cursor:default; }
+  .niv svg { width:15px; height:15px; }
+
+  /* Fenêtres */
+  #voile { position:fixed; inset:0; z-index:5; display:grid; place-items:center; padding:16px; background:rgba(5,34,41,.72); }
+  #carte { width:min(360px,100%); max-height:100%; overflow:auto; padding:22px 20px 22px; border-radius:28px; background:var(--creme); color:var(--encre); text-align:center; box-shadow:0 8px 0 rgba(4,30,36,.55); }
+  #carte h2 { margin:0; font-size:32px; line-height:1.05; font-weight:900; }
+  #carte p { margin:10px 0 0; text-wrap:balance; }
+  #carte .gros { font-size:52px; line-height:1.1; font-weight:900; margin-top:8px; font-variant-numeric:tabular-nums; }
+  #carte .eto svg { width:60px; height:60px; }
+  #carte .eto { margin-top:10px; height:62px; }
+  #carte .neuf { color:#c22860; font-weight:800; }
+  #carte .bs { display:grid; gap:12px; margin-top:20px; }
+  #carte .b { background:#fff; box-shadow:inset 0 -5px 0 #e3d3b0,0 0 0 2px #e3d3b0; }
+  #carte .b.or { background:var(--safran); box-shadow:inset 0 -5px 0 var(--safran2); }
+  #carte .b:focus-visible { outline-color:var(--encre); }
+  #fin-demo { position:fixed; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); transform:translateX(-50%); white-space:nowrap; }
+  .pose { animation:pose .45s cubic-bezier(.2,1.6,.4,1) backwards; }
+  @keyframes pose { from { transform:scale(0) rotate(-40deg); } }
+  @media (prefers-reduced-motion:reduce) { .pose { animation:none; } .vol { animation-duration:1.2s; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="poil" x="-5%" y="-10%" width="110%" height="125%"><feTurbulence type="fractalNoise" baseFrequency=".22 .16" numOctaves="2" seed="4" result="b"/><feDisplacementMap in="SourceGraphic" in2="b" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<canvas id="fond" aria-hidden="true"></canvas>
+<canvas id="scene" tabindex="0" role="img"></canvas>
+
+<main id="accueil">
+  <div id="haut-accueil"><span id="langue-accueil"></span><button class="rond bt-son" data-i18n-aria="son"></button></div>
+  <h1 data-i18n="titre"></h1>
+  <p id="accroche" data-i18n="accroche"></p>
+  <div id="boutons-accueil">
+    <button class="b or" id="b-jouer"><span data-i18n="jouer"></span><small data-i18n="sousCasse"></small></button>
+    <button class="b" id="b-libre"><span data-i18n="sansFinCourt"></span><small id="sous-libre"></small></button>
+    <button class="b" id="b-ordre"><span data-i18n="ordre"></span><small data-i18n="sousBon"></small></button>
+  </div>
+</main>
+
+<section id="ecran-niveaux" hidden>
+  <div id="tete-niveaux"><button class="rond" id="b-retour" data-i18n-aria="retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="titre-serie"></h2><span id="total"></span></div>
+  <p id="texte-serie"></p>
+  <div id="liste"></div>
+  <div id="pages"><button class="rond" id="b-prec" data-i18n-aria="pagePrec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span id="page" aria-live="polite"></span><button class="rond" id="b-suiv" data-i18n-aria="pageSuiv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</section>
+
+<div id="hud" hidden>
+  <div id="barre">
+    <button class="rond" id="b-pause" data-i18n-aria="pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
+    <div id="centre"><div id="grand" aria-live="polite"></div><div id="petit"></div></div>
+    <button class="rond bt-son" data-i18n-aria="son"></button>
+    <div id="aide-clavier"></div>
+  </div>
+  <div id="ensuite" data-i18n="ensuite" hidden></div>
+  <div id="de-cote" data-i18n="deCote" hidden></div>
+  <div id="outils" hidden>
+    <button class="rond" id="b-annuler" data-i18n-aria="annuler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11h-3"/></svg></button>
+    <button class="rond" id="b-recommencer" data-i18n-aria="recommencer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 11-2.2-5.1"/><path d="M19.5 3v5h-5"/></svg></button>
+  </div>
+</div>
+<div id="bulle" role="status" hidden></div>
+<button class="b or" id="fin-demo" hidden></button>
+<div id="voile" hidden><div id="carte" role="dialog" aria-modal="true"></div></div>
+<script>
+(() => {
+'use strict';
+/* ---------- Noyau : grille 8 x 8 rangée dans deux entiers de 32 bits ----------
+   Lignes 0 à 3 dans « lo », lignes 4 à 7 dans « hi » ; case (l, c) = bit l*8+c. */
+const DESSINS = {
+  un: ['#'],
+  h2: ['##'], v2: ['#', '#'],
+  h3: ['###'], v3: ['#', '#', '#'],
+  a1: ['##', '#.'], a2: ['##', '.#'], a3: ['#.', '##'], a4: ['.#', '##'],
+  h4: ['####'], v4: ['#', '#', '#', '#'],
+  o4: ['##', '##'],
+  t1: ['.#.', '###'], t2: ['###', '.#.'], t3: ['#.', '##', '#.'], t4: ['.#', '##', '.#'],
+  l1: ['#..', '###'], l2: ['..#', '###'], l3: ['###', '#..'], l4: ['###', '..#'],
+  l5: ['#.', '#.', '##'], l6: ['.#', '.#', '##'], l7: ['##', '#.', '#.'], l8: ['##', '.#', '.#'],
+  s1: ['.##', '##.'], s2: ['##.', '.##'], s3: ['#.', '##', '.#'], s4: ['.#', '##', '#.'],
+  h5: ['#####'], v5: ['#', '#', '#', '#', '#'],
+  g1: ['###', '#..', '#..'], g2: ['###', '..#', '..#'], g3: ['#..', '#..', '###'], g4: ['..#', '..#', '###'],
+  r1: ['###', '###'], r2: ['##', '##', '##'],
+  c9: ['###', '###', '###'],
+};
+const FORMES = {};
+for (const id in DESSINS) {
+  const d = DESSINS[id], cases = [];
+  d.forEach((lig, l) => [...lig].forEach((ch, c) => { if (ch === '#') cases.push([l, c]); }));
+  const h = d.length, w = d[0].length, poses = [];
+  for (let l = 0; l + h <= 8; l++) for (let c = 0; c + w <= 8; c++) {
+    let lo = 0, hi = 0;
+    for (const [a, b] of cases) { const i = (l + a) * 8 + c + b; if (i < 32) lo |= 1 << i; else hi |= 1 << (i - 32); }
+    poses.push({ l, c, lo, hi });
+  }
+  FORMES[id] = { id, cases, h, w, n: cases.length, poses };
+}
+const LIGNE = [0xff, 0xff00, 0xff0000, 0xff000000 | 0];
+
+// Enlève les lignes et colonnes pleines. Résultat dans R (évite de créer des objets).
+const R = { lo: 0, hi: 0, n: 0, lignes: 0, colonnes: 0 };
+function effacer(lo, hi) {
+  let lignes = 0, n = 0, mlo = 0, mhi = 0;
+  for (let i = 0; i < 4; i++) {
+    if ((lo & LIGNE[i]) === LIGNE[i]) { mlo |= LIGNE[i]; lignes |= 1 << i; n++; }
+    if ((hi & LIGNE[i]) === LIGNE[i]) { mhi |= LIGNE[i]; lignes |= 16 << i; n++; }
+  }
+  let col = lo & hi; col &= col >>> 16; col &= col >>> 8; col &= 0xff;
+  if (col) {
+    for (let c = 0; c < 8; c++) if (col >> c & 1) n++;
+    const m = col | col << 8 | col << 16 | col << 24;
+    mlo |= m; mhi |= m;
+  }
+  R.lo = lo & ~mlo; R.hi = hi & ~mhi; R.n = n; R.lignes = lignes; R.colonnes = col;
+  return R;
+}
+const libre = (lo, hi, p) => (lo & p.lo) === 0 && (hi & p.hi) === 0;
+function rentre(lo, hi, id) {
+  for (const p of FORMES[id].poses) if (libre(lo, hi, p)) return true;
+  return false;
+}
+
+/* Cherche comment poser TOUTES les pièces de « ids », dans n'importe quel ordre.
+   Renvoie [{ i, l, c }…] (i = rang de la pièce), null s'il n'y a pas de solution,
+   undefined si la recherche dépasse le budget. « ordre » impose l'ordre donné. */
+function resoudre(lo, hi, ids, budget = { n: 150000 }, ordre = false) {
+  const pris = ids.map(() => false), chemin = [];
+  let coupe = false;
+  function aller(a, b, reste) {
+    if (!reste) return true;
+    const vus = {};
+    for (let i = 0; i < ids.length; i++) {
+      if (pris[i] || vus[ids[i]]) continue;
+      vus[ids[i]] = 1;
+      pris[i] = true;
+      const poses = FORMES[ids[i]].poses;
+      // D'abord les poses qui font disparaître une ligne : elles libèrent de la place.
+      for (let passe = 0; passe < 2; passe++) for (const p of poses) {
+        if (!libre(a, b, p)) continue;
+        effacer(a | p.lo, b | p.hi);
+        if ((R.n > 0) !== (passe === 0)) continue;
+        if (--budget.n < 0) { coupe = true; pris[i] = false; return false; }
+        const na = R.lo, nb = R.hi;
+        chemin.push({ i, l: p.l, c: p.c });
+        if (aller(na, nb, reste - 1)) return true;
+        chemin.pop();
+        if (coupe) { pris[i] = false; return false; }
+      }
+      pris[i] = false;
+      if (ordre) break;
+    }
+    return false;
+  }
+  if (aller(lo, hi, ids.length)) return chemin;
+  return coupe ? undefined : null;
+}
+
+const PERMS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+// Combien d'ordres de pose permettent de caser les trois pièces ? { bons, total }
+function ordresPossibles(lo, hi, ids) {
+  const vus = new Set(); let bons = 0;
+  for (const p of PERMS) {
+    const o = p.map((k) => ids[k]), cle = o.join();
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    if (resoudre(lo, hi, o, { n: 60000 }, true)) bons++;
+  }
+  return { bons, total: vus.size };
+}
+const compter = (x) => { let n = 0; while (x) { x &= x - 1; n++; } return n; };
+function hasard(graine) { // générateur reproductible (mulberry32)
+  let a = graine >>> 0;
+  return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+/* Tirage d'un tour de trois pièces : TOUJOURS possible à caser en entier.
+   « palier » monte avec les tours : pièces plus grosses, puis tours où l'ordre compte. */
+const POIDS = [
+  { h2: 2, v2: 2, h3: 4, v3: 4, a1: 2, a2: 2, a3: 2, a4: 2, o4: 5, h4: 3, v4: 3, t1: 2, t2: 2, t3: 2, t4: 2, l1: 1, l2: 1, l3: 1, l4: 1, l5: 1, l6: 1, l7: 1, l8: 1, r1: 2, r2: 2, c9: 1 },
+  { un: .5, h2: 1, v2: 1, h3: 2, v3: 2, a1: 1, a2: 1, a3: 1, a4: 1, o4: 4, h4: 4, v4: 4, t1: 2, t2: 2, t3: 2, t4: 2, l1: 2, l2: 2, l3: 2, l4: 2, l5: 2, l6: 2, l7: 2, l8: 2, s1: 1, s2: 1, s3: 1, s4: 1, h5: 2, v5: 2, r1: 2, r2: 2, c9: 1.5, g1: 1, g2: 1, g3: 1, g4: 1 },
+  { un: .5, h2: 1, v2: 1, h3: 1, v3: 1, a1: 1, a2: 1, a3: 1, a4: 1, o4: 3, h4: 3, v4: 3, t1: 2, t2: 2, t3: 2, t4: 2, l1: 2, l2: 2, l3: 2, l4: 2, l5: 2, l6: 2, l7: 2, l8: 2, s1: 2, s2: 2, s3: 2, s4: 2, h5: 3, v5: 3, r1: 3, r2: 3, c9: 3, g1: 2, g2: 2, g3: 2, g4: 2 },
+];
+function tirerForme(poids, rnd) {
+  let s = 0; for (const k in poids) s += poids[k];
+  let x = rnd() * s;
+  for (const k in poids) if ((x -= poids[k]) < 0) return k;
+  return 'o4';
+}
+function tirerTour(lo, hi, tour, rnd = Math.random, tempsMax = 45) {
+  const palier = tour < 6 ? 0 : tour < 16 ? 1 : 2, poids = POIDS[palier];
+  const envieOrdre = rnd() < [0, .45, .8][palier]; // ce tour doit-il faire réfléchir à l'ordre ?
+  const fin = Date.now() + tempsMax;
+  let secours = null;
+  for (let essai = 0; essai < 60 && (Date.now() < fin || !secours); essai++) {
+    const ids = [tirerForme(poids, rnd), tirerForme(poids, rnd), tirerForme(poids, rnd)];
+    if (ids[0] === ids[1] && ids[1] === ids[2]) continue;
+    const sol = resoudre(lo, hi, ids, { n: 40000 });
+    if (!sol) continue;
+    if (!envieOrdre) return { ids, solution: sol };
+    if (!secours) secours = { ids, solution: sol };
+    const o = ordresPossibles(lo, hi, ids);
+    if (o.bons < o.total) return { ids, solution: sol };
+  }
+  if (secours) return secours;
+  // Grille presque bouchée : pièces de plus en plus petites. Il reste toujours
+  // une case vide par ligne après effacement, donc trois « un » rentrent toujours.
+  for (const lot of [['h2', 'v2', 'un'], ['h2', 'h3', 'un'], ['v2', 'v3', 'un'], ['h2', 'un', 'un'], ['v2', 'un', 'un'], ['un', 'un', 'un']]) {
+    const sol = resoudre(lo, hi, lot);
+    if (sol) return { ids: lot, solution: sol };
+  }
+  return { ids: ['un', 'un', 'un'], solution: null };
+}
+
+/* ==================== Pile-poil : le jeu ==================== */
+const JEU = 'pile-poil';
+const traduire = window.JEL_I18N.t, nombre = window.JEL_I18N.nombre;
+const $ = (id) => document.getElementById(id);
+const DOUX = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Le site ouvre parfois le jeu pour une affiche, une image ou un essai automatique : ni son, ni sauvegarde.
+const SANS_TRACE = !!(window.JEL_AFFICHE || window.JEL_APERCU || window.JEL_ESSAI);
+
+// « Bon ordre » : [cases déjà remplies (64 bits en hexadécimal), tours séparés par « | »,
+// solution ([pièce, ligne, colonne], ou ['>', pièce] = mise de côté), 1 si la place « de côté » est ouverte]
+const NIVEAUX = [
+  ["d2f93bc2c23bf9d2","o4 v2 h3",[["o4",3,4],["v2",0,4],["h3",7,3]]],
+  ["00db003c00e7e7a5","v4 a2 h3",[["a2",1,3],["v4",0,3],["h3",7,1]]],
+  ["e7007ee7005ae781","l7 h4 o4",[["o4",3,3],["l7",4,0],["h4",6,4]]],
+  ["db66bddb662481db","h3 l3 l1",[["l3",1,1],["h3",1,4],["l1",0,2]]],
+  ["90a295bdbda94509","v4 l6 l8",[["v4",2,1],["l6",3,5],["l8",3,2]]],
+  ["9ecfd1fbdf8bf379","l1 t4 l2",[["t4",5,4],["l1",5,3],["l2",5,0]]],
+  ["e70024dbdb2400e7","l4 t1 t2|t3 l6 l5",[["t1",5,0],["t2",1,5],["l4",1,1],["l5",5,3],["l6",5,3],["t3",5,6]]],
+  ["7ebdc3db00a57e5a","l7 l1 l4",[["l1",4,2],["l7",3,5],["l4",5,4]]],
+  ["5adb00c37e997ec3","l8 l6 t3",[["t3",4,5],["l8",5,1],["l6",4,2]]],
+  ["e7c33cc3240018bd","t3 l1 l2|l8 h4 l7",[["l2",3,2],["t3",1,0],["l1",1,2],["h4",6,2],["l8",3,1],["l7",1,6]]],
+  ["d4fb44a18522df2b","l5 t4 l7|l4 t1 l6",[["t4",2,5],["l7",2,3],["l5",3,4],["l6",3,0],["l4",3,0],["t1",3,2]]],
+  ["ac33dd0505dd33ac","l7 t4 v4|t2 v4 l8",[["v4",2,5],["l7",0,5],["t4",3,4],["v4",2,1],["l8",2,5],["t2",2,2]]],
+  ["ea8054eeee5480ea","l4 l6 l3|l1 l5 o4",[["l3",6,4],["l4",6,0],[">","l6"],["o4",1,0],["l1",0,2],["l5",0,2],["l6",3,1]],1],
+  ["d7e325f5afa4c7eb","t1 t4 v4",[["t1",0,3],["t4",1,3],["v4",4,3]]],
+  ["66183c0066c37e24","l8 v4 l5|t2 l3 o4",[["l8",4,5],["l5",2,3],["v4",4,7],["o4",4,0],["t2",5,4],["l3",6,0]]],
+  ["bd42a5e7e7c3e73c","l8 l4 l3|l8 l4 l2",[["l8",1,3],["l3",1,3],["l4",1,0],["l8",4,3],["l4",6,2],["l2",3,1]]],
+  ["cf207057577020cf","o4 t3 t4|h4 t4 l8",[["o4",1,0],["t4",1,2],[">","t3"],["t4",4,2],["l8",1,6],["t3",0,3],["h4",2,1]],1],
+  ["535bfdc7e3bfdaca","t1 l7 l4",[["l4",3,2],["t1",2,5],["l7",0,5]]],
+  ["97ae00f99f0075e9","l4 t4 l2|l7 l6 l3",[["l4",2,4],["l2",1,1],[">","t4"],["l6",5,5],["t4",2,5],["l7",5,6],["l3",3,2]],1],
+  ["e7003ca5427ee700","o4 l8 l4|t4 t2 l7|t4 o4 l2",[["o4",0,3],["l4",3,2],["l8",1,6],["l7",0,0],["t4",0,1],["t2",6,3],["l2",0,3],["o4",1,3],["t4",4,0]]],
+  ["0137565b5b563701","t3 t2 v4|l5 l8 l3",[["v4",2,5],[">","t3"],["t2",0,2],["l8",1,6],["l5",5,3],["l3",1,3],["t3",4,3]],1],
+  ["5a7e425a81003c99","l5 o4 l4|l3 l6 l5",[["o4",2,3],["l5",3,2],["l4",0,1],["l6",3,4],["l3",0,4],["l5",4,3]]],
+  ["b0425315155342b0","t1 l7 l2|t4 v4 l8|l5 t1 l3",[["l7",0,2],["l2",3,5],["t1",6,1],["t4",4,2],["l8",4,1],["v4",1,3],["l3",0,0],["t1",3,0],["l5",1,1]]],
+  ["b4ad15399ca8b52d","l6 h4 l2|l7 o4 l6",[["l6",1,5],["l2",4,5],["h4",0,4],["l6",5,0],["o4",2,0],["l7",4,5]]],
+  ["bd66e7bd42005aa5","o4 t3 l7",[["t3",1,5],["l7",4,5],["o4",2,3]]],
+  ["bd24811824c342a5","l1 t4 l3|l6 l7 h4|t2 h4 l2",[["t4",4,5],["l3",1,2],["l1",4,2],["l6",4,0],["h4",2,2],["l7",3,2],["l2",1,3],["h4",0,1],["t2",5,2]]],
+  ["7edb241800bd5ae7","o4 l3 l2|l4 o4 v4",[["o4",3,0],["l3",3,2],["l2",3,5],["v4",2,6],["o4",3,5],["l4",4,2]]],
+  ["575d34adb52cbaea","l6 h3 l5|v5 t4 h3",[["l5",0,0],["l6",3,0],[">","h3"],["v5",1,6],["h3",7,5],["h3",6,5],["t4",3,4]],1],
+  ["3c2e329696322e3c","v4 g2 o4|t3 h5 c9",[["v4",2,3],["o4",3,5],["g2",0,5],["c9",5,5],["t3",5,3],["h5",1,3]]],
+  ["7e7ee76642bd66bd","l7 r2 s1",[["l7",3,4],["s1",0,4],["r2",5,4]]],
+  ["575e3f48483f5e57","h4 l6 t2|l5 l3 l7|t1 l1 l2",[["l6",3,6],["h4",5,4],["t2",3,0],["l3",5,0],["l5",2,1],["l7",0,2],["t1",4,1],["l2",4,3],["l1",6,1]]],
+  ["ec7f835050837fec","g1 t1 l7|s2 g4 v4",[["l7",2,5],["g1",2,2],["t1",4,2],["v4",1,7],["s2",1,1],["g4",2,0]]],
+  ["42fcf4b6b6f4fc42","l5 c9 v5|l7 a1 v3",[["l5",4,0],["v5",2,3],[">","c9"],["l7",1,0],["a1",1,1],["v3",0,7],["c9",0,3]],1],
+  ["8b9842d3cb4219d1","v4 l3 t3|l6 l4 h4|l5 l8 l7",[["l3",0,1],["v4",4,5],["t3",1,2],["l6",1,4],["l4",3,1],["h4",3,4],["l7",5,2],["l8",4,2],["l5",5,2]]],
+  ["e346bf9e79fd62c7","t1 s1 l5",[["s1",0,2],["t1",6,2],["l5",5,3]]],
+  ["ddac406db60235bb","l6 s2 v3|t2 o4 t1",[["v3",1,3],["l6",4,0],[">","s2"],["t1",4,3],["s2",5,2],[">","t2"],["t2",2,2],["o4",0,3]],1],
+  ["3ca599999999a53c","t3 l3 o4|l2 t2 t3|l2 t2 l1",[["t3",3,1],["o4",4,5],["l3",4,2],["t2",5,3],["t3",2,5],["l2",0,3],["l2",1,4],["t2",6,3],["l1",4,1]]],
+  ["2bb0ba9b9bbab02b","g2 l3 t1|r2 l1 t4",[["t1",5,1],["l3",1,0],[">","g2"],["r2",2,1],["t4",3,5],["l1",3,5],["g2",0,4]],1],
+  ["2c943dadb5bc2934","h4 l6 o4|r2 l1 h4",[["l6",4,5],["h4",7,4],["o4",6,0],["l1",6,5],["r2",0,5],["h4",7,0]]],
+  ["003c18007ea5bde7","r2 l7 t4|l7 o4 s4",[["r2",5,0],["t4",5,6],["l7",4,2],["s4",5,4],["l7",4,6],["o4",4,4]]],
+  ["b700b3fe7fcd00ed","v3 v4 t2",[["t2",1,4],["v3",5,6],["v4",2,6]]],
+  ["7e2466bda5e7bddb","a1 t4 l8|t2 l7 l3",[["t4",5,6],["a1",2,3],["l8",1,6],["l7",2,6],["l3",2,1],["t2",0,5]]],
+  ["6b2b464949462b6b","l2 l8 l1|l8 t2 s1",[["l8",2,3],["l2",4,3],["l1",3,1],["t2",6,2],["l8",5,0],["s1",1,0]]],
+  ["4a49b93333b9494a","r2 s3 l3|h4 l5 l3",[["s3",2,2],["l3",0,3],["r2",4,2],["l5",2,6],["h4",7,2],["l3",4,1]]],
+  ["8e3194700e298c71","l3 r2 t4|v5 s4 l1",[["t4",0,0],["l3",1,4],["r2",1,6],["s4",0,2],["l1",1,5],["v5",1,0]]],
+  ["e097f77e7ef797e0","t3 l8 t1",[["t1",6,2],["l8",0,2],["t3",4,2]]],
+  ["7c70ecae75370e3e","l3 t1 l1|o4 c9 l2",[["l3",6,1],["t1",0,5],["l1",4,0],["l2",2,1],["o4",4,3],["c9",0,1]]],
+  ["dbdb0066bd2400bd","o4 r2 l6|r1 l7 h4|v4 h4 l8",[["o4",1,6],["l6",0,0],[">","r2"],["l7",5,5],["h4",1,2],["r1",4,3],["l8",5,1],["h4",2,2],["v4",2,4],["r2",4,2]],1],
+  ["ddcd97181897cddd","o4 l7 g4",[["o4",3,6],["l7",2,5],["g4",3,5]]],
+  ["dad1994bd2998b5b","t2 l1 g4|g2 s4 a2|l3 l7 g3",[["l1",5,1],["t2",1,4],[">","g4"],["a2",4,4],["g2",3,2],["g4",0,1],["s4",3,2],["g3",5,3],["l7",2,3],["l3",1,1]],1],
+  ["bd18dbc3a55a9999","l3 h4 g3|l5 t4 c9",[["l3",4,2],["g3",4,5],["h4",4,3],["c9",4,0],["t4",4,6],["l5",4,5]]],
+  ["726de7c7e3e7b64e","t2 t1 h5|h5 l2 t3",[["t1",2,2],["t2",4,3],["h5",4,3],["l2",3,0],["t3",3,3],["h5",5,0]]],
+  ["0066e7007ee7bd81","h3 v4 l6|s4 s2 v4|h4 t1 o4",[["l6",5,2],["v4",4,4],["h3",7,5],["v4",3,7],["s2",4,1],["s4",3,6],["h4",0,1],["o4",0,6],["t1",4,4]]],
+  ["adc45c69695cc4ad","l8 g1 h3|a1 l2 h5",[["h3",1,3],["l8",1,0],[">","g1"],["a1",1,0],["l2",5,3],["h5",1,2],["g1",4,1]],1],
+  ["89f9a7a245e59f91","g4 l4 o4|s1 v4 l7",[["o4",6,1],["g4",5,4],["l4",6,2],["v4",2,3],["l7",3,4],["s1",5,0]]],
+  ["637e542424547e63","s1 t3 l8|l5 a2 t2|l3 s3 t3",[["l8",2,0],["t3",4,0],["s1",0,0],["l5",5,1],["a2",3,0],["t2",2,1],["s3",3,6],["l3",0,0],["t3",4,0]]],
+  ["00bddbdbdbe77e5a","t3 l2 h3|v5 t3 s1",[["l2",6,4],["h3",0,5],["t3",3,5],["t3",4,5],["s1",1,4],["v5",3,4]]],
+  ["bd007edb247ec3c3","t1 l4 l2|l1 l5 r1",[["l2",5,5],["l4",0,3],[">","t1"],["l1",0,2],["r1",0,5],["l5",1,0],["t1",0,2]],1],
+  ["99db3c1899420018","h5 h4 v4|l2 l6 v5|t2 l8 r1",[["h5",1,2],["h4",2,2],["v4",2,3],["l6",5,3],["v5",0,4],["l2",5,2],["t2",0,2],["r1",3,1],["l8",0,6]]],
+  ["996600e7e7006699","l6 r1 l3|t2 s1 h3|l5 l1 r2",[["l3",5,3],["l6",1,3],["r1",2,0],["s1",3,3],["h3",4,0],["t2",4,5],["l5",2,3],["r2",2,6],["l1",2,5]]],
+  ["40aac22a2ac2aa40","l6 h5 s4|t2 s3 t1|l1 s2 s1",[["l6",5,1],["h5",0,0],["s4",0,0],["t1",4,3],["s3",4,0],["t2",2,3],["s1",2,0],["l1",4,2],["s2",2,5]]],
+  ["7ebdbd0099e71881","h4 l5 t1|l1 t2 v4|c9 l1 l3",[["t1",0,0],["h4",0,2],[">","l5"],["v4",3,1],["l1",3,2],["l5",0,2],["t2",3,1],["c9",5,1],["l3",2,2],["l1",2,4]],1],
+  ["5aa542e766423ca5","t1 h4 v4|t1 t3 a2",[["h4",2,2],["t1",4,2],[">","v4"],["a2",3,3],["v4",2,7],["t3",3,0],["t1",3,3]],1],
+  ["7ec30066245a7e3c","h4 t2 l4|v4 h4 l1|v3 t2 h4",[["h4",6,2],["t2",5,3],["l4",6,5],["v4",0,0],["h4",6,0],["l1",4,0],["v3",0,7],["h4",6,2],["t2",1,1]]],
+  ["7a5136a1856c8a5e","l8 l6 h5|l2 l5 r1|l8 l7 l4",[["l8",4,2],["l6",1,3],[">","h5"],["l5",2,3],["r1",6,2],["h5",1,2],["l2",4,2],["l7",0,2],["l8",3,5],["l4",6,1]],1],
+  ["0fb7f988119fedf0","a1 t4 g2|l3 l6 r2|t4 l7 l2",[["a1",2,5],["t4",3,0],["g2",2,4],["l6",0,0],["r2",3,1],["l3",0,1],["l7",5,6],["l2",3,4],["t4",4,2]]],
+  ["bf9d07b8b8079dbf","g3 l5 t4|h5 l4 t3|t1 c9 h4",[["t4",0,5],["l5",3,6],[">","g3"],["l4",5,3],["h5",0,1],["g3",3,2],[">","t3"],["c9",3,0],["t3",2,4],["h4",4,0],["t1",2,2]],1],
+  ["d9e03f1188fc079b","o4 l6 l1|g3 l8 g1|t1 h4 g3",[["o4",4,6],["l1",4,5],["l6",5,1],["g1",4,1],["l8",2,0],["g3",2,4],["h4",4,0],["t1",2,0],["g3",0,5]]],
+  ["99991800db7ee7bd","l4 l8 c9|t1 a1 v3",[[">","c9"],["l8",5,0],["l4",4,0],["a1",6,5],["t1",4,5],["v3",5,2],["c9",4,3]],1],
+  ["c89568600616a913","l5 h4 t1|h4 l1 l3|a1 l8 t3",[["l5",2,3],["t1",6,0],["h4",3,4],["l1",3,0],["h4",3,0],["l3",2,5],["l8",3,6],["t3",3,4],["a1",3,6]]],
+  ["daedfe00007fb75b","v3 l8 c9|h5 l4 s4|l4 v5 t2",[["v3",2,7],["c9",2,4],["l8",2,2],["l4",3,0],["s4",3,0],["h5",5,3],["t2",5,0],["l4",5,2],["v5",2,0]]],
+  ["81db005a18e77e42","s3 h4 l4|t2 t3 c9|l2 t3 g4",[["h4",7,1],["l4",3,0],[">","s3"],["t2",5,1],["s3",4,0],["t3",4,5],[">","c9"],["g4",4,5],["l2",5,2],["t3",4,1],["c9",3,5]],1],
+  ["b565bcf81f3da6ad","t4 l6 t2|l1 h3 c9",[["t2",4,0],["t4",1,1],["l6",5,1],["l1",3,5],["h3",2,5],["c9",0,4]]],
+  ["6f940c2db43029f6","l6 h5 h4|s4 t3 g1",[["l6",3,0],["h4",5,4],["h5",5,0],["s4",4,5],["t3",5,5],["g1",2,5]]],
+  ["e7665a24c3c324a5","t1 l6 s2|t3 a2 s2|g1 h4 g2",[["l6",0,2],["s2",3,2],[">","t1"],["t3",1,4],["a2",2,4],["s2",2,2],["t1",2,0],["g2",3,5],["h4",3,3],["g1",3,0]],1],
+  ["9ad0f0bbdd0f0b59","t2 s4 a2|c9 v4 g4",[["s4",0,4],["t2",5,2],["a2",2,3],["g4",0,5],["v4",4,3],["c9",0,2]]],
+  ["669942dbc3bd5ae7","o4 l5 l4|v3 l1 l3|t4 t2 r1",[["l5",3,2],["l4",3,3],["o4",3,6],["l3",4,0],["l1",3,3],["v3",3,5],["t4",3,3],["r1",3,0],["t2",3,5]]],
+  ["bcb508ba5d10ad3d","t1 h5 t2|v5 s4 t3|o4 h5 l1",[["t2",5,5],["t1",1,0],[">","h5"],["s4",4,1],["t3",5,2],["h5",6,3],["v5",0,2],["l1",5,0],["o4",6,0],["h5",6,3]],1],
+  ["f645038db1c0a26f","l7 h5 t2|v5 s2 l1|l1 l6 t3",[["t2",5,2],["l7",1,2],["h5",2,1],["v5",3,2],["l1",4,5],["s2",5,3],["l6",3,5],["t3",0,5],["l1",4,5]]],
+  ["e700e700a53cc300","g1 s3 v4|l6 l7 s1|g3 l1 c9",[["s3",4,3],["g1",4,5],["v4",2,1],["s1",0,4],["l7",2,5],["l6",4,1],["g3",5,3],["l1",6,0],["c9",5,5]]],
+];
+// Une boîte à remplir : [silhouette (# = case), solution, { d : rangs des bêtes endormies, x : pièce en trop }].
+const BOITES = [
+  ["###/###/###",[["a1",0,0],["a4",0,1],["h3",2,0]]],
+  ["####/####/####",[["g1",0,0],["l6",0,2],["a1",1,1]]],
+  ["####/####/####/####",[["g2",0,0],["v4",0,3],["o4",1,0],["h3",3,0]]],
+  ["##.##/#####/#####/.###.",[["l5",0,0],["a3",0,1],["r2",0,3],["t1",2,1]]],
+  ["#####/#####/#####",[["g3",0,0],["a3",0,1],["t2",0,2],["a4",1,3]]],
+  ["#####/##.##/#####/#####",[["l8",0,0],["h3",0,2],["l5",1,0],["s4",1,2],["l6",1,3]]],
+  ["#####/#####/#####/#####",[["s3",0,0],["h4",0,1],["h3",1,2],["a3",2,0],["r1",2,2]]],
+  ["####/####/####/####",[["h3",0,0],["v3",0,3],["l5",1,0],["a1",1,1],["a3",2,2]]],
+  [".##./####/####/####",[["a1",0,1],["a3",1,0],["o4",1,2],["h4",3,0]],{"d":[2]}],
+  ["##.##/#####/#####/.###.",[["l7",0,0],["l2",0,1],["g4",0,2],["l1",2,1]],{"d":[0]}],
+  ["######/#.##.#/######/######",[["a1",0,0],["l3",0,2],["l6",0,4],["g3",1,3],["r1",2,0]],{"d":[1]}],
+  ["#####/##.##/#####/#####",[["t3",0,0],["h3",0,1],["t4",0,3],["s1",2,0],["t1",2,2]],{"d":[2]}],
+  ["##...##/#######/#######/#######/##...##",[["v3",0,0],["v4",0,1],["o4",0,5],["c9",1,2],["r2",2,5],["a3",3,0]],{"d":[2,5]}],
+  [".###./#####/#####/#####/.###.",[["l5",0,1],["o4",0,2],["v3",1,0],["t4",1,3],["r1",3,1]]],
+  ["######/##..##/######/######/##..##/######",[["l5",0,0],["l3",0,1],["r2",0,4],["a1",2,2],["r2",3,0],["g2",3,3],["l2",4,2]],{"d":[0,1]}],
+  ["...#..../...##.../...###../########/.######./..####..",[["t3",0,3],["s4",2,3],["l1",2,5],["a2",3,0],["g3",3,2],["t2",4,4]]],
+  ["#.....#/##...##/#######/#######/.#####./..###..",[["t3",0,0],["a4",0,5],["t4",2,0],["h4",2,2],["s4",2,5],["c9",3,2]],{"d":[3]}],
+  [".####./######/######/.####.",[["t2",0,1],["s3",0,4],["o4",1,0],["t1",1,2],["h4",3,1]],{"x":"l3"}],
+  ["###.###/#######/#######/.#####./.#####.",[["g3",0,0],["o4",0,1],["g1",0,4],["l5",1,3],["a2",1,5],["g4",2,3],["o4",3,1]],{"d":[0,2]}],
+  [".####./######/######/.####.",[["s1",0,0],["t4",0,2],["s3",0,4],["t2",2,0],["l2",2,2]],{"x":"v4"}],
+  ["#####/#####/##.##/#####/#####",[["l8",0,0],["l4",0,2],["g3",1,0],["a2",1,2],["t4",2,3],["h4",4,0]]],
+  [".####./######/######/.####.",[["a4",0,0],["o4",0,2],["s3",0,4],["a2",2,0],["r1",2,2]],{"x":"t1"}],
+  ["..###../..###../#######/#######/..###../.##.##.",[["g4",0,0],["r2",0,3],["o4",2,5],["h4",3,0],["l5",3,4],["s1",4,1]]],
+  ["###.###/#######/#######/.#####./.#####.",[["l4",0,0],["s1",0,3],["a4",0,5],["o4",1,0],["g2",2,2],["l7",2,5],["r1",3,1]],{"d":[3]}],
+  ["#####/#####/#####/#####/#####",[["l7",0,0],["v3",0,2],["r2",0,3],["g3",1,1],["l1",3,0],["a4",3,3]]],
+  ["..###../..###../#######/#######/..###../.##.##.",[["g4",0,0],["r2",0,3],["o4",2,5],["h4",3,0],["l5",3,4],["s1",4,1]],{"x":"t3"}],
+  ["#..#..#/##.#.##/#######/#######/#######",[["t3",0,0],["g4",0,1],["t4",0,5],["l7",2,4],["l1",3,0],["l4",3,1],["o4",3,5]]],
+  ["#.....#/##...##/#######/#######/.#####./..###..",[["a3",0,0],["t4",0,5],["s3",2,0],["h4",2,1],["t3",2,5],["c9",3,2]],{"x":"s1"}],
+  ["..##../.####./######/######/.####./..##..",[["s2",0,2],["s4",1,0],["g3",1,2],["l4",2,3],["a3",3,1],["s1",4,2]]],
+  ["########/########/###..###/###..###/########/########",[["l7",0,0],["l3",0,2],["l8",0,5],["v3",0,7],["a3",1,1],["g2",1,3],["c9",3,0],["r2",3,6],["r1",4,3]],{"d":[6,7,8]}],
+  ["...#.../..###../.#####./#######/.#####./..###../...#...",[["s3",0,3],["v4",1,2],["t4",2,0],["g3",2,3],["t1",2,4],["t2",5,2]]],
+  ["##...##/#######/#######/#######/##...##",[["l8",0,0],["r2",0,5],["v3",1,0],["g2",1,2],["o4",2,2],["a4",3,0],["o4",3,5]],{"d":[5]}],
+  ["##...##/#######/#######/#######/##...##",[["l5",0,0],["l1",0,1],["t4",0,4],["v3",0,6],["r1",2,2],["o4",3,0],["o4",3,5]]],
+  ["...#..../...##.../...###../########/.######./..####..",[["t3",0,3],["r2",2,4],["h3",3,0],["g3",3,3],["a1",3,6],["a2",4,1]],{"d":[0,3],"x":"v3"}],
+  ["...#.../..###../.#####./#######/.#####./.##.##.",[["t1",0,2],["t4",2,0],["r1",2,2],["t3",2,5],["s1",4,1],["a3",4,4]],{"d":[0,4],"x":"o4"}],
+  ["#.....#/##...##/#######/#######/.#####./..###..",[["t3",0,0],["a4",0,5],["t4",2,0],["h4",2,2],["s4",2,5],["c9",3,2]],{"x":"s1"}],
+  ["######/##..##/######/######/##..##/######",[["g3",0,0],["l3",0,1],["o4",0,4],["g2",2,3],["r2",3,0],["l4",3,2],["h4",5,2]],{"d":[0,2],"x":"t4"}],
+  ["##...##/#######/#######/#######/##...##",[["l8",0,0],["g4",0,3],["v4",0,6],["v4",1,0],["l3",1,2],["l3",3,1],["s2",3,4]],{"x":"s4"}],
+  ["###.###/#######/#######/.#####./.#####.",[["g1",0,0],["o4",0,4],["g4",0,4],["l5",1,1],["a1",1,2],["g4",2,1],["o4",3,4]],{"d":[0,1],"x":"l7"}],
+  ["###..###/########/########/.######./.######./########/########",[["g2",0,0],["l3",0,5],["o4",1,0],["l5",1,3],["l1",1,4],["a2",1,6],["l7",3,1],["r2",3,5],["c9",4,2],["a3",5,0],["l2",5,5]],{"d":[1,2,7]}],
+  ["..####../.######./########/########/########/.######./..####..",[["h3",0,2],["l2",0,3],["l8",1,1],["s3",1,6],["r2",2,0],["r1",2,3],["t3",3,6],["t4",4,1],["c9",4,3]],{"d":[0,1,7],"x":"l6"}],
+  ["######/#.##.#/######/######",[["g3",0,0],["a2",0,1],["g2",0,3],["v3",1,3],["a3",2,4],["h3",3,0]],{"x":"a1"}],
+  ["#..##..#/########/########/########/########/.######.",[["g3",0,0],["s2",0,3],["t4",0,6],["l4",1,1],["o4",2,4],["s3",2,6],["r1",3,0],["g4",3,1],["r1",4,4]],{"d":[4,6],"x":"v4"}],
+  ["#######/#.###.#/#######/#######/.#####.",[["g3",0,0],["s2",0,1],["t2",0,3],["v4",0,6],["t4",2,2],["r2",2,4],["s2",3,0]],{"x":"l6"}],
+  ["########/########/###..###/###..###/########/########",[["a2",0,0],["l6",0,1],["l1",0,3],["l4",0,4],["g4",0,5],["g3",1,0],["c9",3,5],["o4",4,0],["r1",4,2]],{"d":[0,6]}],
+  ["######/######/######/######/######",[["g1",0,0],["l4",0,3],["a3",1,1],["l4",1,2],["g3",2,3],["a4",2,4],["r1",3,0]]],
+  [".##.##./#######/#######/.#####./..###../...#...",[["s1",0,0],["s1",0,3],["a3",1,2],["o4",1,5],["s2",2,0],["t3",2,4],["t4",3,2]]],
+  [".######./########/##.##.##/########/.######.",[["s1",0,0],["h4",0,3],["s2",1,2],["h4",1,4],["a1",2,0],["a2",2,6],["r1",3,1],["r1",3,4]],{"d":[6],"x":"v3"}],
+  [".######./########/##.##.##/########/.######.",[["t4",0,0],["o4",0,2],["a3",0,4],["l8",0,5],["g4",1,5],["l1",2,0],["g4",2,1],["g3",2,4]]],
+  ["##.##.##/########/########/########/########/##.##.##",[["r2",0,0],["a4",0,2],["l5",0,4],["l8",0,6],["a2",1,5],["l7",2,2],["r2",3,0],["l5",3,3],["r1",3,4],["l6",3,6]],{"d":[3,8]}],
+  ["###.###/#######/#######/.#####./.#####.",[["l5",0,0],["a1",0,1],["s1",0,3],["t4",0,5],["a3",1,2],["r2",2,4],["r1",3,1]]],
+  ["########/########/########/.######./########/########/########",[["g3",0,0],["a3",0,1],["t2",0,2],["g3",0,5],["o4",0,6],["a4",1,3],["c9",3,1],["l3",3,4],["l5",4,0],["c9",4,5],["l2",5,2]],{"d":[3,4,6],"x":"v3"}],
+  ["######/######/##..##/##..##/######/######",[["l3",0,0],["t1",0,2],["l8",0,4],["a4",1,0],["a3",2,4],["r2",3,0],["l1",4,2],["l4",4,3]]],
+  ["########/########/########/.######./########/########/########",[["l3",0,0],["g3",0,3],["l1",0,4],["g2",0,5],["a4",1,0],["v4",1,2],["l5",2,6],["s4",3,0],["c9",3,3],["s1",5,0],["o4",5,6],["h4",6,2]],{"d":[0,1,7],"x":"l2"}],
+  ["#####/#####/#####/#####/#####",[["g1",0,0],["l8",0,3],["t3",1,1],["a2",1,2],["a3",3,0],["a1",3,2],["a4",3,3]]],
+  [".####./######/######/######/######/.####.",[["o4",0,1],["l5",0,3],["s3",0,4],["l1",1,0],["l4",3,0],["g1",3,3],["s2",4,0],["a1",4,4]]],
+  ["######/######/######/######/######/######",[["l4",0,0],["t3",0,3],["l8",0,4],["o4",1,0],["v4",2,2],["t1",2,3],["r2",3,0],["r1",4,3]]],
+  [".######./########/########/##.##.##/########/.######.",[["a2",0,1],["c9",0,3],["s3",0,6],["s2",1,0],["t3",2,0],["s3",2,6],["s2",3,3],["r1",4,1],["l2",4,4]]],
+  ["#######/#######/###.###/#######/#######",[["v3",0,0],["a1",0,1],["o4",0,3],["o4",0,5],["l5",1,2],["s4",2,0],["c9",2,4],["h3",4,1]]],
+  ["######../########/######.#/########/######../.####...",[["l5",0,0],["a3",0,1],["g2",0,2],["t3",0,5],["a4",1,2],["l6",1,6],["r1",3,0],["r1",3,3],["h4",5,1]]],
+  ["########/########/###..###/###..###/########/########",[["s2",0,0],["t2",0,2],["s1",0,4],["v3",0,7],["l1",1,0],["s4",1,5],["c9",3,0],["r2",3,6],["r1",4,3]]],
+  ["#..#..#/#######/#######/#######/#######/#..#..#",[["s3",0,0],["a3",0,3],["v4",0,6],["a3",1,2],["s4",1,4],["l1",2,0],["t3",3,3],["s3",3,5],["l3",4,0]]],
+  ["######../########/######.#/########/######../.####...",[["l5",0,0],["s3",0,1],["l8",0,2],["l7",0,4],["l4",1,5],["l1",2,5],["r1",3,0],["g4",3,1],["t3",3,4]],{"x":"s4"}],
+  ["#######/#######/##...##/##...##/#######/#######/#######",[["r2",0,0],["r1",0,2],["o4",0,5],["g4",2,3],["v4",2,6],["l7",3,0],["l6",4,0],["l1",4,2],["a3",5,5],["h3",6,2]]],
+  ["#..##..#/########/########/########/########/.######.",[["l1",0,0],["s2",0,3],["t4",0,6],["a4",1,2],["l7",2,0],["o4",2,4],["s3",2,6],["c9",3,1],["r1",4,4]],{"x":"v4"}],
+  ["..####../.######./########/########/.######./..####..",[["l1",0,2],["g2",0,3],["s4",1,0],["s3",1,6],["g2",2,2],["a1",3,1],["a4",3,2],["o4",3,5],["h4",5,2]]],
+  ["..####../.######./########/########/########/.######./..####..",[["a1",0,2],["s2",0,4],["l1",1,1],["l8",1,3],["l1",2,0],["c9",2,5],["s3",3,3],["t2",4,0],["o4",5,2],["s1",5,4]],{"x":"s4"}],
+  ["######/######/######/######/######/######",[["r2",0,0],["v4",0,2],["a2",0,3],["l6",0,4],["v3",1,3],["a1",3,0],["l8",3,4],["a4",4,0],["r1",4,2]]],
+  ["########/########/###..###/###..###/########/########",[["a1",0,0],["a2",0,2],["a1",0,4],["s4",0,5],["l6",0,6],["s1",1,0],["v4",2,2],["r2",3,0],["c9",3,5],["o4",4,3]]],
+  ["#######/#######/#######/#######/#######/#######",[["a1",0,0],["l8",0,2],["l5",0,4],["a1",0,5],["o4",1,1],["g4",1,4],["v4",2,0],["c9",3,1],["r1",4,4]]],
+  [".#####./#######/#######/#######/#######/#######/.#####.",[["s4",0,0],["l6",0,1],["g2",0,3],["g4",1,1],["l5",1,4],["v3",1,6],["v3",3,0],["r2",4,1],["g3",4,3],["r1",4,4]]],
+  ["########/########/########/.######./########/########/########",[["g1",0,0],["s1",0,2],["s4",0,4],["o4",0,6],["s3",1,1],["l1",2,3],["t2",2,5],["t4",3,0],["c9",4,2],["c9",4,5],["a3",5,0]]],
+  ["#######/#######/#######/#######/#######/#######/#######",[["r1",0,0],["a2",0,3],["l6",0,4],["v3",0,6],["s4",1,2],["o4",2,0],["r2",3,3],["r2",3,5],["c9",4,0],["h4",6,3]]],
+  ["########/########/########/.######./########/########/########",[["o4",0,0],["s3",0,2],["t2",0,3],["s1",0,5],["a4",1,6],["t2",2,0],["s2",2,4],["c9",3,2],["r2",4,0],["c9",4,5],["h3",6,2]],{"x":"l7"}],
+  ["###..###/########/########/.######./.######./########/########",[["t3",0,0],["a2",0,1],["s1",0,4],["a4",0,6],["l5",1,3],["r2",2,1],["h4",2,4],["a2",3,5],["c9",4,3],["r1",5,0],["o4",5,6]]],
+  ["#######/#######/#######/#######/#######/#######",[["g2",0,0],["g3",0,3],["l3",0,4],["a2",1,0],["l8",1,5],["a3",2,0],["t2",3,2],["s3",3,5],["r1",4,0],["t1",4,3]]],
+  ["########/########/########/###..###/########/########/########",[["r1",0,0],["g3",0,3],["a3",0,4],["a2",0,5],["v3",0,7],["v3",2,0],["r2",2,1],["t1",2,5],["c9",4,3],["r2",4,6],["r1",5,0]]],
+  ["..####../.######./########/########/########/########/.######./..####..",[["g1",0,2],["t3",0,5],["a4",1,0],["g4",1,1],["l5",1,4],["g4",2,4],["v4",2,7],["v3",3,0],["c9",4,1],["r1",5,4],["h4",7,2]]],
+  ["#######/#######/#######/#######/#######/#######/#######",[["s3",0,0],["h4",0,1],["t4",0,4],["v4",0,6],["l8",1,2],["a3",2,0],["l5",2,2],["t3",2,4],["r2",4,0],["r2",4,5],["r1",5,2]]],
+  ["########/########/########/########/########/########/########/########",[["h4",0,0],["l7",0,4],["t4",0,5],["v3",0,7],["c9",1,0],["l5",1,3],["g4",2,3],["o4",3,6],["r1",4,0],["r2",5,3],["c9",5,5],["r1",6,0]]],
+];
+window.JEL_NIVEAUX = BOITES.length + NIVEAUX.length;
+
+/* ---------- Sauvegarde ---------- */
+const prog = { reprise: 1, record: 0, muet: false, vuTuto: false, vuCote: false, partie: null, boite: { niveau: 1, etoiles: [], cours: null }, ordre: { niveau: 1, etoiles: [] } };
+// Les deux séries de niveaux : « boite » (tout remplir) et « ordre » (les lignes disparaissent).
+const SERIES = { boite: { liste: BOITES, p: prog.boite, titre: 'casse', texte: 'boiteTexte', avant: 0 }, ordre: { liste: NIVEAUX, p: prog.ordre, titre: 'ordre', texte: 'casseTexte', avant: BOITES.length } };
+function relire() {
+  const d = JEL_SAVE.load(JEU);
+  const etoiles = (x) => Array.isArray(x) ? x.map((e) => Math.max(0, Math.min(3, e | 0))) : [], objet = (x) => x && typeof x === 'object' ? x : {}, b = objet(d.boite), o = objet(d.ordre);
+  prog.reprise = Math.max(1, Math.min(BOITES.length, d.niveau | 0));
+  prog.boite.niveau = Math.max(prog.reprise, Math.min(BOITES.length, b.niveau | 0)); prog.boite.etoiles = etoiles(b.etoiles);
+  prog.boite.cours = b.cours && Array.isArray(b.cours.p) ? b.cours : null;
+  prog.ordre.niveau = Math.max(1, Math.min(NIVEAUX.length, o.niveau | 0)); prog.ordre.etoiles = etoiles(o.etoiles);
+  prog.record = +d.record || 0;
+  prog.muet = SANS_TRACE || !!d.options.muet;
+  prog.vuTuto = !!d.vuTuto; prog.vuCote = !!d.vuCote;
+  prog.partie = d.partie && Array.isArray(d.partie.g) && d.partie.g.length === 64 ? d.partie : null;
+}
+function sauver() { // « niveau » = casse-tête où reprendre avec « Continuer »
+  if (SANS_TRACE) return;
+  JEL_SAVE.save(JEU, { niveau: prog.reprise, score: 0, record: prog.record, options: { muet: prog.muet }, vuTuto: prog.vuTuto, vuCote: prog.vuCote, partie: prog.partie, boite: prog.boite, ordre: prog.ordre });
+}
+const sommeEtoiles = (S) => S.liste.reduce((s, _, i) => s + (S.p.etoiles[i] || 0), 0);
+relire();
+
+/* ---------- Sons (Web Audio, aucun fichier) ---------- */
+let audio = null;
+function reveilSon() {
+  if (prog.muet) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; }
+}
+function note(f, debut, duree, vol, type = 'triangle', vers) {
+  if (!audio || prog.muet) return;
+  const t0 = audio.currentTime + debut, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (vers) o.frequency.exponentialRampToValueAtTime(vers, t0 + duree);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + duree + .03);
+}
+function souffle(debut, duree, vol, freq) { // le « pouf » de la fourrure
+  if (!audio || prog.muet) return;
+  const n = Math.floor(audio.sampleRate * duree), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(audio.destination); s.start(audio.currentTime + debut);
+}
+const GAMME = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7];
+const SON = {
+  prendre() { note(420, 0, .09, .12, 'sine', 620); },
+  poser() { note(190, 0, .13, .26, 'sine', 95); souffle(0, .1, .12, 900); },
+  lignes(n, serie) { souffle(0, .32, .3, 1800); for (let i = 0; i < 3 + n; i++) note(GAMME[Math.min(GAMME.length - 1, i + Math.min(serie, 5) - 1)], i * .06, .26, .15); },
+  refus() { note(200, 0, .14, .13, 'sine', 140); },
+  tour() { note(523, 0, .1, .07, 'sine', 700); note(660, .07, .1, .07, 'sine', 880); },
+  perdu() { [392, 330, 262, 196].forEach((f, i) => note(f, i * .14, .28, .15)); },
+  gagne() { [523, 659, 784, 1046, 1318].forEach((f, i) => note(f, i * .1, .34, .16)); },
+};
+const ICONE_SON = ['<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9.5a4 4 0 010 5M18 7a8 8 0 010 10" fill="none"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none"/></svg>'];
+function majSon() { document.querySelectorAll('.bt-son').forEach((b) => { b.innerHTML = ICONE_SON[prog.muet ? 1 : 0]; b.setAttribute('aria-pressed', String(!prog.muet)); }); }
+
+/* ---------- Dessin des pièces poilues ---------- */
+const COULEURS = [ // [base, clair, foncé]
+  ['#ff8b3d', '#ffbb7d', '#c9560f'], ['#ff5f93', '#ff9fbe', '#c22860'], ['#ffc931', '#ffe791', '#cf8f05'],
+  ['#4fbdf5', '#a3e1ff', '#1a7bb3'], ['#97d435', '#ccf286', '#5c9213'], ['#b592ff', '#dccbff', '#7a52cc'],
+  ['#8f9a9c', '#c3cccd', '#5a6668'], // laine grise : une bête endormie
+];
+let dpr = 1;
+const lutins = new Map(); // images déjà dessinées
+function rectRond(p, x, y, w, h, r) {
+  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.arcTo(x + w, y, x + w, y + r, r); p.lineTo(x + w, y + h - r); p.arcTo(x + w, y + h, x + w - r, y + h, r);
+  p.lineTo(x + r, y + h); p.arcTo(x, y + h, x, y + h - r, r); p.lineTo(x, y + r); p.arcTo(x, y, x + r, y, r); p.closePath();
+}
+// Image d'une pièce : { cv, m } ; m = marge (en px CSS) autour des cases.
+function lutin(cases, coul, T) {
+  const cle = coul + '/' + T + '/' + cases.join(';');
+  let s = lutins.get(cle);
+  if (s) return s;
+  if (lutins.size > 500) lutins.clear();
+  const t = T * dpr, m = t * .3, a = new Set(cases.map((q) => q.join())), y1 = (l, c) => a.has(l + ',' + c);
+  let L = 0, C = 0; for (const [l, c] of cases) { L = Math.max(L, l + 1); C = Math.max(C, c + 1); }
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(C * t + 2 * m); cv.height = Math.ceil(L * t + 2 * m);
+  const x = cv.getContext('2d'), rnd = hasard(cases.length * 977 + coul * 31 + L * 7 + C), [base, clair, fonce] = COULEURS[coul];
+  x.translate(m, m);
+  const i = t * .055, r = t * .3, p = new Path2D();
+  for (const [l, c] of cases) {
+    const X = c * t, Y = l * t;
+    rectRond(p, X + i, Y + i, t - 2 * i, t - 2 * i, r);
+    if (y1(l, c + 1)) p.rect(X + t / 2, Y + i, t, t - 2 * i);
+    if (y1(l + 1, c)) p.rect(X + i, Y + t / 2, t - 2 * i, t);
+    if (y1(l, c + 1) && y1(l + 1, c) && y1(l + 1, c + 1)) p.rect(X + t / 2, Y + t / 2, t, t);
+  }
+  // Ombre portée (la lumière vient d'en haut à gauche)
+  x.save(); x.translate(t * .04, t * .1); x.fillStyle = 'rgba(2,20,26,.42)'; x.fill(p); x.restore();
+  const touffe = (px, py, ang, long, coulT) => {
+    const w = t * .05, dx = Math.cos(ang), dy = Math.sin(ang), k = (rnd() - .5) * .7;
+    x.fillStyle = coulT; x.beginPath(); x.moveTo(px - dy * w - dx * w, py + dx * w - dy * w);
+    x.quadraticCurveTo(px + dx * long * .5 - dy * k * long, py + dy * long * .5 + dx * k * long, px + dx * long, py + dy * long);
+    x.lineTo(px + dy * w - dx * w, py - dx * w - dy * w); x.fill();
+  };
+  const teinte = (nx, ny) => { const e = -(nx * .5 + ny) + (rnd() - .5) * .9; return e > .35 ? clair : e < -.45 ? fonce : base; };
+  for (const [l, c] of cases) {
+    const X = c * t, Y = l * t, H = !y1(l - 1, c), B = !y1(l + 1, c), G = !y1(l, c - 1), D = !y1(l, c + 1), n = 9;
+    const bord = (x0, y0, x1, yy1, ang) => { for (let k = 0; k <= n; k++) { const f = (k + rnd() * .8) / (n + .8), A = ang + (rnd() - .5) * .9; touffe(x0 + (x1 - x0) * f, y0 + (yy1 - y0) * f, A, t * (.075 + rnd() * .075), teinte(Math.cos(A), Math.sin(A))); } };
+    const g0 = G ? i + r * .7 : 0, d0 = D ? t - i - r * .7 : t, h0 = H ? i + r * .7 : 0, b0 = B ? t - i - r * .7 : t;
+    if (H) bord(X + g0, Y + i, X + d0, Y + i, -Math.PI / 2);
+    if (B) bord(X + g0, Y + t - i, X + d0, Y + t - i, Math.PI / 2);
+    if (G) bord(X + i, Y + h0, X + i, Y + b0, Math.PI);
+    if (D) bord(X + t - i, Y + h0, X + t - i, Y + b0, 0);
+    const coin = (cx, cy, a0) => { for (let k = 0; k < 6; k++) { const A = a0 + (k + rnd()) / 6 * Math.PI / 2; touffe(cx + Math.cos(A) * r, cy + Math.sin(A) * r, A, t * (.075 + rnd() * .07), teinte(Math.cos(A), Math.sin(A))); } };
+    if (H && G) coin(X + i + r, Y + i + r, Math.PI);
+    if (H && D) coin(X + t - i - r, Y + i + r, -Math.PI / 2);
+    if (B && D) coin(X + t - i - r, Y + t - i - r, 0);
+    if (B && G) coin(X + i + r, Y + t - i - r, Math.PI / 2);
+  }
+  x.fillStyle = base; x.fill(p);
+  x.save(); x.clip(p);
+  x.lineCap = 'round';
+  for (const [l, c] of cases) { // chaque case reste lisible : un petit pompon
+    const X = c * t, Y = l * t;
+    let g = x.createRadialGradient(X + t * .34, Y + t * .27, 0, X + t * .45, Y + t * .42, t * .62);
+    g.addColorStop(0, clair); g.addColorStop(.55, base); g.addColorStop(1, fonce);
+    x.globalAlpha = .62; x.fillStyle = g; x.fillRect(X, Y, t + 1, t + 1);
+    for (let k = 0; k < 46; k++) {
+      const fx = rnd(), fy = rnd(), ux = fx - .5, uy = fy - .5, A = Math.atan2(uy + .12, ux) + (rnd() - .5) * .8, lg = t * (.07 + rnd() * .08);
+      const e = -(ux * .7 + uy * 1.3) + (rnd() - .5) * .8;
+      x.strokeStyle = e > 0 ? clair : fonce; x.globalAlpha = e > 0 ? .75 : .42; x.lineWidth = t * (.018 + rnd() * .018);
+      const bx = X + fx * t, by = Y + fy * t;
+      x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + Math.cos(A) * lg * .6, by + Math.sin(A) * lg * .6 - t * .015, bx + Math.cos(A) * lg, by + Math.sin(A) * lg); x.stroke();
+    }
+  }
+  x.restore(); x.globalAlpha = 1;
+  s = { cv, m: m / dpr, w: cv.width / dpr, h: cv.height / dpr };
+  lutins.set(cle, s);
+  return s;
+}
+function dessiner(x, cases, coul, px, py, T, alpha = 1) {
+  const s = lutin(cases, coul, T); x.globalAlpha = alpha; x.drawImage(s.cv, px - s.m, py - s.m, s.w, s.h); x.globalAlpha = 1;
+}
+// La case qui porte le visage : la plus proche du centre, plutôt en haut.
+function visage(cases) {
+  let sl = 0, sc = 0; cases.forEach(([l, c]) => { sl += l; sc += c; }); sl /= cases.length; sc /= cases.length;
+  let m = cases[0], d = 1e9; for (const q of cases) { const e = Math.hypot(q[0] - sl + .3, q[1] - sc + .05); if (e < d) { d = e; m = q; } } return m;
+}
+const regard = { x: 0, y: 0 };
+function yeux(x, cx, cy, T, graine, humeur, maintenant) {
+  if (T < 14) return;
+  const cycle = 3200 + graine % 7 * 610, ph = (maintenant + graine * 733) % cycle, clin = ph < 130;
+  const dx = regard.x - cx, dy = regard.y - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (T * 2)), r = T * .145;
+  for (const s of [-1, 1]) {
+    const ex = cx + s * T * .175, ey = cy - T * .06;
+    if (clin || humeur === 'dort') { x.strokeStyle = '#17252b'; x.lineWidth = T * .05; x.lineCap = 'round'; x.beginPath(); x.arc(ex, ey - r * .2, r * .8, .35, Math.PI - .35); x.stroke(); continue; }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(ex, ey, r, 0, 7); x.fill();
+    x.fillStyle = '#17252b'; x.beginPath(); x.arc(ex + dx / d * k * r * .42, ey + dy / d * k * r * .42, r * .56, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(ex + dx / d * k * r * .42 - r * .2, ey + dy / d * k * r * .42 - r * .22, r * .18, 0, 7); x.fill();
+  }
+  x.strokeStyle = '#17252b'; x.fillStyle = '#7a1f3a'; x.lineWidth = T * .045; x.lineCap = 'round'; x.beginPath();
+  if (humeur === 'oh') { x.arc(cx, cy + T * .19, T * .06, 0, 7); x.fill(); }
+  else if (humeur === 'triste') { x.arc(cx, cy + T * .27, T * .09, Math.PI + .5, -.5); x.stroke(); }
+  else { x.arc(cx, cy + T * .1, T * .1, .45, Math.PI - .45); x.stroke(); }
+}
+function bete(x, cases, coul, px, py, T, graine, humeur, maintenant, alpha = 1) {
+  dessiner(x, cases, coul, px, py, T, alpha);
+  const f = visage(cases); x.globalAlpha = alpha; yeux(x, px + (f[1] + .5) * T, py + (f[0] + .5) * T, T, graine, humeur, maintenant); x.globalAlpha = 1;
+}
+
+/* ---------- Mise en page ---------- */
+const fond = $('fond'), scene = $('scene'), ctx = scene.getContext('2d');
+const V = { W: 0, H: 0, T: 40, C: 8, R: 8, bx: 0, by: 0, cadre: 10, paysage: false, slots: [], res: null, mini: null, cote: null, tp: 0 };
+let ecran = 'accueil', mur = null;
+// Range n pièces sur la table, le plus gros possible (casse-tête « boîte à remplir »).
+function agencer(x, y, w, h) {
+  const F = jeu.pieces.map((p) => FORMES[p.f]), n = F.length; let mieux = { t: 0 };
+  for (let rangs = 1; rangs <= n; rangs++) { const cols = Math.ceil(n / rangs), sw = w / cols, sh = h / rangs, t = Math.min(V.T * .72, ...F.map((f) => Math.min(sw * .86 / f.w, sh * .84 / f.h))); if (t > mieux.t) mieux = { t, rangs, cols, sw, sh }; }
+  V.tp = mieux.t;
+  V.slots = F.map((_, k) => { const l = Math.floor(k / mieux.cols), dans = Math.min(mieux.cols, n - l * mieux.cols); return { x: x + (w - dans * mieux.sw) / 2 + (k % mieux.cols) * mieux.sw, y: y + l * mieux.sh, w: mieux.sw, h: mieux.sh }; });
+}
+function cadrer() {
+  V.W = innerWidth; V.H = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (const c of [fond, scene]) { c.width = Math.round(V.W * dpr); c.height = Math.round(V.H * dpr); }
+  lutins.clear();
+  const { W, H } = V, niv = jeu.mode === 'niveau', bte = jeu.mode === 'boite', C = V.C = bte ? jeu.C : 8, R = V.R = bte ? jeu.R : 8;
+  V.paysage = W / H > 1.12 && W >= 560; V.cote = null; V.tp = 0;
+  document.body.classList.toggle('paysage', V.paysage); const couche = V.paysage && H < 480; document.body.classList.toggle('couche', couche); document.body.classList.toggle('ordonne', niv);
+  if (V.paysage) {
+    const T = V.T = Math.max(20, Math.floor(bte ? Math.min((H - 40) / (R + .55), W * .46 / (C + .55), 104) : Math.min((H - 28) / 8.55, (W * .5) / 8.55)));
+    V.cadre = Math.round(T * .26);
+    V.bx = Math.round(W / 2 - C / 2 * T); V.by = Math.round(H / 2 - R / 2 * T);
+    const x = V.bx + C * T + V.cadre + Math.round(T * .45), w = Math.min(W - x - 14, bte ? 440 : Math.round(T * 3.7));
+    if (bte) {
+      const h = Math.min(H - 40, Math.max(R * T + 2 * V.cadre, w * 1.1)), y = Math.round((H - h) / 2);
+      V.res = { x, y, w, h }; agencer(x + 8, y + 8, w - 16, h - 16); V.mini = { x, y, w, h: 30 };
+    } else {
+      const bas = Math.round(T * (niv ? 1.55 : 2.3)), h = 8 * T + 2 * V.cadre - bas;
+      const avec = niv && jeu.avecCote, hr = avec ? h * .745 : h;
+      V.res = { x, y: V.by - V.cadre, w, h: hr };
+      V.slots = [0, 1, 2].map((k) => ({ x, y: V.res.y + hr / 3 * k, w, h: hr / 3 }));
+      if (avec) V.cote = { x, y: V.res.y + h * .77, w, h: h * .23 };
+      V.mini = couche ? { x, y: V.res.y + h + 24, w, h: bas - 24 } : { x: x + 58, y: V.res.y + h + 24, w: w - 116, h: bas - 24 };
+      if (!niv) V.cote = { x, y: V.res.y + h + Math.round(T * .22), w, h: bas - Math.round(T * .22) };
+    }
+    document.documentElement.style.setProperty('--gauche', (V.bx - V.cadre) + 'px');
+  } else {
+    const haut = Math.max(74, Math.min(104, H * .12)), dispo = H - haut - 12;
+    if (bte) {
+      const T = V.T = Math.max(20, Math.floor(Math.min((W - 20) / (C + .5), dispo * .6 / (R + .8), 72)));
+      V.cadre = Math.round(T * .25);
+      const boiteH = R * T + 2 * V.cadre, ecart = Math.round(T * .35), w = Math.min(W - 20, 560), h = Math.min(dispo - boiteH - ecart, Math.max(130, w * .66)), y0 = haut + Math.max(0, (dispo - boiteH - ecart - h) * .4);
+      V.bx = Math.round(W / 2 - C / 2 * T); V.by = Math.round(y0 + V.cadre);
+      const x = Math.round((W - w) / 2), y = V.by + R * T + V.cadre + ecart;
+      V.res = { x, y, w, h }; agencer(x + 6, y + 6, w - 12, h - 12); V.mini = { x, y, w, h: 30 };
+      document.documentElement.style.setProperty('--demi', (w / 2) + 'px');
+    } else {
+      const T = V.T = Math.max(20, Math.floor(Math.min((W - 20) / 8.5, (dispo - 68) / 11.75)));
+      V.cadre = Math.round(T * .25);
+      const w = 8 * T + 2 * V.cadre, h = Math.round(T * 2.85), total = w + Math.round(T * .35) + h;
+      const bas = niv ? 66 : Math.min(T * 2.4, dispo - total), y0 = haut + Math.max(0, (dispo - total - bas) * .4);
+      V.bx = Math.round(W / 2 - 4 * T); V.by = Math.round(y0 + V.cadre);
+      const y = V.by + 8 * T + V.cadre + Math.round(T * .35), x = V.bx - V.cadre;
+      const avec = niv && jeu.avecCote, wr = avec ? w * .735 : w;
+      V.res = { x, y, w: wr, h };
+      V.slots = [0, 1, 2].map((k) => ({ x: x + wr / 3 * k, y, w: wr / 3, h }));
+      if (avec) V.cote = { x: x + w * .76, y, w: w * .24, h };
+      V.mini = { x: x + 62, y: y + h + 26, w: w - 124, h: Math.max(30, Math.min(52, H - y - h - 34)) };
+      if (!niv) { const cw = Math.max(150, w * .52); V.cote = { x: W / 2 - cw / 2, y: y + h + 8, w: cw, h: bas - 8 }; }
+      document.documentElement.style.setProperty('--demi', (w / 2) + 'px');
+    }
+    document.documentElement.style.setProperty('--haut', Math.round(Math.min(haut, V.by - V.cadre - 4)) + 'px');
+  }
+  if (V.cote) { V.slots[3] = V.cote; const c = $('de-cote').style; c.left = V.cote.x + 'px'; c.top = V.cote.y + 'px'; c.width = V.cote.w + 'px'; c.height = V.cote.h + 'px'; c.fontSize = Math.min(16, V.cote.w * .175) + 'px'; }
+  const o = $('outils').style, m = V.mini;
+  o.left = (m.x - 58) + 'px'; o.width = (m.w + 116) + 'px'; o.top = (m.y - 18 + Math.max(0, (m.h - 32) / 2)) + 'px';
+  if (couche) { const g = V.bx - V.cadre; o.left = (g / 2 - 64) + 'px'; o.width = '128px'; o.top = (H - 70) + 'px'; } // téléphone couché : annuler et recommencer passent à gauche
+  const e = $('ensuite').style; e.left = m.x + 'px'; e.width = m.w + 'px'; e.top = (m.y - 22) + 'px';
+  peindreFond(); mur = null; placerBulle();
+}
+// Le fond : une moquette épaisse à grands arcs, vue de dessus.
+function peindreFond() {
+  const x = fond.getContext('2d'), { W, H } = V, rnd = hasard(42);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#12606b'; x.fillRect(0, 0, W, H);
+  const ox = W * 1.02, oy = H * .04, pas = Math.max(W, H) / 7;
+  const bandes = ['#1a7480', '#12606b', '#0e535e', '#1a7480', '#136370', '#0f5661', '#1a7480', '#12606b', '#0e535e', '#176d79', '#12606b'];
+  const rayon = (k) => pas * (k + .55 + (k % 3) * .12);
+  for (let k = bandes.length - 1; k >= 0; k--) { x.fillStyle = bandes[k]; x.beginPath(); x.arc(ox, oy, rayon(k), 0, 7); x.fill(); }
+  const n = Math.min(26000, W * H / 34); x.lineCap = 'round';
+  for (let lot = 0; lot < 4; lot++) { // brins de laine
+    x.strokeStyle = ['rgba(180,235,235,.13)', 'rgba(3,30,38,.2)', 'rgba(120,210,215,.12)', 'rgba(3,30,38,.14)'][lot]; x.lineWidth = lot < 2 ? 1.6 : 2.4; x.beginPath();
+    for (let i = 0; i < n / 4; i++) { const a = rnd() * W, b = rnd() * H, g = Math.sin(a * .013 + b * .009) * 1.2 + 1.3 + (rnd() - .5), l = 5 + rnd() * 6; x.moveTo(a, b); x.lineTo(a + Math.cos(g) * l, b + Math.sin(g) * l); }
+    x.stroke();
+  }
+}
+
+/* ---------- État de la partie ---------- */
+const jeu = { mode: null, g: [], comps: [], pieces: [], tour: 0, score: 0, vu: 0, serie: 0, numero: 1, annules: 0, pile: [], file: [], depart: null, fini: true, attente: 0, demo: null, aide: false, id: 1, tuto: 0, famille: null, trou: null, C: 8, R: 8, poses: 0, aPoser: 0, avecCote: false, guide: null, fige: false };
+// Cases occupées ; « trou » = cases hors de la silhouette d'une boîte à remplir.
+function bits() { let lo = 0, hi = 0; jeu.g.forEach((v, i) => { if (v || (jeu.trou && jeu.trou[i])) { if (i < 32) lo |= 1 << i; else hi |= 1 << (i - 32); } }); return [lo, hi]; }
+const copier = (g) => g.map((v) => v && [v[0], v[1]]);
+// Regroupe les cases d'une même bête qui se touchent encore.
+function regrouper() {
+  const vus = new Set(); jeu.comps = [];
+  jeu.g.forEach((v, i) => {
+    if (!v || vus.has(i)) return;
+    const pile = [i], cs = []; vus.add(i);
+    while (pile.length) { const k = pile.pop(), l = k >> 3, c = k & 7; cs.push([l, c]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const L = l + a, C = c + b, q = L * 8 + C; if (L < 0 || L > 7 || C < 0 || C > 7 || vus.has(q) || !jeu.g[q] || jeu.g[q][0] !== v[0]) continue; vus.add(q); pile.push(q); } }
+    const l0 = Math.min(...cs.map((q) => q[0])), c0 = Math.min(...cs.map((q) => q[1]));
+    jeu.comps.push({ id: v[0], coul: v[1], l: l0, c: c0, cases: cs.map(([l, c]) => [l - l0, c - c0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) });
+  });
+}
+// Habille des cases pleines avec des bêtes de 1 à 4 cases, voisines de couleurs différentes.
+function habiller(plein, graine) {
+  const rnd = hasard(graine), g = Array(64).fill(null);
+  for (let i = 0; i < 64; i++) {
+    if (!plein[i] || g[i]) continue;
+    const id = jeu.id++, cs = [i], but = 2 + Math.floor(rnd() * 3); g[i] = [id, 0];
+    for (let e = 0; e < 12 && cs.length < but; e++) { const k = cs[Math.floor(rnd() * cs.length)], [a, b] = [[0, 1], [1, 0], [0, -1]][Math.floor(rnd() * 3)], L = (k >> 3) + a, C = (k & 7) + b, q = L * 8 + C; if (L > 7 || C < 0 || C > 7 || !plein[q] || g[q]) continue; g[q] = [id, 0]; cs.push(q); }
+    const pris = new Set(); for (const k of cs) for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const L = (k >> 3) + a, C = (k & 7) + b, v = L >= 0 && L < 8 && C >= 0 && C < 8 && g[L * 8 + C]; if (v && v[0] !== id) pris.add(v[1]); }
+    const choix = [0, 1, 2, 3, 4, 5].filter((k) => !pris.has(k)), coul = choix[Math.floor(rnd() * choix.length)] || 0;
+    for (const k of cs) g[k] = [id, coul];
+  }
+  return g;
+}
+function creerPieces(ids) {
+  const cs = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - .5), t = performance.now();
+  return ids.map((f, k) => ({ f, coul: cs[k % 6], posee: false, graine: Math.floor(Math.random() * 99), t0: t + k * 90, rentre: true }));
+}
+function majRentre() { const [lo, hi] = bits(); for (const p of jeu.pieces) if (!p.posee) p.rentre = jeu.mode === 'boite' || rentre(lo, hi, p.f); }
+const enAttente = () => jeu.pieces[3] && !jeu.pieces[3].posee ? jeu.pieces[3] : null; // la pièce « de côté »
+const tourFini = () => jeu.mode === 'boite' ? jeu.g.every((v, i) => v || jeu.trou[i]) : jeu.pieces.slice(0, 3).every((p) => p.posee);
+
+function nouveauTour() {
+  if (jeu.mode === 'libre') {
+    const [lo, hi] = bits(), t = tirerTour(lo, hi, jeu.tour), garde = enAttente();
+    jeu.tour++;
+    jeu.pieces = creerPieces(t.ids);
+    jeu.depart = { g: copier(jeu.g), p: jeu.pieces.map((p) => [p.f, p.coul]), sol: (t.solution || []).map((s) => [t.ids[s.i], s.l, s.c]) };
+    if (garde) jeu.pieces[3] = garde;
+    if (jeu.tour > 1) SON.tour();
+  } else { const garde = enAttente(); jeu.pieces = creerPieces(jeu.file[jeu.tour]); if (garde) jeu.pieces[3] = garde; jeu.tour++; if (jeu.tour > 1) SON.tour(); }
+  majRentre();
+}
+function demarrerLibre(reprise) {
+  Object.assign(jeu, { mode: 'libre', famille: null, guide: null, avecCote: false, trou: null, pieces: [], fini: false, demo: null, serie: 0, tour: 0, score: 0, pile: [], tuto: 0, attente: 0 });
+  if (reprise) {
+    const s = reprise; prog.ancienRecord = +s.base || 0; jeu.g = s.g.map((v) => v ? [v[0] | 0, Math.abs(v[1] | 0) % 6] : null); jeu.id = Math.max(1, ...jeu.g.map((v) => v ? v[0] + 1 : 1));
+    jeu.tour = s.tour | 0; jeu.score = +s.score || 0; jeu.serie = s.serie | 0; jeu.depart = s.depart;
+    jeu.pieces = creerPieces(s.p.slice(0, 4).map((q) => FORMES[q[0]] ? q[0] : 'un')); jeu.pieces.forEach((p, k) => { p.coul = Math.abs(s.p[k][1] | 0) % 6; p.posee = !!s.p[k][2]; });
+    majRentre();
+  } else prog.ancienRecord = prog.record;
+  if (reprise) { /* rien de plus */ } else if (!prog.vuTuto) { // première partie : un trou évident pour comprendre la règle
+    const m = ['........', '........', '........', '.....##.', '##...##.', '###...##', '##..##.#', '#..###.#'];
+    jeu.g = habiller([...m.join('')].map((c) => c === '#'), 5); jeu.tour = 1; jeu.tuto = 1;
+    const ids = ['h3', 'o4', 'l1'], [lo, hi] = bits(), sol = resoudre(lo, hi, ids);
+    jeu.pieces = creerPieces(ids); jeu.depart = { g: copier(jeu.g), p: jeu.pieces.map((p) => [p.f, p.coul]), sol: sol.map((s) => [ids[s.i], s.l, s.c]) }; majRentre();
+    jeu.guide = { k: sol[0].i, l: sol[0].l, c: sol[0].c }; bulle('tuto1');
+  } else { // quelques bêtes déjà installées, comme point de départ
+    const m = Array(64).fill(false); for (let k = 0; k < 15; k++) m[Math.floor(Math.random() * 64)] = true;
+    jeu.g = habiller(m, Math.floor(Math.random() * 1e9)); nouveauTour();
+  }
+  jeu.vu = jeu.score; entrerEnJeu();
+  // Partie quittée juste après la troisième pièce : donner le tour suivant.
+  if (reprise) { if (tourFini()) jeu.attente = performance.now() + 250; else verifierBlocage(500); }
+}
+function demarrerNiveau(n) {
+  const [hex, tours, sol, avecCote] = NIVEAUX[n - 1], hi = parseInt(hex.slice(0, 8), 16) | 0, lo = parseInt(hex.slice(8), 16) | 0;
+  Object.assign(jeu, { mode: 'niveau', famille: 'ordre', guide: null, avecCote: !!avecCote, trou: null, pieces: [], numero: n, fini: false, demo: null, serie: 0, tour: 0, score: 0, annules: 0, pile: [], tuto: 0, attente: 0, file: tours.split('|').map((x) => x.split(' ')) });
+  jeu.g = habiller(Array.from({ length: 64 }, (_, i) => !!((i < 32 ? lo >>> i : hi >>> (i - 32)) & 1)), n * 101);
+  nouveauTour(); entrerEnJeu();
+  if (SANS_TRACE) return;
+  const premier = (f) => NIVEAUX.findIndex(f) + 1 === n, geste = (s) => s[0] === '>' ? { k: jeu.file[0].indexOf(s[1]), cote: true } : { k: jeu.file[0].indexOf(s[0]), l: s[1], c: s[2] };
+  if (n === 1) { jeu.guide = geste(sol[0]); bulle('tutoN1', 6000); }
+  else if (premier((x) => x[1].includes('|'))) bulle('tutoN2', 6000);
+  else if (premier((x) => x[3])) { const g = sol.find((x) => x[0] === '>'); if (jeu.file[0].includes(g[1])) jeu.guide = geste(g); bulle('tutoOC', 8000); }
+}
+// Casse-tête « boîte à remplir » : toutes les pièces sont sur la table, on les pose et on les reprend librement.
+function demarrerBoite(n, neuf) {
+  const [sil, sol, o = {}] = BOITES[n - 1], L = sil.split('/'), rnd = hasard(n * 77), dort = o.d || [];
+  Object.assign(jeu, { mode: 'boite', famille: 'boite', guide: null, avecCote: false, aPoser: sol.length - dort.length, numero: n, fini: false, demo: null, serie: 0, tour: 1, score: 0, annules: 0, poses: 0, pile: [], file: [], tuto: 0, attente: 0, R: L.length, C: Math.max(...L.map((x) => x.length)) });
+  jeu.trou = Array.from({ length: 64 }, (_, i) => (L[i >> 3] || '')[i & 7] !== '#'); jeu.g = Array(64).fill(null);
+  // Couleurs : deux pièces voisines dans la solution n'ont jamais la même.
+  const a = Array(64).fill(-1), coul = []; sol.forEach(([f, l, c], k) => FORMES[f].cases.forEach(([x, y]) => { a[(l + x) * 8 + c + y] = k; }));
+  sol.forEach(([f, l, c], k) => { const pris = new Set(); for (const [x, y] of FORMES[f].cases) for (const [u, v] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const X = l + x + u, Y = c + y + v, q = X >= 0 && X < 8 && Y >= 0 && Y < 8 ? a[X * 8 + Y] : -1; if (q >= 0 && q !== k && coul[q] != null) pris.add(coul[q]); } const ch = [0, 1, 2, 3, 4, 5].filter((z) => !pris.has(z)); coul[k] = ch[Math.floor(rnd() * ch.length)] || 0; });
+  for (const k of dort) { const [f, l, c] = sol[k], id = jeu.id++; for (const [x, y] of FORMES[f].cases) jeu.g[(l + x) * 8 + c + y] = [id, 6]; } // bêtes endormies : déjà là, elles ne bougent pas
+  const table = sol.map(([f], k) => ({ f, coul: coul[k], ordre: rnd(), k })).filter((q) => !dort.includes(q.k)); if (o.x) table.push({ f: o.x, coul: Math.floor(rnd() * 6), ordre: rnd(), k: -1 });
+  table.sort((x, y) => x.ordre - y.ordre); jeu.pieces = creerPieces(table.map((q) => q.f)); jeu.pieces.forEach((p, i) => { p.coul = table[i].coul; });
+  const s = prog.boite.cours; prog.reprise = n;
+  if (!neuf && s && s.n === n && s.p.length === jeu.pieces.length) { // reprendre là où on s'était arrêté
+    jeu.poses = s.poses | 0; jeu.aide = !!s.aide;
+    s.p.forEach((q, k) => { if (!q) return; const [lo, hi] = bits(), v = FORMES[jeu.pieces[k].f].poses.find((z) => z.l === q[0] && z.c === q[1]); if (v && libre(lo, hi, v)) installer(k, v.l, v.c); });
+  }
+  majRentre(); entrerEnJeu();
+  const premier = (f) => BOITES.findIndex((x) => x[2] && f(x[2])) + 1 === n;
+  if (!SANS_TRACE) {
+    if (n === 1) { if (!jeu.poses) jeu.guide = { k: jeu.pieces.findIndex((p) => p.f === sol[0][0]), l: sol[0][1], c: sol[0][2] }; bulle('tutoB1', 7000); }
+    else if (n === 2) bulle('tutoB2', 7000); else if (premier((x) => x.d)) bulle('tutoDort', 7000); else if (premier((x) => x.x)) bulle('tutoTrop', 7000); else if (o.x) bulle('rappelTrop', 3500);
+  }
+  if (tourFini()) { jeu.fini = true; apres(500, victoire); }
+}
+function installer(k, l, c) { const p = jeu.pieces[k], id = jeu.id++; for (const [a, b] of FORMES[p.f].cases) jeu.g[(l + a) * 8 + c + b] = [id, p.coul]; Object.assign(p, { posee: true, gid: id, l, c }); return id; }
+function retirer(k) { const p = jeu.pieces[k]; jeu.g = jeu.g.map((v) => v && v[0] === p.gid ? null : v); p.posee = false; p.t0 = 0; regrouper(); }
+function garderBoite() { if (jeu.mode !== 'boite' || jeu.demo) return; prog.boite.cours = jeu.fini ? null : { n: jeu.numero, poses: jeu.poses, aide: jeu.aide, p: jeu.pieces.map((p) => p.posee ? [p.l, p.c] : 0) }; sauver(); }
+const demarrerSerie = (famille, n, neuf) => famille === 'boite' ? demarrerBoite(n, neuf) : demarrerNiveau(n);
+const resteTour = () => jeu.mode === 'libre' || jeu.tour < jeu.file.length;
+const photo = () => ({ g: copier(jeu.g), p: jeu.pieces.map((q) => ({ ...q })), tour: jeu.tour });
+// Une place pour garder une pièce (partie sans fin, certains « Bon ordre »). Si elle est prise, on échange.
+function mettreDeCote(k, x, y) {
+  if (!V.cote || k > 2 || jeu.pieces[k].posee) return;
+  const p = jeu.pieces[k], g = enAttente(), m = performance.now();
+  jeu.guide = null; if (jeu.mode === 'niveau' && !jeu.demo) jeu.pile.push(photo());
+  if (g) { const d = placeReserve(3); retours.push({ k, x: d.x, y: d.y, t0: m }); }
+  jeu.pieces[3] = { ...p, t0: 0 }; jeu.pieces[k] = g ? { ...g, t0: 0 } : { ...p, posee: true };
+  if (x != null) retours.push({ k: 3, x, y, t0: m });
+  SON.poser(); if (!jeu.tuto) bulle(null); majRentre();
+  if (tourFini() && resteTour()) jeu.attente = m + 260; else verifierBlocage(500);
+  garder(); majHud();
+}
+function entrerEnJeu() {
+  prises = null; clavier = null; fx.length = 0; partants.length = 0; eclats.length = 0;
+  retours = []; regrouper(); montrer('jeu'); fermerCarte(); $('fin-demo').hidden = true; majHud();
+  if (jeu.mode === 'libre') garder(); scene.focus({ preventScroll: true });
+}
+function garder() { // photo de la partie sans fin, pour la reprendre plus tard
+  if (jeu.mode !== 'libre' || jeu.demo) return;
+  prog.partie = jeu.fini ? null : { g: copier(jeu.g).map((v) => v || 0), p: jeu.pieces.map((p) => [p.f, p.coul, p.posee ? 1 : 0]), tour: jeu.tour, score: jeu.score, serie: jeu.serie, depart: jeu.depart, base: prog.ancienRecord };
+  if (jeu.score > prog.record) prog.record = jeu.score;
+  sauver();
+}
+
+/* ---------- Poser une pièce ---------- */
+const fx = [], partants = [], eclats = [];
+let secousse = 0;
+const seuils = () => [jeu.aPoser * 2, jeu.aPoser * 5]; // poses permises pour 3 puis 2 étoiles
+const etoilesPossibles = () => jeu.aide ? 1 : jeu.mode === 'boite' ? ((t, [a, b]) => t <= a ? 3 : t <= b ? 2 : 1)(jeu.poses + Math.max(0, jeu.aPoser - jeu.pieces.filter((p) => p.posee).length), seuils()) : jeu.annules === 0 ? 3 : jeu.annules <= 3 ? 2 : 1;
+function poser(k, l, c) {
+  const p = jeu.pieces[k], F = FORMES[p.f], maintenant = performance.now();
+  jeu.guide = null;
+  if (jeu.mode === 'boite') { // rien ne disparaît : on pose, et c'est gagné quand tout est rentré
+    jeu.dernier = { id: installer(k, l, c), t: maintenant }; jeu.poses++; SON.poser(); regrouper();
+    if (!jeu.demo && tourFini()) { jeu.fini = true; bulle(null); apres(620, victoire); }
+    garderBoite(); majHud(); return;
+  }
+  if (jeu.mode === 'niveau' && !jeu.demo) jeu.pile.push(photo());
+  const id = jeu.id++;
+  for (const [a, b] of F.cases) jeu.g[(l + a) * 8 + c + b] = [id, p.coul];
+  p.posee = true; p.t1 = maintenant; jeu.dernier = { id, t: maintenant };
+  const r = effacer(...bits()), n = r.n, lignes = r.lignes, colonnes = r.colonnes;
+  let gain = F.n;
+  if (n) {
+    jeu.serie++;
+    gain += 10 * n * n * Math.min(jeu.serie, 8);
+    const cl = l + F.h / 2 - .5, cc = c + F.w / 2 - .5;
+    for (let i = 0; i < 64; i++) { const L = i >> 3, C = i & 7; if (!(lignes >> L & 1) && !(colonnes >> C & 1)) continue; if (jeu.g[i]) partants.push({ l: L, c: C, coul: p.coul, t0: maintenant + (DOUX ? 0 : Math.hypot(L - cl, C - cc) * 42) }); jeu.g[i] = null; }
+    for (let i = 0; i < 8; i++) { if (lignes >> i & 1) eclats.push({ l: i, t0: maintenant }); if (colonnes >> i & 1) eclats.push({ c: i, t0: maintenant }); }
+    if (n > 1 && !DOUX) secousse = maintenant + 260;
+    SON.lignes(n, jeu.serie); try { navigator.vibrate && navigator.vibrate(n > 1 ? [20, 30, 30] : 18); } catch (e) { /* pas de vibreur */ }
+  } else { jeu.serie = 0; SON.poser(); }
+  const X = V.bx + (c + F.w / 2) * V.T, Y = V.by + (l + F.h / 2) * V.T;
+  if (jeu.mode === 'libre' && !jeu.demo) {
+    if (n && !jeu.g.some(Boolean)) { gain += 100; voler(traduire('vide', { n: 100 }), V.bx + 4 * V.T, V.by + 3 * V.T, 'serie', 500); }
+    jeu.score += gain; voler('+' + nombre(gain), X, Y);
+    if (jeu.serie > 1) voler(traduire('serie', { n: jeu.serie }), X, Y + 34, 'serie', 160);
+  }
+  regrouper(); majRentre();
+  if (jeu.tuto === 1) { jeu.tuto = 2; bulle('tuto2'); } else if (jeu.tuto === 2) { jeu.tuto = 3; prog.vuTuto = true; bulle('tuto3', 7000); } else if (jeu.tuto === 3) { jeu.tuto = 0; bulle(null); }
+  const finTour = tourFini(), pause = n ? 420 : 200;
+  if (finTour && resteTour()) jeu.attente = maintenant + pause;
+  else if (finTour && !enAttente()) { if (!jeu.demo) { jeu.fini = true; bulle(null); apres(620, victoire); } }
+  else verifierBlocage(pause + 250);
+  if (!finTour) garder();
+  majHud();
+}
+function verifierBlocage(delai) {
+  if (jeu.demo || jeu.fini || jeu.pieces.some((q) => !q.posee && q.rentre)) return;
+  // Une seule pièce bloquée et la place « de côté » libre : la partie n'est pas perdue.
+  if ((jeu.mode === 'libre' || jeu.avecCote) && resteTour() && !enAttente() && jeu.pieces.filter((q) => !q.posee).length === 1) { bulle('coteAide', 6000); return; }
+  jeu.fini = true; bulle(null); apres(delai, jeu.mode === 'libre' ? defaite : coince);
+}
+let numeroMinuteur = 0;
+function apres(ms, f) { const n = ++numeroMinuteur; setTimeout(() => { if (n === numeroMinuteur && ecran === 'jeu') f(); }, ms); }
+function annuler() {
+  if (jeu.mode !== 'niveau' || jeu.demo || !jeu.pile.length) return;
+  numeroMinuteur++; const s = jeu.pile.pop(); jeu.g = s.g; jeu.pieces = s.p; jeu.tour = s.tour; jeu.annules++; jeu.fini = false; jeu.attente = 0; prises = null;
+  partants.length = 0; eclats.length = 0; regrouper(); majRentre(); majHud(); fermerCarte(); reveilSon(); SON.prendre();
+}
+
+/* ---------- Fins de partie ---------- */
+function defaite() {
+  const record = jeu.score > prog.ancienRecord && jeu.score > 0;
+  if (window.FMG) window.FMG.reportEnd({ completed: false, level: null });
+  garder(); prog.partie = null; prog.ancienRecord = prog.record; sauver(); SON.perdu(); bilanLibre(record);
+}
+function bilanLibre(record) {
+  carte({ titre: traduire('perdu'), gros: nombre(jeu.score), neuf: record ? traduire('nouveauRecord') : null, texte: (record ? '' : traduire('record', { n: nombre(prog.record) }) + '. ') + traduire('perduLibre'),
+    boutons: [['rejouer', 'or', () => demarrerLibre()], ['solution', '', () => demo(jeu.depart.g, [jeu.depart.p], jeu.depart.sol, () => bilanLibre(record))], ['accueil', '', accueil]] });
+}
+function coince() {
+  if (window.FMG) window.FMG.reportEnd({ completed: false, level: SERIES.ordre.avant + jeu.numero });
+  SON.perdu(); const n = jeu.numero;
+  carte({ titre: traduire('coince'), texte: traduire('coinceTexte'), boutons: [['annulerCourt', 'or', annuler], ['recommencer', '', () => demarrerNiveau(n)], ['solution', '', () => solutionNiveau(n)], ['niveaux', '', () => ecranNiveaux('ordre')]] });
+}
+function solutionBoite(n) {
+  demarrerBoite(n, true); jeu.aide = true; const [, tout, o = {}] = BOITES[n - 1], sol = tout.filter((_, k) => !(o.d || []).includes(k));
+  demo(jeu.g, [jeu.pieces.map((p) => [p.f, p.coul])], sol, () => { demarrerBoite(n, true); jeu.aide = true; garderBoite(); majHud(); bulle(null); }, 'essayer');
+}
+function solutionNiveau(n) {
+  demarrerNiveau(n); bulle(null); jeu.aide = true;
+  demo(copier(jeu.g), jeu.file.map((t) => t.map((f, k) => [f, (k * 2 + 1) % 6])), NIVEAUX[n - 1][2], () => { demarrerNiveau(n); jeu.aide = true; majHud(); bulle(null); }, 'essayer');
+}
+function victoire() {
+  const n = jeu.numero, fam = jeu.famille, S = SERIES[fam], N = S.liste.length, e = etoilesPossibles(), bte = fam === 'boite';
+  S.p.etoiles[n - 1] = Math.max(S.p.etoiles[n - 1] || 0, e);
+  for (let i = 0; i < N; i++) S.p.etoiles[i] = S.p.etoiles[i] || 0;
+  S.p.niveau = Math.max(S.p.niveau, Math.min(N, n + 1));
+  if (bte) { prog.boite.cours = null; prog.reprise = Math.min(N, n + 1); }
+  if (window.JEL_ESSAI) window.JEL_ESSAI_ETOILES = e;
+  if (window.FMG) window.FMG.reportEnd({ completed: true, level: S.avant + n });
+  const fini = (X) => X.liste.every((_, i) => X.p.etoiles[i] > 0), tout = fini(S), a = seuils();
+  if (fini(SERIES.boite) && fini(SERIES.ordre) && window.FMG) window.FMG.reportComplete({ stars: sommeEtoiles(SERIES.boite) + sommeEtoiles(SERIES.ordre), maxStars: window.JEL_NIVEAUX * 3 });
+  sauver(); SON.gagne(); jeu.aide = false;
+  for (let i = 0; i < 70; i++) poils(V.bx + Math.random() * V.C * V.T, V.by + Math.random() * V.R * V.T * .5, i % 6, 1, 2.2);
+  const dernier = n === N, niveaux = () => ecranNiveaux(fam);
+  carte({ titre: traduire(tout && dernier ? 'fini' : 'gagne'), etoiles: e, texte: tout && dernier ? traduire('finiTexte', { n: N }) : e < 3 ? (bte ? traduire('boiteEtoiles', { a: a[0], b: a[1] }) : traduire('sansAnnuler')) : traduire(bte ? 'boiteGagne' : 'gagneTexte'),
+    boutons: [dernier ? ['niveaux', 'or', niveaux] : ['suivant', 'or', () => demarrerSerie(fam, n + 1)], ['rejouer', '', () => demarrerSerie(fam, n, true)], dernier ? ['accueil', '', accueil] : ['niveaux', '', niveaux]] });
+}
+// Rejoue une solution, pièce après pièce.
+function demo(g, tours, sol, fin, cleFin = 'bilan') {
+  numeroMinuteur++; fermerCarte(); bulle(jeu.mode === 'boite' ? 'demoBoite' : 'demo'); const garde = { mode: jeu.mode, score: jeu.score };
+  jeu.g = copier(g); jeu.fini = false; jeu.serie = 0; jeu.attente = 0; partants.length = 0;
+  const pieces = (t) => { const ps = creerPieces(t.map((q) => q[0])); ps.forEach((p, k) => { p.coul = t[k][1]; }); return ps; };
+  jeu.pieces = pieces(tours[0]); regrouper(); majRentre();
+  jeu.demo = { sol, i: 0, t0: performance.now() + 900, tours, tour: 0, pieces, fini: false };
+  const b = $('fin-demo'); b.hidden = false; b.textContent = traduire(cleFin);
+  b.onclick = () => { b.hidden = true; jeu.demo = null; jeu.fini = true; jeu.score = garde.score; bulle(null); fin(); };
+  majHud();
+}
+function avancerDemo(m) {
+  const d = jeu.demo; if (!d || d.fini || jeu.pause) return null;
+  if (d.i >= d.sol.length) { d.fini = true; bulle('demoFin'); return null; }
+  if (m < d.t0) return null;
+  const pas = d.sol[d.i], cote = pas[0] === '>', [f, l, c] = cote ? [pas[1]] : pas, k = jeu.pieces.findIndex((p) => !p.posee && p.f === f), a = Math.min(1, (m - d.t0) / 750);
+  if (a < 1) return { k, l, c, cote, a: a * a * (3 - 2 * a) };
+  if (cote) mettreDeCote(k); else poser(k, l, c);
+  d.i++; d.t0 = m + 950;
+  if (tourFini()) { jeu.attente = 0; d.tour++; if (d.tours[d.tour]) setTimeout(() => { if (jeu.demo === d) { const g = enAttente(); jeu.pieces = d.pieces(d.tours[d.tour]); if (g) jeu.pieces[3] = g; majRentre(); } }, 450); }
+  return null;
+}
+
+/* ---------- Écrans et fenêtres ---------- */
+const ETOILE = (pleine) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3l-6 3.3 1.3-6.7-5-4.7 6.8-.8z" fill="${pleine ? '#ffc931' : 'rgba(9,45,54,.28)'}" stroke="${pleine ? '#c98c06' : 'rgba(9,45,54,.35)'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+const etoilesHtml = (n) => [1, 2, 3].map((k) => ETOILE(k <= n)).join('');
+function montrer(e) { ecran = e; $('accueil').hidden = e !== 'accueil'; $('ecran-niveaux').hidden = e !== 'niveaux'; $('hud').hidden = e !== 'jeu'; if (e !== 'jeu') { numeroMinuteur++; bulle(null); $('fin-demo').hidden = true; } cadrer(); }
+function accueil() {
+  // Jamais d'écriture depuis l'écran titre : elle pourrait écraser une sauvegarde plus récente.
+  if (ecran === 'jeu') { garder(); sauver(); } jeu.mode = null; jeu.demo = null; jeu.pause = false; jeu.aide = false; fermerCarte(); montrer('accueil');
+  $('sous-libre').textContent = prog.record ? traduire('record', { n: nombre(prog.record) }) : traduire('sousOrdre');
+}
+let serieVue = 'boite', pageVue = 0;
+const PAR_PAGE = 20;
+function ecranNiveaux(fam = serieVue, page) {
+  if (ecran === 'jeu') { garder(); sauver(); } jeu.mode = null; jeu.demo = null; jeu.pause = false; jeu.aide = false; fermerCarte(); montrer('niveaux');
+  serieVue = fam; const S = SERIES[fam], pr = S.p, pages = Math.ceil(S.liste.length / PAR_PAGE);
+  pageVue = Math.max(0, Math.min(pages - 1, page == null ? Math.floor(((fam === 'boite' ? prog.reprise : pr.niveau) - 1) / PAR_PAGE) : page));
+  $('page').textContent = traduire('page', { n: pageVue + 1, total: pages }); $('b-prec').disabled = pageVue === 0; $('b-suiv').disabled = pageVue === pages - 1;
+  $('titre-serie').textContent = traduire(S.titre); $('texte-serie').textContent = traduire(S.texte);
+  $('total').textContent = sommeEtoiles(S) + ' / ' + S.liste.length * 3; $('total').setAttribute('aria-label', traduire('totalEtoiles', { n: sommeEtoiles(S), total: S.liste.length * 3 }));
+  $('liste').innerHTML = S.liste.slice(pageVue * PAR_PAGE, (pageVue + 1) * PAR_PAGE).map((_, i) => { const n = pageVue * PAR_PAGE + i + 1, ouvert = n <= pr.niveau, e = pr.etoiles[n - 1] || 0; return `<button class="niv${n === pr.niveau && !e ? ' actuel' : ''}" data-n="${n}" ${ouvert ? '' : 'disabled'}>${n}<span aria-hidden="true">${ouvert ? etoilesHtml(e) : ''}</span></button>`; }).join('');
+  $('liste').querySelectorAll('button').forEach((b) => { const n = +b.dataset.n; b.setAttribute('aria-label', b.disabled ? traduire('niveauFerme', { n }) : traduire('niveauEtoiles', { n, e: pr.etoiles[n - 1] || 0 })); b.onclick = () => { reveilSon(); SON.prendre(); jeu.aide = false; demarrerSerie(fam, n); }; });
+}
+function majHud() {
+  const niv = jeu.mode === 'niveau', bte = jeu.mode === 'boite';
+  $('outils').hidden = !niv || !!jeu.demo; $('ensuite').hidden = !niv || !!jeu.demo || jeu.tour >= jeu.file.length;
+  $('de-cote').hidden = !(jeu.mode === 'libre' || jeu.avecCote) || !!jeu.demo || !!enAttente();
+  $('b-annuler').disabled = !jeu.pile.length;
+  $('aide-clavier').textContent = traduire(niv && !jeu.avecCote ? 'clavier' : bte ? 'clavierBoite' : 'clavierLibre'); scene.setAttribute('aria-label', traduire(bte ? 'grilleBoite' : 'grille'));
+  if (niv || bte) { $('grand').textContent = traduire('niveauN', { n: jeu.numero }); $('petit').innerHTML = etoilesHtml(etoilesPossibles()); }
+  else { $('petit').textContent = traduire('record', { n: nombre(Math.max(prog.record, jeu.score)) }); }
+}
+function carte({ titre, gros, neuf, etoiles, texte, boutons }) {
+  const c = $('carte'); c.textContent = '';
+  const el = (nom, classe, txt) => { const e = document.createElement(nom); if (classe) e.className = classe; if (txt != null) e.textContent = txt; c.append(e); return e; };
+  el('h2', '', titre); if (gros != null) el('div', 'gros', gros); if (neuf) el('div', 'neuf', neuf);
+  if (etoiles != null) { const d = el('div', 'eto'); d.innerHTML = etoilesHtml(etoiles); [...d.children].forEach((s, i) => { s.classList.add('pose'); s.style.animationDelay = i * .16 + 's'; }); }
+  if (texte) el('p', '', texte);
+  const bs = el('div', 'bs');
+  for (const [cle, classe, f] of boutons) { const b = document.createElement('button'); b.className = 'b ' + classe; b.textContent = traduire(cle); b.onclick = () => { reveilSon(); SON.prendre(); f(); }; bs.append(b); }
+  $('voile').hidden = false; bs.firstChild.focus({ preventScroll: true });
+}
+function fermerCarte() { $('voile').hidden = true; jeu.pause = false; }
+function pause() {
+  if (ecran !== 'jeu' || !$('voile').hidden) return;
+  if (jeu.demo) { return; }
+  if (jeu.fini) return;
+  jeu.pause = true; prises = null; const m = jeu.mode, n = jeu.numero, fam = jeu.famille;
+  carte({ titre: traduire('pause'), boutons: [['reprendre', 'or', () => { fermerCarte(); scene.focus({ preventScroll: true }); }], ['recommencer', '', () => { if (m === 'libre') { garder(); demarrerLibre(); } else { if (m === 'boite') jeu.aide = false; demarrerSerie(fam, n, true); } }], ...(m === 'boite' ? [['solution', '', () => solutionBoite(n)]] : []), ...(fam ? [['niveaux', '', () => ecranNiveaux(fam)]] : []), ['accueil', '', accueil]] });
+}
+let minuteurBulle = 0;
+function bulle(cle, duree) { clearTimeout(minuteurBulle); const b = $('bulle'); b.hidden = !cle; if (!cle) return; b.textContent = traduire(cle); placerBulle(); if (duree) minuteurBulle = setTimeout(() => { b.hidden = true; if (jeu.tuto === 3) jeu.tuto = 0; }, duree); }
+// Tutoriel : la bulle est sur les rangées vides de la boîte. Sinon, à côté : elle ne cache aucune case.
+function placerBulle() {
+  const b = $('bulle'), s = b.style, col = V.bx - V.cadre;
+  s.width = ''; s.left = '50%'; s.fontSize = '';
+  if (jeu.tuto) { s.top = Math.round(V.by + V.T * .3) + 'px'; return; }
+  if (V.paysage) { s.width = Math.min(300, col - 24) + 'px'; s.left = col / 2 + 'px'; s.top = '20px'; if (col < 220) s.fontSize = '14px'; return; }
+  s.top = Math.max(6, V.by - V.cadre - 10 - b.offsetHeight) + 'px';
+}
+function voler(txt, x, y, classe = '', delai = 0) { const e = document.createElement('div'); e.className = 'vol ' + classe; e.textContent = txt; e.style.left = Math.max(60, Math.min(V.W - 60, x)) + 'px'; e.style.top = y + 'px'; e.style.animationDelay = delai + 'ms'; if (delai) e.style.opacity = 0; document.body.append(e); setTimeout(() => e.remove(), 1100 + delai); }
+
+/* ---------- Gestes ---------- */
+let prises = null;  // pièce tenue : { k, x, y, t0, doigt, cible }
+let clavier = null; // pièce choisie au clavier : { k, l, c }
+let retours = [];
+const tailleReserve = (F, k) => { if (V.tp) return V.tp; const s = V.slots[k]; if (k === 3) return Math.min(V.T * .56, s.w * .86 / F.w, s.h * .84 / F.h); return Math.min(V.T * .56, s.w * .88 / F.w, s.h * .8 / F.h, s.w * .88 / 4); };
+function placeReserve(k) { const F = FORMES[jeu.pieces[k].f], s = V.slots[k], t = tailleReserve(F, k); return { x: s.x + s.w / 2 - F.w * t / 2, y: s.y + s.h / 2 - F.h * t / 2, t }; }
+const versCote = (f) => { const F = FORMES[f], s = V.cote, t = tailleReserve(F, 3); return { x: s.x + s.w / 2 - F.w * t / 2, y: s.y + s.h / 2 - F.h * t / 2, t }; };
+const jouable = () => ecran === 'jeu' && !jeu.fini && !jeu.fige && !jeu.demo && !jeu.pause && !jeu.attente && $('voile').hidden;
+// Le doigt (ou la souris) est-il au-dessus de la place « de côté » ?
+const surCote = (p) => { const c = V.cote; if (!c || p.k > 2) return false;
+  // « Bon ordre » sur téléphone : la place touche la boîte ; le doigt, sous la pièce, y passe en visant le bas de la grille. On ne compte que sa moitié basse.
+  const haut = p.doigt && jeu.mode === 'niveau' && !V.paysage ? c.h * .47 : -4; return p.x > c.x - 12 && p.x < c.x + c.w + 12 && p.y > c.y + haut && p.y < c.y + c.h + 30; };
+function coinTenu(p) { const F = FORMES[jeu.pieces[p.k].f], T = V.T; return p.doigt && !surCote(p) ? { x: p.x - F.w * T / 2, y: p.y - F.h * T - T * 1.05 } : { x: p.x - F.w * T / 2, y: p.y - F.h * T / 2 }; }
+function chercherCible(p) { // la pose libre la plus proche, à moins de 0,8 case
+  const q = coinTenu(p), fx = (q.x - V.bx) / V.T, fy = (q.y - V.by) / V.T, [lo, hi] = bits(); let m = null, d = .8;
+  if (surCote(p)) return null;
+  for (const s of FORMES[jeu.pieces[p.k].f].poses) { const e = Math.hypot(s.l - fy, s.c - fx); if (e < d && libre(lo, hi, s)) { d = e; m = s; } }
+  return m;
+}
+scene.addEventListener('pointerdown', (e) => {
+  regard.x = e.clientX; regard.y = e.clientY; reveilSon();
+  if (!jouable() || prises) return;
+  const X = e.clientX, Y = e.clientY, doigt = e.pointerType !== 'mouse'; let k = -1, depuis = null, origine = null;
+  if (jeu.mode === 'boite') { // reprendre une pièce déjà posée
+    const l = Math.floor((Y - V.by) / V.T), c = Math.floor((X - V.bx) / V.T), v = l >= 0 && l < V.R && c >= 0 && c < V.C && jeu.g[l * 8 + c];
+    if (v && v[1] === 6) { SON.refus(); jeu.dernier = { id: v[0], t: performance.now() }; return; } // elle dort : elle sursaute, puis se rendort
+    if (v) { k = jeu.pieces.findIndex((p) => p.posee && p.gid === v[0]); const p = jeu.pieces[k]; origine = { l: p.l, c: p.c }; depuis = { x: V.bx + p.c * V.T, y: V.by + p.l * V.T, t: V.T }; retirer(k); garderBoite(); majHud(); }
+  }
+  if (k < 0) k = V.slots.findIndex((s, i) => X >= s.x && X < s.x + s.w && Y >= s.y - (V.tp ? 0 : 6) && Y < s.y + s.h + (V.tp || i === 3 ? 0 : 4) && jeu.pieces[i] && !jeu.pieces[i].posee);
+  if (k < 0) return;
+  e.preventDefault(); clavier = null; scene.focus({ preventScroll: true });
+  prises = { k, x: X, y: Y, x0: X, y0: Y, t0: performance.now(), doigt, pid: e.pointerId, depuis, origine };
+  try { scene.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà parti */ }
+  SON.prendre();
+});
+scene.addEventListener('pointermove', (e) => { regard.x = e.clientX; regard.y = e.clientY; if (prises && e.pointerId === prises.pid) { prises.x = e.clientX; prises.y = e.clientY; if (Math.hypot(prises.x - prises.x0, prises.y - prises.y0) > 9) prises.bouge = true; prises.cible = prises.bouge ? chercherCible(prises) : null; } });
+function lacher(e, annule) {
+  if (!prises || e.pointerId !== prises.pid) return;
+  const p = prises; prises = null;
+  if (!jouable()) return;
+  p.x = e.clientX || p.x; p.y = e.clientY || p.y;
+  // Un simple toucher ne pose rien : une pièce de la boîte retourne sur la table.
+  const o = p.origine;
+  if (annule && o) { installer(p.k, o.l, o.c); regrouper(); garderBoite(); majHud(); return; }
+  const cible = annule || !p.bouge ? null : chercherCible(p);
+  if (cible) { if (o && o.l === cible.l && o.c === cible.c) jeu.poses--; poser(p.k, cible.l, cible.c); }
+  else if (!annule && p.bouge && surCote(p)) { const q = coinTenu(p); mettreDeCote(p.k, q.x, q.y); }
+  else if (o) { const q = p.bouge ? coinTenu(p) : p.depuis; retours.push({ k: p.k, x: q.x, y: q.y, t0: performance.now() }); SON.prendre(); }
+  else { const q = coinTenu(p); retours.push({ k: p.k, x: q.x, y: q.y, t0: performance.now() }); if (!annule && performance.now() - p.t0 > 250) SON.refus(); }
+}
+scene.addEventListener('pointerup', (e) => lacher(e, false));
+scene.addEventListener('pointercancel', (e) => lacher(e, true));
+addEventListener('contextmenu', (e) => { if (e.target === scene) e.preventDefault(); });
+function choisir(k) { if (!jeu.pieces[k] || jeu.pieces[k].posee) return; const F = FORMES[jeu.pieces[k].f], [lo, hi] = bits(), v = F.poses.find((s) => libre(lo, hi, s)); clavier = { k, l: v ? v.l : 0, c: v ? v.c : 0 }; prises = null; SON.prendre(); }
+addEventListener('keydown', (e) => {
+  if (ecran !== 'jeu' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); if (jeu.pause) fermerCarte(); else pause(); return; }
+  if (!jouable()) return;
+  if (e.target instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) return;
+  const chiffre = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (chiffre) { e.preventDefault(); reveilSon(); choisir(+chiffre[1] - 1); return; }
+  if (e.code === 'KeyC' && clavier && V.cote) { e.preventDefault(); const k = clavier.k; clavier = null; if (k < 3) mettreDeCote(k); return; }
+  if (e.code === 'KeyN') { e.preventDefault(); reveilSon(); const n = jeu.pieces.length, d = clavier ? clavier.k + 1 : 0; for (let i = 0; i < n; i++) if (!jeu.pieces[(d + i) % n].posee) { choisir((d + i) % n); break; } return; }
+  if (e.code === 'Backspace' && jeu.mode === 'boite') { e.preventDefault(); clavier = null; const ks = jeu.pieces.map((p, k) => k).filter((k) => jeu.pieces[k].posee).sort((a, b) => jeu.pieces[b].gid - jeu.pieces[a].gid); if (ks.length) { retirer(ks[0]); garderBoite(); majHud(); SON.prendre(); } return; }
+  if ((e.code === 'KeyU' || e.code === 'KeyZ' || e.code === 'Backspace') && jeu.mode === 'niveau') { e.preventDefault(); annuler(); return; }
+  const dir = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.code];
+  if (dir) { e.preventDefault(); reveilSon(); if (!clavier) { choisir(jeu.pieces.findIndex((p) => !p.posee)); return; } const F = FORMES[jeu.pieces[clavier.k].f]; clavier.l = Math.max(0, Math.min(V.R - F.h, clavier.l + dir[0])); clavier.c = Math.max(0, Math.min(V.C - F.w, clavier.c + dir[1])); return; }
+  if ((e.code === 'Enter' || e.code === 'Space') && clavier) { e.preventDefault(); const [lo, hi] = bits(), s = FORMES[jeu.pieces[clavier.k].f].poses.find((q) => q.l === clavier.l && q.c === clavier.c); if (s && libre(lo, hi, s)) { const k = clavier.k; clavier = null; poser(k, s.l, s.c); } else SON.refus(); }
+});
+
+/* ---------- Image par image ---------- */
+function poils(x, y, coul, n, force = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = (40 + Math.random() * 130) * force; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * force, a, w: (Math.random() - .5) * 9, t: 0, d: .5 + Math.random() * .6, c: COULEURS[coul][Math.floor(Math.random() * 3)], s: V.T * (.1 + Math.random() * .12) }); } if (fx.length > 420) fx.splice(0, fx.length - 420); }
+const UN = [[0, 0]];
+function cadreRond(x, X, Y, w, h, r) { x.beginPath(); rectRond(x, X, Y, w, h, r); }
+function dessinerBoite(x) {
+  const { T, bx, by, cadre, C, R } = V, w = C * T, h = R * T, mur = (l, c) => l < 0 || c < 0 || l >= R || c >= C || (jeu.trou && jeu.trou[l * 8 + c]);
+  x.fillStyle = 'rgba(3,28,34,.45)'; cadreRond(x, bx - cadre + T * .08, by - cadre + T * .2, w + 2 * cadre, h + 2 * cadre, T * .5); x.fill();
+  x.fillStyle = '#d9bd84'; cadreRond(x, bx - cadre, by - cadre + T * .08, w + 2 * cadre, h + 2 * cadre, T * .5); x.fill();
+  x.fillStyle = '#fbeed3'; cadreRond(x, bx - cadre, by - cadre, w + 2 * cadre, h + 2 * cadre, T * .5); x.fill();
+  if (!jeu.trou) { x.fillStyle = '#082a32'; cadreRond(x, bx - 3, by - 3, w + 6, h + 6, T * .28); x.fill(); }
+  else { x.fillStyle = '#082a32'; for (let l = 0; l < R; l++) for (let c = 0; c < C; c++) if (!mur(l, c)) x.fillRect(bx + c * T - 3, by + l * T - 3, T + 6, T + 6); }
+  for (let l = 0; l < R; l++) for (let c = 0; c < C; c++) {
+    if (mur(l, c)) continue;
+    x.fillStyle = (l + c) % 2 ? '#11434d' : '#134a55'; cadreRond(x, bx + c * T + 1.5, by + l * T + 1.5, T - 3, T - 3, T * .2); x.fill();
+    if (mur(l - 1, c)) { x.fillStyle = 'rgba(2,18,23,.35)'; const g = !jeu.trou && c === 0 ? T * .2 : 0, d = !jeu.trou && c === C - 1 ? T * .2 : 0; x.fillRect(bx + c * T + g, by + l * T, T - g - d, T * .13); }
+  }
+}
+function dessinerReserve(x) {
+  const r = V.res, T = V.T;
+  x.fillStyle = 'rgba(3,28,34,.34)'; cadreRond(x, r.x, r.y, r.w, r.h, T * .5); x.fill();
+  x.strokeStyle = 'rgba(251,238,211,.28)'; x.lineWidth = 2; x.setLineDash([T * .16, T * .16]); x.lineCap = 'round'; cadreRond(x, r.x + 6, r.y + 6, r.w - 12, r.h - 12, T * .4); x.stroke(); x.setLineDash([]);
+  const c = V.cote; if (!c || (jeu.demo && !jeu.avecCote)) return; // la place « de côté » : un coussin
+  const actif = prises && prises.bouge && surCote(prises), mot = $('de-cote').style, op = actif ? '0' : ''; if (mot.opacity !== op) mot.opacity = op;
+  x.fillStyle = 'rgba(3,28,34,.4)'; cadreRond(x, c.x, c.y + 4, c.w, c.h, Math.min(T * .5, c.h / 2)); x.fill();
+  x.fillStyle = actif ? '#ffc931' : '#1f8593'; cadreRond(x, c.x, c.y, c.w, c.h - 2, Math.min(T * .5, c.h / 2)); x.fill();
+  x.strokeStyle = actif ? '#fff' : 'rgba(251,238,211,.45)'; x.lineWidth = 2; cadreRond(x, c.x + 5, c.y + 5, c.w - 10, c.h - 12, Math.min(T * .4, c.h / 2 - 6)); x.stroke();
+}
+// Un tas de bêtes bien rangées, avec un trou en forme de T dans les deux premières rangées (colonne t0).
+function empiler(cols, tr, t0, graine) {
+  const rnd = hasard(graine), g = Array.from({ length: tr + 1 }, () => Array(cols).fill(-1)), betes = [];
+  g[0][t0] = g[0][t0 + 1] = g[0][t0 + 2] = g[1][t0 + 1] = 99;
+  for (let l = 0; l <= tr; l++) for (let c = 0; c < cols; c++) {
+    if (g[l][c] !== -1) continue; const cs = [[l, c]], id = betes.length; g[l][c] = id; const but = 3 + Math.floor(rnd() * 3);
+    for (let e = 0; e < 16 && cs.length < but; e++) { const q = cs[Math.floor(rnd() * cs.length)], [a, b] = [[0, 1], [1, 0], [0, -1]][Math.floor(rnd() * 3)], L = q[0] + a, C = q[1] + b; if (L > tr || C < 0 || C >= cols || g[L][C] !== -1) continue; g[L][C] = id; cs.push([L, C]); }
+    const pris = new Set(); for (const [L, C] of cs) for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = g[L + a] && g[L + a][C + b]; if (v >= 0 && v !== 99 && v !== id) pris.add(betes[v] && betes[v].coul); if (v === 99) pris.add(2); }
+    const ch = [0, 1, 3, 4, 5, 2].filter((k) => !pris.has(k)), l0 = Math.min(...cs.map((q) => q[0])), c0 = Math.min(...cs.map((q) => q[1]));
+    betes.push({ coul: ch[Math.floor(rnd() * ch.length)] || 0, l: l0, c: c0, cases: cs.map((q) => [q[0] - l0, q[1] - c0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) });
+  }
+  return betes;
+}
+function dessinerMur(m) { // accueil : le tas, et la dernière pièce au-dessus de son trou
+  const { W, H } = V, haut = $('boutons-accueil').getBoundingClientRect().bottom + 14;
+  if (!mur || Math.abs(mur.haut - haut) > 2) {
+    const S = Math.round(Math.max(34, Math.min(W / 5.6, (H - haut) / 4.75))), cols = Math.ceil(W / S) + 2, t0 = Math.floor(cols / 2) - 1;
+    mur = { haut, S, x0: W / 2 - (t0 + 1.5) * S, y0: haut + 1.45 * S, t0, betes: empiler(cols, Math.max(3, Math.ceil((H - haut) / S) - 1), t0, cols * 31 + 9) };
+  }
+  const { S, x0, y0, t0, betes } = mur, b = DOUX ? .5 : (Math.sin(m / 620) + 1) / 2;
+  ctx.fillStyle = '#082a32'; ctx.fillRect(0, y0 + S * .15, W, H);
+  betes.forEach((q, i) => bete(ctx, q.cases, q.coul, x0 + q.c * S, y0 + q.l * S, S, i * 7 + 1, 'content', m));
+  bete(ctx, FORMES.t2.cases, 2, x0 + t0 * S, y0 - S * (.62 + b * .42), S, 3, 'oh', m);
+}
+function main(x, X, Y, T) { // la main du tutoriel
+  x.save(); x.translate(X, Y); x.scale(T / 40, T / 40); x.lineJoin = x.lineCap = 'round'; x.fillStyle = '#fff'; x.strokeStyle = '#17333a'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(-4, 2); x.quadraticCurveTo(0, -5, 5, 1); x.lineTo(7, 17); x.quadraticCurveTo(13, 14, 16, 19); x.quadraticCurveTo(22, 17, 24, 23); x.quadraticCurveTo(31, 23, 30, 31); x.lineTo(28, 44); x.lineTo(8, 46); x.lineTo(-8, 31); x.quadraticCurveTo(-9, 24, -2, 26); x.closePath(); x.fill(); x.stroke(); x.restore();
+}
+function dessinerPartie(m, dt) {
+  const x = ctx, { T, bx, by } = V;
+  if (jeu.attente && m >= jeu.attente && !jeu.pause) { jeu.attente = 0; nouveauTour(); if (jeu.mode === 'libre') garder(); majHud(); verifierBlocage(500); if (jeu.mode === 'libre' && !prog.vuCote && jeu.tour >= 3 && !jeu.tuto) { prog.vuCote = true; sauver(); bulle('tutoCote', 7000); } }
+  const mvt = avancerDemo(m);
+  x.save();
+  if (m < secousse) x.translate(Math.sin(m * .09) * 3, Math.cos(m * .11) * 3);
+  dessinerBoite(x); dessinerReserve(x);
+  // Pièce tenue (doigt, souris ou clavier) et sa cible
+  let tenue = null, cible = null;
+  if (prises) { cible = prises.cible; const q = coinTenu(prises), d = prises.depuis || placeReserve(prises.k), a = Math.min(1, (m - prises.t0) / 110); tenue = { k: prises.k, x: d.x + (q.x - d.x) * a, y: d.y + (q.y - d.y) * a, t: d.t + (T - d.t) * a }; }
+  else if (clavier) { const [lo, hi] = bits(), s = FORMES[jeu.pieces[clavier.k].f].poses.find((q) => q.l === clavier.l && q.c === clavier.c); cible = libre(lo, hi, s) ? s : null; tenue = { k: clavier.k, x: bx + clavier.c * T - T * .06, y: by + clavier.l * T - T * .2, t: T, a: cible ? 1 : .6 }; }
+  else if (mvt && mvt.cote) { const d = placeReserve(mvt.k), z = versCote(jeu.pieces[mvt.k].f); tenue = { k: mvt.k, x: d.x + (z.x - d.x) * mvt.a, y: d.y + (z.y - d.y) * mvt.a, t: d.t + (z.t - d.t) * mvt.a }; }
+  else if (mvt) { const d = placeReserve(mvt.k); tenue = { k: mvt.k, x: d.x + (bx + mvt.c * T - d.x) * mvt.a, y: d.y + (by + mvt.l * T - d.y) * mvt.a, t: d.t + (T - d.t) * mvt.a }; }
+  if (tenue) { regard.x = tenue.x + tenue.t; regard.y = tenue.y + tenue.t; }
+  // Bêtes posées
+  const triste = jeu.fini && !jeu.demo && jeu.pieces.some((p) => !p.posee);
+  for (const q of jeu.comps) {
+    let py = by + q.l * T, t = T, px = bx + q.c * T;
+    if (jeu.dernier && jeu.dernier.id === q.id && !DOUX) { const a = (m - jeu.dernier.t) / 260; if (a < 1) { py -= Math.sin((1 - a) * Math.PI) * T * .09; } }
+    bete(x, q.cases, q.coul, px, py, t, q.id * 13, q.coul === 6 ? 'dort' : triste ? 'triste' : tenue ? 'oh' : 'content', m);
+  }
+  // Cible : silhouette, et lignes qui vont disparaître
+  if (cible && tenue) {
+    const p = jeu.pieces[tenue.k], F = FORMES[p.f], [lo, hi] = bits(), r = effacer(lo | cible.lo, hi | cible.hi), li = r.lignes, co = r.colonnes, n = jeu.mode === 'boite' ? 0 : r.n;
+    for (const [a, b] of F.cases) { x.fillStyle = 'rgba(255,255,255,.2)'; cadreRond(x, bx + (cible.c + b) * T + 1.5, by + (cible.l + a) * T + 1.5, T - 3, T - 3, T * .2); x.fill(); }
+    if (!clavier) dessiner(x, F.cases, p.coul, bx + cible.c * T, by + cible.l * T, T, .5);
+    if (n) for (let i = 0; i < 64; i++) { const l = i >> 3, c = i & 7; if (!(li >> l & 1) && !(co >> c & 1) || !jeu.g[i]) continue; const o = DOUX ? 0 : Math.sin(m / 60 + i * 1.7) * T * .025; dessiner(x, UN, p.coul, bx + c * T + o, by + l * T, T); }
+  }
+  // Cases qui partent en poils
+  for (let i = partants.length - 1; i >= 0; i--) { const q = partants[i], a = (m - q.t0) / 190; if (a >= 1) { poils(bx + (q.c + .5) * T, by + (q.l + .5) * T, q.coul, DOUX ? 2 : 7); partants.splice(i, 1); continue; } const s = a < 0 ? 1 : 1 + a * .28; x.save(); x.translate(bx + (q.c + .5) * T, by + (q.l + .5) * T); x.scale(s, s); dessiner(x, UN, q.coul, -T / 2, -T / 2, T, a > .6 ? 1 - (a - .6) * 2 : 1); x.restore(); }
+  for (let i = eclats.length - 1; i >= 0; i--) { const e = eclats[i], a = (m - e.t0) / 380; if (a >= 1) { eclats.splice(i, 1); continue; } x.fillStyle = `rgba(255,250,225,${.75 * (1 - a)})`; const ep = T * (1 - a * .75); if (e.l != null) x.fillRect(bx, by + (e.l + .5) * T - ep / 2, 8 * T, ep); else x.fillRect(bx + (e.c + .5) * T - ep / 2, by, ep, 8 * T); }
+  // Réserve
+  jeu.pieces.forEach((p, k) => {
+    if (p.posee || (tenue && tenue.k === k)) return;
+    const F = FORMES[p.f], d = placeReserve(k), a = Math.max(0, Math.min(1, (m - p.t0) / 260)), r = retours.find((q) => q.k === k);
+    let X = d.x, Y = d.y, t = d.t;
+    if (r) { const b = Math.min(1, (m - r.t0) / 170), e = 1 - (1 - b) * (1 - b); X = r.x + (d.x - r.x) * e; Y = r.y + (d.y - r.y) * e; t = T + (d.t - T) * e; if (b >= 1) retours = retours.filter((q) => q !== r); }
+    if (a <= 0) return;
+    const s = DOUX ? 1 : a < 1 ? .3 + .7 * (1 + 1.6 * Math.pow(a - 1, 3) + .6 * Math.pow(a - 1, 2)) : 1;
+    x.save(); x.translate(X + F.w * t / 2, Y + F.h * t / 2); x.scale(s * t / d.t, s * t / d.t);
+    regard.x -= X + F.w * t / 2; regard.y -= Y + F.h * t / 2;
+    bete(x, F.cases, p.coul, -F.w * d.t / 2, -F.h * d.t / 2, d.t, p.graine, p.rentre ? 'content' : 'triste', m, p.rentre ? 1 : .42);
+    regard.x += X + F.w * t / 2; regard.y += Y + F.h * t / 2; x.restore();
+  });
+  // Tours suivants, en petit (casse-tête)
+  if (jeu.mode === 'niveau' && !jeu.demo && jeu.tour < jeu.file.length) {
+    const reste = jeu.file.slice(jeu.tour), z = V.mini, ids = reste.flat(), ecart = .8, larg = ids.reduce((s, f) => s + FORMES[f].w + ecart, 0) + (reste.length - 1) * 1.4 - ecart, t = Math.floor(Math.min(z.h / 3, z.w / larg, 18) * 2) / 2;
+    let X = z.x + z.w / 2 - larg * t / 2;
+    reste.forEach((tour, i) => { if (i) { x.fillStyle = 'rgba(251,238,211,.45)'; x.fillRect(X + .3 * t, z.y, 2, z.h); X += 1.4 * t; } for (const f of tour) { const F = FORMES[f]; for (const [a, b] of F.cases) { x.fillStyle = '#fbeed3'; cadreRond(x, X + b * t + .5, z.y + z.h / 2 - F.h * t / 2 + a * t + .5, t - 1, t - 1, t * .25); x.fill(); } X += (F.w + ecart) * t; } });
+  }
+  if (tenue) { const p = jeu.pieces[tenue.k], F = FORMES[p.f], s = tenue.t / T; x.save(); x.translate(tenue.x, tenue.y); x.scale(s, s); regard.x = V.W / 2; regard.y = by + V.R / 2 * T; const rx = regard.x, ry = regard.y; regard.x -= tenue.x; regard.y -= tenue.y; x.globalAlpha = 1; bete(x, F.cases, p.coul, 0, 0, T, p.graine, 'oh', m, tenue.a || 1); regard.x = rx; regard.y = ry; x.restore(); }
+  // Tutoriel : la main montre le geste
+  if (jeu.guide && !prises && !clavier && !jeu.fini && jeu.pieces[jeu.guide.k] && !jeu.pieces[jeu.guide.k].posee) {
+    const g = jeu.guide, p = jeu.pieces[g.k], F = FORMES[p.f], d = placeReserve(g.k), z = g.cote ? versCote(p.f) : { x: bx + g.c * T, y: by + g.l * T, t: T }, a = (m % 2200) / 2200, u = Math.min(1, Math.max(0, (a - .15) / .55)), e = u * u * (3 - 2 * u), X = d.x + (z.x - d.x) * e, Y = d.y + (z.y - d.y) * e, t = d.t + (z.t - d.t) * e;
+    if (a < .9) { if (u > 0) { x.save(); x.translate(X, Y); x.scale(t / T, t / T); dessiner(x, F.cases, p.coul, 0, 0, T, .6); x.restore(); } main(x, X + F.w * t / 2, Y + F.h * t / 2, Math.min(T, 56)); }
+  }
+  x.restore();
+  // Compteur de points
+  if (jeu.mode === 'libre') { jeu.vu += Math.max(1, (jeu.score - jeu.vu) * Math.min(1, dt * 7)); if (jeu.vu > jeu.score) jeu.vu = jeu.score; const s = nombre(Math.round(jeu.vu)); if ($('grand').textContent !== s) $('grand').textContent = s; }
+}
+let avant = 0;
+function boucle(m) {
+  requestAnimationFrame(boucle);
+  if (document.hidden) return;
+  const dt = Math.min(.05, (m - avant) / 1000 || 0); avant = m;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, V.W, V.H);
+  if (ecran === 'accueil') dessinerMur(m); else if (ecran === 'jeu') dessinerPartie(m, dt);
+  for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; p.t += dt; if (p.t > p.d) { fx.splice(i, 1); continue; } p.vy += 190 * dt; p.vx *= .97; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; ctx.globalAlpha = 1 - p.t / p.d; ctx.strokeStyle = p.c; ctx.lineWidth = p.s * .32; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x - Math.cos(p.a) * p.s, p.y - Math.sin(p.a) * p.s); ctx.quadraticCurveTo(p.x + Math.sin(p.a) * p.s * .6, p.y - Math.cos(p.a) * p.s * .6, p.x + Math.cos(p.a) * p.s, p.y + Math.sin(p.a) * p.s); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- Branchements ---------- */
+prog.ancienRecord = prog.record;
+$('b-jouer').onclick = () => {
+  reveilSon(); SON.prendre();
+  JEL_SAVE.reprise({ jeu: JEU, onContinuer: (d) => demarrerBoite(Math.max(1, Math.min(BOITES.length, d.niveau))), onNouvelle: () => { if (prog.boite.niveau > 1) ecranNiveaux('boite', 0); else demarrerBoite(1); }, onEffacer: () => { relire(); prog.ancienRecord = 0; accueil(); } });
+};
+$('b-libre').onclick = () => {
+  reveilSon(); SON.prendre();
+  if (!prog.partie) { demarrerLibre(); return; }
+  carte({ titre: traduire('sansFin'), gros: nombre(prog.partie.score), boutons: [['reprendre', 'or', () => demarrerLibre(prog.partie)], ['recommencer', '', () => demarrerLibre()], ['accueil', '', fermerCarte]] });
+};
+$('b-prec').onclick = () => { SON.prendre(); ecranNiveaux(serieVue, pageVue - 1); };
+$('b-suiv').onclick = () => { SON.prendre(); ecranNiveaux(serieVue, pageVue + 1); };
+$('b-ordre').onclick = () => { reveilSon(); SON.prendre(); ecranNiveaux('ordre'); };
+$('b-retour').onclick = () => { SON.prendre(); accueil(); };
+$('b-pause').onclick = () => { if (jeu.demo) { $('fin-demo').click(); return; } pause(); };
+$('b-annuler').onclick = annuler;
+$('b-recommencer').onclick = () => { if (jeu.mode === 'niveau') { numeroMinuteur++; demarrerNiveau(jeu.numero); } };
+document.querySelectorAll('.bt-son').forEach((b) => { b.onclick = () => { prog.muet = !prog.muet; majSon(); JEL_SAVE.save(JEU, { options: { muet: prog.muet } }); if (!prog.muet) { reveilSon(); SON.tour(); } }; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+JEL_SAVE.surFermeture(() => { if (ecran === 'jeu' && jeu.mode) { garder(); garderBoite(); sauver(); } });
+let attenteCadre = 0;
+addEventListener('resize', () => { cancelAnimationFrame(attenteCadre); attenteCadre = requestAnimationFrame(cadrer); });
+
+/* ---------- Affiche du jeu (jaquette), images de sa page, essai automatique ---------- */
+// L'affiche : la grande bête jaune plonge vers son trou, tout le tas la regarde arriver.
+function dessinerAffiche() {
+  for (const e of document.querySelectorAll('main, section, #hud, .jel-langue, jel-langue')) e.style.display = 'none';
+  let tas = null;
+  const peindre = (m) => {
+    requestAnimationFrame(peindre);
+    if (V.W !== innerWidth || V.H !== innerHeight || !tas) { ecran = 'affiche'; cadrer(); tas = null; }
+    const { W, H } = V, x = ctx, u = Math.min(W / 600, H / 800), S = Math.round(112 * u), y0 = H * .6;
+    if (!tas) { const cols = Math.ceil(W / S) + 4, t0 = Math.floor(cols / 2) - 1; tas = { t0, x0: W / 2 - (t0 + 1.5) * S, betes: empiler(cols, Math.ceil((H - y0) / S), t0, 23) }; }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    // Lumière chaude qui tombe d'en haut à gauche
+    let g = x.createRadialGradient(W * .3, -H * .05, 0, W * .3, -H * .05, H * .95); g.addColorStop(0, 'rgba(255,240,190,.85)'); g.addColorStop(.35, 'rgba(255,225,150,.34)'); g.addColorStop(1, 'rgba(255,225,150,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.save(); x.translate(W * .26, -H * .08);
+    for (let i = 0; i < 7; i++) { const a = .55 + i * .2, l = H * 1.3, w = .035 + (i % 3) * .02; x.fillStyle = 'rgba(255,244,205,.13)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - w) * l, Math.sin(a - w) * l); x.lineTo(Math.cos(a + w) * l, Math.sin(a + w) * l); x.fill(); }
+    x.restore();
+    // Le tas, avec le trou qui attend sa pièce
+    const hx = W * .5, hy = H * .33 + Math.sin(m / 500) * 5 * u;
+    regard.x = hx; regard.y = hy; x.fillStyle = '#06222a'; x.fillRect(0, y0 + S * .12, W, H);
+    g = x.createRadialGradient(W / 2, y0 + S * .7, 0, W / 2, y0 + S * .7, S * 1.9); g.addColorStop(0, 'rgba(255,214,90,.75)'); g.addColorStop(1, 'rgba(255,214,90,0)'); x.fillStyle = g; x.fillRect(W / 2 - 2 * S, y0 + S * .12, 4 * S, 2 * S);
+    tas.betes.forEach((q, i) => bete(x, q.cases, q.coul, tas.x0 + q.c * S, y0 + q.l * S, S, i * 7 + 1, i % 3 ? 'content' : 'oh', 1000));
+    // Poils au vent derrière la plongeuse
+    const rnd = hasard(9); x.lineCap = 'round';
+    for (let i = 0; i < 34; i++) { const a = hx + (rnd() - .5) * 470 * u, b = hy - (90 + rnd() * 190) * u, l = (14 + rnd() * 40) * u; x.strokeStyle = COULEURS[2][Math.floor(rnd() * 3)]; x.globalAlpha = .35 + rnd() * .5; x.lineWidth = (3 + rnd() * 4) * u; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 9 * u, b - l * .5, a + 2 * u, b - l); x.stroke(); }
+    x.globalAlpha = 1;
+    // L'héroïne
+    const T = Math.round(168 * u); x.save(); x.translate(hx, hy); x.rotate(-.1);
+    x.shadowColor = 'rgba(3,24,30,.55)'; x.shadowBlur = 34 * u; x.shadowOffsetY = 26 * u; dessiner(x, FORMES.t2.cases, 2, -1.5 * T, -T, T); x.shadowColor = 'transparent';
+    regard.x = 0; regard.y = 900; yeux(x, 0, -T * .5, T * 1.75, 3, 'oh', 1000); x.restore();
+    // Premier plan : deux grandes bêtes coupées par les bords, qui regardent aussi
+    const P = Math.round(178 * u); regard.x = hx; regard.y = hy; 
+    for (const [f, coul, X, Y, h] of [['a3', 5, -P * .5, H - P * 1.42, 'oh'], ['a4', 1, W - P * 1.45, H - P * 1.3, 'content']]) {
+      x.shadowColor = 'rgba(3,24,30,.6)'; x.shadowBlur = 30 * u; dessiner(x, FORMES[f].cases, coul, X, Y, P); x.shadowColor = 'transparent'; bete(x, FORMES[f].cases, coul, X, Y, P, 5, h, 1000);
+    }
+    g = x.createLinearGradient(0, H * .74, 0, H); g.addColorStop(0, 'rgba(4,26,33,0)'); g.addColorStop(1, 'rgba(4,26,33,.35)'); x.fillStyle = g; x.fillRect(0, H * .74, W, H * .26);
+  };
+  requestAnimationFrame(peindre);
+}
+// Une pièce tenue juste au-dessus de sa place, comme par un joueur.
+function tenir(f, l, c) {
+  const k = jeu.pieces.findIndex((p) => !p.posee && p.f === f), F = FORMES[f], s = F.poses.find((q) => q.l === l && q.c === c), x = V.bx + (c + F.w / 2 + .2) * V.T, y = V.by + (l + F.h / 2 - .26) * V.T;
+  jeu.pieces.forEach((p) => { p.t0 = -1e4; }); prises = { k, x, y, x0: 0, y0: 0, t0: -1e4, doigt: false, bouge: true, cible: s, pid: -1 };
+}
+function ouvrirApercu(n) {
+  if (n === 2) { // partie sans fin, une ligne et une colonne sur le point de partir
+    Object.assign(jeu, { mode: 'libre', famille: null, trou: null, avecCote: false, fini: false, tour: 14, score: 486, vu: 486, serie: 1, pile: [], pieces: [] }); prog.record = 812; prog.vuTuto = prog.vuCote = true;
+    const m = ['..##...#', '.###...#', '##.....#', '###.##.#', '####....', '##.##..#', '.#..##.#', '....##.#'];
+    jeu.g = habiller([...m.join('')].map((c) => c === '#'), 12); jeu.pieces = creerPieces(['h4', 't3', 'l1', 'o4']); jeu.pieces.forEach((p, i) => { p.coul = [2, 1, 5, 4][i]; }); majRentre(); entrerEnJeu(); tenir('h4', 4, 4);
+  } else {
+    const niveau = n === 1 ? 7 : 50, poses = n === 1 ? 2 : 4, [, sol, o = {}] = BOITES[niveau - 1], reste = sol.filter((_, k) => !(o.d || []).includes(k));
+    demarrerBoite(niveau, true); for (const [f, l, c] of reste.slice(0, poses)) installer(jeu.pieces.findIndex((p) => !p.posee && p.f === f), l, c);
+    jeu.poses = poses; regrouper(); majHud(); tenir(...reste[poses]);
+  }
+  jeu.fige = true;
+}
+// Essai automatique : joue la solution du niveau n avec les fonctions du doigt, une action par seconde environ.
+function essayer(n) {
+  const b = n <= BOITES.length, [, , sol0, , ] = b ? [] : NIVEAUX[n - 1 - BOITES.length], [, sol1, o = {}] = b ? BOITES[n - 1] : [], sol = b ? sol1.filter((_, k) => !(o.d || []).includes(k)) : sol0;
+  if (b) demarrerBoite(n, true); else demarrerNiveau(n - BOITES.length);
+  let i = 0;
+  const jouer = () => {
+    if (i >= sol.length || jeu.fini) return;
+    if (jouable()) { const s = sol[i++], cote = s[0] === '>', k = jeu.pieces.findIndex((p) => !p.posee && p.f === (cote ? s[1] : s[0])); if (cote) mettreDeCote(k); else poser(k, s[1], s[2]); }
+    setTimeout(jouer, 900);
+  };
+  setTimeout(jouer, 900);
+}
+
+majSon();
+if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
+requestAnimationFrame(boucle);
+if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU); return; }
+if (window.JEL_ESSAI) { essayer(window.JEL_ESSAI); return; }
+accueil();
+
+})();
+</script>
+</body>
+</html>

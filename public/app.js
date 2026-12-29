@@ -24,7 +24,8 @@
 //   l'appareil) : posé sur toute carte « a.carte » de la page par
 //   profil-pastille.js (marquerTermines de profil.js), y compris celles créées ici.
 // - Première ligne (« vitrine »), sans tenir compte des filtres, en deux moitiés :
-//   - à gauche, les Nouveautés : les NOUVEAUTES_NOMBRE derniers jeux ajoutés,
+//   - à gauche, les Nouveautés : les NOUVEAUTES_NOMBRE derniers jeux ajoutés ou
+//     repris (« remis », dès que ce jour est arrivé : dateNouveaute de taxonomie.js),
 //     jeux pour adolescents compris (choix du propriétaire, 21 novembre 2026 :
 //     on les voit arriver), aussi hors connexion ;
 //   - à droite, les Tendances : TENDANCES_NOMBRE jeux parmi les plus joués des
@@ -48,7 +49,7 @@
 
 import { votesEnAttente, envoyerEnAttente, mesVotes, monVote, voter } from './votes.js';
 import { activerHorsLigne, jeuxHorsLigne } from './hors-ligne.js';
-import { GENRES, UNIVERS, IDS_GENRES, IDS_UNIVERS, ID_AUTRE, TRANCHES_AGE, trancheDeAge, pourAdos, ordreAffichage } from './taxonomie.js';
+import { GENRES, UNIVERS, IDS_GENRES, IDS_UNIVERS, ID_AUTRE, TRANCHES_AGE, trancheDeAge, pourAdos, ordreAffichage, dateNouveaute, parNouveaute } from './taxonomie.js';
 import { urlJeu, urlLanceur } from './chemins.js';
 import {
   t, getLang, demarrerLangue, surChangementLangue, majSeo,
@@ -146,8 +147,9 @@ function joursDepuis(dateIso) {
   return (Date.now() - t) / 86400000;
 }
 
+// Jeu ajouté, ou repris (« remis »), depuis moins de NOUVEAU_JOURS jours.
 function estNouveau(jeu) {
-  return joursDepuis(jeu.added) < NOUVEAU_JOURS;
+  return joursDepuis(dateNouveaute(jeu)) < NOUVEAU_JOURS;
 }
 
 const nomAge = (tranche) => t(`age.${tranche.id}`);
@@ -172,9 +174,10 @@ function estArchive(jeu) {
 
 // --- Tri ---------------------------------------------------------------------
 
-// Départage final par le titre français : le même ordre dans toutes les langues.
+// Nouveautés d'abord, jeux repris compris (parNouveaute de taxonomie.js). Départage final
+// par le titre français : le même ordre dans toutes les langues.
 function parDate(a, b) {
-  return String(b.added).localeCompare(String(a.added)) || a.title.localeCompare(b.title, 'fr');
+  return parNouveaute(a, b) || a.title.localeCompare(b.title, 'fr');
 }
 
 // Âge minimum conseillé (« 6+ » → 6) ; illisible : en dernier.
@@ -485,7 +488,7 @@ function afficherVitrine() {
   const ordre = (jeu) => hachage(`${GRAINE_VITRINE}|${jeu.id}`);
   const nouveautes = etat.jeux
     .filter((jeu) => !estArchive(jeu)) // jeux 13+ compris (pourAdos : Tendances seulement)
-    .sort((a, b) => String(b.added).localeCompare(String(a.added)) || ordre(a) - ordre(b) || a.id.localeCompare(b.id));
+    .sort((a, b) => parNouveaute(a, b) || ordre(a) - ordre(b) || a.id.localeCompare(b.id));
   const tendances = choisirTendances(new Set(nouveautes.slice(0, NOUVEAUTES_EXCLUES).map((jeu) => jeu.id)));
   const avecTendances = tendances.length >= TENDANCES_MIN;
   const double = avecTendances || (etat.tendances === undefined && racine.classList.contains('avec-tendances'));

@@ -78,6 +78,11 @@ const CATALOGUE = {
     { id: 'terres-cubiques', title: 'Terres Cubiques' },
     ...Array.from({ length: 14 }, (_, i) => ({ id: `jeu-${i + 1}`, title: `Jeu ${i + 1}` })),
   ],
+  // Jeux retirés du site (jeux-retires.json).
+  retires: [
+    { id: 'ancien-jeu', title: 'Ancien jeu', etoiles: 10, vers: 'robot-max' },
+    { id: 'ancien-multi', title: 'Ancien multi', multijoueur: true, vers: 'genre:strategie' },
+  ],
 };
 
 const DB = baseD1();
@@ -256,6 +261,29 @@ for (let i = 1; i <= 14; i++) {
 s = await profil({ action: 'sync', jeton: jetonB, jour: jourLocal(), termines: Array.from({ length: 14 }, (_, i) => ({ jeu: `jeu-${i + 1}` })) });
 const plafond = s.gains.termines.filter((t) => t.statut === 'plafond').length;
 verifier(plafond === 14 - (R.TERMINES_MAX_JOUR - 2) && s.etat.aujourdhui.termines === R.TERMINES_MAX_JOUR, `plafond de ${R.TERMINES_MAX_JOUR} jeux terminés par jour`, s.gains.termines.map((t) => t.statut));
+
+// ==========================================================================
+console.log('Jeu retiré du site');
+{
+  const { jeton, etat } = await profil({ action: 'creer', jour: jourLocal() });
+  avancer(70000);
+  let e = await profil({
+    action: 'sync', jeton, jour: jourLocal(), temps: [{ jeu: 'ancien-jeu', secondes: 70 }], termines: [{ jeu: 'ancien-jeu', etoiles: 10, max: 10 }],
+    sauvegardes: [{ jeu: 'ancien-jeu', base: 0, donnees: JSON.stringify({ v: 1, niveau: 4, score: 10, date: 1 }) }],
+  });
+  const j = e.etat.jeux.find((x) => x.id === 'ancien-jeu');
+  verifier(e.gains.termines[0].statut === 'ok' && j.termine && j.etoiles === 10 && e.etat.xp > 0, 'partie finie avant le retrait, envoyée après : étoiles et expérience comptées', e.gains);
+  verifier(e.etat.badges.some((x) => x.id === 'collection-1') && e.etat.badges.some((x) => x.id === 'etoiles-parfait'), 'badges gagnés avec un jeu retiré : acquis', e.etat.badges);
+  verifier(e.sauvegardes[0].statut === 'ok' && e.sauvegardes[0].version === 1, 'sauvegarde d\'un jeu retiré : gardée (il peut être rétabli)', e.sauvegardes);
+  e = await profil({ action: 'sync', jeton, jour: jourLocal(), termines: [{ jeu: 'ancien-jeu', etoiles: 11, max: 11 }] });
+  verifier(e.gains.termines[0].statut === 'refuse', 'le nombre d\'étoiles d\'un jeu retiré reste contrôlé', e.gains.termines);
+  verifier((await profil({ action: 'ticket', jeton, jeu: 'ancien-multi', turnstileToken: 'ok-multi' })).ticket, 'partie en ligne d\'un jeu retiré encore ouvert : ticket donné');
+  const m = await appeler(apiMulti, { resultats: [{ partie: 'ancien-multi.p1#1', profil: etat.id, jeu: 'ancien-multi', victoire: true, humains: 2, duree: 600, actions: 30 }] }, { entetes: { Authorization: 'Bearer secret-multi' } });
+  verifier(m.statuts?.[0] === 'ok', 'manche en ligne d\'un jeu retiré, arrivée en retard : enregistrée', m);
+  verifier((await appeler(apiClassement, { perimetre: 'jeu:ancien-jeu', jeton })).statut === 200, 'classement d\'un jeu retiré (page encore ouverte) : pas d\'erreur');
+  const lignes = async (perimetre) => (await DB.prepare(`SELECT points FROM (${requetePoints(perimetre, '2020-01-01').sql}) WHERE profil = ?`).bind(requetePoints(perimetre, '2020-01-01').valeurs[0], etat.id).first())?.points;
+  verifier(await lignes('termines') === 1 && await lignes('parfaits') === 1 && await lignes('etoiles') === 10, 'classements étoiles, jeux terminés et 100 % : le jeu retiré compte toujours');
+}
 
 // ==========================================================================
 console.log('Code de sauvegarde (serveur)');

@@ -28,7 +28,7 @@
 // touchés : ils ont leur propre cache, indépendant de VERSION.
 // ==========================================================================
 
-const VERSION = 'v29';
+const VERSION = 'v30';
 const CACHE_COQUILLE = `jel-coquille-${VERSION}`;
 const CACHE_DONNEES = 'jel-donnees-v2';     // catalog.json (v1 gardait aussi les scores)
 const CACHE_JEUX = 'jel-jeux-v1';           // jeux ouverts + leur jaquette (lu par hors-ligne.js)
@@ -139,12 +139,14 @@ self.addEventListener('fetch', (event) => {
 
 // --- Pages générées : réseau d'abord, copie des pages visitées -----------------
 
-// Identifiant du jeu d'une fiche d'après son slug (public/chemins.js : "slugs" du catalogue).
+// Identifiant du jeu d'une fiche d'après son slug (public/chemins.js : "slugs" du catalogue),
+// jeux retirés du site compris : le lanceur dira où aller à la place.
 async function idDuSlug(slug, lang) {
   if (lang === 'fr') return slug;
   try {
     const reponse = await caches.match(URL_CATALOGUE, { cacheName: CACHE_DONNEES });
-    const jeux = reponse ? (await reponse.json()).games || [] : [];
+    const catalogue = reponse ? await reponse.json() : {};
+    const jeux = [...(catalogue.games || []), ...(catalogue.retires || [])];
     const jeu = jeux.find((j) => j.slugs?.[lang] === slug) || jeux.find((j) => j.id === slug);
     if (jeu) return jeu.id;
   } catch (e) { /* catalogue absent ou illisible */ }

@@ -1619,7 +1619,7 @@ async function testerNavigateur(jeux) {
   const portSite = 8080, portWorker = 8798;
   const executable = process.env.CHROMIUM_PATH || undefined;
   console.log('\n— navigateur : construction du site et serveurs locaux…');
-  await new Promise((ok, ko) => { const b = spawn(process.execPath, ['scripts/build-catalog.mjs'], { cwd: RACINE, stdio: 'ignore' }); b.on('exit', (c) => (c === 0 ? ok() : ko(new PanneOutil('construction du site en échec')))); });
+  await new Promise((ok, ko) => { const b = spawn(process.execPath, ['scripts/build-catalog.mjs'], { cwd: RACINE, stdio: 'ignore', env: { ...process.env, AVEC_RETIRES: '1' } }); b.on('exit', (c) => (c === 0 ? ok() : ko(new PanneOutil('construction du site en échec')))); });
   const site = spawn(process.execPath, ['scripts/serve.mjs'], { cwd: RACINE, env: { ...process.env, PORT: String(portSite) }, stdio: 'ignore' });
   let worker, navigateur;
   try {

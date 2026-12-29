@@ -104,10 +104,19 @@ adresse redirigée.
 - Navigateur : les liens viennent de `urlJeu(jeu, lang)` (entrée du catalogue) ;
   les cartes portent `data-jeu` (check vert « terminé » de `profil.js`) ; hors
   ligne, `sw.js` retrouve l'identifiant d'un slug dans le catalogue gardé.
-- Limite Cloudflare Pages : 2 000 redirections fixes ; le build s'arrête au-delà
-  et prévient à partir de 1 800 (`MAX_REDIRECTIONS` de `pages-seo.mjs`).
-  Novembre 2026 : 1 066 règles (608 de fiches, 458 de catégories) ;
-  un nouveau jeu n'en ajoute aucune.
+- Limites Cloudflare Pages : 2 000 règles fixes et 100 à motif
+  (`scripts/redirections.mjs`). Le build prévient au-delà de 1 800 règles fixes et
+  s'arrête au-delà de 1 900, sauf sur Cloudflare, où seule la vraie limite l'arrête.
+  « /adresse/ » et « /adresse » tiennent en un motif « /adresse* » (catégories, tant
+  qu'il reste des motifs libres et qu'aucune page ne commence pareil).
+  Décembre 2026 : 1 478 règles fixes et 100 motifs (1 678 règles fixes avant) ; un
+  jeu ajouté après le 25 décembre 2026 n'en coûte aucune (`DERNIER_AJOUT_REDIRIGE` :
+  son adresse avec l'identifiant n'a jamais été publiée hors du français).
+- Jeu retiré (`jeux-retires.json`, `scripts/retirer-jeu.mjs`) : sa page et ses
+  anciennes adresses mènent en un saut au jeu proche, sinon à son genre. Il coûte
+  5 règles fixes, une par langue. Sans « / » final, l'adresse est d'abord
+  complétée (motif « /jeux/:id », un par langue), comme Cloudflare le fait pour
+  une page existante.
 
 ## 5. Contrôles automatiques (tâche 9)
 

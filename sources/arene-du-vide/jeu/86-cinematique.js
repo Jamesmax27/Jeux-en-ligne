@@ -21,7 +21,7 @@
   const CINE_HEROS = [0.22, 0.9, 0.88], CINE_RIVAL = [1, 0.38, 0.75];
   const CINE_PALETTE = [[1, 0.55, 0.2], [0.3, 0.55, 1], [0.35, 0.9, 0.45], [1, 0.85, 0.3], [0.7, 0.45, 1], [0.9, 0.92, 0.96], [1, 0.32, 0.26], [0.65, 0.95, 0.3]];
   const CINE = {
-    actif: false, test: false, attente: false, tape: -1, age: 0, t: 0, s: 0, sPrec: 0, plan: -1, fin: -1, cible: -1,
+    actif: false, test: false, attente: false, tape: -1, age: 0, retenue: 0, t: 0, s: 0, sPrec: 0, plan: -1, fin: -1, cible: -1,
     ev: 0, base: 0, horloge: false, ar: null, A: null, sim: null, simS: 0, prec: [], aff: [], suivi: -1,
     vise: { x: 0, y: 0, z: 0 }, cam: { x: 0, y: 0, z: 0 }, coupe: true, brume: -1, boules: [], marche: [0, 0], son: null,
   };
@@ -297,7 +297,7 @@
     modelePilote(CINE_HEROS); modelePilote(CINE_RIVAL);
     for (const c of CINE_PALETTE) modelePilote(c);
     creerSimCine();
-    Object.assign(CINE, { actif: true, test: !!o.test, finRapide: false, attente: false, tape: -1, age: 0, t: 0, s: 0, sPrec: 0, plan: -1, fin: -1, cible: -1, ev: 0, horloge: false, coupe: true, brume: -1, suivi: -1 });
+    Object.assign(CINE, { actif: true, test: !!o.test, finRapide: false, attente: false, tape: -1, age: 0, retenue: 0, t: 0, s: 0, sPrec: 0, plan: -1, fin: -1, cible: -1, ev: 0, horloge: false, coupe: true, brume: -1, suivi: -1 });
     CINE.boules.length = 0; CINE.marche[0] = CINE.marche[1] = 0; COUPS[0].length = COUPS[1].length = 0;
     MUS.i = 0;
     for (const e of ECRANS) montrerEl(e, false);
@@ -311,9 +311,12 @@
     M.vider(); LUMS.length = 0; CAM.secousse = 0; VUE.posee = null;
     if (!CINE.test) {
       demarrerSon();
+      decoderMusique();                  // pendant l'attente du toucher, la musique se décode déjà
       const pret = AUDIO.ctx && AUDIO.ctx.state === 'running';
       // son coupé par le joueur, ou pas de son possible : rien à attendre
       if (CINE_ATTENDRE_SON && P.op.son && AUDIO.ctx && !pret) CINE.attente = true;
+      // son déjà en marche (« Revoir » après un toucher dans les menus) : la musique part avec le film
+      else preparerSonCine();
     }
     return true;
   }
@@ -332,6 +335,7 @@
   function terminerCine() {
     CINE.actif = false;
     couperSonCine(0.05);
+    MUS.seance++; MUS.tampon = null; MUS.decodage = false;
     M.vider(); LUMS.length = 0; CAM.secousse = 0; VUE.posee = null;
     CINE.sim = null;
     P.cine = 1;
@@ -477,6 +481,9 @@
       else if (CINE.tape >= 0 && CINE.age - CINE.tape > 0.7) commencerCine();     // pas de son possible : sans lui
       return;
     }
+    // « Revoir » : la musique se décode encore ; l'image reste au noir un instant (1,5 s au plus), pour que
+    // le film parte avec elle
+    if (CINE.t === 0 && CINE.son && MUS.decodage && CINE.retenue < 1.5) { CINE.retenue += dt; return; }
     // horloge : temps réel de l'image, recalé en douceur sur l'horloge du son quand il joue
     if (CINE.cible < 0 || CINE.t < CINE.cible) CINE.t += dt;
     if (CINE.cible >= 0 && CINE.t >= CINE.cible) CINE.t = CINE.cible;
@@ -484,9 +491,12 @@
     if (!CINE.test && CINE.son && ctx && ctx.state === 'running') {
       if (!CINE.horloge) { CINE.base = ctx.currentTime - CINE.t; CINE.horloge = true; }
       const ecart = (ctx.currentTime - CINE.base) - CINE.t;
-      if (Math.abs(ecart) > 0.25) CINE.base = ctx.currentTime - CINE.t;
+      // trop d'écart (image bloquée, son suspendu un moment) : l'horloge du son est recalée sur l'image, et la
+      // musique, jouée d'un bloc, est relancée à l'image
+      if (Math.abs(ecart) > 0.25) { CINE.base = ctx.currentTime - CINE.t; arreterMusique(CINE.son, 0.015); }
       else CINE.t += ecart * 0.1;
-      planifierMusique();
+      if (MUS.tampon && !CINE.son.src) jouerMusique();
+      planifierBruits();
     }
     CINE.sPrec = CINE.s;
     CINE.s = sDe(CINE.t);
@@ -748,7 +758,7 @@
     }
   }
   function voilesCine(t) {
-    let noir = Math.max(0, 1 - CINE.age / 0.9);
+    let noir = Math.max(0, 1 - (CINE.age - CINE.retenue) / 0.9);
     if (CINE.fin >= 0) noir = Math.max(noir, borne((t - CINE.fin) / (CINE.finRapide ? 0.28 : 0.75), 0, 1));
     $('cineNoir').style.opacity = noir.toFixed(3);
     let flash = 0;
@@ -761,87 +771,81 @@
   }
 
   // --- Son et musique du film -----------------------------------------------------------------------
-  // Musique calculée (120 battements par minute, ré mineur) : nappe, arpège, basse, batterie à partir de
-  // l'entrée dans la station, coupée et assourdie pendant le ralenti, montée puis grand accord au titre.
-  const MUS = { liste: [], i: 0 };
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const ACCORDS = {
-    re: { nappe: [62, 65, 69], arp: [50, 53, 57, 62, 65, 69], basse: 38 },
-    sib: { nappe: [58, 62, 65], arp: [46, 50, 53, 58, 62, 65], basse: 34 },
-    fa: { nappe: [60, 65, 69], arp: [53, 57, 60, 65, 69, 72], basse: 41 },
-    do: { nappe: [60, 64, 67], arp: [48, 52, 55, 60, 64, 67], basse: 36 },
-    sol: { nappe: [58, 62, 67], arp: [55, 58, 62, 67, 70, 74], basse: 43 },
-    la: { nappe: [61, 64, 69], arp: [57, 61, 64, 69, 73, 76], basse: 45 },
-    fin: { nappe: [50, 57, 62, 65, 69, 74], arp: [62, 65, 69, 74, 77, 81], basse: 38 },
-  };
-  const SUITE = [[0, 4, 're'], [4, 8, 'sib'], [8, 12, 'fa'], [12, 16, 'do'], [16, 20, 're'], [20, 24, 'sib'], [24, 26, 'sol'], [26, 28, 'la'], [28, 35.4, 'fin']];
-  const RALENTI = [17.42, 20.5];
-  function accordA(t) { for (const x of SUITE) if (t >= x[0] && t < x[1]) return ACCORDS[x[2]]; return ACCORDS.fin; }
-  function preparerMusique() {
+  // Musique : épopée spatiale écrite sur les images (partition et instruments : outils/cine-partition.js),
+  // calculée une seule fois par outils/cine-musique.mjs et gardée en MP3 dans le bloc av-musique. Le film la
+  // décode à son lancement et la joue d'un bloc : calculée pendant le film, elle demandait environ 13 s de
+  // calcul pour 36 s de film sur un ordinateur portable, de quoi grésiller sur un petit téléphone. Les bruits
+  // du film (fusées, coup sourd et battements de cœur du ralenti) restent calculés ici, au moment des images,
+  // comme les sons du jeu (rayons, sauts…). Tout passe par CINE.son.sortie : « Passer » ou un onglet caché
+  // coupent tout.
+  // gain : la musique est gravée divisée par ce nombre (le MP3 ne sature pas) et remultipliée à la lecture ;
+  // decalage : silence que l'encodage MP3 ajoute au début (s), mesuré par outils/cine-musique.mjs.
+  const CINE_MUSIQUE = { gain: 1.25, decalage: 0 };
+  const MUS = { liste: [], i: 0, tampon: null, decodage: false, seance: 0 };
+  // Décode la musique (environ 14 Mo une fois décodée : gardée le temps du film seulement, terminerCine).
+  function decoderMusique() {
+    const a = AUDIO.ctx;
+    if (!a || !P.op.son || MUS.tampon || MUS.decodage) return;
+    const el = document.getElementById('av-musique');
+    let b64 = null;
+    try { b64 = JSON.parse(el ? el.textContent : 'null').cinematique; } catch (e) { b64 = null; }
+    if (!b64) return;
+    const seance = MUS.seance;
+    // un décodage fini après la fin du film est oublié
+    const fini = (b) => { if (seance === MUS.seance) { MUS.decodage = false; MUS.tampon = b || null; } };
+    MUS.decodage = true;
+    try {
+      // base64 coupé d'un « > » tous les 1 000 caractères par l'assembleur (assembler.mjs, base64)
+      const bin = atob(b64.replace(/>/g, '')), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const p = a.decodeAudioData(u.buffer, fini, () => fini(null));
+      if (p && p.catch) p.catch(() => fini(null));
+    } catch (e) { fini(null); }
+  }
+  // Joue la musique depuis le temps du film actuel (au début, ou en route si elle arrive en retard).
+  function jouerMusique() {
+    const a = AUDIO.ctx, S = CINE.son, b = MUS.tampon, pos = Math.max(0, a.currentTime - CINE.base) + CINE_MUSIQUE.decalage;
+    if (pos >= b.duration - 0.1) return;
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = b; src.connect(g); g.connect(S.mus);
+    g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(1, a.currentTime + 0.02);
+    src.start(a.currentTime, pos);
+    S.src = src; S.srcG = g;
+  }
+  function arreterMusique(S, tau) {
+    if (!S.src) return;
+    const t = AUDIO.ctx.currentTime;
+    try { S.srcG.gain.cancelScheduledValues(t); S.srcG.gain.setTargetAtTime(0, t, tau); S.src.stop(t + tau * 8); } catch (e) { /* déjà arrêtée */ }
+    S.src = null;
+  }
+  function preparerBruits() {
     const L = [];
-    const ajoute = (t, f) => L.push([t, f]);
-    const dansRalenti = (t) => t >= RALENTI[0] && t < RALENTI[1];
-    for (const [a, b, nom] of SUITE) ajoute(a, (at) => nappe(at, ACCORDS[nom].nappe, b - a, nom === 'fin' ? 1.4 : 1));
-    // arpège en doubles croches
-    for (let t = 2; t < 34; t += 0.125) {
-      if (dansRalenti(t) || (t >= 28 && t < 28.5)) continue;
-      const i = Math.round(t / 0.125), A = accordA(t).arp, motif = [0, 2, 4, 5, 3, 1, 4, 2];
-      let m = A[motif[i % 8] % A.length];
-      if (t >= 24 && t < 28) m += 12;
-      const fort = t < 5 ? 0.45 : t < 8 ? 0.7 : t >= 28 ? 0.5 : 1;
-      if (t >= 28 && i % 2) continue;
-      ajoute(t, (at) => arpege(at, t >= 28 ? m + 12 : m, fort, t < 8 ? 700 + t * 160 : t >= 28 ? 3400 : 2600));
-    }
-    // basse en croches
-    for (let t = 4.5; t < 28; t += 0.25) {
-      if (dansRalenti(t)) continue;
-      ajoute(t, (at) => basse(at, accordA(t).basse, t < 8 ? 0.6 : 1));
-    }
-    // batterie
-    for (let t = 8; t < 28; t += 0.5) {
-      if (dansRalenti(t)) continue;
-      const temps = Math.round(t / 0.5) % 4;
-      ajoute(t, (at) => grosseCaisse(at, 1));
-      if (temps === 1 || temps === 3) ajoute(t, (at) => caisse(at, 1));
-    }
-    for (let t = 9.75; t < 28; t += 0.5) if (!dansRalenti(t)) ajoute(t, (at) => charleston(at, 1));
-    for (let t = 20.5; t < 21; t += 0.125) ajoute(t, (at) => caisse(at, 0.4 + (t - 20.5) * 1.2));
-    for (let t = 26; t < 27; t += 0.25) ajoute(t, (at) => caisse(at, 0.5 + (t - 26) * 0.3));
-    for (let t = 27; t < 28; t += 0.125) ajoute(t, (at) => caisse(at, 0.6 + (t - 27) * 0.5));
-    // le ralenti : filtre fermé, coup sourd, battements de cœur
-    ajoute(RALENTI[0], (at) => { const f = CINE.son.filtre.frequency; f.cancelScheduledValues(at); f.setTargetAtTime(360, at, 0.07); });
-    ajoute(T_MORT, (at) => boom(at, 0.9));
-    for (const t of [18.1, 18.85, 19.6]) ajoute(t, (at) => grosseCaisse(at, 0.8));
-    ajoute(RALENTI[1] - 0.1, (at) => { const f = CINE.son.filtre.frequency; f.cancelScheduledValues(at); f.setTargetAtTime(18000, at, 0.12); });
-    // montées et coups
-    ajoute(11.55, (at) => montee(at, 1.2, 0.5));
-    ajoute(13, (at) => { cymbale(at, 0.8); boom(at, 0.5); });
-    ajoute(21, (at) => cymbale(at, 0.7));
-    ajoute(26, (at) => montee(at, 2, 0.7));
-    ajoute(28, (at) => { accordFrappe(at); cymbale(at, 1); boom(at, 1); grosseCaisse(at, 1.2); });
-    // bruits de la fusée
-    ajoute(0.45, (at) => passage(at, -0.7, 0.85, 1)); ajoute(0.95, (at) => passage(at, -0.8, 0.4, 0.7)); ajoute(1.4, (at) => passage(at, 0.2, 0.9, 0.7));
-    ajoute(5, (at) => moteur(at, 3, 0.9));
-    ajoute(9.6, (at) => freinage(at));
-    ajoute(12.2, (at) => moteur(at, 1.2, 0.5));
+    const aj = (t, f) => L.push([t, f]);
+    bruitsFilm(aj);
     L.sort((a, b) => a[0] - b[0]);
     MUS.liste = L;
+  }
+  // Bruits du film : fusées, ralenti (coup sourd, battements de cœur).
+  function bruitsFilm(aj) {
+    aj(0.45, (at) => passage(at, -0.7, 0.85, 1)); aj(0.95, (at) => passage(at, -0.8, 0.4, 0.7)); aj(1.4, (at) => passage(at, 0.2, 0.9, 0.7));
+    aj(5, (at) => moteur(at, 3, 0.9));
+    aj(9.6, (at) => freinage(at));
+    aj(12.2, (at) => moteur(at, 1.2, 0.5));
+    aj(T_MORT, (at) => boom(at, 0.9));
+    for (const t of [18.1, 18.85, 19.6]) aj(t, (at) => coeur(at, 0.8));
   }
   function preparerSonCine() {
     const a = AUDIO.ctx;
     CINE.son = null; CINE.horloge = false;
     if (!a || CINE.test) return;
     try {
-      const sortie = a.createGain(), filtre = a.createBiquadFilter(), mus = a.createGain(), envoi = a.createGain(), retard = a.createDelay(1), retour = a.createGain(), lp = a.createBiquadFilter();
-      filtre.type = 'lowpass'; filtre.frequency.value = 18000; filtre.Q.value = 0.9;
-      sortie.gain.value = 0.95; mus.gain.value = 1;
-      retard.delayTime.value = 0.375; retour.gain.value = 0.34; lp.type = 'lowpass'; lp.frequency.value = 2800; envoi.gain.value = 1;
-      const fx = a.createGain(); fx.gain.value = 1; fx.connect(sortie);
-      mus.connect(filtre); filtre.connect(sortie); sortie.connect(AUDIO.maitre);
-      envoi.connect(retard); retard.connect(lp); lp.connect(retour); retour.connect(retard); lp.connect(filtre);
-      CINE.son = { sortie, filtre, mus, envoi, fx };
-      if (!MUS.liste.length) preparerMusique();
+      const g = (v) => { const n = a.createGain(); n.gain.value = v; return n; };
+      const sortie = g(0.95), fx = g(1), mus = g(CINE_MUSIQUE.gain);
+      fx.connect(sortie); mus.connect(sortie); sortie.connect(AUDIO.maitre);
+      CINE.son = { sortie, fx, mus, src: null, srcG: null };
+      if (!MUS.liste.length) preparerBruits();
       MUS.i = 0;
+      decoderMusique();
     } catch (e) { CINE.son = null; }
   }
   function couperSonCine(duree) {
@@ -850,15 +854,27 @@
     CINE.son = null;
     const now = AUDIO.ctx.currentTime;
     try { S.sortie.gain.cancelScheduledValues(now); S.sortie.gain.setTargetAtTime(0, now, duree); } catch (e) { /* rien */ }
+    try { if (S.src) S.src.stop(now + duree * 8 + 0.05); } catch (e) { /* déjà arrêtée */ }
     setTimeout(() => { try { S.sortie.disconnect(); } catch (e) { /* rien */ } }, 4000);
   }
-  function planifierMusique() {
+  function planifierBruits() {
     while (MUS.i < MUS.liste.length && MUS.liste[MUS.i][0] < CINE.t + 0.35) {
       const x = MUS.liste[MUS.i++];
-      if (x[0] >= CINE.t - 0.04 && CINE.son) { try { x[1](CINE.base + x[0]); } catch (e) { /* une note perdue */ } }
+      if (x[0] >= CINE.t - 0.04 && CINE.son) { try { x[1](CINE.base + x[0]); } catch (e) { /* un bruit perdu */ } }
     }
   }
-  // Instruments (at : heure du son).
+
+  // --- Bruits (at : heure du son) -------------------------------------------------------------------------
+  // Un bruit fini quitte le graphe : sinon le navigateur continue de calculer ses nœuds (ses filtres surtout)
+  // jusqu'au passage du ramasse-miettes.
+  function liberer(sources, noeuds) {
+    let reste = sources.length;
+    for (const s of sources) s.onended = () => {
+      try { s.disconnect(); } catch (e) { /* déjà débranchée */ }
+      if (--reste === 0) for (const n of noeuds) try { n.disconnect(); } catch (e) { /* déjà débranché */ }
+    };
+  }
+  // Une voix sans filtre propre (gardée pour les bruits de fusée).
   function voix(type, f, at, att, tenue, rel, vol, dest, det, coupe) {
     const a = AUDIO.ctx, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.value = f; if (det) o.detune.value = det;
@@ -868,6 +884,7 @@
     if (coupe) { const l = a.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = coupe; l.Q.value = 0.8; o.connect(l); n = l; }
     n.connect(g); g.connect(dest);
     o.start(at); o.stop(at + att + tenue + rel + 0.05);
+    liberer([o], n === o ? [g] : [n, g]);
     return g;
   }
   function bruitLong(at, duree, vol, type, f0, f1, q, dest, monte) {
@@ -878,52 +895,22 @@
     else { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + duree); }
     s.connect(fl); fl.connect(g); g.connect(dest);
     s.start(at, Math.random() * 0.5); s.stop(at + duree + 0.1);
+    liberer([s], [fl, g]);
     return g;
   }
-  function nappe(at, notes, duree, fort) {
-    const S = CINE.son;
-    for (const m of notes) {
-      for (const d of [-9, 8]) voix('sawtooth', hz(m), at, 1.1, Math.max(0.1, duree - 1.1), 1.4, 0.019 * fort, S.mus, d, 1500);
-      voix('sine', hz(m - 12), at, 1.1, Math.max(0.1, duree - 1.1), 1.4, 0.018 * fort, S.mus);
-    }
-  }
-  function arpege(at, m, fort, coupe) {
-    const S = CINE.son, g = voix('square', hz(m), at, 0.004, 0.035, 0.16, 0.03 * fort, S.mus, 0, coupe);
-    const e = AUDIO.ctx.createGain(); e.gain.value = 0.42; g.connect(e); e.connect(S.envoi);
-  }
-  function basse(at, m, fort) {
-    const S = CINE.son;
-    voix('sawtooth', hz(m), at, 0.006, 0.12, 0.1, 0.075 * fort, S.mus, 0, 420);
-    voix('sine', hz(m - 12), at, 0.006, 0.14, 0.1, 0.11 * fort, S.mus);
-  }
-  function grosseCaisse(at, fort) {
+  // Grosse caisse sourde du ralenti (battement de cœur).
+  function coeur(at, fort) {
     const a = AUDIO.ctx, o = a.createOscillator(), g = a.createGain();
     o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.16);
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.55 * fort, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
-    o.connect(g); g.connect(CINE.son.mus); o.start(at); o.stop(at + 0.45);
+    o.connect(g); g.connect(CINE.son.fx); o.start(at); o.stop(at + 0.45); liberer([o], [g]);
   }
-  function caisse(at, fort) {
-    bruitLong(at, 0.18, 0.2 * fort, 'bandpass', 1900, 1400, 0.8, CINE.son.mus);
-    voix('triangle', 200, at, 0.002, 0.02, 0.1, 0.1 * fort, CINE.son.mus);
-  }
-  function charleston(at, fort) { bruitLong(at, 0.05, 0.05 * fort, 'highpass', 7500, 7000, 0.7, CINE.son.mus); }
-  function cymbale(at, fort) { bruitLong(at, 2.4, 0.14 * fort, 'highpass', 5000, 2600, 0.5, CINE.son.mus); }
   function boom(at, fort) {
     const a = AUDIO.ctx, o = a.createOscillator(), g = a.createGain();
     o.frequency.setValueAtTime(72, at); o.frequency.exponentialRampToValueAtTime(26, at + 1.6);
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.7 * fort, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.8);
-    o.connect(g); g.connect(CINE.son.fx); o.start(at); o.stop(at + 1.9);
+    o.connect(g); g.connect(CINE.son.fx); o.start(at); o.stop(at + 1.9); liberer([o], [g]);
     bruitLong(at, 1.3, 0.22 * fort, 'lowpass', 400, 50, 0.7, CINE.son.fx);
-  }
-  function montee(at, duree, fort) {
-    bruitLong(at, duree, 0.16 * fort, 'bandpass', 300, 7000, 2.2, CINE.son.mus, true);
-    const a = AUDIO.ctx, o = a.createOscillator(), g = a.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(880, at + duree);
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.04 * fort, at + duree * 0.95); g.gain.exponentialRampToValueAtTime(0.0001, at + duree + 0.05);
-    o.connect(g); g.connect(CINE.son.mus); o.start(at); o.stop(at + duree + 0.1);
-  }
-  function accordFrappe(at) {
-    for (const m of [38, 50, 57, 62, 65, 69, 74]) for (const d of [-7, 7]) voix('sawtooth', hz(m), at, 0.005, 0.08, 3.2, 0.026, CINE.son.mus, d, 2800);
   }
   // Passage d'une fusée près de la caméra : souffle qui balaie de gauche à droite, ronflement qui descend.
   function passage(at, p0, p1, fort) {
@@ -936,6 +923,7 @@
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.09 * fort, at + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
     const l = a.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 500;
     o.connect(l); l.connect(g); g.connect(dest); o.start(at); o.stop(at + 1.7);
+    liberer([o], dest === CINE.son.fx ? [l, g] : [l, g, dest]);
   }
   function moteur(at, duree, fort) {
     const g = bruitLong(at, duree, 0.18 * fort, 'lowpass', 280, 200, 0.8, CINE.son.fx);

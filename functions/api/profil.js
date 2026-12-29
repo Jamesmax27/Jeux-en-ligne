@@ -29,7 +29,7 @@
 // 403 provenance ou anti-robot ; 409 pseudo déjà pris ; 429 limite ; 503 base absente.
 // ==========================================================================
 
-import { json, empreinteVisiteur, lireJeux, verifierTurnstile } from '../_commun.js';
+import { json, empreinteVisiteur, lireJeuxConnus, verifierTurnstile } from '../_commun.js';
 import {
   preparerTablesProfil, profilParJeton, etatComplet, creerProfil, synchroniser, codeDuProfil, lireCode,
   profilParCode, ajouterAppareil, controlerPseudo, choixPermis, compterLimite, noterLimite, blocageCode,
@@ -110,12 +110,12 @@ export async function onRequestPost({ request, env }) {
     if (action === 'etat') return json({ etat: await etatComplet(env, profil, maintenant) });
 
     if (action === 'sync') {
-      const catalogue = await lireJeux(env, request);
+      const catalogue = await lireJeuxConnus(env, request);
       return json(await synchroniser(env, profil, corps, catalogue, maintenant));
     }
 
     if (action === 'sauvegarde') {
-      const catalogue = await lireJeux(env, request);
+      const catalogue = await lireJeuxConnus(env, request);
       const { jeu, base, donnees, envoye, lire } = corps;
       const article = lire === true ? { jeu, base, lire: true } : { jeu, base, donnees: donnees === undefined ? null : donnees, envoye };
       if (lire !== true && donnees === undefined) return json({ erreur: 'Requête invalide.' }, 400);
@@ -160,7 +160,7 @@ export async function onRequestPost({ request, env }) {
     if (action === 'ticket') {
       const jeu = corps.jeu;
       if (typeof jeu !== 'string' || !ID_JEU.test(jeu)) return json({ erreur: 'Jeu invalide.' }, 400);
-      const catalogue = await lireJeux(env, request);
+      const catalogue = await lireJeuxConnus(env, request);
       if (catalogue && catalogue.get(jeu)?.multijoueur !== true) return json({ erreur: 'Jeu inconnu.' }, 400);
       if (!env.MULTI_SECRET || !env.TURNSTILE_SECRET) return json({ erreur: 'Indisponible pour le moment.' }, 503);
       const jetonTurnstile = corps.turnstileToken;

@@ -192,7 +192,7 @@ Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.
 
 ### 9.6 Cinématique d'ouverture
 
-- 36 s, dessinée par le moteur du jeu, sans fichier vidéo ni texte sauf le titre à la fin (`jeu/86-cinematique.js`) : une fusée traverse un champ d'astéroïdes vers la station où le tournoi a commencé, se met en vol stationnaire devant le hangar et éjecte son pilote, qui file dans le portail et surgit dans le hall : rayons, boule, tremplin, double saut, élimination au ralenti, réapparition ; la caméra s'élève et le titre apparaît. De vrais robots se battent en fond (la simulation du jeu sur l'appareil). Musique calculée et sons du jeu.
+- 36 s, dessinée par le moteur du jeu, sans fichier vidéo ni texte sauf le titre à la fin (`jeu/86-cinematique.js`) : une fusée traverse un champ d'astéroïdes vers la station où le tournoi a commencé, se met en vol stationnaire devant le hangar et éjecte son pilote, qui file dans le portail et surgit dans le hall : rayons, boule, tremplin, double saut, élimination au ralenti, réapparition ; la caméra s'élève et le titre apparaît. De vrais robots se battent en fond (la simulation du jeu sur l'appareil). Musique (section 10) et sons du jeu.
 - Jouée d'elle-même à la première ouverture (sauf robots, affiche, images du jeu, mouvements réduits), puis par le bouton « Revoir » de l'écran titre ; « Passer », Échap, Entrée ou Espace la coupent.
 - Un téléphone garde le son muet tant qu'on n'a pas touché l'écran : à la première ouverture, la première image attend un toucher (gros bouton sans texte), puis le film part avec le son (`CINE_ATTENDRE_SON`). Avec `false`, le film partirait aussitôt et le son le rejoindrait au premier toucher.
 
@@ -216,3 +216,55 @@ Fichiers : `sim/21-NN-<id>.js` (plan, après `20-arenes.js`) et `jeu/27-NN-<id>.
 - **Défi 31** (siège de la citadelle) : un robot difficile à la place du joueur perdait les 10 essais du test (deux robots difficiles en face, un seul allié difficile). Entre robots de même niveau, la citadelle reste équilibrée au drapeau (13 victoires contre 11 sur 24 matchs) : seul le défi était trop dur. Le défenseur allié passe au niveau difficile ; le robot gagne 6 essais sur 10.
 - **Images du jeu** : l'image 2 montre maintenant le train (drapeau à 8, défi 34) ; les images 1 (forge) et 3 (épave) ne changent pas. Le cœur du réacteur et la fonderie ont été essayés pour l'image 3 : trop sombres, sans action au moment choisi.
 - **Poids** : 1 271 Ko pour `index.html` (632 Ko en version 2), sous la limite de 2 048 Ko ; les 21 maillages d'arène font de 18 000 à 45 000 triangles.
+
+## 10. Version 4 : musique de la cinématique (24 et 25 décembre 2026)
+
+Demande du propriétaire : « une musique de spatiale, en cohérence avec l'univers du jeu », montrée en vidéo avant toute publication. Ses choix (listes à cocher) : trois styles à comparer, musique calculée par le jeu, validation sur une vidéo de la cinématique, cinématique seulement. Il a retenu l'**épopée spatiale**, au niveau proposé. Mesuré ensuite : calculée pendant le film, elle coûtait environ 13 s de calcul pour 36 s de film sur son PC (contre 1 s pour l'ancienne), de quoi grésiller sur un petit téléphone, l'image suivant l'horloge du son. Son choix suivant : **la graver une fois dans un fichier son intégré au jeu**.
+
+### 10.1 La musique
+
+- Épopée en ré mineur à 120 battements par minute, écrite sur les images : mesures commencées aux secondes impaires, si bien que l'arrivée dans le hall (13 s), le tir qui élimine (17 s) et la reprise (21 s) tombent sur un premier temps, et que le titre (28 s) arrive après une mesure de deux temps.
+- Intro : cloches (la tête du thème, lente) et chœur dans l'espace ; cordes piquées et tambours qui montent jusqu'au portail ; à l'arrivée, thème héroïque aux cuivres sur les tambours ; pendant le ralenti, accord de la dominante assourdi (filtre fermé) ; reprise plus ample ; titre en ré majeur.
+- Instruments calculés : nappes de scies désaccordées, chœur à formants, cuivres à filtre, cordes piquées, cloches en modulation de fréquence, basses, tambours, réverbération à convolution (salle de 3,4 s) et écho. Mélodies et instruments écrits pour le jeu, sans échantillon extérieur.
+- **Fidèle à la vidéo validée** : la partition prévoyait une nappe et un grave de ré de 0 à 5 s, mais l'ancien code les programmait à un instant négatif de l'horloge du son, que le navigateur refusait sans erreur ; la vidéo validée ne les avait pas, alors qu'un « Revoir » sur un téléphone les aurait joués (9 dB de plus dans l'intro). Ils sont retirés de la partition plutôt que publiés sans avoir été entendus.
+
+### 10.2 Fabrication (outil local)
+
+- `outils/cine-partition.js` : partition, instruments et chaîne de la musique jusqu'à son fader ; **pas dans le jeu**.
+- `outils/cine-musique.mjs` : la calcule d'un coup dans Edge (`OfflineAudioContext` à 46 080 Hz, hasard à graine), la divise par `CINE_MUSIQUE.gain` (1,25 : crête à −2,1 dB), puis ffmpeg ne fait que rééchantillonner (44 100 Hz) et encoder : **MP3 à débit variable (LAME -V6, 89 kbit/s en moyenne), 395 Ko**. Il décode ensuite le MP3 dans Edge et le compare au calcul : aucun décalage au début, niveau identique (0,00 dB), signal sur bruit de l'encodage 24,9 dB. Deux passages donnent le même son aux arrondis près (écarts sous −100 dB), pas le même fichier à l'octet près.
+- Débit variable plutôt que fixe : à 96 kbit/s fixes (426 Ko), et même à 192, l'encodeur baissait toute la musique de 0,4 dB ; -V6 garde le niveau, pèse moins et mesure mieux (24,9 dB contre 23,0). -V5 (465 Ko, 26,6 dB) prendrait 93 Ko de plus dans le jeu.
+- `musique/cinematique.mp3` est versionné ; l'assembleur le recopie en base64 dans le bloc `av-musique`, coupé d'un `>` tous les 1 000 caractères : une expression de `scripts/check-i18n.js` (boutons du CSS) parcourt toute suite de caractères sans accolade ni chevron en un temps qui croît comme le carré de sa longueur, et mettait plus de dix minutes sur les 540 000 caractères d'un seul tenant (2 s en tranches) ; le jeu retire ces `>` avant de décoder. Pour retoucher la musique : `cine-partition.js`, puis `cine-musique.mjs` (Edge et ffmpeg : les machines de GitHub ne le refont pas), puis l'assembleur.
+- `outils/cine-video.mjs` : film MP4 de la cinématique avec le son du jeu (horloge virtuelle, son rendu hors ligne au même pas que l'image), ou le son seul (`--son-seul`) ; sert à montrer la cinématique et à mesurer le mélange.
+
+### 10.3 Lecture dans le jeu (`jeu/86-cinematique.js`)
+
+- Décodée au lancement du film : à la première ouverture, pendant l'attente du toucher ; avec « Revoir », l'image reste au noir jusqu'à la fin du décodage (1,5 s au plus). Jouée d'un bloc depuis le temps du film, gain rendu par `CINE_MUSIQUE.gain` ; rendue à la mémoire à la fin du film (environ 14 Mo décodée). Rien n'est décodé quand le son est coupé dans les options.
+- Si l'image et le son s'écartent de plus de 0,25 s (image bloquée, son suspendu), l'horloge du son est recalée sur l'image et la musique relancée à l'image (petit fondu).
+- « Passer », Échap, Entrée, Espace ou un onglet caché coupent tout ; un décodage fini après la fin du film est oublié (aucune musique derrière les menus).
+- Les bruits du film (passages des fusées, freinage, coup sourd et battements de cœur du ralenti) restent calculés au moment des images, comme les sons du jeu.
+- **Corrigé au passage** : avec « Revoir » (son déjà en marche), le film ne préparait pas son son : ni musique ni bruits du film, seulement les sons du jeu.
+- Simulation, moteur temps réel et sons du jeu inchangés : le serveur commun ne change pas.
+
+### 10.4 Mesures (24 et 25 décembre 2026, PC du propriétaire, Edge 159)
+
+- **Coût du son** de la cinématique (rendu hors ligne suspendu tous les 15 pas de 1/60 s, deux passages ; PC chargé de façon variable) :
+
+  | Version | Calcul du son pour 36 s de film |
+  | --- | --- |
+  | Version 3 en ligne (musique plus simple) | 1,0 à 2,3 s |
+  | Épopée calculée pendant le film | 18 à 19 s (13 à 16 s sur un PC moins chargé) |
+  | Épopée en MP3 (version 4) | 1,4 à 1,75 s |
+
+  Décodage du MP3 : 0,13 à 0,23 s avec « Revoir », 0,9 s pendant l'ouverture de la page.
+- **Fidélité au film validé** (son du jeu assemblé, `cine-video.mjs --son-seul`, comparé à la vidéo validée ; niveau moyen en dB) :
+
+  | Moment | 0-5 s | 5-9 s | 9-13 s | 13-17 s | ralenti | 21-28 s | titre | LUFS |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Vidéo validée | −23,2 | −17,3 | −16,7 | −15,6 | −16,1 | −15,9 | −14,7 | −15,4 |
+  | Version 4 | −23,2 | −17,3 | −16,8 | −15,6 | −16,5 | −15,8 | −14,7 | −15,5 |
+
+  Musique au même instant que l'image (0 à 0,1 ms d'écart), crête 0,83, aucune saturation. Le ralenti varie de −15,9 à −16,7 dB d'une graine de hasard à l'autre : les sons du jeu (rayons, éliminations) changent un peu à chaque coup.
+- **Blocage de l'image** (0,5 s en plein combat, simulé) : la musique repart au même retard que l'image (corrélation 0,997 sur le titre).
+- **Enchaînements réels** (Edge, temps réel) : « Revoir », « Passer », « Revoir » de nouveau, « Passer » pendant le décodage, son coupé, première ouverture : conformes.
+- **Poids** : 1 798 Ko pour `index.html` (1 271 Ko en version 3 ; 527 Ko de musique en base64), sous la limite de 2 048 Ko.
+- **Non mesuré** : aucun vrai téléphone n'a joué la cinématique ; Safari n'a pas été essayé (s'il ne retire pas le silence de début que l'encodeur annonce, la musique y serait 25 ms en retard, imperceptible). Mélange réglé par mesures, pas à l'oreille ; le propriétaire a validé le son sur la vidéo.

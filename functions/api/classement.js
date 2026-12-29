@@ -37,7 +37,7 @@
 // Les podiums manquants (tâche quotidienne pas passée) sont enregistrés au passage.
 // ==========================================================================
 
-import { json, lireJeux } from '../_commun.js';
+import { json, lireJeuxConnus } from '../_commun.js';
 import {
   preparerTablesProfil, profilParJeton, perimetreValide, periodeClassement, debutPeriode, topClassement, rangDe,
   jeuAEtoiles, topClassementJeu, rangJeu,
@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB) return json({ erreur: 'Classement indisponible.' }, 503);
   if (corps?.type === 'historique') return historique(request, env, waitUntil, periode, corps.avant);
   try {
-    const catalogue = await lireJeux(env, request);
+    const catalogue = await lireJeuxConnus(env, request);
     if (typeof perimetre === 'string' && perimetre.startsWith('jeu:')) return await classementJeu(request, env, waitUntil, perimetre, catalogue, corps?.jeton);
     if (!perimetreValide(perimetre, catalogue)) return json({ erreur: 'Classement inconnu.' }, 400);
     await preparerTablesProfil(env);

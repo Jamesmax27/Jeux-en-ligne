@@ -3654,7 +3654,7 @@ function dessinerAffiche(temps) {
     }
     if (rim) { g.strokeStyle = rim; g.lineWidth = 2; g.beginPath(); g.moveTo(X - l, base); g.quadraticCurveTo(X - l * 0.4, (base + haut) / 2, X - l * 0.35, haut); g.stroke(); }
   };
-  for (let i = 0; i < 9; i++) arbre((i / 8) * w + (R() - 0.5) * 40, h * 0.62, h * 0.18, w * (0.025 + R() * 0.015), '#1c1426', 'rgba(150,150,230,.35)');
+  for (let i = 0; i < 9; i++) arbre((i / 8) * w + (R() - 0.5) * 40, h * 0.62, -h * 0.06, w * (0.03 + R() * 0.018), '#1c1426', 'rgba(150,150,230,.35)');
   // sol éclairé par le feu
   const fx = w * 0.64, fy = h * 0.8;
   const sol = g.createLinearGradient(0, h * 0.55, 0, h);
@@ -3677,11 +3677,11 @@ function dessinerAffiche(temps) {
   }
   g.shadowBlur = 0;
   // un rôdeur qui bondit, frappé par la lumière du tison
-  const rx = w * 0.74, ry = h * 0.45, rs = w * 0.21;
+  const rx = w * 0.77, ry = h * 0.44, rs = w * 0.27;
   g.save(); g.translate(rx, ry); g.rotate(-0.12);
   g.lineCap = 'round'; g.lineJoin = 'round';
   // pattes arrière
-  g.strokeStyle = '#211826'; g.lineWidth = rs * 0.13;
+  g.strokeStyle = '#35264a'; g.lineWidth = rs * 0.13;
   g.beginPath(); g.moveTo(rs * 0.4, rs * 0.05); g.quadraticCurveTo(rs * 0.85, rs * 0.25, rs * 0.7, rs * 0.75); g.lineTo(rs * 0.85, rs * 0.8); g.stroke();
   g.beginPath(); g.moveTo(rs * 0.25, rs * 0.15); g.quadraticCurveTo(rs * 0.5, rs * 0.45, rs * 0.35, rs * 0.85); g.stroke();
   // corps voûté
@@ -3690,25 +3690,27 @@ function dessinerAffiche(temps) {
   corps.bezierCurveTo(-rs * 0.2, -rs * 0.6, rs * 0.35, -rs * 0.55, rs * 0.6, -rs * 0.05);
   corps.bezierCurveTo(rs * 0.6, rs * 0.25, rs * 0.3, rs * 0.35, rs * 0.0, rs * 0.3);
   corps.bezierCurveTo(-rs * 0.2, rs * 0.28, -rs * 0.35, rs * 0.2, -rs * 0.38, -rs * 0.12);
-  g.fillStyle = '#2c2232'; g.fill(corps);
-  g.fillStyle = '#3e3046'; g.beginPath(); g.ellipse(rs * 0.05, -rs * 0.25, rs * 0.3, rs * 0.12, -0.2, 0, TAU); g.fill();
+  g.fillStyle = '#4a3560'; g.fill(corps);
+  // cou épais, de la tête aux épaules
+  g.beginPath(); g.moveTo(-rs * 0.42, -rs * 0.32); g.quadraticCurveTo(-rs * 0.2, -rs * 0.5, rs * 0.05, -rs * 0.42); g.lineTo(-rs * 0.02, rs * 0.12); g.quadraticCurveTo(-rs * 0.25, rs * 0.08, -rs * 0.42, -rs * 0.02); g.fill();
+  g.fillStyle = '#63497c'; g.beginPath(); g.ellipse(rs * 0.12, -rs * 0.27, rs * 0.3, rs * 0.1, 0.1, 0, TAU); g.fill();
   // piquants du dos
-  g.fillStyle = '#1a121e';
+  g.fillStyle = '#2a1c3a';
   for (let i = 0; i < 7; i++) {
     const p = i / 6, x = -rs * 0.25 + p * rs * 0.8, y = -rs * (0.42 + 0.12 * Math.sin(p * Math.PI)) + p * p * rs * 0.25;
     g.beginPath(); g.moveTo(x - rs * 0.05, y + rs * 0.06); g.lineTo(x + rs * 0.02, y - rs * 0.2); g.lineTo(x + rs * 0.07, y + rs * 0.06); g.fill();
   }
   // bras tendus vers le survivant, griffes ouvertes
-  g.strokeStyle = '#2c2232'; g.lineWidth = rs * 0.1;
+  g.strokeStyle = '#4a3560'; g.lineWidth = rs * 0.1;
   for (const [ex, ey] of [[-0.95, 0.15], [-0.85, 0.42]]) {
     g.beginPath(); g.moveTo(-rs * 0.25, rs * 0.08); g.quadraticCurveTo(-rs * 0.55, rs * 0.4, ex * rs, ey * rs); g.stroke();
     g.strokeStyle = '#d8cfc0'; g.lineWidth = rs * 0.025;
     for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(ex * rs, ey * rs); g.quadraticCurveTo((ex - 0.08) * rs, (ey + k * 0.05) * rs, (ex - 0.12) * rs, (ey + k * 0.09 + 0.05) * rs); g.stroke(); }
-    g.strokeStyle = '#2c2232'; g.lineWidth = rs * 0.1;
+    g.strokeStyle = '#4a3560'; g.lineWidth = rs * 0.1;
   }
   // tête aux mâchoires ouvertes (sans sang)
-  g.save(); g.translate(-rs * 0.48, -rs * 0.2);
-  g.fillStyle = '#2c2232';
+  g.save(); g.translate(-rs * 0.42, -rs * 0.2); g.scale(1.25, 1.25);
+  g.fillStyle = '#4a3560';
   g.beginPath(); g.moveTo(rs * 0.15, -rs * 0.12); g.quadraticCurveTo(-rs * 0.15, -rs * 0.22, -rs * 0.4, -rs * 0.08); g.lineTo(-rs * 0.38, rs * 0.0); g.lineTo(rs * 0.12, rs * 0.06); g.fill();
   g.beginPath(); g.moveTo(rs * 0.1, rs * 0.08); g.lineTo(-rs * 0.32, rs * 0.2); g.lineTo(-rs * 0.3, rs * 0.26); g.lineTo(rs * 0.12, rs * 0.16); g.fill();
   g.fillStyle = '#6a1a2a'; g.beginPath(); g.moveTo(rs * 0.1, rs * 0.06); g.lineTo(-rs * 0.37, rs * 0.0); g.lineTo(-rs * 0.31, rs * 0.2); g.fill();
@@ -3722,13 +3724,15 @@ function dessinerAffiche(temps) {
   g.beginPath(); g.ellipse(-rs * 0.12, -rs * 0.1, rs * 0.05, rs * 0.032, -0.2, 0, TAU); g.ellipse(rs * 0.02, -rs * 0.12, rs * 0.04, rs * 0.026, -0.2, 0, TAU); g.fill();
   g.shadowBlur = 0; g.restore();
   // contour éclairé par le tison
-  g.strokeStyle = 'rgba(255,170,90,.85)'; g.lineWidth = 3; g.stroke(corps);
+  g.strokeStyle = 'rgba(255,170,90,.9)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(-rs * 0.1, rs * 0.26); g.bezierCurveTo(rs * 0.3, rs * 0.36, rs * 0.58, rs * 0.25, rs * 0.6, -rs * 0.05); g.stroke();
+  g.beginPath(); g.moveTo(-rs * 0.9, -rs * 0.3); g.quadraticCurveTo(-rs * 0.6, -rs * 0.5, -rs * 0.24, -rs * 0.36); g.stroke();
   g.restore();
   // arc du tison
   const hx = w * 0.455, hy = h * 0.3;
-  const tx = rx - rs * 0.62, tyy = ry - rs * 0.25;
+  const tx = rx - rs * 0.86, tyy = ry - rs * 0.12;
   g.save(); g.strokeStyle = 'rgba(255,190,90,.9)'; g.lineWidth = 5; g.shadowColor = '#ff8a20'; g.shadowBlur = 20;
-  g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(w * 0.55, h * 0.18, tx, tyy); g.stroke();
+  g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(w * 0.535, h * 0.2, tx, tyy); g.stroke();
   g.restore();
   gr = g.createRadialGradient(tx, tyy, 0, tx, tyy, w * 0.16); gr.addColorStop(0, 'rgba(255,220,120,1)'); gr.addColorStop(0.3, 'rgba(255,140,40,.6)'); gr.addColorStop(1, 'rgba(255,100,20,0)');
   g.fillStyle = gr; g.beginPath(); g.arc(tx, tyy, w * 0.16, 0, TAU); g.fill();
@@ -3799,15 +3803,15 @@ function dessinerAffiche(temps) {
   g.strokeStyle = 'rgba(170,180,255,.75)'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(tX - k * 0.03, tY - k * 0.09); g.quadraticCurveTo(tX - k * 0.16, tY - k * 0.06, tX - k * 0.13, tY + k * 0.1); g.stroke();
   g.restore();
-  // troncs du premier plan, coupés par le bord
-  for (const [X, l] of [[-w * 0.02, w * 0.12], [w * 0.97, w * 0.14]]) {
-    g.fillStyle = '#120c14'; g.fillRect(X - l / 2, 0, l, h);
-    g.fillStyle = 'rgba(255,130,60,.35)'; g.fillRect(X > w / 2 ? X - l / 2 : X + l / 2 - 5, 0, 5, h);
+  // hautes herbes du premier plan, bordées par la lueur du feu
+  for (let i = 0; i < 34; i++) {
+    const X = (i / 33) * w + (R() - 0.5) * w * 0.03, bord = Math.abs(X / w - 0.5) * 2, l = h * (0.03 + 0.09 * bord * bord * (0.6 + R() * 0.6)), pente = (R() - 0.5) * w * 0.05;
+    g.fillStyle = '#1a0f14'; g.beginPath(); g.moveTo(X - w * 0.012, h); g.quadraticCurveTo(X, h - l * 0.6, X + pente, h - l); g.quadraticCurveTo(X + w * 0.008, h - l * 0.5, X + w * 0.014, h); g.fill();
   }
-  // papillons qui volent vers la flamme
-  for (let i = 0; i < 5; i++) {
-    const X = fx + (R() - 0.5) * w * 0.5, Y = h * (0.55 + R() * 0.12);
-    g.fillStyle = '#d8ccb4'; g.beginPath(); g.ellipse(X - 6, Y, 7, 5, -0.5, 0, TAU); g.ellipse(X + 6, Y, 7, 5, 0.5, 0, TAU); g.fill();
+  // braises qui montent du feu
+  for (let i = 0; i < 22; i++) {
+    const X = fx + (R() - 0.5) * w * 0.34, Y = h * (0.52 + R() * 0.2);
+    g.fillStyle = `rgba(255,${150 + R() * 80 | 0},70,${0.45 + R() * 0.5})`; g.beginPath(); g.arc(X, Y, 1.5 + R() * 2, 0, TAU); g.fill();
   }
 }
 

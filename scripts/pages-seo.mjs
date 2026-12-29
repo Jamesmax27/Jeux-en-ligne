@@ -22,8 +22,10 @@
 //   - sitemap.xml (pages indexables seulement, avec lastmod) et robots.txt
 //   - _redirects (Cloudflare Pages) : redirections 301 des pages de catégorie
 //                       retirées (ANCIENS_IDS de public/taxonomie.js) vers la
-//                       catégorie qui les a remplacées ; fichier généré, ne
-//                       pas le modifier à la main
+//                       catégorie qui les a remplacées, des anciennes adresses
+//                       des fiches, et des jeux retirés (jeux-retires.json) vers
+//                       un jeu proche ; fichier généré, ne pas le modifier à la
+//                       main (écriture, lecture, limites : scripts/redirections.mjs)
 // Genres et univers : du plus grand nombre de jeux au plus petit (ordreAffichage,
 // comme l'accueil) ; « autre » n'a ni page, ni puce, ni libellé sur les cartes.
 // Adresses : public/chemins.js. Textes des jeux : game.json (règles :
@@ -44,11 +46,13 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
   GENRES, UNIVERS, TRANCHES_AGE, IDS_GENRES, IDS_UNIVERS, ID_AUTRE, ANCIENS_IDS, ANCIENNES_TRANCHES, AGE_ADOS,
-  trancheDeAge, pourAdos, ordreAffichage, CLASSES_PAR_LANGUE,
+  trancheDeAge, pourAdos, ordreAffichage, CLASSES_PAR_LANGUE, parNouveaute,
 } from '../public/taxonomie.js';
 import { LANGUES, HREFLANG, LOCALE_OG, LANGUES_LEGALES, PAGES_LEGALES, urlAccueil, urlJeu, urlCategorie, urlLanceur, urlLegale, urlProposer, urlProfil, urlClassement, urlAmis, urlEcole, langueLegale } from '../public/chemins.js';
 import { TITRE_MIN, TITRE_MAX, DESCRIPTION_MIN, DESCRIPTION_MAX } from '../public/demandes-regles.js';
 import { problemesChamps, textesLangue, languesDuJeu, ageMinimum } from './regles-seo.mjs';
+import { compacter, texteRedirections, controlerNombre } from './redirections.mjs';
+import { genreCible } from './retraits.mjs';
 
 export const ADRESSE_PAR_DEFAUT = 'https://freemicrogames.com/';
 export const NOM_DU_SITE = 'Free Micro Games';
@@ -60,8 +64,11 @@ export const NB_DERNIERS_JEUX = 12;
 export const JAQUETTES_PRIORITAIRES = 4;   // premières jaquettes chargées tout de suite (les autres en lazy)
 export const ALERTE_FICHIERS = 16000;      // limite Cloudflare Pages : 20 000 fichiers par site
 export const MAX_FICHIERS = 19500;
-export const MAX_REDIRECTIONS = 2000;      // limite Cloudflare Pages : 2 000 redirections fixes
-export const ALERTE_REDIRECTIONS = 1800;
+
+// Adresses /en/games/<id>/, /es/juegos/<id>/… (identifiant français) : elles mènent en 301
+// au slug traduit pour les jeux ajoutés jusqu'à ce jour. Un jeu plus récent n'a jamais été
+// publié qu'à son slug : pas de règle, sinon chaque jeu de la nuit en coûterait 4 pour rien.
+export const DERNIER_AJOUT_REDIRIGE = '2026-12-25';
 
 // Dossiers et fichiers de public/ écrits par ce module (effacés au début de chaque build).
 export const SORTIES = ['index.html', '404.html', 'jeux', 'genres', 'univers', 'ages', 'en', 'es', 'pt', 'de', 'sitemap.xml', 'robots.txt', '_redirects',
@@ -117,8 +124,10 @@ const jsonLd = (donnees) => `<script type="application/ld+json">${JSON.stringify
 const paragraphes = (texte) => String(texte ?? '').split(/\n\s*\n|\r?\n/).map((p) => p.trim()).filter(Boolean)
   .map((p) => `<p>${echapper(p)}</p>`).join('\n      ');
 
-// Du plus récent au plus ancien, puis par titre français (même ordre que le catalogue, app.js).
-const parDate = (a, b) => String(b.added).localeCompare(String(a.added)) || a.title.localeCompare(b.title, 'fr');
+// Du plus récent au plus ancien, jeux repris (« remis ») compris à la date du build, puis par
+// titre français (même ordre que le catalogue, app.js).
+const JOUR_DU_BUILD = new Date().toISOString().slice(0, 10);
+const parDate = (a, b) => parNouveaute(a, b, JOUR_DU_BUILD) || a.title.localeCompare(b.title, 'fr');
 
 /** Fonction de traduction (mêmes règles que public/i18n/i18n.js : repli sur fr, pluriels, {variables}). */
 function creerT(dicos, lang) {
@@ -394,9 +403,12 @@ function carteJeu(jeu, lang, t, { titreNiveau = 'h3', prioritaire = false } = {}
 
 /**
  * jeux : jeux publiés, chacun { ...entrée du catalogue, fiche: game.json lu }.
- * Renvoie { pages: [{ chemin, lang, type, indexable, lastmod }], avertissements: [] }.
+ * retires : jeux retirés, de même, avec vers = « <id d'un jeu publié> » ou « genre:<genre> »
+ * (cibleFinale de scripts/retraits.mjs) : aucune page, seulement des redirections.
+ * Renvoie { pages: [{ chemin, lang, type, indexable, lastmod }], avertissements: [],
+ * fichiers, redirections: { fixes, motifs } }.
  */
-export async function genererPages({ jeux, racine, dossierPublic }) {
+export async function genererPages({ jeux, retires = [], racine, dossierPublic, surCloudflare = false }) {
   const avertissements = [];
   const avertir = (texte) => avertissements.push(texte);
   const dossierGabarits = path.join(racine, 'gabarits');
@@ -893,7 +905,8 @@ export async function genererPages({ jeux, racine, dossierPublic }) {
   // règle. Les tranches d'âge retirées (ANCIENNES_TRANCHES) aussi. Une
   // destination absente dans une langue (catégorie sans jeu) : pas de règle,
   // avec un avertissement.
-  const redirections = [];
+  const doubles = [];   // [source, cible], source valable avec et sans « / » final (scripts/redirections.mjs)
+  const fixes = [];     // [source, cible], une seule adresse
   const retirees = [
     ...Object.entries(ANCIENS_IDS).map(([famille, anciens]) => [famille, Object.entries(anciens)]),
     ['age', Object.entries(ANCIENNES_TRANCHES)],
@@ -907,9 +920,7 @@ export async function genererPages({ jeux, racine, dossierPublic }) {
           avertir(`redirection de l'ancienne catégorie ${famille}:${ancien} (${lang}) : ${familleCible}:${idCible} n'a pas de page, règle non écrite`);
           continue;
         }
-        const cible = urlCategorie(familleCible, idCible, lang);
-        const source = urlCategorie(famille, ancien, lang, { ancienne: true });
-        redirections.push(`${source} ${cible} 301`, `${source.replace(/\/$/, '')} ${cible} 301`);
+        doubles.push([urlCategorie(famille, ancien, lang, { ancienne: true }), urlCategorie(familleCible, idCible, lang)]);
       }
     }
   }
@@ -920,37 +931,71 @@ export async function genererPages({ jeux, racine, dossierPublic }) {
     for (const c of categoriesDe[lang]) {
       const avant = urlCategorie(c.famille, c.id, lang, { ancienne: true });
       const apres = urlCategorie(c.famille, c.id, lang);
-      if (avant !== apres) redirections.push(`${avant} ${apres} 301`, `${avant.replace(/\/$/, '')} ${apres} 301`);
+      if (avant !== apres) doubles.push([avant, apres]);
     }
   }
 
-  // Fiches des jeux : ancienne adresse avec l'identifiant (/en/games/<id>/) et
-  // anciens slugs ("anciens_slugs" de game.json) → adresse du slug actuel. Forme
-  // avec « / » seulement : c'est la seule que les pages et le sitemap ont publiée
-  // (2 000 règles fixes au plus sur Cloudflare Pages).
+  // Fiches des jeux : ancienne adresse avec l'identifiant (/en/games/<id>/, jeux
+  // d'avant DERNIER_AJOUT_REDIRIGE) et anciens slugs ("anciens_slugs" de
+  // game.json) → adresse du slug actuel. Forme avec « / » seulement : c'est la
+  // seule que les pages et le sitemap ont publiée.
   const pagesPubliees = new Set(pages.map((p) => p.chemin));
+  const anciennesAdresses = (jeu, lang) => {
+    if (lang === 'fr') return [];
+    const slugs = Array.isArray(jeu.fiche.anciens_slugs?.[lang]) ? jeu.fiche.anciens_slugs[lang].map(String) : [];
+    if (jeu.added <= DERNIER_AJOUT_REDIRIGE) slugs.unshift(jeu.id);
+    return [...new Set(slugs.map((s) => urlJeu(s, lang)))].filter((a) => a !== urlJeu(jeu, lang));
+  };
+  const rediriger = (jeu, avant, apres) => {
+    if (pagesPubliees.has(avant)) avertir(`${jeu.id} : l'ancienne adresse ${avant} est la page d'un autre jeu, pas de redirection`);
+    else fixes.push([avant, apres]);
+  };
   for (const jeu of jeux) {
-    for (const lang of languesDuJeu(jeu.fiche).filter((l) => l !== 'fr')) {
-      const apres = urlJeu(jeu, lang);
-      const anciens = Array.isArray(jeu.fiche.anciens_slugs?.[lang]) ? jeu.fiche.anciens_slugs[lang] : [];
-      for (const avant of new Set([urlJeu(jeu.id, lang), ...anciens.map((s) => urlJeu(String(s), lang))])) {
-        if (avant === apres) continue;
-        if (pagesPubliees.has(avant)) { avertir(`${jeu.id} : l'ancienne adresse ${avant} est la page d'un autre jeu, pas de redirection`); continue; }
-        redirections.push(`${avant} ${apres} 301`);
-      }
+    for (const lang of languesDuJeu(jeu.fiche)) {
+      for (const avant of anciennesAdresses(jeu, lang)) rediriger(jeu, avant, urlJeu(jeu, lang));
     }
   }
-  if (redirections.length > MAX_REDIRECTIONS) throw new Error(`_redirects : ${redirections.length} règles (Cloudflare Pages en accepte ${MAX_REDIRECTIONS}) : passer à des règles par motif ou à des « Bulk Redirects » Cloudflare`);
-  if (redirections.length > ALERTE_REDIRECTIONS) avertir(`_redirects : ${redirections.length} règles sur ${MAX_REDIRECTIONS} permises par Cloudflare Pages`);
+
+  // Jeux retirés (jeux-retires.json) : leur page et leurs anciennes adresses mènent,
+  // en un seul saut, à la page du jeu proche, sinon à celle du genre, dans la même
+  // langue. Coût : 5 règles fixes par jeu (une par langue), en plus de celles qu'il
+  // avait déjà. Sans « / » final, l'adresse d'une page existante est complétée par
+  // Cloudflare ; pour un jeu retiré, un motif par langue le fait (« /jeux/:id »).
+  const jeuPublie = new Map(jeux.map((j) => [j.id, j]));
+  const remplacement = (jeu, lang) => {
+    const proche = jeuPublie.get(jeu.vers);
+    if (proche && languesDuJeu(proche.fiche).includes(lang)) return urlJeu(proche, lang);
+    const categorie = [
+      ['genre', genreCible(jeu.vers)], ['genre', jeu.genre], ...jeu.genres_secondaires.map((g) => ['genre', g]),
+      ...jeu.univers.map((u) => ['univers', u]), ['age', trancheDeAge(jeu.ages)],
+    ].find(([famille, id]) => id && categorieExiste(famille, id, lang));
+    return categorie ? urlCategorie(categorie[0], categorie[1], lang) : null;
+  };
+  const motifs = [];
+  for (const jeu of retires) {
+    for (const lang of languesDuJeu(jeu.fiche)) {
+      const apres = remplacement(jeu, lang);
+      if (!apres) { avertir(`${jeu.id} (jeu retiré, ${lang}) : ni jeu proche ni catégorie publiée, son adresse n'est pas redirigée`); continue; }
+      for (const avant of [urlJeu(jeu, lang), ...anciennesAdresses(jeu, lang)]) rediriger(jeu, avant, apres);
+      const dossier = urlJeu('x', lang).replace(/x\/$/, '');
+      if (!motifs.some(([s]) => s === `${dossier}:id`)) motifs.push([`${dossier}:id`, `${dossier}:id/`]);
+    }
+  }
+
+  const regles = compacter({ fixes, doubles, motifs, publiees: [...pagesPubliees] });
+  const redirections = { fixes: regles.fixes.length, motifs: regles.motifs.length };
+  const { arret, alerte } = controlerNombre(redirections, { surCloudflare });
+  if (arret) throw new Error(arret);
+  if (alerte) avertir(alerte);
   await writeFile(path.join(dossierPublic, '_redirects'),
-    `# Fichier généré par scripts/pages-seo.mjs (ne pas modifier) : anciennes adresses des catégories et des fiches.\n${redirections.join('\n')}\n`, 'utf8');
+    texteRedirections(regles, 'Fichier généré par scripts/pages-seo.mjs (ne pas modifier) : anciennes adresses des catégories et des fiches, jeux retirés.'), 'utf8');
 
   // --- Nombre de fichiers publiés (limite Cloudflare Pages) -------------------
   const fichiers = await compterFichiers(dossierPublic);
   if (fichiers >= MAX_FICHIERS) throw new Error(`${fichiers} fichiers dans public/ : trop près de la limite de 20 000 de Cloudflare Pages (voir CLAUDE.md, section 3 : stockage R2)`);
   if (fichiers >= ALERTE_FICHIERS) avertir(`${fichiers} fichiers dans public/ : la limite de 20 000 de Cloudflare Pages approche (prévoir R2)`);
 
-  return { pages, avertissements, fichiers };
+  return { pages, avertissements, fichiers, redirections };
 }
 
 export { IDS_GENRES, IDS_UNIVERS };

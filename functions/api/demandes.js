@@ -30,7 +30,7 @@
 // champ, limite-heure, limite-jour, robot, refus, indisponible, github.
 // ==========================================================================
 
-import { json, empreinteVisiteur, jeuExiste, verifierTurnstile, creerIssueGitHub } from '../_commun.js';
+import { json, empreinteVisiteur, jeuPublie, verifierTurnstile, creerIssueGitHub } from '../_commun.js';
 import { champInvalide, nettoyerTitre, nettoyerDescription, TYPES_AVEC_JEU } from '../../public/demandes-regles.js';
 import {
   ETIQUETTES, ENVOIS_HEURE, ENVOIS_JOUR, preparerTables, etatBlocage, noterAbus,
@@ -106,7 +106,7 @@ export async function onRequest({ request, env, waitUntil }) {
     };
     const champ = champInvalide(demande);
     if (champ) return json({ erreur: 'champ', champ }, 400);
-    if (TYPES_AVEC_JEU.includes(demande.type) && !(await jeuExiste(env, request, demande.jeu))) {
+    if (TYPES_AVEC_JEU.includes(demande.type) && !(await jeuPublie(env, request, demande.jeu))) {
       return json({ erreur: 'champ', champ: 'jeu' }, 400);
     }
 

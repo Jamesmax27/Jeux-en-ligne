@@ -513,7 +513,8 @@ function entier(v, min, max) {
 
 /**
  * Applique un envoi du navigateur : jour de visite (série), temps de jeu,
- * jeux terminés et étoiles. catalogue : Map id → entrée de catalog.json.
+ * jeux terminés et étoiles. catalogue : Map id → entrée de catalog.json, jeux
+ * retirés du site compris (envoi arrivé après le retrait : lireJeuxConnus).
  * corps : { jour, temps: [{ jeu, secondes }], termines: [{ jeu, etoiles, max }] }.
  * Renvoie { etat, gains }.
  */

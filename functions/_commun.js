@@ -74,29 +74,55 @@ export async function empreinteVisiteur(request, env, bitsV6 = 64) {
 
 // --- Jeux publiés ------------------------------------------------------------
 // Liste des jeux du catalogue, relue au plus toutes les 5 minutes par instance.
+// Jeu retiré du site (jeux-retires.json, « retires » de catalog.json) : il n'est plus
+// proposé (lireJeux, jeuPublie), mais ce qu'un joueur y a gagné reste acquis et une partie,
+// un vote ou une sauvegarde qui arrive en retard est pris normalement (lireJeuxConnus, jeuExiste).
 
-let jeuxConnus = null;   // Map id → entrée du catalogue (title, etoiles, sans_fin, multijoueur…)
-let jeuxConnusLe = 0;
+let jeuxLus = null;   // { publies, retires, connus } : Map id → entrée du catalogue (title, etoiles, sans_fin, multijoueur…)
+let jeuxLusLe = 0;
 
-// Map des jeux publiés, ou null si le catalogue est illisible.
-export async function lireJeux(env, request) {
-  if (!jeuxConnus || Date.now() - jeuxConnusLe > 300000) {
+async function lireCatalogue(env, request) {
+  if (!jeuxLus || Date.now() - jeuxLusLe > 300000) {
     try {
       const reponse = await env.ASSETS.fetch(new URL('/catalog.json', request.url));
       const catalogue = await reponse.json();
-      jeuxConnus = new Map((catalogue.games || []).map((j) => [j.id, j]));
-      jeuxConnusLe = Date.now();
+      const publies = new Map((catalogue.games || []).map((j) => [j.id, j]));
+      const retires = new Map((catalogue.retires || []).map((j) => [j.id, j]));
+      jeuxLus = { publies, retires, connus: new Map([...retires, ...publies]) };
+      jeuxLusLe = Date.now();
     } catch (erreur) {
       console.error('Catalogue illisible :', erreur);
       return null;
     }
   }
-  return jeuxConnus;
+  return jeuxLus;
 }
 
+// Map des jeux publiés, ou null si le catalogue est illisible.
+export async function lireJeux(env, request) {
+  return (await lireCatalogue(env, request))?.publies ?? null;
+}
+
+// Map des jeux publiés et des jeux retirés, ou null si le catalogue est illisible.
+export async function lireJeuxConnus(env, request) {
+  return (await lireCatalogue(env, request))?.connus ?? null;
+}
+
+// Identifiants des jeux retirés (vide si le catalogue est illisible).
+export async function idsRetires(env, request) {
+  return new Set((await lireCatalogue(env, request))?.retires.keys() ?? []);
+}
+
+// Jeu publié ou retiré : une partie ou un vote peut arriver après le retrait.
+// Catalogue illisible : on ne bloque pas, le format de l'id suffit.
 export async function jeuExiste(env, request, gameId) {
+  const jeux = await lireJeuxConnus(env, request);
+  return jeux ? jeux.has(gameId) : true;
+}
+
+// Jeu proposé sur le site (demande de modification, bug à signaler).
+export async function jeuPublie(env, request, gameId) {
   const jeux = await lireJeux(env, request);
-  // Catalogue illisible : on ne bloque pas, le format de l'id suffit.
   return jeux ? jeux.has(gameId) : true;
 }
 

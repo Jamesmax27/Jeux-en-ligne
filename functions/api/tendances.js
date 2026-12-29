@@ -35,9 +35,9 @@
 // (schema.sql) : sessions_debut, qui évite de relire toute la table.
 // ==========================================================================
 
-import { json, lireFormatSessions, valeurDebut } from '../_commun.js';
+import { json, idsRetires, lireFormatSessions, valeurDebut } from '../_commun.js';
 
-const VERSION_CALCUL = 4;       // à augmenter si le calcul change (nouvelle clé de cache)
+const VERSION_CALCUL = 5;      // à augmenter si le calcul change (nouvelle clé de cache)
 const JOURS = 7;
 const NOMBRE_MAX = 24;          // l'accueil en montre 16 (sans Archives, sans ses 4 premières Nouveautés, 4 par genre au plus)
 const PARTIE_MAX = 1800;        // secondes comptées au plus par partie (30 min)
@@ -75,6 +75,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
     console.error('IP_SALT absent : les nouvelles parties n\'ont pas d\'empreinte et ne comptent pas dans les Tendances.');
   }
 
+  // Jeux retirés du site : lus en plus, puis écartés, pour garder NOMBRE_MAX jeux.
+  const retires = await idsRetires(env, request);
   let resultats;
   try {
     const format = await lireFormatSessions(env);
@@ -101,7 +103,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       DUREE_MAX,
       PARTIE_MAX, JOUEUR_MIN_S,
       JOUEURS_MIN,
-      NOMBRE_MAX,
+      NOMBRE_MAX + retires.size,
     ).all());
   } catch (erreur) {
     console.error('Lecture des tendances impossible :', erreur);
@@ -110,6 +112,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
   const jeux = (resultats || [])
     .map((ligne) => String(ligne.jeu_id))
+    .filter((id) => !retires.has(id))
+    .slice(0, NOMBRE_MAX)
     .sort()
     .map((id) => ({ id }));
 
