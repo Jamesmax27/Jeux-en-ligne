@@ -2923,12 +2923,45 @@
     #nom { font-size: min(7.4vw, 18vh); } #nom br { display: none; } #basTitre { gap: 10px; }
     #bilan { align-items: flex-end; justify-content: center; padding-right: 7vw; } .ecran .btn.grand { min-height: 66px; } #dit { font-size: 25px; top: 19%; max-width: 480px; }
   }
-  #photo { position: fixed; inset: 0; z-index: 5; background: radial-gradient(90% 34% at 12% 104%, #58b030 70%, transparent 71%), radial-gradient(100% 44% at 88% 108%, #7fd23e 70%, transparent 71%), radial-gradient(130% 40% at 40% 84%, #a9dc7c 60%, transparent 61%), radial-gradient(40% 9% at 24% 20%, #ffffffcc 60%, transparent 62%), radial-gradient(34% 7% at 78% 11%, #ffffffaa 60%, transparent 62%), linear-gradient(#2b86e6, #cfeeff 62%); }
+  #photo.leve { opacity: 0; transition: opacity .35s; }
+  #photo svg { position: absolute; left: 50%; top: 52%; width: min(88vw, 60vh); transform: translate(-50%, -48%); overflow: visible; }
+  #photo { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(90% 34% at 12% 104%, #58b030 70%, transparent 71%), radial-gradient(100% 44% at 88% 108%, #7fd23e 70%, transparent 71%), radial-gradient(150% 46% at 44% 81%, #a9dc7c 60%, transparent 60.4%), radial-gradient(40% 9% at 24% 20%, #ffffffcc 60%, transparent 62%), radial-gradient(34% 7% at 78% 11%, #ffffffaa 60%, transparent 62%), linear-gradient(#2b86e6, #cfeeff 62%); }
   @media (max-height: 460px) { #dit { font-size: 17px; top: 17%; padding: 6px 14px 8px; border-width: 2px; } #b-pause { width: 48px; height: 48px; min-height: 48px; } #place { min-width: 74px; font-size: 16px; } #place b { font-size: 34px; } #compte { font-size: 90px; } #nom { font-size: 17vh; } .ecran .btn.grand { min-height: 54px; font-size: 24px; } #consigneTitre { display: none; } #main { width: 90px; } #bilan .carte { width: 400px; gap: 5px; padding: 42px 14px 10px; } #etoiles svg { width: 70px; height: 70px; } #etoiles div { width: 80px; } #etoiles { top: -40px; } .carte h2 { font-size: 21px; } }
   @media (max-height: 640px) { .carte { gap: 8px; padding: 14px 16px; } .btn { min-height: 48px; } }
 </style>
 
-<div id="photo" class="cache"></div>
+<!-- La carte postale : le saut du jeu, dessiné une fois pour toutes. Elle tient l'écran pendant que la 3D se prépare et pendant qu'on attend des joueurs. -->
+<div id="photo"><svg viewBox="0 0 400 400" aria-hidden="true">
+  <defs>
+    <radialGradient id="phLaine" cx=".34" cy=".26" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1a1440" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="phCreme" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fff6ea"/><stop offset="1" stop-color="#f3c79c"/></radialGradient>
+    <radialGradient id="phFleurs" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff6fa"/><stop offset="1" stop-color="#e58fb2"/></radialGradient>
+    <clipPath id="phRond"><circle cx="50" cy="52" r="40"/></clipPath>
+    <symbol id="phMouton" viewBox="0 0 100 112" overflow="visible">
+      <g stroke-linecap="round" stroke-width="10"><path d="M30 82v16M44 88v14M57 88v14M70 82v16" stroke="#f6d7b4"/><path d="M30 99v5M44 103v5M57 103v5M70 99v5" stroke="#5a3a30"/></g>
+      <circle cx="50" cy="52" r="40" fill="currentColor"/>
+      <g clip-path="url(#phRond)" fill="none"><path d="M4 44Q46-6 98 34M4 53Q46 3 98 43M4 62Q46 12 98 52M4 71Q46 21 98 61M4 80Q46 30 98 70" stroke="#1a1440" stroke-opacity=".26" stroke-width="2.600"/><path d="M4 41Q46-9 98 31M4 50Q46 0 98 40M4 59Q46 9 98 49M4 68Q46 18 98 58" stroke="#fff" stroke-opacity=".34" stroke-width="2.400"/>
+        <path d="M22 100Q4 70 26 40L58 70Q50 88 56 100z" fill="currentColor"/><path d="M27 100Q10 72 32 46M36 100Q19 76 41 54M45 100Q30 82 50 62" stroke="#1a1440" stroke-opacity=".28" stroke-width="2.600"/><path d="M31 100Q14 74 36 49M40 100Q24 79 45 58" stroke="#fff" stroke-opacity=".34" stroke-width="2.400"/></g>
+      <circle cx="50" cy="52" r="40" fill="url(#phLaine)"/>
+      <g fill="#f3cba4"><ellipse cx="23" cy="37" rx="13" ry="6.500" transform="rotate(16 23 37)"/><ellipse cx="77" cy="37" rx="13" ry="6.500" transform="rotate(-16 77 37)"/></g><g fill="#ff9fa8"><ellipse cx="22" cy="38" rx="8" ry="3.400" transform="rotate(16 22 38)"/><ellipse cx="78" cy="38" rx="8" ry="3.400" transform="rotate(-16 78 38)"/></g>
+      <ellipse cx="50" cy="46" rx="20" ry="21" fill="url(#phCreme)"/><ellipse cx="50" cy="57" rx="13" ry="9" fill="#fff3e2"/><g fill="currentColor"><circle cx="40" cy="27" r="8"/><circle cx="60" cy="27" r="8"/><circle cx="50" cy="23" r="11"/></g><circle cx="50" cy="24" r="11" fill="url(#phLaine)"/>
+      <g fill="#fff"><ellipse cx="42" cy="43" rx="6.400" ry="8"/><ellipse cx="58" cy="43" rx="6.400" ry="8"/></g><g fill="#1c1830"><ellipse cx="43" cy="44" rx="4" ry="5.600"/><ellipse cx="57" cy="44" rx="4" ry="5.600"/></g><g fill="#fff"><circle cx="44.500" cy="41.500" r="1.700"/><circle cx="58.500" cy="41.500" r="1.700"/></g>
+      <g fill="#ff8f9c" fill-opacity=".7"><circle cx="34.500" cy="53" r="3.600"/><circle cx="65.500" cy="53" r="3.600"/></g><ellipse cx="50" cy="54" rx="4" ry="2.600" fill="#f0606e"/><path d="M44 59q6 6 12 0" fill="none" stroke="#8a4038" stroke-width="2" stroke-linecap="round"/>
+      <path d="M36 67q14 9 28 0" fill="none" stroke="#d63a2f" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="75" r="6.500" fill="#ffc928"/><path d="M44.500 76h11M50 77v4" stroke="#a86400" stroke-width="1.600"/><circle cx="48" cy="72.500" r="1.800" fill="#fff8d8"/>
+    </symbol>
+    <symbol id="phArbre" viewBox="0 0 100 130" overflow="visible"><path d="M44 126l3-60h8l3 60z" fill="#8f6240"/><g fill="url(#phFleurs)"><circle cx="26" cy="56" r="23"/><circle cx="75" cy="58" r="22"/><circle cx="50" cy="36" r="32"/></g></symbol>
+    <symbol id="phBuisson" viewBox="0 0 100 50" overflow="visible"><g fill="#3f9a3a"><circle cx="22" cy="34" r="20"/><circle cx="78" cy="35" r="19"/><circle cx="50" cy="24" r="25"/></g><g fill="#8fd457" fill-opacity=".55"><circle cx="16" cy="26" r="10"/><circle cx="44" cy="14" r="13"/><circle cx="72" cy="27" r="9"/></g></symbol>
+  </defs>
+  <g fill="none" stroke-width="13"><path d="M-900 420C-520-60-80-70 176 96" stroke="#ff3b5c"/><path d="M-900 432C-520-48-80-58 176 108" stroke="#ff9a1f"/><path d="M-900 444C-520-36-80-46 176 120" stroke="#ffe23c"/><path d="M-900 456C-520-24-80-34 176 132" stroke="#47d65a"/><path d="M-900 468C-520-12-80-22 176 144" stroke="#2f9bff"/><path d="M-900 480C-520 0-80-10 176 156" stroke="#a95bff"/></g>
+  <g><use href="#phArbre" x="-30" y="118" width="74" height="96"/><use href="#phArbre" x="352" y="104" width="86" height="112"/><use href="#phArbre" x="-300" y="96" width="100" height="130"/><use href="#phArbre" x="-470" y="118" width="80" height="104"/><use href="#phArbre" x="560" y="92" width="104" height="134"/><use href="#phArbre" x="720" y="120" width="78" height="100"/></g>
+  <g fill="none"><path d="M-900 238H1300" stroke="#c98f58" stroke-width="36" stroke-dasharray="9 71"/><path d="M-900 230H1300M-900 246H1300" stroke="#e9bd82" stroke-width="6"/></g>
+  <g><use href="#phBuisson" x="-90" y="214" width="96" height="48"/><use href="#phBuisson" x="396" y="212" width="110" height="55"/><use href="#phBuisson" x="-420" y="210" width="120" height="60"/><use href="#phBuisson" x="640" y="212" width="120" height="60"/></g>
+  <g fill="#123018" fill-opacity=".28"><ellipse cx="84" cy="292" rx="40" ry="8"/><ellipse cx="330" cy="288" rx="38" ry="8"/><ellipse cx="-172" cy="300" rx="50" ry="10"/><ellipse cx="582" cy="302" rx="52" ry="10"/><ellipse cx="204" cy="350" rx="92" ry="14"/></g>
+  <use href="#phMouton" x="46" y="206" width="78" height="87" style="color:#fff4e4"/><use href="#phMouton" x="292" y="200" width="78" height="87" style="color:#9b4dff"/><use href="#phMouton" x="-224" y="184" width="104" height="116" style="color:#ffb300"/><use href="#phMouton" x="528" y="184" width="108" height="120" style="color:#12bfb0"/>
+  <g transform="translate(204 352) scale(1.350 .72)"><use href="#phMouton" x="-66" y="-146" width="132" height="148" style="color:#2b7bff"/></g>
+  <use href="#phMouton" x="122" y="20" width="172" height="193" transform="rotate(-9 208 116)" style="color:#ff2f62"/>
+  <g fill="none" stroke-linecap="round"><path d="M-880 330H1300" stroke="#fff" stroke-width="9" stroke-dasharray="0 83"/><path d="M-860 372H1300" stroke="#ffd23c" stroke-width="11" stroke-dasharray="0 107"/><path d="M-830 396H1300" stroke="#fff" stroke-width="13" stroke-dasharray="0 131"/></g>
+</svg></div>
 <div class="couche cache" id="hud">
   <div id="haut">
     <div id="place"><i id="placeIcone"></i><b id="placeN">1</b><span id="placeSur"></span><span id="coeurs" class="cache"></span></div>
@@ -2950,7 +2983,8 @@
   </svg>
 </div>
 
-<section class="ecran" id="titre">
+<!-- Montré par le jeu une fois ses boutons branchés (aller('titre')) : un bouton visible répond toujours. -->
+<section class="ecran cache" id="titre">
   <div id="hautTitre"><div id="langTitre"></div><div class="rangee"><button class="btn or rond" id="bVestiaire" data-i18n-aria="vestiaire"><svg viewBox="0 0 28 28" fill="none" stroke="#23304f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="14" r="9.500" fill="#ff5c86"/><path d="M5 10c6 1 11 5 13 12M9 5.500c6 2 10 6 12.500 11M4 15.500c4 0 8 3 10 7.500"/><path d="M21 20c3 1 4 3 6 2"/></svg></button><button class="btn clair rond" data-reglage="son" data-i18n-aria="son"><svg viewBox="0 0 28 28" fill="none" stroke="#23304f" stroke-width="2.6" stroke-linecap="round"><path d="M4 11h5l6-5v16l-6-5H4z" fill="#23304f"/><path class="onde" d="M19 10c2 2 2 6 0 8M22 7c4 4 4 10 0 14"/><path class="croix" d="M19 11l6 6M25 11l-6 6"/></svg></button><button class="btn clair rond" data-reglage="musique" data-i18n-aria="musique"><svg viewBox="0 0 28 28" fill="none" stroke="#23304f" stroke-width="2.8" stroke-linecap="round"><path class="onde" d="M10 21V7l12-3v14"/><circle cx="7.5" cy="21" r="3.2" fill="#23304f"/><circle cx="19.5" cy="18" r="3.2" fill="#23304f"/><path class="croix" d="M4 4l20 20"/></svg></button></div></div>
   <h1 id="nom"></h1>
   <div style="flex:1"></div>
@@ -5546,7 +5580,8 @@ window.JEL_SIM = (function () {
   function appuyer(cx, cy) {
     if (!enJeu || ecran || !partie.etat || session.fini) return; clavier = false;
     if (tuto && tuto.attend && tuto.e === 'esquive') finAttente();      // visé, doigt levé : toucher suffit
-    doigt = { x: cx, y: cy, t: temps }; const p = versPiste(cx, cy); envoyer(p.x, true); V.poser(p.z, p.x / 1000, 0.1, v1); M.onde(v1, { rayon: 0.8, couleur: 0xffffff, vie: 0.35 }); ani[partie.camp].vy -= 1.6; jouer('pas', { v: 0.8, h: 1.4 });
+    doigt = { x: cx, y: cy, t: temps }; if (!ici[partie.camp] || !ani[partie.camp]) return;      // course pas encore dessinée : le doigt posé comptera dès la première image
+    const p = versPiste(cx, cy); envoyer(p.x, true); V.poser(p.z, p.x / 1000, 0.1, v1); M.onde(v1, { rayon: 0.8, couleur: 0xffffff, vie: 0.35 }); ani[partie.camp].vy -= 1.6; jouer('pas', { v: 0.8, h: 1.4 });
   }
   function lever() {
     if (!doigt && !clavier) return; appui = doigt ? temps - doigt.t : 9; doigt = null; if (!enJeu || !partie.etat) return;
@@ -5580,7 +5615,7 @@ window.JEL_SIM = (function () {
   });
   window.addEventListener('keyup', (e) => { touches[e.code] = false; });
   function piloter() {
-    const E = partie.etat, m = E.m[partie.camp]; if (session.fini || partie.enPause) return;
+    const E = partie.etat, m = E.m[partie.camp]; if (session.fini || partie.enPause || !ici[partie.camp]) return;
     if (doigt) envoyer(versPiste(doigt.x, doigt.y).x);
     else if (clavier) { const g = touches.ArrowLeft || touches.KeyA || touches.KeyQ, d = touches.ArrowRight || touches.KeyD; envoyer(borne(Math.round((m.x + (d ? 2600 : 0) - (g ? 2600 : 0)) / 100) * 100, -4200, 4200)); }
   }
@@ -5736,7 +5771,7 @@ window.JEL_SIM = (function () {
   // --- La boucle d'image ---
   let accFin = 0;
   function boucle(dt, tt) {
-    temps = tt; let P, E, A, moi = 0; if (!M.scene.visible) return; if (vitrine) { vitrine.acc += dt; while (vitrine.acc >= 0.05) { vitrine.acc -= 0.05; if (vitrine.s.etat.m[0].m === O.FINI) lancerVitrine(true); vitrine.s.avancer([]); } P = vitrine.s.prec; E = vitrine.s.etat; A = vitrine.acc / 0.05; }
+    temps = tt; let P, E, A, moi = 0; if (!levee()) return; alleger(); if (vitrine) { if (rideau.chaud) vitrine.acc += dt; while (vitrine.acc >= 0.05) { vitrine.acc -= 0.05; if (vitrine.s.etat.m[0].m === O.FINI) lancerVitrine(true); vitrine.s.avancer([]); } P = vitrine.s.prec; E = vitrine.s.etat; A = vitrine.acc / 0.05; }
     else if (session && partie.etat && enJeu) {
       moi = partie.camp;
       if (session.fini && partie.mode !== 'en-ligne') { accFin += dt; while (accFin >= 0.05) { accFin -= 0.05; partie.s.avancer([]); } A = accFin / 0.05; } else { piloter(); A = partie.alpha(); }
@@ -5753,21 +5788,90 @@ window.JEL_SIM = (function () {
     evenements(E, moi);
     const q = ici[moi];
     if (vitrine && vitrine.essaye) { const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 4.2, l: 2.2, h: 1.2, r: 0.75, v: 9, suivi: 1.35, colle: true, saute: 0.9 } : { d: 5, l: 1.2, h: 0.5, r: -0.55, v: 9, suivi: 1, colle: true, saute: 0.9 }); }
-    else if (vitrine) { vitrine.cam += dt; const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 6.2, l: 1.4 + Math.sin(vitrine.cam * 0.3) * 0.7, h: 1.7, r: 1.0, v: 5, suivi: 0.5, colle: true } : { d: 6.9, l: 0.5 + Math.sin(vitrine.cam * 0.35) * 0.8, h: 1.9, r: 0.95, v: 6, suivi: 0.85, colle: true, saute: 0.72 }); }
+    else if (vitrine) { vitrine.cam += dt; const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 6.2, l: 1.4 + Math.sin(vitrine.cam * 0.3) * 0.7, h: 1.7, r: 1.0, v: 5, suivi: 0.5, colle: true } : { d: 6.9, l: 0.5 + Math.sin(vitrine.cam * 0.35) * 0.8, h: 1.9, r: 1.1, v: 6, suivi: 0.85, colle: true, saute: 0.94 }); }
     else if (session.face) { const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 5, l: -1.9, h: 1.4, r: 0.9, v: 3, suivi: 1 } : { d: 6.2, l: 0.5, h: 0.9, r: -0.75, v: 3, suivi: 1 }); }
     else cameraJeu(E, moi, dt);
-    if (!vitrine) { const m = E.m[moi], rap = m.tu > 0 || (m.ch >= 3 && (m.m === O.AIR || m.m === O.DOS)); V.poser(q.z - 0.72, q.l, 0.86 + q.h, v1); fil.maj(dt, v1.x, v1.y, v1.z, enSolo() ? porte.fil : C3[moi], rap, tt); majHud(E, moi); if (!session.fini && !apercu) lecons(E, moi, dt); if (m.m === O.SOL && q.vz > 2) { chaineVue += dt * q.vz; if (chaineVue > 1.9) { chaineVue = 0; jouer('pas', { v: 0.35, h: 0.9 + Math.random() * 0.3 }); if (m.tu > 0) M.eclats('plumes', pos(moi, 0.3), { n: 2, couleur: ARC[Math.random() * 6 | 0], taille: 0.8 }); } } }
+    if (!vitrine) { const m = E.m[moi], rap = m.tu > 0 || (m.ch >= 3 && (m.m === O.AIR || m.m === O.DOS)); V.poser(q.z - 0.72, q.l, 0.86 + q.h, v1); fil.maj(dt, v1.x, v1.y, v1.z, enSolo() ? porte.fil : C3[moi], rap, tt); majHud(E, moi); if (!session.fini && !apercu && rideau.chaud) lecons(E, moi, dt); if (m.m === O.SOL && q.vz > 2) { chaineVue += dt * q.vz; if (chaineVue > 1.9) { chaineVue = 0; jouer('pas', { v: 0.35, h: 0.9 + Math.random() * 0.3 }); if (m.tu > 0) M.eclats('plumes', pos(moi, 0.3), { n: 2, couleur: ARC[Math.random() * 6 | 0], taille: 0.8 }); } } }
     else { const m = E.m[0]; V.poser(q.z - 0.72, q.l, 0.86 + q.h, v1); fil.maj(dt, v1.x, v1.y, v1.z, porte.fil, m.tu > 0 || m.ch >= 3, tt); }
     for (const h of V.haies) if (h.t > 0) { h.t = Math.max(0, h.t - dt * 1.6); h.m.position.y = h.f.position.y = Math.sin(h.t * 25) * h.t * 0.1; }
     for (const c of V.cloches) { c.v += (-c.a * 30 - c.v * 0.9) * dt; c.a += c.v * dt; c.m.rotation.x = c.a * 0.35; }
     if (loin) loin.position.set(M.camera.position.x, M.camera.position.y, M.camera.position.z);
+    if (!rideau.chaud) etapeChauffe(); else if (!rideau.fini && ++rideau.n % 5 === 0) etapeSuite();
   }
   // ==========================================================================
   // Écrans et parties
   // ==========================================================================
   const ECRANS = ['titre', 'ecranNiveaux', 'vestiaire', 'ligne', 'salon', 'code', 'pause', 'bilan', 'bilanLigne'];
   // Pendant qu'on attend des joueurs, une carte postale remplace la course : le téléphone se repose.
-  function cartePostale(oui) { if (!M) return; montrer('photo', oui); M.scene.visible = !oui; }
+  // Elle tient aussi l'écran au lancement : la toute première image 3D fait préparer à l'appareil tous ses programmes de dessin,
+  // une seconde d'arrêt sur un petit téléphone. Ce travail se fait par petits morceaux derrière la carte (etapeChauffe) :
+  // les boutons répondent dès la première image, et un toucher passe toujours avant la 3D.
+  // (Affiche, images de la page et outil d'essai en pleine qualité, JEL_QUALITE : tout est préparé d'emblée, sans carte.)
+  const rideau = { voulu: false, chaud: MUET || window.JEL_QUALITE !== undefined, geste: 0, duree: 0, parts: 2, vus: [], cible: null, balise: null, depart: 0, compile: null, pret: false, faits: new Set(), fini: MUET, n: 0, t: 0, saute: false, vue: 0, moyenne: 0, lent: false, k: 0 };
+  function majRideau(fondu) {
+    if (!M) return; const p = $('photo'); clearTimeout(rideau.t); M.scene.visible = rideau.chaud && !rideau.voulu;
+    p.className = !M.scene.visible ? '' : fondu ? 'leve' : 'cache'; if (p.className === 'leve') rideau.t = setTimeout(() => { p.className = 'cache'; }, 400);
+  }
+  function cartePostale(oui) { rideau.voulu = oui; rideau.geste = performance.now(); majRideau(); }
+  for (const e of ['pointerover', 'pointerdown', 'keydown']) window.addEventListener(e, () => { rideau.geste = performance.now(); }, true);
+  // Montrer une image fait attendre la page jusqu'au dernier dessin en file. Derrière la carte postale, on dessine donc la scène dans la toile
+  // intermédiaire de l'atelier (cible), sans rien montrer, et une balise dit quand l'étape est finie : la page, elle, reste libre.
+  const gl = M ? M.rendu.getContext() : null;
+  if (M && !MUET) {
+    const r = rideau, rendre3D = M.rendu.render.bind(M.rendu); M.scene.onBeforeRender = (a, b, c, cible) => { if (cible) r.cible = cible; };
+    M.rendu.render = (scene, camera) => {
+      if (r.saute || (!r.chaud && scene !== M.scene)) return; rendre3D(scene, camera);
+      if (!r.chaud && r.vus.length) { r.balise = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); r.depart = performance.now(); }
+    };
+  }
+  function etapeFinie(la) {      // on le demande sans jamais l'attendre (trois secondes au plus, si l'appareil ne répond pas)
+    const r = rideau; if (!r.balise) return true; if (la - r.depart < 3000 && gl.getSyncParameter(r.balise, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    gl.deleteSync(r.balise); r.balise = null; r.duree = la - r.depart; return true;
+  }
+  // Tous les programmes de dessin d'un coup, en arrière-plan ; puis leurs adresses, lues tant que rien n'est en file (plus tard, il faudrait attendre).
+  function compiler() {
+    const r = rideau, v = r.compile = V, fini = () => { if (r.compile === v) r.pret = true; }; r.pret = false; setTimeout(fini, 4000);
+    const lire = () => { M.scene.traverse((o) => { const p = o.material && M.rendu.properties.get(o.material).currentProgram; if (p) { p.getUniforms(); p.getAttributes(); } }); fini(); };
+    M.scene.visible = true; M.rendu.setRenderTarget(r.cible); try { M.rendu.compileAsync(M.scene, M.camera).then(lire).catch(fini); } catch (e) { fini(); } M.rendu.setRenderTarget(null); M.scene.visible = false;
+  }
+  // Un menu est ouvert et l'appareil peine (sans carte graphique, une image prend jusqu'à une demi-seconde) : la 3D ne se redessine
+  // qu'une image sur trois, et pas du tout pendant un toucher. L'image d'avant reste affichée, et le bouton répond tout de suite. En course, jamais.
+  function alleger() {
+    const r = rideau, la = performance.now(), d = la - r.vue, touche = la - r.geste < 300; r.vue = la; if (!r.chaud) return;
+    if (!touche && d < 1500) { r.moyenne = mel(r.moyenne, d, 0.3); if (r.moyenne > 110) r.lent = true; else if (r.moyenne < 30) r.lent = false; }
+    r.saute = !!ecran && r.lent && (touche || ++r.k % 3 !== 0);
+  }
+  // Cette image se dessine-t-elle ? Tant que la 3D n'est pas prête, on bâtit le décor morceau par morceau, puis on attend un moment calme (sauf en course).
+  function levee() {
+    const r = rideau, la = performance.now(), calme = la - r.geste; if (r.chaud) { r.saute = r.voulu; return !r.voulu; }      // derrière la carte postale, plus rien à dessiner
+    M.scene.visible = false; r.saute = !!r.cible; if (!r.cible || !etapeFinie(la) || (r.voulu && calme < 1500)) return false;
+    if (!enJeu && !vitrine) lancerVitrine(false);
+    else if (V.reste.length && (V.batis = (V.batis || 0) + 1) < 3) V.reste.shift()();
+    else if (r.compile !== V) compiler();
+    else if (r.pret && (enJeu || r.voulu || calme >= 250)) { r.saute = false; return true; }
+    return false;
+  }
+  // Deux objets de même clé se dessinent avec le même programme : un seul des deux suffit à le préparer.
+  const cleDessin = (o) => o.material.uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '');
+  function preparer(o) { rideau.faits.add(cleDessin(o)); rideau.vus.push([o, o.frustumCulled]); o.frustumCulled = false; }
+  function rendre() { for (const [o, coupe] of rideau.vus) o.frustumCulled = coupe; rideau.vus = []; }
+  // Une étape : quelques matières de plus, un seul objet chacune ; davantage à la fois si l'appareil suit.
+  // Une fois prêt tout ce qui se voit, on lève le rideau, et la course part.
+  function etapeChauffe() {
+    const r = rideau; M.scene.visible = true; r.cible.scissorTest = true; r.cible.scissor.set(0, 0, 64, 64);      // derrière la carte, personne ne regarde : un coin d'image suffit
+    if (r.vus.length) { if (r.duree < 50) r.parts = Math.min(24, r.parts * 2); else if (r.duree > 150) r.parts = Math.max(1, r.parts >> 1); } rendre();
+    const par = new Map(); M.scene.traverse((o) => { if (!o.material) return; o.layers.mask = 0; const c = cleDessin(o); if (o.visible && !r.faits.has(c) && (!par.has(c) || o.castShadow)) par.set(c, o); });
+    for (const o of [...par.values()].slice(0, r.parts)) { preparer(o); o.layers.mask = 1; }
+    if (par.size) return;
+    M.scene.traverse((o) => { if (o.material) o.layers.mask = 1; }); r.cible.scissorTest = false; r.chaud = true; majRideau(true);
+    if (enJeu && partie.mode === 'local' && !ecran && !session.fini && !(tuto && tuto.attend)) partie.pause(false);
+  }
+  // Rideau levé, le reste suit, une matière de temps en temps (le bélier, la rivière, la cloche…) : rien ne gèle à leur première apparition.
+  // Seulement les moutons et le décor, dont dessiner() et boucle() recalculent la visibilité à chaque image.
+  function etapeSuite() {
+    rendre(); for (const o of Object.values(lots).concat(V.bouts.map((b) => b.m))) if (o.material && !o.visible && !rideau.faits.has(cleDessin(o))) { preparer(o); o.visible = true; return; }
+    rideau.fini = true;
+  }
   function aller(nom) { cartePostale(nom === 'ligne' || nom === 'salon' || nom === 'code'); ecran = nom; for (const e of ECRANS) montrer(e, e === nom); }
   const clic = (id, f) => $(id).addEventListener('click', f);
   function effacerCourse() { ani.length = sauv.length = ici.length = 0; suite = []; branches = null; fantome = null; tuto = null; doigt = null; O.sorties.length = 0; accFin = 0; if (M) { cam.neuf = true; fil.vider(); M.alerte(0); } montrer('main', false); dire(null); envoye = { x: 99999, t: -9 }; }
@@ -5775,10 +5879,10 @@ window.JEL_SIM = (function () {
   // Écran titre : le peloton dévale vers nous.
   function lancerVitrine(suivante) {
     if (!M) return; const g = 7 + Math.floor(Math.random() * 1e5);
-    effacerCourse(); vitrine = { s: new TR.Simulation(SIM, suivante ? g : 41, { sol: 0, camps: 6, ctl: [3, 2, 2, 1, 2, 2] }), acc: 0, cam: 0 }; vitrine.s.etat.dep = 1; for (let i = 0; i < 30; i++) vitrine.s.avancer([]);
+    effacerCourse(); vitrine = { s: new TR.Simulation(SIM, suivante ? g : 41, { sol: 0, camps: 6, ctl: [3, 2, 2, 1, 2, 2] }), acc: 0, cam: 0 }; vitrine.s.etat.dep = 1; for (let i = suivante ? 50 : 0; i < 80; i++) vitrine.s.avancer([]);      // le rideau se lève sur un beau bond, au milieu du peloton
     O.sorties.length = 0; batirVallee(vitrine.s.etat);
   }
-  function ouvrirTitre() { partie.quitter(); session = null; enJeu = false; noms = null; montrer('hud', false); montrer('reseau', false); if (vitrine && vitrine.essaye) { vitrine.essaye = false; cam.neuf = true; } if (!vitrine) lancerVitrine(false); habiller(); aller('titre'); if (!ESSAI) { SON.feutrer(false); SON.musique('malice', { graine: 31 }); SON.intensite(0.5); } }
+  function ouvrirTitre() { partie.quitter(); session = null; enJeu = false; noms = null; montrer('hud', false); montrer('reseau', false); if (vitrine && vitrine.essaye) { vitrine.essaye = false; cam.neuf = true; } if (!vitrine && rideau.chaud) lancerVitrine(false); habiller(); aller('titre'); if (!ESSAI) { SON.feutrer(false); SON.musique('malice', { graine: 31 }); SON.intensite(0.5); } }
 
   function lancerNiveau(i) {
     i = borne(i, 0, NIVEAUX.length - 1); const n = NIVEAUX[i]; session = { type: 'solo', i, fini: false, face: false };
@@ -5786,21 +5890,21 @@ window.JEL_SIM = (function () {
   }
   function entrer() {
     if (ESSAI) return; const E = partie.etat, solo = partie.mode === 'local'; if (solo) partie.pause(true);
-    vitrine = null; effacerCourse(); habiller(); batirVallee(E); clavier = clavier && !doigt; enJeu = true; aller(null); montrer('hud', true);
-    if (session.type === 'ligne') { cartePostale(true); setTimeout(() => { if (enJeu) cartePostale(false); }, 80); }      // la course a déjà commencé : la première image, la plus lourde, attend un instant derrière la carte postale
+    vitrine = null; effacerCourse(); habiller(); batirVallee(E); rideau.fini = MUET; clavier = clavier && !doigt; enJeu = true; aller(null); montrer('hud', true);
+    if (session.type === 'ligne' && rideau.chaud) { cartePostale(true); setTimeout(() => { if (enJeu) cartePostale(false); }, 80); }      // la course a déjà commencé : la première image, la plus lourde, attend un instant derrière la carte postale
     preparerHud(E); preparerLecons(E);
     const nv = $('nomVallee'); nv.innerHTML = ''; clearTimeout(poserDit.n); if (session.type === 'solo') { const b = document.createElement('b'); b.textContent = session.i + 1; nv.append(b, t('vallee.' + (session.i + 1))); nv.className = 'vu'; poserDit.n = setTimeout(() => { nv.className = ''; }, 2200); }
     if (MUET) { nv.className = ''; if (solo) partie.pause(false); return; }
     SON.feutrer(false); SON.musique(V.but === 'meute' ? 'combat' : V.but === 'voleur' ? 'malice' : 'course', { graine: V.th.musique + Math.max(0, E.sol) }); SON.intensite(0.15);
     if (session.type === 'solo' && !tuto) { const n = NIVEAUX[session.i]; dire(t('but.' + n.but, { n: n.but === 'places' ? n.q : n.fois || 0, de: n.de || 0 }), 2.3); }
-    if (solo) partie.pause(false);
+    if (solo && rideau.chaud) partie.pause(false);      // sinon, c'est le lever de rideau qui donne le départ
   }
 
   function ouvrirPause() {
     if (!enJeu || session.fini) return; doigt = null; partie.ordre([3]); const ligne = session.type === 'ligne'; if (partie.mode === 'local') partie.pause(true);
     montrer('bRecommencer', !ligne); $('b-accueil').textContent = t(ligne ? 'quitter' : 'accueil'); SON.feutrer(true); jouer('clic'); aller('pause');
   }
-  function fermerPause() { if (partie.mode === 'local' && !(tuto && tuto.attend)) partie.pause(false); SON.feutrer(false); jouer('clic'); aller(null); }
+  function fermerPause() { if (partie.mode === 'local' && rideau.chaud && !(tuto && tuto.attend)) partie.pause(false); SON.feutrer(false); jouer('clic'); aller(null); }
   document.addEventListener('visibilitychange', () => { if (document.hidden && enJeu && !ecran && session && !session.fini) ouvrirPause(); });
 
   // --- Fin d'un niveau ---
@@ -5937,7 +6041,7 @@ window.JEL_SIM = (function () {
 
   // --- L'affiche : le saut, de face, par-dessus un mouton aplati ; le peloton suit. Ni texte ni bouton. ---
   function dessinerAffiche() {
-    for (const e of ECRANS) montrer(e, false); montrer('hud', false); document.querySelectorAll('.jel-langue').forEach((x) => { x.style.display = 'none'; }); $('langTitre').style.display = 'none';
+    cartePostale(false); for (const e of ECRANS) montrer(e, false); montrer('hud', false); document.querySelectorAll('.jel-langue').forEach((x) => { x.style.display = 'none'; }); $('langTitre').style.display = 'none';
     batirVallee({ sol: 0, ca: 0, g: 0 }); while (V.reste.length) V.reste.shift()(); habiller(); const Z = 63, neutre = Object.assign({}, O0);
     const poser = (z, l, h, o) => { V.poser(z, l, 0, v1); if (h > 0.05 || !o.flotte) ombrePortee(z, l, 0, borne(1.5 - h * 0.2, 0.7, 1.5) * (o.taille || 1)); V.poser(z, l, h, v1); Object.assign(O0, neutre, { x: v1.x, y: v1.y, z: v1.z, tang: 0, grelot: 1 }, o); mouton(O0); };
     fil.vider(); fil.m.visible = false;
@@ -5983,7 +6087,7 @@ window.JEL_SIM = (function () {
   if (!M) { for (const e of ECRANS) montrer(e, false); montrer('pas3d', true); return; }
   if (window.JEL_AFFICHE) { dessinerAffiche(); return; }
   if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU); return; }
-  M.libre(); M.boucle(boucle); ouvrirTitre(); M.prechauffer();
+  M.libre(); M.boucle(boucle); ouvrirTitre(); if (rideau.chaud) M.prechauffer();      // sinon, la 3D se prépare derrière la carte postale (levee, etapeChauffe)
 })();
 </script>
 </body>
