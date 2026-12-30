@@ -55,7 +55,7 @@
       { id: 'charge', cle: 'action.charge', svg: CHARGE, touches: ['Space', 'Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyX'] },
     ],
     fleches: 'croix8',
-    manetteRonde: false,
+    commandes: 'doigt',              // écran tactile : au doigt ou aux flèches, au choix du joueur (doigt au départ)
     pseudos: true,
     musique: {
       titre: { gamme: 'nuit', tempo: 76, base: 208, timbre: 'sine' },

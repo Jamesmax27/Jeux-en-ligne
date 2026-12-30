@@ -3,7 +3,8 @@
  * sans texte). Un bout de piste de sable dans le jardin la nuit, bordé de rouge et de crème ; l'arrivée en haut.
  * Sur un canevas plus large que haut, tout le dessin est couché d'un quart de tour (l'arrivée à droite).
  * Mon bolide porte l'anneau blanc, les autres un anneau de la couleur de leur équipe.
- *  base      : la piste tourne ; la flèche tenue (petite croix dans le coin) fait tourner mon bolide.
+ *  base      : la piste tourne ; la flèche tenue (petite croix dans le coin ; au doigt, la manette ronde) fait
+ *              tourner mon bolide.
  *  turbo     : je roule sur une dalle turbo et je double un bolide.
  *  brindille : un bolide roule sur la brindille et ralentit ; je passe par le côté libre.
  *  caillou   : un bolide fonce dans un caillou et s'arrête net ; je le contourne.
@@ -383,6 +384,15 @@
     }
   }
 
+  // La même commande au doigt : la manette ronde, son bouton poussé du côté tenu et la trace d'un doigt.
+  function rond(ctx, s, x, y, tenue) {
+    var c = s * 0.34, D = { h: [0, -1], b: [0, 1], g: [-1, 0], d: [1, 0], hd: [0.71, -0.71], hg: [-0.71, -0.71], bd: [0.71, 0.71], bg: [-0.71, 0.71] };
+    var v = D[tenue] || [0, 0], px = x + v[0] * c * 1.15, py = y + v[1] * c * 1.15;
+    ctx.fillStyle = 'rgba(10,14,30,0.65)'; ctx.beginPath(); ctx.arc(x, y, c * 2.3, 0, PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = Math.max(1.5, c * 0.16); ctx.beginPath(); ctx.arc(x, y, c * 2.0, 0, PI * 2); ctx.stroke();
+    ctx.fillStyle = tenue ? '#ffffff' : 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(px, py, c * 0.85, 0, PI * 2); ctx.fill();
+  }
+
   function dessiner(ctx, cv, sc, t) {
     // Repère centré. Canevas plus large que haut : tout est couché d'un quart de tour (arrivée à droite).
     var W = cv.width, H = cv.height, couche = W > H, Wp = couche ? H : W, Hp = couche ? W : H;
@@ -438,7 +448,7 @@
       var tenue = '';
       sc.fleches.forEach(function (f) { if (t >= f[0] && t < f[1]) tenue = f[2]; });
       var cx = sc.croix || [2.0, 3.6, 1];
-      croix(ctx, s * cx[2], X(cx[0]), Y(cx[1]), tenue);
+      (F.manette.choix() && F.manette.auDoigt() ? rond : croix)(ctx, s * cx[2], X(cx[0]), Y(cx[1]), tenue);
     }
     ctx.restore();
   }

@@ -79,7 +79,7 @@
       { id: 'tirer', cle: 'action.tirer', svg: TIRER, touches: TOUCHES },
     ],
     fleches: 'croix8',
-    manetteRonde: false,
+    commandes: 'doigt',              // écran tactile : au doigt ou aux flèches, au choix du joueur (doigt au départ)
     pseudos: true,
     musique: {
       titre: { gamme: 'nuit', tempo: 74, base: 196, timbre: 'sine' },

@@ -42,7 +42,7 @@
       { id: 'poele', cle: 'action.poele', svg: POELE, touches: ['Space', 'Enter', 'NumpadEnter', 'KeyE', 'KeyF', 'KeyX'] },
     ],
     fleches: 'croix8',
-    manetteRonde: false,
+    commandes: 'doigt',              // écran tactile : au doigt ou aux flèches, au choix du joueur (doigt au départ)
     pseudos: true,
     musique: {
       titre: { gamme: 'majeure', tempo: 104, base: 261.63, timbre: 'triangle' },

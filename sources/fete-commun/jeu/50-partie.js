@@ -138,6 +138,10 @@
     });
     $('entSuite').textContent = r.suite || '';
     montrer('entracte', true);
+    // Un doigt posé sur la carte pendant l'entracte dirige dès le « Partez ! » : la carte laisse passer les
+    // touchers, sauf trop longue pour l'écran (il la fait alors défiler).
+    var carte = $('entracte').querySelector('.carte');
+    carte.classList.toggle('longue', carte.scrollHeight > carte.clientHeight + 1);
   }
 
   // --- Phases --------------------------------------------------------------------------------------
