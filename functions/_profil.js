@@ -429,6 +429,8 @@ function majBadges(profil, merites, maintenant) {
 
 // --- Écritures communes ---------------------------------------------------------------
 
+const ECRITURES_ESSAIS = 8; // essais au plus quand plusieurs requêtes changent le même profil en même temps
+
 function ecrireGains(env, id, jour, g) {
   return env.DB.prepare(`INSERT INTO profils_gains (profil, jour, secondes, xp, etoiles, termines, multi_xp) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (profil, jour) DO UPDATE SET secondes = secondes + excluded.secondes, xp = xp + excluded.xp,
@@ -441,6 +443,44 @@ function ecrireJeu(env, id, j) {
     ON CONFLICT (profil, jeu) DO UPDATE SET secondes = excluded.secondes, derniere = excluded.derniere, termine = excluded.termine,
       etoiles = excluded.etoiles, etoiles_max = excluded.etoiles_max, etoiles_le = excluded.etoiles_le`)
     .bind(id, j.jeu, j.secondes, j.premiere, j.derniere, j.termine ?? null, j.etoiles ?? null, j.etoiles_max ?? null, j.etoiles_le ?? null);
+}
+
+/**
+ * Écriture d'un profil d'après une lecture « lu » : à mettre en tête d'un batch.
+ * Si une autre requête a écrit le profil entre-temps, l'XP deviendrait NULL, ce que
+ * la colonne refuse : tout le batch est annulé (gains, jeux, sauvegardes compris).
+ * Le repère est le couple sync_le + multi : un envoi du navigateur change toujours
+ * sync_le, le résultat d'une manche en ligne change toujours multi.
+ */
+function ecrireProfil(env, lu, p) {
+  return env.DB.prepare(`UPDATE profils SET xp = CASE WHEN sync_le = ? AND multi = ? THEN ? END, niveau = ?, badges = ?, serie = ?, serie_record = ?,
+    dernier_jour = ?, multi = ?, vu_le = ?, sync_le = ? WHERE id = ?`)
+    .bind(lu.sync_le, lu.multi, p.xp, p.niveau, p.badges, p.serie, p.serie_record, p.dernier_jour, p.multi, p.vu_le, p.sync_le, p.id);
+}
+
+/**
+ * Applique un changement au profil sans jamais écraser celui d'une autre requête
+ * (deux pages, deux appareils, une manche en ligne qui se termine).
+ * preparer(lu) calcule tout d'après cette lecture et renvoie { ecritures, finir(resultats) },
+ * ecritures[0] étant ecrireProfil(env, lu, …) ; sans écritures, rien n'est enregistré.
+ * Profil changé pendant le calcul : il est relu et tout est recalculé. Autre erreur : rendue telle quelle.
+ */
+async function changerProfil(env, profil, preparer) {
+  let lu = profil;
+  for (let essai = 1; ; essai++) {
+    const { ecritures, finir } = await preparer(lu);
+    if (!ecritures) return finir();
+    let faits;
+    try {
+      faits = await env.DB.batch(ecritures);
+    } catch (erreur) {
+      const relu = essai < ECRITURES_ESSAIS ? await env.DB.prepare('SELECT * FROM profils WHERE id = ?').bind(lu.id).first() : null;
+      if (!relu || (relu.sync_le === lu.sync_le && relu.multi === lu.multi)) throw erreur;
+      lu = relu;
+      continue;
+    }
+    return finir(faits || []);
+  }
 }
 
 export function compterEvenement(env, type, maintenant, nombre = 1) {
@@ -518,16 +558,21 @@ function entier(v, min, max) {
  * corps : { jour, temps: [{ jeu, secondes }], termines: [{ jeu, etoiles, max }] }.
  * Renvoie { etat, gains }.
  */
-export async function synchroniser(env, profil, corps, catalogue, maintenant) {
+export function synchroniser(env, profil, corps, catalogue, maintenant) {
+  return changerProfil(env, profil, (lu) => preparerEnvoi(env, lu, corps, catalogue, maintenant));
+}
+
+async function preparerEnvoi(env, profil, corps, catalogue, maintenant) {
   const jourU = jourUTC(maintenant);
   const connu = (id) => typeof id === 'string' && ID_JEU.test(id) && (!catalogue || catalogue.has(id));
-  const [jeux, gainsJour, amis, trophees, appareils, sauve] = await Promise.all([
+  const [jeux, gainsJour, amis, trophees, appareils, sauve, nouveautes] = await Promise.all([
     jeuxDuProfil(env, profil.id), gainsDuJour(env, profil.id, jourU), resumeAmis(env, profil.id), tropheesDuProfil(env, profil.id),
     nombreAppareils(env, profil.id), preparerSauvegardes(env, profil.id, corps.sauvegardes, connu, maintenant),
+    nouveautesPubliques(env, maintenant),
   ]);
   const ajout = { secondes: 0, xp: 0, etoiles: 0, termines: 0, multi_xp: 0 };
   const modifies = new Set();
-  const p = { ...profil };
+  const p = { ...profil, vu_le: maintenant };
   const gains = { xp: 0, niveauAvant: R.niveauPourXp(profil.xp), niveau: 0, badges: [], termines: [], bienvenue: null };
 
   // 1. Jour de visite : série de jours consécutifs, bonus du retour quotidien.
@@ -544,15 +589,21 @@ export async function synchroniser(env, profil, corps, catalogue, maintenant) {
     gains.bienvenue = { serie: p.serie, bonus, absence: ecart };
   }
 
-  // 2. Temps de jeu : jamais plus que le temps écoulé depuis l'envoi précédent ;
-  //    XP plafonnée par jour (MINUTES_MAX_JOUR).
+  // 2. Temps de jeu : jamais plus que le temps qui s'est vraiment écoulé (et XP
+  //    plafonnée par jour si MINUTES_MAX_JOUR donne un nombre). sync_le avance du
+  //    temps crédité, pas jusqu'à maintenant : un envoi vide (page suivante) arrivé
+  //    avant l'envoi de fermeture du jeu ne lui prend rien. Le temps en réserve est
+  //    borné (SECONDES_MAX_ENVOI). La tolérance est une avance, remboursée par la
+  //    suite : des envois répétés ne donnent rien de plus.
   const temps = (Array.isArray(corps.temps) ? corps.temps : []).slice(0, 50)
     .map((t) => ({ jeu: t?.jeu, secondes: entier(t?.secondes, 1, R.SECONDES_MAX_ENVOI) }))
     .filter((t) => connu(t.jeu) && t.secondes);
   const declare = temps.reduce((s, t) => s + t.secondes, 0);
+  const depuis = Math.max(profil.sync_le, maintenant - R.SECONDES_MAX_ENVOI * 1000);
+  let reel = 0;
   if (declare > 0) {
-    const ecoule = Math.max(0, (maintenant - profil.sync_le) / 1000) + R.TOLERANCE_TEMPS_S;
-    const reel = Math.min(declare, ecoule, R.SECONDES_MAX_ENVOI);
+    const ecoule = Math.max(0, (maintenant - depuis) / 1000 + R.TOLERANCE_TEMPS_S);
+    reel = Math.floor(Math.min(declare, ecoule, R.SECONDES_MAX_ENVOI));
     for (const t of temps) {
       const s = Math.floor((t.secondes * reel) / declare);
       if (s <= 0) continue;
@@ -562,10 +613,11 @@ export async function synchroniser(env, profil, corps, catalogue, maintenant) {
       jeux.set(t.jeu, j);
       modifies.add(t.jeu);
     }
-    const credite = Math.max(0, Math.min(Math.floor(reel), R.MINUTES_MAX_JOUR * 60 - gainsJour.secondes));
+    const credite = Math.max(0, Math.min(reel, R.MINUTES_MAX_JOUR * 60 - gainsJour.secondes));
     ajout.secondes += credite;
     ajout.xp += (Math.floor((gainsJour.secondes + credite) / 60) - Math.floor(gainsJour.secondes / 60)) * R.XP_PAR_MINUTE;
   }
+  p.sync_le = depuis + Math.max(1, reel * 1000); // change à chaque envoi (repère de ecrireProfil)
 
   // 3. Jeux terminés (message « jeu terminé » du jeu, FMG.reportComplete) et étoiles.
   for (const t of (Array.isArray(corps.termines) ? corps.termines : []).slice(0, 20)) {
@@ -616,23 +668,26 @@ export async function synchroniser(env, profil, corps, catalogue, maintenant) {
   gains.niveau = p.niveau;
   gains.badges = badges.nouveaux;
 
-  // 5. Écritures (une transaction).
+  // 5. Écritures (une transaction, annulée si le profil a changé depuis sa lecture).
   const ecritures = [
-    env.DB.prepare(`UPDATE profils SET xp = ?, niveau = ?, badges = ?, serie = ?, serie_record = ?, dernier_jour = ?, vu_le = ?, sync_le = ? WHERE id = ?`)
-      .bind(p.xp, p.niveau, p.badges, p.serie, p.serie_record, p.dernier_jour, maintenant, maintenant, p.id),
+    ecrireProfil(env, profil, p),
     ...[...modifies].map((id) => ecrireJeu(env, p.id, jeux.get(id))),
   ];
   if (ajout.xp || ajout.secondes || ajout.etoiles || ajout.termines) ecritures.push(ecrireGains(env, p.id, jourU, ajout));
   if (nouveauJour) ecritures.push(env.DB.prepare('INSERT OR IGNORE INTO profils_jours (profil, jour) VALUES (?, ?)').bind(p.id, p.dernier_jour));
   const debutSauvegardes = ecritures.length;
   ecritures.push(...sauve.ecritures);
-  const faits = await env.DB.batch(ecritures);
 
-  const total = { ...gainsJour, jour: jourU };
-  for (const k of Object.keys(ajout)) total[k] = (total[k] || 0) + ajout[k];
-  const reponse = { etat: etatPublic(p, jeux, total, amis, trophees, appareils, await nouveautesPubliques(env, maintenant)), gains };
-  if (Array.isArray(corps.sauvegardes)) reponse.sauvegardes = sauve.finir((faits || []).slice(debutSauvegardes));
-  return reponse;
+  return {
+    ecritures,
+    finir(faits) {
+      const total = { ...gainsJour, jour: jourU };
+      for (const k of Object.keys(ajout)) total[k] = (total[k] || 0) + ajout[k];
+      const reponse = { etat: etatPublic(p, jeux, total, amis, trophees, appareils, nouveautes), gains };
+      if (Array.isArray(corps.sauvegardes)) reponse.sauvegardes = sauve.finir(faits.slice(debutSauvegardes));
+      return reponse;
+    },
+  };
 }
 
 /** Action « sauvegarde » (lecture au lancement d'un jeu, ou envoi de sa sauvegarde) : { sauvegarde }. */
@@ -733,7 +788,11 @@ export async function appliquerResultatMulti(env, r, catalogue, maintenant) {
 
   const profil = await env.DB.prepare('SELECT * FROM profils WHERE id = ?').bind(r.profil).first();
   if (!profil) return 'inconnu';
-  if (await env.DB.prepare('SELECT 1 AS oui FROM multi_resultats WHERE partie = ? AND profil = ?').bind(r.partie, r.profil).first()) return 'deja';
+  return changerProfil(env, profil, (lu) => preparerManche(env, lu, r, { humains, duree, actions }, maintenant));
+}
+
+async function preparerManche(env, profil, r, { humains, duree, actions }, maintenant) {
+  if (await env.DB.prepare('SELECT 1 AS oui FROM multi_resultats WHERE partie = ? AND profil = ?').bind(r.partie, r.profil).first()) return { finir: () => 'deja' };
 
   const jourU = jourUTC(maintenant);
   const gainsJour = await gainsDuJour(env, profil.id, jourU);
@@ -756,13 +815,15 @@ export async function appliquerResultatMulti(env, r, catalogue, maintenant) {
   const merites = badgesMerites({ ...compteursJeux(jeux), serieRecord: p.serie_record, niveau: p.niveau, multi, trophees });
   p.badges = majBadges(p, merites, maintenant).liste;
 
-  await env.DB.batch([
-    env.DB.prepare(`INSERT OR IGNORE INTO multi_resultats (partie, profil, jeu, jour, victoire, humains, duree, actions, xp, cree_le)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(r.partie, profil.id, r.jeu, jourU, r.victoire ? 1 : 0, humains, duree, actions, xp, maintenant),
-    env.DB.prepare('UPDATE profils SET xp = ?, niveau = ?, badges = ?, multi = ? WHERE id = ?').bind(p.xp, p.niveau, p.badges, p.multi, p.id),
-    ...(xp ? [ecrireGains(env, profil.id, jourU, { xp, multi_xp: xp })] : []),
-  ]);
-  return 'ok';
+  return {
+    ecritures: [
+      ecrireProfil(env, profil, p),
+      env.DB.prepare(`INSERT OR IGNORE INTO multi_resultats (partie, profil, jeu, jour, victoire, humains, duree, actions, xp, cree_le)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(r.partie, profil.id, r.jeu, jourU, r.victoire ? 1 : 0, humains, duree, actions, xp, maintenant),
+      ...(xp ? [ecrireGains(env, profil.id, jourU, { xp, multi_xp: xp })] : []),
+    ],
+    finir: () => 'ok',
+  };
 }
 
 // --- Classement ----------------------------------------------------------------------------------------

@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS profils (
   multi TEXT NOT NULL DEFAULT '{}',           -- compteurs multijoueur : JSON { parties, victoires, humains, robots, serie, serieMax }
   cree_le INTEGER NOT NULL,                   -- création (ms)
   vu_le INTEGER NOT NULL,                     -- dernière visite (ms) : profil effacé après 2 ans sans visite
-  sync_le INTEGER NOT NULL                    -- dernier envoi (ms) : le temps déclaré ne peut pas dépasser le temps écoulé depuis
+  sync_le INTEGER NOT NULL                    -- temps de jeu crédité jusqu'à cette date (ms) : le temps déclaré ne peut pas dépasser le temps écoulé depuis
 );
 CREATE INDEX IF NOT EXISTS profils_vu ON profils (vu_le);
 
