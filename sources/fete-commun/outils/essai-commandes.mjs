@@ -48,7 +48,7 @@ async function essayer(nav, id, partie) {
     await doigts.get(page).send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, n]) => ({ x, y, id: n || 0 })) });
   }
   const lire = (page) => page.evaluate(() => {
-    const F = window.FETE, vu = (q) => { const el = document.querySelector(q); if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.height ? { x: r.left, y: r.top, d: r.right, b: r.bottom } : null; };
+    const F = window.FETE, vu = (q) => { const el = document.querySelector(q); if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.height && getComputedStyle(el).visibility !== 'hidden' ? { x: r.left, y: r.top, d: r.right, b: r.bottom } : null; };
     return { choix: F.manette.choix(), dir: F.manette.direction(), fleches: vu('#fleches'), manette: getComputedStyle(document.getElementById('manette')).display !== 'none',
       bouton: vu('#b-commande'), pause: vu('#b-pause'), centre: vu('#hudCentre'), moi: vu('#hudMoi'), scores: vu('#hudScores'), note: vu('#hudMoiNote'), pastilles: [...document.querySelectorAll('#hudScores .score-eq')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, d: r.right, b: r.bottom }; }), geste: vu('#geste'), action: vu('#actions .action'), ecran: F.ecran, op: F.P.op.fleches };
   });
@@ -94,6 +94,18 @@ async function essayer(nav, id, partie) {
     verifier(e.dir[1] < -70, 'sans lever le doigt, vers le haut', e.dir);
     if (captures) await page.screenshot({ path: path.join(captures, `${id}-2-doigt.png`) });
     // Un second doigt sur le bouton d'action pendant que le premier dirige.
+    // (Bouton pas encore donné au niveau 1 : le même geste en partie libre, où tous les boutons sont là.)
+    const auNiveau1 = !!e.action || !(await page.locator('#actions .action').count());
+    if (!auNiveau1) {
+      await toucher(page, 'touchEnd', []);
+      await page.evaluate(() => { const F = window.FETE; F.menus.pause(); document.getElementById('b-accueil').click(); F.aller('titre'); document.getElementById('bLibre').click(); document.getElementById('libGo').click(); });
+      await page.waitForFunction(() => window.FETE.ecran === 'jeu' && window.FETE.partie.etat && window.FETE.partie.etat.ph === 1, null, { timeout: 30000 });
+      await toucher(page, 'touchStart', [[124, y]]);
+      for (let i = 1; i <= 10; i++) { await toucher(page, 'touchMove', [[124, y - i * 12]]); await pause(20); }
+      await pause(100);
+      e = await lire(page);
+      verifier(!!e.action, 'partie libre : le bouton d’action, absent au niveau 1, est là');
+    }
     if (e.action) {
       await page.evaluate(() => { const F = window.FETE, avant = F.jeu.action; window.__actions = 0; F.jeu.action = function (n) { window.__actions++; return avant.call(F.jeu, n); }; });
       const cx = (e.action.x + e.action.d) / 2, cy = (e.action.y + e.action.b) / 2;
