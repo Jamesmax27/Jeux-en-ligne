@@ -954,6 +954,14 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json`, `idee
   - Testé : `tester-profil.mjs` (nouvelle section « Envois du même joueur qui se croisent »), même essai sur le vrai moteur D1 en local (`wrangler`).
   - Reste (propriétaire) : décider si l'expérience déjà perdue est rendue aux joueurs (écriture dans la base en ligne) ; étoiles des jeux agrandis, qui ne montent qu'une fois tous les nouveaux niveaux gagnés.
 
+- « Serpentin », classement au plus long serpent et virages immédiats — fait (branche `serpentin-record-virages`, 30 décembre 2026), demande du propriétaire et ses choix en listes à cocher.
+  - En ligne, on ne cumule plus de points : le classement et la victoire vont à la plus grande longueur atteinte, gardée après une mort. On revient moitié plus petit (avant : à la taille de départ). Les éliminations ne rapportent rien d'elles-mêmes, elles s'affichent et départagent une égalité.
+  - Seul : record affiché, et compté dans les niveaux jugés sur la longueur finale (7, 10, 11, 15, 16). Difficulté comparée sur environ 60 parties de robots par niveau (5, 7, 9, 10, 11, 14, 15, 16, 19) : proche de la version 2 ; seuil des étoiles du niveau 11 relevé.
+  - Virages : plus serrés (30° par tick au départ, 18° pour le plus gros), ordre envoyé sans attendre, serpent du joueur dessiné d'après ses propres ordres (dessin seul, 200 ms d'avance au plus en ligne ; réserve d'un paquet au lieu de deux, sans plus d'arrêts sur un réseau irrégulier d'après un calcul à horloge simulée). Contre des robots, du geste à l'image : 209 ms avant, l'image suivante après.
+  - Clavier : une souris posée ailleurs annulait les flèches ; le dernier appareil utilisé commande. Tactile : le dernier doigt posé dirige.
+  - Robots aux places des joueurs redosés pour viser la longueur sans tourner en rond ; après une vie perdue seul, un corps de serpent incomplet est corrigé. Moteur, lanceur et Worker inchangés, mais la simulation change : le Worker se redéploie à la fusion, et un appareil resté en version 2 joue contre des robots jusqu'à ce qu'il relise le jeu. `version` 3.
+  - Reste (propriétaire) : essai sur de vrais téléphones, seul puis à plusieurs (wifi et 4G).
+
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 
 *Mettre à jour la section 14 à chaque étape terminée.*
