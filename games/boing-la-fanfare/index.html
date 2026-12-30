@@ -130,7 +130,10 @@
   "geant": "BOING géant !",
   "hauteur": "hauteur touchée",
   "metres": "{n} m",
-  "musiciens": "musiciens",
+  "musiciens": {
+   "one": "musicien",
+   "other": "musiciens"
+  },
   "record": "Nouveau record de hauteur !",
   "gagne_1": "Le balcon est touché !",
   "gagne_2": "Tu as sonné l'horloge !",
@@ -274,7 +277,10 @@
   "geant": "Giant BOING!",
   "hauteur": "height reached",
   "metres": "{n} m",
-  "musiciens": "musicians",
+  "musiciens": {
+   "one": "musician",
+   "other": "musicians"
+  },
   "record": "New height record!",
   "gagne_1": "You touched the balcony!",
   "gagne_2": "You rang the clock!",
@@ -418,7 +424,10 @@
   "geant": "¡BOING gigante!",
   "hauteur": "altura alcanzada",
   "metres": "{n} m",
-  "musiciens": "músicos",
+  "musiciens": {
+   "one": "músico",
+   "other": "músicos"
+  },
   "record": "¡Nuevo récord de altura!",
   "gagne_1": "¡Has tocado el balcón!",
   "gagne_2": "¡Has hecho sonar el reloj!",
@@ -562,7 +571,10 @@
   "geant": "BOING gigante!",
   "hauteur": "altura alcançada",
   "metres": "{n} m",
-  "musiciens": "músicos",
+  "musiciens": {
+   "one": "músico",
+   "other": "músicos"
+  },
   "record": "Novo recorde de altura!",
   "gagne_1": "Você tocou na sacada!",
   "gagne_2": "Você fez o relógio soar!",
@@ -706,7 +718,10 @@
   "geant": "Riesen-BOING!",
   "hauteur": "Höhe erreicht",
   "metres": "{n} m",
-  "musiciens": "Musiker",
+  "musiciens": {
+   "one": "Musiker",
+   "other": "Musiker"
+  },
   "record": "Neuer Höhenrekord!",
   "gagne_1": "Du hast den Balkon berührt!",
   "gagne_2": "Du hast die Uhr geläutet!",
@@ -2644,6 +2659,7 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 #mots .choc { font-size: 42px; color: var(--or); -webkit-text-stroke: 9px var(--rouge2); } #mots .bravo { color: #ffe88a; -webkit-text-stroke: 7px var(--rouge); }
 #annonce { position: absolute; left: 0; right: 0; top: 19%; text-align: center; font-weight: 900; font-size: min(10.5vw, 60px); color: #fff; -webkit-text-stroke: 9px var(--rouge); paint-order: stroke fill; text-shadow: 0 7px 0 var(--rouge2); opacity: 0; }
 #annonce.haut { top: calc(56px + env(safe-area-inset-top)); font-size: min(8.6vw, 50px); -webkit-text-stroke-width: 8px; }
+#annonce.sous { top: calc(100px + env(safe-area-inset-top)); }   /* un compteur de chapeaux est affiché : l'annonce passe dessous */
 #annonce.va { animation: annonce 1.15s cubic-bezier(.2, 1.6, .4, 1) both; }
 #annonce small { display: block; font-size: .42em; -webkit-text-stroke: 6px var(--encre); text-shadow: none; }
 @keyframes annonce { 0% { opacity: 0; transform: scale(.4, 1.6); } 25% { opacity: 1; transform: scale(1.12, .9); } 40% { transform: scale(1); } 78% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-30px); } }
@@ -2704,7 +2720,7 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 </section>
 <section id="niveauxE" class="ecran voile" hidden><div class="panneau"><h2 data-i18n="choisir"></h2><p id="total"></p><div id="grille"></div><p id="cadeau" hidden></p><button class="moyen" data-act="accueil" data-i18n="accueil"></button></div></section>
 <section id="pauseE" class="ecran voile" hidden><div class="panneau"><h2 data-i18n="pause"></h2><div class="boutons"><button class="gros" data-act="reprendre" data-i18n="reprendre"></button><button class="moyen" data-act="recommencer" data-i18n="recommencer"></button><div class="rang"><button class="moyen" data-act="sonP"></button><button class="moyen" data-act="musiqueP"></button></div><button class="moyen" data-act="accueil" data-i18n="accueil"></button></div></div></section>
-<section id="finE" class="ecran" hidden><div class="panneau"><h2></h2><div class="etoiles"><i></i><i></i><i></i></div><p class="mot"></p><div class="chiffres"><div><b class="haut"></b><span data-i18n="hauteur"></span></div><div><b class="gens"></b><span data-i18n="musiciens"></span></div></div><p class="record" hidden></p><p class="cadeau" hidden></p><div class="boutons"><button class="gros suivant"></button><div class="rang"><button class="moyen" data-act="recommencer" data-i18n="rejouer"></button><button class="moyen" data-act="niveaux" data-i18n="niveaux"></button></div></div></div></section>
+<section id="finE" class="ecran" hidden><div class="panneau"><h2></h2><div class="etoiles"><i></i><i></i><i></i></div><p class="mot"></p><div class="chiffres"><div><b class="haut"></b><span data-i18n="hauteur"></span></div><div><b class="gens"></b><span class="gens-mot"></span></div></div><p class="record" hidden></p><p class="cadeau" hidden></p><div class="boutons"><button class="gros suivant"></button><div class="rang"><button class="moyen" data-act="recommencer" data-i18n="rejouer"></button><button class="moyen" data-act="niveaux" data-i18n="niveaux"></button></div></div></div></section>
 <script id="boing-regles">
 /* ======================================================================
    LES RÈGLES : la tour, les fenêtres, les arches, le beffroi.
@@ -4349,11 +4365,13 @@ const FANFARE = (function () {
   if (!M) { $('.consigne').textContent = tr('pas3d'); $('#bJouer').hidden = true; return; }
 
   // ---------- Souvenirs
-  const memo = {};
+  // Les réglages du son se lisent une seule fois, à l'ouverture du jeu ; ensuite, seul le joueur les change (reglerSon).
+  const memo = { options: { son: true, musique: true, ...(window.JEL_SAVE.load(JEU).options || {}) } };
+  /** Relit la progression gardée (étoiles, records, troupe, rues ouvertes), jamais les réglages du son : « Jouer » ne doit pas rallumer ce que le joueur a coupé. */
   function relire() {
     const d = window.JEL_SAVE.load(JEU);
     memo.etoiles = Array.isArray(d.etoiles) ? d.etoiles : []; memo.records = Array.isArray(d.records) ? d.records : []; memo.troupe = Array.isArray(d.troupe) ? d.troupe.filter((k) => B.TYPES[k]) : ['tambour'];
-    memo.options = { son: true, musique: true, ...(d.options || {}) }; memo.debloque = Math.min(B.NIVEAUX.length, Math.max(1, d.debloque | 0, d.niveau | 0, memo.etoiles.length + 1));
+    memo.debloque =Math.min(B.NIVEAUX.length, Math.max(1, d.debloque | 0, d.niveau | 0, memo.etoiles.length + 1));
   }
   relire();
   const total = () => Math.round(memo.records.reduce((s, r) => s + (r || 0), 0)), etoilesTotal = () => memo.etoiles.reduce((s, x) => s + (x || 0), 0);
@@ -4397,11 +4415,15 @@ const FANFARE = (function () {
     const mot = [...tr('titre_boing')]; let u = 0; mot.forEach((ch, i) => { const me = {}, m = plan(gravure(ch, 320, 0.8, '#ffe278', '#ffab1c', '#e3202f', '#8a0f24', me)), w = me.w + 0.045; LT.push({ m, i, u: u + w / 2, s: 0, v: 0 }); u += w; }); LT.forEach((q) => { q.u -= u / 2; q.total = u; });
     LT.push({ m: plan(gravure(tr('titre_suite'), 1024, 0.88, '#ffffff', '#fff0d0', '#3a1f33', '#24101f')), suite: true, s: 0, v: 0 });
   }
+  /** Place du titre, en demi-hauteurs d'écran. Écran debout : accroché tout en haut ; « bas » dit où il finit, et la caméra recule pour que la tour au repos tienne dessous. */
+  function cadreTitre() {
+    preparerTitre(); const droit = M.hauteur > M.largeur, larg = droit ? 1.78 : 0.92, t = Math.min((larg * M.largeur) / M.hauteur / (LT[0].total + 0.1), droit ? 0.5 : 0.95), y0 = droit ? 0.95 - t * 0.36 : 0.56;
+    return { larg, cx: droit ? 0 : -0.48, y0, t, bas: y0 - t * 0.8 };
+  }
   /** Les lettres sont posées juste derrière la tour, à une place fixe de l'écran ; un BOING les fait sursauter, de proche en proche. */
   function placerTitre(dt) {
-    lettres.visible = mode === 'titre' && !ecrans.titre.hidden; if (!lettres.visible) return; preparerTitre();
-    const droit = M.hauteur > M.largeur, asp = M.largeur / M.hauteur, d = cam.V / 2 / tan, D2 = d + 0.75, Hh = (cam.V / 2) * (D2 / d), Hw = Hh * asp;
-    const larg = droit ? 1.78 : 0.92, cx = droit ? 0 : -0.48, y0 = droit ? 0.72 : 0.56, taille = Math.min((larg * Hw) / (LT[0].total + 0.1), Hh * (droit ? 0.62 : 0.95));
+    lettres.visible = mode === 'titre' && !ecrans.titre.hidden; if (!lettres.visible) return;
+    const asp = M.largeur / M.hauteur, d = cam.V / 2 / tan, D2 = d + 0.75, Hh = (cam.V / 2) * (D2 / d), Hw = Hh * asp, { larg, cx, y0, t } = cadreTitre(), taille = t * Hh;
     for (const q of LT) {
       q.v += (-q.s * 260 - q.v * 9) * Math.min(dt, 0.03); q.s += q.v * Math.min(dt, 0.03); let u, w, k = taille; if (q.suite) { u = cx * Hw; w = y0 * Hh - taille * 0.54; k = Math.min(larg * Hw * 1.04, taille * 2.6); } else { u = cx * Hw + q.u * taille; w = y0 * Hh; }
       q.m.position.copy(M.camera.position).addScaledVector(vF, D2 + (q.suite ? 0.02 : q.i * 0.01)).addScaledVector(vR, u).addScaledVector(vU, w + q.s * k * 0.16); q.m.quaternion.copy(M.camera.quaternion); q.m.scale.set(k * (1 - q.s * 0.16), k * (1 + q.s * 0.26), 1); q.m.rotateZ(q.suite ? 0 : Math.sin(batt * PI * 0.5 + q.i) * 0.035);
@@ -4500,7 +4522,7 @@ const FANFARE = (function () {
     f.querySelector('h2').textContent = tr(b.gagne ? 'gagne_' + b.e : 'perdu'); const cd = f.querySelector('.cadeau'); cd.hidden = !b.cadeau; if (b.cadeau) { cd.textContent = tr('cadeau_' + b.cadeau); setTimeout(() => bruit('caisse'), 1300); }
     f.querySelector('.mot').textContent = b.gagne ? (der && b.tout ? tr('fini') : tr('mot_' + b.e)) : tr('perdu_mot', { n: window.JEL_I18N.nombre(b.manque) });
     f.querySelector('.etoiles').hidden = !b.gagne; f.querySelectorAll('.etoiles i').forEach((i, k) => { i.className = ''; if (b.gagne && k < b.e) setTimeout(() => { i.className = 'eue'; bruit('etoile', { h: 1 + k * 0.18 }); }, 250 + k * 330); });
-    f.querySelector('.haut').textContent = tr('metres', { n: window.JEL_I18N.nombre(b.h) }); f.querySelector('.gens').textContent = b.gens; const r = f.querySelector('.record'); r.hidden = !b.record; r.textContent = tr('record');
+    f.querySelector('.haut').textContent = tr('metres', { n: window.JEL_I18N.nombre(b.h) }); f.querySelector('.gens').textContent = b.gens; f.querySelector('.gens-mot').textContent = tr('musiciens', { n: b.gens }); const r = f.querySelector('.record'); r.hidden = !b.record; r.textContent = tr('record');
     f.querySelector('[data-act=recommencer]').hidden = !b.gagne || der;   // déjà sur le grand bouton
     const s = f.querySelector('.suivant'); s.textContent = tr(!b.gagne ? 'reessayer' : der ? 'rejouer' : 'suivant'); s.onclick = () => { bruit('valider'); lancer(!b.gagne || der ? numero : numero + 1); }; if (!('ontouchstart' in window)) s.focus();
   }
@@ -4515,10 +4537,12 @@ const FANFARE = (function () {
   }
   const actions = {
     accueil() { FANFARE.pause(false); allerTitre(); }, reprendre() { pauser(false); }, recommencer() { FANFARE.pause(false); lancer(numero); }, niveaux() { FANFARE.pause(false); allerTitre(); ouvrirNiveaux(); },
-    sonP() { memo.options.son = !memo.options.son; appliquerSon(); }, musiqueP() { memo.options.musique = !memo.options.musique; appliquerSon(); },
+    sonP() { reglerSon({ son: !memo.options.son }); }, musiqueP() { reglerSon({ musique: !memo.options.musique }); },
   };
+  /** Seul chemin des quatre boutons de son : le choix s'entend tout de suite et rejoint la sauvegarde s'il y en a une ; sinon il reste en mémoire et part avec la première (sauver). */
+  function reglerSon(choix) { Object.assign(memo.options, choix); appliquerSon(); if (!MUET && window.JEL_SAVE.existe(JEU)) window.JEL_SAVE.save(JEU, { options: memo.options }); }
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { bruit('clic'); actions[b.dataset.act](); }));
-  const couper = () => { const o = memo.options, v = !(o.son || o.musique); o.son = o.musique = v; appliquerSon(); if (window.JEL_SAVE.existe(JEU)) window.JEL_SAVE.save(JEU, { options: o }); };
+  const couper = () => { const v = !(memo.options.son || memo.options.musique); reglerSon({ son: v, musique: v }); };
   $('#bSon').onclick = $('#bSonT').onclick = couper; $('#bPause').onclick = () => { bruit('clic'); pauser(true); };
   $('#bNiveaux').onclick = () => { bruit('clic'); ouvrirNiveaux(); };
   /** Derrière une fenêtre, la scène devient une photo : plus rien à dessiner, un appareil modeste reste vif et la batterie dure. */
@@ -4629,8 +4653,23 @@ const FANFARE = (function () {
   /** Petit mot accroché à un endroit de la rue : il suit la caméra, puis s'envole. */
   const mots = [];
   function direLa(mot, x, y, z, genre = '') { if (ESSAI) return; const e = document.createElement('span'); e.textContent = mot; e.className = genre; $('#mots').append(e); mots.push({ e, p: [x, y, z], t: 0 }); while (mots.length > 4) mots.shift().e.remove(); }
-  function placerMots(dt) { for (let i = mots.length - 1; i >= 0; i--) { const m = mots[i]; m.t += dt; if (m.t > 1.3) { m.e.remove(); mots.splice(i, 1); continue; } const q = M.ecran(m.p), k = m.t < 0.18 ? 0.4 + 3.6 * m.t : 1 + 0.06 * Math.sin(m.t * 12) * Math.max(0, 1 - m.t); const demi = m.demi || (m.demi = Math.min(M.largeur / 2, m.e.offsetWidth / 2 + 8)); m.e.style.transform = `translate(${J.borne(q.x, demi, M.largeur - demi).toFixed(1)}px, ${Math.max(100, q.y - m.t * 26).toFixed(1)}px) translate(-50%, -50%) scale(${k.toFixed(3)})`; m.e.style.opacity = m.t > 1 ? (1.3 - m.t) / 0.3 : 1; } }
-  function annoncer(mot, petit, genre) { if (ESSAI) return; const a = $('#annonce'); a.textContent = mot; if (petit) { const s = document.createElement('small'); s.textContent = petit; a.append(s); } a.classList.toggle('haut', genre === 'haut'); a.classList.remove('va'); void a.offsetWidth; a.classList.add('va'); }
+  /** Chaque mot garde sa place à lui : à droite de la jauge, sous les boutons, les chapeaux et l'annonce « BOING géant ! », et sous le mot plus ancien qu'il toucherait. */
+  const JAUGE = 62, sousAnnonce = { t: 0, y: 0 };   // JAUGE : bord droit des étoiles de la jauge, en pixels
+  function placerMots(dt) {
+    sousAnnonce.t = Math.max(0, sousAnnonce.t - dt); const haut = Math.max(80, ui.chap.hidden ? 0 : 108, sousAnnonce.t > 0 ? sousAnnonce.y : 0), poses = [];
+    for (let i = 0; i < mots.length; i++) {
+      const m = mots[i]; m.t += dt; if (m.t > 1.3) { m.e.remove(); mots.splice(i--, 1); continue; }
+      if (!m.l) { m.l = m.e.offsetWidth / 2 + 8; m.h = m.e.offsetHeight / 2 + 1; }
+      const q = M.ecran(m.p), k = m.t < 0.18 ? 0.4 + 3.6 * m.t : 1 + 0.06 * Math.sin(m.t * 12) * Math.max(0, 1 - m.t), droite = Math.max(M.largeur / 2, M.largeur - m.l), x = J.borne(q.x, Math.min(JAUGE + m.l, droite), droite), y0 = q.y - m.t * 26;
+      let y = Math.max(haut + m.h, y0); for (const b of poses) if (Math.abs(b.x - x) < b.l + m.l - 14 && Math.abs(b.y - y) < b.h + m.h) y = b.y + b.h + m.h;
+      m.dy = m.dy === undefined ? y - y0 : J.vers(m.dy, y - y0, 18, dt); poses.push({ x, y, l: m.l, h: m.h }); poses.sort((a, b) => a.y - b.y);   // il glisse vers sa place, sans sauter
+      m.e.style.transform = `translate(${x.toFixed(1)}px, ${(y0 + m.dy).toFixed(1)}px) translate(-50%, -50%) scale(${k.toFixed(3)})`; m.e.style.opacity = m.t > 1 ? (1.3 - m.t) / 0.3 : 1;
+    }
+  }
+  function annoncer(mot, petit, genre) {
+    if (ESSAI) return; const a = $('#annonce'), haut = genre === 'haut'; a.textContent = mot; if (petit) { const s = document.createElement('small'); s.textContent = petit; a.append(s); }
+    a.classList.toggle('haut', haut); a.classList.toggle('sous', haut && !ui.chap.hidden); a.classList.remove('va'); void a.offsetWidth; a.classList.add('va'); if (haut) { sousAnnonce.t = 1.1; sousAnnonce.y = a.offsetTop + a.offsetHeight + 4; }
+  }
 
   // ---------- Ce que les règles annoncent
   const dessus = () => [E.x, B.hauteur(E) + 0.2, 0.2];
@@ -4810,7 +4849,7 @@ const FANFARE = (function () {
     const droit = M.hauteur > M.largeur, asp = M.largeur / M.hauteur; let V, x = E.x, psi = droit ? 0.66 : 0.42, tx = droit ? -0.5 : -0.52, ty = -0.6, pit = 0.07, vite = 1.3, mont = 0;
     const h = B.hauteur(E);
     if (mode === 'affiche') { V = 5.0; psi = 0.86; tx = -0.3; ty = -0.74; pit = 0.0; vite = 60; }
-    else if (mode === 'titre') { V = droit ? 7.2 : 6.3; psi = 0.06; tx = droit ? 0.3 : 0.42; ty = droit ? -0.24 : -0.7; pit = droit ? 0.05 : 0.03; vite = 20; }
+    else if (mode === 'titre') { ty = droit ? -0.28 : -0.7; V = droit ? J.borne((2 * (B.debout(E) + 0.15)) / (cadreTitre().bas - ty), 7.2, 9.6) : 6.3; psi = 0.06; tx = droit ? 0.3 : 0.42; pit = droit ? 0.05 : 0.03; vite = 20; }   // écran debout : la tour au repos ne cache aucune lettre, seul un BOING passe devant
     else {
       // au plus près : la tour, les fenêtres qui viennent et l'essentiel du prochain bond ; un grand bond la fait reculer
       let haut = Math.max(B.debout(E) + 1.6, J.melange(B.debout(E), B.promesse(E, 1, false), droit ? 0.72 : 0.8) + 0.9); const bas = droit ? 0.9 : 0.88, marge = droit ? 1.2 : 1.6, k = droit ? 1.06 : 1.08; ty = droit ? -0.76 : -0.73;   // droit : le sol à 88 % de la hauteur, la tour au plus près
