@@ -3477,7 +3477,8 @@ window.JEL_SIM = (function () {
   function montrerBilan(r, gagne) {
     if (!session) return;
     var etat = partie.etat;
-    var titre = gagne ? t('victoire') : r.gagnant === -1 && session.type === 'ligne' ? t('egalite') : t('defaite');
+    // Égalité parfaite en ligne : seulement pour ceux qui sont premiers ensemble.
+    var titre = gagne ? t('victoire') : r.gagnant === -1 && session.type === 'ligne' && r.scores[partie.camp] === Math.max.apply(null, r.scores) ? t('egalite') : t('defaite');
     $('bilanTitre').textContent = titre;
     var et = $('bilanEtoiles'), cl = $('classement');
     et.innerHTML = ''; cl.innerHTML = '';
@@ -3508,12 +3509,14 @@ window.JEL_SIM = (function () {
         lignes.push({ c: c, sc: r.scores[c], el: el });
       }
       lignes.sort(function (a, b) { return b.sc - a.sc || b.el - a.el || a.c - b.c; });
+      var rang = 0;
       lignes.forEach(function (l, k) {
+        if (!k || l.sc !== lignes[k - 1].sc || l.el !== lignes[k - 1].el) rang = k + 1;
         var li = document.createElement('li');
         if (l.c === partie.camp) li.className = 'moi';
         var g = document.createElement('span'), pastille = document.createElement('i'), nom = document.createElement('span');
         pastille.style.background = PEAUX[l.c][0];
-        nom.textContent = (k + 1) + '. ' + nomCamp(etat, l.c);
+        nom.textContent = rang + '. ' + nomCamp(etat, l.c);
         g.appendChild(pastille); g.appendChild(nom);
         var d = document.createElement('b'); d.textContent = I18N.nombre(l.sc);
         var ke = document.createElement('small'); ke.textContent = t('elimines', { n: l.el });
@@ -3836,9 +3839,9 @@ window.JEL_SIM = (function () {
   // --- Le serpent du joueur, dessiné en avance ---------------------------------------------------
   // Un ordre est joué au tick suivant (seul) ou après le trajet du réseau (en ligne). Pour que le
   // virage se voie tout de suite, le serpent du joueur est prolongé d'après ses propres ordres : son
-  // vrai chemin contre des robots, 250 ms d'avance au plus en ligne. La simulation n'en sait rien :
+  // vrai chemin contre des robots, 200 ms d'avance au plus en ligne. La simulation n'en sait rien :
   // c'est elle seule qui décide des chocs et des billes.
-  var AVANCE_MAX = 2.5;                                     // en ticks de 100 ms
+  var AVANCE_MAX = 2;                                       // en ticks de 100 ms
   var suite = { envois: [], retard: 1, avance: 0, k: -1, suivi: false, T: 0, t: 0, x: 0, y: 0 };
   function oublierOrdres() {
     dernierOrdre = { d: -1, b: 0, t: 0 }; cap = -1;
