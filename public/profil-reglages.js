@@ -24,9 +24,9 @@
 
 // --- Expérience (XP) : temps de jeu ---------------------------------------
 export const XP_PAR_MINUTE = 10;              // XP par minute de jeu (jeu affiché et visible dans le lanceur)
-export const MINUTES_MAX_JOUR = 60;           // minutes de jeu qui rapportent de l'XP par jour (UTC) ; au-delà, le temps est noté mais ne rapporte rien
-export const TOLERANCE_TEMPS_S = 60;          // secondes acceptées en plus du temps réellement écoulé depuis l'envoi précédent (horloges, envoi tardif)
-export const SECONDES_MAX_ENVOI = 3 * 3600;   // secondes de jeu déclarées au plus dans un seul envoi (au-delà : ramenées à ce plafond)
+export const MINUTES_MAX_JOUR = Infinity;     // minutes de jeu qui rapportent de l'XP par jour (UTC) ; Infinity : aucune limite (décision du propriétaire du 30 décembre 2026 ; 60 avant)
+export const TOLERANCE_TEMPS_S = 60;          // secondes acceptées en avance sur le temps réellement écoulé (horloges, envoi tardif), remboursées par les envois suivants
+export const SECONDES_MAX_ENVOI = 3 * 3600;   // secondes de jeu au plus dans un seul envoi, et temps écoulé gardé en réserve au plus pour un envoi en retard
 
 // --- Expérience : jeu terminé et étoiles -----------------------------------
 export const BONUS_TERMINE = 100;             // XP de la première fois qu'un jeu est terminé (rejouer ne le redonne pas)
