@@ -2191,14 +2191,69 @@
       return liste;
     }
 
-    // Plus rien d'utile à faire ? (aucun coup, et aucune carte de la pioche jouable)
-    function bloque(L, S) {
-      if (coups(L, S).some(function (x) { return x.d.a !== 'r'; })) return false;
-      if (S.rs.indexOf(-1) >= 0) {
-        for (var c = 0; c < S.t.length; c++) if (S.t[c].length && sourceOk(L, S, { de: 't', c: c, i: S.t[c].length - 1 })) return false;
-        if (S.w.length) return false;
+    // Tous les coups permis (piles prises à n'importe quelle hauteur, réserve comprise),
+    // sauf ceux qui ne changent rien (colonne entière vers une colonne vide).
+    function tousCoups(L, S) {
+      var liste = [], c, d, i, nbc = S.t.length;
+      var sources = [];
+      for (c = 0; c < nbc; c++) for (i = debutPile(L, S, c); i < S.t[c].length; i++) sources.push({ de: 't', c: c, i: i });
+      if (S.w.length) sources.push({ de: 'w' });
+      for (c = 0; c < S.rs.length; c++) if (S.rs[c] >= 0) sources.push({ de: 'r', c: c });
+      var libre = S.rs.indexOf(-1);
+      sources.forEach(function (s) {
+        var dests = [{ a: 'f' }];
+        for (d = 0; d < nbc; d++) {
+          if (s.de === 't' && s.i === 0 && !S.t[d].length) continue;
+          dests.push({ a: 't', c: d });
+        }
+        if (libre >= 0) dests.push({ a: 'r', c: libre });
+        dests.forEach(function (dst) { if (coupOk(L, S, s, dst)) liste.push({ s: s, d: dst }); });
+      });
+      return liste;
+    }
+    // Ce qui ne revient jamais en arrière : cartes rangées, cartes retournées, cartes sorties de la pioche
+    function avance(A, B) {
+      if (B.nbF > A.nbF) return true;
+      var ha = 0, hb = 0, c;
+      for (c = 0; c < A.h.length; c++) ha += A.t[c].length ? A.h[c] : 0;
+      for (c = 0; c < B.h.length; c++) hb += B.t[c].length ? B.h[c] : 0;
+      if (hb < ha) return true;
+      return B.st.length + B.w.length < A.st.length + A.w.length;
+    }
+    // Cherche (en largeur) une suite de coups qui fait avancer la partie.
+    // etat : 'trouve' (coup = premier coup de la suite), 'aucun' (toutes les positions
+    // atteignables ont été vues : la partie ne peut plus être gagnée) ou 'inconnu' (budget épuisé).
+    function progres(L, S0, budget, ms) {
+      var vus = new Set([cle(L, S0)]), file = [{ S: S0, premier: null }], tete = 0, t0 = Date.now();
+      while (tete < file.length) {
+        if (file.length > budget || (tete % 64 === 0 && Date.now() - t0 > ms)) return { etat: 'inconnu' };
+        var n = file[tete++];
+        var opts = tousCoups(L, n.S);
+        if (piocheOk(L, n.S)) opts.push({ pioche: true });
+        for (var i = 0; i < opts.length; i++) {
+          var o = opts[i];
+          var N = o.pioche ? piocher(L, n.S) : jouer(L, n.S, o.s, o.d).S;
+          var premier = n.premier || o;
+          if (avance(S0, N)) return { etat: 'trouve', coup: premier };
+          var k = cle(L, N);
+          if (vus.has(k)) continue;
+          vus.add(k);
+          file.push({ S: N, premier: premier });
+        }
       }
+      return { etat: 'aucun' };
+    }
+
+    // Plus rien d'utile à faire ? Vrai seulement quand aucune suite de coups ne peut
+    // ranger une carte, en retourner une ou en sortir une de la pioche.
+    function bloque(L, S) {
+      if (coups(L, S).some(function (x) { return x.d.a === 'f' || (x.s.de === 't' && x.s.i === S.h[x.s.c] && x.s.i > 0); })) return false;
       var T = S, n = 0, total = S.st.length + S.w.length;
+      if (S.w.length) {
+        var k0 = S.w[S.w.length - 1];
+        if (versMaison(S, k0) || S.rs.indexOf(-1) >= 0) return false;
+        for (var d0 = 0; d0 < S.t.length; d0++) if (versColonne(L, S, k0, d0)) return false;
+      }
       while (piocheOk(L, T) && n < total * 2 + 4) {
         T = piocher(L, T); n++;
         if (T.w.length) {
@@ -2208,7 +2263,7 @@
           if (T.rs.indexOf(-1) >= 0) return false;
         }
       }
-      return true;
+      return progres(L, S, 20000, 150).etat === 'aucun';
     }
 
     // Coup vers une maison sans risque (aucune carte du tableau n'en aura besoin)
@@ -2289,7 +2344,7 @@
       fam: fam, val: val, rouge: rouge, donne: donne, copie: copie, gelee: gelee, fermee: fermee,
       versColonne: versColonne, versMaison: versMaison, debutPile: debutPile, cartesSource: cartesSource,
       sourceOk: sourceOk, coupOk: coupOk, jouer: jouer, piocheOk: piocheOk, piocher: piocher,
-      gagne: gagne, coups: coups, bloque: bloque, recherche: recherche
+      gagne: gagne, coups: coups, tousCoups: tousCoups, progres: progres, bloque: bloque, recherche: recherche
     };
   })();
   // MOTEUR-FIN --------------------------------------------------------------
@@ -3037,16 +3092,23 @@
     var t0 = Date.now();
     while (r.etat === 'cherche' && Date.now() - t0 < 350) r.pas(200);
     if (r.etat === 'trouve' && r.chemin.length) return r.chemin[0];
+    // Pas de chemin gagnant trouvé à temps : premier coup d'une suite qui fait avancer
+    // la partie (carte rangée, retournée ou sortie de la pioche), réserve comprise.
+    var p = M.progres(J.L, J.S, 60000, 600);
+    if (p.etat === 'trouve') return p.coup;
+    if (p.etat === 'aucun') return { bloque: true };
     var cs = M.coups(J.L, J.S).filter(function (x) { return x.p >= 20; });
     cs.sort(function (a, b) { return b.p - a.p; });
     if (cs.length) return cs[0];
     if (M.piocheOk(J.L, J.S)) return { pioche: true };
-    return null;
+    var tous = M.tousCoups(J.L, J.S);
+    return tous.length ? tous[0] : null;
   }
   function indice() {
     if (!peutJouer()) return;
     effacerIndice();
     var c = coupConseille();
+    if (c && c.bloque) { defaite('bloque'); return; } // plus rien ne peut faire avancer la partie : nouvelle donne
     if (!c) { SON.erreur(); toast(t('toast.aucunIndice')); return; }
     J.indiceUtilise = true;
     SON.indice();
