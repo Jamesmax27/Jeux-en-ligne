@@ -205,10 +205,15 @@
   }
 
   // --- Boucle d'images -----------------------------------------------------------------------------
+  // Fenêtre « Continuer / Nouvelle partie / Effacer » ouverte (save.js) : le décor du menu reste affiché tel quel,
+  // sans être redessiné. Sur un appareil lent, il retardait les touchers : « Effacer » en demande deux en 3 s.
+  var fenetres = document.getElementsByTagName('jel-sauvegarde'), refaire = true;
   function boucle(ts) {
     requestAnimationFrame(boucle);
     var dt = avant ? Math.min(0.1, (ts - avant) / 1000) : 0.016;
     avant = ts;
+    if (fenetres.length && !refaire) return;
+    refaire = false;
     F.scene.lenteur(dt * 1000);
     F.atelier.rythme(dt * 1000);
     var pa = partie();
@@ -239,5 +244,5 @@
     demarrer: function () { F.scene.taille(); requestAnimationFrame(boucle); },
     reprise: function () { if (M && partie().etat) { M.ne = partie().etat.ne; M.dirEnvoyee = ''; } },
   };
-  window.addEventListener('resize', function () { F.scene.taille(); });
+  window.addEventListener('resize', function () { F.scene.taille(); refaire = true; });
 })();

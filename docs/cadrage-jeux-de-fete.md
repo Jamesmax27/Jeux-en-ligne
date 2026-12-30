@@ -168,6 +168,8 @@ Fonctionnement (`F.regles.commandes` : `'doigt'` ou `'fleches'`, la commande de 
 
 Corrections retrouvées au passage : les demandes #642 (Minuit Pile, aiguilles ralenties) et #643 (Pare-Chocs, robots plus doux) avaient été écrites seulement dans `games/<id>/index.html` ; elles sont maintenant dans `sources/<id>/sim/`. Sans cela, le premier réassemblage les effaçait.
 
+Fenêtre « Continuer / Nouvelle partie / Effacer la sauvegarde » : tant qu'elle est ouverte, le décor du menu reste affiché sans être redessiné (`boucle` de `jeu/50-partie.js` ; une image est refaite quand l'écran tourne). Il était redessiné en continu derrière elle : sur un appareil lent, « Effacer la sauvegarde », qui demande deux touchers en 3 s, n'effaçait rien, et `tester-sauvegarde.mjs` échouait sur les machines de GitHub, sans carte graphique (Faux Pas en Direct).
+
 Essai : `node sources/fete-commun/outils/essai-commandes.mjs [id…]` (navigateur, à la main ; `--captures <dossier>`) : gestes, second doigt sur le bouton d'action, changement en pleine partie, choix gardé après réouverture et depuis les options, doigt gardé d'une manche à l'autre, doigt posé sur la carte de l'entracte, haut de l'écran sur trois petits téléphones, ordinateur inchangé.
 
 ## 9. Contrôles
