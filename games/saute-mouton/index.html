@@ -4849,20 +4849,101 @@ window.JEL_SIM = (function () {
   // --- Bruits faits pour ce jeu -----------------------------------------------
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   const hauteur = (n) => Math.pow(2, GAMME[borne(n - 1, 0, 10)] / 12);
+  // --- Les sons du pré : tout est fabriqué ici par le code, sans aucun fichier ---
+  // Le boing : un ressort de laine (deux voix qui ondulent), un « pouf » mou, et une note de marimba prise dans
+  // la même gamme que la chaîne : de dos en dos, la course joue un petit air qui monte.
   SON.ajouter('boing', (o, s) => {
-    s.note({ type: 'sine', f: 120 * o.h, f2: 330 * o.h, d: 0.24, v: 0.42 * o.v, a: 0.002, vib: 0.14, vibF: 27 });
-    s.note({ type: 'triangle', f: 240 * o.h, f2: 560 * o.h, d: 0.2, v: 0.2 * o.v, a: 0.002, vib: 0.1, vibF: 27 });
-    s.bruit({ d: 0.05, v: 0.1 * o.v, filtre: 'lowpass', coupe: 900 });
+    s.note({ type: 'sine', f: 118 * o.h, f2: 340 * o.h, d: 0.26, v: 0.4 * o.v, a: 0.002, vib: 0.13, vibF: 24, vite: 0.6 });
+    s.note({ type: 'triangle', f: 236 * o.h, f2: 590 * o.h, d: 0.2, v: 0.15 * o.v, a: 0.002, vib: 0.09, vibF: 24, coupe: 2400 });
+    s.bruit({ d: 0.08, v: 0.16 * o.v, filtre: 'lowpass', coupe: 700, coupe2: 160 });
+    s.instrument.marimba({ f: 523 * o.h, d: 0.32, v: 0.13 * o.v, t: 0.015, salle: 0.18 });
   });
-  SON.ajouter('superboing', (o, s) => { [0, 4, 7, 12].forEach((k, i) => s.note({ type: 'triangle', f: 392 * o.h * Math.pow(2, k / 12), d: 0.2, v: 0.15 * o.v, t: i * 0.045 })); s.note({ type: 'sine', f: 95 * o.h, f2: 420 * o.h, d: 0.32, v: 0.4 * o.v, vib: 0.12, vibF: 22 }); });
-  SON.ajouter('bele', (o, s) => { for (let i = 0; i < 6; i++) s.note({ type: 'sawtooth', f: (430 - i * 12) * o.h, f2: (395 - i * 12) * o.h, d: 0.062, v: (0.15 - i * 0.014) * o.v, t: i * 0.058, coupe: 1700 * o.h, a: 0.006 }); });
+  // Le super-boing : un arpège de clochettes qui s'ouvre de gauche à droite, un grand ressort et une poussière d'étoiles.
+  SON.ajouter('superboing', (o, s) => {
+    [0, 4, 7, 12, 16].forEach((k, i) => s.instrument.cloche({ f: 784 * o.h * Math.pow(2, k / 12), d: 0.55, v: 0.1 * o.v, t: i * 0.04, pan: (i - 2) * 0.25, salle: 0.35 }));
+    s.note({ type: 'sine', f: 90 * o.h, f2: 460 * o.h, d: 0.38, v: 0.42 * o.v, a: 0.002, vib: 0.12, vibF: 20 });
+    s.note({ type: 'triangle', f: 180 * o.h, f2: 920 * o.h, d: 0.3, v: 0.11 * o.v, vib: 0.08, vibF: 20, coupe: 3000 });
+    s.bruit({ d: 0.4, v: 0.06 * o.v, filtre: 'highpass', coupe: 5000, coupe2: 9000, t: 0.05 });
+  });
+  // Le bêlement : une voix nasillarde qui chevrote (vibrato rapide), passée dans deux « bouches » (filtres), plus un fond grave.
+  const bele = (s, h, v, t) => {
+    const f = 300 * h, d = 0.42 + 0.12 / h, c = Math.sqrt(h);
+    s.note({ type: 'sawtooth', f, f2: f * 0.88, d, v: 0.3 * v, a: 0.035, t, vib: 0.045, vibF: 9, filtre: 'bandpass', coupe: 1250 * c, q: 1.4, tenue: 0.45 });
+    s.note({ type: 'sawtooth', f: f * 1.006, f2: f * 0.89, d, v: 0.13 * v, a: 0.035, t, vib: 0.05, vibF: 9.5, filtre: 'bandpass', coupe: 2700 * c, q: 2.5, tenue: 0.45 });
+    s.note({ type: 'triangle', f, f2: f * 0.88, d: d * 0.9, v: 0.1 * v, a: 0.035, t, vib: 0.045, vibF: 9, tenue: 0.4 });
+  };
+  SON.ajouter('bele', (o, s) => bele(s, o.h, o.v, 0));
+  // Le troupeau qui fête la victoire : quatre bêlements qui se répondent, à gauche et à droite.
+  SON.ajouter('troupeau', (o, s) => { [[1.2, 0.95], [0.85, 1.15], [1.5, 1.4], [1, 1.7]].forEach(([h, t], i) => bele(s, h * (0.96 + Math.random() * 0.08), 0.6 * o.v * (i ? 0.8 : 1), t)); });
   SON.ajouter('ombre', (o, s) => s.note({ type: 'sine', f: 1500 * o.h, f2: 520 * o.h, d: 0.5, v: 0.13 * o.v, vib: 0.02, vibF: 9 }));
-  SON.ajouter('gadoue', (o, s) => { s.bruit({ d: 0.22, v: 0.34 * o.v, filtre: 'lowpass', coupe: 700, coupe2: 180, q: 4 }); s.note({ type: 'sine', f: 190, f2: 70, d: 0.2, v: 0.3 * o.v }); });
-  SON.ajouter('feuillage', (o, s) => { for (let i = 0; i < 7; i++) s.bruit({ d: 0.07, v: 0.16 * o.v, filtre: 'bandpass', coupe: 2200 + Math.random() * 2600, q: 1.2, t: i * 0.035 }); s.note({ type: 'triangle', f: 260, f2: 110, d: 0.16, v: 0.25 * o.v }); });
-  SON.ajouter('meuh', (o, s) => { s.note({ type: 'sawtooth', f: 150 * o.h, f2: 118 * o.h, d: 0.75, v: 0.2 * o.v, a: 0.07, coupe: 620, vib: 0.02, vibF: 5 }); s.note({ type: 'triangle', f: 151 * o.h, f2: 119 * o.h, d: 0.75, v: 0.22 * o.v, a: 0.07 }); });
-  SON.ajouter('grelots', (o, s) => { for (let i = 0; i < 9; i++) s.note({ type: 'sine', f: (1900 + (i * 733) % 1400) * o.h, d: 0.16, v: 0.09 * o.v, t: i * 0.045, a: 0.002 }); });
-  SON.ajouter('rafale', (o, s) => { s.bruit({ d: 1.1, v: 0.16 * o.v, filtre: 'bandpass', coupe: 500, coupe2: 1500, q: 1.4 }); });
-  SON.ajouter('galop', (o, s) => { for (let i = 0; i < 3; i++) s.note({ type: 'sine', f: 95 - i * 9, f2: 45, d: 0.08, v: 0.32 * o.v, t: i * 0.075, a: 0.002 }); });
+  // La gadoue : le pied s'enfonce, puis les bulles éclatent.
+  SON.ajouter('gadoue', (o, s) => {
+    s.bruit({ d: 0.26, v: 0.36 * o.v, filtre: 'lowpass', coupe: 800, coupe2: 160, q: 5 });
+    s.note({ type: 'sine', f: 200, f2: 65, d: 0.22, v: 0.3 * o.v });
+    for (let i = 0; i < 3; i++) s.note({ type: 'sine', f: 140 + Math.random() * 90, f2: 320 + Math.random() * 200, d: 0.06, v: 0.12 * o.v, t: 0.12 + i * 0.07 + Math.random() * 0.03, a: 0.003 });
+  });
+  SON.ajouter('feuillage', (o, s) => { for (let i = 0; i < 7; i++) s.bruit({ d: 0.07, v: 0.16 * o.v, filtre: 'bandpass', coupe: 2200 + Math.random() * 2600, q: 1.2, t: i * 0.035, pan: Math.random() - 0.5 }); s.note({ type: 'triangle', f: 260, f2: 110, d: 0.16, v: 0.25 * o.v }); });
+  // La vache : un « mmm » bouche fermée qui s'ouvre en « meuh ».
+  SON.ajouter('meuh', (o, s) => {
+    s.note({ type: 'sawtooth', f: 105 * o.h, f2: 140 * o.h, d: 0.34, v: 0.2 * o.v, a: 0.08, coupe: 450, coupe2: 900, tenue: 0.6 });
+    s.note({ type: 'sawtooth', f: 140 * o.h, f2: 110 * o.h, d: 0.72, v: 0.24 * o.v, a: 0.05, t: 0.26, coupe: 1000, coupe2: 360, vib: 0.015, vibF: 5, tenue: 0.5, salle: 0.15 });
+    s.note({ type: 'triangle', f: 141 * o.h, f2: 111 * o.h, d: 0.72, v: 0.2 * o.v, a: 0.05, t: 0.26 });
+  });
+  // Les grelots : de petites cloches métalliques (deux partiels et un tintement) qui roulent d'une oreille à l'autre.
+  SON.ajouter('grelots', (o, s) => {
+    for (let i = 0; i < 10; i++) {
+      const f = (2100 + ((i * 733) % 1500)) * o.h, t = i * 0.04 + (i % 3) * 0.006, pan = ((i * 5) % 7) / 3.5 - 1;
+      s.note({ type: 'sine', f, d: 0.24, v: 0.07 * o.v, t, a: 0.001, pan, salle: 0.2 });
+      s.note({ type: 'sine', f: f * 2.76, d: 0.08, v: 0.025 * o.v, t, a: 0.001, pan });
+      s.bruit({ d: 0.03, v: 0.04 * o.v, filtre: 'highpass', coupe: 6000, t, pan });
+    }
+  });
+  // La rafale des cimes : un souffle qui enfle, avec un sifflement par-dessus.
+  SON.ajouter('rafale', (o, s) => { s.bruit({ d: 1.3, v: 0.2 * o.v, filtre: 'bandpass', coupe: 380, coupe2: 1700, q: 1.6, a: 0.35, vite: 0.6 }); s.bruit({ d: 1, v: 0.07 * o.v, filtre: 'bandpass', coupe: 2600, coupe2: 900, q: 5, a: 0.3, t: 0.15 }); });
+  // Les béliers au galop : sabots sourds et claquement de corne.
+  SON.ajouter('galop', (o, s) => { for (let i = 0; i < 3; i++) { s.note({ type: 'sine', f: 95 - i * 9, f2: 45, d: 0.08, v: 0.3 * o.v, t: i * 0.075, a: 0.002 }); s.bruit({ d: 0.025, v: 0.08 * o.v, filtre: 'bandpass', coupe: 1400, q: 2, t: i * 0.075 }); } });
+  // Le décor : oiseaux le jour, grillons la nuit (joués de temps en temps par l'ambiance, plus bas).
+  SON.ajouter('oiseau', (o, s) => {
+    const n = 2 + ((Math.random() * 3) | 0), f = (2300 + Math.random() * 1400) * o.h, pan = Math.random() * 1.6 - 0.8;
+    for (let i = 0; i < n; i++) s.note({ type: 'sine', f: f * (1 + (i % 2) * 0.12), f2: f * (i % 2 ? 0.8 : 1.35), d: 0.07, v: 0.05 * o.v, t: i * 0.11, a: 0.004, pan, salle: 0.3 });
+  });
+  SON.ajouter('grillon', (o, s) => { const pan = Math.random() * 1.6 - 0.8; for (let i = 0; i < 4; i++) s.note({ type: 'sine', f: 4400 * o.h, d: 0.035, v: 0.028 * o.v, t: i * 0.055, a: 0.002, pan }); });
+
+  // --- Les musiques du pré : des airs composés par le code (atelier JEL_SON), écrits pour ce jeu ---
+  // tempo, base (note MIDI), gamme, accords des parties A et B, instruments, batterie (16 pas par mesure).
+  Object.assign(SON.STYLES, {
+    bergerie: { tempo: 108, base: 60, gamme: 'majeur', ac: [0, 3, 4, 0], bc: [5, 3, 1, 4], mel: 'flute', arp: 'pince', basse: 'sautee', nappe: 0.3, swing: 0.16, echo: 0.2, bat: { grosse: 'x.......x.......', bois: '....x.......x.o.', oeuf: 'x.o.x.o.x.o.x.o.' } },
+    galopade: { tempo: 150, base: 57, gamme: 'mixolydien', ac: [0, 6, 3, 0], bc: [3, 4, 5, 4], mel: 'marimba', arp: 'pince', basse: 'sautee', nappe: 0.25, swing: 0.08, bat: { grosse: 'x...x...x...x...', caisse: '....x.......x...', bois: 'x.x...x...x.x...', oeuf: '..o...o...o...o.' } },
+    lucioles: { tempo: 126, base: 58, gamme: 'lydien', ac: [0, 4, 1, 3], bc: [5, 3, 0, 4], mel: 'cloche', arp: 'marimba', basse: 'sautee', nappe: 0.7, echo: 0.4, bat: { grosse: 'x.......x.......', bois: '......x.......x.', oeuf: '..o...o...o...o.' } },
+    givre: { tempo: 138, base: 60, gamme: 'majeur', ac: [0, 5, 3, 4], bc: [3, 4, 5, 4], mel: 'cloche', arp: 'pince', basse: 'sautee', nappe: 0.45, echo: 0.3, bat: { grosse: 'x...x...x...x...', caisse: '....x.......x...', charley: 'x.oxx.oxx.oxx.ox' } },
+    charge: { tempo: 144, base: 50, gamme: 'dorien', ac: [0, 6, 5, 6], bc: [3, 4, 5, 6], mel: 'cuivre', arp: 'pince', basse: 'galop', nappe: 0.5, bat: { grosse: 'x..x..x.x..x..x.', tom: '....x.......x.o.', caisse: '....x.......x...', charley: 'x.x.x.x.x.x.x.x.' } },
+    filou: { tempo: 132, base: 57, gamme: 'harmonique', ac: [0, 0, 3, 4], bc: [5, 3, 1, 4], mel: 'pince', arp: 'marimba', basse: 'marche', nappe: 0.15, swing: 0.2, bat: { grosse: 'x.......x.x.....', caisse: '....x.......x...', bois: 'x..x..x...x.x...', oeuf: '..x...x...x...x.' } },
+  });
+  // Un air par sorte de vallée : la meute de béliers, le voleur, la nuit, le givre, sinon la galopade.
+  const musiqueDe = (but, th) => (but === 'meute' ? 'charge' : but === 'voleur' ? 'filou' : th.nuit ? 'lucioles' : th.gel ? 'givre' : 'galopade');
+  const FOND = 0.4;      // la course a toujours sa basse et ses accords ; les longues chaînes ajoutent l'air puis la batterie
+
+  // --- L'ambiance : un souffle d'air qui forcit avec la vitesse, la rivière, la pluie, les oiseaux ou les grillons ---
+  // Les boucles naissent au premier besoin ; tout se tait en pause, au bilan et dans les menus.
+  const amb = { b: {}, v: {}, h: {}, cri: 1.5 };
+  function regleAmb(nom, v, h = 1) {
+    const b = amb.b[nom] || (v > 0.005 ? (amb.b[nom] = SON.boucle(nom, { v: 0 })) : null); if (!b) return;
+    if (Math.abs((amb.v[nom] || 0) - v) > 0.008 || Math.abs((amb.h[nom] || 1) - h) > 0.02) { amb.v[nom] = v; amb.h[nom] = h; b.regler({ v, h }); }
+  }
+  function ambiance(E, moi, dt) {
+    if (MUET) return;
+    const th = V && V.th, q = E && ici[moi];
+    const fond = !th || !q ? 0 : vitrine ? (ecran === 'titre' ? 0.55 : 0) : !ecran && session && !session.fini ? 1 : 0;
+    const vit = fond && !vitrine ? Math.hypot(q.vz || 0, q.vy || 0) : 0, cimes = th && V.p.vents && V.p.vents.length ? 1 : 0;
+    regleAmb('vent', fond * (0.09 + (th && th.gel ? 0.08 : 0) + cimes * (0.1 + Math.abs(souffle) * 0.25) + borne((vit - 5) / 14, 0, 1) * 0.22), 0.8 + borne(vit / 20, 0, 0.6));
+    regleAmb('pluie', th && th.air2 === 'pluie' ? fond * 0.3 : 0);
+    let eau = 99; if (q && V.p.rivs) for (const r of V.p.rivs) eau = Math.min(eau, Math.max(0, r.a / 1000 - q.z, q.z - r.b / 1000));
+    regleAmb('eau', fond * borne(1 - eau / 22, 0, 1) * 0.42);
+    if (!fond || !th || th.gel || th.air2 === 'pluie') return;
+    amb.cri -= dt; if (amb.cri > 0) return;
+    if (th.nuit) { jouer('grillon', { v: fond * (0.6 + Math.random() * 0.4), h: 0.95 + Math.random() * 0.1 }); amb.cri = 0.6 + Math.random() * 1.6; }
+    else { jouer('oiseau', { v: fond * (0.5 + Math.random() * 0.5), h: 0.85 + Math.random() * 0.35 }); amb.cri = 2.2 + Math.random() * 4.5; }
+  }
   const jouer = (nom, o) => { if (!MUET) SON.jouer(nom, o); };
   const reglerSons = () => SON.regler({ son: !!S.options.son, musique: !!S.options.musique });
   if (!ESSAI) reglerSons();
@@ -5514,11 +5595,11 @@ window.JEL_SIM = (function () {
         if (hud.reproche) { hud.reproche = false; dire(null); }      // finalement, on a rebondi : plus rien à reprocher
         M.secouer(0.1 + Math.min(v, 6) * 0.02); M.onde(pos(j, 0.1), { rayon: 1.15 + Math.min(v, 6) * 0.1, couleur: v >= 3 ? 0x8a6a1a : 0x808080, vie: 0.35 }); if (v >= 2) M.flotte('×' + v, pos(j, 2.1), { couleur: v >= 3 ? '#ffd83d' : '#ffffff', taille: 1 + Math.min(v, 8) * 0.12 });
         if (v === 3) { M.elan(0.5); jouer('turbo', { v: 0.6 }); if (hud.turbos++ < 2) dire(t('mot.turbo'), 0.9, 'or'); }
-        SON.intensite(borne(v / 6, 0.15, 1)); vibrer(12);
+        SON.intensite(borne(FOND + v * 0.12, FOND, 1)); vibrer(12);
       }
       else if (quoi === 'super') { a.tour = 1; a.sens = 1; a.vy += 3; if (!mien) continue; jouer('superboing', { h: hauteur(Math.min(v, 5)), v: 0.9 }); M.eclats('etoiles', pos(j, 0.7), { n: 14, force: 1.3 }); M.secouer(0.28); M.elan(0.35); if (hud.supers++ < 2) dire(t('mot.super'), 0.9, 'or'); vibrer(25); }
       else if (quoi === 'turbo') { if (mien) { M.elan(0.5); jouer('turbo', { v: 0.45 }); } }
-      else if (quoi === 'sol') { a.vy -= 5; if (vol > 0.1) jouer('atterrit', { v: vol * 0.7 }); M.eclats('poussiere', pos(j, 0.05), { n: 6, couleur: 0xcfe8a8 }); if (mien) SON.intensite(0.15); }
+      else if (quoi === 'sol') { a.vy -= 5; if (vol > 0.1) jouer('atterrit', { v: vol * 0.7 }); M.eclats('poussiere', pos(j, 0.05), { n: 6, couleur: 0xcfe8a8 }); if (mien) SON.intensite(FOND); }
       else if (quoi === 'splotch') { a.vy -= 7; if (vol > 0.1) jouer('gadoue', { v: vol }); M.eclats('debris', pos(j, 0.1), { n: mien ? 20 : 8, couleurs: [0x6b4226, 0x8d5c36], force: 0.9 }); if (mien) M.secouer(0.25); }
       else if (quoi === 'plouf') { if (vol > 0.1) jouer('plouf', { v: vol }); M.eclats('eau', pos(j, 0.9), { n: mien ? 34 : 14, force: 1.3 }); if (mien) M.secouer(0.2); }
       else if (quoi === 'sort' || quoi === 'barbote') { M.eclats('eau', pos(j, 0.7), { n: 9 }); if (mien) jouer('goutte'); }
@@ -5776,8 +5857,8 @@ window.JEL_SIM = (function () {
       moi = partie.camp;
       if (session.fini && partie.mode !== 'en-ligne') { accFin += dt; while (accFin >= 0.05) { accFin -= 0.05; partie.s.avancer([]); } A = accFin / 0.05; } else { piloter(); A = partie.alpha(); }
       P = partie.prec; E = partie.etat;
-    } else return;
-    if (!V || !E) return;
+    } else { ambiance(null, 0, dt); return; }
+    if (!V || !E) { ambiance(null, 0, dt); return; }
     if (apercu && E.t >= apercu.t) { apercu.fin = (apercu.fin || 0) + 1; if (apercu.fin > 12) M.pause(true); }      // image de la page : tout s'arrête en plein bond
     if (V.reste.length) V.reste.shift()();
     suite = !vitrine && !session.fini && E.t >= E.dep - 12 ? O.suite(E, moi, 6) : [];
@@ -5786,6 +5867,7 @@ window.JEL_SIM = (function () {
     for (const b of V.bouts) { const vu = face ? b.b > z0 - b.portee * 0.75 && b.a < z0 + 6 : b.b > z0 - 3 && b.a < z0 + b.portee; b.m.visible = vu; if (b.ombre) b.m.castShadow = vu && (face ? b.b > z0 - 34 : b.a < z0 + 34); }
     dessiner(P, E, A, dt, tt, moi, vis);
     evenements(E, moi);
+    ambiance(E, moi, dt);
     const q = ici[moi];
     if (vitrine && vitrine.essaye) { const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 4.2, l: 2.2, h: 1.2, r: 0.75, v: 9, suivi: 1.35, colle: true, saute: 0.9 } : { d: 5, l: 1.2, h: 0.5, r: -0.55, v: 9, suivi: 1, colle: true, saute: 0.9 }); }
     else if (vitrine) { vitrine.cam += dt; const large = M.largeur > M.hauteur; cameraFace(q, dt, large ? { d: 6.2, l: 1.4 + Math.sin(vitrine.cam * 0.3) * 0.7, h: 1.7, r: 1.0, v: 5, suivi: 0.5, colle: true } : { d: 6.9, l: 0.5 + Math.sin(vitrine.cam * 0.35) * 0.8, h: 1.9, r: 1.1, v: 6, suivi: 0.85, colle: true, saute: 0.94 }); }
@@ -5882,7 +5964,7 @@ window.JEL_SIM = (function () {
     effacerCourse(); vitrine = { s: new TR.Simulation(SIM, suivante ? g : 41, { sol: 0, camps: 6, ctl: [3, 2, 2, 1, 2, 2] }), acc: 0, cam: 0 }; vitrine.s.etat.dep = 1; for (let i = suivante ? 50 : 0; i < 80; i++) vitrine.s.avancer([]);      // le rideau se lève sur un beau bond, au milieu du peloton
     O.sorties.length = 0; batirVallee(vitrine.s.etat);
   }
-  function ouvrirTitre() { partie.quitter(); session = null; enJeu = false; noms = null; montrer('hud', false); montrer('reseau', false); if (vitrine && vitrine.essaye) { vitrine.essaye = false; cam.neuf = true; } if (!vitrine && rideau.chaud) lancerVitrine(false); habiller(); aller('titre'); if (!ESSAI) { SON.feutrer(false); SON.musique('malice', { graine: 31 }); SON.intensite(0.5); } }
+  function ouvrirTitre() { partie.quitter(); session = null; enJeu = false; noms = null; montrer('hud', false); montrer('reseau', false); if (vitrine && vitrine.essaye) { vitrine.essaye = false; cam.neuf = true; } if (!vitrine && rideau.chaud) lancerVitrine(false); habiller(); aller('titre'); if (!ESSAI) { SON.feutrer(false); SON.musique('bergerie', { graine: 31 }); SON.intensite(0.8); } }
 
   function lancerNiveau(i) {
     i = borne(i, 0, NIVEAUX.length - 1); const n = NIVEAUX[i]; session = { type: 'solo', i, fini: false, face: false };
@@ -5895,7 +5977,7 @@ window.JEL_SIM = (function () {
     preparerHud(E); preparerLecons(E);
     const nv = $('nomVallee'); nv.innerHTML = ''; clearTimeout(poserDit.n); if (session.type === 'solo') { const b = document.createElement('b'); b.textContent = session.i + 1; nv.append(b, t('vallee.' + (session.i + 1))); nv.className = 'vu'; poserDit.n = setTimeout(() => { nv.className = ''; }, 2200); }
     if (MUET) { nv.className = ''; if (solo) partie.pause(false); return; }
-    SON.feutrer(false); SON.musique(V.but === 'meute' ? 'combat' : V.but === 'voleur' ? 'malice' : 'course', { graine: V.th.musique + Math.max(0, E.sol) }); SON.intensite(0.15);
+    SON.feutrer(false); SON.musique(musiqueDe(V.but, V.th), { graine: V.th.musique + Math.max(0, E.sol) }); SON.intensite(FOND);
     if (session.type === 'solo' && !tuto) { const n = NIVEAUX[session.i]; dire(t('but.' + n.but, { n: n.but === 'places' ? n.q : n.fois || 0, de: n.de || 0 }), 2.3); }
     if (solo && rideau.chaud) partie.pause(false);      // sinon, c'est le lever de rideau qui donne le départ
   }
@@ -5924,7 +6006,7 @@ window.JEL_SIM = (function () {
     // La course est jugée : notre mouton s'arrête pour la photo, et la meute avec lui (seule l'image continue).
     E.m[0].d = 0; E.ctl[0] = 0; E.ms = 1e9; if (NIVEAUX[i].but === 'meute') E.mt -= 14000;
     M.alerte(0); montrer('suite', false); montrer('main', false); dire(null); const moi = partie.camp; ani[moi][gagne ? 'fete' : 'pleure'] = 0.01;
-    SON.musique(null); jouer(gagne ? 'victoire' : 'defaite'); if (gagne && !E.m[0].rg) for (const h of [2, 3.4]) M.eclats('confettis', pos(0, h), { n: 60, force: 1.7 });
+    SON.musique(null); jouer(gagne ? 'victoire' : 'defaite'); if (gagne) jouer('troupeau', { v: 0.8 }); else jouer('bele', { h: 0.62, v: 0.7 }); if (gagne && !E.m[0].rg) for (const h of [2, 3.4]) M.eclats('confettis', pos(0, h), { n: 60, force: 1.7 });
     if (gagne) dire(t(E.m[0].rg === 1 && NIVEAUX[i].but === 'places' ? 'gagnePremier' : 'gagne'), 1.4, 'or');
     setTimeout(() => { if (session && session.fini && enJeu) { session.face = true; cam.neuf = true; } }, gagne ? 650 : 500);
     setTimeout(() => { if (session && session.type === 'solo' && session.fini && enJeu) bilanSolo(E, i, gagne, nb, sc, record && avant); }, gagne ? 1700 : 1000);
@@ -6022,7 +6104,7 @@ window.JEL_SIM = (function () {
   function finLigne(r) {
     const E = partie.etat, moi = partie.camp, l = r.ordre || O.classement(E), rang = l.indexOf(moi) + 1; session.fini = true; reseau.moi = reseau.autre = false; majReseau();
     if (window.FMG) window.FMG.reportEnd({ completed: rang === 1, level: E.m.length - rang + 1 });
-    M.alerte(0); montrer('suite', false); montrer('main', false); dire(null); ani[moi][rang <= 3 ? 'fete' : 'pleure'] = 0.01; SON.musique(null); jouer(rang <= 3 ? 'victoire' : 'defaite');
+    M.alerte(0); montrer('suite', false); montrer('main', false); dire(null); ani[moi][rang <= 3 ? 'fete' : 'pleure'] = 0.01; SON.musique(null); jouer(rang <= 3 ? 'victoire' : 'defaite'); if (rang <= 3) jouer('troupeau', { v: 0.8 }); else jouer('bele', { h: 0.62, v: 0.7 });
     setTimeout(() => {
       if (!session || session.type !== 'ligne' || !session.fini) return; session.face = true; cam.neuf = true; montrer('hud', false);
       $('ligneTitre').textContent = rang === 1 ? t('tr.gagne') : t('tr.place', { n: rang }); $('ordre').innerHTML = '';

@@ -11,8 +11,11 @@
 //   - code de sauvegarde : format, clé de contrôle, fautes de frappe, accents
 //     et majuscules, génération aléatoire ;
 //   - calcul d'expérience : courbe des niveaux, temps de jeu jamais plus long
-//     que le temps écoulé, plafond du jour, série de jours (tolérance d'un jour
-//     manqué, jour refusé), bonus du retour ;
+//     que le temps écoulé (même avec beaucoup d'envois), aucun plafond par jour,
+//     série de jours (tolérance d'un jour manqué, jour refusé), bonus du retour ;
+//   - envois du même joueur qui se croisent (deux pages, deux appareils, manche en
+//     ligne) : l'XP du profil reste égale à la somme des gains du classement, le
+//     bonus du jour et une manche ne comptent qu'une fois ;
 //   - jeu terminé et étoiles : durée minimale, bonus une seule fois, meilleur
 //     résultat sans cumul, étoiles ≤ possibles, nombre possible imposé par le
 //     catalogue, plafond du jour, badges ;
@@ -145,7 +148,6 @@ console.log('Courbe des niveaux');
 verifier(R.seuilNiveau(1) === 0 && R.seuilNiveau(5) === 160 && R.seuilNiveau(6) === 250 && R.seuilNiveau(7) === 370, 'seuils 1, 5, 6, 7', [1, 5, 6, 7].map(R.seuilNiveau));
 verifier(R.niveauPourXp(0) === 1 && R.niveauPourXp(159) === 4 && R.niveauPourXp(160) === 5 && R.niveauPourXp(1e9) === R.NIVEAU_MAX, 'niveau d\'après l\'XP');
 verifier(R.seuilNiveau(5) / R.XP_PAR_MINUTE <= 20, 'les 5 premiers niveaux en une séance (20 min de jeu au plus)');
-verifier(R.seuilNiveau(20) > R.MINUTES_MAX_JOUR * R.XP_PAR_MINUTE * 5, 'le niveau 20 demande de revenir plusieurs jours');
 
 // ==========================================================================
 console.log('Avatars, cadres et rangs');
@@ -197,8 +199,8 @@ verifier(s.etat.jeux.length === 2 && s.etat.jeux.find((j) => j.id === 'glissade'
 verifier(s.etat.xp === 7 * R.XP_PAR_MINUTE, 'XP : 10 par minute', s.etat.xp);
 avancer(3 * 3600000);
 s = await profil({ action: 'sync', jeton: jetonA, jour: jourLocal(), temps: [{ jeu: 'glissade', secondes: 3 * 3600 }] });
-verifier(s.etat.aujourdhui.secondes === R.MINUTES_MAX_JOUR * 60 && s.etat.xp === R.MINUTES_MAX_JOUR * R.XP_PAR_MINUTE, 'plafond du jour : 60 min d\'XP', s.etat.aujourdhui);
-verifier(s.etat.jeux.find((j) => j.id === 'glissade').secondes > 3 * 3600 - 10, 'le temps au-delà du plafond reste noté par jeu');
+verifier(s.etat.aujourdhui.secondes === (7 + 180) * 60 && s.etat.xp === (7 + 180) * R.XP_PAR_MINUTE, 'aucun plafond par jour : 3 h 07 de jeu, 1 870 XP', s.etat.aujourdhui);
+verifier(s.etat.jeux.find((j) => j.id === 'glissade').secondes === 120 + 3 * 3600, 'le même temps est noté pour le jeu');
 
 // ==========================================================================
 console.log('Jours consécutifs');
@@ -899,6 +901,125 @@ console.log('Annonces préparées (functions/_nouveautes-preparees.js) et bouton
   await M3.preparerTablesProfil({ DB: b3, NOUVEAUTES_PREPAREES: 'non' });
   poser(b3, ms(pseudo.debut));
   verifier(await semerNouveautes({ DB: b3 }) === P.length, 'même titre mais annonce finie avant : l\'annonce préparée est ajoutée');
+}
+
+// ==========================================================================
+console.log('Envois du même joueur qui se croisent');
+{
+  const { synchroniser, appliquerResultatMulti } = await import('../functions/_profil.js');
+  const catalogue = new Map(CATALOGUE.games.map((g) => [g.id, g]));
+  const lire = (id) => DB.prepare('SELECT * FROM profils WHERE id = ?').bind(id).first();
+  const bilan = async (id) => {
+    const p = await lire(id);
+    const g = await DB.prepare('SELECT COALESCE(SUM(xp), 0) AS xp, COALESCE(SUM(secondes), 0) AS secondes FROM profils_gains WHERE profil = ?').bind(id).first();
+    const j = await DB.prepare('SELECT COALESCE(SUM(secondes), 0) AS secondes FROM profils_jeux WHERE profil = ?').bind(id).first();
+    return { profil: p.xp, classement: g.xp, secondes: g.secondes, jeux: j.secondes, niveau: p.niveau, multi: JSON.parse(p.multi) };
+  };
+  const juste = (b) => b.profil === b.classement && b.secondes === b.jeux && b.niveau === R.niveauPourXp(b.profil);
+  const nouveau = async () => (await profil({ action: 'creer', jour: jourLocal() })).etat.id;
+  const envoi = (jour, temps = [], termines = []) => ({ action: 'sync', jour, temps, termines });
+  const manche = (id, n) => ({ partie: `croise#${id}-${n}`, profil: id, jeu: 'enclos-de-la-ferme', victoire: true, humains: 1, duree: 300, actions: 10 });
+  ipCourante = '203.0.113.77';
+
+  // Fermeture d'un jeu, puis page suivante : la seconde a lu le profil avant l'écriture de la première.
+  let id = await nouveau();
+  avancer(310000);
+  let ancien = await lire(id);
+  await synchroniser(env, await lire(id), envoi(jourLocal(), [{ jeu: 'glissade', secondes: 300 }]), catalogue, maintenant);
+  let r = await synchroniser(env, ancien, envoi(jourLocal()), catalogue, maintenant + 50);
+  let b = await bilan(id);
+  verifier(juste(b) && b.profil === 50 && r.etat.xp === 50, 'page suivante pendant l\'envoi : aucune XP perdue', b);
+
+  // Premier passage du jour par deux pages à la fois : un seul bonus.
+  avancer(JOUR);
+  ancien = await lire(id);
+  await synchroniser(env, await lire(id), envoi(jourLocal()), catalogue, maintenant);
+  r = await synchroniser(env, ancien, envoi(jourLocal()), catalogue, maintenant + 50);
+  b = await bilan(id);
+  verifier(juste(b) && b.profil === 50 + 2 * R.BONUS_SERIE_PAR_JOUR && r.gains.bienvenue === null, 'bonus du retour quotidien : compté une seule fois', b);
+
+  // Deux envois à la même milliseconde.
+  avancer(310000);
+  ancien = await lire(id);
+  await synchroniser(env, ancien, envoi(jourLocal(), [{ jeu: 'glissade', secondes: 120 }]), catalogue, maintenant);
+  await synchroniser(env, ancien, envoi(jourLocal(), [], [{ jeu: 'glissade' }]), catalogue, maintenant);
+  b = await bilan(id);
+  const finie = await DB.prepare('SELECT secondes, termine FROM profils_jeux WHERE profil = ? AND jeu = ?').bind(id, 'glissade').first();
+  verifier(juste(b) && finie.secondes === 420 && finie.termine > 0, 'deux envois à la même milliseconde : temps et fin du jeu gardés tous les deux', { b, finie });
+
+  // Temps de jeu et résultat d'une manche en ligne en même temps, dans les deux sens.
+  id = await nouveau();
+  avancer(310000);
+  ancien = await lire(id);
+  await appliquerResultatMulti(env, manche(id, 1), catalogue, maintenant);
+  await synchroniser(env, ancien, envoi(jourLocal(), [{ jeu: 'glissade', secondes: 300 }]), catalogue, maintenant);
+  b = await bilan(id);
+  verifier(b.profil === b.classement && b.profil === 50 + R.MULTI_XP_VICTOIRE_ROBOTS && b.multi.parties === 1, 'manche en ligne pendant un envoi : les deux comptent', b);
+  const statuts = await Promise.all([1, 2, 2, 3].map((n) => appliquerResultatMulti(env, manche(id, n), catalogue, maintenant)));
+  b = await bilan(id);
+  verifier(statuts.filter((x) => x === 'ok').length === 2 && b.multi.parties === 3 && b.profil === b.classement, 'résultats en double ou simultanés : chaque manche une seule fois', { statuts, b });
+
+  // Mélange de tout, par l'API, pour plusieurs joueurs : l'XP du profil = la somme des gains.
+  // La base répond avec un délai, comme en ligne : les requêtes se croisent vraiment.
+  const lente = (objet, noms) => new Proxy(objet, { get: (o, k) => (k === 'prepare' ? (sql) => lente(o.prepare(sql), noms)
+    : k === 'bind' ? (...v) => lente(o.bind(...v), noms)
+      : noms.includes(k) ? async (...args) => { await new Promise(setImmediate); return o[k](...args); } : o[k]) });
+  env.DB = lente(DB, ['first', 'all', 'run', 'batch']);
+  const fautes = [];
+  for (let k = 0; k < 12; k++) {
+    const { jeton, etat } = await profil({ action: 'creer', jour: jourLocal() }, { ip: `198.51.100.${k + 20}` });
+    for (let tour = 0; tour < 4; tour++) {
+      avancer(tour === 2 ? JOUR : 400000);
+      await Promise.all([
+        () => profil({ action: 'sync', jeton, jour: jourLocal(), temps: [{ jeu: 'glissade', secondes: 90 + 7 * k }] }),
+        () => profil({ action: 'sync', jeton, jour: jourLocal() }),
+        () => profil({ action: 'sync', jeton, jour: jourLocal(), temps: [{ jeu: 'robot-max', secondes: 100 }], termines: [{ jeu: 'robot-max', etoiles: 10 * tour + k, max: 72 }] }),
+        () => appliquerResultatMulti(env, manche(etat.id, tour), catalogue, maintenant),
+      ].slice(0, 2 + (k + tour) % 3).map((f) => f()));
+    }
+    const fin = await bilan(etat.id);
+    if (!juste(fin)) fautes.push(fin);
+  }
+  env.DB = DB;
+  verifier(!fautes.length, 'envois simultanés de 12 joueurs : XP du profil = somme des gains, temps par jeu juste', fautes.slice(0, 3));
+
+  // Beaucoup d'envois rapprochés : la tolérance (TOLERANCE_TEMPS_S) ne sert qu'une fois.
+  const { jeton: pressee } = await profil({ action: 'creer', jour: jourLocal() });
+  let e;
+  for (let i = 0; i < 100; i++) {
+    avancer(1000);
+    e = await profil({ action: 'sync', jeton: pressee, jour: jourLocal(), temps: [{ jeu: 'glissade', secondes: 60 }] });
+  }
+  verifier(e.etat.aujourdhui.secondes <= 100 + R.TOLERANCE_TEMPS_S && e.etat.xp <= 2 * R.XP_PAR_MINUTE,
+    '100 envois d\'une minute en 100 secondes : jamais plus que le temps écoulé et une seule tolérance', e.etat.aujourdhui);
+  // Un vrai joueur qui envoie toutes les 5 minutes ne perd rien.
+  avancer(3600000);
+  const avant = e.etat.aujourdhui.secondes;
+  for (let i = 0; i < 24; i++) {
+    avancer(5 * 60000);
+    e = await profil({ action: 'sync', jeton: pressee, jour: jourLocal(), temps: [{ jeu: 'glissade', secondes: 300 }] });
+  }
+  verifier(e.etat.aujourdhui.secondes - avant === 2 * 3600, 'deux heures de jeu envoyées toutes les 5 minutes : tout est compté', e.etat.aujourdhui.secondes - avant);
+
+  // Absent trois jours, puis des envois de 3 h à la chaîne : la réserve est bornée.
+  avancer(3 * JOUR);
+  for (let i = 0; i < 10; i++) e = await profil({ action: 'sync', jeton: pressee, jour: jourLocal(), temps: [{ jeu: 'glissade', secondes: 3 * 3600 }] });
+  verifier(e.etat.aujourdhui.secondes <= R.SECONDES_MAX_ENVOI + R.TOLERANCE_TEMPS_S, 'après trois jours d\'absence : pas plus de 3 h créditées d\'un coup', e.etat.aujourdhui);
+
+  // L'envoi vide de la page suivante arrive avant l'envoi de fermeture du jeu.
+  id = await nouveau();
+  avancer(610000);
+  await synchroniser(env, await lire(id), envoi(jourLocal()), catalogue, maintenant - 5);
+  await synchroniser(env, await lire(id), envoi(jourLocal(), [{ jeu: 'glissade', secondes: 600 }]), catalogue, maintenant);
+  b = await bilan(id);
+  verifier(juste(b) && b.secondes === 600 && b.profil === 100, 'envoi de fermeture arrivé après celui de la page suivante : 10 minutes comptées en entier', b);
+
+  // Une vraie panne de la base n'est ni cachée ni réessayée sans fin.
+  id = await nouveau();
+  let essais = 0;
+  const enPanne = { ...env, DB: { ...DB, batch: async () => { essais++; throw new Error('panne'); } } };
+  const panne = await synchroniser(enPanne, await lire(id), envoi(jourLocal()), catalogue, maintenant).then(() => null, (e) => e.message);
+  verifier(panne === 'panne' && essais === 1, 'panne de la base : erreur rendue, l\'appareil renverra', { panne, essais });
 }
 
 Date.now = vraiNow;

@@ -64,7 +64,7 @@
   var P = F.P = {
     niv: 1,                                   // prochain niveau de la carrière (1 à 20, 21 = tout est fait)
     et: [],                                   // étoiles de chaque niveau (bits 1 victoire, 2 et 4 défis)
-    op: { son: true, musique: true, vibre: true },
+    op: { son: true, musique: true, vibre: true },   // et « fleches » si le jeu laisse choisir (45-manette)
     lib: { mode: MODE0, niveau: 2 },
     prive: { mode: MODE0, niveau: 2 },
     vus: {},                                  // conseils déjà montrés
@@ -86,6 +86,7 @@
     P.prive = reglagesSurs(q.prive);
     P.vus = q.vus && typeof q.vus === 'object' ? q.vus : {};
     Object.keys(P.stats).forEach(function (k) { if (q.stats && q.stats[k] !== undefined) P.stats[k] = q.stats[k] | 0; });
+    if (F.manette) F.manette.reglerCommandes();   // doigt ou flèches : le choix gardé par le joueur
   };
   F.sauver = function () {
     if (!F.carriere) return;

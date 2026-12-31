@@ -20,6 +20,12 @@
  *  - F.regles.manetteRonde === false : pas de manette au doigt sur l'écran de jeu (flèches et boutons
  *    seulement). Un toucher de l'écran de jeu va alors à F.regles.toucher(genre, x, y, id), s'il existe
  *    (genre 'bas', 'glisse' ou 'haut' ; x et y en pixels de la fenêtre) : puzzle, curseur…
+ *  - F.regles.commandes ('doigt' ou 'fleches') : sur un écran tactile, le joueur choisit entre la manette au
+ *    doigt et les flèches à l'écran, l'une ou l'autre, jamais les deux. La valeur est le choix de départ du
+ *    jeu ; celui du joueur est gardé dans sa sauvegarde (F.P.op.fleches). On change par le bouton du haut
+ *    (#b-commande, à côté de la pause), par la pause ou par les options. Sur un ordinateur, rien de tout cela
+ *    ne se montre et rien ne change : clavier seul. Tant que le joueur n'a jamais glissé le doigt, le geste
+ *    est montré en bas à gauche (#geste).
  *  - Le jeu vit dans un cadre : s'il perd le clavier (clic ailleurs, autre fenêtre), il le reprend au
  *    « Partez ! » et au premier clic sur le jeu, et le dit au joueur qui jouait au clavier.
  * F.manette.direction() → [jx, jy] (entiers de −100 à 100, longueur 100 ou 0), lue à chaque image.
@@ -33,6 +39,7 @@
   var appuis = 0;
   var dirClavier = [0, 0];
   var ZONE_MORTE = 12, RAYON = 56;
+  var BANDE_POUCE = 196;            // au doigt, place laissée au pouce en bas de l'écran : celle que prenait la croix
   var PRISE = 30;                   // un doigt posé qui ne dirige pas prend la main en glissant de PRISE pixels
   var socle = null, bouton = null;
   var fleches = null, genreFleches = '';   // flèches à l'écran (élément, 'croix', 'croix8' ou 'gauche-droite')
@@ -160,6 +167,27 @@
   }
   // Écran tactile : les flèches se montrent (au chargement si l'écran l'est, sinon au premier toucher).
   function tactile() { document.body.classList.add('tactile'); }
+
+  // --- Doigt ou flèches : le choix du joueur (F.regles.commandes) ------------------------------------
+  function choix() { return !!(F.regles && F.regles.commandes); }
+  function auDoigt() {
+    if (choix()) return !F.P.op.fleches && document.body.classList.contains('tactile');
+    return !(F.regles && F.regles.manetteRonde === false);
+  }
+  // Pose le réglage à l'écran. Un doigt encore posé est lâché : il ne dirige pas avec l'ancienne commande.
+  function reglerCommandes() {
+    if (!choix()) return;
+    var fl = !!F.P.op.fleches, cl = document.body.classList, b = $('b-commande');
+    toutLacher();
+    cl.add('choix-cmd');
+    cl.toggle('cmd-doigt', !fl);
+    if (genreFleches) cl.toggle('fl-' + genreFleches, fl);
+    if (b) { var cle = fl ? 'cmd.versDoigt' : 'cmd.versFleches'; b.setAttribute('data-i18n-aria', cle); b.setAttribute('aria-label', F.T(cle)); }
+    majGeste();
+  }
+  // Le geste est montré tant que le joueur n'a jamais dirigé au doigt dans ce jeu.
+  function majGeste() { document.body.classList.toggle('geste', choix() && !F.P.op.fleches && !F.P.vus.doigt && !window.JEL_APERCU); }
+  function gesteFait() { if (!choix() || F.P.vus.doigt) return; F.P.vus.doigt = 1; majGeste(); }
   function peindre() {
     if (!socle) return;
     var vis = !!doigt;
@@ -180,29 +208,19 @@
   function init() {
     var zone = $('zoneJeu');
     socle = $('manette'); bouton = socle ? socle.querySelector('i') : null;
-    var ronde = !(F.regles && F.regles.manetteRonde === false);
-    if (!ronde) {
-      toucherJeu = F.regles.toucher || null;
-      var tenus = {};
-      zone.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        F.demarrerSon();
-        reprendre();
+    toucherJeu = (F.regles && F.regles.toucher) || null;
+    var tenus = {};                                                     // doigts confiés au jeu (pas de manette)
+    zone.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;          // clic droit : menu du navigateur
+      F.demarrerSon();
+      reprendre();
+      if (!auDoigt()) {                                                 // relu à chaque toucher : le joueur peut changer
         tenus[e.pointerId] = 1;
         try { zone.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
         versJeu('bas', e);
         e.preventDefault();
-      });
-      zone.addEventListener('pointermove', function (e) { if (tenus[e.pointerId]) versJeu('glisse', e); });
-      var lever = function (e) { if (!tenus[e.pointerId]) return; delete tenus[e.pointerId]; versJeu('haut', e); };
-      zone.addEventListener('pointerup', lever);
-      zone.addEventListener('pointercancel', lever);
-      zone.addEventListener('lostpointercapture', lever);
-    }
-    if (ronde) zone.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;          // clic droit : menu du navigateur
-      F.demarrerSon();
-      reprendre();
+        return;
+      }
       retirer(e.pointerId);                                             // même doigt resté noté : on repart
       var p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       doigts.push(p);
@@ -212,7 +230,8 @@
       peindre();
       e.preventDefault();
     });
-    if (ronde) zone.addEventListener('pointermove', function (e) {
+    zone.addEventListener('pointermove', function (e) {
+      if (tenus[e.pointerId]) { versJeu('glisse', e); return; }
       var p = trouver(e.pointerId);
       if (!p) return;
       p.x = e.clientX; p.y = e.clientY;
@@ -221,18 +240,20 @@
       if (l > RAYON * 1.6) { p.x0 = p.x - dx * RAYON * 1.6 / l; p.y0 = p.y - dy * RAYON * 1.6 / l; }
       // Un doigt qui glisse franchement prend la main (celui qui dirigeait est peut-être resté posé).
       if (p !== doigt && ecart(p, PRISE)) doigt = p;
-      if (p === doigt) peindre();
+      if (p === doigt) { peindre(); if (penche(p)) gesteFait(); }
     });
     function lacher(e) { retirer(e.pointerId); }
-    if (ronde) {
-      zone.addEventListener('pointerup', lacher);
-      zone.addEventListener('pointercancel', lacher);
-      zone.addEventListener('lostpointercapture', lacher);
+    function lever(e) {
+      if (tenus[e.pointerId]) { delete tenus[e.pointerId]; versJeu('haut', e); return; }
+      retirer(e.pointerId);
     }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { zone.addEventListener(n, lever); });
     // Filet : un doigt levé dont l'écran de jeu n'a pas eu la nouvelle (capture refusée) est oublié quand même.
     window.addEventListener('pointerup', lacher, true);
     window.addEventListener('pointercancel', lacher, true);
     if (F.regles && F.regles.fleches) creerFleches(F.regles.fleches);
+    // Choix de départ du jeu, avant que la sauvegarde ne donne celui du joueur (F.charger).
+    if (choix()) { F.P.op.fleches = F.regles.commandes === 'fleches'; reglerCommandes(); }
     try { if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) tactile(); } catch (er) { /* rien */ }
     document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') tactile(); }, true);
     // Boutons d'action du jeu.
@@ -289,12 +310,17 @@
     },
     actif: function () { return !!doigt || doigtFleches !== null || dirClavier[0] !== 0 || dirClavier[1] !== 0; },
     // Hauteur (px) que les flèches prennent en bas de l'écran, pour que la scène se cadre au-dessus (0 sans flèches).
+    // Dans un jeu à choix joué au doigt, la même bande reste au pouce : la scène ne glisse pas dessous.
     basFleches: function () {
       if (!fleches || !document.body.classList.contains('tactile')) return 0;
+      if (choix() && auDoigt()) return BANDE_POUCE;
       var r = fleches.getBoundingClientRect();
       return r.height ? Math.max(0, window.innerHeight - r.top) : 0;
     },
     lacher: function () { toutLacher(); touches = {}; majClavier(); },
+    choix: choix,                          // ce jeu laisse-t-il choisir entre le doigt et les flèches ?
+    auDoigt: auDoigt,                      // le toucher de l'écran de jeu dirige-t-il, en ce moment ?
+    reglerCommandes: reglerCommandes,
     reprendre: function () { reprendre(); direRetour(); },
   };
 })();
