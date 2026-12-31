@@ -140,7 +140,14 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
 #hudManche { font-size: .85rem; font-weight: 700; min-height: 1em; }
 #hudChrono { font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
 #hudChrono.urgent { color: #ffb3b3; }
-#b-pause { pointer-events: auto; width: 48px; height: 48px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .6); background: rgba(20, 30, 50, .8); color: #fff; display: flex; align-items: center; justify-content: center; }
+#b-pause, #b-commande { flex: none; pointer-events: auto; width: 48px; height: 48px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .6); background: rgba(20, 30, 50, .8); color: #fff; display: flex; align-items: center; justify-content: center; }
+/* Doigt ou flèches (45-manette, F.regles.commandes) : bouton du haut, écran tactile seulement. Il montre la
+   commande que l'on aura en le touchant. */
+#b-commande, .cmd-tactile { display: none; }
+body.tactile.choix-cmd #b-commande, body.tactile .cmd-tactile { display: flex; }
+/* Le bouton du haut prend sa place au chrono, pas à l'étiquette du joueur (deux lignes de texte au plus). */
+@media (orientation: portrait) { body.tactile.choix-cmd #hudCentre { flex-basis: 118px; padding-left: 6px; padding-right: 6px; } }
+.ic-doigt, body.cmd-doigt .ic-croix { display: block; } .ic-croix, body.cmd-doigt .ic-doigt { display: none; }
 #hudScores { position: absolute; top: calc(64px + var(--h)); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; }
 .score-eq { border-radius: 12px; min-width: 38px; padding: 2px 8px; font-weight: 900; font-size: .98rem; border: 2px solid rgba(255, 255, 255, .75); text-shadow: 0 1px 2px #000; text-align: center; }
 .score-eq.moi { outline: 3px solid #fff; }
@@ -171,6 +178,7 @@ body.affiche .ecran, body.affiche #hud, body.affiche .jel-langue, body.affiche #
    en paysage), ou deux flèches gauche-droite en bas à gauche. */
 #fleches { position: absolute; bottom: calc(14px + var(--b)); display: none; gap: 4px; pointer-events: auto; touch-action: none; z-index: 1; }
 body.tactile #fleches { display: grid; }
+body.tactile.cmd-doigt #fleches { display: none; }
 #fleches.croix { left: 50%; transform: translateX(-50%); grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 60px); }
 #fleches.gauche-droite { left: calc(12px + var(--g)); grid-template-columns: repeat(2, 84px); grid-template-rows: 84px; gap: 10px; }
 #fleches .fl { display: flex; align-items: center; justify-content: center; border: 3px solid var(--contour); border-radius: 16px; color: #fff;
@@ -185,6 +193,19 @@ body.tactile #fleches { display: grid; }
 /* Croix à 8 directions : toujours en bas à gauche (boutons d'action à droite) ; téléphone droit : le conseil passe au-dessus. */
 #fleches.croix8 { left: calc(12px + var(--g)); transform: none; }
 @media (orientation: portrait) { body.tactile.fl-croix8 #coach { bottom: calc(214px + var(--b)); } }
+/* Le geste du doigt, montré en bas à gauche jusqu'au premier glissement : une manette dont le bouton se balance. */
+#geste { position: absolute; left: calc(16px + var(--g)); bottom: calc(18px + var(--b)); width: 150px; display: none; flex-direction: column; align-items: center; gap: 6px; }
+body.tactile.geste #geste { display: flex; }
+#geste span { font-size: .82rem; font-weight: 800; line-height: 1.15; text-align: center; color: #fff; background: rgba(20, 30, 50, .78); border-radius: 10px; padding: 4px 8px; }
+#geste i { position: relative; width: 96px; height: 96px; border-radius: 50%; background: rgba(255, 255, 255, .16); border: 3px solid rgba(255, 255, 255, .55); }
+#geste i::after { content: ""; position: absolute; left: 22px; top: 22px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .85); border: 3px solid var(--contour); box-sizing: border-box; animation: geste 3.2s ease-in-out infinite; }
+@keyframes geste { 0%, 12%, 100% { transform: none; } 28%, 44% { transform: translateX(30px); } 60%, 76% { transform: translate(-6px, -30px); } }
+@media (orientation: portrait) { body.tactile.geste #coach { bottom: calc(186px + var(--b)); } }
+@media (orientation: landscape) and (max-height: 520px) {   /* sous le conseil de gauche : plus bas, le mot à droite */
+  #geste { flex-direction: row; align-items: flex-end; width: 210px; left: calc(12px + var(--g)); bottom: calc(10px + var(--b)); }
+  #geste i { flex: none; width: 80px; height: 80px; } #geste i::after { left: 17px; top: 17px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { #geste i::after { animation: none; transform: translateX(30px); } }
 @media (max-height: 520px) {
   #fleches.croix { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
   #fleches.gauche-droite { grid-template-columns: repeat(2, 72px); grid-template-rows: 72px; }
@@ -197,7 +218,8 @@ body.tactile #choixClavier { display: none; }
 
 /* Entracte */
 #entracte { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 8; pointer-events: none; padding: 12px; }
-#entracte .carte { pointer-events: auto; max-height: 92vh; overflow-y: auto; }
+#entracte .carte { max-height: 92vh; overflow-y: auto; }
+#entracte .carte.longue { pointer-events: auto; }
 #entTitre { text-align: center; margin: 0; }
 #entSuite { text-align: center; font-weight: 800; color: var(--doux); margin-top: 6px; }
 /* Choix des équipes (en ligne, à partir de 3 joueurs) */
@@ -234,6 +256,8 @@ body.tactile #choixClavier { display: none; }
   /* Chrono à gauche, près de mon score, pause tout à droite : les pastilles des équipes, entre les deux, ne couvrent plus la manche. */
   #hudCentre { flex: 0 0 auto; margin: 0; }
   #b-pause { margin-left: auto; }
+  body.tactile.choix-cmd #b-commande { margin-left: auto; } body.tactile.choix-cmd #b-pause { margin-left: 0; }
+  body.tactile.choix-cmd #hudScores { right: calc(114px + var(--d)); max-width: calc(100% - 354px); }
   .action { width: 78px; height: 78px; } .action svg { width: 32px; height: 32px; }
   #coach { bottom: calc(92px + var(--b)); }
   #titre h1 { font-size: 2.4rem; }
@@ -364,6 +388,7 @@ body.tactile #choixClavier { display: none; }
       <button id="optSon" class="btn clair"></button>
       <button id="optMusique" class="btn clair"></button>
       <button id="optVibre" class="btn clair"></button>
+      <button id="optCommande" class="btn clair cmd-tactile hidden"></button>
       <div id="optEffacer"></div>
       <button id="optRetour" class="btn vert" data-i18n="retour"></button>
     </div>
@@ -379,6 +404,7 @@ body.tactile #choixClavier { display: none; }
   <div class="hudHaut">
     <div id="hudMoi" class="plaque"><span id="hudMoiPastille" class="pastille"></span><b id="hudMoiValeur">0</b><small id="hudMoiNote"></small></div>
     <div id="hudCentre" class="plaque"><div id="hudManche"></div><div id="hudChrono"></div></div>
+    <button id="b-commande" type="button"><svg class="ic-doigt" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M10 12V6.2a1.7 1.7 0 0 1 3.4 0v4.6l4.3 1c1.2.3 1.9 1.3 1.7 2.5l-.8 4.6c-.2 1.2-1.2 2.1-2.4 2.1h-3.9c-.8 0-1.6-.4-2.1-1l-4-4.9c-.5-.6-.4-1.5.2-1.9.6-.4 1.3-.4 1.8.1z" fill="#fff"/><path d="M6.6 3.4 4 6l2.6 2.6M4.2 6h3.2M16.8 3.4 19.4 6l-2.6 2.6M19.2 6H16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ic-croix" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 1.8l4 5.2H8zM12 22.2l-4-5.2h8zM1.8 12l5.2-4v8zM22.2 12l-5.2 4V8z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg></button>
     <button id="b-pause" data-i18n-aria="pause.titre"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#fff"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#fff"/></svg></button>
   </div>
   <div id="hudScores"></div>
@@ -386,6 +412,7 @@ body.tactile #choixClavier { display: none; }
   <div id="annonce"></div>
   <div id="coach" class="hidden"></div>
   <div id="clavier" class="hidden" data-i18n="clavier.clic"></div>
+  <div id="geste" aria-hidden="true"><i></i><span data-i18n="cmd.geste"></span></div>
   <div id="reseau" class="hidden cache"><span id="reseauTexte"></span></div>
   <div id="actions"></div>
 </div>
@@ -421,6 +448,7 @@ body.tactile #choixClavier { display: none; }
       <button id="b-reprendre" class="btn vert gros" data-i18n="pause.reprendre"></button>
       <button id="pauseSon" class="btn clair"></button>
       <button id="pauseMusique" class="btn clair"></button>
+      <button id="pauseCommande" class="btn clair cmd-tactile hidden"></button>
       <button id="b-accueil" class="btn rouge" data-i18n="pause.quitter"></button>
       <div id="zone-langue-pause" style="display:flex;justify-content:center;min-height:44px"></div>
     </div>

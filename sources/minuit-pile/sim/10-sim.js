@@ -64,7 +64,12 @@
       e.gR[i] = b[0]; e.gA[i] = ((b0 + b[1]) * 16384) & (TOUR - 1); e.gT[i] = haute ? b[2] : 0; e.gX[i] = b[3] * 20;
       if (b[3] > 0) pg.push([b[3] * 20, 2, i, 0]);
     }
-    for (i = 0; i < P.v.length; i++) pg.push([P.v[i][0] * 20, 1, P.v[i][1], P.v[i][2] * 2]);
+    // Aiguilles ralenties (RALENTI) : de moitié seulement en fin de carrière, davantage aux premiers niveaux.
+    var bonus = e.niv && e.niv <= RALENTI_DEBUT.length ? RALENTI_DEBUT[e.niv - 1] : 0, part = e.niv > RALENTI_FIN ? 1 : 2, j;
+    for (i = 0; i < P.v.length; i++) {
+      for (j = 0; P.v[i][0] >= RALENTI[j][0]; j++);
+      pg.push([P.v[i][0] * 20, 1, P.v[i][1], Math.trunc(P.v[i][2] * 2 * (100 + ((RALENTI[j][1] - 100) * part >> 1) + bonus) / 100)]);
+    }
     if (sens) for (i = 0; i < P.s.length; i++) pg.push([P.s[i][0] * 20, 3, P.s[i][1], 0]);
     pg.push([P.m * 20, 4, 0, 0]);
     pg.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });

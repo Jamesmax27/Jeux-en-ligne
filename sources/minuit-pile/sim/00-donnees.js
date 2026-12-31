@@ -50,6 +50,14 @@
   var DEMARRAGE = 60;                // au « Partez ! », la première aiguille prend sa vitesse en 3 s
   var FINALE_PAS = 20;               // à minuit, l'horloge accélère chaque seconde…
   var FINALE_PCT = 106;              // … de 6 % 
+  // Aiguilles ralenties (demande du propriétaire, issue #642 : « les aiguilles tournent trop vite ») : chaque
+  // palier de vitesse des programmes dure RALENTI % de sa durée écrite, d'autant plus que la manche commence
+  // (instant du palier en secondes, puis pourcentage) ; les premiers niveaux de la carrière ralentissent encore
+  // de RALENTI_DEBUT points (niveau 1, 2…) ; après le niveau RALENTI_FIN, le ralenti n'est que de moitié.
+  // Minuit et l'emballement de la fin ne changent pas.
+  var RALENTI = [[10, 130], [20, 120], [30, 112], [1e9, 106]];
+  var RALENTI_DEBUT = [30, 24, 18, 12, 6];
+  var RALENTI_FIN = 10;
   var LIMITE = 1800;                 // sécurité : une manche s'arrête au bout de 90 s (jamais atteint)
 
   var PREPARATION = 60;              // compte à rebours avant chaque manche (3 s)
@@ -90,7 +98,7 @@
     { r: [1], b: [[0, 0, 0, 0], [0, 32, 1, 10], [0, 16, 0, 26], [0, 48, 1, 38]],
       v: [[0, 0, 56], [8, 0, 49], [18, 0, 44], [28, 0, 40], [38, 0, 37]], s: [[16, 0], [30, 0], [42, 0]], m: 46 },
     // Le balancier : l'horloge hésite et repart sans cesse dans l'autre sens.
-    { r: [1], b: [[0, 0, 0, 0], [0, 32, 1, 8], [0, 16, 0, 22], [0, 48, 1, 34]],
+    { r: [1], b: [[0, 0, 0, 0], [0, 32, 1, 6], [0, 16, 0, 22], [0, 48, 1, 34]],
       v: [[0, 0, 54], [12, 0, 47], [24, 0, 42], [34, 0, 38]], s: [[6, 0], [11, 0], [17, 0], [23, 0], [28, 0], [33, 0], [38, 0], [42, 0]], m: 46 },
     // Les engrenages : deux anneaux qui tournent en sens contraire.
     { r: [1, -1], b: [[0, 0, 0, 0], [1, 32, 0, 0], [1, 0, 1, 12], [0, 32, 1, 22], [1, 16, 0, 32], [0, 16, 0, 40]],

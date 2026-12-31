@@ -271,7 +271,20 @@
     $('optVibre').textContent = T('opt.vibre', { etat: etat(P.op.vibre) });
     $('pauseSon').textContent = $('optSon').textContent;
     $('pauseMusique').textContent = $('optMusique').textContent;
+    // Doigt ou flèches : seulement si le jeu laisse choisir (et sur un écran tactile : gabarit, .cmd-tactile).
+    ['optCommande', 'pauseCommande'].forEach(function (id) {
+      montrer(id, F.manette.choix());
+      $(id).textContent = T('opt.commande', { etat: T(P.op.fleches ? 'cmd.fleches' : 'cmd.doigt') });
+    });
     F.reglerSon();
+  }
+  // Passe du doigt aux flèches, ou l'inverse ; en pleine partie, un petit mot dit comment on joue maintenant.
+  function changerCommande() {
+    P.op.fleches = !P.op.fleches;
+    F.manette.reglerCommandes();
+    peindreOptions();
+    F.sauver();
+    if (F.ecran === 'jeu') F.jeu.coach(T(P.op.fleches ? 'cmd.aideFleches' : 'cmd.aideDoigt'), 3000);
   }
   function ouvrirPause() {
     var M = F.jeu.M;
@@ -395,12 +408,17 @@
   clic('trAnnuler', function () { arreterDepartAuto(); try { partie.quitter(); } catch (e) { /* rien */ } F.aller('ligne'); });
   clic('trEffacer', function () { saisie = saisie.slice(0, -1); peindreSaisie(); $('trCodeMessage').textContent = ''; });
   clic('trCodeRetour', function () { F.aller('ligne'); });
-  clic('optRetour', function () { F.sauver(); F.aller('titre'); });
+  // Une sauvegarde existe et n'a pas encore été reprise : elle est déjà chargée (initialiser), on y écrit les
+  // réglages. Sinon « Continuer » remettrait les anciens.
+  clic('optRetour', function () { if (JEL_SAVE.existe(JEU)) F.carriere = true; F.sauver(); F.aller('titre'); });
   clic('optSon', function () { P.op.son = !P.op.son; peindreOptions(); });
   clic('optMusique', function () { P.op.musique = !P.op.musique; peindreOptions(); });
   clic('optVibre', function () { P.op.vibre = !P.op.vibre; peindreOptions(); F.vibrer(80); });
   clic('pauseSon', function () { P.op.son = !P.op.son; peindreOptions(); });
   clic('pauseMusique', function () { P.op.musique = !P.op.musique; peindreOptions(); });
+  clic('optCommande', changerCommande);
+  clic('pauseCommande', changerCommande);
+  clic('b-commande', changerCommande);
   clic('b-pause', function () { ouvrirPause(); });
   clic('b-reprendre', fermerPause);
   clic('b-accueil', function () {
