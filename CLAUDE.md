@@ -969,6 +969,10 @@ Seules les étapes b et e (et `idee-jeu.yml`) écrivent dans `idees.json`, `idee
   - Les demandes #642 (Minuit Pile) et #643 (Pare-Chocs) n'avaient modifié que `games/<id>/index.html` : reportées dans `sources/<id>/sim/`. **À savoir** : `demande-modification.yml` ne modifie que `games/<id>/` ; pour un jeu à sources, la correction doit être recopiée dans `sources/<id>/`, sinon le prochain assemblage l'efface sans rien dire (les autres jeux à sources ont été comparés : aucun autre écart).
   - Simulations identiques à celles en ligne : le Worker ne change pas. Les 19 jeux de fête sont réassemblés (`version` +1).
   - Reste (propriétaire) : essai sur de vrais téléphones ; élargir `demande-modification.yml` aux sources, si souhaité.
+- « Ça Roule, Bousier ! », image calme — fait (branche `bousier-camera-calme`, 2 janvier 2027), demande du propriétaire (« ça fait mal à la tête quand on envoie la boule sur les adversaires, l'écran bouge dans tous les sens »).
+  - Cause : à chaque lancer, la caméra courait après la boule en reculant puis revenait, l'écran tremblait (jusqu'à 9° d'inclinaison) et le champ s'élargissait d'un coup.
+  - Depuis : plus aucune secousse ni élargissement (`M.secouer` et `M.elan` sans effet dans ce jeu) ; la caméra ne bouge au lancer que si la cible visée sort de l'écran, en douceur ; collé sur une boule, elle suit la boule sans tourner avec le bousier ; zooms plus lents. Les chocs gardent leurs ondes, éclats et sons.
+  - Simulation inchangée (le Worker ne change pas) ; `version` 2. Reste (propriétaire) : son avis sur un vrai téléphone.
 
 Jeux existants à intégrer en priorité : série de jeux sur les chevaux (saut d'obstacles, toilettage, habillage de poney, cross, dressage en rythme, quiz du cavalier) et « Quiz du judoka ».
 
