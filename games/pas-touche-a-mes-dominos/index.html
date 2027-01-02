@@ -4808,7 +4808,9 @@ window.JEL_SIM = (function () {
 <style>
 :root { --creme: #fff4de; --brun: #3a2416; --rouge: #e8412f; --rouge2: #a8231a; --canard: #1f6f78; --canard2: #124a52; --or: #ffd23c; --or2: #d08a12; --moi: #ff4b3e; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #e9b06c; color: var(--brun); font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+html { background: #e9b06c; }
+body { background: radial-gradient(circle at 24% 16%, #ffe0ad, #ecb878 46%, #cf9250); }
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--brun); font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
 canvas { touch-action: none; display: block; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
 .cache, .hidden { display: none !important; }
@@ -4839,6 +4841,7 @@ button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
 #titre h1 span { display: block; -webkit-text-stroke: 0; text-shadow: 0 3px 0 #8a2a18, 0 6px 0 #6b1d10, 2px 2px 0 #b8381f, -2px 2px 0 #b8381f, 2px -2px 0 #b8381f, -2px -2px 0 #b8381f, 0 -3px 0 #b8381f, 3px 0 0 #b8381f, -3px 0 0 #b8381f; }
 #titre h1 .l1 { font-size: clamp(46px, 14.5vw, 84px); transform: rotate(-4deg); color: #ffd23c; }
 #titre h1 .l2 { font-size: clamp(38px, 11.4vw, 68px); transform: rotate(2.5deg); margin-top: 8px; }
+@media (orientation: portrait) { #titre h1 { margin-top: 14px; } }
 #titre .bas { width: min(390px, 100%); display: flex; flex-direction: column; gap: 13px; align-items: center; }
 #titre .consigne { margin: 0; padding: 11px 16px; border-radius: 18px; background: rgba(255, 246, 226, .94); box-shadow: 0 4px 0 rgba(160, 100, 40, .55); font-weight: 800; font-size: 16.5px; line-height: 1.28; text-align: center; }
 #totalEtoiles { display: inline-flex; align-items: center; gap: 5px; font-weight: 900; }
@@ -5609,8 +5612,45 @@ window.SALONS = (function () {
 window.SCENE = (function () {
   'use strict';
   var J = window.JEL_3D, T3 = window.THREE, X = window.MODELES, O = window.JEL_SIM.outils, SON = window.JEL_SON, TAU = Math.PI * 2;
-  var M = J.monde({ ambiance: { base: 'jour', haut: 0xf6c98e, horizon: 0xf2b87c }, ombres: 11 });
+  var naissance = performance.now(), M = J.monde({ ambiance: { base: 'jour', haut: 0xf6c98e, horizon: 0xf2b87c }, ombres: 11 });
   if (!M) return null;
+  // --- Ménager l'appareil ---------------------------------------------------------------------------
+  // Sans carte graphique, une image prend un dixième de seconde ou plus, et chaque matière jamais dessinée bien
+  // davantage : les boutons attendraient leur tour. Trois remèdes, qui ne se voient pas sur un appareil ordinaire :
+  // le titre et ses boutons d'abord, la 3D ensuite ; au début d'une partie, les matières neuves entrent en scène en
+  // quelques images (échauffement) ; à l'écran titre, une image chère est suivie d'un repos, et le doigt passe avant elle.
+  var vrais = { render: M.rendu.render, clear: M.rendu.clear }, rien = function () {}, gele = false, bati = false, PHOTO = !!(window.JEL_AFFICHE || window.JEL_APERCU);
+  var vues = new WeakSet(), attente = [], parImage = 3, images = 0, debutImage = 0, cout = 0, finRepos = 0, CHER = 90;
+  function dessiner(oui) { M.rendu.render = oui ? vrais.render : rien; M.rendu.clear = oui ? vrais.clear : rien; }
+  dessiner(false);      // rien à montrer tant qu'aucun salon n'est bâti
+  function enVue(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
+  function echauffer() {
+    attente.forEach(function (l) { l.forEach(function (x) { x[0].layers.mask = x[1]; }); });      // échauffement interrompu : tout le monde revient
+    var neuves = new Map();
+    [salon.objet, D.objet, M.scene].forEach(function (racine) { racine.traverse(function (o) {
+      var q = o.material; if (!q || vues.has(q) || !o.layers.mask || !enVue(o)) return;
+      if (demo || PHOTO) { vues.add(q); return; }      // écran titre et images du jeu : tout d'un coup
+      if (!neuves.has(q)) neuves.set(q, []); neuves.get(q).push([o, o.layers.mask]); o.layers.mask = 0;
+    }); });
+    attente = Array.from(neuves.values()); parImage = Math.max(3, Math.ceil(attente.length / 5));
+  }
+  function paraitre(l) { l.forEach(function (x) { x[0].layers.mask = x[1]; vues.add(x[0].material); }); }
+  // Au début de chaque image ; rend vrai quand celle-ci est sautée (l'image d'avant reste à l'écran).
+  function souffler() {
+    if (gele || !bati) { debutImage = 0; return !bati; }
+    var h = performance.now();
+    if (debutImage) { cout = h - debutImage; debutImage = 0; images++; if (cout > CHER) finRepos = h + (demo ? Math.min(900, cout * 2) : attente.length ? Math.min(300, cout * 0.7) : 0); }
+    var repos = h < finRepos; dessiner(!repos); if (repos) return true;
+    debutImage = h; attente.splice(0, images ? parImage : 3).forEach(paraitre);
+    return false;
+  }
+  function auRepos() { return gele || performance.now() < finRepos; }
+  // Plus l'appareil a mis de temps à tout préparer, plus le titre reste seul, surtout si une main s'approche d'un bouton.
+  var limite = 0;
+  function titreDabord() { var h = performance.now(), seul = J.borne((h - naissance) * 5, 120, 700); finRepos = h + seul; limite = h + seul * 2.5; }
+  function main() { var h = performance.now(); if (!bati) finRepos = Math.max(finRepos, Math.min(limite, h + 300)); else if (demo && cout > CHER) finRepos = Math.max(finRepos, h + 300); }
+  window.addEventListener('pointerdown', main, true); window.addEventListener('pointermove', function () { if (!bati) main(); }, true);
+
   var ancre = new T3.Object3D(); M.scene.add(ancre);
   // Le soleil entre par la fenêtre de gauche, un peu devant nous : les visages sont éclairés, les ombres filent vers la droite.
   var SOLEIL = new T3.Vector3(-0.74, 0.74, 0.36).normalize().multiplyScalar(32);
@@ -5676,7 +5716,9 @@ window.SCENE = (function () {
     trains.forEach(function (t) { M.scene.remove(t.objet); }); trains = etat.tr.map(function (t) { var r = X.train(); r.objet.rotation.y = t.a ? (t.s > 0 ? 0 : Math.PI) : (t.s > 0 ? Math.PI / 2 : -Math.PI / 2); r.objet.visible = false; M.scene.add(r.objet); return r; });
     var s = etat.s[camp]; vueX = m(s.x); vueZ = m(s.y) - 1.05; borner(etat); ancre.position.set(vueX, 0, vueZ);
     regler();
-    if (!entrer.chaud) { entrer.chaud = true; try { M.prechauffer(); } catch (e) { /* pas grave */ } }
+    bati = true; images = 0; debutImage = 0; finRepos = 0; if (!gele) dessiner(true);
+    echauffer();
+    if (demo && !entrer.chaud) { entrer.chaud = true; try { M.prechauffer(); } catch (e) { /* pas grave */ } }
   }
   function borner(e) {
     var lx = Math.max(0, m(e.L) - 1.9), lz = m(e.H);
@@ -5908,12 +5950,15 @@ window.SCENE = (function () {
     setTimeout(function () { M.eclats('etincelles', [1.2, 0.7, 4.1], { n: 26, force: 0.9 }).eclats('etoiles', [1.8, 0.9, 3.5], { n: 12 }); }, 1500);
   }
   // Fenêtre ouverte par-dessus : l'image reste, plus rien n'est redessiné (appareil lent, batterie).
-  var gele = false, vrais = { render: M.rendu.render, clear: M.rendu.clear }, rien = function () {};
-  function geler(oui) { if (oui === gele) return; gele = oui; M.pause(oui); var poser = function () { M.rendu.render = gele ? rien : vrais.render; M.rendu.clear = gele ? rien : vrais.clear; }; if (oui) setTimeout(poser, 60); else poser(); }
-  window.addEventListener('resize', function () { if (!gele) return; M.rendu.render = vrais.render; M.rendu.clear = vrais.clear; setTimeout(function () { if (gele) { M.rendu.render = rien; M.rendu.clear = rien; } }, 300); });
+  function geler(oui) {
+    if (oui === gele) return; gele = oui; M.pause(oui);
+    if (!oui) dessiner(bati); else if (!bati || (demo && images)) dessiner(false);      // écran titre : sa dernière image convient, on s'arrête net
+    else setTimeout(function () { if (gele) dessiner(false); }, 60);
+  }
+  window.addEventListener('resize', function () { if (!bati) return; finRepos = 0; if (!gele) return; dessiner(true); setTimeout(function () { if (gele) dessiner(false); }, 300); });
   function ecran(x, y, z) { var p = M.ecran([x, y, z]); return p && (Array.isArray(p) ? { x: p[0], y: p[1] } : p); }
   return {
-    M: M, cabine: cabine, essayage: essayage, affiche: affiche, fantome: fantome, tirer: tirer, geler: geler, entrer: entrer, image: image, ecran: ecran, memo: memo, son: son, felin: function () { return felin; }, chaton: function () { return chaton; },
+    M: M, souffler: souffler, auRepos: auRepos, titreDabord: titreDabord, cabine: cabine, essayage: essayage, affiche: affiche, fantome: fantome, tirer: tirer, geler: geler, entrer: entrer, image: image, ecran: ecran, memo: memo, son: son, felin: function () { return felin; }, chaton: function () { return chaton; },
     habiller: function (x) { tenue.foulard = x.foulard | 0; tenue.domino = x.domino | 0; }, parade: function (k) { if (trains[k]) trains[k].parade = 2.5; }, alertes: function () { return trains.map(function (x) { return x.alerte > 0 ? x.alerte : 0; }); },
     ecouter: function (f) { auditeur = f; }, joueur: function (c) { return joueurs[c]; },
     montrerDoigt: function (p) { doigt = p; }, survoler: function (p) { survol = p; }, placer: function (x, z) { ancre.position.set(x, 0, z); },
@@ -6004,7 +6049,7 @@ window.SCENE = (function () {
 
   function preparer(carte) {
     finie = false; pause = false; crepe = false; doigt = null; dirEnvoyee = -1; dirVoulue = -1; touches = {}; intro = null; tuto = null; demo = null;
-    SC.entrer(partie.etat, partie.camp, carte, { muet: !!ESSAI || !!window.JEL_APERCU });
+    SC.entrer(partie.etat, partie.camp, carte, { muet: !!ESSAI || !!window.JEL_APERCU }); session.pret = true;
     var e = partie.etat, c, h = '';
     for (c = 0; c < e.nc; c++) if (c !== partie.camp) h += '<b data-c="' + c + '">' + VISAGE(c, e.s[c].rat) + '</b>'; h += '<b class="moi" data-c="' + partie.camp + '">' + VISAGE(partie.camp) + '</b>';
     $('rail').innerHTML = '<i></i>' + h; $('rail').style.setProperty('--moi', X.CAMPS[partie.camp].css);
@@ -6198,7 +6243,8 @@ window.SCENE = (function () {
     }
     for (i = 0; i < e.g.length; i++) { var G = e.g[i], g = SC.ecran(G.x / 1000, 4.1, G.y / 1000), gt = $('etGeants').children[i], vg = !G.f && e.n - G.t > 20 && g.x > 20 && g.x < W - 20 && g.y > 100 && g.y < H - 60; gt.style.visibility = vg ? 'visible' : 'hidden'; if (vg) { placer(gt, g.x - gt.offsetWidth / 2, g.y); var touche = ch.g >> i & 1; poser(gt.firstChild, 'gt' + i, touche ? Math.min(ch.tot, 99) + ' / ' + G.b : '' + G.b); if (hud['gc' + i] !== touche) { hud['gc' + i] = touche; gt.firstChild.classList.toggle('touche', !!touche); } } }      // doré dès que ma file touche son pied
     // Au bord : les rivales hors de l'écran avec le nombre de leurs dominos, le géant, et le train qui arrive.
-    var bo = $('bords').children, poses = [], al = SC.alertes(), haut0 = H < 450 ? 74 : 142;      // écran couché : peu de hauteur
+    var bo = $('bords').children, poses = [], al = SC.alertes(), haut0 = H < 450 ? 74 : 142,      // écran couché : peu de hauteur
+      libre = function (x, y) { return y < 126 && Math.abs(x - W / 2) < 140 ? 126 : y; };      // jamais sur le score ni le temps
     for (i = 0; i < bo.length; i++) {
       if (bo[i].hasAttribute('data-t')) {
         c = +bo[i].getAttribute('data-t'); var T = e.tr[c], a0 = al[c] > 0 && !intro; if (hud['t' + c] !== a0) { hud['t' + c] = a0; bo[i].classList.toggle('cache', !a0); } if (!a0) continue;
@@ -6206,11 +6252,11 @@ window.SCENE = (function () {
       }
       if (bo[i].hasAttribute('data-g')) {
         c = +bo[i].getAttribute('data-g'); var gg = e.g[c], qg = SC.ecran(gg.x / 1000, 1.7, gg.y / 1000), loin = !intro && (qg.x < 6 || qg.x > W - 6 || qg.y < 105 || qg.y > H - 30); if (hud['g' + c] !== loin) { hud['g' + c] = loin; bo[i].classList.toggle('cache', !loin); }
-        if (loin) { var hx = qg.x - W / 2, hy = qg.y - H / 2, hk = Math.min((W / 2 - 27) / Math.abs(hx || 1), (hy < 0 ? H / 2 - haut0 : H / 2 - 74) / Math.abs(hy || 1)); placer(bo[i], W / 2 + hx * hk, H / 2 + hy * hk); poses.push([W / 2 + hx * hk, H / 2 + hy * hk]); } continue;
+        if (loin) { var hx = qg.x - W / 2, hy = qg.y - H / 2, hk = Math.min((W / 2 - 27) / Math.abs(hx || 1), (hy < 0 ? H / 2 - haut0 : H / 2 - 74) / Math.abs(hy || 1)); hx = W / 2 + hx * hk; hy = libre(hx, H / 2 + hy * hk); placer(bo[i], hx, hy); poses.push([hx, hy]); } continue;
       }
       c = +bo[i].getAttribute('data-c'); if (c === moi) continue; var R = e.s[c], q = SC.ecran(R.x / 1000, 0.7, R.y / 1000), dehors = q.x < 10 || q.x > W - 10 || q.y < 105 || q.y > H - 40, nb = O.debout(e, c);
       var vu = dehors && !intro; if (hud['b' + c] !== vu) { hud['b' + c] = vu; bo[i].classList.toggle('cache', !vu); }
-      if (vu) { var cx = W / 2, cy = H * 0.5, ex = q.x - cx, ey = q.y - cy, k = Math.min((W / 2 - 27) / Math.abs(ex || 1), (ey < 0 ? cy - haut0 : H - cy - 74) / Math.abs(ey || 1)), bx = cx + ex * k, by = cy + ey * k; for (var u = 0; u < poses.length; u++) if (Math.abs(poses[u][0] - bx) < 42 && Math.abs(poses[u][1] - by) < 42) { if (bx < 60 || bx > W - 60) by = poses[u][1] + (by < poses[u][1] ? -44 : 44); else bx = poses[u][0] + (bx < poses[u][0] ? -44 : 44); } poses.push([bx, by]); placer(bo[i], bx, by); var arme = R.n >= 8 && !R.sg, cle = nb + (arme ? 'a' : ''); if (hud['n' + c] !== cle) { hud['n' + c] = cle; bo[i].innerHTML = '<div class="' + (arme ? 'arme' : '') + '">' + TETE(c, arme) + '<b>' + nb + '</b></div>'; } }
+      if (vu) { var cx = W / 2, cy = H * 0.5, ex = q.x - cx, ey = q.y - cy, k = Math.min((W / 2 - 27) / Math.abs(ex || 1), (ey < 0 ? cy - haut0 : H - cy - 74) / Math.abs(ey || 1)), bx = cx + ex * k, by = libre(bx, cy + ey * k); for (var u = 0; u < poses.length; u++) if (Math.abs(poses[u][0] - bx) < 42 && Math.abs(poses[u][1] - by) < 42) { if (bx < 60 || bx > W - 60) by = poses[u][1] + (by < poses[u][1] ? -44 : 44); else bx = poses[u][0] + (bx < poses[u][0] ? -44 : 44); } poses.push([bx, by]); placer(bo[i], bx, by); var arme = R.n >= 8 && !R.sg, cle = nb + (arme ? 'a' : ''); if (hud['n' + c] !== cle) { hud['n' + c] = cle; bo[i].innerHTML = '<div class="' + (arme ? 'arme' : '') + '">' + TETE(c, arme) + '<b>' + nb + '</b></div>'; } }
     }
     if (memo.vague) alerteT = Math.max(alerteT, 0.3);
     if (alerteT > 0) { alerteT -= dt; SC.M.alerte(e.ch && e.ch.m === 2 && e.ch.c === moi ? 0.24 : memo.vague ? 0.22 : 0.12, 0xff3a20); if (alerteT <= 0) SC.M.alerte(0); }
@@ -6246,16 +6292,20 @@ window.SCENE = (function () {
 
   // --- Boucle d'image ---------------------------------------------------------------------------------------------
   function nouvelleDemo() { demo = { s: new TR.Simulation(SIM, demo ? (Math.random() * 1e9) | 0 : 4242, { ligne: 1, mode: 'fete4', carte: 'salon', camps: 4, ctl: [3, 2, 3, 2] }), t: 0 }; for (var i = 0; i < 70; i++) demo.s.avancer([]); SC.entrer(demo.s.etat, 0, 'salon', { demo: true, zoom: 1.16 }); }
+  var retard = 0;
   SC.M.boucle(function (dt, temps) {
-    if (ESSAI) return;      // le joueur automatique n'a pas besoin d'images : la partie, elle, suit son cours normal
+    if (ESSAI || window.JEL_AFFICHE) return;      // le joueur automatique n'a pas besoin d'images : la partie, elle, suit son cours normal
+    if (!demo && !session && !SC.auRepos()) nouvelleDemo();      // le titre est affiché : la maison et ses souris arrivent derrière lui
+    if (SC.souffler()) { retard += dt; return; }
     if (demo) {
-      if (SC.essayage(dt, temps)) return;      // vestiaire : la souris s'admire, la partie de démonstration attend
+      dt = Math.min(1, dt + retard); retard = 0;
+      if (SC.essayage(Math.min(0.1, dt), temps)) return;      // vestiaire : la souris s'admire, la partie de démonstration attend
       demo.t += dt; while (demo.t >= 0.05) { demo.t -= 0.05; demo.s.avancer([]); }
-      if (demo.s.resultat) { nouvelleDemo(); return; }
-      var large = window.innerWidth > window.innerHeight; SC.image(demo.s.prec, demo.s.etat, demo.t / 0.05, dt, temps, { dir: -1, regard: [(large ? -2.2 : 0) + Math.sin(temps * 0.13) * 1.3, 1.6 + Math.cos(temps * 0.1) * 0.9] });
+      if (demo.s.resultat) nouvelleDemo();
+      var large = window.innerWidth > window.innerHeight; SC.image(demo.s.prec, demo.s.etat, demo.t / 0.05, Math.min(0.1, dt), temps, { dir: -1, regard: [(large ? -2.2 : 0) + Math.sin(temps * 0.13) * 1.3, 1.6 + Math.cos(temps * 0.1) * 0.9] });
       return;
     }
-    if (!session || !partie.etat) return;
+    retard = 0; if (!session || !session.pret || !partie.etat) return;
     var e = partie.etat;
     if (intro && !pause) majIntro(dt);
     if (!pause && !finie) {
@@ -6378,6 +6428,7 @@ window.SCENE = (function () {
     b.style.width = Math.max(4, (Math.max(prec, avant) - prec) / (l[0] - prec) * 100) + '%'; setTimeout(function () { b.style.width = Math.max(4, (n - prec) / (l[0] - prec) * 100) + '%'; }, 60);
   }
   function ouvrirVestiaire() {
+    if (!demo) nouvelleDemo();      // ouvert avant que la maison soit arrivée
     charger(); var g = $('lots'); g.innerHTML = '';
     ['foulard', 'domino'].forEach(function (s) {
       LOTS.filter(function (l) { return l[1] === s; }).forEach(function (l) {
@@ -6425,19 +6476,19 @@ window.SCENE = (function () {
   $('bLigne').addEventListener('click', function () { clic(); peindreChoix(); montrer('choixLigne'); });
   document.querySelectorAll('[data-act="trMode"]').forEach(function (b) { b.addEventListener('click', function () { clic(); choix.mode = b.getAttribute('data-v'); peindreChoix(); }); });
   document.querySelectorAll('[data-act="trNiveau"]').forEach(function (b) { b.addEventListener('click', function () { clic(); choix.niveau = +b.getAttribute('data-v'); peindreChoix(); }); });
-  $('bRetourLigne').addEventListener('click', function () { clic(); montrer('titre'); });
+  $('bRetourLigne').addEventListener('click', function () { clic(); session = null; montrer('titre'); });
   document.querySelector('[data-tr="chercher"]').addEventListener('click', function () { clic(); chercher(false, null); });
   document.querySelector('[data-tr="creer"]').addEventListener('click', function () { clic(); chercher(true, null); });
   document.querySelector('[data-tr="rejoindre"]').addEventListener('click', function () { clic(); saisie = ''; peindreSaisie(); $('trCodeMessage').textContent = ''; montrer('code'); });
   document.querySelector('[data-tr="robot"]').addEventListener('click', function () { clic(); partie.jouerRobot(); });
   $('trLancer').addEventListener('click', function () { clic(); partie.lancer(); });
-  $('trAnnuler').addEventListener('click', function () { clic(); partie.quitter(); session = null; if (!demo) nouvelleDemo(); montrer('choixLigne'); });
+  $('trAnnuler').addEventListener('click', function () { clic(); partie.quitter(); session = null; montrer('choixLigne'); });
   $('trCodeRetour').addEventListener('click', function () { clic(); montrer('choixLigne'); });
   $('trEffacer').addEventListener('click', function () { clic(); saisie = saisie.slice(0, -1); peindreSaisie(); });
   function chercher(creer, code) {
     recherche.creer = !!creer; recherche.salon = creer ? TR.codeSalon() : code || null;
     var graine = ((Math.random() * 2147483647) | 0) || 7, c = { mode: choix.mode, niveau: choix.niveau, carte: choix.carte }; if (recherche.salon) { c.salon = recherche.salon; if (creer) c.creer = 1; }
-    session = { type: 'ligne' }; finie = false; $('hud').classList.add('cache'); if (!demo) nouvelleDemo(); montrer('salon');
+    session = { type: 'ligne' }; finie = false; $('hud').classList.add('cache'); if (!demo && partie.etat) nouvelleDemo(); montrer('salon');
     $('salonTitre').textContent = t(recherche.salon ? creer ? 'tr.salonCree' : 'tr.salonRejoint' : 'tr.recherche'); $('trCode').classList.toggle('hidden', !recherche.salon); $('trCodeAide').classList.toggle('hidden', !creer); $('trCode').textContent = recherche.salon || ''; $('trJoueurs').textContent = ''; $('trCompte').textContent = ''; $('trLancer').classList.add('hidden');
     partie.chercher({ config: c, repli: { graine: graine, config: TR.configMode(SIM, { mode: choix.mode, niveau: choix.niveau, carte: choix.carte }, 1, graine), camp: 0 } });
   }
@@ -6468,7 +6519,7 @@ window.SCENE = (function () {
   if (window.JEL_APERCU) { ouvrirApercu(window.JEL_APERCU); return; }
   if (ESSAI) { $('titre').classList.add('cache'); lancerNiveau(ESSAI - 1); SC.geler(true); return; }
   try { I18N.creerSelecteur({ conteneur: $('langue'), isole: true }); } catch (e) { /* pas de bouton de langue */ }
-  peindreTotal(); nouvelleDemo(); musiqueDe('titre');
+  peindreTotal(); musiqueDe('titre'); SC.titreDabord();
 })();
 </script>
 </body>
